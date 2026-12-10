@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automating actions when a property value changes</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Automating actions when a property value changes</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="40.Automating-actions-when-a-property-value-changes.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Flow Action のフォームの更新</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：ルーティング番号が銀行名を決める</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Flow Action ProvideBankInformation を開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 更新の条件を加える：.RoutingNumber → UpdateBankName</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 確認テスト</a></li>
+    <li><a href="#t2">2. Declare OnChange + activity</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ もう更新できるのに、なぜ OnChange も要るのか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Declare OnChange を新しく作る</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 何を見張り、いつ、何を実行するか</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ activity を新しく作り、型を Onchange にする</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ Steps：Data Transform を適用する</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 2 つを保存する、そしてなぜ無限ループにならないか</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li><a href="#t3">3. 銀行名を読み取り専用にする</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ 読み解く：なぜ、いつ読み取り専用にするか</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Provide bank information の View を開く</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Read-only (Custom Condition)</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">5. 完了後のセルフチェック</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Automating actions when a property value changes</h1>
+  <div class="cn">従業員がルーティング番号を入れると銀行名が自動で入る：Flow Action の更新の条件 + Declare OnChange + OnChange の activity、さらに銀行名を読み取り専用にする —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">3 Tasks</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>TGB の給与の部門から次のような声がありました：従業員が給与の口座振込を登録するとき、<b>銀行名</b>をよく間違えて入れる。部門は Payroll Setup のケースで、従業員が入れた<b>ルーティング番号</b>（routing number）から銀行名が自動で入るようにして、ミスを防ぎたいと考えています。原ページにはデモ動画がないので、Detailed Tasks に沿って進めます。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>名前（原文のまま）</th><th>ポイント</th><th>Task</th></tr>
+    <tr><td>Flow Action</td><td><b>ProvideBankInformation</b>（TGB-HRApps-Work-PayrollSetup）</td><td>フォームの更新：When <code>.RoutingNumber</code> が変わる → run Data Transform <b>UpdateBankName</b></td><td>1</td></tr>
+    <tr><td>Declare OnChange</td><td><b>UpdateBankName</b>、Apply to <code>TGB-HRApps-Work-PayrollSetup</code></td><td>Properties To Watch <code>.RoutingNumber</code>、When <b>Always</b>、When True Run の activity <b>UpdateBankName</b></td><td>2</td></tr>
+    <tr><td>Activity</td><td><b>UpdateBankName</b></td><td>Security › Activity type <b>Onchange</b>、Steps で Data Transform UpdateBankName を適用</td><td>2</td></tr>
+    <tr><td>View（App Studio）</td><td>Provide bank information のステップのフォーム</td><td><b>Bank name</b> の Edit mode = Read-only (Custom Condition)：Routing number <b>is not null</b></td><td>3</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がないので、この表は Detailed Tasks から整理しました。Confirm your work の 4 つのルーティング番号は <a href="#t3-4">3.4</a> を見てください。</p>
+
+  <h3>3 つの Task → 3 つのこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>実は</th><th>どこで設定するか</th><th>背景にあるモジュールの概念</th></tr>
+    <tr><td>1</td><td>従業員が<b>フォームを入力している</b>最中に、ルーティング番号を変えるとすぐ銀行名を更新する</td><td>Dev Studio：Flow Action のフォーム</td><td><a href="19.Flow-Action-processing.ja.html">19 Flow Action processing</a>（Flow Action も Rule で、フォームの振る舞いはそこにある）</td></tr>
+    <tr><td>2</td><td>ルーティング番号を<b>どこで変えても</b>、プロパティが変わればすぐ銀行名を補う</td><td>Dev Studio：Declare OnChange + activity</td><td><a href="39.Activities-and-Automations.ja.html#t3-4">39 の 3.4</a>（Call activity の 3 つの条件）、<a href="39.Activities-and-Automations.ja.html#t2-7">2.7</a>（Onchange 型）</td></tr>
+    <tr><td>3</td><td>自動で入った値を手で変えさせない</td><td>App Studio：View のフィールドの設定</td><td>CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html#t2-2">40 の 2.2</a>（Configure のダイアログと Condition builder）</td></tr>
+  </table>
+  </div>
+
+  <h3>★ 同じ名前の 3 つの Rule：どれも UpdateBankName</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Rule の種類</th><th>だれが作るか</th><th>何をするか</th><th>だれから参照されるか</th></tr>
+    <tr><td>Data Transform</td><td>インスタンスに用意済み</td><td>アメリカのルーティング番号から銀行名を調べ、.BankName に書く（実際に仕事をするもの）</td><td>Task 1 の更新の条件、Task 2 の activity</td></tr>
+    <tr><td>Declare OnChange</td><td>あなた（Task 2）</td><td>.RoutingNumber を見張り、変わればすぐ activity を実行する</td><td>だれからも参照されず、宣言型で自動で効く</td></tr>
+    <tr><td>Activity</td><td>あなた（Task 2）</td><td>OnChange 型で、ステップは 1 つ：Data Transform を適用する</td><td>Declare OnChange の When True Run</td></tr>
+  </table>
+  </div>
+  <p>名前が同じでもぶつからないのは、Rule のキーに Rule の種類が含まれているからです。ただしドロップダウンで選ぶときは種類をよく見てください（<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35</a> で Privilege と When が同じ CanViewLPDashboard という名前だったのと同じ落とし穴です）。</p>
+
+  <h3>どの手順をどの Studio で行うか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>やること</th><th>どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>Flow Action の更新の条件</td><td>Dev Studio › App Explorer</td><td>Flow Action の Rule のフォームは Dev Studio でしか開けない</td></tr>
+    <tr><td>2</td><td>Declare OnChange、activity</td><td>Dev Studio › Records Explorer</td><td>App Studio では activity と Declare OnChange を作れない</td></tr>
+    <tr><td>3</td><td>Bank name の読み取り専用の条件</td><td>App Studio › Case Types</td><td>Constellation の View のフィールドの設定は App Studio の Configure のダイアログにある</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank">Challenge：Automating actions when a property value changes (v8) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-forms-flow-actions-traditional-ui.html" target="_blank">Configuring forms for Flow Actions in traditional UI applications ↗</a>（docs の検索で追加取得、Refresh settings の段落）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/declare-onchange-properties-tab.html" target="_blank">Declare OnChange form - OnChange Properties tab ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/more-about-declare-onchange.html" target="_blank">More about Declare OnChange Rules ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/activity-security-tab.html" target="_blank">Security tab on the Activity form ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-steps-activity.html" target="_blank">Configuring steps in an activity ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/reference/methods/apply-datatransform.html" target="_blank">Apply-DataTransform method ↗</a>（URL のみ取得）</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3 + Confirm your work。Configure のダイアログと Condition builder は CSA 40 の 2.2 を参照（common-field-settings-const、using-conditional-logic の 2 つのドキュメントはそこで取得済み）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがなく、ドキュメントはすべて docs の検索で追加取得しました。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：終えた後</h3>
+  <div class="hier">
+    <div class="lvl top">Payroll Setup › Provide bank information のフォーム（従業員が Routing number を入れる）</div>
+    <div class="lvl stage">Task 1：Flow Action ProvideBankInformation の更新の条件 → Data Transform UpdateBankName（画面がすぐ更新される）</div>
+    <div class="lvl process">Task 2：Declare OnChange UpdateBankName が .RoutingNumber を見張る → activity UpdateBankName（Onchange）→ 同じ Data Transform</div>
+    <div class="lvl step">Data Transform が .BankName を書く（見つからないルーティング番号 → 空）</div>
+    <div class="lvl alt">Task 3：Routing number が空でなければ Bank name は読み取り専用で、従業員は変えられない</div>
+  </div>
+
+  <div class="box tip">
+    <b>39 とこれまでのページとのつながり</b>
+    問題全体は <a href="39.Activities-and-Automations.ja.html#t3">39 の Topic 3</a> を手を動かして行うものです：Call activity の 3 つの条件（型は Onchange、Always、activity を 1 つだけ実行）は Task 2 ですべて出てきます。Payroll Setup は <a href="22.Updating-Assignment-routing.ja.html">22</a>、<a href="37.Auditing-changes-to-the-value-of-fields.ja.html">37</a> で使ったのと同じケースタイプです。37 で監査した 3 つのフィールド（Bank name、Account number、Routing number）は、この問題の同じフォームにあります。Flow Action の前処理・後処理は <a href="19.Flow-Action-processing.ja.html#t2-1">19 の 2.1</a>、<a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-3">20 の 1.3</a> で設定しました。この問題で設定するのは、同じ Rule のフォームの別の区画：フォームの更新です。
+  </div>
+
+  <div class="box">
+    <b>原文の 3 か所の書き間違い</b>
+    Task 1 ではフォームのタイトルを「Edit Flow Action: <b>Prove</b> bank information」（正しくは Provide）、区画を「Form <b>fresh</b> settings」（正しくは Form refresh settings）と書いています。Task 3 の Read-only の条件は原文で「Set Field to Routing number」とありますが、フィールドの表示名が Routing number、プロパティの識別子が .RoutingNumber で、両者は同じものです。どれもインスタンスの画面を正とします。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）から、Declare OnChange、activity の Security タブ、Flow Action の更新の説明は公式ドキュメントから取っています。補足の枠は 4 か所で、実際のインスタンスでの確認待ちです：補足 1（1.3）更新の条件があるタブとコントロールの見た目（ドキュメントは従来の UI 版）、補足 2（2.1）フォームの更新と Declare OnChange の役割分担（推定）、補足 3（2.5）activity のそのステップの具体的な入れ方（原文は「Data Transform を適用するよう設定する」とだけ書いている）、補足 4（3.4）4 つ目のルーティング番号で空が返る理由。
+    <br>用語：Routing number / Bank name は画面のフィールド名のまま、activity、Declare OnChange、Data Transform は Pega の英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure the Bank information Flow Action <span class="en">Flow Action のフォームの更新</span></h2>
+  <div class="meta">Detailed Tasks 1 に対応
+    <a href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：ルーティング番号が銀行名を決める</h3>
+  <p>アメリカの <b>ABA ルーティング番号</b>は 9 桁の数字で、1 つの金融機関を表します。原文の Note：インスタンスに用意済みの Data Transform <b>UpdateBankName</b> は、アメリカのルーティング番号から口座のある銀行を特定します（アメリカのルーティング番号については原文が挙げている List of routing numbers を参照）。つまり：</p>
+  <ul>
+    <li>ルーティング番号が「鍵」で、銀行名は「調べた結果」です。</li>
+    <li>従業員に銀行名を手で入れさせるのは余計なうえ間違いやすい。ルーティング番号が正しければ、銀行名も自動で正しくなるべきです。</li>
+  </ul>
+  <p>この問題の 3 つの Task はどれも同じ Data Transform をめぐるものです：Task 1 と Task 2 はそれを<b>起こす 2 つの道</b>で、Task 3 はそれが<b>出した結果を守る</b>ものです。</p>
+
+  <h3 id="t1-2">1.2 Flow Action ProvideBankInformation を開く</h3>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でインスタンスにログインします。</li>
+    <li>Dev Studio の左の <b>App Explorer</b> で <code>TGB-HRApps-Work-PayrollSetup</code> › <b>Process</b> › <b>Flow Action</b> を展開します。</li>
+    <li><b>ProvideBankInformation</b> をクリックし、Edit Flow Action: Provide bank information を開きます。</li>
+  </ol>
+  <ul>
+    <li>Flow Action の名前とステップの名前の対応：ステップ <b>Provide bank information</b> のユーザーのアクションが Flow Action <code>ProvideBankInformation</code>（スペースを除いた識別子）です。Constellation では View と Flow Action は名前でそろえられます。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 更新の条件を加える：.RoutingNumber → UpdateBankName</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Form refresh settings</b> の区画で <b>Add condition</b> をクリックします。</li>
+    <li><b>When Property change</b> に <code>.RoutingNumber</code> を入れます。</li>
+    <li><b>then run Data Transform</b> で <b>UpdateBankName</b> を選びます。</li>
+    <li><b>Save</b>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>公式ドキュメント（従来の UI 版）：Flow Action では「ユーザーの入力に応じてフォームをどう更新するか」を決められます。たとえばユーザーが目的の国を変えたら、フォームを更新して新しいデータに応じてほかの区画を表示したり隠したりします。</li>
+    <li>ドキュメントがとくに注意していること：更新の条件は<b>サーバー</b>が評価します。更新で出たエラーメッセージは、ユーザーが誤ったデータを送信するのを<b>止めません</b>。つまり更新は「使い勝手」であって「検証」ではありません。</li>
+    <li>この 1 行は<b>このフォームだけ</b>で効きます：従業員が Provide bank information のフォームでルーティング番号を変えてフィールドを離れると、サーバーが Data Transform を実行し、フォームの Bank name がすぐ更新されます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：更新の条件はフォームのどこにあるか（スクリーンショットでの確認待ち）</b>
+    ドキュメント（Configuring forms for Flow Actions in traditional UI applications）には、<b>Layout</b> タブ › <b>Refresh settings</b> の区画 › <b>Refresh condition</b> のフィールドに When の条件を入れる、とあります。Challenge には、<b>Form refresh settings</b> の区画 › Add condition › 「When Property change … then run Data Transform …」の 1 行 2 欄、とあります。両者は同じ区画の別のバージョンと考えられます：'25 の Flow Action のフォームは「どのプロパティが変わったか + どの Data Transform を実行するか」を 1 行 1 件の条件の表にしており、Constellation のアプリケーションはまさにこの行によって、フィールドが変わったときにサーバーに戻って Data Transform を実行します。インスタンスで見つからないときは、まず Layout タブ、次に Action タブを見てください。
+  </div>
+
+  <h3 id="t1-q">1.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題の Flow Action の名前と、どのクラスにあるかは？</summary>
+    <div class="ans">ProvideBankInformation で、TGB-HRApps-Work-PayrollSetup にあります。</div></details>
+  <details class="quiz"><summary>Q2. 更新の条件の 2 つの欄にはそれぞれ何を入れますか？</summary>
+    <div class="ans">When Property change：.RoutingNumber、then run Data Transform：UpdateBankName です。</div></details>
+  <details class="quiz"><summary>Q3. フォームの更新の条件はクライアントとサーバーのどちらが評価しますか？</summary>
+    <div class="ans">サーバーです。</div></details>
+  <details class="quiz"><summary>Q4. 更新の条件を検証の代わりにして、誤ったデータの送信を止められますか？</summary>
+    <div class="ans">できません。ドキュメントは、更新で出たエラーメッセージは送信を止めないとしています。</div></details>
+  <details class="quiz"><summary>Q5. 原文の「Form fresh settings」は何を指していますか？</summary>
+    <div class="ans">Form refresh settings の区画で、原文は re を 1 つ書き落としています。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create the Declare OnChange and Activity Rules <span class="en">Declare OnChange + activity</span></h2>
+  <div class="meta">Detailed Tasks 2 に対応
+    <a href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ もう更新できるのに、なぜ OnChange も要るのか</h3>
+  <div class="two">
+    <div class="card"><h4>Task 1 フォームの更新</h4><p><b>Flow Action</b> に付いています。ユーザーがこのフォームでルーティング番号を変えたときだけ実行されます。「従業員の目の前ですぐ銀行名が見える」ことを担います。</p></div>
+    <div class="card"><h4>Task 2 Declare OnChange</h4><p><b>プロパティ</b>（Payroll Setup のクラスの .RoutingNumber）に付いています。だれが、どこで、どんな方法でルーティング番号を変えても実行されます。「データが必ず合っている」ことを担います。</p></div>
+  </div>
+  <div class="box extra">
+    <b>補足 2：2 つの道の役割分担（推定）</b>
+    原文はなぜ 2 回設定するのかを説明していません。<a href="39.Activities-and-Automations.ja.html#t3-6">39 の 3.6</a> の発火のタイミング（activity の各ステップの後、HTTP のフォームの送信でプロパティが変わった後に検知される）から見ると、Declare OnChange はフォーム以外の変え方もカバーできると考えられます：ほかの Flow Action、Data Transform、activity、API の呼び出しです。両方を設定すれば、画面の使い勝手とデータの一貫性の両方が保証されます。この問題の本当の目的は Topic 3 の Declare OnChange の練習で、Task 1 は画面での効果をすぐ見えるようにするためのものです。
+  </div>
+
+  <h3 id="t2-2">2.2 Declare OnChange を新しく作る</h3>
+  <ol>
+    <li>Dev Studio で <b>Records Explorer</b>（Records）を開きます。</li>
+    <li><b>Decision › Declare OnChange</b> をクリックすると、アプリケーションにある OnChange の一覧が見えます。</li>
+    <li><b>Create</b> をクリックします。</li>
+    <li><b>Label</b> に <b>UpdateBankName</b> を入れます。</li>
+    <li><b>Apply to</b> に <code>TGB-HRApps-Work-PayrollSetup</code> を入れます（Payroll Setup のケースタイプに効くようにする）。</li>
+    <li><b>Create and open</b> をクリックします。</li>
+  </ol>
+  <div class="box">
+    <b>原文の Note：システムが「activity は控えめに」と警告する</b>
+    フォームを開くと、activity の使用は制限すべきだという案内が出ます。Data Transform、Case Management、Engine API、Declaratives はどれも activity の必要を減らせます。これは <a href="39.Activities-and-Automations.ja.html#t1-4">39 の 1.4</a> の結論と同じです。この問題の activity はステップが 1 つだけで、Data Transform を呼び直すだけの「どうしても必要な」最小の形です：Declare OnChange は activity しか呼べず、Data Transform を直接呼べないからです。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ 何を見張り、いつ、何を実行するか</h3>
+  <h4>操作手順（OnChange Properties タブ）</h4>
+  <ol>
+    <li><b>Properties To Watch</b>：<code>.RoutingNumber</code> を入れるか選びます。</li>
+    <li><b>When</b>：<b>Always</b> を入れるか選び、ルーティング番号が変わるたびに実行します。</li>
+    <li><b>When True Run</b> の区画の Activity に <b>UpdateBankName</b> を入れます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>この問題の値</th><th>39 の要件との対応</th></tr>
+    <tr><td>Properties To Watch</td><td>.RoutingNumber</td><td>ドットで始まり、Applies To のクラスの最上位のページにある（3.2）</td></tr>
+    <tr><td>When</td><td>Always</td><td>「1 つの activity だけを実行するなら、条件には標準の Always を入れる」（3.4 の 3 つ目）</td></tr>
+    <tr><td>Choose Action</td><td>Call Activity（既定）</td><td>2 つのアクションの 1 つ（3.4 / 3.5）</td></tr>
+    <tr><td>When True Run › Activity</td><td>UpdateBankName</td><td>activity の型は OnChange でなければならない（3.4 の 1 つ目、次の節で設定）</td></tr>
+    <tr><td>When False Run</td><td>空のまま</td><td>When が Always なので、偽の分岐には決して進まない</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-4">2.4 ★ activity を新しく作り、型を Onchange にする</h3>
+  <ol>
+    <li>Activity UpdateBankName のフィールドの横の<b>開くアイコン</b>（open icon）をクリックすると、Create Activity のフォームが出ます。</li>
+    <li><b>Create and open</b> をクリックすると、新しい activity の名前は UpdateBankName になります（クラスは OnChange と同じ。ドキュメントによると、Pages &amp; Classes の Page Class が空なら OnChange の Applies To を使う）。</li>
+    <li><b>Security</b> タブ › <b>Activity type</b> で <b>Onchange</b> を選びます。</li>
+  </ol>
+  <ul>
+    <li>なぜ Onchange でなければならないか：ドキュメントの原文の意味は「OnChange タブで指定した activity は OnChange 型でなければならない。ほかの activity を Call や Branch できるが、それらも OnChange 型であることが前提」です。設定しないと Declare OnChange はそれを実行せず、保存時にも警告が出ます。</li>
+    <li>Restrict access の区画は既定のままにします：Allow invocation from browser は入れず（OnChange からしか呼ばれない）、Require authentication to run は既定で入ったまま（<a href="39.Activities-and-Automations.ja.html#t2-6">39 の 2.6</a>）。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ Steps：Data Transform を適用する</h3>
+  <p>原文は 1 文だけです：<b>Steps</b> タブで activity を UpdateBankName の Data Transform を適用するよう設定する。</p>
+  <div class="box extra">
+    <b>補足 3：このステップの具体的な入れ方（スクリーンショットでの確認待ち）</b>
+    Configuring steps in an activity のドキュメントとメソッド名から推定すると、1 行だけで済むと考えられます：
+    <div class="table-wrap">
+    <table>
+      <tr><th>Label</th><th>Loop / When</th><th>Method</th><th>Step page</th><th>Method Parameters（Expand をクリック）</th><th>Description</th></tr>
+      <tr><td>空のまま</td><td>設定しない</td><td><b>Apply-DataTransform</b></td><td>空のまま（Primary page を使う）</td><td>DataTransform：<b>UpdateBankName</b></td><td>メソッドを選ぶと自動で入る</td></tr>
+    </table>
+    </div>
+    Step page を空のままにする理由：ドキュメントによると OnChange の activity に渡される Primary page は最上位のページ、つまり Payroll Setup のケースそのもので、Data Transform はちょうどこのページで .RoutingNumber を読み .BankName を書く必要があるからです。
+  </div>
+
+  <h3 id="t2-6">2.6 2 つを保存する、そしてなぜ無限ループにならないか</h3>
+  <ol>
+    <li>activity UpdateBankName を <b>Save</b> し、Declare OnChange のタブに戻ります。</li>
+    <li>Declare OnChange UpdateBankName を <b>Save</b> します。</li>
+  </ol>
+  <ul>
+    <li>activity を先に保存する：Declare OnChange が参照する activity は先に存在し、OnChange 型である必要があります。そうでないと OnChange の保存時に参照の問題が出ます。</li>
+    <li>無限ループにならない：OnChange が見張るのは .RoutingNumber で、activity が（Data Transform を通して）変えるのは .BankName です。<a href="39.Activities-and-Automations.ja.html#t3-5">39 の 3.5</a> の Caution の「自分を発火させたプロパティを変えない」を、この問題は自然に満たしています。もし Data Transform でついでにルーティング番号の書式を整えて（スペースを除くなど）.RoutingNumber に書き戻すと、自分で自分を発火させてしまいます。</li>
+  </ul>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Declare OnChange は Records Explorer のどのカテゴリーの下にありますか？</summary>
+    <div class="ans">Decision › Declare OnChange です。</div></details>
+  <details class="quiz"><summary>Q2. この問題の Declare OnChange の 3 つの大事な設定は？</summary>
+    <div class="ans">Properties To Watch：.RoutingNumber、When：Always、When True Run：activity UpdateBankName です。</div></details>
+  <details class="quiz"><summary>Q3. activity の Activity type はどのタブで、何に設定しますか？</summary>
+    <div class="ans">Security タブで、Onchange にします。</div></details>
+  <details class="quiz"><summary>Q4. なぜ Declare OnChange に直接 Data Transform を実行させないのですか？</summary>
+    <div class="ans">Declare OnChange のアクションは Call activity と Suspend work object だけなので、activity を通してしか Data Transform を適用できないからです。</div></details>
+  <details class="quiz"><summary>Q5. この問題はなぜ無限ループを起こさないのですか？</summary>
+    <div class="ans">見張られているのは .RoutingNumber で、変えられるのは .BankName です。activity は自分を発火させたプロパティを変えません。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Configure Provide Bank Information View <span class="en">銀行名を読み取り専用にする</span></h2>
+  <div class="meta">Detailed Tasks 3 + Confirm your work に対応
+    <a href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 ★ 読み解く：なぜ、いつ読み取り専用にするか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Routing number</th><th>Bank name</th><th>理由</th></tr>
+    <tr><td>空</td><td>編集できる</td><td>まだ調べるためのルーティング番号がないので、従業員が先に入れてもよい</td></tr>
+    <tr><td>空でない</td><td><b>読み取り専用</b></td><td>銀行名はルーティング番号から計算されるので、手で変えるとまた「入れ間違い」という元の問題に戻る</td></tr>
+  </table>
+  </div>
+  <p>なので条件は、一律に読み取り専用にするのではなく、「Routing number が <b>is not null</b> のとき読み取り専用」です。</p>
+
+  <h3 id="t3-2">3.2 Provide bank information の View を開く</h3>
+  <ol>
+    <li>App Studio のナビゲーションで <b>Case Types › Payroll Setup</b>。</li>
+    <li><b>Provide bank information</b> のステップをクリックし、右の Configuration のパネルで <b>Configure user action</b> をクリックします（このステップの View を開く）。</li>
+    <li><b>Bank name</b> のフィールドの行の<b>歯車</b>のアイコンをクリックし、フィールドの設定を開きます。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ Read-only (Custom Condition)</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Edit mode</b> のドロップダウンで <b>Read-only (Custom Condition)</b> を選び、横の歯車をクリックします。</li>
+    <li><b>Condition Builder</b> のウィンドウで：Field に <b>Routing number</b>、Conditional operator に <b>is not null</b> を選びます（この演算子では 3 つ目の欄の値は不要）。</li>
+    <li>設定を保存し、さらに View / ケースタイプを保存します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Configure のダイアログの Required / Disable / Visibility / Edit mode の各ドロップダウンには、どれも Always / Never / Custom Condition のような選択肢があります。CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html#t2-2">40 の 2.2</a> と CSA <a href="../system-architect-v8/44.Validating-data.ja.html">44</a> で common-field-settings-const のドキュメントに沿って 1 つずつ書きました。</li>
+    <li>Read-only と Disable の違い：読み取り専用は「テキストとして表示され、入力欄がない」、無効は「入力欄はあるがグレーになる」です。この問題で必要なのは Edit mode の Read-only です。</li>
+    <li>is not null は <a href="34.Securing-an-application-using-attribute-based-access-control.ja.html">34</a> の Policy Condition で使ったのと同じ種類の演算子です：「入っているか」を判断し、何が入っているかは気にしません。</li>
+  </ul>
+
+  <h3 id="t3-4">3.4 ★ 確かめる・トラブルシューティング</h3>
+  <h4>操作手順（Confirm your work）</h4>
+  <ol>
+    <li><b>Preview</b> をクリックし、Payroll Setup のケースを 1 つ作ります。</li>
+    <li><b>Provide bank information</b> のステップまで進めます。</li>
+    <li>下の表のルーティング番号を順に入れ、そのたびにフィールドの外をクリックして、Bank name が自動で変わるのを見ます。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Routing number</th><th>Bank name がこうなるはず</th></tr>
+    <tr><td><code>021001088</code></td><td>HSBC Bank USA</td></tr>
+    <tr><td><code>124003116</code></td><td>Ally Bank</td></tr>
+    <tr><td><code>061000104</code></td><td>Sun Trust Bank</td></tr>
+    <tr><td><code>123107613</code></td><td><b>--</b>（空）</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 4：4 つ目はなぜ空なのか（推定）</b>
+    用意済みの Data Transform は、限られたルーティング番号の対照表（またはいくつかの When の分岐）しか知らないと考えられます。123107613 は表になく、Data Transform は .BankName を空にし、画面では空の値が <b>--</b> と表示されます。この 1 件が確かめているのは「見つからない番号に変えたとき、古い銀行名が消える」ことで、前回の Sun Trust Bank が残りません。このとき Routing number は空ではないので、Bank name は読み取り専用のままで、従業員は手で入れられません：実際のプロジェクトではこの場合に編集できるようにしたりエラーにしたりする必要があるかもしれませんが、この問題では求められていません。
+  </div>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>考えられる原因</th></tr>
+    <tr><td>ルーティング番号を入れても Bank name が変わらない</td><td>Task 1 を保存していない、または When Property change に別のプロパティを書いた。Data Transform の選び間違い（ドロップダウンの同じ名前のものが Data Transform ではない）。フィールドの外をクリックしていない</td></tr>
+    <tr><td>フォームでは変わらないが、送信後にケースの銀行名は正しい</td><td>Task 1 は効いておらず、Task 2 が効いている：まさに 2 つの道の役割分担（2.1）を示している</td></tr>
+    <tr><td>Declare OnChange が一度も発火しない</td><td>activity の Activity type が Onchange ではない。OnChange の Apply to のクラスの書き間違い。Rule を保存していない、または別のルールセットのバージョンにあって見えない</td></tr>
+    <tr><td>Bank name が最初から読み取り専用</td><td>Edit mode で Read-only (Always) を選んだ。条件を is null と書いた</td></tr>
+    <tr><td>ルーティング番号があっても Bank name を変えられる</td><td>Edit mode の条件を保存していない。フィールドの設定だけ保存して View を保存していない</td></tr>
+    <tr><td>OnChange が実行されたかを見たい</td><td>Tracer › Settings で Declare OnChange のイベントの種類にチェックを入れる（<a href="39.Activities-and-Automations.ja.html#t3-6">39 の 3.6</a>）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Bank name の Edit mode は何を選びますか？</summary>
+    <div class="ans">Read-only (Custom Condition) です。</div></details>
+  <details class="quiz"><summary>Q2. 読み取り専用の条件はどう書きますか？</summary>
+    <div class="ans">Field：Routing number、Conditional operator：is not null です。</div></details>
+  <details class="quiz"><summary>Q3. なぜ常に読み取り専用にしないのですか？</summary>
+    <div class="ans">ルーティング番号が空のときは調べる値がないので、従業員が編集できるようにすべきだからです。ルーティング番号が入り、銀行名を計算できるときだけロックします。</div></details>
+  <details class="quiz"><summary>Q4. 021001088 を入れた後、どの銀行名が見えるはずですか？</summary>
+    <div class="ans">HSBC Bank USA です。</div></details>
+  <details class="quiz"><summary>Q5. 123107613 を入れた後、Bank name には何が表示され、それは何を示していますか？</summary>
+    <div class="ans">--（空）が表示されます。見つからない番号では銀行名が消え、前回の値が残らないことを示しています。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Routing number</td><td>（アメリカの ABA）ルーティング番号</td><td>従業員が入れる 9 桁の番号で、プロパティは .RoutingNumber</td></tr>
+    <tr><td>Bank name</td><td>銀行名</td><td>自動で計算されるフィールドで、プロパティは .BankName</td></tr>
+    <tr><td>ProvideBankInformation</td><td>Flow Action</td><td>Provide bank information のステップのユーザーのアクション</td></tr>
+    <tr><td>Form refresh settings</td><td>フォームの更新の設定</td><td>プロパティが変わったときに Data Transform を実行する条件の表</td></tr>
+    <tr><td>UpdateBankName</td><td>同じ名前の 3 つの Rule</td><td>Data Transform（用意済み）、Declare OnChange、activity</td></tr>
+    <tr><td>Declare OnChange</td><td>変化時の宣言</td><td>.RoutingNumber を見張り、activity を実行する</td></tr>
+    <tr><td>Properties To Watch</td><td>見張るプロパティ</td><td>.RoutingNumber</td></tr>
+    <tr><td>When True Run</td><td>条件が真のときに実行</td><td>activity UpdateBankName</td></tr>
+    <tr><td>Activity type: Onchange</td><td>OnChange 型</td><td>Declare OnChange から呼ばれる activity は必ず設定する</td></tr>
+    <tr><td>Apply-DataTransform</td><td>Data Transform を適用するメソッド</td><td>activity のただ 1 つのステップ（推定）</td></tr>
+    <tr><td>Read-only (Custom Condition)</td><td>条件付きの読み取り専用</td><td>Bank name の Edit mode</td></tr>
+    <tr><td>is not null</td><td>空でない</td><td>読み取り専用の条件の演算子</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>フォームの更新 vs Declare OnChange</h4><p>前者は Flow Action に付いていて、このフォームの画面だけを担います。後者はプロパティに付いていて、どこで変えても発火します。</p></div>
+    <div class="card"><h4>Declare OnChange vs Declare Expression</h4><p>この問題は「表を引いて値を入れる」ものなので、理屈のうえでは Declare Expression で Decision table を指すこともできます。問題が練習しているのは OnChange の「変わったときにアクションを実行する」ことです。計算の要件は、実際のプロジェクトでは Expression を優先します（39 の 3.4 の Caution）。</p></div>
+    <div class="card"><h4>Read-only vs Disable</h4><p>読み取り専用はテキストとして表示され、無効はグレーになった入力欄です。この問題では Edit mode の Read-only を使います。</p></div>
+    <div class="card"><h4>Activity type：Activity vs Onchange</h4><p>新しく作った activity の型を変えないと、Declare OnChange からは呼ばれません。</p></div>
+    <div class="card"><h4>Always（When の Rule）vs Read-only (Always)</h4><p>前者は Declare OnChange の条件で「毎回実行する」、後者はフィールドが「常に読み取り専用」で、この問題では使いません。</p></div>
+    <div class="card"><h4>この問題 vs 37</h4><p>同じフォーム、同じ 3 つの銀行のフィールドです：37 は変更の跡を残し、この問題は銀行名を入れ間違えないようにします。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>5. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Flow Action ProvideBankInformation：Form refresh settings に When .RoutingNumber が変わる → run Data Transform UpdateBankName の 1 行があり、保存した</li>
+    <li>☐ Declare OnChange UpdateBankName（TGB-HRApps-Work-PayrollSetup）：Properties To Watch .RoutingNumber、When Always、When True Run の activity UpdateBankName で、保存した</li>
+    <li>☐ Activity UpdateBankName：Security › Activity type = Onchange、Steps で Data Transform UpdateBankName を適用し、保存した</li>
+    <li>☐ Provide bank information の View：Bank name の Edit mode = Read-only (Custom Condition)、Routing number is not null で、保存した</li>
+    <li>☐ 4 つのルーティング番号をプレビュー：HSBC Bank USA、Ally Bank、Sun Trust Bank、--（空）</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="41.Background-processing.ja.html">41 Background processing</a>（4 Topics、必修）。</li>
+    <li><b>対になる Module</b>：<a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a>（Topic 3 Declare OnChange、2.7 Activity type）。</li>
+    <li><b>同じ Payroll Setup</b>：<a href="22.Updating-Assignment-routing.ja.html">22 Updating Assignment routing</a>、<a href="37.Auditing-changes-to-the-value-of-fields.ja.html">37 Auditing changes to the value of fields</a>（同じ銀行の情報のフォーム）、<a href="42.Queuing-a-task-for-background-processing.ja.html">42 Queuing a task for background processing</a>（Complete enrollment のステージにバックグラウンドのステップを加える）。</li>
+    <li><b>Flow Action のもう 1 つの設定</b>：<a href="19.Flow-Action-processing.ja.html">19 Flow Action processing</a>、<a href="20.Configuring-Flow-Action-post-processing.ja.html">20 Configuring Flow Action post-processing</a>。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html#t2-2">40 の 2.2</a>（Configure のダイアログ、条件）、<a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Automating actions when a property value changes」Challenge (v8) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

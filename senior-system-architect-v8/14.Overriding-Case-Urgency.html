@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overriding Case Urgency</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Overriding Case Urgency</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="14.Overriding-Case-Urgency.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Designate pyUrgencyWorkAdjust as a relevant record</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：为什么先去 Dev Studio</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并打开 pyUrgencyWorkAdjust</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Actions › Mark as relevant record</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 核对：它会出现在哪</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Create an optional Action to update Case urgency</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 打开 Onboarding 的 Optional Actions</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 加 Case-wide 的 Collect information</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 配 View：放 Urgency adjustment</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 运行验证：10 → 30</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 排错与延伸</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Overriding Case Urgency</h1>
+  <div class="cn">覆盖 Case Urgency：给入职 Case 加一个"调高优先级"的可选动作 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRApps / TGB</span>
+  </div>
+
+  <p>这是 <a href="13.Extending-Service-Level-Agreement-configurations.html">13 Extending Service-Level Agreement configurations</a> 的配套练习，对应它的 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-5">2.5</a>：用 <code>.pyUrgencyWorkAdjust</code> 手工调高 Case Urgency。Task 1 在 Dev Studio 把这个标准属性"放出来"给 App Studio 用，Task 2 在 App Studio 做一个任何时候都能点的可选动作。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>Onboarding（入职）Case 的初始 Urgency 是 10。但有些合同工要加急入职：他们是为短期项目、期限很紧的项目招来的，或者遇到了意外情况。为了能给某些入职 Case 提高优先级，要在 Onboarding 里加一个 <b>Case-wide Action</b>，让员工在 <b>Select Seating Location</b>（选工位）这个 Assignment 上就能调 Urgency。</p>
+  <div class="flow">
+    <div class="st">Dev Studio<br><small>pyUrgencyWorkAdjust → relevant record</small></div><div class="arrow">→</div>
+    <div class="st process">App Studio<br><small>Optional Actions › Case wide › Collect information</small></div><div class="arrow">→</div>
+    <div class="st process">Update Case Urgency<br><small>View 里放 Urgency adjustment</small></div><div class="arrow">→</div>
+    <div class="st res">运行<br><small>Urgency 10 → 输入 20 → 30</small></div>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有演示视频；要先在 Challenge 页点 Initialize Pega instance 启动实例（最多 5 分钟）。</p>
+
+  <div class="box">
+    <b>Scenario 和 Detailed Tasks 说法不一样</b>
+    Scenario 写"加一个 Case-wide Action，<b>引用 UrgencyUpdate Flow Action</b>"；Detailed Tasks 却是在 App Studio 新建一个 <b>Collect information</b> 类型的可选动作，自己配 View 放 Urgency adjustment 字段。两者想达成的是同一件事：让用户改 <code>.pyUrgencyWorkAdjust</code>。标准的 UrgencyUpdate 是 Work- 类上现成的 local Action（13 的 2.5），App Studio 的 Optional Actions 面板不能直接挑现成的 Flow Action，所以 Detailed Tasks 换成"新建一个、里面放同一个属性"。操作以 Detailed Tasks 为准；两种做法第二次调整时的差别见 13 的补充二。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ul>
+    <li>解释为什么 App Studio 里一开始找不到 Urgency adjustment 字段，以及 relevant record 怎么解决。</li>
+    <li>在 App Studio 给 Case Type 加一个 Case-wide 的可选动作并配 View。</li>
+    <li>在运行时用它覆盖 Case Urgency，并说清这对已有 Assignment 有没有影响。</li>
+  </ul>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>Task 1 之后</th><th>Task 2 之后</th></tr>
+    <tr><td><code>pyUrgencyWorkAdjust</code> 属性</td><td>已标为 relevant record</td><td>—</td></tr>
+    <tr><td>Onboarding Case Type</td><td>—</td><td>Case wide Actions 里有 <b>Update Case Urgency</b>（Collect information），View 里只有 <b>Urgency adjustment</b> 字段；Case Type 已保存</td></tr>
+    <tr><td>运行时</td><td>—</td><td>在 Select Seating Location，左栏 Urgency 为 10；Actions › Update Case Urgency 填 20 提交后变成 <b>30</b></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，上表按 Detailed Tasks 和 "Confirm your work" 整理。</p>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>把 pyUrgencyWorkAdjust 标成 relevant record</td><td><b>Dev Studio</b> › 属性 Rule 表单 › Actions</td><td>它是 Pega 自带的 Work- 属性，App Studio 只列 relevant record，看不到它，只能在 Dev Studio 标</td></tr>
+    <tr><td>2</td><td>加 Case-wide 可选动作、配 View</td><td><b>App Studio</b> › Case Types › Onboarding › Workflow › Optional Actions</td><td>可选动作和 Constellation View 是 App Studio 的主场</td></tr>
+    <tr><td>3</td><td>验证</td><td>App Studio 运行 Onboarding</td><td>左栏能直接看到 Case ID 和 Urgency</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/overriding-case-urgency/v8/in/92306/92316" target="_blank">Challenge：Overriding Case Urgency (v8) ↗</a> Scenario</td><td>全部 10 min</td></tr>
+    <tr><td>1 Task 1</td><td>同页 Detailed Tasks 1（4 步）</td><td>—</td></tr>
+    <tr><td>2 Task 2</td><td>同页 Detailed Tasks 2（7 步）+ Confirm your work（6 步）</td><td>—</td></tr>
+    <tr><td>概念依据</td><td>13 号抓过：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/urgency.html" target="_blank">Docs: Urgency</a>（UrgencyUpdate、pyUrgencyWorkAdjust 的说明）</td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 页没有 Journey map 的 technical documentation 链接；Detailed Tasks 已经写到按钮级，没有另外补抓。</p>
+
+  <h3>先记住这一张图：做完之后</h3>
+  <div class="hier">
+    <div class="lvl top">Onboarding Case（TGB-HRApps-Work-Onboarding）· 初始 Urgency 10</div>
+    <div class="lvl stage">Case wide Actions：Update Case Urgency（Collect information）</div>
+    <div class="lvl process">View：Urgency adjustment（= .pyUrgencyWorkAdjust，Work- 上的标准属性，已标 relevant record）</div>
+    <div class="lvl step">运行：.pxUrgencyWork = 10（WorkClass）+ 20（Adjust）= 30</div>
+    <div class="lvl alt">已打开的 Select Seating Location Assignment：.pxUrgencyAssign 不跟着变（13 的 2.5 Caution）</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 13 模块、CSA 28 / 35 的衔接</b>
+    Task 1 用的是 CSA <a href="../system-architect-v8/28.Promoting-rule-reuse-with-relevant-records.html#t1-3">28 的 1.3</a>（手动标记 relevant record）；Task 2 的 Case-wide 可选动作是 CSA <a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.html#t1-3">35 的 1.3</a>（Case-wide 还是 Stage-only）和 <a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.html#t1-4">1.4</a>（运行时 Actions 菜单）；验证时的 10 + 20 = 30 是 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-2">13 的 2.2</a> 那张加法表里 .pxUrgencyWorkClass + .pyUrgencyWorkAdjust 两格。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Detailed Tasks 写到了按钮级，操作步骤都是原文依据。紫色补充框 2 处，待实例截图核实：补充一（1.3）标记 relevant record 时记录落在哪个类、哪个 Ruleset；补充二（2.3）View 里 Urgency adjustment 默认显示的值、以及第二次提交会怎样。
+  </div>
+</header>
+
+<!-- ================= 1. Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Designate the pyUrgencyWorkAdjust property as a relevant record <span class="en">把调整属性放给 App Studio</span></h2>
+  <div class="meta">对应 Task 1 · 约 3 分钟 · 原页面小节：Detailed Tasks 1 · 涉及 13 的 2.5、CSA 28
+    <a href="https://academy.pega.com/challenge/overriding-case-urgency/v8/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：为什么先去 Dev Studio</h3>
+  <ul>
+    <li>要手工调 Case Urgency，改的是 <code>.pyUrgencyWorkAdjust</code>（13 的 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-5">2.5</a>）。它是 Pega 自带的、定义在 <b>Work-</b> 类上的属性，所有 Case Type 都继承它。</li>
+    <li>App Studio 的字段列表<b>只列 relevant record</b>。自己在 App Studio 建的字段会被自动标记；Pega 自带的属性不会，所以在 Task 2 的 View 里加字段时，默认根本找不到 Urgency adjustment（CSA <a href="../system-architect-v8/28.Promoting-rule-reuse-with-relevant-records.html#t1-3">28 的 1.3</a>：自动标记 vs 手动标记）。</li>
+    <li>所以顺序是：先在 Dev Studio 手动标记，再去 App Studio 用。顺序反了，Task 2 第 6 步就卡住。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 登录并打开 pyUrgencyWorkAdjust</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>启动实例，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>切到 Dev Studio，在头部搜索框搜 <code>pyUrgencyWorkAdjust</code>，打开这个属性。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>搜索结果可能不止一条（不同类、不同版本）。打开 Applies to 是 <b>Work-</b> 的那条：它就是 UrgencyUpdate 引用、.pxUrgencyWork 的 Declare Expression 读取的那一个。</li>
+    <li>属性表单上能看到它是 Integer 类型、标签大致是 "Urgency adjustment"。Task 2 在 App Studio 里看到的显示名就是这个标签。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Actions › Mark as relevant record</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在属性 Rule 表单右上角点 <span class="kbd">Actions</span>，选 <b>Mark as relevant record</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>relevant record 是"给 App Studio 看的清单"：被标记的 Rule 会出现在 App Studio 的字段选择、下拉之类的地方，让低代码开发者能复用它，而不必进 Dev Studio（CSA <a href="../system-architect-v8/28.Promoting-rule-reuse-with-relevant-records.html#t1-2">28 的 1.2</a>）。</li>
+    <li>属性是可以手动标记的 18 类 Rule 之一（CSA <a href="../system-architect-v8/28.Promoting-rule-reuse-with-relevant-records.html#t1-4">28 的 1.4</a>）。</li>
+    <li>标记不会改属性本身，只是新增一条"某类的 relevant record 清单里有它"的记录。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：标记记在哪个类、哪个 Ruleset（待截图核实）</b>
+    按 Pega 的标准行为，从 Rule 表单的 Actions 菜单标记时，relevant record 记在该 Rule 的 Applies to 类上，这里就是 Work-；Onboarding 继承 Work-，所以在 Onboarding 里也看得到（CSA 28 的 1.6 讲的 Inherited 列）。这条记录本身要存进一个未锁定的 Ruleset 版本；若弹出窗口让你选，选 HRApps 应用里未锁定的那个。
+  </div>
+
+  <h3 id="t1-4">1.4 核对：它会出现在哪</h3>
+  <ul>
+    <li>Dev Studio 打开 Onboarding 类的 relevant records 清单（App Explorer 或 Configure 菜单里的 Relevant records 页），Properties 标签下应能看到 pyUrgencyWorkAdjust，来源标为继承（CSA <a href="../system-architect-v8/28.Promoting-rule-reuse-with-relevant-records.html#t1-6">28 的 1.6</a>）。</li>
+    <li>真正的检验在 Task 2 第 6 步：App Studio 的字段列表里能搜到 <b>Urgency adjustment</b>。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么不先标 relevant record，App Studio 里就找不到 Urgency adjustment？</summary>
+    <div class="ans">App Studio 的字段列表只列 relevant record。pyUrgencyWorkAdjust 是 Pega 自带的 Work- 属性，不会自动标记，要在 Dev Studio 手动标。</div></details>
+  <details class="quiz"><summary>Q2. Mark as relevant record 在属性表单的哪里？</summary>
+    <div class="ans">表单右上角的 Actions 菜单。</div></details>
+  <details class="quiz"><summary>Q3. 搜到多个 pyUrgencyWorkAdjust 时打开哪个？</summary>
+    <div class="ans">Applies to 为 Work- 的那条，它是标准的 Case Urgency 调整属性。</div></details>
+  <details class="quiz"><summary>Q4. 标记会修改属性本身吗？</summary>
+    <div class="ans">不会。只是把它加进 relevant record 清单，让 App Studio 能看到、复用。</div></details>
+  <details class="quiz"><summary>Q5. 为什么标在 Work- 上，Onboarding 里也能用？</summary>
+    <div class="ans">Onboarding 的类继承 Work-，relevant record 清单会带上继承来的条目。</div></details>
+</section>
+
+<!-- ================= 2. Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create an optional Action to update Case urgency <span class="en">做一个调 Urgency 的可选动作</span></h2>
+  <div class="meta">对应 Task 2 · 约 7 分钟 · 原页面小节：Detailed Tasks 2 / Confirm your work · 涉及 13 的 2.2 / 2.5、CSA 35
+    <a href="https://academy.pega.com/challenge/overriding-case-urgency/v8/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 打开 Onboarding 的 Optional Actions</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>App Studio 导航栏 <span class="kbd">Case Types</span> › <b>Onboarding</b>。</li>
+    <li>在 <b>Workflow</b> 标签右上角点 <b>Optional Actions</b>，显示已有的可选动作。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Optional Actions 视图分两块：<b>Case wide Actions</b>（整个 Case 期间都能用）和各 Stage 的 Stage-only Actions（只在那个 Stage 里能用）（CSA <a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.html#t1-3">35 的 1.3</a>）。</li>
+    <li>Scenario 说要在 Select Seating Location 上能用；做成 Case-wide，在那个 Assignment 上自然也有，而且以后任何 Step 都能调。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 加 Case-wide 的 Collect information</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Case wide Actions</b> 区点 <span class="kbd">Action</span> › <b>Collect information</b>，加一个 Collect information Step。</li>
+    <li>把它改名为 <b>Update Case Urgency</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>可选动作有两种形式：单个 Action（一个表单）和一个 Process（CSA <a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.html#t1-2">35 的 1.2</a>）。这里是单个 Action，Collect information = 弹一个表单收数据。</li>
+    <li>名字就是运行时 Actions 菜单里显示的文字，Confirm your work 里点的是 "Update Case Urgency"，大小写照抄。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ 配 View：放 Urgency adjustment</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Update Case Urgency 这个 Step 的 User action 里点 <b>Configure User Action</b>，打开 View。</li>
+    <li>在 Fields 里加 <b>Urgency adjustment</b> 字段（Task 1 标过之后才找得到）。</li>
+    <li>保存 Onboarding Case Type（<span class="kbd">Save</span>）。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Urgency adjustment 就是 <code>.pyUrgencyWorkAdjust</code>。用户提交这个表单，就是给它赋值；.pxUrgencyWork 的 Declare Expression 随即重算（13 的 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-1">2.1</a>：标准属性一变就重算）。</li>
+    <li>py 前缀所以能由用户输入改；你改不了 .pxUrgencyWork 本身（13 的 2.2 px / py 框）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：表单里默认显示什么、第二次提交会怎样（待实例核实）</b>
+    这个 View 直接编辑 .pyUrgencyWorkAdjust，所以表单打开时显示的是它<b>当前</b>的值（第一次是空或 0）。第一次填 20 → 10 + 20 = 30。若之后再打开并填 25，是把调整项改成 25，结果 35，而不是 30 + 25（13 的补充二）。想做成"每次在当前值上再加"，就要像标准 UrgencyUpdate 那样在 Flow Action 后处理里做加法，本题不要求。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 运行验证：10 → 30</h3>
+  <h4>操作步骤（Confirm your work）</h4>
+  <ol>
+    <li>运行 Onboarding Case Type，推进到 <b>Select Seating Location</b> Step。</li>
+    <li>左栏记下 Case ID，确认 <b>Urgency</b> 是 <b>10</b>。</li>
+    <li>左栏 <span class="kbd">Actions</span> › <b>Update Case Urgency</b>。</li>
+    <li>Urgency adjustment 填 <code>20</code>，<span class="kbd">Submit</span>。</li>
+    <li>左栏确认 Urgency 变成 <b>30</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>左栏显示的是 Case Urgency（.pxUrgencyWork）：10（Onboarding 的初始值 .pxUrgencyWorkClass）+ 20（.pyUrgencyWorkAdjust）= 30。</li>
+    <li><b>★ 一个容易忽略的点</b>：这时 Select Seating Location 这个 Assignment 已经存在，它的 Assignment Urgency（.pxUrgencyAssign）<b>不会</b>跟着变成 30（13 的 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-5">2.5</a> Caution）。之后新建的 Assignment 才会用 30 起算。要让手上这个 Assignment 在工作清单里往前排，要用 ChangeAssignmentSLA 调 Assignment（13 的 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-7">2.7</a>）。</li>
+    <li>可选动作执行完，Case 停回原来的 Select Seating Location，流程不前进：这正是 local / optional Action 的特点（CSA <a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.html#t1-4">35 的 1.4</a>）。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 排错与延伸</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>原因与处理</th></tr>
+    <tr><td>View 的字段列表里搜不到 Urgency adjustment</td><td>Task 1 没做，或标错了那条 pyUrgencyWorkAdjust（不是 Work- 的）。回 1.2 / 1.3</td></tr>
+    <tr><td>Actions 菜单里没有 Update Case Urgency</td><td>加到了某个 Stage 的 Stage-only Actions 里，而当前不在那个 Stage；或 Case Type 没保存</td></tr>
+    <tr><td>提交后 Urgency 还是 10</td><td>View 里放的不是 Urgency adjustment（新建了一个同名的自定义字段）。删掉，改选 Task 1 标记的那个</td></tr>
+    <tr><td>填 20 后变成 20 而不是 30</td><td>字段选成了别的 Urgency 类属性（不是 Adjust）。核对属性标识</td></tr>
+    <tr><td>填 200 后 Urgency 没变成 210</td><td>Urgency 上限 100，超出部分被忽略（13 的 2.1）</td></tr>
+  </table>
+  </div>
+  <p><b>延伸</b>：如果需求改成"这类合同工的入职 Case 一建出来就是 30"，不该用这个可选动作，而是调 Onboarding 的初始 Urgency（.pxUrgencyWorkClass，13 的 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-4">2.4</a>），或按合同工类型做 circumstance（<a href="06.Circumstancing-Case-processing.html">06</a>）。可选动作适合"个别 Case 临时加急"。</p>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么把 Update Case Urgency 做成 Case-wide，而不是放在某个 Stage 里？</summary>
+    <div class="ans">Case-wide 在整个 Case 期间都能用，Select Seating Location 上当然也有；放在 Stage 里只有那个 Stage 能用。</div></details>
+  <details class="quiz"><summary>Q2. Update Case Urgency 的 View 里那个字段背后是哪个属性？</summary>
+    <div class="ans">.pyUrgencyWorkAdjust（显示名 Urgency adjustment）。</div></details>
+  <details class="quiz"><summary>Q3. 初始 10，填 20 提交，为什么显示 30？</summary>
+    <div class="ans">.pxUrgencyWork = .pxUrgencyWorkClass（10）+ .pyUrgencyWorkAdjust（20）+ 其他（0）= 30。</div></details>
+  <details class="quiz"><summary>Q4. 调完之后，当前的 Select Seating Location Assignment 的 Urgency 是多少？</summary>
+    <div class="ans">不变（按建出时的 Case Urgency 10 算）。Case 调整只影响以后新建的 Assignment。</div></details>
+  <details class="quiz"><summary>Q5. 执行可选动作后，Case 停在哪？</summary>
+    <div class="ans">停回原来的 Select Seating Location。可选动作不推进流程。</div></details>
+</section>
+
+<!-- ================= 3. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>pyUrgencyWorkAdjust</td><td>Case 紧急度调整</td><td>Work- 上的标准属性，显示名 Urgency adjustment</td></tr>
+    <tr><td>Relevant record</td><td>相关记录</td><td>App Studio 能看到、复用的 Rule 清单</td></tr>
+    <tr><td>Mark as relevant record</td><td>标记为相关记录</td><td>Dev Studio Rule 表单 Actions 菜单里的项</td></tr>
+    <tr><td>Optional Actions</td><td>可选动作</td><td>Workflow 标签右上角的视图</td></tr>
+    <tr><td>Case wide Actions</td><td>Case 级可选动作</td><td>整个 Case 期间都能执行</td></tr>
+    <tr><td>Collect information</td><td>收集信息</td><td>可选动作的一种：弹一个表单</td></tr>
+    <tr><td>Configure User Action</td><td>配置用户动作</td><td>打开该 Step 的 View 编辑器</td></tr>
+    <tr><td>UrgencyUpdate</td><td>标准调整 Flow Action</td><td>Scenario 提到的现成 local Action，本题没直接用</td></tr>
+    <tr><td>Select Seating Location</td><td>选工位</td><td>Onboarding 里验证时停的 Step</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>UrgencyUpdate vs 本题的 Update Case Urgency</h4><p>前者是 Work- 上现成的 local Action，把输入加到当前 Urgency；后者是 App Studio 新建的可选动作，View 直接编辑 .pyUrgencyWorkAdjust。第一次结果一样，第二次不同。</p></div>
+    <div class="card"><h4>自动 vs 手动 relevant record</h4><p>App Studio 建的字段自动标记；Pega 自带属性（py / px）要在 Dev Studio 手动标，App Studio 才看得到。</p></div>
+    <div class="card"><h4>Case-wide vs Stage-only</h4><p>前者整个 Case 期间都能用；后者只在所属 Stage 里出现在 Actions 菜单。</p></div>
+    <div class="card"><h4>调 Case vs 调 Assignment</h4><p>本题调的是 Case（只影响以后的 Assignment）；想让手上的 Assignment 变急，要调 .pyUrgencyAssignAdjust（ChangeAssignmentSLA）。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. 自查 ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1</h3>
+  <ul>
+    <li>☐ 打开的是 Applies to <b>Work-</b> 的 pyUrgencyWorkAdjust</li>
+    <li>☐ 已执行 Actions › <b>Mark as relevant record</b></li>
+  </ul>
+  <h3>Task 2</h3>
+  <ul>
+    <li>☐ Onboarding 的 <b>Case wide Actions</b> 里有 <b>Update Case Urgency</b>（Collect information）</li>
+    <li>☐ 它的 View 里有 <b>Urgency adjustment</b>（不是新建的同名字段）</li>
+    <li>☐ Onboarding Case Type 已保存</li>
+    <li>☐ 运行：Select Seating Location 时 Urgency = 10；Actions › Update Case Urgency 填 20 → Urgency = <b>30</b></li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<!-- ================= 5. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Module</b>：<a href="13.Extending-Service-Level-Agreement-configurations.html">13 Extending Service-Level Agreement configurations</a>（本题对应它的 2.5；Urgency 加法树见 2.2）。</li>
+    <li><b>路线上的下一项</b>：<a href="15.Parallel-processing.html">15. Module "Parallel processing"</a> 和它的配套 <a href="16.Configuring-parallel-processing.html">16. Challenge "Configuring parallel processing"</a>。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/28.Promoting-rule-reuse-with-relevant-records.html">28 Promoting rule reuse with relevant records</a>（Task 1）、<a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.html">35 Adding optional Actions to a workflow</a>（Task 2）、<a href="../system-architect-v8/19.Completing-work-on-time.html">19 Completing work on time</a>（Urgency 入门）。</li>
+    <li><b>同一个 TGB 实例</b>：Onboarding 在 <a href="08.Circumstancing-Rules-on-multiple-variables.html">08</a> 里出现过（类名 TGB-HRApps-Work-Onboarding、Send Welcome Packet Step）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="20.Configuring-Flow-Action-post-processing.html">20 Configuring Flow Action post-processing</a>（同样在 Dev Studio 的 Flow Action 表单上动手，这次改的是 Action 标签的后处理）</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Overriding Case Urgency」Challenge (v8) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

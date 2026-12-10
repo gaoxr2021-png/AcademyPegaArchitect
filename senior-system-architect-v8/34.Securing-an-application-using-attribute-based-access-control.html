@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Securing an application using attribute-based access control</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Securing an application using attribute-based access control</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="34.Securing-an-application-using-attribute-based-access-control.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 建 Access When</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂设计：为什么要四件东西</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 新建 Is HR Or Recruiting</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 两个条件改成 OR</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 为什么条件比较的是常量</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. 建 Access Control Policy Condition</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 读懂条件表：WHEN 和 OTHERWISE</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 新建 HR or Recruiting</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 填条件逻辑</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Pages &amp; Classes：OperatorID</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. 建 Access Control Policy</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 新建 Restrict TIN（PropertyRead）</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Permit access if 与 .TIN</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 掩码选项：Full Mask 九个星号</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 自测</a></li>
+    <li><a href="#t4">4. 在流程里设 .pxCreateOperator</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ 为什么要在连接线上设值</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 连接线的 Set Properties</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 两个账号验证与排错</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#checklist">6. 完成后自查清单</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Securing an application using attribute-based access control</h1>
+  <div class="cn">用 Access When + Access Control Policy Condition + PropertyRead Policy，让非 HR / 招聘人员看到的纳税人识别号变成九个星号 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">4 Tasks</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Security</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>每个候选人（Candidate）Case 都有一个纳税人识别号（TIN，美国通常就是社保号 SSN，格式 NNN-NN-NNNN），属于敏感个人信息。HR 部门要防止越权访问：<b>除非用户属于 HR 或 Recruiting 组织单元，否则 TIN 要掩码</b>。但 Case 生命周期的<b>第一步</b>里这个字段必须可编辑，候选人才能把 TIN 填进表单。</p>
+  <p>场景给出的设计：</p>
+  <ol>
+    <li>建一个 Access When，判断用户是否属于 Recruiting 或 HR 组织单元，再用到 Policy Condition 上；</li>
+    <li>Policy Condition：用户属于这两个单元时，测试 <code>pxCreateOperator</code> <b>不为空</b>；</li>
+    <li>不属于时，测试 <code>pxCreateOperator</code> <b>为空</b>；</li>
+    <li>Access Control Policy：条件为真时放行，否则把 TIN 全部掩码；</li>
+    <li>改 Collect Candidate Details 流程：用户完成第一个 Assignment 后，从 pyWorkPage 把 pxCreateOperator 的值复制过来。</li>
+  </ol>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>System Architect（配置；验证时看到掩码）</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+    <tr><td>End user（Recruiting 单元；验证时看到原值）</td><td><code>Recruiter@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>Label（标识）</th><th>要点</th><th>Task</th></tr>
+    <tr><td>Access When</td><td><b>Is HR Or Recruiting</b>（IsHROrRecruiting）</td><td>Apply to <code>TGB-FW-HR-Data-Candidate</code>；OperatorID.pyOrgUnit = "HR" <b>OR</b> = "Recruiting"</td><td>1</td></tr>
+    <tr><td>Access Control Policy Condition</td><td><b>HR or Recruiting</b>（HROrRecruiting）</td><td>WHEN IsHROrRecruiting → .pxCreateOperator is not null；OTHERWISE → is null；都勾 Treat Empty As Null；Pages &amp; Classes：OperatorID = Data-Admin-Operator-ID</td><td>2</td></tr>
+    <tr><td>Access Control Policy</td><td><b>Restrict TIN</b></td><td>Action PropertyRead；Permit access if HROrRecruiting；属性 .TIN，Full Mask、*、固定长度 9</td><td>3</td></tr>
+    <tr><td>Flow CollectCandidateDetails_0</td><td>Collect Personal Details 连接线</td><td>Set Properties：.Candidate.pxCreateOperator = .pxCreateOperator</td><td>4</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Scenario 和 Detailed Tasks 整理。前三件都建在 TIN 所在的数据类 <code>TGB-FW-HR-Data-Candidate</code> 上。全部在 Dev Studio 做，最后在 Web 门户用两个账号验证。</p>
+
+  <h3>四件东西 → ABAC 配置三步的哪一步</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>建什么</th><th>对应 <a href="33.Access-control.html#t4-3">33 的 4.3</a></th><th>背后的概念</th></tr>
+    <tr><td>1</td><td>Access When</td><td>② 的一部分：决定用哪组条件</td><td><a href="33.Access-control.html#t4-4">33 的 4.4</a>；组织单元见 <a href="21.Organization-records.html#t1-2">21 的 1.2</a></td></tr>
+    <tr><td>2</td><td>Policy Condition</td><td>② 比较对象属性</td><td><a href="33.Access-control.html#t4-4">33 的 4.4</a></td></tr>
+    <tr><td>3</td><td>Policy（PropertyRead）</td><td>③ 指定受控的 Action</td><td><a href="33.Access-control.html#t4-5">33 的 4.5</a></td></tr>
+    <tr><td>4</td><td>给对象属性赋值</td><td>① 准备用于判断的属性</td><td><a href="33.Access-control.html#t4-7">33 的 4.7</a>（对象属性加在对象类上）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">依赖顺序：Task 2 引用 Task 1 的 Access When，Task 3 引用 Task 2 的 Condition，所以 1 → 2 → 3 不能乱；Task 4 和它们独立，但不做它，非 HR 用户永远看到原值（见 4.1）。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">Challenge：Securing an application using attribute-based access control (v9) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1（Access When 没有专门文档，按原文写）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2；<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy-condition.html" target="_blank">Creating an access control policy condition ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3；<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy.html" target="_blank">Creating an access control policy ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/mask-property-visibility-for-users.html" target="_blank">Masking property visibility for users ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>4</td><td>Detailed Tasks 4 + Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：读 TIN 时怎样判断</h3>
+  <div class="hier">
+    <div class="lvl top">有人要读 .Candidate.TIN → Policy Restrict TIN（PropertyRead）</div>
+    <div class="lvl stage">Permit access if HROrRecruiting：条件为真 → 显示原值；为假 → *********</div>
+    <div class="lvl process">Access When IsHROrRecruiting：OperatorID.pyOrgUnit 是 HR 或 Recruiting？</div>
+    <div class="lvl step">是 → .pxCreateOperator is not null；否 → .pxCreateOperator is null</div>
+    <div class="lvl alt">.Candidate.pxCreateOperator：第一步之前为空，第一步提交后由连接线赋值</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 33 及前几页的衔接</b>
+    整题是 <a href="33.Access-control.html#t4-4">33 的 Topic 4</a> 的动手版。CollectCandidateDetails_0 流程和第一个表单在 <a href="20.Configuring-Flow-Action-post-processing.html#t1-2">20 的 1.2</a> 打开过；Candidate 嵌入页的类 <code>TGB-FW-HR-Data-Candidate</code> 在 <a href="26.Validating-data-against-a-pattern-Challenge.html">26</a> 也用过。Web 门户找 Case 的 Work metrics 路径和 <a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t2-5">31 的 2.5</a> 相同。
+  </div>
+
+  <div class="box">
+    <b>原文里要留意的名字和笔误</b>
+    ① 两个记录的 Label 很像但不同：Access When 是 <b>Is HR Or Recruiting</b>（标识 IsHROrRecruiting），Policy Condition 是 <b>HR or Recruiting</b>（标识 HROrRecruiting）。Task 2 的条件表填前者，Task 3 的 Permit access if 填后者，别填反。② Task 1 第 7 步条件写成 <code>OperatorID.pyOrgUnit = “HR””</code>，多了一个引号，实际填 <code>"HR"</code>。③ 第一个表单原文有三种叫法：Scenario 和 Confirm 写 Collect Personal Information，Task 4 写 Collect Personal Details（连接线名），以实例为准（<a href="20.Configuring-Flow-Action-post-processing.html">20</a> 里实例叫 Collect Personal Details）。④ 属性叫 TIN，原文有 Taxpayer / Tax Identification Number 两种全称。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），Policy Condition、Policy、掩码选项的说明来自三篇官方文档。1.1 和 4.1 的设计解读按 Scenario 的三条要求推出，不是猜测。补充框 3 处，都待实例核实：补充一（2.1）HR 用户在第一步时会不会也被掩码；补充二（3.3）TIN 应已是优化属性；补充三（4.2）连接线 Set Properties 的执行时机。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create the Access When record <span class="en">建 Access When</span></h2>
+  <div class="meta">对应 Detailed Tasks 1
+    <a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂设计：为什么要四件东西</h3>
+  <p>需求只有一句"非 HR / 招聘人员看 TIN 要掩码，但第一步要能填"，却要建四件东西。拆开看：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>需求的一半</th><th>谁来实现</th></tr>
+    <tr><td>"看 TIN 时掩码"</td><td>Policy Restrict TIN（PropertyRead + Full Mask）</td></tr>
+    <tr><td>"除非是 HR / Recruiting"</td><td>Access When 判断用户的组织单元，决定 Policy Condition 走哪组条件</td></tr>
+    <tr><td>"第一步要能填"</td><td>Policy Condition 看 <code>.pxCreateOperator</code> 是否为空 + Task 4 在第一步之后给它赋值：它成了"第一步做完了没有"的标记</td></tr>
+  </table>
+  </div>
+  <p>合起来的效果（Permit access = 条件为真 = 不掩码）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>用户</th><th>第一步（pxCreateOperator 为空）</th><th>第一步之后（已赋值）</th></tr>
+    <tr><td>HR / Recruiting</td><td>条件 "is not null" 为假</td><td>"is not null" 为真 → <b>原值</b></td></tr>
+    <tr><td>其他人</td><td>条件 "is null" 为真 → <b>原值，可填写</b></td><td>"is null" 为假 → <b>*********</b></td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-2">1.2 新建 Is HR Or Recruiting</h3>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>Dev Studio <b>Create › Security › Access When</b>。</li>
+    <li><b>Label</b>：<code>Is HR Or Recruiting</code>。</li>
+    <li><b>Apply to</b>：<code>TGB-FW-HR-Data-Candidate</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+
+  <h3 id="t1-3">1.3 两个条件改成 OR</h3>
+  <ol>
+    <li>双击 <b>[Double click to add Condition]</b> 打开 Condition 对话框，填 <code>OperatorID.pyOrgUnit = "HR"</code>，Submit。</li>
+    <li>选中这个条件，<b>Actions › Insert Condition</b>，填 <code>OperatorID.pyOrgUnit = "Recruiting"</code>，Submit。</li>
+    <li>第二个条件左边的 <b>AND</b> 点开改成 <b>OR</b>：组织单元是两者之一就返回 true。</li>
+    <li>Save。</li>
+  </ol>
+  <ul>
+    <li>默认是 AND：一个人不可能同时属于两个单元，AND 永远为假，等于所有人都被掩码。这是最容易漏的一步。</li>
+    <li><code>OperatorID</code> 是登录用户的操作员记录所在的剪贴板页；<code>pyOrgUnit</code> 是操作员所属的组织单元（Unit），见 <a href="21.Organization-records.html#t1-2">21 的 1.2</a>。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 为什么条件比较的是常量</h3>
+  <p>原文 Note：<b>Access Control Policy Condition 只能拿剪贴板数据做比较</b>。需求要把操作员的组织单元和两个固定字符串 "HR"、"Recruiting" 比较，Policy Condition 自己做不到"和常量比"，所以把这一步交给 Access When：Access When 可以比较常量，结果再交给 Policy Condition 决定用哪组条件。</p>
+  <p>原文另一条 Note（Task 2 末尾）：如果要从多处来源评估多个操作员安全属性，考虑建一个数据类型和 Data Page，把这些值汇总到一个页上（呼应 <a href="33.Access-control.html#t4-7">33 的 4.7</a>：比较值要是 Requestor 属性或 Requestor 范围的 Data Page）。</p>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. Access When 在这道题里负责什么？</summary>
+    <div class="ans">判断用户是否属于 HR 或 Recruiting 组织单元，决定 Policy Condition 用哪组条件。</div></details>
+  <details class="quiz"><summary>Q2. 两个条件之间为什么必须改成 OR？</summary>
+    <div class="ans">一个人只属于一个单元，AND 永远为假。</div></details>
+  <details class="quiz"><summary>Q3. 为什么不直接在 Policy Condition 里比较 "HR"？</summary>
+    <div class="ans">Policy Condition 只能和剪贴板数据比较，常量比较交给 Access When。</div></details>
+  <details class="quiz"><summary>Q4. Access When 的 Apply to 填什么？</summary>
+    <div class="ans">TGB-FW-HR-Data-Candidate，TIN 所在的数据类。</div></details>
+  <details class="quiz"><summary>Q5. pxCreateOperator 在这道题里扮演什么角色？</summary>
+    <div class="ans">"第一步做完了没有"的标记：为空表示还在第一步。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create the Access Control Policy Condition record <span class="en">建 Access Control Policy Condition</span></h2>
+  <div class="meta">对应 Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 读懂条件表：WHEN 和 OTHERWISE</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>Conditional logic</th><th>Column Source</th><th>Relationship</th><th>Treat Empty As Null</th></tr>
+    <tr><td>Condition A</td><td>When: IsHROrRecruiting</td><td>.pxCreateOperator</td><td>is not null</td><td>勾</td></tr>
+    <tr><td>Condition B</td><td>Otherwise</td><td>.pxCreateOperator</td><td>is null</td><td>勾</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>读法：先算 Access When IsHROrRecruiting；为真就用 A 这组条件，否则用 B。</li>
+    <li><b>Treat Empty As Null</b>：把空字符串也当成空值。属性没赋值时剪贴板上可能是空字符串而不是 null，不勾的话 "is null" 可能判不出来。</li>
+    <li>文档：WHEN 填 Access When 和为真时的过滤逻辑；OTHERWISE 填所有 When 都为假时用的逻辑。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：HR 用户在第一步会不会也被掩码（待实例核实）</b>
+    按条件字面推：HR / Recruiting 用户在第一步时 .pxCreateOperator 还是空的，条件 A "is not null" 为假，TIN 理论上也会被掩码。练习的验证只让 SSA@TGB（非 HR）建 Case、Recruiter@TGB 在第一步之后打开，碰不到这个边界。如果实际项目里 HR 也要在第一步填 TIN，条件 A 可以改成不加限制（文档说 WHEN 后的过滤逻辑可以留空，表示对这类用户不加条件）。
+  </div>
+
+  <h3 id="t2-2">2.2 新建 HR or Recruiting</h3>
+  <ol>
+    <li><b>Create › Security › Access Control Policy Condition</b>。</li>
+    <li><b>Label</b>：<code>HR or Recruiting</code>。</li>
+    <li><b>Apply to</b>：<code>TGB-FW-HR-Data-Candidate</code>（和 TIN 属性同一个类）。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+  <ul>
+    <li>文档：建这类记录需要 <code>pzCanManageSecurityPolicies</code> Privilege（在 PegaRULES:SecurityAdministrator 角色里）。练习账号已具备。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 填条件逻辑</h3>
+  <ol>
+    <li>点 <b>Add conditional logic</b>，按 2.1 的表填 Condition A、B。</li>
+  </ol>
+  <ul>
+    <li>文档：Policy Conditions 区不能为空；Column source 只能选 Apply To 类上的属性，<b>不支持嵌入属性</b>（会报 Property case mismatched）。所以 Condition 建在数据类上、比较的是数据类自己的 .pxCreateOperator，而不是 Case 上的。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 Pages &amp; Classes：OperatorID</h3>
+  <ol>
+    <li><b>Pages &amp; Classes</b> 标签：Page name <code>OperatorID</code>，Class <code>Data-Admin-Operator-ID</code>。</li>
+    <li>Save。</li>
+  </ol>
+  <ul>
+    <li>为什么要声明：记录里引用了 OperatorID 页上的属性，Pages &amp; Classes 告诉平台这个页是什么类，才能解析 pyOrgUnit（和 CSA <a href="../system-architect-v8/47.Using-Data-Transforms.html#t1-2">47 的 1.2</a> 声明 pyWorkCover 是同一个道理）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Condition A 和 B 分别在什么时候用？</summary>
+    <div class="ans">IsHROrRecruiting 为真时用 A（is not null），否则用 B（is null）。</div></details>
+  <details class="quiz"><summary>Q2. Treat Empty As Null 有什么用？</summary>
+    <div class="ans">把空字符串当成空值，没赋值的属性才能被 is null 判出来。</div></details>
+  <details class="quiz"><summary>Q3. Column source 能填嵌入属性吗？</summary>
+    <div class="ans">不能，只能用 Apply To 类上的属性。</div></details>
+  <details class="quiz"><summary>Q4. Pages &amp; Classes 里 OperatorID 对应什么类？</summary>
+    <div class="ans">Data-Admin-Operator-ID。</div></details>
+  <details class="quiz"><summary>Q5. 建 Policy Condition 需要什么 Privilege？</summary>
+    <div class="ans">pzCanManageSecurityPolicies（PegaRULES:SecurityAdministrator 角色里有）。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Create the Access Control Policy record <span class="en">建 Access Control Policy</span></h2>
+  <div class="meta">对应 Detailed Tasks 3
+    <a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 新建 Restrict TIN（PropertyRead）</h3>
+  <ol>
+    <li><b>Create › Security › Access Control Policy</b>。</li>
+    <li><b>Label</b>：<code>Restrict TIN</code>。</li>
+    <li><b>Action</b>：<b>PropertyRead</b>（读属性值时应用条件）。</li>
+    <li><b>Apply to</b>：<code>TGB-FW-HR-Data-Candidate</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+  <ul>
+    <li>Action 一个 Policy 只能选一个；PropertyRead 管"能否看到属性的真实值"，见 <a href="33.Access-control.html#t4-5">33 的 4.5</a>。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 Permit access if 与 .TIN</h3>
+  <ol>
+    <li><b>Permit access if</b>：<code>HROrRecruiting</code>（Task 2 的 Policy Condition）。</li>
+    <li>点 <b>Add Property</b>，Property 填 <code>.TIN</code>。</li>
+  </ol>
+  <ul>
+    <li>文档：Permit access if 填的是"在什么条件下允许访问 / 不做掩码"。条件为假才掩码。</li>
+    <li>文档：可选的 <b>Disallow creation of a policy with the same name at a descendant class</b> 能防止子类覆盖这个 Policy。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 ★ 掩码选项：Full Mask 九个星号</h3>
+  <ol>
+    <li>点齿轮图标打开 <b>Masking and Formatting Options</b>：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>值</th><th>意思</th></tr>
+    <tr><td>Restriction Method</td><td>Full Mask</td><td>整个文本用一个字符替换</td></tr>
+    <tr><td>Masking character</td><td>*</td><td>替换字符</td></tr>
+    <tr><td>Display length is fixed</td><td>勾</td><td>显示长度固定，不随原值长度变</td></tr>
+    <tr><td>Display characters length</td><td>9</td><td>固定显示 9 个</td></tr>
+  </table>
+  </div>
+  <ol start="2">
+    <li>Submit，Save。</li>
+  </ol>
+  <h4>文档里其他掩码方式</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>属性类型</th><th>Restriction Method</th></tr>
+    <tr><td>Text</td><td>Full Mask；Mask all but last 'N'（只露最后 N 位，如"***-**-2222"那种）；Mask all but first 'N'</td></tr>
+    <tr><td>Integer</td><td>Mask with N digits</td></tr>
+    <tr><td>DateTime</td><td>Mask entire Date；Mask Year；Mask Day and Month</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>固定长度的意义：显示长度随原值变化会泄露信息（比如能看出有没有带横线）。固定 9 位，谁的 TIN 看起来都一样。</li>
+    <li>文档 NOTE：Access Control Policy <b>只在 Rule 签入后生效</b>。改了不生效先查是否签入。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：TIN 应已是优化属性（待实例核实）</b>
+    文档说只有<b>优化（optimized，在数据库里单独成列）</b>的属性才能掩码，且只支持 DateTime、Integer、Text 类型。练习步骤没有提优化，推断实例里 TIN 已经预先优化。掩码不生效时可以在属性上确认这一点。
+  </div>
+  <div class="box">
+    <b>文档要求两处、Challenge 只配一处</b>
+    Masking property visibility for users 文档说：掩码<b>嵌入属性</b>时，要在引用它的 Work- 类和属性本身所在的类<b>各配一个</b> PropertyRead Policy，运行时用属性所在类那条的 Restriction Method。TIN 在 Candidate 嵌入页上，Challenge 只在数据类配了。按 Confirm your work，练习实例里这样已经能掩码；如果你的环境里不生效，按文档在 Candidate Case 类再配一条同名 Policy。
+  </div>
+
+  <h3 id="t3-q">3.4 自测</h3>
+  <details class="quiz"><summary>Q1. Restrict TIN 选哪个 Action？</summary>
+    <div class="ans">PropertyRead。</div></details>
+  <details class="quiz"><summary>Q2. Permit access if 填的条件为真时会怎样？</summary>
+    <div class="ans">允许访问，不做掩码；为假才掩码。</div></details>
+  <details class="quiz"><summary>Q3. 为什么勾 Display length is fixed？</summary>
+    <div class="ans">显示长度不随原值变，不泄露原值长度或格式。</div></details>
+  <details class="quiz"><summary>Q4. 只想露出 TIN 最后 4 位，选什么？</summary>
+    <div class="ans">Mask all but last 'N'，Number of unmasked character 填 4。</div></details>
+  <details class="quiz"><summary>Q5. 改了 Policy 不生效，先查什么？</summary>
+    <div class="ans">Rule 是否已签入；再查属性是否已优化。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Update the Collect Candidate Details Process <span class="en">在流程里设 .pxCreateOperator</span></h2>
+  <div class="meta">对应 Detailed Tasks 4 + Confirm your work
+    <a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 ★ 为什么要在连接线上设值</h3>
+  <ul>
+    <li><code>pxCreateOperator</code>（建 Case 的人）是 Case 层（pyWorkPage）上的平台属性，建 Case 时自动填好。</li>
+    <li>但 Policy 建在数据类 TGB-FW-HR-Data-Candidate 上，条件看的是 <b>Candidate 嵌入页自己的</b> .pxCreateOperator。嵌入页上这个属性平时是空的。</li>
+    <li>在第一个表单之后的连接线上把 Case 的值复制到 <code>.Candidate.pxCreateOperator</code>，它就从空变成有值，正好标记"第一步已完成"。</li>
+  </ul>
+  <p>不做 Task 4：.Candidate.pxCreateOperator 永远为空，非 HR 用户的条件 B "is null" 永远为真，<b>永远看到原值</b>，掩码等于没配。</p>
+
+  <h3 id="t4-2">4.2 连接线的 Set Properties</h3>
+  <ol>
+    <li>Dev Studio App Explorer：<b>Candidate › Process › Flow › CollectCandidateDetails_0</b>。</li>
+    <li>双击 <b>Collect Personal Details</b> 连接线，打开 Connector properties 对话框。</li>
+    <li><b>Set Properties</b> 区：Name <code>.Candidate.pxCreateOperator</code>，Value <code>.pxCreateOperator</code>。</li>
+    <li>Submit，Save。</li>
+  </ol>
+  <ul>
+    <li>Name 是目标（Candidate 嵌入页上的属性），Value 是来源（点开头 = 当前 Case 页 pyWorkPage 上的属性）。和 Data Transform 的 Set 一样"目标 = 来源"，方向不能反（CSA <a href="../system-architect-v8/47.Using-Data-Transforms.html#t1-2">47 的 1.2</a>）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：连接线 Set Properties 什么时候执行（待实例核实）</b>
+    连接线上的 Set Properties 在流程<b>沿这条线走过</b>时执行，也就是第一个 Assignment 提交之后、进入下一个形状之前。所以第一个表单上 TIN 还能编辑，提交后马上就有值。用 Data Transform 或 Flow Action 后处理（<a href="20.Configuring-Flow-Action-post-processing.html#t1-3">20 的 1.3</a>）也能做到同样效果，Challenge 选的是最轻的写法。
+  </div>
+
+  <h3 id="t4-3">4.3 ★ 两个账号验证与排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>以 SSA@TGB 打开 Web 门户，新建一个 Candidate Case，记下 Case 号。</li>
+    <li>Collect Personal Information 表单的 TIN 填 <code>111-22-2222</code>，填完其他必填项，Submit。</li>
+    <li>推进到 <b>Conduct Phone Screen</b> 表单，确认 TIN 显示为<b>九个星号</b>。</li>
+    <li>登出，以 <code>Recruiter@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>门户 <b>Dashboards › Work metrics</b>：在 Number of work items created daily 小部件里点建 Case 那天的数据点，在对话框里打开记下的 Case。</li>
+    <li>推进到 Conduct Phone Screen，确认 TIN 显示完整的 <code>111-22-2222</code>。</li>
+  </ol>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>可能原因</th></tr>
+    <tr><td>SSA@TGB 第二步仍看到原值</td><td>没做 Task 4；Set Properties 方向反了；Policy 没签入；TIN 未优化</td></tr>
+    <tr><td>Recruiter@TGB 也看到星号</td><td>Access When 两个条件还是 AND；"Recruiting" 拼错或大小写不对；Permit access if 填成了 IsHROrRecruiting</td></tr>
+    <tr><td>第一步就看到星号、没法填</td><td>Condition B 没勾 Treat Empty As Null；条件 B 写成了 is not null</td></tr>
+    <tr><td>保存 Condition 报 Property case mismatched</td><td>Column source 填了嵌入属性</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-q">4.4 自测</h3>
+  <details class="quiz"><summary>Q1. 不做 Task 4 会怎样？</summary>
+    <div class="ans">.Candidate.pxCreateOperator 永远为空，非 HR 用户永远看到原值。</div></details>
+  <details class="quiz"><summary>Q2. Set Properties 的 Name 和 Value 各填什么？</summary>
+    <div class="ans">Name .Candidate.pxCreateOperator（目标），Value .pxCreateOperator（来源，Case 页上）。</div></details>
+  <details class="quiz"><summary>Q3. 为什么选第一个表单之后的连接线？</summary>
+    <div class="ans">第一步要能填 TIN；提交后再赋值，之后的步骤才开始掩码。</div></details>
+  <details class="quiz"><summary>Q4. 验证时 SSA@TGB 和 Recruiter@TGB 应分别看到什么？</summary>
+    <div class="ans">SSA@TGB 看到九个星号；Recruiter@TGB 看到 111-22-2222。</div></details>
+  <details class="quiz"><summary>Q5. Recruiter@TGB 也看到星号，最可能是哪一步错了？</summary>
+    <div class="ans">Access When 的两个条件没改成 OR，或 Permit access if 填错了记录。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Access When</td><td>访问 When</td><td>Is HR Or Recruiting</td></tr>
+    <tr><td>Access Control Policy Condition</td><td>访问控制策略条件</td><td>HR or Recruiting</td></tr>
+    <tr><td>Access Control Policy</td><td>访问控制策略</td><td>Restrict TIN</td></tr>
+    <tr><td>PropertyRead</td><td>属性读取限制</td><td>掩码 TIN</td></tr>
+    <tr><td>Permit access if</td><td>满足时允许访问</td><td>为真不掩码</td></tr>
+    <tr><td>Treat Empty As Null</td><td>空串视为空值</td><td>两组条件都勾</td></tr>
+    <tr><td>Full Mask</td><td>全部掩码</td><td>九个 *</td></tr>
+    <tr><td>pyOrgUnit</td><td>组织单元</td><td>HR / Recruiting</td></tr>
+    <tr><td>pxCreateOperator</td><td>建 Case 的操作员</td><td>"第一步已完成"的标记</td></tr>
+    <tr><td>Set Properties</td><td>连接线赋值</td><td>.Candidate.pxCreateOperator = .pxCreateOperator</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Is HR Or Recruiting vs HR or Recruiting</h4><p>前者是 Access When（判断用户），后者是 Policy Condition（组合条件）。Policy 的 Permit access if 填后者。</p></div>
+    <div class="card"><h4>Access When vs Policy Condition</h4><p>Access When 能和常量比、决定用哪组条件；Policy Condition 只和剪贴板数据比、给出最终真假。</p></div>
+    <div class="card"><h4>Case 的 pxCreateOperator vs Candidate 的</h4><p>前者建 Case 时自动有值；后者平时为空，靠 Task 4 复制过来。</p></div>
+    <div class="card"><h4>掩码 vs 加密</h4><p>本题是 PropertyRead 掩码：数据库里仍是原值，只是显示时遮住。加密要 PropertyEncrypt（<a href="36.Securing-and-auditing-data.html#t1-6">36 的 1.6</a>）。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>6. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Access When Is HR Or Recruiting（TGB-FW-HR-Data-Candidate）：pyOrgUnit = "HR" OR = "Recruiting"</li>
+    <li>☐ Policy Condition HR or Recruiting：WHEN IsHROrRecruiting → .pxCreateOperator is not null；OTHERWISE → is null；都勾 Treat Empty As Null</li>
+    <li>☐ Pages &amp; Classes：OperatorID = Data-Admin-Operator-ID</li>
+    <li>☐ Policy Restrict TIN：PropertyRead，Permit access if HROrRecruiting，.TIN Full Mask * 固定 9 位</li>
+    <li>☐ CollectCandidateDetails_0 的 Collect Personal Details 连接线：.Candidate.pxCreateOperator = .pxCreateOperator</li>
+    <li>☐ 相关 Rule 都已签入</li>
+    <li>☐ SSA@TGB 在 Conduct Phone Screen 看到九个星号；Recruiter@TGB 看到 111-22-2222</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35. Challenge "Using RBAC to manage access to dashboards"</a>（换成 RBAC：用 Privilege 控制谁能看 Dashboards）。</li>
+    <li><b>配套 Module</b>：<a href="33.Access-control.html">33 Access control</a>（Topic 4 ABAC）。</li>
+    <li><b>相关</b>：<a href="36.Securing-and-auditing-data.html">36 Securing and auditing data</a>（PropertyEncrypt 加密，和掩码互补）、<a href="21.Organization-records.html">21 Organization records</a>、<a href="20.Configuring-Flow-Action-post-processing.html">20 Configuring Flow Action post-processing</a>（同一个流程）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Securing an application using attribute-based access control」Challenge (v9) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Managing concurrent Case access</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Managing concurrent Case access</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="17.Managing-concurrent-Case-access.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Case locking</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要锁：后写的覆盖先写的</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Allow one user：打开就独占</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Allow multiple users：保存时再查</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 默认值与在哪里配</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 自动化动作也要管锁</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 父子 Case 的锁</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 多节点限制与怎么选</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合练习</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Managing concurrent Case access</h1>
+  <div class="cn">管理多人同时访问 Case：Case 锁定策略 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+    <span class="tag">Mission：Case Management Intermediate</span>
+  </div>
+
+  <p><a href="15.Parallel-processing.html">15 Parallel processing</a> 让一个 Case 里同时跑好几条流程，<a href="16.Configuring-parallel-processing.html">16</a> 让几位面试官同时处理同一个 Candidate。几个人同时改一个 Case，后保存的人可能把先保存的人的改动盖掉。本模块讲 Pega 用来防止这件事的两种<b>锁定策略</b>（locking strategy），以及它们在父子 Case 之间怎么传递。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ul>
+    <li>说出 Allow one user 和 Allow multiple users 两种 Case 锁定策略的区别和各自适用的场景。</li>
+    <li>在 App Studio（或 Dev Studio 的 Case Type Rule）里配置 Case 锁定。</li>
+    <li>说明子 Case 怎样继承父 Case 的锁定策略，以及什么时候可以覆盖。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/managing-concurrent-case-access/v7/in/92306/92316" target="_blank">Module：Managing concurrent Case access (v7) ↗</a></td><td>全部 15 min</td></tr>
+    <tr><td>1 Case locking</td><td><a href="https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531" target="_blank">Topic：Case locking (v7) ↗</a>（小节：Allow one user locking / Allow multiple users locking / Case locking default / Case locking and child Cases）</td><td>10 min</td></tr>
+    <tr><td>1.4、1.6、1.7 补充依据</td><td>配套 Challenge 用的官方文档（docs 搜索补抓）：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/managing-concurrent-access-case.html" target="_blank">Managing concurrent access to a Case</a>；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/locking-stand-alone-cases.html" target="_blank">Locking stand-alone Cases</a></td><td>—</td></tr>
+    <tr><td>3 综合练习</td><td>Module Quiz（按知识点自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl top">Case Type 的锁定策略（Settings › Locking；默认 Allow one user）</div>
+    <div class="lvl stage">Allow one user：打开即加独占锁，别人只能看；保存 / 关闭 / 超时（默认 30 分钟）才释放</div>
+    <div class="lvl process">Allow multiple users：不加锁，谁都能改；保存时检查 Case 是否已被别人提交，是就提示"重新加载 / 不保存关闭"</div>
+    <div class="lvl step">子 Case 继承父 Case 的策略；父是 Allow one user 时可以勾选让父 Case 不被子 Case 锁住</div>
+    <div class="lvl alt">自动化动作（activity 等）自己检查锁：StepStatusLocked；Obj-Open 时加锁、做完释放</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 15 / 16 的衔接</b>
+    <a href="15.Parallel-processing.html#t1-6">15 的 1.6</a> 原文提醒过：并行子流程意味着几个人可能同时在同一个 Case 上工作，要审查锁定策略、考虑改成允许多用户；就算改了，一个人提交时若别人刚改过 Case，他也得刷新。那句提醒的完整解释就是本页 1.3。配套 Challenge <a href="18.Configuring-Case-locking.html">18</a> 用的正是 16 做出来的"多位面试官"Candidate Case。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    原页面两张编号示意图的文字说明已经把步骤讲全（1.2、1.3 照写）。配置入口和超时值来自配套 Challenge 用的官方文档，算原文依据。紫色补充框 2 处：补充一（1.3）"Case 是否已被改过"是怎么判断的；补充二（1.8 前）三道 Check your knowledge 判断题的答案，原页面的答案要点击交互才显示，按正文推断。1.6 有一个黄框：Academy 与 Dev Studio 文档对"子 Case 不锁父 Case"勾选框的叫法不同。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Case locking <span class="en">Case 锁定</span></h2>
+  <div class="meta">对应 Topic：Case locking · 约 10 分钟 · 原页面小节：引言 / Allow one user locking / Allow multiple users locking / Case locking default / Case locking and child Cases
+    <a href="https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要锁：后写的覆盖先写的</h3>
+  <ul>
+    <li>两个或更多动作同时更新一个 Case 时，<b>最后执行的那个</b>可能把前面写入的数据盖掉（overwrite）。</li>
+    <li>后果：数据损坏或丢失 → Case 处理被耽误 → 严重时 Case 被错误地结案。</li>
+    <li>所以只要应用支持多人同时处理，就必须给<b>每个 Case Type</b> 选一个合适的锁定策略来保证数据完整性（data integrity）。</li>
+    <li>Pega 提供两种策略，在"让人能访问"和"保护数据"之间取不同的平衡点：<b>Allow one user</b> 和 <b>Allow multiple users</b>。</li>
+  </ul>
+  <p>类比：一份共享的纸质档案。Allow one user 像"借阅登记"，谁借走了别人就只能等他还回来；Allow multiple users 像人人复印一份各改各的，交回时管理员核对"你复印之后原件有没有被别人改过"，改过就让你重新复印再改。</p>
+
+  <h3 id="t1-2">1.2 ★ Allow one user：打开就独占</h3>
+  <ul>
+    <li>打开一个对象（如 Case）时，应用加一把<b>独占锁</b>（exclusive lock）。打开它的用户（或系统）拥有独占访问权，直到锁被释放。</li>
+    <li>锁着的时候，其他用户<b>不能编辑</b>这个 Case。</li>
+  </ul>
+  <h4>原页面编号图的两步</h4>
+  <div class="flow">
+    <div class="st">① User 1 打开并开始编辑 → 应用阻止其他所有人以编辑方式打开</div>
+    <div class="st process">② User 1 保存、提交改动 → 应用移除锁，别人现在可以打开编辑</div>
+  </div>
+  <h4>适用场景</h4>
+  <p>原页面的例子：保险理算员打开一个人寿保险理赔 Case，对照保单算出申请人能拿多少赔付。复杂理赔要大量计算、还要转给外部方，理算员边收集数据边更新 Case。这时任何别人的改动都可能改掉赔付金额，导致付错钱。<b>一个人在做需要连续、完整计算的工作</b>，就用 Allow one user。</p>
+
+  <h3 id="t1-3">1.3 ★ Allow multiple users：保存时再查</h3>
+  <ul>
+    <li>打开时<b>不加</b>独占锁。任何用户（或系统本身）随时都能打开、编辑这个 Case。</li>
+    <li>用户<b>保存时</b>，应用先检查 Case 自他打开以来有没有变过，再决定是否提交。</li>
+  </ul>
+  <h4>原页面编号图的四步</h4>
+  <div class="flow">
+    <div class="st">① User 1 打开并开始编辑</div>
+    <div class="st">② User 2 也打开：应用没有替 User 1 锁住，User 2 也能编辑</div>
+    <div class="st process">③ User 2 先保存，改动提交成功</div>
+    <div class="st alt">④ User 1 再保存：应用告诉他 Case 已<b>过期</b>（stale），提示二选一：重新加载后再改一遍 / 不保存直接关闭</div>
+  </div>
+  <h4>适用场景</h4>
+  <p>原页面的例子：主管要看一个服务请求 Case 的最新信息，偶尔也要改；同时办事员也可能在改这个 Case。用 Allow multiple users，主管打开 Case 时不会把它锁住、挡住办事员完成工作。如果主管确实改了，办事员保存时会被提示重新加载或不保存关闭。<b>多人需要随时打开、主要是看、偶尔才改</b>，就用 Allow multiple users。</p>
+  <div class="box extra">
+    <b>补充一："Case 有没有变过"怎么判断（平台标准行为）</b>
+    这就是常说的<b>乐观锁</b>（optimistic locking），Allow one user 对应<b>悲观锁</b>（pessimistic locking）。乐观锁的实现思路是：打开时记下 Case 的版本标记（Case 上的最后更新时间之类），保存时和数据库里的当前值比对；不一致就说明中间有人提交过，于是拒绝保存并提示。所以"先保存的赢"：Pega 保留第一个提交者的改动，后来者必须先看到新内容再决定。文档原话也是"保留第一个并发用户的改动，其他人收到通知、必须先审阅改动才能提交"（1.4）。
+  </div>
+  <div class="box tip">
+    <b>两种策略各自代价在哪</b>
+    Allow one user 的代价是<b>等</b>：别人被挡在外面，锁的人离开不关 Case，就要等到超时。Allow multiple users 的代价是<b>返工</b>：后保存的人要重新加载、把改动再做一遍。选哪个，就是在问"这个 Case 被同时改的概率大不大、返工的代价高不高"。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 默认值与在哪里配</h3>
+  <ul>
+    <li><b>默认</b>：新建 Case Type 时 Pega 选的是 <b>Allow one user</b>，保证 Case 动作期间的数据完整性。</li>
+    <li>原页面 Note：改默认策略要彻底了解流程和涉及的 Persona，要和项目干系人一起确认业务需要。</li>
+    <li>文档补充：大多数配置都应保留默认策略。不用默认锁时，别人做批量处理（bulk processing）或 SLA 升级动作时可能丢失工作。</li>
+  </ul>
+  <h4>操作步骤：App Studio（文档：Managing concurrent access to a Case）</h4>
+  <ol>
+    <li>App Studio 导航栏 › <b>Case Types</b> › 打开要改的 Case Type。</li>
+    <li><b>Settings</b> 标签 › <b>Locking</b>。</li>
+    <li>在 <b>Access strategy to open and work on a Case</b> 区选一种：
+      <ul>
+        <li><b>Allow one user</b>：可选在 <b>Time out value … mins.</b> 填锁保持多少分钟，<b>默认 30</b>。结果：Case 被锁到超时、或用户提交 / 关闭为止。</li>
+        <li><b>Allow multiple users</b>：如果要让用户离线访问 Case，必须选这个。结果：保留第一个并发用户的改动，其他人收到通知、必须审阅改动后才能提交。</li>
+      </ul></li>
+    <li><span class="kbd">Save</span>。结果：策略对<b>新建和已有</b>的 Case 都生效。</li>
+  </ol>
+  <h4>Dev Studio 的同一设置（文档：Locking stand-alone Cases）</h4>
+  <p>Dev Studio › Records › Process › <b>Case Type</b> › 打开 Case Type Rule › <b>Advanced</b> 标签 › <b>Locking</b> 区。这里定义的是"本 Case Type 作为父 Case 或独立 Case 时"的策略，选项同上；另外多一个"本 Case Type 作为子 Case 时"的勾选框（1.6）。App Studio 文档说只有父 Case Type 能设这个选项，子 Case 都继承父的。</p>
+
+  <h3 id="t1-5">1.5 ★ 自动化动作也要管锁</h3>
+  <p>原页面的 Caution：锁不只针对人。用<b>自动化动作</b>（比如 activity）更新 Case 时：</p>
+  <ul>
+    <li>把"检查锁"作为操作的一部分，并写好"Case 被锁住时怎么办"的步骤。</li>
+    <li>可以用 When Rule <code>StepStatusLocked</code> 判断 Case 是否被锁。</li>
+    <li>用 <code>Obj-Open</code> 或 <code>Obj-Open-By-Handle</code> 方法打开 Case 时要<b>加锁</b>，动作完成后记得<b>释放锁</b>。</li>
+  </ul>
+  <p>为什么：后台动作（批处理、SLA 升级、队列处理）没有人盯着，它若不加锁就改了 Case，可能和正在编辑的用户互相覆盖；它若加了锁却不释放，用户就会一直打不开，直到超时。文档说的"不用默认锁时批量处理和 SLA 升级可能丢失工作"就是这个场景。</p>
+
+  <h3 id="t1-6">1.6 ★ 父子 Case 的锁</h3>
+  <p>复杂业务常用子 Case 拆分工作。例：一个车险理赔 Case 下分车辆损失、财产损失、人身伤害三类子 Case，各由专门的办事员并行处理，缩短父理赔的总处理时间（子 Case 见 CSA <a href="../system-architect-v8/38.Creating-a-child-Case.html#t1-1">38 的 1.1</a>）。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>父 Case 的策略</th><th>子 Case 怎样</th><th>可以改什么</th></tr>
+    <tr><td>（任何）</td><td><b>继承</b>父 Case 的锁定策略；子 Case 的 Settings 标签上会显示当前生效的策略</td><td>—</td></tr>
+    <tr><td><b>Allow one user</b></td><td>默认：任何人打开子 Case，父 Case 也被锁住</td><td>在<b>子 Case</b> 的设置里勾选"打开子 Case 时允许别人访问父 Case"，覆盖这个行为；这时子 Case 的超时要设得<b>比父 Case 短</b>（Caution）</td></tr>
+    <tr><td><b>Allow multiple users</b></td><td>子 Case 不能再配锁定</td><td>Pega 禁止在任何子 Case 上配置锁定</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>同一个勾选框的两个名字</b>
+    Academy 原文叫 <b>Allow other users to access parent Case when the child Case is opened</b>，在子 Case 的设置里（原页面配图）。Dev Studio 文档 Locking stand-alone Cases 里，Case Type Rule 的 Advanced 标签上叫 <b>Do not lock the parent Case when the child Case is being performed</b>。两个说的是同一件事：本 Case Type 作为子 Case 被处理时，不锁父 Case。以实例为准，两个名字都认得。
+  </div>
+  <h4>文档补充的一个坑</h4>
+  <p>子 Case <b>结案后</b>，系统会自动锁父 Case 一小段时间，去更新相关属性（比如汇总值）。如果你让父 Case 不被锁，而恰好有人正在编辑父 Case，系统去拿锁就会出错。文档的建议：<b>父 Case 用 Allow multiple users</b>。另一条：用户更新完子 Case 马上要更新父 Case 的场景，也该允许多用户，因为后台刚锁过父 Case，单用户策略下会报错。</p>
+  <p>反过来，文档也说：父 Case 上若有对子 Case 求和、计数的属性，要保持事务一致，就让<b>一个用户</b>更新，同时锁父和子，计数才同步。</p>
+
+  <h3 id="t1-7">1.7 多节点限制与怎么选</h3>
+  <h4>多节点环境的限制（文档）</h4>
+  <ul>
+    <li>锁是<b>节点级</b>的：在 A 节点上锁的 Case，不能在 B 节点上解锁。</li>
+    <li>持锁用户所在节点宕了，锁仍在，其他节点释放不了。</li>
+    <li>End Other Session 按钮和解锁功能对别的节点上的锁无效。</li>
+    <li>兜底：锁在默认 <b>30 分钟</b>超时后自动释放。可以按业务调整超时时长，并监控节点健康。</li>
+  </ul>
+  <h4>怎么选</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>情形</th><th>选</th><th>理由</th></tr>
+    <tr><td>一个人做连续、完整的计算或审核（理赔理算）</td><td>Allow one user</td><td>中途被别人改会算错</td></tr>
+    <tr><td>父 Case 上汇总子 Case 的数值</td><td>Allow one user</td><td>父子一起锁，计数同步</td></tr>
+    <tr><td>多人随时要打开，主要是看</td><td>Allow multiple users</td><td>不互相挡</td></tr>
+    <tr><td>并行流程，多人同时处理同一个 Case（15 / 16 的面试）</td><td>Allow multiple users</td><td>否则第二个人根本打不开</td></tr>
+    <tr><td>改完子 Case 马上要改父 Case</td><td>父 Case 用 Allow multiple users</td><td>后台刚锁过父 Case</td></tr>
+    <tr><td>用户要离线访问 Case</td><td>Allow multiple users</td><td>文档原话：离线访问必须选它</td></tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>补充二：原页面三道 Check your knowledge 的答案（按正文推断）</b>
+    ① "Allow one user 通过限制 Case 访问来保证数据完整性"：<b>True</b>（1.2）。② "Allow multiple users 偏向同时访问，靠阻止用户更新已经变过的 Case 来保护数据"：<b>True</b>，保存时发现 Case 已被别人提交，就不让这次提交（1.3）。③ "默认情况下，对父 Case 施加锁定策略不影响子 Case"：<b>False</b>，子 Case 继承父 Case 的策略（1.6）。
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. 新建 Case Type 时默认的锁定策略是什么？</summary>
+    <div class="ans">Allow one user。</div></details>
+  <details class="quiz"><summary>Q2. Allow one user 下，锁什么时候释放？</summary>
+    <div class="ans">用户提交（保存）或关闭 Case 时；或者超时，默认 30 分钟。</div></details>
+  <details class="quiz"><summary>Q3. Allow multiple users 下，两人同时改，谁的改动会被保留？后来者会怎样？</summary>
+    <div class="ans">先保存的人的改动被保留；后保存的人被告知 Case 已过期，要么重新加载后再改，要么不保存关闭。</div></details>
+  <details class="quiz"><summary>Q4. 用 activity 更新 Case 时，怎么判断 Case 是否被锁？</summary>
+    <div class="ans">用 When Rule StepStatusLocked；用 Obj-Open / Obj-Open-By-Handle 打开时加锁，做完释放。</div></details>
+  <details class="quiz"><summary>Q5. 父 Case 是 Allow multiple users 时，能给子 Case 单独配锁定吗？</summary>
+    <div class="ans">不能，Pega 禁止在子 Case 上配置锁定。</div></details>
+</section>
+
+<!-- ================= 2. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Case locking strategy</td><td>Case 锁定策略</td><td>每个 Case Type 一个，决定多人同时访问时怎么办</td></tr>
+    <tr><td>Allow one user</td><td>只允许一个用户</td><td>打开即加独占锁；默认值</td></tr>
+    <tr><td>Allow multiple users</td><td>允许多个用户</td><td>不加锁，保存时检查是否过期</td></tr>
+    <tr><td>Exclusive lock</td><td>独占锁</td><td>持锁者之外的人不能编辑</td></tr>
+    <tr><td>Stale</td><td>过期的</td><td>你手上的 Case 版本已被别人的提交取代</td></tr>
+    <tr><td>Time out value</td><td>超时值</td><td>锁自动释放前保持的分钟数，默认 30</td></tr>
+    <tr><td>Access strategy to open and work on a Case</td><td>打开和处理 Case 的访问策略</td><td>App Studio Settings › Locking 里那一区</td></tr>
+    <tr><td>StepStatusLocked</td><td>锁定检查 When Rule</td><td>自动化动作里判断 Case 是否被锁</td></tr>
+    <tr><td>Obj-Open / Obj-Open-By-Handle</td><td>打开对象的方法</td><td>activity 里打开 Case，要加锁、用完释放</td></tr>
+    <tr><td>Allow other users to access parent Case when the child Case is opened</td><td>打开子 Case 时允许别人访问父 Case</td><td>父为 Allow one user 时，子 Case 上的覆盖选项（Dev Studio 叫 Do not lock the parent Case when the child Case is being performed）</td></tr>
+    <tr><td>Optimistic / Pessimistic locking</td><td>乐观锁 / 悲观锁</td><td>通用术语，分别对应 multiple / one user</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Allow one user vs Allow multiple users</h4><p>前者打开时挡人，代价是等；后者保存时挡人，代价是返工。</p></div>
+    <div class="card"><h4>App Studio vs Dev Studio 入口</h4><p>App Studio：Case Type › Settings › Locking。Dev Studio：Case Type Rule › Advanced › Locking，多一个"作为子 Case 时不锁父"的勾选框。</p></div>
+    <div class="card"><h4>继承 vs 覆盖</h4><p>子 Case 默认继承父的策略；只有父是 Allow one user 时，子 Case 才能选择不锁父，且子的超时要比父短。</p></div>
+    <div class="card"><h4>锁 Case vs 锁 Assignment</h4><p>锁的单位是 Case：两个人处理同一 Case 下的两个不同 Assignment，仍然会互相影响（18 的验证就是这样）。</p></div>
+    <div class="card"><h4>人的锁 vs 自动化的锁</h4><p>用户打开时平台自动处理；activity 要自己检查 StepStatusLocked、自己加锁和释放。</p></div>
+  </div>
+</section>
+
+<!-- ================= 3. 综合练习 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 一个贷款审批 Case 要由一位审核员做长时间的风险计算，期间别人改动会导致结果错误。选哪种策略？</summary>
+    <div class="ans">Allow one user：打开即独占，保证计算期间数据不被改。</div></details>
+  <details class="quiz"><summary>Q2. 一个 Case 里 Split For Each 给五位面试官各派了一个 Assignment，大家可能同时提交。默认策略会出什么问题？该怎么改？</summary>
+    <div class="ans">默认 Allow one user 下，一人打开 Case 时其他人打不开（锁是 Case 级的）。改成 Allow multiple users；同时提交时后提交的人要重新加载。</div></details>
+  <details class="quiz"><summary>Q3. 用户 A 打开 Case 后去开会没关，Case 是 Allow one user，B 要处理怎么办？</summary>
+    <div class="ans">等 A 提交或关闭，或等超时（默认 30 分钟）自动释放；超时值可以在 Locking 设置里调。</div></details>
+  <details class="quiz"><summary>Q4. 改完 Locking 设置后，已经在跑的旧 Case 用新策略还是旧策略？</summary>
+    <div class="ans">新策略。文档：锁定策略对新建和已有 Case 都生效。</div></details>
+  <details class="quiz"><summary>Q5. 父 Case 为 Allow one user，希望办事员处理子 Case 时，经理仍能更新父 Case。怎么配？要注意什么？</summary>
+    <div class="ans">在子 Case Type 上勾选"打开子 Case 时允许别人访问父 Case"（Dev Studio：Do not lock the parent Case when the child Case is being performed）；子 Case 的超时要设得比父 Case 短。子 Case 结案时系统要短暂锁父 Case，若有人正在改父 Case 会出错，必要时父 Case 改用 Allow multiple users。</div></details>
+  <details class="quiz"><summary>Q6. 一个 SLA 升级 activity 要修改 Case。设计时要加什么逻辑？</summary>
+    <div class="ans">先用 StepStatusLocked 检查 Case 是否被锁，被锁时走处理分支（稍后重试等）；用 Obj-Open / Obj-Open-By-Handle 打开时加锁，改完释放。</div></details>
+  <details class="quiz"><summary>Q7. 判断：要让用户离线访问 Case，可以保留 Allow one user。</summary>
+    <div class="ans">错。文档：离线访问必须选 Allow multiple users。</div></details>
+</section>
+
+<!-- ================= 4. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：<a href="18.Configuring-Case-locking.html">18. Configuring Case locking</a></b>（1 Task，10 min）：把 Candidate Case Type 改成 Allow multiple users，再用两个账号、两个浏览器会话亲眼看到 1.3 的第 ④ 步提示。</li>
+    <li><b>路线上再往后</b>：<a href="19.Flow-Action-processing.html">19. Module "Flow Action processing"</a>（2 Topics，20 min）。</li>
+    <li><b>本 Mission 前面的相关笔记</b>：<a href="15.Parallel-processing.html">15 Parallel processing</a>（1.6 的锁定提醒）、<a href="16.Configuring-parallel-processing.html">16 Configuring parallel processing</a>（多位面试官并行）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/38.Creating-a-child-Case.html">38 Creating a child Case</a>（父子 Case 层级）、<a href="../system-architect-v8/16.Routing-Assignments-to-users.html">16 Routing Assignments to users</a>（同一 Case 的工作分给不同的人）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Managing concurrent Case access」Module (v7) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

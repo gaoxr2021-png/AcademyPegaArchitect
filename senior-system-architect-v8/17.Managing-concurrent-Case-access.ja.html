@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Managing concurrent Case access</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Managing concurrent Case access</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="17.Managing-concurrent-Case-access.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Case locking</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜロックするのか：あとから書いたものが先に書いたものを上書きする</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Allow one user：開いたら独占する</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Allow multiple users：保存のときに確かめる</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 初期設定と、どこで設定するか</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 自動化されたアクションもロックを扱う</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 親子のケースのロック</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 複数ノードの制限と、どう選ぶか</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Managing concurrent Case access</h1>
+  <div class="cn">何人もが同時にケースにアクセスすることを管理する：ケースのロックの方針 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+    <span class="tag">Mission：Case Management Intermediate</span>
+  </div>
+
+  <p><a href="15.Parallel-processing.ja.html">15 Parallel processing</a> では 1 つのケースの中で何本ものフローを同時に走らせ、<a href="16.Configuring-parallel-processing.ja.html">16</a> では何人もの面接官が同時に同じ Candidate を処理するようにしました。何人もが同時に 1 つのケースを変えると、あとから保存した人が、先に保存した人の変更を上書きしてしまうかもしれません。このモジュールは、それを防ぐために Pega が使う 2 つの<b>ロックの方針</b>（locking strategy）と、それが親子のケースの間でどう受けつがれるかを説明します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>Allow one user と Allow multiple users の 2 つのケースのロックの方針のちがいと、それぞれが合う場面を言う。</li>
+    <li>App Studio（または Dev Studio の Case Type ルール）でケースのロックを設定する。</li>
+    <li>子ケースが親ケースのロックの方針をどう継承するか、いつ上書きできるかを説明する。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/managing-concurrent-case-access/v7/in/92306/92316" target="_blank">Module：Managing concurrent Case access (v7) ↗</a></td><td>全体で 15 min</td></tr>
+    <tr><td>1 Case locking</td><td><a href="https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531" target="_blank">Topic：Case locking (v7) ↗</a>（小見出し：Allow one user locking / Allow multiple users locking / Case locking default / Case locking and child Cases）</td><td>10 min</td></tr>
+    <tr><td>1.4、1.6、1.7 の補足の根拠</td><td>セットの Challenge が使う公式ドキュメント（docs の検索で追加取得）：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/managing-concurrent-access-case.html" target="_blank">Managing concurrent access to a Case</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/locking-stand-alone-cases.html" target="_blank">Locking stand-alone Cases</a></td><td>—</td></tr>
+    <tr><td>3 総合問題</td><td>Module Quiz（知識点にそって自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl top">ケースタイプのロックの方針（Settings › Locking。初期設定は Allow one user）</div>
+    <div class="lvl stage">Allow one user：開くと独占のロックをかけ、ほかの人は見るだけ。保存 / 閉じる / タイムアウト（初期設定 30 分）で解除</div>
+    <div class="lvl process">Allow multiple users：ロックをかけず、だれでも変えられる。保存のとき、ケースがすでにほかの人に送信されていないかを確かめ、そうなら「読みこみ直す / 保存せずに閉じる」を表示</div>
+    <div class="lvl step">子ケースは親ケースの方針を継承する。親が Allow one user のときは、親ケースが子ケースにロックされないようチェックできる</div>
+    <div class="lvl alt">自動化されたアクション（activity など）は自分でロックを確かめる：StepStatusLocked。Obj-Open のときにロックし、終わったら解除</div>
+  </div>
+
+  <div class="box tip">
+    <b>15 / 16 とのつながり</b>
+    <a href="15.Parallel-processing.ja.html#t1-6">15 の 1.6</a> の原文は注意していました：並行のサブプロセスがあるということは、何人かが同時に同じケースで作業するかもしれないということで、ロックの方針を見直し、複数のユーザーを許すよう変えることを検討する。変えたとしても、ある人が送信するときにほかの人がちょうどケースを変えていれば、その人は更新が必要になる。その注意の完全な説明がこのページの 1.3 です。セットの Challenge <a href="18.Configuring-Case-locking.ja.html">18</a> が使うのは、まさに 16 で作った「何人もの面接官」の Candidate ケースです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページの番号付きの 2 枚の図は、説明文が手順をすべて書いています（1.2、1.3 はそのとおりに書いた）。設定の入口とタイムアウトの値は、セットの Challenge が使う公式ドキュメントから取ったもので、原文の根拠に数えます。紫の補足の枠は 2 か所です：補足 1（1.3）「ケースが変わったかどうか」をどう判断するか。補足 2（1.8 の前）3 つの Check your knowledge の正誤問題の答えで、原ページの答えはクリックするインタラクションでしか表示されないため、本文から推定しました。1.6 には黄色の枠が 1 つあります：Academy と Dev Studio のドキュメントで「子ケースが親ケースをロックしない」チェックボックスの呼び方がちがいます。
+    <br>用語：Allow one user / Allow multiple users、stale は英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Case locking <span class="en">ケースのロック</span></h2>
+  <div class="meta">Topic：Case locking に対応 · 約 10 分 · 原ページの小見出し：導入 / Allow one user locking / Allow multiple users locking / Case locking default / Case locking and child Cases
+    <a href="https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜロックするのか：あとから書いたものが先に書いたものを上書きする</h3>
+  <ul>
+    <li>2 つ以上のアクションが同時に 1 つのケースを更新するとき、<b>最後に実行されたもの</b>が、前に書かれたデータを上書き（overwrite）するかもしれません。</li>
+    <li>結果：データがこわれたり失われたりする → ケースの処理が遅れる → ひどいときはケースがまちがって解決される。</li>
+    <li>なので、アプリケーションが何人もの同時の処理に対応するなら、<b>各ケースタイプ</b>に合ったロックの方針を選び、データの完全性（data integrity）を守る必要があります。</li>
+    <li>Pega は 2 つの方針を用意していて、「人がアクセスできること」と「データを守ること」の間でちがうバランスを取ります：<b>Allow one user</b> と <b>Allow multiple users</b> です。</li>
+  </ul>
+  <p>たとえ：共有の紙のファイル。Allow one user は「貸し出しの記録」のようなもので、だれかが借りていけば、ほかの人はその人が返すのを待つしかありません。Allow multiple users は、みんながコピーを 1 部ずつ取ってそれぞれ直し、返すときに管理者が「あなたがコピーしたあと、原本がほかの人に変えられていないか」を確かめ、変えられていればコピーし直してから直させる、というようなものです。</p>
+
+  <h3 id="t1-2">1.2 ★ Allow one user：開いたら独占する</h3>
+  <ul>
+    <li>オブジェクト（ケースなど）を開くと、アプリケーションは<b>独占のロック</b>（exclusive lock）をかけます。それを開いたユーザー（またはシステム）は、ロックが解除されるまで独占的にアクセスできます。</li>
+    <li>ロックされている間、ほかのユーザーはこのケースを<b>編集できません</b>。</li>
+  </ul>
+  <h4>原ページの番号付きの図の 2 ステップ</h4>
+  <div class="flow">
+    <div class="st">① User 1 が開いて編集を始める → アプリケーションはほかのすべての人が編集のために開くのを止める</div>
+    <div class="st process">② User 1 が保存し、変更を送信する → アプリケーションはロックを外し、ほかの人がいま開いて編集できる</div>
+  </div>
+  <h4>合う場面</h4>
+  <p>原ページの例：保険の査定担当が生命保険の請求のケースを開き、保険証券とつき合わせて申請者がいくら受け取れるかを計算します。複雑な請求では多くの計算が必要で、外部の関係者にまわすこともあり、査定担当はデータを集めながらケースを更新します。このとき、ほかの人の変更は支払額を変えてしまい、まちがった額を払うことになりかねません。<b>1 人が連続した、完全な計算を必要とする仕事をしている</b>なら、Allow one user を使います。</p>
+
+  <h3 id="t1-3">1.3 ★ Allow multiple users：保存のときに確かめる</h3>
+  <ul>
+    <li>開くときに独占のロックを<b>かけません</b>。どのユーザー（またはシステム自身）も、いつでもこのケースを開いて編集できます。</li>
+    <li>ユーザーが<b>保存するとき</b>、アプリケーションはまず、そのユーザーが開いてからケースが変わったかどうかを確かめ、それから送信するかどうかを決めます。</li>
+  </ul>
+  <h4>原ページの番号付きの図の 4 ステップ</h4>
+  <div class="flow">
+    <div class="st">① User 1 が開いて編集を始める</div>
+    <div class="st">② User 2 も開く：アプリケーションは User 1 のためにロックしていないので、User 2 も編集できる</div>
+    <div class="st process">③ User 2 が先に保存し、変更の送信が成功する</div>
+    <div class="st alt">④ User 1 があとで保存する：アプリケーションはケースが<b>古くなった</b>（stale）ことを伝え、2 つから選ばせる：読みこみ直してからもう一度変える / 保存せずにそのまま閉じる</div>
+  </div>
+  <h4>合う場面</h4>
+  <p>原ページの例：マネージャーがあるサービスの依頼のケースの最新の情報を見たく、ときどき変えることもあります。同時に担当者もこのケースを変えているかもしれません。Allow multiple users を使えば、マネージャーがケースを開いてもロックせず、担当者が仕事を終えるのをじゃましません。マネージャーが本当に変えたなら、担当者は保存するときに、読みこみ直すか保存せずに閉じるかを表示されます。<b>何人もがいつでも開く必要があり、おもに見るだけで、ときどきしか変えない</b>なら、Allow multiple users を使います。</p>
+  <div class="box extra">
+    <b>補足 1：「ケースが変わったかどうか」をどう判断するか（プラットフォームの標準の動き）</b>
+    これがよく言う<b>楽観的ロック</b>（optimistic locking）で、Allow one user は<b>悲観的ロック</b>（pessimistic locking）にあたると考えられます。楽観的ロックの実装の考え方は：開いたときにケースのバージョンの印（ケースの最終更新の時刻など）を覚えておき、保存のときにデータベースのいまの値とくらべる。一致しなければ途中でだれかが送信したということなので、保存をことわって表示する、というものです。なので「先に保存した人が勝ち」です：Pega は最初に送信した人の変更を残し、あとの人はまず新しい内容を見てから決める必要があります。ドキュメントの原文も「最初の同時ユーザーの変更を残し、ほかの人は通知を受け、変更を見直してからでないと送信できない」です（1.4）。
+  </div>
+  <div class="box tip">
+    <b>2 つの方針のそれぞれの代償</b>
+    Allow one user の代償は<b>待つこと</b>です：ほかの人は外に止められ、ロックした人がケースを閉じずに離れれば、タイムアウトまで待つことになります。Allow multiple users の代償は<b>やり直し</b>です：あとから保存した人は読みこみ直し、変更をもう一度やる必要があります。どちらを選ぶかは、「このケースが同時に変えられる確率は高いか、やり直しの代償は大きいか」を問うことです。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 初期設定と、どこで設定するか</h3>
+  <ul>
+    <li><b>初期設定</b>：ケースタイプを新しく作ると、Pega は <b>Allow one user</b> を選びます。ケースのアクションの間のデータの完全性を守るためです。</li>
+    <li>原ページの Note：初期設定の方針を変えるには、プロセスと関係するペルソナを十分に理解し、プロジェクトの関係者といっしょに業務の必要性を確かめる必要があります。</li>
+    <li>ドキュメントの補足：ほとんどの設定では初期設定の方針のままにすべきです。初期設定のロックを使わないと、ほかの人が一括処理（bulk processing）や SLA のエスカレーションのアクションをするときに作業が失われるかもしれません。</li>
+  </ul>
+  <h4>操作手順：App Studio（ドキュメント：Managing concurrent access to a Case）</h4>
+  <ol>
+    <li>App Studio のナビゲーション › <b>Case Types</b> › 変えたいケースタイプを開きます。</li>
+    <li><b>Settings</b> タブ › <b>Locking</b>。</li>
+    <li><b>Access strategy to open and work on a Case</b> の区画で 1 つ選びます：
+      <ul>
+        <li><b>Allow one user</b>：任意で <b>Time out value … mins.</b> にロックを何分保つかを入れます。<b>初期設定は 30</b>。結果：ケースはタイムアウトまで、またはユーザーが送信 / 閉じるまでロックされます。</li>
+        <li><b>Allow multiple users</b>：ユーザーにオフラインでケースにアクセスさせたいなら、これを選ぶ必要があります。結果：最初の同時ユーザーの変更を残し、ほかの人は通知を受け、変更を見直してからでないと送信できません。</li>
+      </ul></li>
+    <li><span class="kbd">Save</span>。結果：方針は<b>新しいケースにもすでにあるケースにも</b>はたらきます。</li>
+  </ol>
+  <h4>Dev Studio の同じ設定（ドキュメント：Locking stand-alone Cases）</h4>
+  <p>Dev Studio › Records › Process › <b>Case Type</b> › Case Type ルールを開く › <b>Advanced</b> タブ › <b>Locking</b> の区画。ここで定義するのは「このケースタイプが親ケースか独立したケースのとき」の方針で、選択肢は上と同じです。ほかに「このケースタイプが子ケースのとき」のチェックボックスが 1 つ多くあります（1.6）。App Studio のドキュメントは、この選択肢を設定できるのは親のケースタイプだけで、子ケースはどれも親のものを継承する、と言っています。</p>
+
+  <h3 id="t1-5">1.5 ★ 自動化されたアクションもロックを扱う</h3>
+  <p>原ページの Caution：ロックは人だけが対象ではありません。<b>自動化されたアクション</b>（たとえば activity）でケースを更新するとき：</p>
+  <ul>
+    <li>「ロックを確かめる」ことを操作の一部にし、「ケースがロックされているときどうするか」の手順をきちんと書きます。</li>
+    <li>When ルール <code>StepStatusLocked</code> で、ケースがロックされているかを判断できます。</li>
+    <li><code>Obj-Open</code> か <code>Obj-Open-By-Handle</code> のメソッドでケースを開くときは<b>ロックをかけ</b>、アクションが終わったら<b>ロックを解除</b>するのを忘れないようにします。</li>
+  </ul>
+  <p>なぜか：裏のアクション（一括処理、SLA のエスカレーション、キューの処理）はだれも見ていないので、ロックをかけずにケースを変えると、編集中のユーザーとたがいに上書きしあうかもしれません。ロックをかけて解除しなければ、ユーザーはタイムアウトまでずっと開けません。ドキュメントの「初期設定のロックを使わないと、一括処理や SLA のエスカレーションで作業が失われるかもしれない」はこの場面のことです。</p>
+
+  <h3 id="t1-6">1.6 ★ 親子のケースのロック</h3>
+  <p>複雑な業務では、子ケースで仕事を分けることがよくあります。例：自動車保険の請求のケースの下に、車両の損害、財物の損害、人身の傷害の 3 種類の子ケースを分け、それぞれ専門の担当者が並行して処理し、親の請求の全体の処理時間を短くします（子ケースは CSA <a href="../system-architect-v8/38.Creating-a-child-Case.ja.html#t1-1">38 の 1.1</a> を見る）。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>親ケースの方針</th><th>子ケースはどうなるか</th><th>何を変えられるか</th></tr>
+    <tr><td>（どれでも）</td><td>親ケースのロックの方針を<b>継承</b>する。子ケースの Settings タブに、いまはたらいている方針が表示される</td><td>—</td></tr>
+    <tr><td><b>Allow one user</b></td><td>初期設定：だれかが子ケースを開くと、親ケースもロックされる</td><td><b>子ケース</b>の設定で「子ケースを開いているとき、ほかの人が親ケースにアクセスできるようにする」にチェックを入れ、この動きを上書きする。このとき子ケースのタイムアウトは親ケース<b>より短く</b>する（Caution）</td></tr>
+    <tr><td><b>Allow multiple users</b></td><td>子ケースではもうロックを設定できない</td><td>Pega はどの子ケースでもロックの設定を禁止する</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>同じチェックボックスの 2 つの名前</b>
+    Academy の原文は <b>Allow other users to access parent Case when the child Case is opened</b> と呼び、子ケースの設定にあります（原ページの画像）。Dev Studio のドキュメント Locking stand-alone Cases では、Case Type ルールの Advanced タブで <b>Do not lock the parent Case when the child Case is being performed</b> と呼んでいます。2 つは同じことを言っています：このケースタイプが子ケースとして処理されるとき、親ケースをロックしない。インスタンスを正とし、どちらの名前も覚えておきます。
+  </div>
+  <h4>ドキュメントが補う落とし穴 1 つ</h4>
+  <p>子ケースが<b>解決されたあと</b>、システムは関係するプロパティ（たとえば集計の値）を更新するため、自動で親ケースを少しの間ロックします。親ケースをロックしないようにしていて、ちょうどだれかが親ケースを編集していると、システムがロックを取りにいくときにエラーになります。ドキュメントのすすめ：<b>親ケースは Allow multiple users にする</b>。もう 1 つ：ユーザーが子ケースを更新したあとすぐに親ケースを更新する場面も、複数ユーザーを許すべきです。裏で親ケースをロックしたばかりなので、1 ユーザーの方針ではエラーになるからです。</p>
+  <p>逆に、ドキュメントはこうも言っています：親ケースに子ケースを合計したり数えたりするプロパティがあるなら、トランザクションの一貫性を保つため、<b>1 人のユーザー</b>に更新させ、親と子を同時にロックすれば、数が同期します。</p>
+
+  <h3 id="t1-7">1.7 複数ノードの制限と、どう選ぶか</h3>
+  <h4>複数ノードの環境の制限（ドキュメント）</h4>
+  <ul>
+    <li>ロックは<b>ノードのレベル</b>です：ノード A でロックしたケースを、ノード B で解除することはできません。</li>
+    <li>ロックを持つユーザーのいるノードが落ちても、ロックは残り、ほかのノードでは解除できません。</li>
+    <li>End Other Session のボタンと解除の機能は、ほかのノードのロックにはききません。</li>
+    <li>最後の手段：ロックは初期設定の <b>30 分</b>のタイムアウトのあと自動で解除されます。業務に合わせてタイムアウトの長さを調整し、ノードの健全性を監視できます。</li>
+  </ul>
+  <h4>どう選ぶか</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>状況</th><th>選ぶもの</th><th>理由</th></tr>
+    <tr><td>1 人が連続した、完全な計算や審査をする（請求の査定）</td><td>Allow one user</td><td>途中でほかの人に変えられると計算をまちがえる</td></tr>
+    <tr><td>親ケースで子ケースの数値を集計する</td><td>Allow one user</td><td>親子をいっしょにロックし、数を同期させる</td></tr>
+    <tr><td>何人もがいつでも開く必要があり、おもに見るだけ</td><td>Allow multiple users</td><td>たがいにじゃましない</td></tr>
+    <tr><td>並行のフローで、何人もが同時に同じケースを処理する（15 / 16 の面接）</td><td>Allow multiple users</td><td>そうしないと 2 人めはそもそも開けない</td></tr>
+    <tr><td>子ケースを変えたあとすぐに親ケースを変える</td><td>親ケースを Allow multiple users にする</td><td>裏で親ケースをロックしたばかり</td></tr>
+    <tr><td>ユーザーがオフラインでケースにアクセスする必要がある</td><td>Allow multiple users</td><td>ドキュメントの原文：オフラインのアクセスにはこれを選ぶ必要がある</td></tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>補足 2：原ページの 3 つの Check your knowledge の答え（本文から推定）</b>
+    ①「Allow one user はケースへのアクセスを制限してデータの完全性を守る」：<b>True</b>（1.2）。②「Allow multiple users は同時のアクセスを優先し、すでに変わったケースをユーザーが更新するのを止めてデータを守る」：<b>True</b>。保存のとき、ケースがすでにほかの人に送信されていれば、この送信をさせないと考えられます（1.3）。③「初期設定では、親ケースにロックの方針をかけても子ケースには影響しない」：<b>False</b>。子ケースは親ケースの方針を継承します（1.6）。
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ケースタイプを新しく作ったときの初期設定のロックの方針は何ですか？</summary>
+    <div class="ans">Allow one user です。</div></details>
+  <details class="quiz"><summary>Q2. Allow one user では、ロックはいつ解除されますか？</summary>
+    <div class="ans">ユーザーがケースを送信（保存）するか閉じたとき、またはタイムアウトしたとき（初期設定 30 分）です。</div></details>
+  <details class="quiz"><summary>Q3. Allow multiple users で 2 人が同時に変えると、だれの変更が残りますか？あとの人はどうなりますか？</summary>
+    <div class="ans">先に保存した人の変更が残ります。あとから保存した人はケースが古くなったと伝えられ、読みこみ直してからもう一度変えるか、保存せずに閉じるかです。</div></details>
+  <details class="quiz"><summary>Q4. activity でケースを更新するとき、ケースがロックされているかをどう判断しますか？</summary>
+    <div class="ans">When ルール StepStatusLocked を使います。Obj-Open / Obj-Open-By-Handle で開くときにロックし、終わったら解除します。</div></details>
+  <details class="quiz"><summary>Q5. 親ケースが Allow multiple users のとき、子ケースに別にロックを設定できますか？</summary>
+    <div class="ans">できません。Pega は子ケースでのロックの設定を禁止しています。</div></details>
+</section>
+
+<!-- ================= 2. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Case locking strategy</td><td>ケースのロックの方針</td><td>ケースタイプごとに 1 つ。何人もが同時にアクセスするときどうするかを決める</td></tr>
+    <tr><td>Allow one user</td><td>1 人のユーザーだけを許す</td><td>開くと独占のロックをかける。初期設定</td></tr>
+    <tr><td>Allow multiple users</td><td>複数のユーザーを許す</td><td>ロックをかけず、保存のときに古くなっていないかを確かめる</td></tr>
+    <tr><td>Exclusive lock</td><td>独占のロック</td><td>ロックを持つ人以外は編集できない</td></tr>
+    <tr><td>Stale</td><td>古くなった</td><td>手元のケースのバージョンが、ほかの人の送信で置きかわった</td></tr>
+    <tr><td>Time out value</td><td>タイムアウトの値</td><td>ロックが自動で解除されるまで保つ分数。初期設定 30</td></tr>
+    <tr><td>Access strategy to open and work on a Case</td><td>ケースを開いて作業するアクセスの方針</td><td>App Studio の Settings › Locking にある区画</td></tr>
+    <tr><td>StepStatusLocked</td><td>ロックを確かめる When ルール</td><td>自動化されたアクションでケースがロックされているかを判断する</td></tr>
+    <tr><td>Obj-Open / Obj-Open-By-Handle</td><td>オブジェクトを開くメソッド</td><td>activity でケースを開く。ロックし、使い終わったら解除する</td></tr>
+    <tr><td>Allow other users to access parent Case when the child Case is opened</td><td>子ケースを開いているとき、ほかの人が親ケースにアクセスできるようにする</td><td>親が Allow one user のときの、子ケースの上書きの選択肢（Dev Studio では Do not lock the parent Case when the child Case is being performed）</td></tr>
+    <tr><td>Optimistic / Pessimistic locking</td><td>楽観的ロック / 悲観的ロック</td><td>一般的な用語で、それぞれ multiple / one user にあたる</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Allow one user vs Allow multiple users</h4><p>前者は開くときに人を止め、代償は待つこと。後者は保存のときに人を止め、代償はやり直しです。</p></div>
+    <div class="card"><h4>App Studio vs Dev Studio の入口</h4><p>App Studio：ケースタイプ › Settings › Locking。Dev Studio：Case Type ルール › Advanced › Locking で、「子ケースのときに親をロックしない」チェックボックスが 1 つ多くあります。</p></div>
+    <div class="card"><h4>継承 vs 上書き</h4><p>子ケースは初期設定で親の方針を継承します。親が Allow one user のときだけ、子ケースは親をロックしないことを選べ、しかも子のタイムアウトは親より短くします。</p></div>
+    <div class="card"><h4>ケースをロック vs アサインメントをロック</h4><p>ロックの単位はケースです：2 人が同じケースの下のちがう 2 つのアサインメントを処理しても、たがいに影響しあいます（18 の確かめ方がそれ）。</p></div>
+    <div class="card"><h4>人のロック vs 自動化のロック</h4><p>ユーザーが開くときはプラットフォームが自動で扱います。activity は自分で StepStatusLocked を確かめ、自分でロックと解除をします。</p></div>
+  </div>
+</section>
+
+<!-- ================= 3. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. 融資の審査のケースで、1 人の審査担当が長い時間のリスクの計算をし、その間にほかの人が変えると結果がまちがいます。どの方針を選びますか？</summary>
+    <div class="ans">Allow one user です：開いたら独占し、計算の間データが変えられないようにします。</div></details>
+  <details class="quiz"><summary>Q2. あるケースで Split For Each が 5 人の面接官にアサインメントを 1 つずつ割り当て、みんなが同時に送信するかもしれません。初期設定の方針ではどんな問題が起こりますか？どう変えますか？</summary>
+    <div class="ans">初期設定の Allow one user では、1 人がケースを開くとほかの人は開けません（ロックはケースのレベル）。Allow multiple users に変えます。同時に送信したときは、あとから送信した人が読みこみ直す必要があります。</div></details>
+  <details class="quiz"><summary>Q3. ユーザー A がケースを開いたまま閉じずに会議に行きました。ケースは Allow one user で、B が処理したいときはどうしますか？</summary>
+    <div class="ans">A が送信するか閉じるのを待つか、タイムアウト（初期設定 30 分）で自動で解除されるのを待ちます。タイムアウトの値は Locking の設定で調整できます。</div></details>
+  <details class="quiz"><summary>Q4. Locking の設定を変えたあと、すでに走っている古いケースは新しい方針と古い方針のどちらを使いますか？</summary>
+    <div class="ans">新しい方針です。ドキュメント：ロックの方針は新しいケースにもすでにあるケースにもはたらきます。</div></details>
+  <details class="quiz"><summary>Q5. 親ケースが Allow one user で、担当者が子ケースを処理している間もマネージャーが親ケースを更新できるようにしたいとき、どう設定しますか？何に注意しますか？</summary>
+    <div class="ans">子のケースタイプで「子ケースを開いているとき、ほかの人が親ケースにアクセスできるようにする」にチェックを入れます（Dev Studio：Do not lock the parent Case when the child Case is being performed）。子ケースのタイムアウトは親ケースより短くします。子ケースが解決されるときシステムは親ケースを少しの間ロックするので、だれかが親ケースを変えているとエラーになります。必要なら親ケースを Allow multiple users にします。</div></details>
+  <details class="quiz"><summary>Q6. ある SLA のエスカレーションの activity がケースを変えます。設計のときにどんなロジックを加えますか？</summary>
+    <div class="ans">まず StepStatusLocked でケースがロックされているかを確かめ、ロックされていれば処理の分岐（あとでやり直すなど）に進みます。Obj-Open / Obj-Open-By-Handle で開くときにロックし、変え終わったら解除します。</div></details>
+  <details class="quiz"><summary>Q7. 正誤：ユーザーにオフラインでケースにアクセスさせるなら、Allow one user のままでよい。</summary>
+    <div class="ans">誤りです。ドキュメント：オフラインのアクセスには Allow multiple users を選ぶ必要があります。</div></details>
+</section>
+
+<!-- ================= 4. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge を終える：<a href="18.Configuring-Case-locking.ja.html">18. Configuring Case locking</a></b>（1 Task、10 min）：Candidate ケースタイプを Allow multiple users に変え、2 つのアカウント、2 つのブラウザーのセッションで、1.3 の ④ のステップの表示を自分の目で見ます。</li>
+    <li><b>ルートのさらに先</b>：<a href="19.Flow-Action-processing.ja.html">19. Module "Flow Action processing"</a>（2 Topics、20 min）。</li>
+    <li><b>この Mission の前の関連ノート</b>：<a href="15.Parallel-processing.ja.html">15 Parallel processing</a>（1.6 のロックの注意）、<a href="16.Configuring-parallel-processing.ja.html">16 Configuring parallel processing</a>（何人もの面接官の並行）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/38.Creating-a-child-Case.ja.html">38 Creating a child Case</a>（親子のケースの階層）、<a href="../system-architect-v8/16.Routing-Assignments-to-users.ja.html">16 Routing Assignments to users</a>（同じケースの仕事をちがう人に分ける）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Managing concurrent Case access」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

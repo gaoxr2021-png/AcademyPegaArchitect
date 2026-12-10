@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring Flow Action post-processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring Flow Action post-processing</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="20.Configuring-Flow-Action-post-processing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Update the Collect Personal Details Flow Action</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：干系人加入的时机要提前</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 从流程图打开 CollectPersonalDetails_0</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Post-Processing › Run activity</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 读懂三个参数</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 为什么是后处理 activity，以及保存</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Remove the Create candidate Process</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 读懂：为什么必须删</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 删除并保存</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 不再用的 Rule 怎么处理</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 验证与排错</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring Flow Action post-processing</h1>
+  <div class="cn">配置 Flow Action 后处理：提交个人信息时就把候选人加为干系人 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRApps / TGB</span>
+  </div>
+
+  <p><a href="19.Flow-Action-processing.html">19 Flow Action processing</a> 的配套练习。用 <a href="19.Flow-Action-processing.html#t2-3">19 的 2.3</a> 的 Post-processing 区，调用一个标准 activity <b>addWorkObjectParty</b>，在用户提交 Collect Personal Details 表单的那一刻把候选人加为 Case 的干系人（stakeholder），再删掉原来在 Screening Stage 做同一件事的 Process。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>现在 Candidate Case Type 在 <b>Screening</b> Stage 开头才创建"候选人"干系人（代表应聘者）并加到 Case 上。所以在前面整个 <b>Submission</b> Stage 里，候选人都不是干系人，用户没法给他发邮件。</p>
+  <p>HRApps 的下一个版本里，候选人在 Submission Stage 开头填完个人信息后，用户就可以保存 Case，以便给还没填完 Submission 的候选人发邮件。为此 HR 副总裁要求：支持给 Case 还没完成 Submission Stage 的候选人发邮件。</p>
+  <p>具体要求：改 <b>Collect Candidate Details</b> Process，让用户提交 <b>Collect Personal Details</b> 表单时把候选人加为干系人。改完之后，Screening Stage 里的 <b>Create Candidate Party</b> Process 就不需要了。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有演示视频；要先在 Challenge 页点 Initialize Pega instance 启动实例（最多 5 分钟）。</p>
+
+  <h3>做完后你应该能够</h3>
+  <ul>
+    <li>从流程图的连线打开 Flow Action，在 Action 标签的 Post-processing 区配置带参数的 activity。</li>
+    <li>说出把干系人加入时机提前之后，为什么要删掉原来的 Process，以及不再用的 Rule 该怎么处理。</li>
+  </ul>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>做完后应该是</th></tr>
+    <tr><td>Flow Action <code>CollectPersonalDetails_0</code> › Action 标签 › Post-Processing</td><td>Run activity = <b>addWorkObjectParty</b>；参数 PartyRole = <b>Candidate</b>，PartyClass = <b>TGB-FW-HR-Data-Candidate</b>，PartyModel = <b>NewParty</b>；已保存</td></tr>
+    <tr><td>Candidate 的 Screening Stage</td><td>没有 <b>Create Candidate Party</b> Process 了；Case Type 已保存</td></tr>
+    <tr><td>运行时</td><td>推进到 Collect Educational Details 表单时，Stakeholders 区里已显示候选人</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，上表按 Detailed Tasks 和 "Confirm your work" 整理。</p>
+
+  <h3>2 个 Task → 其实是一件事的两半</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>做什么</th><th>背后的模块概念</th></tr>
+    <tr><td>1</td><td>在新的时机加干系人：Submission 第一张表单提交后</td><td><a href="19.Flow-Action-processing.html#t2-3">19 的 2.3</a>（后处理 Run activity + Parameters）、<a href="19.Flow-Action-processing.html#t1-2">1.2</a>（为什么放后处理而不是 Step）</td></tr>
+    <tr><td>2</td><td>拆掉旧时机：Screening 开头的 Create Candidate Party</td><td>同一件事不做两遍；不再用的 Rule 的处理（<a href="09.Rule-resolution.html#t5-5">09 的 5.5</a> Withdrawn）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">顺序：先做 Task 1 再做 Task 2。反过来做，中间会有一段时间 Case 根本不加候选人。</p>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>打开流程、打开 Flow Action</td><td><b>Dev Studio</b>：Candidate › Collect Candidate Details › Open Process，右键连线 › Open Flow Action</td><td>前 / 后处理只在 Dev Studio 的 Flow Action 表单上有（19 的 2.1）</td></tr>
+    <tr><td>2</td><td>配后处理 activity</td><td>Dev Studio › Flow Action › <b>Action</b> 标签 › Post-Processing</td><td>同上</td></tr>
+    <tr><td>3</td><td>删 Create Candidate Party</td><td><b>Case Life Cycle</b>（App Studio 的 Case Designer；Dev Studio 打开 Case Type 也是同一个设计器）</td><td>Process 是 Stage 的组成部分，在生命周期里删</td></tr>
+    <tr><td>4</td><td>验证</td><td><b>App Studio</b> › Candidate › Save and run</td><td>Confirm your work 指定</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/configuring-flow-action-post-processing/v9/in/92306/92316" target="_blank">Challenge：Configuring Flow Action post-processing (v9) ↗</a> Scenario</td><td>全部 10 min</td></tr>
+    <tr><td>1、2</td><td>同页 Detailed Tasks 1、2 + Confirm your work</td><td>—</td></tr>
+    <tr><td>1.3 依据</td><td>19 号抓过：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-post-processing-flow-action.html" target="_blank">Configuring post-processing for a Flow Action</a></td><td>—</td></tr>
+    <tr><td>1.4 依据</td><td>docs 搜索补抓（addWorkObjectParty 本身搜不到文档）：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/advanced-case-participants-configuration-dev-studio.html" target="_blank">Case participants configuration in the Work Parties Rule form</a>；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-case-participants.html" target="_blank">Adding Case participants to a Case Type</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 页没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：改前与改后</h3>
+  <div class="flow">
+    <div class="st">改前 · Submission：Collect Personal Details → Collect Educational Details …（没有干系人）</div>
+    <div class="st alt">改前 · Screening：Create Candidate Party（这时才加候选人）→ …</div>
+  </div>
+  <div class="flow">
+    <div class="st">改后 · Submission：Collect Personal Details</div>
+    <div class="st process">提交 → 后处理 addWorkObjectParty（Candidate / TGB-FW-HR-Data-Candidate / NewParty）</div>
+    <div class="st">Collect Educational Details …（Stakeholders 里已有候选人，可以发邮件）</div>
+    <div class="st">Screening：不再有 Create Candidate Party</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 19 模块、CSA 21 的衔接</b>
+    为什么用后处理而不是在流程里加一个 Step：<a href="19.Flow-Action-processing.html#t1-2">19 的 1.2</a> 的第三行，"依赖用户刚填的值"就放后处理。为什么"是干系人才能发邮件"：CSA <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html#t1-4">21 的 1.4</a> 讲过 Send email 的收件人可以选 <b>Participants</b>（干系人），候选人不在 Case 的参与者里，就选不到他。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Detailed Tasks 写到按钮级，参数值有原表。紫色补充框 3 处，都待截图核实：补充一（1.3）原页面"完成后的样子"截图里 Post-Processing 区的布局；补充二（1.4）PartyModel = NewParty 到底是什么（addWorkObjectParty 没有公开文档，按 Work Parties 文档和平台行为推断）；补充三（2.1）Create Candidate Party Process 里面原来是怎么加干系人的。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Update the Collect Personal Details Flow Action <span class="en">给个人信息表单加后处理</span></h2>
+  <div class="meta">对应 Task 1 · 约 6 分钟 · 原页面小节：Detailed Tasks 1 · 涉及 19 的 2.1、2.3
+    <a href="https://academy.pega.com/challenge/configuring-flow-action-post-processing/v9/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：干系人加入的时机要提前</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>问题</th><th>答案</th></tr>
+    <tr><td>要做的事变了吗？</td><td>没变，仍是"把候选人加为干系人"</td></tr>
+    <tr><td>变的是什么？</td><td><b>时机</b>：从 Screening Stage 开头，提前到 Submission Stage 第一张表单提交时</td></tr>
+    <tr><td>为什么挂在 Collect Personal Details 上？</td><td>候选人的姓名、邮箱就是在这张表单里填的；表单提交前 Case 上没有这些数据，加了也是空的干系人</td></tr>
+    <tr><td>为什么是后处理？</td><td>后处理在用户提交之后跑（19 的 1.1），这时数据刚好齐了</td></tr>
+  </table>
+  </div>
+  <p>Scenario 用了三个名字，指的东西要分清：<b>Collect Candidate Details</b> 是 Process（Submission Stage 里），<b>Collect Personal Details</b> 是这个 Process 里的第一个 Assignment / 表单，它背后的 Flow Action Rule 叫 <b>CollectPersonalDetails_0</b>。</p>
+
+  <h3 id="t1-2">1.2 从流程图打开 CollectPersonalDetails_0</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>启动实例，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>在 <b>Dev Studio</b> 里，从 Candidate Case 点 <b>Collect Candidate Details</b> Process，再点 <b>Open Process</b>，打开流程图。</li>
+    <li>右键 <b>Collect Personal Details</b> 那条连线（connector），选 <b>Open Flow Action</b>，打开 <code>CollectPersonalDetails_0</code> Flow Action。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>为什么右键的是连线不是 Assignment</b>：在流程图里，Flow Action 画在 Assignment 后面那条连线上（用户执行这个动作，流程才沿这条线走），所以 Flow Action 的入口在连线的右键菜单里。</li>
+    <li><b>名字后面的 _0</b>：App Studio 里建 Step 时，平台自动生成的 Flow Action 会在名字后加序号后缀。看到 _0 说明它是生命周期里那个 Step 自动生成的，不是手工建的共用 Flow Action。</li>
+    <li>这也意味着它只属于 Candidate，直接在上面加后处理不会影响别的 Case Type，不必按 <a href="19.Flow-Action-processing.html#t1-6">19 的 1.6</a> 再做特殊化。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Post-Processing › Run activity</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Rule 表单上点 <b>Action</b> 标签。</li>
+    <li>在 <b>Post-Processing</b> 区的 <b>Run activity</b> 字段选 <b>addWorkObjectParty</b>。</li>
+    <li>按下表更新参数值：
+      <div class="table-wrap">
+      <table>
+        <tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td>PartyRole</td><td><code>Candidate</code></td></tr>
+        <tr><td>PartyClass</td><td><code>TGB-FW-HR-Data-Candidate</code></td></tr>
+        <tr><td>PartyModel</td><td><code>NewParty</code></td></tr>
+      </table>
+      </div></li>
+    <li><span class="kbd">Save</span>。之后用户提交 Collect Personal Details 表单时，系统就把候选人加到 Case 上。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：Post-Processing 区填完后的样子（待截图核实）</b>
+    按 19 的 2.3（文档）的字段顺序：Run robotic Automation（空）、Savable Data Pages（空）、Apply cost（空）、Apply Data Transform（空）、<b>Run activity</b> = addWorkObjectParty。选中 activity 后，下方出现 <b>Parameters</b> 区，列出这个 activity 声明的参数，本题只改上表三行，其余参数保持默认。参数值一般直接写字面量，不加引号；若实例里参数框要求表达式，就写成带双引号的字符串。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Run activity 的下拉里能选到 addWorkObjectParty，是因为它是 Work- 类的标准 activity，Candidate 的类继承自 Work-，Rule resolution 找得到（<a href="09.Rule-resolution.html#t2-4">09 的 2.4</a>）。</li>
+    <li>后处理区的 Data Transform 和 activity 都可以带参数；参数表里显示哪些行，由被调用的 Rule 自己声明。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 读懂三个参数</h3>
+  <p>"干系人"在 Pega 里有三个可以互换的叫法：<b>Case participant</b>、<b>Work party</b>、<b>Stakeholder</b>（Work Parties 文档原话）。它们指的都是和 Case 有关的人或组织，可以是系统内用户，也可以是没有账号的外部人员（比如应聘者）。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>参数</th><th>值</th><th>是什么</th><th>依据</th></tr>
+    <tr><td><b>PartyRole</b></td><td>Candidate</td><td>干系人的<b>角色</b>标识，必须是 Case Type 上已定义的角色之一（App Studio：Settings › Participants；Dev Studio：Work Parties Rule 的 Role 列）</td><td>文档：Role 是内部引用这个参与者角色的唯一标识，路由逻辑、Data Transform 里用它</td></tr>
+    <tr><td><b>PartyClass</b></td><td>TGB-FW-HR-Data-Candidate</td><td>存这个干系人数据的<b>类</b>，决定干系人页上有哪些字段</td><td>文档：Party class 指定定义参与者数据结构的类，例如内部用户用 Data-Party-Operator，个人用 Data-Party-Person</td></tr>
+    <tr><td><b>PartyModel</b></td><td>NewParty</td><td>用来<b>初始化</b>干系人页的模型（Data Transform）</td><td>见补充二</td></tr>
+  </table>
+  </div>
+  <p>PartyClass 的类名和 <a href="16.Configuring-parallel-processing.html#t1-3">16 的 1.3</a> 的 Interview 一样在框架层（<b>FW</b>）：候选人这个数据对象供多个 HR 应用复用。按命名推断，它大概继承自 Data-Party-Person（应聘者是没有系统账号的个人）。</p>
+  <div class="box extra">
+    <b>补充二：NewParty 是什么（待截图核实）</b>
+    addWorkObjectParty 在 docs.pega.com 搜不到公开文档。按 Work Parties 文档的 Data Transform 列（"运行时初始化或预填参与者数据，比如按 Case 上下文自动填参与者的姓名和联系方式"）和平台行为推断：PartyModel 是在 PartyClass 上（或它继承到的类上）找的一个 Data Transform 的名字。activity 先按 PartyClass 建一个干系人页，再执行名叫 NewParty 的 Data Transform，把 Case 上刚填的候选人姓名、邮箱等映射到干系人页上，最后以 PartyRole 为键挂到 Case 的干系人列表里（Case 上的 pyWorkParty 页组）。可以在 Dev Studio 里搜 NewParty、看 Applies To 是不是 TGB-FW-HR-Data-Candidate 来核实。
+  </div>
+
+  <h3 id="t1-5">1.5 为什么是后处理 activity，以及保存</h3>
+  <ul>
+    <li><b>为什么是 activity 不是 Data Transform</b>：加干系人不只是复制几个字段，还要建干系人页、按角色登记到 Case 的干系人列表、处理已存在时的情况。平台把这些封装成了标准 activity，直接调用即可（<a href="19.Flow-Action-processing.html#t1-5">19 的补充二</a>）。</li>
+    <li><b>为什么放后处理不放 Step</b>：它依赖用户在这张表单里刚输入的值（文档原话：依赖用户选这个 Flow Action 后输入的参数时，放后处理而不是放进 Process），而且和这次提交绑在一起，提交一次加一次。</li>
+    <li><b>不要 Commit</b>：addWorkObjectParty 只改 Clipboard 上的 Case，提交由流程引擎在 Flow Action 结束时统一做（19 的 2.3）。</li>
+    <li><b>保存</b>：CollectPersonalDetails_0 要落在 HRApps 未锁定的 Ruleset 版本里；提示锁定时用 Save as 存到可写版本。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 本题改变的是"做什么"还是"什么时候做"？</summary>
+    <div class="ans">什么时候做：加候选人干系人这件事不变，时机从 Screening 开头提前到 Collect Personal Details 提交时。</div></details>
+  <details class="quiz"><summary>Q2. 在流程图里怎么打开一个 Assignment 的 Flow Action？</summary>
+    <div class="ans">右键 Assignment 后面那条连线（connector），选 Open Flow Action。</div></details>
+  <details class="quiz"><summary>Q3. addWorkObjectParty 填在 Action 标签的哪里？</summary>
+    <div class="ans">Post-Processing 区的 Run activity 字段，然后在 Parameters 里填 PartyRole、PartyClass、PartyModel。</div></details>
+  <details class="quiz"><summary>Q4. 三个参数分别是什么值、什么含义？</summary>
+    <div class="ans">PartyRole = Candidate（干系人角色）；PartyClass = TGB-FW-HR-Data-Candidate（干系人数据的类）；PartyModel = NewParty（初始化干系人页的模型）。</div></details>
+  <details class="quiz"><summary>Q5. 为什么挂在 Collect Personal Details 上，而不是 Submission Stage 的更早位置？</summary>
+    <div class="ans">候选人的姓名、邮箱就在这张表单里填；提交前 Case 上没有这些数据。后处理在提交后运行，数据刚好齐。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Remove the Create candidate Process from the Screening Stage <span class="en">删掉 Screening 里的旧 Process</span></h2>
+  <div class="meta">对应 Task 2 · 约 4 分钟 · 原页面小节：Detailed Tasks 2（含 Note）/ Confirm your work
+    <a href="https://academy.pega.com/challenge/configuring-flow-action-post-processing/v9/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 读懂：为什么必须删</h3>
+  <ul>
+    <li>Scenario：Task 1 做完后，Create Candidate Party Process 就"不再需要"。</li>
+    <li>不删的后果：同一个候选人在 Submission 被加一次，到 Screening 又加一次。干系人列表里可能出现重复，或者第二次覆盖第一次。</li>
+    <li>Task 标题写的是 "Create candidate Process"（小写 c），步骤里写的是 <b>Create Candidate Party</b>，以实例里的名字为准，是同一个。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：Create Candidate Party 里面原来是什么（待截图核实）</b>
+    按名字和 Task 1 推断：它是 Screening Stage 开头的一个自动 Process，里面多半用一个 Utility shape 调用了同一个 addWorkObjectParty（或做同样事情的 Data Transform），参数也是 Candidate 这个角色。Task 1 等于把这个动作从"流程里的一步"搬到了"表单提交的后处理"里。删之前可以在 Dev Studio 打开它看一眼，核对参数是不是和 Task 1 的三个一样。
+  </div>
+
+  <h3 id="t2-2">2.2 删除并保存</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Case Life Cycle 的 <b>Screening</b> Stage 里点 <b>Create Candidate Party</b> Process。</li>
+    <li>点 <b>Delete</b>（删除）图标删掉这个 Process。</li>
+    <li>在 Case Life Cycle 的页头点 <span class="kbd">Save</span>。Create Candidate Party 就从 Candidate 的生命周期里去掉了。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>从生命周期里删 Process，删的是 Stage 对这个 Process 的<b>引用</b>，背后的 Flow Rule 还在 Ruleset 里（下一节）。</li>
+    <li>删的是 Screening 开头的那一个，Screening 里其他 Process 不动。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ 不再用的 Rule 怎么处理</h3>
+  <p>原页面的 Note：从 Case Type 里拿掉一个 Rule 的使用时，记得确认它在应用的别处还有没有被用到。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>情形</th><th>做法</th><th>原因</th></tr>
+    <tr><td>别处还在用</td><td>保留</td><td>删了会让别处断掉</td></tr>
+    <tr><td>没人用了，只存在于当前未锁定的版本</td><td>考虑从应用里删掉</td><td>减少无用 Rule</td></tr>
+    <tr><td>没人用了，但存在于<b>以前的 Ruleset 版本</b>（已锁定）</td><td>必须 <b>Withdraw</b>（在更高版本存一份 Availability = Withdrawn 的副本）</td><td>锁定版本里的 Rule 删不掉；Withdrawn 让 Rule resolution 跳过这个 Rule 及更低版本的同名 Rule</td></tr>
+  </table>
+  </div>
+  <p>怎么查有没有人用：在 Dev Studio 打开那个 Flow Rule，用 Actions › View references（查引用）。Withdrawn 的规则见 <a href="09.Rule-resolution.html#t5-5">09 的 5.5</a>，它在 skim 时的命运见 <a href="02.Application-versioning.html">02 Application versioning</a>（"大撇丢、小撇留"），circumstance 里的另一种用法见 <a href="06.Circumstancing-Case-processing.html#t3-4">06 的 3.4</a>。</p>
+
+  <h3 id="t2-4">2.4 ★ 验证与排错</h3>
+  <h4>操作步骤（Confirm your work）</h4>
+  <ol>
+    <li>App Studio 里从 Candidate Case 点 <b>Save and run</b>，建一个 Candidate Case。</li>
+    <li>填完 Collect Personal Details 并提交，推进到 <b>Collect Educational Details</b> 表单。</li>
+    <li>确认 Case 的 <b>Stakeholders</b> 区里显示了候选人。</li>
+    <li>原页面 Note：Stakeholders 区没显示候选人姓名时，把 Utilities 面板<b>收起再展开</b>刷新一下。</li>
+  </ol>
+  <h4>常见错误对照</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>原因与处理</th></tr>
+    <tr><td>Stakeholders 区是空的</td><td>先收起再展开 Utilities 面板刷新；仍为空就检查 Run activity 是否填在 <b>Post</b>-Processing 而不是 Pre-Processing</td></tr>
+    <tr><td>Stakeholders 里有一条但姓名、邮箱为空</td><td>PartyModel 填错（不是 NewParty），干系人页没被初始化</td></tr>
+    <tr><td>提交表单时报错</td><td>PartyRole 不是 Case Type 上定义过的角色，或 PartyClass 拼错（注意 TGB-<b>FW</b>-HR-Data-Candidate）</td></tr>
+    <tr><td>到 Screening 后出现两条候选人</td><td>Task 2 没做或删了没 Save</td></tr>
+    <tr><td>Flow Action 保存失败</td><td>Ruleset 版本已锁定，Save as 到可写版本</td></tr>
+  </table>
+  </div>
+  <h4>收尾：真正想要的效果</h4>
+  <p>验证只看了 Stakeholders 区。Scenario 的最终目的是"能给还在 Submission 的候选人发邮件"：现在 Send email 的收件人可以选 Participants › Candidate 了（CSA <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html#t1-4">21 的 1.4</a>），这是下一个版本的事，本题不用做。</p>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Task 1 做完不删 Create Candidate Party 会怎样？</summary>
+    <div class="ans">候选人会在 Submission 和 Screening 各被加一次，干系人可能重复或被覆盖。</div></details>
+  <details class="quiz"><summary>Q2. 在生命周期里删 Process，背后的 Flow Rule 会被删掉吗？</summary>
+    <div class="ans">不会，删的只是 Stage 对它的引用；Rule 还在 Ruleset 里。</div></details>
+  <details class="quiz"><summary>Q3. 一个不再用的 Rule 存在于已锁定的旧版本里，怎么让它从应用里消失？</summary>
+    <div class="ans">Withdraw：在更高的版本存一份 Availability = Withdrawn 的副本。</div></details>
+  <details class="quiz"><summary>Q4. 验证时 Stakeholders 区没显示候选人，先做什么？</summary>
+    <div class="ans">把 Utilities 面板收起再展开刷新。</div></details>
+  <details class="quiz"><summary>Q5. 验证要推进到哪一张表单？为什么是它？</summary>
+    <div class="ans">Collect Educational Details：它是 Collect Personal Details 之后的下一张表单，到这里后处理已经跑过，而 Case 还在 Submission Stage。</div></details>
+</section>
+
+<!-- ================= 3. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Stakeholder / Work party / Case participant</td><td>干系人 / 工作方 / Case 参与者</td><td>三个名字一个东西；本题是候选人</td></tr>
+    <tr><td>Collect Candidate Details</td><td>收集候选人信息（Process）</td><td>Submission Stage 里的 Process</td></tr>
+    <tr><td>Collect Personal Details</td><td>收集个人信息（表单）</td><td>该 Process 的第一张表单</td></tr>
+    <tr><td>CollectPersonalDetails_0</td><td>对应的 Flow Action Rule</td><td>本题加后处理的地方</td></tr>
+    <tr><td>Connector</td><td>连线</td><td>右键它 › Open Flow Action</td></tr>
+    <tr><td>Post-Processing › Run activity</td><td>后处理 › 运行 activity</td><td>填 addWorkObjectParty</td></tr>
+    <tr><td>addWorkObjectParty</td><td>添加干系人的标准 activity</td><td>Work- 类提供</td></tr>
+    <tr><td>PartyRole / PartyClass / PartyModel</td><td>角色 / 数据类 / 初始化模型</td><td>Candidate / TGB-FW-HR-Data-Candidate / NewParty</td></tr>
+    <tr><td>Create Candidate Party</td><td>创建候选人干系人（Process）</td><td>Screening 里被删掉的旧做法</td></tr>
+    <tr><td>Withdraw</td><td>撤回</td><td>让锁定版本里的旧 Rule 失效</td></tr>
+    <tr><td>Stakeholders area / Utilities pane</td><td>干系人区 / 工具面板</td><td>验证看的地方；收起再展开可刷新</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>后处理 vs 流程里的 Step</h4><p>旧做法是 Screening 里一个 Process；新做法是表单提交后处理。数据刚填完就加，时机最早也最准。</p></div>
+    <div class="card"><h4>Process vs 表单 vs Flow Action</h4><p>Collect Candidate Details（Process）› Collect Personal Details（Assignment / 表单）› CollectPersonalDetails_0（Flow Action Rule）。</p></div>
+    <div class="card"><h4>删引用 vs 删 Rule</h4><p>生命周期里删 Process 只删引用；Rule 本身要另外判断删除或 Withdraw。</p></div>
+    <div class="card"><h4>Run activity vs Apply Data Transform</h4><p>加干系人要建页、登记角色，用标准 activity；单纯复制字段才用 Data Transform。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. 自查 ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1</h3>
+  <ul>
+    <li>☐ 从 Collect Candidate Details 流程图右键 Collect Personal Details 连线，打开了 CollectPersonalDetails_0</li>
+    <li>☐ Action 标签 › <b>Post</b>-Processing › Run activity = <b>addWorkObjectParty</b></li>
+    <li>☐ PartyRole = Candidate，PartyClass = TGB-FW-HR-Data-Candidate，PartyModel = NewParty</li>
+    <li>☐ Flow Action 已保存</li>
+  </ul>
+  <h3>Task 2</h3>
+  <ul>
+    <li>☐ Screening Stage 里的 <b>Create Candidate Party</b> Process 已删除</li>
+    <li>☐ Case Life Cycle 页头点了 Save</li>
+  </ul>
+  <h3>验证</h3>
+  <ul>
+    <li>☐ Save and run 新建 Candidate，推进到 Collect Educational Details</li>
+    <li>☐ Stakeholders 区显示候选人（必要时收起再展开 Utilities 面板）</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<!-- ================= 5. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Module</b>：<a href="19.Flow-Action-processing.html">19 Flow Action processing</a>（前 / 后处理的顺序、各字段、什么时候不该用）。</li>
+    <li><b>路线上的下一项</b>：<a href="21.Organization-records.html">21. Module "Organization records"</a>（3 Topics，25 min）和 <a href="22.Updating-Assignment-routing.html">22. Challenge "Updating Assignment routing"</a>；本 Mission 的收尾是 <a href="23.Case-Management-Intermediate-Mission-Exercise.html">23 Mission Exercise</a>（US-3202 的延期就是本页的后处理用 Data Transform 的版本）。</li>
+    <li><b>同一个 Candidate Case</b>：<a href="16.Configuring-parallel-processing.html">16</a>（面试并行）、<a href="18.Configuring-Case-locking.html">18</a>（锁定）、<a href="07.Circumstancing-Rules-on-a-single-variable.html">07</a>（Send Offer Letter，发给的正是候选人）。</li>
+    <li><b>本目录相关</b>：<a href="09.Rule-resolution.html">09 Rule resolution</a>（Withdrawn、类继承让 Work- 的 activity 能被选到）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html">21 Sending emails during Case processing</a>（按 Participants 发邮件）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="34.Securing-an-application-using-attribute-based-access-control.html">34 Securing an application using ABAC</a>（同一个 CollectCandidateDetails_0 流程，在 Collect Personal Details 连接线上设值，用来控制 TIN 掩码）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="39.Activities-and-Automations.html">39 Activities and Automations</a>（activity 的结构、Call / Branch、Activity type）、<a href="40.Automating-actions-when-a-property-value-changes.html">40</a>（同一个 Flow Action 表单上的另一块：表单刷新条件）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Configuring Flow Action post-processing」Challenge (v9) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

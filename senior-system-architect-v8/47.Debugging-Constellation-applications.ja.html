@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debugging Constellation applications</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Debugging Constellation applications</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="47.Debugging-Constellation-applications.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Dev Studio で View の JSON を見る</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 App Studio の Confirmation View</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ pxEnableC11nDev をオンにする</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ pyConfirm を見つけて Mark as custom</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ JSON の中で .pyWhatsNext を探す</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Tracer で View Rules を見る</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Research に Address フィールドを加える</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 プレビューしてケースを作り、Tracer を開く</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ View Rules にチェックを入れる</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ View Start と pyAddressForm を探す</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. UI Inspector で View のメタデータを見る</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Address を Details に入れる</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ Dev Studio から Customer Portal を開いて F12</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ toggleInspector と「PCore is not defined」</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 pyHome と AppAnnouncement を見る</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 ★ pyInitAnnouncements を変えてお知らせを 1 件加える</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 確認テスト</a></li>
+    <li><a href="#t4">4. DX API の呼び出しをデバッグする</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 User Reference Test フィールドを加える</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ DebugPegaAPI を true にする</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ data_views の Service REST をトレースする</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ pxGetData と pzTranslateViewPageToJSON</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 確認テスト</a></li>
+    <li><a href="#t5">5. データページのキャッシュを見る</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 Contact Info まで進める</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 ★ PCore.getDataPageUtils()</a></li>
+    <li class="lvl2"><a href="#t5-q">5.3 確認テスト</a></li>
+    <li><a href="#t6">6. Redux DevTools で状態の変化を見る</a></li>
+    <li class="lvl2"><a href="#t6-1">6.1 拡張機能をインストールする</a></li>
+    <li class="lvl2"><a href="#t6-2">6.2 ★ Redux タブと Determine Incident Type</a></li>
+    <li class="lvl2"><a href="#t6-q">6.3 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">7. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">8. 完了後のセルフチェック</a></li>
+    <li><a href="#next">9. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Debugging Constellation applications</h1>
+  <div class="cn">Constellation はステートレスなので、クリップボードを開いてスレッドを切り替えてデータを見ることはできない：代わりに View の JSON、Tracer の View Rules、UI Inspector、DebugPegaAPI、クライアント側のデータページのキャッシュ、Redux DevTools を使う —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">6 Tasks</span>
+    <span class="tag">約 1 時間 15 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">App Studio + Dev Studio + ブラウザー</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：SL / Tell Us More</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>Constellation のアプリケーションは<b>ステートレス</b>です。ユーザーの Portal で Pega のクリップボードを開くことも、Dev Studio でそのスレッドに切り替えてリアルタイムのデータを見ることもできません。そのため、<b>Tracer</b>、<b>UI Inspector</b>、ブラウザーの <b>DevTools</b> を使いこなしてデバッグする必要があります。Tracer はアプリケーションのルールの実行の流れとパフォーマンスを追跡し、UI Inspector は View のメタデータ、コンポーネントのプロパティ、UI の要素のやり取りを視覚的に確認します。</p>
+  <p>原文の Note：DevTools はブラウザーに組み込まれた開発・テスト・デバッグのツールで、Chrome、Edge、Firefox では <b>F12</b> で開きます。原文の Tip：この問題では複数のウィンドウを開くので、リンクが反応しないときはブラウザーのウィンドウを大きくし、ポップアップブロッカーが新しいウィンドウを止めていないか確認します。練習環境は複数の Challenge で共有されていることがあり、設定が原文と完全には一致しないことがあります。原ページにはデモ動画がありません。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>System Architect</td><td><code>Author@SL</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：6 つの Task でそれぞれ見るべきもの</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>実際に変更するもの</th><th>見るべきもの</th></tr>
+    <tr><td>1 View JSON</td><td>When <b>pxEnableC11nDev</b> = true（Private edit）</td><td>Incident クラスの <b>pyConfirm</b> View の JSON で <code>.pyWhatsNext</code> が参照しているプロパティ</td></tr>
+    <tr><td>2 Tracer</td><td>Research ケースタイプに Address フィールドを加え、Debug View に入れる</td><td>Tracer（View Rules にチェック）の <code>/application/v2/assignments</code> の下の View Start、<code>DATA-ADDRESS-POSTAL!PYADDRESSFORM</code> の JSON</td></tr>
+    <tr><td>3 UI Inspector</td><td>Details の Partial View を Address に替える。<b>pyInitAnnouncements</b> にステップ 2 と 2.1 を加える</td><td>pyHome、AppAnnouncement のメタデータ。Customer Portal のホームのお知らせに "New authoring experience with Constellation" が 1 件増える</td></tr>
+    <tr><td>4 DX API</td><td>Debug View に User Reference Test を加える。DSS <b>DebugPegaAPI</b> = true</td><td><code>data_views/{data_view_ID}</code> をトレース：<code>D_pyC11nOperatorsList</code> → pxGetData → pzTranslateViewPageToJSON が返す JSON のリスト</td></tr>
+    <tr><td>5 データページのキャッシュ</td><td>—</td><td>Incident の Contact Info のステップで <code>PCore.getDataPageUtils();</code> が一覧表示するキャッシュ</td></tr>
+    <tr><td>6 Redux</td><td>ブラウザーに Redux DevTools をインストールする</td><td>Determine Incident Type のフォームに入力するときの Redux タブの action の変化</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がなく、Confirm your work には「各ステップの中で確認済み」と書かれています。この表は Detailed Tasks から整理しました。</p>
+
+  <h3>6 つのツールを 1 つの表で</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>ツール</th><th>見るもの</th><th>モジュールでの説明</th></tr>
+    <tr><td>1</td><td>Dev Studio の View ルールのフォーム</td><td>View の JSON のメタデータ（サーバー側の定義）</td><td>CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-1">61 の 3.1</a></td></tr>
+    <tr><td>2</td><td>Tracer · View Rules</td><td>1 回の DX API のリクエストでどの View が描画されたか</td><td><a href="45.Debugging-system-performance.ja.html#t4-2">45 の 4.2</a></td></tr>
+    <tr><td>3</td><td>UI Inspector</td><td>画面上のコンポーネントの階層とメタデータ（クライアント側）</td><td><a href="45.Debugging-system-performance.ja.html#t4-7">45 の 4.7</a>、CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-5">61 の 3.5</a></td></tr>
+    <tr><td>4</td><td>DebugPegaAPI + Service REST Trace</td><td>1 つの DX API のエンドポイントのサーバー側の処理</td><td><a href="44.Reviewing-log-files.ja.html#t1-8">44 の 1.8</a>、<a href="45.Debugging-system-performance.ja.html#t4-3">45 の 4.3</a></td></tr>
+    <tr><td>5</td><td>Console · PCore.getDataPageUtils()</td><td>ブラウザーの datastore にキャッシュされたデータページ</td><td><a href="45.Debugging-system-performance.ja.html#t4-4">45 の 4.4</a>、CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-4">61 の 3.4</a></td></tr>
+    <tr><td>6</td><td>Redux DevTools</td><td>クライアント側の状態と action</td><td><a href="45.Debugging-system-performance.ja.html#t4-6">45 の 4.6</a>、CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-3">61 の 3.3</a></td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの節</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/debugging-constellation-applications/v3/in/92306" target="_blank">Challenge：Debugging Constellation applications (v3) ↗</a></td></tr>
+    <tr><td>1 – 6</td><td>Detailed Tasks · Task 1 – 6</td></tr>
+    <tr><td>3.3</td><td><a href="https://docs.pega.com/bundle/platform/page/platform/user-experience/ui-inspector.html" target="_blank">Checking your application with UI Inspector ↗</a>（Task 3 の Note で名指し）</td></tr>
+  </table>
+  </div>
+
+  <div class="box">
+    <b>この問題で練習するモジュールはこのルートにない</b>
+    原ページによると、この Challenge で練習するのは "Tools for debugging Constellation applications v3 / v4" で、このモジュールは SSA ルートには含まれていません。その内容は CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3">61 Debugging application errors の第 3 節</a>ですでに扱い、<a href="45.Debugging-system-performance.ja.html#t4">45 の第 4 節</a>でもパフォーマンスの観点からもう一度扱いました。問題に取り組む前にこの 2 か所を読めば十分です。この Challenge は Constellation Adoption のルートにも属しています。
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：サーバー側からブラウザーまで</h3>
+  <div class="hier">
+    <div class="lvl top">SL · Tell Us More アプリケーション（クラス SL-TellUsMore-Work-Incident など）· ケースタイプ：Incident、Research</div>
+    <div class="lvl stage">サーバー側の定義 · Task 1：View ルールの JSON（pyConfirm）—— まず pxEnableC11nDev をオンにする</div>
+    <div class="lvl stage">サーバー側の実行 · Task 2 / 4：Tracer で View Start を見る（assignments のインターフェース）、Service REST Trace で data_views のインターフェースを見る + DebugPegaAPI でログに書く</div>
+    <div class="lvl process">ブラウザーでの表示 · Task 3：UI Inspector でコンポーネントの階層とメタデータを見る（Portal は必ず Dev Studio から開く）</div>
+    <div class="lvl step">ブラウザーのデータ · Task 5：PCore.getDataPageUtils() でクライアント側にキャッシュされたデータページを見る</div>
+    <div class="lvl alt">ブラウザーの状態 · Task 6：Redux DevTools で各 action が状態をどう変えるかを見る</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    この問題は <a href="45.Debugging-system-performance.ja.html#t4">45 の第 4 節</a>の実践版です。Task 3 で変更する <b>Data Transform</b>（Append and Map to、Set）は CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a> を、Partial View、Details View は CSA <a href="../system-architect-v8/14.Creating-Views.ja.html">14 Creating Views</a> を参照してください。Tracer の設定ウィンドウは CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t2-3">61 の 2.3</a> を参照してください。
+  </div>
+
+  <div class="box">
+    <b>客先でブラウザーの拡張機能を入れる前に会社の規定を確認する</b>
+    Task 6 では Redux DevTools の拡張機能をインストールします。会社が管理する Edge / Chrome では拡張機能のインストールが禁止されているか、ホワイトリストの拡張機能しか許可されていないことがあります。インストールの前に IT のポリシーを確認し、インストールできない場合は Task 6 はこのページを読むだけで構いません。Edge の F12 が無効にされていることもあり、設定でオンにする方法を 3.2 に書いています。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順はすべて Detailed Tasks（原文）から、UI Inspector の動作は公式ドキュメントから取っています。原文の多くの「下の図のように」のスクリーンショットは取得できません。補足の枠は 5 か所で、実際のインスタンスでの確認待ちです：補足 1（1.4）.pyWhatsNext が参照しているプロパティ、補足 2（2.4）Address の View 名に DATA-ADDRESS-POSTAL が付く理由、補足 3（3.4）AppAnnouncement とは何か、補足 4（4.4）pxGetData と pzTranslateViewPageToJSON がそれぞれ何をするか、補足 5（5.2）Contact Info のステップでどのデータページがキャッシュされるか。
+    <br>用語：Tracer の設定項目名、View Start などのイベント名、DevTools のタブ名、Redux の action は Pega・ブラウザーの英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Access View JSON data in Dev Studio <span class="en">Dev Studio で View の JSON を見る</span></h2>
+  <div class="meta">Detailed Tasks · Task 1 に対応
+    <a href="https://academy.pega.com/challenge/debugging-constellation-applications/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 App Studio の Confirmation View</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><code>Author@SL</code> / <code>pega123!</code> でログインします。</li>
+    <li>App Studio のナビゲーションで <b>Case Types › Incident</b> を選びます。</li>
+    <li>ケースタイプの <b>UX</b> タブで <b>Other Views</b> を選び、<b>Confirmation</b> の Partial View を見つけます。</li>
+    <li><b>Additional info</b> アイコンをクリックし、App Studio で見られる一部のメタデータを確認します。</li>
+    <li>Confirmation View の <b>What's next</b> の領域を覚えておきます。後で JSON の中で探します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>原文の Note：Pega にはケースタイプで使える標準の View がいくつかあり、その中には設定が少し変わったものもあります。<b>Confirmation View（ID：pyConfirm）</b>がその例で、アサインメントの確認画面に情報を表示する役割を持っています。App Studio ではメタデータの一部しか見えないので、完全な JSON は Dev Studio で見ます。</p>
+
+  <h3 id="t1-2">1.2 ★ pxEnableC11nDev をオンにする</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio に切り替え、ルール <b>pxEnableC11nDev</b> を検索します。</li>
+    <li>見つからないとき：<b>Records › Decision › When</b> で、Name 列を pxEnableC11nDev で絞り込みます。</li>
+    <li>開いて <b>Private edit</b> を選んで続け、値を <b>true</b> にします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>pxEnableC11nDev は <b>When ルール</b>で、true のときに Dev Studio が View の裏にある JSON を表示します（CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-1">61 の 3.1</a>）。</li>
+    <li><b>Private edit</b>：プライベートのコピーで変更し、チェックインせず、ほかの人に影響しません。デバッグ用のスイッチのような一時的な変更に向いていて、自分のセッションでだけ有効です。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ pyConfirm を見つけて Mark as custom</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio の検索バーに <code>pyConfirm pxObjClass:Rule-UI-View</code> と入力し、View タイプの pyConfirm だけを検索します。</li>
+    <li><b>SL-TellUsMore-Work-Incident</b> クラスにある pyConfirm の View ルールを選びます。</li>
+    <li>JSON が表示されないとき：<b>Default</b> タブの <b>General</b> の見出しの横にある <b>Mark as custom</b> をクリックし、Mark View as custom のダイアログで <b>Submit</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><code>pxObjClass:Rule-UI-View</code> は検索の絞り込みの構文です。<b>Rule-UI-View</b> は Constellation の View のルールタイプです。同じ名前のルールにはさまざまなタイプ（Section、Harness など）がありうるので、絞り込みで View だけを残します。</li>
+    <li>同じ pyConfirm が複数のクラス（Pega の基本クラスとアプリケーションの Work クラス）にあるので、Incident ケースタイプのクラスのものを選びます。ルールがクラスに沿って継承される仕組みは <a href="09.Rule-resolution.ja.html">09 Rule resolution</a> を参照してください。</li>
+    <li><b>Mark as custom</b>：この View をカスタムとして印を付けると、フォームに編集できる JSON のメタデータが表示されます。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ JSON の中で .pyWhatsNext を探す</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>JSON の中で <code>.pyWhatsNext</code> の参照を見つけ、どのプロパティを取って UI に表示しているかを確認します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>App Studio の What's next の領域は、JSON の中では <code>.pyWhatsNext</code> を参照するノードに対応しています。このステップで練習するのは「App Studio で見えるものを JSON に対応づける」ことです。今後ある領域の表示がおかしいときに、JSON でそれがどのプロパティに結び付いているかを調べられるようになります。</p>
+  <div class="box extra">
+    <b>補足 1：.pyWhatsNext が参照しているプロパティ（実際のインスタンスでの確認待ち）</b>
+    原文は問いかけるだけで答えを書いていません。命名から推測すると、What's next の領域はケースが次に処理するアサインメントの一覧を表示するので、JSON の <code>.pyWhatsNext</code> ノードの下ではリスト型のプロパティ（またはデータページ）をデータの源として参照し、その中のラベル系のフィールドを表示していると考えられます。実際のプロパティ名は JSON で見たものを正としてください。
+  </div>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Confirmation View の ID は何ですか？ 何を担当していますか？</summary>
+    <div class="ans">pyConfirm です。アサインメントの確認画面に情報を表示します。</div></details>
+  <details class="quiz"><summary>Q2. Dev Studio で View の JSON を見るには、まずどのルールをオンにしますか？ それは何のタイプですか？</summary>
+    <div class="ans">pxEnableC11nDev で、When ルールです。true にします。</div></details>
+  <details class="quiz"><summary>Q3. 検索で pxObjClass:Rule-UI-View はどんな役割をしますか？</summary>
+    <div class="ans">Rule-UI-View タイプ（Constellation の View）の結果だけを検索します。</div></details>
+  <details class="quiz"><summary>Q4. View を開いても JSON が見えないときはどうしますか？</summary>
+    <div class="ans">Default タブの General の領域で Mark as custom をクリックし、ダイアログで Submit します。</div></details>
+  <details class="quiz"><summary>Q5. pxEnableC11nDev を Private edit で変更するのはなぜですか？</summary>
+    <div class="ans">プライベートのコピーで変更するので、チェックインせず、ほかの開発者に影響しません。一時的なデバッグ用のスイッチに向いています。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Examine View Rules using the Tracer <span class="en">Tracer で View Rules を見る</span></h2>
+  <div class="meta">Detailed Tasks · Task 2 に対応
+    <a href="https://academy.pega.com/challenge/debugging-constellation-applications/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 Research に Address フィールドを加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio に切り替え、ナビゲーションで <b>Case Types</b> を選びます。</li>
+    <li><b>Research</b> ケースタイプで <b>Data Model</b> を開きます。</li>
+    <li><b>Address</b> タイプのフィールドを新しく加え、名前を <b>Address</b> にします。</li>
+    <li><b>Debug</b> ステップから Debug View を開き、Address フィールドを加えます。</li>
+    <li><b>Submit</b> をクリックし、続けて <b>Save</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>原文の Note：Address のフィールドタイプには、既定で <b>pyAddressForm</b> という名前の View が付いています。そのため Address を Debug View に入れると、描画時に入れ子の View が 1 つ余分に要求され、Tracer での観察にちょうどよい題材になります。</p>
+
+  <h3 id="t2-2">2.2 プレビューしてケースを作り、Tracer を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Preview</b> をクリックして Portal のウィンドウを開きます。</li>
+    <li>Research のケースを 1 件作ります。</li>
+    <li>App Studio の右下の <b>Toggle runtime toolbar</b> アイコンをクリックし、<b>Tracer</b> を開きます。</li>
+  </ol>
+
+  <h3 id="t2-3">2.3 ★ View Rules にチェックを入れる</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Settings</b> をクリックし、<b>EVENT TYPES TO TRACE</b> の領域を下へスクロールして <b>View Rules</b> にチェックを入れ、<b>OK</b> をクリックします。</li>
+    <li>Portal に戻り、Debug のアサインメントを <b>Submit</b> します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>Tracer は既定では View を記録しません。View Rules にチェックを入れてはじめて、クライアントに返される View のメタデータが見られます（<a href="45.Debugging-system-performance.ja.html#t4-2">45 の 4.2</a>）。Event types の領域は Tracer Settings の 5 つの領域の 1 つです（CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t2-3">61 の 2.3</a>）。</p>
+
+  <h3 id="t2-4">2.4 ★ View Start と pyAddressForm を探す</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Tracer に戻り、<b>Resource: /application/v2/assignments</b> を展開して <b>View Start</b> を検索し、このリクエストで描画されるすべての View の名前を見つけます。</li>
+    <li>pyAddressForm に関係する View を見つけます。</li>
+    <li><b>DATA-ADDRESS-POSTAL!PYADDRESSFORM</b> のリンクをクリックし、AddressForm の View の JSON を開きます。表示されないときは <b>Mark as custom</b> をクリックします。Dev Studio の検索バーから直接 pyAddressForm を開くこともできます。</li>
+    <li>Tracer を閉じます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>アサインメントの Submit は 1 回の DX API の呼び出しで、リソースのパスは <code>/application/v2/assignments</code> です。Tracer は request ID ごとにグループ化し、各グループにはリソースのパスが示されます（CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t1-5">61 の 1.5</a>）。</li>
+    <li><b>View Start</b> のイベント：ある View の処理が始まったことを示し、開くとメタデータ、コンテキストのメタデータ、依存関係が見られます。</li>
+    <li>Tracer ではルールは <code>クラス名!ルール名</code>（大文字）と書かれるので、<code>DATA-ADDRESS-POSTAL!PYADDRESSFORM</code> = Data-Address-Postal クラスにある pyAddressForm です。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：View が DATA-ADDRESS-POSTAL クラスにある理由（推定）</b>
+    Address のフィールドタイプの裏には埋め込みのデータオブジェクトがあり、そのクラスは Pega が提供する <b>Data-Address-Postal</b> だと考えられます。pyAddressForm はこのクラスに定義されているので、どのケースタイプに Address フィールドを加えても同じ View が再利用されます。これは「フィールドタイプには既定の View が付いている」という Note とも合います。
+  </div>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Address のフィールドタイプに既定で付いている View の名前は何ですか？</summary>
+    <div class="ans">pyAddressForm です。</div></details>
+  <details class="quiz"><summary>Q2. App Studio ではどこから Tracer を開きますか？</summary>
+    <div class="ans">右下の Toggle runtime toolbar アイコンです。</div></details>
+  <details class="quiz"><summary>Q3. Tracer に View を記録させるには、どこで何にチェックを入れますか？</summary>
+    <div class="ans">Settings › EVENT TYPES TO TRACE › View Rules です。</div></details>
+  <details class="quiz"><summary>Q4. アサインメントを送信するリクエストは、Tracer でどのリソースとして表示されますか？</summary>
+    <div class="ans">/application/v2/assignments です。</div></details>
+  <details class="quiz"><summary>Q5. DATA-ADDRESS-POSTAL!PYADDRESSFORM はどう読みますか？</summary>
+    <div class="ans">Data-Address-Postal クラスにある pyAddressForm の View です（クラス名!ルール名）。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Explore View metadata with UI Inspector <span class="en">UI Inspector で View のメタデータを見る</span></h2>
+  <div class="meta">Detailed Tasks · Task 3 に対応
+    <a href="https://academy.pega.com/challenge/debugging-constellation-applications/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <p>原文の Note：UI Inspector は、メタデータ、フィールドのプロパティ、View のプロパティといった画面の問題を視覚的にデバッグします。主に <b>View やその他の UI コントロール</b>のデバッグに使うもので、アサインメントのためのものではありません。</p>
+
+  <h3 id="t3-1">3.1 Address を Details に入れる</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio で Research ケースタイプを開きます。</li>
+    <li><b>UX</b> タブをクリックし、<b>Details</b> の Partial View を開きます。</li>
+    <li><b>Primary fields</b> の View を削除し、Address フィールドを Details の Partial View に加えます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>Details はケースのページのヘッダー / 概要の領域に表示される Partial View です（CSA <a href="../system-architect-v8/14.Creating-Views.ja.html">14 Creating Views</a>）。Address に替えると、ケースのページに UI Inspector でクリックして選べる pyAddressForm のコンポーネントが 1 つできます。</p>
+
+  <h3 id="t3-2">3.2 ★ Dev Studio から Customer Portal を開いて F12</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Dev Studio</b> に切り替え、<b>Customer Portal</b> を起動します。</li>
+    <li>Customer Portal で Portal の <b>Home</b> ページに入り、<b>Announcements</b> のバナーの内容を覚えておきます。</li>
+    <li><b>F12</b> を押してブラウザーの DevTools を開きます。Edge では先に有効にする必要があることがあります：アドレスバーに <code>edge://settings/system</code> と入力し、System and performance の下で <b>Use F12 key to open Development tools</b> をオンにします。</li>
+    <li><b>Console</b> タブに入り、ウィンドウを消去します。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ toggleInspector と「PCore is not defined」</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Console に <code>PCore.getDebugger().toggleInspector();</code> と入力して UI Inspector を起動します。</li>
+    <li>ウィンドウの右側の <b>Open UI Inspector</b> アイコンをクリックし、UI Inspector のパネルを開きます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="box">
+    <b>Portal を必ず Dev Studio から開く理由</b>
+    原文の Note：Console に "PCore is not defined" と出るのは、たいてい <b>App Studio</b> から Portal を開いた場合です。<b>PCore と PConnect のメソッドは App Studio の外枠の中では使えない</b>ので、Dev Studio から Portal を起動する必要があります。これが、3.2 の最初のステップで「Dev Studio に切り替える」と強調している理由です。
+  </div>
+  <p>公式ドキュメントによる補足：UI Inspector はロールに関係なくすべてのユーザーが使えます。オンにすると<b>ブラウザーの local storage に保存</b>され、ログアウトや再読み込みの後も残るので、使い終わったら同じコマンドをもう一度実行してオフにします（3.4 の最後のステップ）。コマンドを実行するとアプリケーションが再読み込みされ、右側にアイコンが出ます。パネルでコンポーネントをクリックし、コンポーネント名の横の見たいデータ（Metadata アイコンなど）をクリックすると、UI Inspector がそのコンポーネントを強調表示して情報を表示します。</p>
+
+  <h3 id="t3-4">3.4 pyHome と AppAnnouncement を見る</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Tell Us More のお知らせに関係する View のメタデータを確認します。View <b>pyHome</b> と <b>AppAnnouncement</b> を含みます。</li>
+    <li>原文の Note：お知らせのコンポーネント（Announcements Widget）のデータの源は <b>D_pyAnnouncements</b> データページです。</li>
+    <li>UI Inspector を止めます：<code>PCore.getDebugger().toggleInspector();</code> をもう一度入力します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：AppAnnouncement とは何か（推定）</b>
+    pyHome は Portal のホームの View です。AppAnnouncement は、ホームでお知らせのバナーを表示しているコンポーネント（Widget）だと考えられます。UI Inspector でそのメタデータをクリックすると、結び付いているデータの源 D_pyAnnouncements が見えます。これで「画面上の 1 つの領域」と「サーバー側の 1 つのデータページ」がつながり、次のステップでこのデータページのデータを変更します。
+  </div>
+
+  <h3 id="t3-5">3.5 ★ pyInitAnnouncements を変えてお知らせを 1 件加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio に戻り、検索バーから <b>D_pyAnnouncements</b> データページを開きます。</li>
+    <li><b>Data Sources</b> の領域で <b>pyInitAnnouncements</b> の Data Transform を開き、下の表のとおりにステップ 2 と 2.1 を加えて保存します。</li>
+    <li>Customer Portal を新しく開き、ホームに 1 件増えていることを確認します。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Step</th><th>Action</th><th>Target</th><th>Relation</th><th>Source</th></tr>
+    <tr><td>2</td><td>Append and Map to</td><td>.pxResults</td><td>a new page</td><td></td></tr>
+    <tr><td>2.1</td><td>Set</td><td>.pyLabel</td><td>equal to</td><td>"New authoring experience with Constellation"</td></tr>
+  </table>
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Append and Map to .pxResults a new page</b>：リスト型のデータページの結果のリスト <code>.pxResults</code> の末尾に新しいページを 1 つ加え、子ステップ 2.1 でその新しいページに値を設定します（CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a>）。</li>
+    <li>Customer Portal を<b>新しく開かないと</b>見えません：すでに読み込まれたデータページの古いコピーが読み込み直されてはじめて、新しい行が出てきます（リフレッシュの方針は <a href="46.Assessing-application-performance.ja.html#t2-3">46 の 2.3</a> を参照）。</li>
+  </ul>
+
+  <h3 id="t3-q">3.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. UI Inspector の起動と停止にはどのコマンドを使いますか？</summary>
+    <div class="ans">どちらも Console に PCore.getDebugger().toggleInspector(); と入力します（オン・オフの切り替え）。</div></details>
+  <details class="quiz"><summary>Q2. Console に "PCore is not defined" と出る原因は何ですか？</summary>
+    <div class="ans">Portal を App Studio から開いたことです。PCore と PConnect は App Studio の外枠の中では使えないので、Dev Studio から Portal を起動します。</div></details>
+  <details class="quiz"><summary>Q3. UI Inspector は主に何のデバッグに使いますか？</summary>
+    <div class="ans">View やその他の UI コントロール（メタデータ、フィールドのプロパティ、View のプロパティ）で、アサインメントではありません。</div></details>
+  <details class="quiz"><summary>Q4. お知らせのコンポーネントのデータはどこから来ますか？</summary>
+    <div class="ans">D_pyAnnouncements データページで、そのデータの源は pyInitAnnouncements の Data Transform です。</div></details>
+  <details class="quiz"><summary>Q5. Edge で F12 を押しても反応しないときはどうしますか？</summary>
+    <div class="ans">edge://settings/system の System and performance の下で Use F12 key to open Development tools をオンにします。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Debug DX API calls <span class="en">DX API の呼び出しをデバッグする</span></h2>
+  <div class="meta">Detailed Tasks · Task 4 に対応
+    <a href="https://academy.pega.com/challenge/debugging-constellation-applications/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <p>原文の Note：DebugPegaAPI を true にすると、システムは API のエラーの情報を PEGA ログに書き込みます。page instructions とフィールドのセキュリティのエラーのデバッグに特に役立ちます（<a href="44.Reviewing-log-files.ja.html#t1-8">44 の 1.8</a>）。</p>
+
+  <h3 id="t4-1">4.1 User Reference Test フィールドを加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio に戻り、Research ケースタイプで <b>User Reference Test</b> フィールドを <b>Debug</b> ステップの View に加えます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>User Reference のフィールドは「ユーザーを選ぶ」ドロップダウンで、選択肢はデータページから来ます。実行時にドロップダウンを開くと、リストを取得するための <b>data_views</b> 系の DX API の呼び出しが 1 回発生するので、トレースにちょうどよい題材です。</p>
+
+  <h3 id="t4-2">4.2 ★ DebugPegaAPI を true にする</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio に戻り、動的システム設定 <b>DebugPegaAPI</b> を検索して <b>true</b> にします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>オンにすると、PEGA ログに次のものが追加で記録されます：DX API のリクエストボディの入力値、実行したアクション、エラー時の View 内のフィールド、エラーの理由、エラーコード、例外の番号。ログをどこで見るかは <a href="44.Reviewing-log-files.ja.html#t1-4">44 の 1.4</a> を参照してください。使い終わったら false に戻し、本番のログが増えすぎないようにします。</p>
+
+  <h3 id="t4-3">4.3 ★ data_views の Service REST をトレースする</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ナビゲーションで <b>Records › Integration-Services › Service REST</b> を選び、データ View を処理する <b>data_views/{data_view_ID}</b> を開きます。</li>
+    <li><b>Actions › Trace</b> を選び、このサービスのトレースを始めます。</li>
+    <li>Customer Portal を起動し、Research のケースを新しく 1 件作ります。</li>
+    <li>Debug のアサインメントまで進め、<b>User Reference Test</b> フィールドで <b>Author@SL</b> を選びます。</li>
+    <li>Tracer に戻ります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>DX API のエンドポイントの種類ごとに、Dev Studio には <b>Service REST</b> のルールが 1 つ対応しています。Service REST の Actions › Trace からトレースを始めると、このエンドポイントの呼び出しだけを取得でき、全体のトレースよりすっきりします（<a href="45.Debugging-system-performance.ja.html#t4-2">45 の 4.2</a>）。Service REST の概念は <a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31 Accessing a Pega application using the Pega API</a> を参照してください。</p>
+
+  <h3 id="t4-4">4.4 ★ pxGetData と pzTranslateViewPageToJSON</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Resource: /application/v2/data_views/D_pyC11nOperatorsList</b> を展開し、Automation <b>pxGetData</b> を検索します。</li>
+    <li>pxGetData をクリックし、<b>Get list data view</b> の Automation を開きます。</li>
+    <li>Tracer のウィンドウで <b>Data Transform End</b> のイベント <b>Pega-API-DataExploration pzTranslateViewPageToJSON</b> を選び、JSON で返されたリストを確認します。</li>
+    <li>Data Transform End のイベントに関係する Tracer のウィンドウを閉じます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>リソースのパスの最後の部分 <code>D_pyC11nOperatorsList</code> が data_view_ID です。User Reference のドロップダウンのデータの源で、オペレーターを一覧にするデータページです。</li>
+    <li>Tracer でイベントの行をクリックすると、そのステップのページ（Step Page）を開けます。ここで見ているのは Data Transform が終わった時点のページの内容です。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 4：2 つのルールがそれぞれ何をするか（推定）</b>
+    名前と位置から考えると、<b>pxGetData</b>（Get list data view）は data_views のエンドポイントが呼び出す Automation で、リクエストのパラメーターに従ってデータページのデータを取得します。<b>pzTranslateViewPageToJSON</b>（Pega-API-DataExploration クラスにある Data Transform）は、取得したクリップボードのページを、ブラウザーに返す JSON に変換すると考えられます。そのため、その End のイベントで見えるのは、ブラウザーがこれから受け取るリストそのもので、F12 の Network タブにあるこのリクエストの応答と照らし合わせられます（<a href="45.Debugging-system-performance.ja.html#t4-4">45 の 4.4</a>）。
+  </div>
+
+  <h3 id="t4-q">4.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. DebugPegaAPI はどんな種類の設定ですか？ オンにすると情報はどこに書かれますか？</summary>
+    <div class="ans">動的システム設定（DSS）です。PEGA ログに書かれます。</div></details>
+  <details class="quiz"><summary>Q2. data_views のエンドポイントだけをトレースするには、どこから始めますか？</summary>
+    <div class="ans">Service REST data_views/{data_view_ID} を開き、Actions › Trace を選びます。</div></details>
+  <details class="quiz"><summary>Q3. User Reference Test を選んだときに要求されるのはどのデータページですか？</summary>
+    <div class="ans">D_pyC11nOperatorsList です（リソースのパス /application/v2/data_views/D_pyC11nOperatorsList）。</div></details>
+  <details class="quiz"><summary>Q4. ブラウザーに返される JSON のリストを見るには、どのイベントを選びますか？</summary>
+    <div class="ans">Data Transform End：Pega-API-DataExploration pzTranslateViewPageToJSON です。</div></details>
+  <details class="quiz"><summary>Q5. DebugPegaAPI は、どの 2 種類のエラーに特に役立ちますか？</summary>
+    <div class="ans">page instructions とフィールドレベルのセキュリティのエラーです。</div></details>
+</section>
+
+<!-- ================= Task 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Review the Data Page cache <span class="en">データページのキャッシュを見る</span></h2>
+  <div class="meta">Detailed Tasks · Task 5 に対応
+    <a href="https://academy.pega.com/challenge/debugging-constellation-applications/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t5-1">5.1 Contact Info まで進める</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Customer Portal に戻り、<b>Incident</b> のケースを新しく 1 件作ります。</li>
+    <li><b>Contact Info</b> のステップまで進めます。</li>
+  </ol>
+
+  <h3 id="t5-2">5.2 ★ PCore.getDataPageUtils()</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>DevTools を開いて Console に入り、<code>PCore.getDataPageUtils();</code> と入力します。</li>
+    <li>Contact Info のステップの時点でキャッシュされているデータページを見ていきます。</li>
+    <li>DevTools を閉じます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Constellation のデータページはブラウザーの <b>datastore</b> にキャッシュされ（Redux の store ではありません）、このコマンドはそれらを一覧表示します（<a href="45.Debugging-system-performance.ja.html#t4-4">45 の 4.4</a>、CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-4">61 の 3.4</a>）。</li>
+    <li>パフォーマンスの問題はキャッシュの非効率やデータの取りすぎから来ることが多いです。同じデータページが何度も出てくる、パラメーターの違うコピーがたくさんある、1 つがとても大きい、といった場合は調べる価値があります。サーバー側の Scope とリフレッシュの方針は <a href="46.Assessing-application-performance.ja.html#t2-2">46 の 2.2</a> を参照してください。</li>
+    <li>こちらも Dev Studio から開いた Portal でなければ PCore は使えません（<a href="#t3-3">3.3</a>）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 5：Contact Info でどのデータページがキャッシュされるか（推定）</b>
+    原文は結果を挙げていません。Contact Info のフォームにあるドロップダウン、オートコンプリート、参照フィールドの選択肢のリストと、Portal のホームですでに使ったデータページ（3.4 の D_pyAnnouncements など）は、どれも一覧に出てくる可能性があると考えられます。結果を見るときは各項目の名前とパラメーターに注目し、フォームのフィールドと照らし合わせれば、「どのフィールドがどのデータページを使っているか」を説明できます。
+  </div>
+
+  <h3 id="t5-q">5.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. クライアント側にキャッシュされたデータページを一覧表示するコマンドは何ですか？</summary>
+    <div class="ans">PCore.getDataPageUtils(); です。</div></details>
+  <details class="quiz"><summary>Q2. Constellation のクライアント側のデータページはどこにキャッシュされますか？</summary>
+    <div class="ans">ブラウザー内のアプリケーションの datastore です（Redux の store ではありません）。</div></details>
+  <details class="quiz"><summary>Q3. この Task では、どのケースのどのステップでコマンドを実行しますか？</summary>
+    <div class="ans">Incident のケースの Contact Info のステップです。</div></details>
+  <details class="quiz"><summary>Q4. キャッシュの一覧でどんな現象が見えたら、パフォーマンスを調べる価値がありますか？</summary>
+    <div class="ans">同じデータページが何度も読み込まれる、パラメーターの違うコピーがたくさんある、1 つがとても大きいなど、キャッシュの非効率やデータの取りすぎの兆候です。</div></details>
+  <details class="quiz"><summary>Q5. App Studio から開いた Portal でこのコマンドを実行するとどうなりますか？</summary>
+    <div class="ans">PCore is not defined と出ます。PCore は Dev Studio から起動した Portal でしか使えません。</div></details>
+</section>
+
+<!-- ================= Task 6 ================= -->
+<section class="topic" id="t6">
+  <h2>6. Examine React Changes with Redux DevTools <span class="en">Redux DevTools で状態の変化を見る</span></h2>
+  <div class="meta">Detailed Tasks · Task 6 に対応
+    <a href="https://academy.pega.com/challenge/debugging-constellation-applications/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t6-1">6.1 拡張機能をインストールする</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ブラウザーで Redux DevTools を検索してインストールするか、原文のリンクを使います。Chrome は Google Chrome Store、Firefox は Firefox Add-ons、Edge は Edge Add-ons です。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>Redux DevTools はブラウザーの拡張機能で、Safari 版はありません（<a href="45.Debugging-system-performance.ja.html#t4-6">45 の 4.6</a>）。会社の PC ではまず拡張機能を入れてよいかを確認します（概要の黄色い枠）。</p>
+
+  <h3 id="t6-2">6.2 ★ Redux タブと Determine Incident Type</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>DevTools を開き、<b>Redux</b> タブに入ります。</li>
+    <li>Incident のケースを新しく 1 件作り、<b>Determine Incident Type</b> のステップまで進めます。</li>
+    <li>フォームに入力しながら、<b>Action</b> の情報の変化に注目します。</li>
+    <li>Incident のケースを最後まで進め、変化のたびに Redux DevTools にどう記録されるかを見ます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Constellation のクライアント側の状態は Redux が管理しています。ユーザーが入力するたび、DX API の応答があるたびに <b>action</b> が 1 つディスパッチされ、新しい状態が作られます。Redux DevTools はこれらの action を時間順に並べ、各ステップの状態の差分を見たり、再生したりできます（CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-3">61 の 3.3</a>）。</li>
+    <li>パフォーマンスの観点：単純な入力 1 回で action が長く連なったり、大きな状態の変化が起きたりする場合は、クライアント側の描画が遅くなる可能性があります（<a href="45.Debugging-system-performance.ja.html#t4-5">45 の 4.5</a> のステップ ④）。</li>
+  </ul>
+
+  <h3 id="t6-q">6.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Redux DevTools で見るのは何ですか？</summary>
+    <div class="ans">クライアント側の Redux の状態管理です。ディスパッチされた action、時間に沿った状態の変化を見られ、再生もできます。</div></details>
+  <details class="quiz"><summary>Q2. Action の情報の変化はどのステップで観察しますか？</summary>
+    <div class="ans">Incident のケースの Determine Incident Type のステップ（フォームへの入力中）で、その後ケースを最後まで進めます。</div></details>
+  <details class="quiz"><summary>Q3. Redux DevTools がないブラウザーはどれですか？</summary>
+    <div class="ans">Safari です。</div></details>
+  <details class="quiz"><summary>Q4. Redux DevTools と React DevTools の違いは何ですか？</summary>
+    <div class="ans">Redux：状態と action。React：コンポーネントの階層と再描画です。</div></details>
+  <details class="quiz"><summary>Q5. クライアント側のデータページのキャッシュは Redux タブで見られますか？</summary>
+    <div class="ans">見られません。datastore にあるので、PCore.getDataPageUtils() で見ます。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>7. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Stateless</td><td>ステートレス</td><td>DX API のリクエストはそれぞれ独立し、スレッドを切り替えてクリップボードを見ることはできない</td></tr>
+    <tr><td>pxEnableC11nDev</td><td>開発用の表示スイッチ</td><td>When ルールで、true のとき Dev Studio が View の JSON を表示する</td></tr>
+    <tr><td>Rule-UI-View</td><td>View のルールタイプ</td><td>検索で pxObjClass:Rule-UI-View で絞り込む</td></tr>
+    <tr><td>pyConfirm</td><td>確認の View</td><td>アサインメントの確認画面の View</td></tr>
+    <tr><td>Mark as custom</td><td>カスタムとして印を付ける</td><td>View のフォームに JSON を表示する前提</td></tr>
+    <tr><td>Private edit</td><td>プライベートの編集</td><td>チェックインしない一時的な変更</td></tr>
+    <tr><td>View Rules (Tracer)</td><td>View のイベントのトレース</td><td>チェックを入れてはじめて View Start が出る</td></tr>
+    <tr><td>View Start</td><td>View の開始のイベント</td><td>View のメタデータ、コンテキスト、依存関係を見る</td></tr>
+    <tr><td>pyAddressForm</td><td>住所のフォームの View</td><td>Address のフィールドタイプの既定の View</td></tr>
+    <tr><td>UI Inspector</td><td>UI の検査ツール</td><td>toggleInspector で切り替え、local storage に保存される</td></tr>
+    <tr><td>PCore / PConnect</td><td>Constellation のフロントエンドの API</td><td>App Studio の外枠の中では使えない</td></tr>
+    <tr><td>D_pyAnnouncements / pyInitAnnouncements</td><td>お知らせのデータページ / その Data Transform</td><td>ホームのお知らせのデータの源</td></tr>
+    <tr><td>DebugPegaAPI</td><td>DX API のデバッグ用の DSS</td><td>ログに入力、アクション、エラーのフィールドを追加で記録する</td></tr>
+    <tr><td>data_views/{data_view_ID}</td><td>データビューのエンドポイント</td><td>データページのデータを取得する Service REST</td></tr>
+    <tr><td>pxGetData / pzTranslateViewPageToJSON</td><td>データ取得の Automation / JSON に変換する Data Transform</td><td>data_views のリクエストの 2 つの重要なステップ</td></tr>
+    <tr><td>PCore.getDataPageUtils()</td><td>クライアント側のデータページの一覧</td><td>ブラウザーの datastore のキャッシュを見る</td></tr>
+    <tr><td>Redux DevTools</td><td>Redux のデバッグ用の拡張機能</td><td>action と状態の変化を見る</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>View JSON（Task 1）vs UI Inspector（Task 3）</h4><p>前者はサーバー側のルールの定義を、後者はブラウザーで実際に描画されたコンポーネントとメタデータを見ます。</p></div>
+    <div class="card"><h4>Tracer View Rules（Task 2）vs Service REST Trace（Task 4）</h4><p>前者は Portal のセッション全体を追い、どの View が描画されたかを見ます。後者は 1 つのエンドポイントだけを追い、データの取得の流れを見ます。</p></div>
+    <div class="card"><h4>DebugPegaAPI vs Tracer</h4><p>DebugPegaAPI は情報をログに書き、後から調べます。Tracer は実行の過程をリアルタイムで見ます。</p></div>
+    <div class="card"><h4>datastore vs Redux store</h4><p>データページのキャッシュは datastore（getDataPageUtils）に、画面の状態は Redux の store（Redux DevTools）にあります。</p></div>
+    <div class="card"><h4>App Studio から Portal を開く vs Dev Studio から Portal を開く</h4><p>App Studio の外枠には PCore / PConnect がありません。UI Inspector も getDataPageUtils も Dev Studio から開く必要があります。</p></div>
+    <div class="card"><h4>クリップボード vs これらのツール</h4><p>従来の UI ではクリップボードを開いてスレッドを切り替え、データを見られました。Constellation はステートレスなのでそれができず、Tracer とブラウザーのツールに頼るしかありません。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>8. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ pxEnableC11nDev を Private edit で true にし、Incident クラスの pyConfirm の JSON が見えて、.pyWhatsNext を見つけた</li>
+    <li>☐ Research に Address フィールドがあり Debug View に入っている。Tracer で View Rules にチェックを入れ、DATA-ADDRESS-POSTAL!PYADDRESSFORM を見つけた</li>
+    <li>☐ Research の Details の Partial View を Address に替えた</li>
+    <li>☐ Dev Studio から開いた Customer Portal で UI Inspector を使って pyHome、AppAnnouncement を見て、Inspector をオフにした</li>
+    <li>☐ pyInitAnnouncements にステップ 2（Append and Map to .pxResults）と 2.1（Set .pyLabel）を加え、ホームのお知らせが 1 件増えた</li>
+    <li>☐ Debug View に User Reference Test がある。DebugPegaAPI = true。data_views をトレースして D_pyC11nOperatorsList → pxGetData → pzTranslateViewPageToJSON を確認した</li>
+    <li>☐ Incident の Contact Info のステップで PCore.getDataPageUtils(); を実行した</li>
+    <li>☐ Redux DevTools をインストールし（または会社のポリシーで省略し）、Determine Incident Type で action の変化を見た</li>
+    <li>☐ デバッグ用のスイッチ（DebugPegaAPI、pxEnableC11nDev のプライベートのコピー）を必要に応じて元に戻した</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>9. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="48.Extending-UI-options.ja.html">48. Module "Extending UI options"</a>（5 Topics、1 h 10 min）。</li>
+    <li><b>ルート上の前の項目</b>：<a href="46.Assessing-application-performance.ja.html">46 Assessing application performance</a>。</li>
+    <li><b>この問題に対応する説明</b>：<a href="45.Debugging-system-performance.ja.html#t4">45 の第 4 節</a>（Constellation のパフォーマンスのデバッグツール）、<a href="44.Reviewing-log-files.ja.html#t1-8">44 の 1.8</a>（DebugPegaAPI）。</li>
+    <li><b>このディレクトリの関連ノート</b>：<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31 Accessing a Pega application using the Pega API</a>（Service REST と Pega API）、<a href="43.Measuring-system-performance.ja.html">43 Measuring system performance</a>（PAL は Web Portal でも使える）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/61.Debugging-application-errors.ja.html">61 Debugging application errors</a>（この問題で練習するツールの全体的な説明）、<a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a>、<a href="../system-architect-v8/14.Creating-Views.ja.html">14 Creating Views</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Debugging Constellation applications」Challenge (v3) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

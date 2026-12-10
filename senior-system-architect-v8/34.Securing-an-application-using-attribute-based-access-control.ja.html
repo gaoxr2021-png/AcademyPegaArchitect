@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Securing an application using attribute-based access control</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Securing an application using attribute-based access control</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="34.Securing-an-application-using-attribute-based-access-control.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Access When を作る</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 設計を読む：なぜ 4 つのものが要るのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Is HR Or Recruiting を作る</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 2 つの条件を OR にする</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 なぜ条件で定数と比べるのか</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Access Control Policy Condition を作る</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 条件の表を読む：WHEN と OTHERWISE</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 HR or Recruiting を作る</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 条件の論理を入れる</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Pages &amp; Classes：OperatorID</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Access Control Policy を作る</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Restrict TIN（PropertyRead）を作る</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Permit access if と .TIN</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ マスクのオプション：Full Mask で 9 個のアスタリスク</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 確認テスト</a></li>
+    <li><a href="#t4">4. フローで .pxCreateOperator を設定する</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ なぜコネクターの線で値を設定するのか</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 コネクターの線の Set Properties</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 2 つのアカウントで確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">6. 完了後のセルフチェック</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Securing an application using attribute-based access control</h1>
+  <div class="cn">Access When + Access Control Policy Condition + PropertyRead の Policy で、HR / 採用の担当者以外が見る納税者番号を 9 個のアスタリスクにする —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">4 Tasks</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Security</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>それぞれの候補者（Candidate）のケースには納税者番号（TIN。アメリカではふつう社会保障番号 SSN で、形式は NNN-NN-NNNN）があり、慎重に扱うべき個人情報です。HR 部は権限のないアクセスを防ぎたいと考えています：<b>ユーザーが HR か Recruiting の組織単位に属していないかぎり、TIN をマスクする</b>。ただし、ケースのライフサイクルの<b>最初のステップ</b>ではこのフィールドを編集できなければならず、そうしないと候補者が TIN をフォームに入れられません。</p>
+  <p>シナリオが示している設計：</p>
+  <ol>
+    <li>Access When を 1 つ作り、ユーザーが Recruiting か HR の組織単位に属しているかを判断し、それを Policy Condition で使う。</li>
+    <li>Policy Condition：ユーザーがこの 2 つの単位に属しているときは、<code>pxCreateOperator</code> が<b>空でない</b>ことをテストする。</li>
+    <li>属していないときは、<code>pxCreateOperator</code> が<b>空である</b>ことをテストする。</li>
+    <li>Access Control Policy：条件が真なら通し、そうでなければ TIN をすべてマスクする。</li>
+    <li>Collect Candidate Details のフローを変える：ユーザーが最初のアサインメントを終えた後、pyWorkPage から pxCreateOperator の値をコピーしてくる。</li>
+  </ol>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>System Architect（設定する。確かめるときはマスクされた値が見える）</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+    <tr><td>End user（Recruiting の単位。確かめるときは元の値が見える）</td><td><code>Recruiter@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>Label（識別子）</th><th>ポイント</th><th>Task</th></tr>
+    <tr><td>Access When</td><td><b>Is HR Or Recruiting</b>（IsHROrRecruiting）</td><td>Apply to <code>TGB-FW-HR-Data-Candidate</code>、OperatorID.pyOrgUnit = "HR" <b>OR</b> = "Recruiting"</td><td>1</td></tr>
+    <tr><td>Access Control Policy Condition</td><td><b>HR or Recruiting</b>（HROrRecruiting）</td><td>WHEN IsHROrRecruiting → .pxCreateOperator is not null、OTHERWISE → is null、どちらも Treat Empty As Null にチェック、Pages &amp; Classes：OperatorID = Data-Admin-Operator-ID</td><td>2</td></tr>
+    <tr><td>Access Control Policy</td><td><b>Restrict TIN</b></td><td>Action は PropertyRead、Permit access if HROrRecruiting、プロパティ .TIN、Full Mask、*、固定の長さ 9</td><td>3</td></tr>
+    <tr><td>Flow CollectCandidateDetails_0</td><td>Collect Personal Details のコネクターの線</td><td>Set Properties：.Candidate.pxCreateOperator = .pxCreateOperator</td><td>4</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がないので、この表は Scenario と Detailed Tasks から整理しました。はじめの 3 つは、どれも TIN があるデータのクラス <code>TGB-FW-HR-Data-Candidate</code> に作ります。すべて Dev Studio で行い、最後に Web ポータルで 2 つのアカウントを使って確かめます。</p>
+
+  <h3>4 つのもの → ABAC の設定の 3 つの手順のどれにあたるか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>何を作るか</th><th><a href="33.Access-control.ja.html#t4-3">33 の 4.3</a> との対応</th><th>背景にある概念</th></tr>
+    <tr><td>1</td><td>Access When</td><td>② の一部：どの組の条件を使うかを決める</td><td><a href="33.Access-control.ja.html#t4-4">33 の 4.4</a>。組織単位は <a href="21.Organization-records.ja.html#t1-2">21 の 1.2</a></td></tr>
+    <tr><td>2</td><td>Policy Condition</td><td>② オブジェクトの属性を比べる</td><td><a href="33.Access-control.ja.html#t4-4">33 の 4.4</a></td></tr>
+    <tr><td>3</td><td>Policy（PropertyRead）</td><td>③ 制御する Action を指定する</td><td><a href="33.Access-control.ja.html#t4-5">33 の 4.5</a></td></tr>
+    <tr><td>4</td><td>オブジェクトの属性に値を入れる</td><td>① 判断に使う属性を用意する</td><td><a href="33.Access-control.ja.html#t4-7">33 の 4.7</a>（オブジェクトの属性はオブジェクトのクラスに加える）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">依存の順序：Task 2 は Task 1 の Access When を、Task 3 は Task 2 の Condition を参照するので、1 → 2 → 3 の順は崩せません。Task 4 はそれらとは独立していますが、これをしないと HR 以外のユーザーにはいつまでも元の値が見えます（4.1 を参照）。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">Challenge：Securing an application using attribute-based access control (v9) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1（Access When には専用のドキュメントがないので、原文にそって書いた）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy-condition.html" target="_blank">Creating an access control policy condition ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy.html" target="_blank">Creating an access control policy ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/mask-property-visibility-for-users.html" target="_blank">Masking property visibility for users ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>4</td><td>Detailed Tasks 4 + Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：TIN を読むときにどう判断するか</h3>
+  <div class="hier">
+    <div class="lvl top">だれかが .Candidate.TIN を読もうとする → Policy Restrict TIN（PropertyRead）</div>
+    <div class="lvl stage">Permit access if HROrRecruiting：条件が真 → 元の値を表示、偽 → *********</div>
+    <div class="lvl process">Access When IsHROrRecruiting：OperatorID.pyOrgUnit は HR か Recruiting か？</div>
+    <div class="lvl step">はい → .pxCreateOperator is not null、いいえ → .pxCreateOperator is null</div>
+    <div class="lvl alt">.Candidate.pxCreateOperator：最初のステップより前は空、最初のステップを送信した後にコネクターの線で値が入る</div>
+  </div>
+
+  <div class="box tip">
+    <b>33 とこれまでのページとのつながり</b>
+    問題全体は <a href="33.Access-control.ja.html#t4-4">33 の Topic 4</a> を手を動かして行うものです。CollectCandidateDetails_0 のフローと最初のフォームは <a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-2">20 の 1.2</a> で開きました。Candidate の埋め込みのページのクラス <code>TGB-FW-HR-Data-Candidate</code> は <a href="26.Validating-data-against-a-pattern-Challenge.ja.html">26</a> でも使いました。Web ポータルでケースを探す Work metrics の道筋は <a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t2-5">31 の 2.5</a> と同じです。
+  </div>
+
+  <div class="box">
+    <b>原文で気をつけたい名前と誤記</b>
+    ① 2 つのレコードの Label はよく似ていますがちがいます：Access When は <b>Is HR Or Recruiting</b>（識別子 IsHROrRecruiting）、Policy Condition は <b>HR or Recruiting</b>（識別子 HROrRecruiting）です。Task 2 の条件の表には前者を、Task 3 の Permit access if には後者を入れるので、逆にしないでください。② Task 1 の 7 番めの手順の条件は <code>OperatorID.pyOrgUnit = “HR””</code> と引用符が 1 つ多く書かれていますが、実際には <code>"HR"</code> と入れます。③ 最初のフォームは原文で 3 とおりの呼び方があります：Scenario と Confirm では Collect Personal Information、Task 4 では Collect Personal Details（コネクターの線の名前）です。インスタンスを正としてください（<a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a> ではインスタンスで Collect Personal Details と呼ばれていました）。④ プロパティの名前は TIN で、原文には Taxpayer / Tax Identification Number の 2 とおりの正式名があります。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）から、Policy Condition、Policy、マスクのオプションの説明は 3 つの公式ドキュメントから取っています。1.1 と 4.1 の設計の読み解きは Scenario の 3 つの要件から導いたもので、推測ではありません。補足の枠は 3 つで、どれも実際のインスタンスでの確認待ちです：補足 1（2.1）HR のユーザーも最初のステップでマスクされるか、補足 2（3.3）TIN はすでに最適化されたプロパティのはず、補足 3（4.2）コネクターの線の Set Properties が動くタイミング。
+    <br>用語：Access When、Access Control Policy (Condition)、PropertyRead、Full Mask などはルールの種類名・設定名として英語のまま残しています。フローの「コネクター（connector）」は、フローの図形どうしをつなぐ線のことで、29–32 の連携のコネクターとは別物なので「コネクターの線」と書いています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create the Access When record <span class="en">Access When を作る</span></h2>
+  <div class="meta">Detailed Tasks 1 に対応
+    <a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 設計を読む：なぜ 4 つのものが要るのか</h3>
+  <p>要件は「HR / 採用の担当者以外が TIN を見るときはマスクするが、最初のステップでは入力できる」の 1 文だけなのに、4 つのものを作る必要があります。分けて見ると：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>要件の一部</th><th>だれが実現するか</th></tr>
+    <tr><td>「TIN を見るときはマスクする」</td><td>Policy Restrict TIN（PropertyRead + Full Mask）</td></tr>
+    <tr><td>「HR / Recruiting でないかぎり」</td><td>Access When がユーザーの組織単位を判断し、Policy Condition がどの組の条件を使うかを決める</td></tr>
+    <tr><td>「最初のステップでは入力できる」</td><td>Policy Condition が <code>.pxCreateOperator</code> が空かどうかを見る + Task 4 が最初のステップの後でそれに値を入れる：これが「最初のステップが終わったかどうか」の印になる</td></tr>
+  </table>
+  </div>
+  <p>合わせた結果（Permit access = 条件が真 = マスクしない）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ユーザー</th><th>最初のステップ（pxCreateOperator が空）</th><th>最初のステップの後（値が入っている）</th></tr>
+    <tr><td>HR / Recruiting</td><td>条件「is not null」は偽</td><td>「is not null」は真 → <b>元の値</b></td></tr>
+    <tr><td>それ以外の人</td><td>条件「is null」は真 → <b>元の値で、入力できる</b></td><td>「is null」は偽 → <b>*********</b></td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-2">1.2 Is HR Or Recruiting を作る</h3>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>Dev Studio で <b>Create › Security › Access When</b>。</li>
+    <li><b>Label</b>：<code>Is HR Or Recruiting</code>。</li>
+    <li><b>Apply to</b>：<code>TGB-FW-HR-Data-Candidate</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+
+  <h3 id="t1-3">1.3 2 つの条件を OR にする</h3>
+  <ol>
+    <li><b>[Double click to add Condition]</b> をダブルクリックして Condition のダイアログを開き、<code>OperatorID.pyOrgUnit = "HR"</code> を入れて Submit します。</li>
+    <li>この条件を選び、<b>Actions › Insert Condition</b> で <code>OperatorID.pyOrgUnit = "Recruiting"</code> を入れて Submit します。</li>
+    <li>2 つめの条件の左の <b>AND</b> をクリックして <b>OR</b> に変えます：組織単位が 2 つのどちらかなら true を返します。</li>
+    <li>Save。</li>
+  </ol>
+  <ul>
+    <li>既定は AND です：1 人の人が同時に 2 つの単位に属することはありえないので、AND はいつも偽になり、全員がマスクされるのと同じになります。いちばん見落としやすい手順です。</li>
+    <li><code>OperatorID</code> はログインしているユーザーのオペレーターのレコードがあるクリップボードのページで、<code>pyOrgUnit</code> はオペレーターが属する組織単位（Unit）です。<a href="21.Organization-records.ja.html#t1-2">21 の 1.2</a> を見てください。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 なぜ条件で定数と比べるのか</h3>
+  <p>原文の Note：<b>Access Control Policy Condition はクリップボードのデータとしか比べられません</b>。要件はオペレーターの組織単位を 2 つの決まった文字列 "HR"、"Recruiting" と比べることですが、Policy Condition 自身には「定数と比べる」ことができないので、この部分を Access When に任せます：Access When は定数と比べられ、その結果を Policy Condition に渡してどの組の条件を使うかを決めます。</p>
+  <p>原文のもう 1 つの Note（Task 2 の末尾）：複数の出どころから複数のオペレーターのセキュリティの属性を評価する必要があるときは、データタイプとデータページを 1 つ作り、それらの値を 1 つのページにまとめることを考えてください（<a href="33.Access-control.ja.html#t4-7">33 の 4.7</a> の「比べる値はリクエスターのプロパティか、リクエスターのスコープのデータページでなければならない」に呼応します）。</p>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題で Access When は何を受け持ちますか？</summary>
+    <div class="ans">ユーザーが HR か Recruiting の組織単位に属しているかを判断し、Policy Condition がどの組の条件を使うかを決めます。</div></details>
+  <details class="quiz"><summary>Q2. 2 つの条件のあいだをなぜ OR に変えなければならないのですか？</summary>
+    <div class="ans">1 人は 1 つの単位にしか属さないので、AND はいつも偽になるからです。</div></details>
+  <details class="quiz"><summary>Q3. なぜ Policy Condition で直接 "HR" と比べないのですか？</summary>
+    <div class="ans">Policy Condition はクリップボードのデータとしか比べられないので、定数との比較は Access When に任せます。</div></details>
+  <details class="quiz"><summary>Q4. Access When の Apply to には何を入れますか？</summary>
+    <div class="ans">TIN があるデータのクラス TGB-FW-HR-Data-Candidate です。</div></details>
+  <details class="quiz"><summary>Q5. この問題で pxCreateOperator はどんな役を演じていますか？</summary>
+    <div class="ans">「最初のステップが終わったかどうか」の印です：空なら、まだ最初のステップにいることを表します。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create the Access Control Policy Condition record <span class="en">Access Control Policy Condition を作る</span></h2>
+  <div class="meta">Detailed Tasks 2 に対応
+    <a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 条件の表を読む：WHEN と OTHERWISE</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>Conditional logic</th><th>Column Source</th><th>Relationship</th><th>Treat Empty As Null</th></tr>
+    <tr><td>Condition A</td><td>When: IsHROrRecruiting</td><td>.pxCreateOperator</td><td>is not null</td><td>チェック</td></tr>
+    <tr><td>Condition B</td><td>Otherwise</td><td>.pxCreateOperator</td><td>is null</td><td>チェック</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>読み方：まず Access When IsHROrRecruiting を評価し、真なら A の組の条件を、そうでなければ B を使います。</li>
+    <li><b>Treat Empty As Null</b>：空の文字列も空の値として扱います。プロパティに値が入っていないとき、クリップボードでは null ではなく空の文字列になっていることがあり、チェックを入れないと「is null」で判定できないことがあります。</li>
+    <li>ドキュメント：WHEN には Access When と、それが真のときの絞り込みの論理を入れます。OTHERWISE にはすべての When が偽のときに使う論理を入れます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：HR のユーザーも最初のステップでマスクされるか（実際のインスタンスでの確認待ち）</b>
+    条件を文字どおりに読むと：HR / Recruiting のユーザーも最初のステップでは .pxCreateOperator がまだ空なので、条件 A「is not null」は偽になり、TIN は理屈のうえではマスクされると考えられます。練習の確かめ方では、SSA@TGB（HR ではない）がケースを作り、Recruiter@TGB は最初のステップの後に開くだけなので、この境目には触れません。実際のプロジェクトで HR も最初のステップで TIN を入れる必要があるなら、条件 A を制限なしに変えればよいと考えられます（ドキュメントには、WHEN の後の絞り込みの論理は空にでき、その種類のユーザーには条件を加えないことを表す、とあります）。
+  </div>
+
+  <h3 id="t2-2">2.2 HR or Recruiting を作る</h3>
+  <ol>
+    <li><b>Create › Security › Access Control Policy Condition</b>。</li>
+    <li><b>Label</b>：<code>HR or Recruiting</code>。</li>
+    <li><b>Apply to</b>：<code>TGB-FW-HR-Data-Candidate</code>（TIN のプロパティと同じクラス）。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+  <ul>
+    <li>ドキュメント：この種類のレコードを作るには <code>pzCanManageSecurityPolicies</code> の Privilege（PegaRULES:SecurityAdministrator のロールにある）が必要です。練習のアカウントはすでに持っています。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 条件の論理を入れる</h3>
+  <ol>
+    <li><b>Add conditional logic</b> をクリックし、2.1 の表にそって Condition A、B を入れます。</li>
+  </ol>
+  <ul>
+    <li>ドキュメント：Policy Conditions の区画は空にできません。Column source には Apply To のクラスのプロパティしか選べず、<b>埋め込みのプロパティはサポートされません</b>（Property case mismatched のエラーになる）。そのため Condition はデータのクラスに作り、比べるのもケースのものではなく、データのクラス自身の .pxCreateOperator です。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 Pages &amp; Classes：OperatorID</h3>
+  <ol>
+    <li><b>Pages &amp; Classes</b> タブ：Page name <code>OperatorID</code>、Class <code>Data-Admin-Operator-ID</code>。</li>
+    <li>Save。</li>
+  </ol>
+  <ul>
+    <li>なぜ宣言するのか：レコードは OperatorID のページのプロパティを参照しているので、Pages &amp; Classes でこのページが何のクラスかをプラットフォームに伝えてはじめて pyOrgUnit を解決できます（CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a> で pyWorkCover を宣言したのと同じ理屈です）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Condition A と B は、それぞれいつ使われますか？</summary>
+    <div class="ans">IsHROrRecruiting が真のときは A（is not null）、そうでなければ B（is null）です。</div></details>
+  <details class="quiz"><summary>Q2. Treat Empty As Null は何の役に立ちますか？</summary>
+    <div class="ans">空の文字列を空の値として扱うので、値の入っていないプロパティを is null で判定できるようになります。</div></details>
+  <details class="quiz"><summary>Q3. Column source に埋め込みのプロパティを入れられますか？</summary>
+    <div class="ans">入れられません。Apply To のクラスのプロパティしか使えません。</div></details>
+  <details class="quiz"><summary>Q4. Pages &amp; Classes で OperatorID はどのクラスにあたりますか？</summary>
+    <div class="ans">Data-Admin-Operator-ID です。</div></details>
+  <details class="quiz"><summary>Q5. Policy Condition を作るにはどの Privilege が要りますか？</summary>
+    <div class="ans">pzCanManageSecurityPolicies です（PegaRULES:SecurityAdministrator のロールにある）。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Create the Access Control Policy record <span class="en">Access Control Policy を作る</span></h2>
+  <div class="meta">Detailed Tasks 3 に対応
+    <a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 Restrict TIN（PropertyRead）を作る</h3>
+  <ol>
+    <li><b>Create › Security › Access Control Policy</b>。</li>
+    <li><b>Label</b>：<code>Restrict TIN</code>。</li>
+    <li><b>Action</b>：<b>PropertyRead</b>（プロパティの値を読むときに条件を適用する）。</li>
+    <li><b>Apply to</b>：<code>TGB-FW-HR-Data-Candidate</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+  <ul>
+    <li>1 つの Policy で選べる Action は 1 つだけです。PropertyRead は「プロパティの本当の値を見られるか」を受け持ちます。<a href="33.Access-control.ja.html#t4-5">33 の 4.5</a> を見てください。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 Permit access if と .TIN</h3>
+  <ol>
+    <li><b>Permit access if</b>：<code>HROrRecruiting</code>（Task 2 の Policy Condition）。</li>
+    <li><b>Add Property</b> をクリックし、Property に <code>.TIN</code> を入れます。</li>
+  </ol>
+  <ul>
+    <li>ドキュメント：Permit access if に入れるのは「どんな条件でアクセスを許すか / マスクしないか」です。条件が偽のときだけマスクします。</li>
+    <li>ドキュメント：任意の <b>Disallow creation of a policy with the same name at a descendant class</b> を使うと、子クラスがこの Policy を上書きするのを防げます。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 ★ マスクのオプション：Full Mask で 9 個のアスタリスク</h3>
+  <ol>
+    <li>歯車のアイコンをクリックして <b>Masking and Formatting Options</b> を開きます：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>値</th><th>意味</th></tr>
+    <tr><td>Restriction Method</td><td>Full Mask</td><td>テキスト全体を 1 つの文字で置き換える</td></tr>
+    <tr><td>Masking character</td><td>*</td><td>置き換える文字</td></tr>
+    <tr><td>Display length is fixed</td><td>チェック</td><td>表示の長さを固定し、元の値の長さによって変えない</td></tr>
+    <tr><td>Display characters length</td><td>9</td><td>いつも 9 文字を表示する</td></tr>
+  </table>
+  </div>
+  <ol start="2">
+    <li>Submit、Save。</li>
+  </ol>
+  <h4>ドキュメントにあるほかのマスクのしかた</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>プロパティの型</th><th>Restriction Method</th></tr>
+    <tr><td>Text</td><td>Full Mask、Mask all but last 'N'（最後の N 桁だけを見せる。「***-**-2222」のようなもの）、Mask all but first 'N'</td></tr>
+    <tr><td>Integer</td><td>Mask with N digits</td></tr>
+    <tr><td>DateTime</td><td>Mask entire Date、Mask Year、Mask Day and Month</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>長さを固定する意味：表示の長さが元の値によって変わると、情報が漏れます（ハイフンが入っているかどうかがわかる、など）。9 桁に固定すれば、だれの TIN も同じに見えます。</li>
+    <li>ドキュメントの NOTE：Access Control Policy は<b>ルールをチェックインした後でないと効きません</b>。変えたのに効かないときは、まずチェックインしたかを調べます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：TIN はすでに最適化されたプロパティのはず（実際のインスタンスでの確認待ち）</b>
+    ドキュメントには、マスクできるのは<b>最適化された（optimized。データベースで独立した列になっている）</b>プロパティだけで、型は DateTime、Integer、Text だけがサポートされる、とあります。練習の手順は最適化に触れていないので、インスタンスでは TIN があらかじめ最適化されていると考えられます。マスクが効かないときは、プロパティでこの点を確かめてください。
+  </div>
+  <div class="box">
+    <b>ドキュメントは 2 か所を求め、Challenge は 1 か所だけ設定する</b>
+    Masking property visibility for users のドキュメントには、<b>埋め込みのプロパティ</b>をマスクするときは、それを参照する Work- のクラスと、プロパティそのものがあるクラスに<b>それぞれ 1 つずつ</b> PropertyRead の Policy を設定し、実行時にはプロパティがあるクラスのものの Restriction Method を使う、とあります。TIN は Candidate の埋め込みのページにありますが、Challenge はデータのクラスにだけ設定しています。Confirm your work によると、練習のインスタンスではこれでマスクできています。自分の環境で効かないときは、ドキュメントにそって Candidate のケースのクラスにも同じ名前の Policy をもう 1 つ設定してください。
+  </div>
+
+  <h3 id="t3-q">3.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Restrict TIN ではどの Action を選びますか？</summary>
+    <div class="ans">PropertyRead です。</div></details>
+  <details class="quiz"><summary>Q2. Permit access if に入れた条件が真のとき、どうなりますか？</summary>
+    <div class="ans">アクセスを許し、マスクしません。偽のときだけマスクします。</div></details>
+  <details class="quiz"><summary>Q3. なぜ Display length is fixed にチェックを入れるのですか？</summary>
+    <div class="ans">表示の長さが元の値によって変わらず、元の値の長さや形式が漏れないからです。</div></details>
+  <details class="quiz"><summary>Q4. TIN の最後の 4 桁だけを見せたいときは、何を選びますか？</summary>
+    <div class="ans">Mask all but last 'N' で、Number of unmasked character に 4 を入れます。</div></details>
+  <details class="quiz"><summary>Q5. Policy を変えたのに効かないとき、まず何を調べますか？</summary>
+    <div class="ans">ルールをチェックインしたかどうか、次にプロパティが最適化されているかどうかです。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Update the Collect Candidate Details Process <span class="en">フローで .pxCreateOperator を設定する</span></h2>
+  <div class="meta">Detailed Tasks 4 + Confirm your work に対応
+    <a href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 ★ なぜコネクターの線で値を設定するのか</h3>
+  <ul>
+    <li><code>pxCreateOperator</code>（ケースを作った人）はケースの層（pyWorkPage）にあるプラットフォームのプロパティで、ケースを作るときに自動で入ります。</li>
+    <li>しかし Policy はデータのクラス TGB-FW-HR-Data-Candidate に作られていて、条件が見るのは <b>Candidate の埋め込みのページ自身の</b> .pxCreateOperator です。埋め込みのページのこのプロパティはふだん空です。</li>
+    <li>最初のフォームの後のコネクターの線で、ケースの値を <code>.Candidate.pxCreateOperator</code> にコピーすると、空から値ありに変わり、ちょうど「最初のステップが終わった」印になります。</li>
+  </ul>
+  <p>Task 4 をしないと：.Candidate.pxCreateOperator はいつまでも空で、HR 以外のユーザーの条件 B「is null」はいつも真になり、<b>いつまでも元の値が見えます</b>。マスクを設定していないのと同じです。</p>
+
+  <h3 id="t4-2">4.2 コネクターの線の Set Properties</h3>
+  <ol>
+    <li>Dev Studio の App Explorer：<b>Candidate › Process › Flow › CollectCandidateDetails_0</b>。</li>
+    <li><b>Collect Personal Details</b> のコネクターの線をダブルクリックし、Connector properties のダイアログを開きます。</li>
+    <li><b>Set Properties</b> の区画：Name <code>.Candidate.pxCreateOperator</code>、Value <code>.pxCreateOperator</code>。</li>
+    <li>Submit、Save。</li>
+  </ol>
+  <ul>
+    <li>Name は行き先（Candidate の埋め込みのページのプロパティ）、Value は出どころ（ドットで始まる = 今のケースのページ pyWorkPage のプロパティ）です。Data Transform の Set と同じく「行き先 = 出どころ」で、向きを逆にしてはいけません（CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a>）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：コネクターの線の Set Properties はいつ動くか（実際のインスタンスでの確認待ち）</b>
+    コネクターの線の Set Properties は、フローが<b>この線を通るとき</b>、つまり最初のアサインメントを送信した後、次の図形に入る前に動くと考えられます。そのため最初のフォームでは TIN をまだ編集でき、送信した直後に値が入ります。Data Transform や Flow Action の後処理（<a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-3">20 の 1.3</a>）でも同じ効果が得られ、Challenge はいちばん軽い書き方を選んでいます。
+  </div>
+
+  <h3 id="t4-3">4.3 ★ 2 つのアカウントで確かめる・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>SSA@TGB で Web ポータルを開き、Candidate のケースを 1 つ作って、ケースの番号を控えます。</li>
+    <li>Collect Personal Information のフォームの TIN に <code>111-22-2222</code> を入れ、ほかの必須の項目も入れて Submit します。</li>
+    <li><b>Conduct Phone Screen</b> のフォームまで進め、TIN が <b>9 個のアスタリスク</b>で表示されることを確かめます。</li>
+    <li>ログアウトし、<code>Recruiter@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>ポータルの <b>Dashboards › Work metrics</b>：Number of work items created daily のウィジェットで、ケースを作った日のデータの点をクリックし、ダイアログで控えておいたケースを開きます。</li>
+    <li>Conduct Phone Screen まで進め、TIN が完全な <code>111-22-2222</code> で表示されることを確かめます。</li>
+  </ol>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>考えられる原因</th></tr>
+    <tr><td>SSA@TGB で 2 つめのステップでも元の値が見える</td><td>Task 4 をしていない。Set Properties の向きが逆。Policy をチェックインしていない。TIN が最適化されていない</td></tr>
+    <tr><td>Recruiter@TGB にもアスタリスクが見える</td><td>Access When の 2 つの条件がまだ AND。「Recruiting」のつづりか大文字・小文字がちがう。Permit access if に IsHROrRecruiting を入れてしまった</td></tr>
+    <tr><td>最初のステップでもうアスタリスクになり、入力できない</td><td>Condition B で Treat Empty As Null にチェックを入れていない。条件 B を is not null と書いてしまった</td></tr>
+    <tr><td>Condition を保存すると Property case mismatched になる</td><td>Column source に埋め込みのプロパティを入れた</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-q">4.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Task 4 をしないとどうなりますか？</summary>
+    <div class="ans">.Candidate.pxCreateOperator がいつまでも空で、HR 以外のユーザーにはいつまでも元の値が見えます。</div></details>
+  <details class="quiz"><summary>Q2. Set Properties の Name と Value には、それぞれ何を入れますか？</summary>
+    <div class="ans">Name は .Candidate.pxCreateOperator（行き先）、Value は .pxCreateOperator（出どころで、ケースのページにある）です。</div></details>
+  <details class="quiz"><summary>Q3. なぜ最初のフォームの後のコネクターの線を選ぶのですか？</summary>
+    <div class="ans">最初のステップでは TIN を入力できる必要があり、送信した後で値を入れれば、その後のステップからマスクが始まるからです。</div></details>
+  <details class="quiz"><summary>Q4. 確かめるとき、SSA@TGB と Recruiter@TGB にはそれぞれ何が見えるはずですか？</summary>
+    <div class="ans">SSA@TGB には 9 個のアスタリスク、Recruiter@TGB には 111-22-2222 が見えます。</div></details>
+  <details class="quiz"><summary>Q5. Recruiter@TGB にもアスタリスクが見えるとき、いちばんありそうなのはどの手順のまちがいですか？</summary>
+    <div class="ans">Access When の 2 つの条件を OR に変えていないか、Permit access if にまちがったレコードを入れたかです。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Access When</td><td>アクセスの When</td><td>Is HR Or Recruiting</td></tr>
+    <tr><td>Access Control Policy Condition</td><td>アクセス制御のポリシーの条件</td><td>HR or Recruiting</td></tr>
+    <tr><td>Access Control Policy</td><td>アクセス制御のポリシー</td><td>Restrict TIN</td></tr>
+    <tr><td>PropertyRead</td><td>プロパティの読み取りの制限</td><td>TIN をマスクする</td></tr>
+    <tr><td>Permit access if</td><td>満たすときはアクセスを許す</td><td>真ならマスクしない</td></tr>
+    <tr><td>Treat Empty As Null</td><td>空の文字列を空の値とみなす</td><td>2 つの組の条件どちらもチェック</td></tr>
+    <tr><td>Full Mask</td><td>すべてマスク</td><td>9 個の *</td></tr>
+    <tr><td>pyOrgUnit</td><td>組織単位</td><td>HR / Recruiting</td></tr>
+    <tr><td>pxCreateOperator</td><td>ケースを作ったオペレーター</td><td>「最初のステップが終わった」印</td></tr>
+    <tr><td>Set Properties</td><td>コネクターの線での値の設定</td><td>.Candidate.pxCreateOperator = .pxCreateOperator</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Is HR Or Recruiting vs HR or Recruiting</h4><p>前者は Access When（ユーザーを判断する）、後者は Policy Condition（条件を組み合わせる）です。Policy の Permit access if には後者を入れます。</p></div>
+    <div class="card"><h4>Access When vs Policy Condition</h4><p>Access When は定数と比べられ、どの組の条件を使うかを決めます。Policy Condition はクリップボードのデータとしか比べられず、最終的な真偽を出します。</p></div>
+    <div class="card"><h4>ケースの pxCreateOperator vs Candidate のもの</h4><p>前者はケースを作るときに自動で値が入ります。後者はふだん空で、Task 4 でコピーしてきます。</p></div>
+    <div class="card"><h4>マスク vs 暗号化</h4><p>この問題は PropertyRead のマスクです：データベースには元の値のままあり、表示するときに隠すだけです。暗号化には PropertyEncrypt が要ります（<a href="36.Securing-and-auditing-data.ja.html#t1-6">36 の 1.6</a>）。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>6. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Access When Is HR Or Recruiting（TGB-FW-HR-Data-Candidate）：pyOrgUnit = "HR" OR = "Recruiting"</li>
+    <li>☐ Policy Condition HR or Recruiting：WHEN IsHROrRecruiting → .pxCreateOperator is not null、OTHERWISE → is null、どちらも Treat Empty As Null にチェック</li>
+    <li>☐ Pages &amp; Classes：OperatorID = Data-Admin-Operator-ID</li>
+    <li>☐ Policy Restrict TIN：PropertyRead、Permit access if HROrRecruiting、.TIN は Full Mask * で 9 桁に固定</li>
+    <li>☐ CollectCandidateDetails_0 の Collect Personal Details のコネクターの線：.Candidate.pxCreateOperator = .pxCreateOperator</li>
+    <li>☐ 関係するルールはすべてチェックイン済み</li>
+    <li>☐ SSA@TGB には Conduct Phone Screen で 9 個のアスタリスクが見え、Recruiter@TGB には 111-22-2222 が見える</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35. Challenge "Using RBAC to manage access to dashboards"</a>（RBAC に変わる：Privilege でだれが Dashboards を見られるかを制御する）。</li>
+    <li><b>対になる Module</b>：<a href="33.Access-control.ja.html">33 Access control</a>（Topic 4 の ABAC）。</li>
+    <li><b>関連</b>：<a href="36.Securing-and-auditing-data.ja.html">36 Securing and auditing data</a>（PropertyEncrypt の暗号化で、マスクと補い合う）、<a href="21.Organization-records.ja.html">21 Organization records</a>、<a href="20.Configuring-Flow-Action-post-processing.ja.html">20 Configuring Flow Action post-processing</a>（同じフロー）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Securing an application using attribute-based access control」Challenge (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

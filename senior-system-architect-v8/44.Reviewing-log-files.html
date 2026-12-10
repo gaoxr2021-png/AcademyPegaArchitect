@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reviewing log files</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Reviewing log files</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="44.Reviewing-log-files.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. 日志文件</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 谁看日志、先准备什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Appender 与八种常见日志</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Pega Cloud 上的日志</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Log utilities：查看与下载</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 读 PEGA 日志：六个级别</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 两个日志工具：PLA 与 LogViewer</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ 覆盖日志级别：Log category</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 ★ DebugPegaAPI</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 自测</a></li>
+    <li><a href="#t2">2. 告警</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 告警是什么</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 告警与 PDC</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 性能告警与安全告警</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 告警格式</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ PEGA0001</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 SECU0005</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合练习</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Reviewing log files</h1>
+  <div class="cn">Pega 把错误、警告、性能告警、安全事件分门别类写进日志：会找、会读、会调级别，排查从开发到生产都用得上 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">约 25 分钟</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Performance</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>说明 Pega 告警和日志文件对发现问题的重要性；</li>
+    <li>访问、查看、下载日志文件来排查应用问题；</li>
+    <li>分清事件类型，例如系统事件与性能事件。</li>
+  </ul>
+  <p>模块导语：日志记录应用错误、性能问题、安全问题等系统事件，从开发到生产的整个发布周期都靠它发现和排查问题。本模块没有配套 Challenge。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/reviewing-log-files/v7/in/92306" target="_blank">Module：Reviewing log files (v7) ↗</a></td><td>25 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/log-files/v7/in/92306/94956" target="_blank">Log files ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/alerts/v4/in/92306/94956" target="_blank">Alerts ↗</a></td><td>10 min</td></tr>
+    <tr><td>4 综合练习</td><td>Module Quiz（5 min，题目不公开，按正文自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：一条事件去了哪里</h3>
+  <div class="hier">
+    <div class="lvl top">运行时发生一件事（错误、慢操作、可疑请求、登录失败……）</div>
+    <div class="lvl stage">Appender 决定写进哪个日志：PEGA / ALERT / ALERTSECURITY / SecurityEvent / CLUSTER / DATAFLOW ……</div>
+    <div class="lvl process">级别过滤：FATAL › ERROR › ALERT › WARN › INFO › DEBUG（Log category 或 prlog4j2.xml 定门槛）</div>
+    <div class="lvl step">你怎么看：Log utilities（查看 / 下载）、My Alerts（Issues 图标）、PLA、Pega-LogViewer、Kibana</div>
+    <div class="lvl alt">同时送到 PDC：汇总分析、出看板、发通知</div>
+  </div>
+
+  <div class="box tip">
+    <b>和前几页的衔接</b>
+    <a href="41.Background-processing.html#t4-2">41 的 4.2</a> 列的 Admin Studio 十个管理项里有 <b>Log categories</b>（给类别关联日志级别），本页 1.7 讲它取代了旧的 prlog4j2.xml 改法。<a href="32.Integration-errors.html#t2-8">32 的 2.8</a> 讲集成错误"写日志"，写进的就是 1.2 的 PEGA 日志。<a href="43.Measuring-system-performance.html#t5">43 的第 5 节</a>讲的 PDC，用的告警就是本页第 2 节的 ALERT。<b>DebugPegaAPI</b> 在 CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t3-4">61 的 3.4</a> 见过，<a href="45.Debugging-system-performance.html#t4-3">45 的 4.3</a> 还会再讲一遍。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    两个 Topic 的编号配图有文字说明，已按原文写。补充框 3 处，待 Academy 核对：补充一（1.3）本地日志名与 Pega Cloud 日志名的对应；补充二（2.4）告警格式图的 + 号内容抓不到，只按文字说明写；补充三（2.5）PEGA0001 的默认阈值。两个 Topic 的知识检查没有文字题干，综合练习按正文自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Log files <span class="en">日志文件</span></h2>
+  <div class="meta">对应 Topic：Log files · 10 min · 原页面小节：Log files for application issues / Log utilities / Log tools / Override log level settings / The DebugPegaAPI dynamic system setting
+    <a href="https://academy.pega.com/topic/log-files/v7/in/92306/94956" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 谁看日志、先准备什么</h3>
+  <p>Pega 把错误、警告和其他信息写进一组日志文件，帮你调试并维持应用健康。</p>
+  <div class="two">
+    <div class="card"><h4>Solution Builder（开发者）</h4><p>开发阶段看日志排查应用问题，提高质量。</p></div>
+    <div class="card"><h4>系统管理员</h4><p>生产环境监控日志，发现潜在的应用或系统问题。</p></div>
+  </div>
+  <p>原文 Tip（Topic 里出现了三次）：查问题前先拿到<b>大概的时间点</b>和<b>受影响的操作员 ID</b>，这两样能缩小搜索范围，也方便把多个日志里的相关事件对起来。</p>
+
+  <h3 id="t1-2">1.2 ★ Appender 与八种常见日志</h3>
+  <p>日志记录的事件从例行状态信息到会让应用意外退出的严重错误都有。每个日志由一个 <b>appender</b>（追加器）管理，它决定哪类事件写进这个文件；系统里有哪些日志，取决于系统设置里配了哪些 appender。常见的八种：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>日志</th><th>内容</th></tr>
+    <tr><td><b>PEGA</b></td><td>警告、错误、内部操作信息；也叫 console log、system log，<b>调试应用主要看它</b></td></tr>
+    <tr><td><b>ALERT</b></td><td>操作超过性能阈值时触发的<b>性能告警</b></td></tr>
+    <tr><td><b>ALERTSECURITY</b></td><td>前缀 <b>SECU</b> 的告警：Internet Application Composer 配置不当，或有人通过篡改 URL 试图绕过安全机制</td></tr>
+    <tr><td>BIX</td><td>Business Intelligence Exchange 抽取时的记录。BIX 是可选附加产品，把 Pega 库里的事务数据抽成适合导出到报表数据仓库、ODS 等下游的格式</td></tr>
+    <tr><td>CLUSTER</td><td>集群的设置和运行时行为</td></tr>
+    <tr><td>DATAFLOW</td><td>数据流事件，如运行中、新建、停止的线程数</td></tr>
+    <tr><td>MOBILE</td><td>移动应用的运行；可以按用户取日志、指定包含多少信息</td></tr>
+    <tr><td><b>PegaRULES-SecurityEvent</b></td><td>安全相关事件，如<b>登录失败、改密码</b></td></tr>
+  </table>
+  </div>
+  <p>原文 Note：日志由配置了哪些 appender 决定。例如要记录服务（service）的性能数据，在节点的 <code>prlog4j2.xml</code> 里加 <b>SERVICES-PAL</b>。</p>
+  <div class="box tip">
+    <b>和 36 的衔接</b>
+    PegaRULES-SecurityEvent 就是 <a href="36.Securing-and-auditing-data.html">36 Securing and auditing data</a> 讲的安全事件审计落地的地方；ALERTSECURITY 记的是"有人想绕过安全"，两者别混：一个是"发生了什么安全事件"，一个是"安全有风险"。
+  </div>
+
+  <h3 id="t1-3">1.3 Pega Cloud 上的日志</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>日志</th><th>内容</th></tr>
+    <tr><td>PegaRULES</td><td>系统错误、异常、调试语句、非告警类消息</td></tr>
+    <tr><td>PegaCLUSTER</td><td>Pega 环境底层基础设施的设置和运行时行为</td></tr>
+    <tr><td>PegaRULES-ALERT</td><td>失败和超过性能阈值的系统事件的诊断消息</td></tr>
+    <tr><td>PegaRULES-ALERTSECURITY</td><td>Pega Web 节点安全有风险时生成的告警</td></tr>
+    <tr><td>PegaRULES-SecurityEvent</td><td>Pega Web 节点生成的安全事件</td></tr>
+    <tr><td>PegaDATAFLOW</td><td>影响数据流运行和 <b>Queue processor</b> 的事件（Queue processor 内部就是发起数据流运行）</td></tr>
+    <tr><td>PegaUSAGE</td><td>每个 requestor 的性能明细，<b>每小时一次、注销时一次</b></td></tr>
+    <tr><td>localhost_access</td><td>每个请求的记录，含 HTTP 请求的各项参数</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充一：本地名与云上名的对应（推断）</b>
+    两张表大致一一对应：PEGA ↔ PegaRULES、ALERT ↔ PegaRULES-ALERT、ALERTSECURITY ↔ PegaRULES-ALERTSECURITY、CLUSTER ↔ PegaCLUSTER、DATAFLOW ↔ PegaDATAFLOW；云上多了 PegaUSAGE 和 localhost_access。PegaDATAFLOW 记 Queue processor 事件，这和 <a href="41.Background-processing.html#t4-4">41 的 4.4</a> 说"Queue processor 背后是一个 Data flow"对得上。
+  </div>
+  <div class="box">
+    <b>原文的小错</b>
+    Cloud 日志表里写成 "locahost_access"，应为 localhost_access；1.7 的 Note 里 "Log Category I" 多了一个 I；1.8 里 "set ... Rule equal to to true" 多了一个 to。本页已按正确写法写。
+  </div>
+
+  <h3 id="t1-4">1.4 Log utilities：查看与下载</h3>
+  <ul>
+    <li><b>Log utilities</b> 区有 appender 列表和外部日志查看器；点 <b>Log files</b> 显示系统上活跃的 appender，每个 appender 都有链接，可查看或下载为纯文本文件或 ZIP。</li>
+    <li>下载日志需要<b>托管 Pega 的应用服务器的管理员凭据</b>。</li>
+    <li>也可以用外部日志查看器看，例如 <b>Kibana</b>（官方文档 Viewing log files in an external log viewer）。</li>
+    <li>Pega Cloud：用 <b>My Cloud</b> 门户下载指定日志，或与 Pega Cloud 合作把日志流式传到你指定的存储库。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 ★ 读 PEGA 日志：六个级别</h3>
+  <p>原文标号的 PEGA 日志界面元素：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>元素</th><th>说明</th></tr>
+    <tr><td>Log file order</td><td>按时间顺序，<b>从早到晚</b></td></tr>
+    <tr><td>Logging level</td><td>严重程度，见下表</td></tr>
+    <tr><td>Exception error and trace</td><td>系统错误产生异常时，日志记录异常的调用栈</td></tr>
+    <tr><td>Issue description</td><td>每行级别右边的说明（例如可用内存变化、邮件发送失败）</td></tr>
+    <tr><td>Entry pages</td><td>条目跨多页时用页码翻</td></tr>
+    <tr><td>Display options</td><td>改返回页数、每页行数、按用户过滤。<b>默认只显示当前用户操作员 ID 的事件</b>；<b>Filter by</b> 留空才显示全部</td></tr>
+    <tr><td>Back button</td><td>回到 appender 列表看别的日志</td></tr>
+  </table>
+  </div>
+  <p>默认日志级别，从高（更严重）到低：</p>
+  <div class="flow">
+    <div class="st alt">FATAL：可能让应用关闭的严重错误</div>
+    <div class="st alt">ERROR：严重但应用可能还能跑</div>
+    <div class="st">ALERT：性能相关，如超过阈值</div>
+    <div class="st">WARN：可能导致不良后果的潜在问题</div>
+    <div class="st process">INFO：运行时事件，如启动、关闭</div>
+    <div class="st process">DEBUG：调试用的信息</div>
+  </div>
+  <p>原文 Tip：用时间点和操作员 ID 圈出同一时间窗口内的相关条目，<b>放在一起看</b>，不要孤立地看单条消息，几条日志合起来才说得清底层问题。（与 <a href="43.Measuring-system-performance.html#t5-3">43 的 5.3</a> 看 PDC 事件是同一条原则。）</p>
+  <div class="box">
+    <b>"看不到别人的错误"多半是默认过滤</b>
+    PEGA 日志界面默认只显示<b>你自己</b>操作员 ID 的事件。帮用户查问题时，要么在 Filter by 填他的操作员 ID，要么清空看全部，否则会以为"日志里什么都没有"。
+  </div>
+
+  <h3 id="t1-6">1.6 两个日志工具：PLA 与 LogViewer</h3>
+  <div class="two">
+    <div class="card"><h4>PegaRULES Log Analyzer（PLA）</h4><p>独立的 Web 应用，看系统日志的<b>汇总</b>。汇总 <b>ALERT、PEGA、GC（垃圾回收）</b>三种日志。适合在<b>用户验收测试（UAT）、性能和压力测试、刚部署到生产后</b>使用，因为性能、稳定性、扩展性问题最容易在这几个时候冒出来。从 Pega Community 的 Marketplace 获取。</p></div>
+    <div class="card"><h4>Pega-LogViewer</h4><p>基于 Java Swing 的桌面日志查看工具，能读大多数 Pega 日志：RULES、ALERT、SecurityAlert、CTI（计算机电话集成）。开源项目，在 Pegasystems 的 GitHub 仓库发布。</p></div>
+  </div>
+
+  <h3 id="t1-7">1.7 ★ 覆盖日志级别：Log category</h3>
+  <p>系统管理员可以在 <b>Admin Studio</b> 里建一个 <b>log category（日志类别）</b>，覆盖日志级别设置，控制哪些事件显示在 PEGA 日志里。</p>
+  <div class="two">
+    <div class="card"><h4>老办法：prlog4j2.xml</h4><p>早期版本没有日志类别，要改 <code>prlogging.xml</code> 或 <code>prlog4j2.xml</code>。文件给每类系统事件定一个门槛，<b>只记录该级别及更高级别</b>：例如设成 ERROR，就只记 FATAL 和 ERROR，INFO 被忽略。多节点环境可以每个节点一份 prlog4j2.xml。</p></div>
+    <div class="card"><h4>新办法：Log category</h4><p>升级到 <b>Pega 8.7 或更高版本</b>后，建议把日志级别的定制迁到 Log category（官方文档 Creating custom log categories for debugging）。</p></div>
+  </div>
+  <p>原文还特别指出：<b>Ruleset 和类层次与日志无关</b>。如果某个 appender 包含名为 <code>Data-Party.Research</code> 的 activity 的日志事件，而系统里有好几个同名 activity，那么当前节点上<b>任何一个</b>执行都可能产生日志事件。这和 Rule 解析"按类和 Ruleset 选一个"的思路正好相反，要记住。</p>
+  <div class="box tip">
+    <b>调试 activity 的小技巧：InfoForced</b>
+    在 activity 里用 <b>Log-Message</b> 方法、级别设成 <b>InfoForced</b>，不管 prlog4j2.xml 或 Log category 怎么设，都能往 PEGA 日志里写一条。调试完要<b>删掉这些步骤或改成注释</b>，减少生产系统的日志量、提高性能。activity 的方法和步骤见 <a href="39.Activities-and-Automations.html#t2">39 的第 2 节</a>。
+  </div>
+
+  <h3 id="t1-8">1.8 ★ DebugPegaAPI</h3>
+  <p>Constellation 应用通过 <b>DX API V2</b> 和 Infinity 服务器通信，这是<b>无状态</b>接口：DX API 用 Pega 的 UI Rule 和业务 Rule 把屏幕描述成 JSON 返回，每个 UI 操作都是一次单独的 DX API 调用。DX API 带了若干动态系统设置（DSS）和 Application Settings 来改默认行为。</p>
+  <p>要更详细地调试 API 调用，把动态系统设置 <b>DebugPegaAPI</b> 设为 <b>true</b>。它会在 Pega API Rest Service Info 语句里多记一些字段，帮你调试 <b>page instructions</b> 和<b>字段级安全</b>。打开后 PEGA 日志里会多出：</p>
+  <ul>
+    <li>DX API 调用请求体里的输入值；</li>
+    <li>DX API 执行的动作；</li>
+    <li>DX API 出错和异常时 View 里的哪些字段；</li>
+    <li>错误和异常的原因说明；</li>
+    <li>错误码和异常编号。</li>
+  </ul>
+  <p><a href="47.Debugging-Constellation-applications.html#t4-2">47 的 4.2</a> 会动手把它设成 true。Application Settings 本身见 <a href="38.Define-run-time-settings.html">38</a>。</p>
+
+  <h3 id="t1-q">1.9 自测</h3>
+  <details class="quiz"><summary>Q1. 查日志前应先拿到哪两样信息？</summary>
+    <div class="ans">大概的时间点和受影响的操作员 ID。</div></details>
+  <details class="quiz"><summary>Q2. 什么决定了系统里有哪些日志、每个日志记什么？</summary>
+    <div class="ans">配置的 appender。</div></details>
+  <details class="quiz"><summary>Q3. 用户登录失败的记录在哪个日志？URL 篡改的告警在哪个日志？</summary>
+    <div class="ans">登录失败在 PegaRULES-SecurityEvent；URL 篡改的 SECU 告警在 ALERTSECURITY。</div></details>
+  <details class="quiz"><summary>Q4. 打开 PEGA 日志却看不到同事遇到的错误，最可能是什么原因？</summary>
+    <div class="ans">默认只显示当前用户的事件；在 Filter by 填同事的操作员 ID 或清空。</div></details>
+  <details class="quiz"><summary>Q5. 8.7 以后调整日志级别推荐用什么？调试 activity 时怎样无视级别强制写一条？</summary>
+    <div class="ans">Admin Studio 的 Log category；Log-Message 方法用 InfoForced 级别（调试完删掉）。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Alerts <span class="en">告警</span></h2>
+  <div class="meta">对应 Topic：Alerts · 10 min · 原页面小节：Pega Diagnostic Center / Performance and security alerts / Alert format / Alert examples
+    <a href="https://academy.pega.com/topic/alerts/v4/in/92306/94956" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 告警是什么</h3>
+  <p>运行时，Pega 为<b>性能</b>和<b>安全</b>相关的应用问题生成告警（alert）。告警是文本消息，是系统运行状况的重要通知。</p>
+
+  <h3 id="t2-2">2.2 告警与 PDC</h3>
+  <p>Pega 把告警消息、异常等事件送到 <b>Pega Diagnostic Center</b>。PDC 分析整理这些数据，跟踪各组件的性能、质量和健康，用告警在运行时监控应用，通过 Web 门户呈现：汇总数据、突出关键问题、指出要关注的地方。定期在 PDC 里看告警，应用就能持续改进。</p>
+  <p>PDC 还能配通知：给业务发起人和项目经理发<b>每日摘要邮件</b>，给运维经理和支持人员发<b>基于事件的告警</b>。PDC 本身见 <a href="43.Measuring-system-performance.html#t5">43 的第 5 节</a>。</p>
+
+  <h3 id="t2-3">2.3 ★ 性能告警与安全告警</h3>
+  <div class="two">
+    <div class="card"><h4>性能告警</h4><p>Rule 执行<b>超过性能阈值</b>时生成，写进 <b>ALERT</b> 日志。前缀 PEGA。</p></div>
+    <div class="card"><h4>安全告警</h4><p>Pega 服务器<b>安全有风险</b>时生成，写进 <b>ALERTSECURITY</b> 日志。前缀 SECU。</p></div>
+  </div>
+  <p>分析告警找出性能或安全问题的根因。原文 Note：看安全告警只是保护应用的一方面，完整的安全最佳实践见 Security Checklist。</p>
+  <p><b>My Alerts</b> 显示你自己会话的告警：App Studio 或 Dev Studio 里，<b>Developer Toolbar › Issues</b>。默认显示性能告警，点 <b>Security Alerts</b> 切到安全告警。My Alerts 默认只看你的会话，但可以过滤看任何用户的；ALERT 和 ALERTSECURITY 日志则包含系统上所有 requestor 会话的告警。</p>
+  <div class="box tip">
+    <b>Issues 图标还能看 Rule 装配时间</b>
+    同一个 Issues 窗口里有 <b>Rules Assembly Time</b>，<a href="45.Debugging-system-performance.html#t2-5">45 的 2.5</a> 会用到。
+  </div>
+
+  <h3 id="t2-4">2.4 告警格式</h3>
+  <p>从告警格式能看出：它是性能还是安全告警、告警类型、requestor 类型（例如浏览器）、触发告警的 activity 或 stream（官方文档 Alert format 列了全部字段）。</p>
+  <div class="box extra">
+    <b>补充二：告警格式图（+ 号内容抓不到）</b>
+    原文"click the + icons"的交互图抓不到，只能按上面这段文字写：一条告警至少能告诉你"哪类（PEGA / SECU）+ 编号 + 谁（requestor 类型）+ 在干什么（activity 或 stream）"。按平台常见格式，一行告警还会带时间戳、节点、线程、操作员、实际值与阈值等，但具体字段名和顺序以 Academy 交互图和官方 Alert format 文档为准，待核对。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ PEGA0001</h3>
+  <p>最常见的告警。<b>一次 HTTP 交互的耗时超过阈值</b>时触发，代表一次服务器交互。原因可能是长时间计算、等数据库连接、等外部服务的信息。</p>
+  <ul>
+    <li>开发者可以按干系人意见和性能目标调整阈值（怎么调见 <a href="45.Debugging-system-performance.html#t1-8">45 的 1.8</a>）。</li>
+    <li>它通常是<b>其他告警的结果</b>：它包住了浏览器等待的全部时间，常常伴随一条或几条别的告警，如数据库连接告警。<b>修好伴随的告警，PEGA0001 一般就消失了</b>；处理 DB Connections、Rule Assembly Time 这类告警能降低它的频率。</li>
+    <li>告警日志里 PEGA0001 特别多，可能是服务器上有问题导致整体变慢，去服务器查根因。</li>
+    <li>告警里点名了某个 activity，说明它可能处理很久，用 <b>PAL</b> 或 <b>Tracer</b> 看它在跑哪些步骤（<a href="43.Measuring-system-performance.html#t2">43 的第 2 节</a>、CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t1-1">61 的 1.1</a>）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：默认阈值（待核实）</b>
+    原文没写 PEGA0001 的默认阈值。按平台常见默认值，浏览器交互时间阈值约为 1 秒（1000 毫秒），对应 prconfig 设置 <code>alerts/browser/interactionTimeThreshold/WarnMS</code>。以官方 Performance alerts 文档和你的环境实际设置为准。
+  </div>
+
+  <h3 id="t2-6">2.6 SECU0005</h3>
+  <p>HTTP 请求的 URL 里出现一个<b>线程名（thread name）</b>，requestor 里还没有这个线程，而且名字含<b>非法字符</b>时触发。</p>
+  <ul>
+    <li>用途：发现插进 URL 线程名部分的潜在恶意脚本，便于调查和修正。</li>
+    <li>处理：改应用，别生成含非法字符的线程名。确认该字符从安全角度看是安全的、不会带来跨站脚本（XSS）漏洞后，可以把它加进 <b>AdditionalValidCharactersInThreadNames</b> 设置。</li>
+  </ul>
+  <p>所有告警的完整列表见官方文档 List of events and notifications（PDC）。</p>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. 性能告警和安全告警分别写进哪个日志？前缀是什么？</summary>
+    <div class="ans">性能：ALERT，前缀 PEGA；安全：ALERTSECURITY，前缀 SECU。</div></details>
+  <details class="quiz"><summary>Q2. 在哪里看自己会话的告警？默认显示哪类？</summary>
+    <div class="ans">Developer Toolbar › Issues 的 My Alerts；默认显示性能告警，点 Security Alerts 切换。</div></details>
+  <details class="quiz"><summary>Q3. PEGA0001 是什么告警？</summary>
+    <div class="ans">一次 HTTP 交互的耗时超过阈值。</div></details>
+  <details class="quiz"><summary>Q4. 为什么说修 PEGA0001 往往要先修别的告警？</summary>
+    <div class="ans">它包住浏览器等待的全部时间，通常由伴随的数据库连接、Rule 装配等告警造成；修好它们 PEGA0001 一般就消失。</div></details>
+  <details class="quiz"><summary>Q5. SECU0005 在什么情况下触发？确认安全后怎样允许某个字符？</summary>
+    <div class="ans">URL 里的线程名在 requestor 中不存在且含非法字符时；把字符加进 AdditionalValidCharactersInThreadNames。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Log file / Appender</td><td>日志文件 / 追加器</td><td>appender 决定哪类事件写进哪个日志</td></tr>
+    <tr><td>PEGA log</td><td>PEGA 日志</td><td>也叫 console / system log，调试主力</td></tr>
+    <tr><td>ALERT / ALERTSECURITY</td><td>性能告警日志 / 安全告警日志</td><td>PEGA 前缀 / SECU 前缀</td></tr>
+    <tr><td>PegaRULES-SecurityEvent</td><td>安全事件日志</td><td>登录失败、改密码等</td></tr>
+    <tr><td>PegaUSAGE</td><td>使用情况日志</td><td>每个 requestor 的性能明细，每小时一次和注销时</td></tr>
+    <tr><td>FATAL / ERROR / ALERT / WARN / INFO / DEBUG</td><td>六个日志级别</td><td>从最严重到最详细</td></tr>
+    <tr><td>Filter by</td><td>按用户过滤</td><td>默认是当前用户，清空看全部</td></tr>
+    <tr><td>Log utilities</td><td>日志工具区</td><td>查看 / 下载 appender 的日志</td></tr>
+    <tr><td>PegaRULES Log Analyzer (PLA)</td><td>日志分析器</td><td>汇总 ALERT、PEGA、GC 日志</td></tr>
+    <tr><td>Pega-LogViewer</td><td>日志查看器</td><td>开源 Java Swing 桌面工具</td></tr>
+    <tr><td>Log category</td><td>日志类别</td><td>Admin Studio 里覆盖日志级别</td></tr>
+    <tr><td>prlog4j2.xml</td><td>日志配置文件</td><td>老办法，按节点配置</td></tr>
+    <tr><td>InfoForced</td><td>强制信息级</td><td>Log-Message 无视级别设置写日志</td></tr>
+    <tr><td>DebugPegaAPI</td><td>DX API 调试开关</td><td>DSS 设 true，日志多记输入、动作、出错字段</td></tr>
+    <tr><td>My Alerts</td><td>我的告警</td><td>Developer Toolbar › Issues</td></tr>
+    <tr><td>PEGA0001 / SECU0005</td><td>交互超时 / 非法线程名</td><td>最常见的性能告警 / 一种安全告警</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>ALERTSECURITY vs SecurityEvent</h4><p>前者：安全<b>有风险</b>（有人想绕过）；后者：<b>发生了</b>安全事件（登录失败、改密码）。</p></div>
+    <div class="card"><h4>PEGA 日志 vs ALERT 日志</h4><p>PEGA：错误、警告、内部信息；ALERT：超过性能阈值的告警。</p></div>
+    <div class="card"><h4>My Alerts vs ALERT 日志</h4><p>My Alerts 默认只看你的会话；ALERT 日志包含所有 requestor。</p></div>
+    <div class="card"><h4>Log category vs prlog4j2.xml</h4><p>前者在 Admin Studio 里改，8.7+ 推荐；后者改文件、按节点。</p></div>
+    <div class="card"><h4>PLA vs Pega-LogViewer</h4><p>PLA 是 Web 应用、做汇总；LogViewer 是桌面工具、逐条看。</p></div>
+    <div class="card"><h4>日志 vs Rule 解析</h4><p>日志不看 Ruleset 和类层次：同名 activity 不管哪个执行都会写进同一个类别。</p></div>
+  </div>
+</section>
+
+<!-- ================= Module Quiz ================= -->
+<section class="topic" id="quiz">
+  <h2>4. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 用户报告"下午 3 点左右提交表单报错"，你打开 PEGA 日志前应准备什么、打开后要改什么？</summary>
+    <div class="ans">准备大概时间点和用户的操作员 ID；打开后在 Filter by 填该操作员 ID（默认只显示自己的），并看同一时间窗口内的相关条目。</div></details>
+  <details class="quiz"><summary>Q2. 一个开发环境把某类事件的级别设成 ERROR，INFO 和 WARN 还会记吗？</summary>
+    <div class="ans">不会，只记 ERROR 及更高级别（FATAL、ERROR）。</div></details>
+  <details class="quiz"><summary>Q3. 刚上线一周，想快速看一份 ALERT 和 PEGA 日志的汇总报告，用什么工具？</summary>
+    <div class="ans">PegaRULES Log Analyzer（PLA），它汇总 ALERT、PEGA、GC 日志，适合部署后检查。</div></details>
+  <details class="quiz"><summary>Q4. 区分系统事件和性能事件：一次邮件发送失败、一次查询超过时间阈值，各记在哪？</summary>
+    <div class="ans">邮件发送失败是系统事件，记在 PEGA 日志（ERROR 等级别）；查询超时是性能事件，以 PEGA 前缀告警记在 ALERT 日志。</div></details>
+  <details class="quiz"><summary>Q5. Constellation 表单提交时某字段报错，日志信息不够，怎样让日志多记 DX API 的输入和出错字段？</summary>
+    <div class="ans">把动态系统设置 DebugPegaAPI 设为 true。</div></details>
+  <details class="quiz"><summary>Q6. ALERT 日志里 PEGA0001 很多，同时伴随大量数据库连接告警，先处理哪个？</summary>
+    <div class="ans">先处理数据库连接告警；PEGA0001 往往是伴随告警的结果，修好它们 PEGA0001 一般就减少。</div></details>
+  <details class="quiz"><summary>Q7. 在 Pega Cloud 上怎样拿到日志？想看每个 requestor 每小时的性能明细看哪个日志？</summary>
+    <div class="ans">用 My Cloud 门户下载，或请 Pega Cloud 把日志流式传到指定存储库；看 PegaUSAGE。</div></details>
+</section>
+
+<!-- ================= Next ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线下一项</b>：<a href="45.Debugging-system-performance.html">45 Debugging system performance</a>（告警组合找根因、调阈值、Rule 装配、数据库问题）。</li>
+    <li><b>路线上的上一项</b>：<a href="43.Measuring-system-performance.html">43 Measuring system performance</a>（PAL、Database Trace、Profiler、PDC）。</li>
+    <li><b>相关 Challenge</b>：本模块没有配套 Challenge；动手用 DebugPegaAPI 的是 <a href="47.Debugging-Constellation-applications.html#t4">47 的 Task 4</a>。</li>
+    <li><b>本目录相关</b>：<a href="41.Background-processing.html">41 Background processing</a>（Admin Studio 的 Log categories）、<a href="32.Integration-errors.html">32 Integration errors</a>（集成错误写日志）、<a href="36.Securing-and-auditing-data.html">36 Securing and auditing data</a>（安全事件）、<a href="39.Activities-and-Automations.html">39 Activities and Automations</a>（Log-Message 方法）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/61.Debugging-application-errors.html">61 Debugging application errors</a>（Tracer 与 DebugPegaAPI）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Reviewing log files」Module (v7) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Background processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Background processing</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="41.Background-processing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. バックグラウンドの処理</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜバックグラウンドに回すのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 クラスターとノード</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 2 種類：Queue processor と Job scheduler</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Queue processor：標準 vs 専用</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Job scheduler の 4 つの設定</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ バックグラウンドの処理の 4 つの前提</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. バックグラウンドの処理の管理</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 例：毎晩の値引き</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ だれがデータベースにコミットするか</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 3 つのベストプラクティス</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 失敗したらどうなるか</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. ノードの分類</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 なぜノードに役割を分けるのか</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 時間をずらすか、ノードを分けるか</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 2 つの手順：ノードを分類する、タスクを関連付ける</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 分類していないノードタイプに関連付けるとどうなるか</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. Admin Studio</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 Admin Studio とは</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Overview のランディングページと 10 の管理項目</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ Queue processor が見えないとき</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ Queue processors のページ：Data flow と追跡</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 Job を追跡する</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Background processing</h1>
+  <div class="cn">時間のかかるタスクをバックグラウンドに任せる：Queue processor はキューで処理し、Job scheduler は決まった時刻に処理し、ノードタイプで役割を分け、Admin Studio で監視する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">約 50 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>バックグラウンドの処理がアプリケーションのパフォーマンスにどう影響するかを説明できる。</li>
+    <li>Queue processor を設定し、タスクをバックグラウンドのキューに入れられる。</li>
+    <li>Job scheduler を設定し、繰り返しや定期的なタスクを実行できる。</li>
+    <li>Queue processor と Job scheduler が使う activity の設定の要件を説明できる。</li>
+    <li>ノードタイプのユースケースと利点を説明できる。</li>
+    <li>Admin Studio のユースケースと利点を説明できる。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/background-processing/v8/in/92306" target="_blank">Module：Background processing (v8) ↗</a></td><td>50 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/background-processing/v8/in/92306/93601" target="_blank">Background processing ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/background-process-management/v7/in/92306/93601" target="_blank">Background process management ↗</a>（動画を 1 本含む、文字起こしに沿って書いた）</td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/node-classification/v4/in/92306/93601" target="_blank">Node classification ↗</a></td><td>15 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/admin-studio/v6/in/92306/93601" target="_blank">Admin Studio ↗</a></td><td>10 min</td></tr>
+    <tr><td>1.4 補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/background-processing/queue-processor-create-rule.html" target="_blank">Creating a queue processor Rule ↗</a>（Topic 1 の Note が名前を挙げている、docs の検索）</td><td>—</td></tr>
+    <tr><td>6 総合問題</td><td>Module Quiz（5 min、問題は非公開のため本文をもとに自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：バックグラウンドの処理の全体像</h3>
+  <div class="hier">
+    <div class="lvl top">バックグラウンドでやること = 1 つの activity（オブジェクトのクラスに定義）</div>
+    <div class="lvl stage">Queue processor：何かが「キューに入る」と処理する（Run in background のステップ / Queue-For-Processing メソッド）—— 標準 or 専用</div>
+    <div class="lvl stage">Job scheduler：時刻になると起き、処理するものを自分で探す（繰り返し / 定期 / 起動時）</div>
+    <div class="lvl process">どこで動くか：関連付けたノードタイプ（既定は BackgroundProcessing、単一ノードのインストールでは Universal）</div>
+    <div class="lvl step">だれの権限で：System Runtime Context（アプリケーションで Include in background processing にチェック）または指定したアクセスグループ</div>
+    <div class="lvl alt">どう見るか：Admin Studio › Queue processors / Jobs（追跡、無効化、Broken のキュー）</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    バックグラウンドの処理は、<a href="39.Activities-and-Automations.ja.html#t1-2">39 の 1.2</a> で挙げた activity が向いている場面の 1 つ目です。このモジュールの Queue processor と Job scheduler は、どれも activity を 1 つ必要とします。<a href="37.Auditing-changes-to-the-value-of-fields.ja.html#t2-4">37 の 2.4</a> のトラブルシューティングの表に出てきた <code>pzStandardProcessor</code> は、1.4 で説明する<b>標準の Queue processor</b> です。対になる Challenge は <a href="42.Queuing-a-task-for-background-processing.ja.html">42</a> で、Run in background のステップで「給与のアップロード + メールの送信」を標準のキューに入れます。Tracer の使い方は CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t1-1">61</a> を見てください。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    4 つの Topic の番号付きの図にはどれも説明文があるので、原文どおりに書きました。Topic 2 の動画は文字起こしに沿って書きました。補足の枠は 3 か所で、Academy での照合待ちです：補足 1（1.7 の前）Topic 1 の理解度チェック 2 問の答え（原文には問題と選択肢しかない）、補足 2（2.3）チェックポイントのやり方のイメージ図、補足 3（4.4）Data flow の図での各部品の位置。Topic 2、3、4 の理解度チェックには文字の問題文がないので、総合問題は本文をもとに自作しています。
+    <br>用語：Queue processor、Job scheduler、activity、System Runtime Context は Pega の英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Background processing <span class="en">バックグラウンドの処理</span></h2>
+  <div class="meta">Topic「Background processing」に対応 · 10 分 · 原ページの小見出し：Clusters and nodes / Types of background processing / Background processing requirements
+    <a href="https://academy.pega.com/topic/background-processing/v8/in/92306/93601" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜバックグラウンドに回すのか</h3>
+  <p>リソースを多く使うタスクやオートメーションは、バックグラウンドで実行すると、ユーザーはケースやほかの作業を続けられ、システムのスケーラビリティとパフォーマンスもよくなります。</p>
+  <p>原文の例：会社が外部のコンテンツ管理システムに定期的にまとまったファイルをアップロードする必要があり、ユーザーは同時に新しいケースも処理しなければならず、遅くなっては困ります。やり方は、バックグラウンドで自動でアップロードする Rule を設定することです：別のマシンで動かすか、利用の少ない時間帯に動かします。タスクを専用のノードや混雑していない時間帯に移せば、ユーザーはアップロードの影響を受けません。</p>
+
+  <h3 id="t1-2">1.2 クラスターとノード</h3>
+  <ul>
+    <li>Pega のインストールはしばしば複数のサーバーにまたがり、それを<b>クラスター（cluster）</b>と呼びます。クラスターの各サーバーを<b>ノード（node）</b>と呼びます。</li>
+    <li>各ノードには<b>ノードタイプ（node type）</b>を 1 つ指定でき、ある種類の処理を専門に行わせます。</li>
+    <li>そうすればシステムはバックグラウンドのタスクをあるノードに、ユーザーとのやり取りを別のノードに振り分け、それぞれがサポートするやり取りの種類に合わせてパフォーマンスを最適化できます（詳しくは 3 節）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 2 種類：Queue processor と Job scheduler</h3>
+  <div class="two">
+    <div class="card"><h4>Queue processor キューのプロセッサー</h4><p>「来たものから 1 件ずつ」。タスクが<b>キューに入れられた</b>ときだけ処理します：<b>Run in background</b> のオートメーションを使うか、activity で <b>Queue-For-Processing</b> メソッドを使ってキューに入れます。すぐ処理することも、遅らせて処理することもできます。やることは 1 つの activity で決め、キューの項目に作用します。</p></div>
+    <div class="card"><h4>Job scheduler ジョブのスケジューラー</h4><p>「時刻になったらやる」。指定した間隔で動き、<b>実行時に処理するものを自分で見つけます</b>。夜間のバッチ処理のような、規則的な繰り返しのタスクにいちばん向いています。</p></div>
+  </div>
+  <p>Job scheduler の原文の例：保険の期限の 1 か月前に自動でメールを送り、更新を促す。毎日動く Job scheduler を設定し、1 か月後に期限が来るすべての保険契約を見つけ、1 件ずつメールを送ります。</p>
+
+  <h3 id="t1-4">1.4 ★ Queue processor：標準 vs 専用</h3>
+  <p>設定を始めるときにまず決めます：キューに入ったら<b>すぐ</b>処理するか、<b>遅らせて</b>処理するか。</p>
+  <h4>スケーリング（Scaling）</h4>
+  <ul>
+    <li><b>縦方向のスケーリング</b> = スレッドの数、<b>横方向のスケーリング</b> = ノードの数。指定したノードタイプの各ノードがそれだけのスレッドを受け持ちます。</li>
+    <li>例：バックグラウンドのノードでスレッドが 3 つ × クラスターにバックグラウンドのノードが 3 つ = 使えるスレッドは 9 つ。</li>
+  </ul>
+  <h4>2 種類の Queue processor</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>Standard 標準</th><th>Dedicated 専用</th></tr>
+    <tr><td>用途</td><td>簡単なキューの管理、リアルタイムのメッセージの処理</td><td>カスタマイズした、または遅らせるキューの管理。より高いスループットへのスケーリングをサポート</td></tr>
+    <tr><td>呼ぶときに渡すもの</td><td>実行する activity、ロックのオプション、任意のアクセスグループ（コンテキストを作る）</td><td>どの Queue processor か（先にこの Rule を作って有効にしておく）</td></tr>
+    <tr><td>遅らせる処理</td><td>サポートしない</td><td>サポートする：キューのオブジェクトに DateTime のプロパティを持たせ、その時刻に処理する</td></tr>
+    <tr><td>パーティションとノード</td><td>決められたノードとパーティションの戦略で、<b>設定できないパーティションが 6 つ</b></td><td>スケーリングを設定できる</td></tr>
+    <tr><td>いつ選ぶか</td><td>処理が簡単で、低い遅延と高いスループットが必要なとき</td><td>処理の振る舞いのカスタマイズ、遅らせる処理、設定できるスケーリングが必要なとき</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>動的な自動スケーリング</b>：Queue processor はリアルタイムのメッセージの量に応じてバックグラウンドのスレッドを自動で増減し、手で調整する必要はありません。メッセージが多ければスレッドを増やし、少なければ減らしてスレッドをほかの処理に譲ります。ドキュメント：<b>Automatically optimize for concurrency</b> にチェックを入れると <b>Number of threads per node</b> のオプションは隠れます。手でスレッドを設定するときは、スレッドの数を下にある Kafka の topic のパーティションの数（既定は 6）より多くしないでください。多すぎるスレッドは処理に加わりません。</li>
+    <li><b>Processing retries</b> の区画：<b>Max attempts</b>（再試行の回数、ドキュメントの既定は 3 で、使い切ると Broken のキューに入る）、<b>Initial delay</b>（2 回目の試行の前に何分待つか、既定は 1）、<b>Delay factor</b>（間隔の倍率、既定は 2）。例：最初が 1 分、倍率が 2 なら、再試行の間隔は 1、2、4、8……分になります。</li>
+    <li><b>Alerts and health check configuration</b> の区画の <b>Maximum Time Before the Queued Process is Interrupted</b>：この時間を超えると activity を中断し、長いタスクがシステムを引きずり下ろすのを防ぎます。</li>
+    <li>原文の注意：<b>処理の順番を保証するために、スレッド 1 つ・パーティション 1 つにしない</b>でください。パフォーマンスとスケーリングを制限します。業務でどうしても順番どおりの処理が必要なら、その取捨をまず文書に書いてから選びます。</li>
+  </ul>
+  <div class="box tip">
+    <b>ドキュメントでの専用の Queue processor を作る入り口</b>
+    Dev Studio のヘッダーで <b>Create › SysAdmin › Queue Processor</b>。Definition タブには順に Processing nodes settings（Associated with node type、すすめは BackgroundProcessing。When to process：Immediate / Delayed）、Processing Activity（Class + Activity）、Processing retries、Alerts configuration and health check があります。activity で Queue-For-Processing メソッドを使ってキューに入れるときは、パラメーターはメソッドのフォームで入れ、このフォームは見ません。
+  </div>
+
+  <h3 id="t1-5">1.5 ★ Job scheduler の 4 つの設定</h3>
+  <p>Dev Studio のヘッダーで <b>Create › SysAdmin › Job Scheduler</b>。原図の 4 つの番号：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>設定</th><th>意味</th></tr>
+    <tr><td>1</td><td>Associated with node type</td><td>どのノードタイプがこのタスクを処理するか</td></tr>
+    <tr><td>2</td><td>Runs on</td><td><b>All associated nodes</b>：選んだすべてのノードで並行して動く。<b>Any one associated node</b>：そのタイプのどれか 1 つのノードだけが動かす</td></tr>
+    <tr><td>3</td><td>Schedule</td><td>繰り返し（たとえば 2 日ごと）、定期（たとえば毎月第 3 日曜日）、起動時。毎日 / 毎週 / 毎月 / 毎年を選ぶと、何時か、どのタイムゾーンかも指定できる</td></tr>
+    <tr><td>4</td><td>Context</td><td>システムがタスクを実行するときに持つ権限を決める：<b>System Runtime Context</b> を選ぶか、アクセスグループを 1 つ指定する</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-6">1.6 ★ バックグラウンドの処理の 4 つの前提</h3>
+  <p>前提条件：<b>アプリケーションの Rule</b> で <b>Include in background processing</b> にチェックを入れます。これでアプリケーションが <b>System Runtime Context</b> のレコードに加わり、バックグラウンドのタスクの実行時にアプリケーションの Rule を解決できるようになります。New Application のウィザードで作ったアプリケーションでは既定で入っています。古いバージョンからアップグレードしたときは、もとの ASYNCPROCESSOR のリクエスタータイプにあったコンテキストが System Runtime Context に移されます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>前提</th><th>原文のポイント</th></tr>
+    <tr><td>1</td><td>実行する activity を指定する</td><td>activity はオブジェクトに対して行う一連のステップを表す</td></tr>
+    <tr><td>2</td><td>オブジェクトのクラスを指定する</td><td>キューに入れるにもスケジュールするにもオブジェクトのクラスの指定が必要。<b>このクラスにその activity がなければならず</b>、そうでないと Queue processor / Job scheduler が解決できない</td></tr>
+    <tr><td>3</td><td>クラスターのノードを指定する</td><td>どちらの Rule もノードタイプに関連付け、既定では <b>BackgroundProcessing</b> のノードで処理する。<b>Universal</b> のノードタイプも BackgroundProcessing に関連付けたタスクをサポートし、単一ノードのインストールでよく使う</td></tr>
+    <tr><td>4</td><td>System Runtime Context を設定する</td><td>すべての Queue processor と Job scheduler はこれで解決する。アプリケーションのルールセットを含んでいる必要があるので、アプリケーションのレコードで Include in background processing にチェックを入れる</td></tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>補足 1：Topic 1 の理解度チェック 2 問の答え（本文からの推定）</b>
+    ①「バックグラウンドの処理の Rule を設定する 2 つの理由（2 つ選ぶ）」：<b>タスクをクラスターの特定のノードに割り当てる</b>、<b>タスクを特定の時刻（混雑していない時間帯など）まで遅らせる</b> を選ぶと考えられます。ほかの 2 つ「ケースの更新をより効率よく処理する」「もともと人手に頼っていたタスクを自動化する」はバックグラウンドの処理に固有の理由ではありません（後者はオートメーションそのもので、フォアグラウンドのオートメーションでもできる）。<br>
+    ② ドラッグ＆ドロップの問題：「ログのテーブルの古いレコードを削除する」→ <b>Job scheduler</b>（定期的な掃除で、消すものを自分で探す）、「状態が変わるたびに外部システムに送る、高いスループットは不要」→ <b>Standard queue processor</b>（1 件ずつリアルタイムで簡単）、「業務時間後に保険金の請求を外部のデータベースにアップロードする」→ <b>Dedicated queue processor</b>（遅らせる処理は専用だけがサポートする）と考えられます。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 2 つのバックグラウンドの処理のやり方はそれぞれ何で、核心の違いは？</summary>
+    <div class="ans">Queue processor はタスクがキューに入ったときに処理し、Job scheduler はスケジュールに沿って起きて処理するものを自分で探します。</div></details>
+  <details class="quiz"><summary>Q2. タスクを Queue processor に送るには？</summary>
+    <div class="ans">ケースで Run in background のステップ（オートメーション）を使うか、activity で Queue-For-Processing メソッドを使います。</div></details>
+  <details class="quiz"><summary>Q3. ある時刻まで遅らせて処理する必要がある。標準と専用のどちらを選びますか？</summary>
+    <div class="ans">専用（Dedicated）で、キューのオブジェクトに DateTime のプロパティを持たせます。</div></details>
+  <details class="quiz"><summary>Q4. ノードごとにスレッドが 4 つ、クラスターにバックグラウンドのノードが 2 つ。使えるスレッドは全部でいくつ？</summary>
+    <div class="ans">8 つ（縦 4 × 横 2）です。</div></details>
+  <details class="quiz"><summary>Q5. 新しいアプリケーションのバックグラウンドのタスクがアプリケーションの activity を見つけられない。まず何を調べますか？</summary>
+    <div class="ans">アプリケーションの Rule で Include in background processing にチェックが入っているか（System Runtime Context にアプリケーションが含まれるか）、activity が指定したクラスにあるかです。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Background process management <span class="en">バックグラウンドの処理の管理</span></h2>
+  <div class="meta">Topic「Background process management」に対応 · 10 分 · 原ページの形式：本文 + 動画 1 本（文字起こしに沿って書いた） · 原ページの小見出し：database transactions / configuration best practices / management
+    <a href="https://academy.pega.com/topic/background-process-management/v7/in/92306/93601" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 例：毎晩の値引き</h3>
+  <p>ある組織が、7 日以内に期限が切れる商品を 2 割引きにしたいと考え、1 日 1 回動く Job scheduler を使います。準備：まず「レポートの日付から 7 日後に期限が切れる」商品を抜き出すレポートを作ります。次に Job scheduler の activity を作ります：レポートを実行し、値引きし、データベースの価格を更新します。動画の文字起こしの流れ：</p>
+  <div class="flow">
+    <div class="st">00:00 に起きる</div><div class="arrow">→</div>
+    <div class="st">レポートを実行：7 日後に期限が切れる商品</div><div class="arrow">→</div>
+    <div class="st">それらの商品をロックし、値引きする</div><div class="arrow">→</div>
+    <div class="st process">データベースにコミットする</div><div class="arrow">→</div>
+    <div class="st">24 時間待ってまた起きる</div>
+  </div>
+
+  <h3 id="t2-2">2.2 ★ だれがデータベースにコミットするか</h3>
+  <div class="two">
+    <div class="card"><h4>Job scheduler</h4><p>activity が自分で読み書きを管理します：商品を見つける、値引きする、<b>保存してコミットする</b>、これらのステップをすべて activity に書く必要があります。</p></div>
+    <div class="card"><h4>Queue processor</h4><p>データベースのオブジェクトの読み書きのトランザクションを<b>自動で管理</b>します。オブジェクトを更新する必要があるとき、activity にデータベースを読み書きするステップを<b>含めるべきではありません</b>（自分で Obj-Save / Commit しない）。</p></div>
+  </div>
+  <p>これが学習目標の「activity の設定の要件」の核心です：Job scheduler のために書く activity は自分でコミットし、Queue processor のために書く activity は自分でコミットしません。</p>
+
+  <h3 id="t2-3">2.3 3 つのベストプラクティス</h3>
+  <p>Queue processor と Job scheduler の activity は数秒で終わることが期待されています。もっと時間がかかるときは、ノードが止まっても作業項目に影響が出ないよう：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>プラクティス</th><th>やり方</th></tr>
+    <tr><td>Create small work items 小さく分ける</td><td>大きな作業項目を小さく分け、1 つずつキューに入れて 1 つずつ処理する。パフォーマンスの特性の違うサブタスクを分け、それぞれスケーリングする</td></tr>
+    <tr><td>Use checkpoints チェックポイント</td><td>ジョブの状態を永続的なストレージやキューのメッセージに保存し、再起動してもデータが壊れないようにする。例：ワークオブジェクトに New、In-Progress、Processed の 3 つの状態がある。1 件ずつ読み、まず In-Progress にし、業務のロジックを行い、終わったら Processed にする</td></tr>
+    <tr><td>Break business logic from transaction logic 業務のロジックとトランザクションのロジックを分ける</td><td>Job scheduler の activity で、「だれを見つけるか」と「その人に何をするか」を分ける。例：入社記念日の従業員にお祝いの手紙を送る場合、業務のロジックが記念日の従業員を見つけ、トランザクションのロジックが手紙を送る。ロックが取れないときに処理を別々に調整できる。やり方：1 つの activity が業務のロジック、もう 1 つがトランザクションのロジックを受け持つ</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 2：チェックポイントのイメージ図（Academy での照合待ち）</b>
+    原図は、ワークオブジェクトの列が New → In-Progress → Processed と状態を移っていく図と考えられます。再起動の後は、まだ In-Progress で止まっているもの（と New のもの）だけを処理し直し、Processed のものは飛ばすので、二重に処理することも漏れることもありません。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 失敗したらどうなるか</h3>
+  <p>失敗の原因の例：オブジェクトのロックが取れない。セキュリティの権限が足りないか、ほかのユーザー / プロセスがすでにオブジェクトをロックしているからです。</p>
+  <div class="two">
+    <div class="card"><h4>Queue processor の失敗</h4><p>まずキューに入れてから処理します。処理に失敗してキューの項目をコミットできないとき、システムはそれを失敗の状態にして broken と印を付け、処理中に行った変更を<b>ロールバック</b>します。Admin Studio の Queue processor のランディングページで追跡・監視します。エラーのとき、<b>SysAdmin4</b> のロールを持つユーザーは実行中の処理を追跡し、<b>Broken</b> のキューの項目を見られます。</p></div>
+    <div class="card"><h4>Job scheduler の失敗</h4><p>決まった時刻に起きるだけで<b>キューに入れない</b>ので、Broken のキューはありません。トラブルシューティングは失敗した処理のトレースで行います。Performance のツールを設定して Job scheduler の統計のまとめを管理することもできます。</p></div>
+  </div>
+  <ul>
+    <li>ドキュメントの補足：Broken の項目を見るには <code>pzQueueProcessorObserver</code> の権限、Broken の項目を再送信または削除するには <code>pzQueueProcessorAdministrator</code> が必要です。</li>
+    <li>原文の Note：Pega には Queue processor のパフォーマンスのベンチマークのツールがあり、開発者が Queue processor の設定とその activity に加えた変更の効果を評価できます（Pega-provided queue processor performance optimization tool）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Queue processor のために書く activity では、自分で Obj-Save してコミットする必要がありますか？</summary>
+    <div class="ans">必要ありません。Queue processor がトランザクションを自動で管理します。</div></details>
+  <details class="quiz"><summary>Q2. Job scheduler のために書く activity では？</summary>
+    <div class="ans">必要です。Job scheduler の activity は自分で読み書きとコミットを受け持ちます。</div></details>
+  <details class="quiz"><summary>Q3. New / In-Progress / Processed の状態で進み具合を記録するのは、どのベストプラクティスですか？</summary>
+    <div class="ans">Use checkpoints（チェックポイント）です。</div></details>
+  <details class="quiz"><summary>Q4. Queue processor の処理が失敗したとき、キューの項目とすでに行った変更はどうなりますか？</summary>
+    <div class="ans">キューの項目は失敗の状態（Broken）になり、処理中に行った変更はロールバックされます。</div></details>
+  <details class="quiz"><summary>Q5. なぜ Job scheduler には Broken のキューがないのですか？</summary>
+    <div class="ans">時刻で起きるだけで、項目をキューに入れないからです。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Node classification <span class="en">ノードの分類</span></h2>
+  <div class="meta">Topic「Node classification」に対応 · 15 分 · 原ページの小見出し：Node classification / Node classification with node types
+    <a href="https://academy.pega.com/topic/node-classification/v4/in/92306/93601" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 なぜノードに役割を分けるのか</h3>
+  <ul>
+    <li>Pega はふつう複数のノードにデプロイされ、ノードがクラスターを作ります。ノードはブラウザーとのやり取りとバックグラウンドの処理（バックグラウンドのタスク、ネットワークの要求を待ち受ける listener）を処理するリソースを提供します。</li>
+    <li>同じノードに同時にリクエスター（ユーザー、バックグラウンドのタスク、listener）が多すぎると、処理のサイクルとデータベースへのアクセスを奪い合い、パフォーマンスが落ちます。</li>
+    <li>タスクの種類に応じてシステムの処理とユーザーの処理を別のノードに割り当てることを<b>ノードの分類（node classification）</b>と呼びます。例：あるノードはバックグラウンドの処理専用、別のノードはユーザー専用にします。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>原図のラベル</th><th>意味</th></tr>
+    <tr><td>1</td><td>Node classification</td><td>Job scheduler を Background processing のノードタイプに関連付ける。別のノードは Web ユーザーに割り当てる</td></tr>
+    <tr><td>2</td><td>Background processing node</td><td>この Job scheduler のバックグラウンドの処理は、専用に設定したノードで行われる</td></tr>
+    <tr><td>3</td><td>Web users node</td><td>ユーザーは Job scheduler の影響を受けず、その活動は Web users のタイプに設定した別のサーバーで処理される</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-2">3.2 時間をずらすか、ノードを分けるか</h3>
+  <div class="two">
+    <div class="card"><h4>時間をずらす</h4><p>バックグラウンドの処理をユーザーの少ない時間帯に置きます。Job scheduler による遅さはしばしば周期的で、決まった時刻に繰り返し現れます。しかしグローバルな組織には「業務時間外」がなく、時間をずらすことはできません。</p></div>
+    <div class="card"><h4>ノードを分ける</h4><p>リソースを多く使う Job scheduler と Queue processor のために専用にノードを分類し、いつでもユーザーが影響を受けないようにします。グローバルな組織はたいていこれしか選べません。</p></div>
+  </div>
+  <p>原文のもう 1 つの例：<b>listener</b> はランダムに要求に応え、大きなファイルを処理したり大量のデータベースの操作を行ったりして、ボトルネックになることがあります。listener と同じノードのユーザーは遅くなりやすいので、listener も専用のノードに置くのに向いています。</p>
+
+  <h3 id="t3-3">3.3 ★ 2 つの手順：ノードを分類する、タスクを関連付ける</h3>
+  <ol>
+    <li><b>ノードを分類する</b>：アプリケーションサーバーでノードタイプを設定します。ノードタイプはノードの用途を表す <b>JVM のパラメーター</b>です。標準のノードタイプには background processing、search、web users があります。1 台のサーバーに 1 つ以上のノードタイプを設定できます。</li>
+    <li><b>タスクをノードタイプに関連付ける</b>：Job scheduler、Queue processor、listener を具体的なノードタイプに関連付けます。例：Search のノードタイプに関連付けると、システムは Search に分類したノードを使います。</li>
+  </ol>
+
+  <h3 id="t3-4">3.4 ★ 分類していないノードタイプに関連付けるとどうなるか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>クラスターの状態</th><th>タスクが関連付けたノードタイプ</th><th>結果</th></tr>
+    <tr><td>すべてのノードが分類済み</td><td>少なくとも 1 つのノードがこのタイプを持つ</td><td>それらのノードで動く</td></tr>
+    <tr><td>すべてのノードが分類済み</td><td>どのノードもこのタイプを持たない</td><td><b>動かない</b>（少なくとも 1 つの分類済みのノードタイプに関連付けたときだけ動く）</td></tr>
+    <tr><td>分類していない（untyped）ノードがある</td><td>クラスターにこのタイプがない</td><td>分類していないノードのスケジュールに沿って、どれか分類していないノードで動く</td></tr>
+  </table>
+  </div>
+  <p>ベストプラクティス：<b>クラスターのすべてのノードを分類する</b>ことで、各ノードのスケジューリングを一貫して制御できます。</p>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ノードの分類とは何ですか？</summary>
+    <div class="ans">タスクの種類に応じて、システムの処理とユーザーの処理を別のノードに割り当てることです。</div></details>
+  <details class="quiz"><summary>Q2. ノードタイプは技術的には何ですか？</summary>
+    <div class="ans">ノードの用途を表す JVM のパラメーターです。</div></details>
+  <details class="quiz"><summary>Q3. 標準のノードタイプを 3 つ挙げてください。</summary>
+    <div class="ans">background processing、search、web users です。</div></details>
+  <details class="quiz"><summary>Q4. グローバルな組織には業務時間外がなく、バックグラウンドのタスクがユーザーに影響する。どうしますか？</summary>
+    <div class="ans">リソースを多く使う Job scheduler / Queue processor のために専用のノードを分類し、時間をずらすことには頼りません。</div></details>
+  <details class="quiz"><summary>Q5. なぜすべてのノードを分類するのがベストプラクティスなのですか？</summary>
+    <div class="ans">分類していないノードがあると、存在しないタイプに関連付けたタスクが分類していないノードに落ちてそのスケジュールで動き、スケジューリングを制御できなくなるからです。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Admin Studio <span class="en">管理のワークスペース</span></h2>
+  <div class="meta">Topic「Admin Studio」に対応 · 10 分 · 原ページの小見出し：Overview landing page of Admin Studio / Examine processors
+    <a href="https://academy.pega.com/topic/admin-studio/v6/in/92306/93601" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 Admin Studio とは</h3>
+  <p><b>Admin Studio</b> はシステム管理者、データベース管理者、セキュリティ管理者のためのワークスペースで、システムのリソースの実行時の情報と設定のオプションを提供します。Job scheduler と Queue processor の監視、システムのノードの管理など、実行時の動きを観察できます。例：ソフトウェアの監査のとき、開発者は Admin Studio で活動中のリクエスター（人とシステムのユーザー）を見つけ、その使用状況を監視します。</p>
+
+  <h3 id="t4-2">4.2 Overview のランディングページと 10 の管理項目</h3>
+  <p>Overview のランディングページの各タイルは、設定済みのインスタンスの数を表示します。例：Queue processors のタイルに 15 個、すべて動いている、broken はない、と表示されます。タイルをクリックすると対応するランディングページに入ります。<b>Queue processor と Job scheduler は、まずシステムで有効にしてからでないと Admin Studio で監視できません。</b></p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>管理項目</th><th>何ができるか</th></tr>
+    <tr><td>1</td><td>Overview のランディングページ</td><td>キューの監視に必要な情報。システムとノードの分類の詳細、Queue processor、予定されたジョブ</td></tr>
+    <tr><td>2</td><td>Requestors</td><td>リクエスターの監視とデバッグ。Application、Browser、Batch、Portal のリクエスタータイプをまとめ、あるクラスターやノードの活動中のリクエスターをすべて並べる</td></tr>
+    <tr><td>3</td><td>Jobs</td><td>ジョブと成功率を見る。ジョブをクリックすると Infinity Studio で詳細を見られる</td></tr>
+    <tr><td>4</td><td>Mobile settings</td><td>モバイルの完全な同期を強制し、ユーザーの次の同期のときにキャッシュを消す</td></tr>
+    <tr><td>5</td><td>Listeners</td><td>Resources のパネルで開く。使える listener と関連するノードを見て、デバッグのトレースをし、開始 / 停止 / 再起動する</td></tr>
+    <tr><td>6</td><td>Log categories</td><td>ログのカテゴリーにログのレベルを関連付け、どのメッセージをログファイルに書くかを決める</td></tr>
+    <tr><td>7</td><td>Agents</td><td>agent を監視・制御・管理する。クラスター全体 / 今のノード / リモートのノードの agent の状態と例外を見る。agent の失敗の通知を有効にしてメールアドレスを指定できる</td></tr>
+    <tr><td>8</td><td>Requestor pools</td><td>あるサービスパッケージに来る要求を専門に処理するリクエスターの集まり。プールの設定を調整し、指標を見て、あるサービスパッケージのプールを空にする</td></tr>
+    <tr><td>9</td><td>Queue processors</td><td>システムの Queue processor を見る。追跡し、状態を変える。問題があれば一時的に止める。動いているノードタイプ、broken の項目の数を見る。絞り込んだ結果を saved view として保存し、チームが戻ってきてトラブルシューティングしやすくする</td></tr>
+    <tr><td>10</td><td>Jobs（Job schedulers）</td><td>Job scheduler はサーバーで定期的に activity を実行する内部のバックグラウンドのプロセスで、Infinity（Dev Studio）で作る。Jobs のランディングページで追跡し、上書きする。問題があるとき（予定した activity を解決できないなど）は disabled にし、問題が解決するまで止める</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-3">4.3 ★ Queue processor が見えないとき</h3>
+  <p>Overview のランディングページにある Queue processor や Job scheduler が見えないなら、システムがそれを見つけられるようにする必要があるかもしれません：アプリケーションのレコードの <b>Definition</b> タブの <b>Advanced</b> の区画で <b>Include application in background processing</b> にチェックを入れ、System Runtime Context を設定します（つまり <a href="#t1-6">1.6</a> の 4 つ目の前提）。</p>
+
+  <h3 id="t4-4">4.4 ★ Queue processors のページ：Data flow と追跡</h3>
+  <p>入り口：Admin Studio › <b>Resources › Queue processors</b>。Queue processor を追跡、開始、停止できます。追跡すると、プロセッサーがキューの項目をコミットできない問題、たとえば activity のあるステップの失敗が見えます。</p>
+  <h4>Data flow</h4>
+  <ul>
+    <li>Queue processors のランディングページで、あるプロセッサーの data flow を見て、高度な統計を確認します。原文の例は <code>pyBatchIndexProcessor</code> です。</li>
+    <li>Data flow では、実行の警告、時間、開始時刻、処理したレコードの数、平均の処理時間が見えます。</li>
+    <li>基本の情報には 3 つのタブがあります：<b>Component statistics</b>、<b>Distribution details</b>、<b>Run details</b>。より複雑なトラブルシューティングの情報を提供します。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：Data flow の図の様子（Academy での照合待ち）</b>
+    原図は + 印で 2 か所に印を付けています。上半分は横向きのデータの流れ（ソース：Kafka のキュー → 処理の activity → ターゲット）で、各部品の下に処理の数と時間があり、下半分は 3 つのタブと考えられます。Queue processor は裏では 1 つの Data Flow の実行で、これがドキュメントで独自のノードタイプに <code>dataflow/&lt;node_type&gt;/max_active_runs</code> を設定する理由でもあります。
+  </div>
+  <h4>Queue processor の追跡</h4>
+  <ul>
+    <li>システムが activity を正しく処理したかを確かめるには、Queue processor が解決した activity の状態を調べます。例：アサインメントのインデックスに影響する問題を見つけて直し、データが使えるようにします。</li>
+    <li>原文の Note：<b>追跡できるのは動いている</b> Queue processor だけです。<b>標準の</b> Queue processor を追跡するときは<b>activity を指定しなければなりません</b>（標準のプロセッサーはいろいろな呼び出し元から渡された activity を実行するから）。データの取得には最大 1 分かかります。</li>
+    <li>キューが滞っているとき：まず Queue processor が有効になっているかを確かめ、次に 1 件ごとの処理が遅いのか、入ってくる量が処理の能力を超えているのかを判断します。</li>
+  </ul>
+
+  <h3 id="t4-5">4.5 Job を追跡する</h3>
+  <p>ジョブが実行する activity が失敗したり期待どおりでなかったりしたら、Admin Studio でそのジョブの横の <b>Actions › Trace</b> をクリックします。2 つの選択肢：</p>
+  <ul>
+    <li><b>Trace any node</b>：ノードを自動で選ぶ（ランダムに割り当てる）。</li>
+    <li><b>Trace specific node</b>：ノードを自分で選ぶ。</li>
+  </ul>
+
+  <h3 id="t4-q">4.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Admin Studio は主にだれが使いますか？</summary>
+    <div class="ans">システム管理者、データベース管理者、セキュリティ管理者です。</div></details>
+  <details class="quiz"><summary>Q2. ある Job scheduler が予定した activity を解決できず、エラーを出し続けている。Admin Studio でどう対処しますか？</summary>
+    <div class="ans">Jobs のランディングページで disabled にし、問題が解決するまで止めます。</div></details>
+  <details class="quiz"><summary>Q3. Overview に自分のアプリケーションの Queue processor が見えない。いちばんありそうな不足は？</summary>
+    <div class="ans">アプリケーションのレコードの Definition › Advanced の Include application in background processing にチェックが入っていないことです。</div></details>
+  <details class="quiz"><summary>Q4. 標準の Queue processor を追跡するときの特別な要件は？</summary>
+    <div class="ans">プロセッサーが動いていて、追跡する activity を指定する必要があります。</div></details>
+  <details class="quiz"><summary>Q5. Data flow の基本の情報にある 3 つのタブは？</summary>
+    <div class="ans">Component statistics、Distribution details、Run details です。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Background processing</td><td>バックグラウンドの処理</td><td>時間のかかるタスクをユーザーとのやり取りから外す</td></tr>
+    <tr><td>Cluster / Node</td><td>クラスター / ノード</td><td>サーバーの集まり / その中の 1 台</td></tr>
+    <tr><td>Node type</td><td>ノードタイプ</td><td>ノードの用途を表す JVM のパラメーター</td></tr>
+    <tr><td>Queue processor</td><td>キューのプロセッサー</td><td>タスクがキューに入ったときに処理する</td></tr>
+    <tr><td>Standard / Dedicated</td><td>標準 / 専用</td><td>標準：簡単でリアルタイム、決まったパーティションが 6 つ。専用：遅らせられ、スケーリングを設定できる</td></tr>
+    <tr><td>Run in background</td><td>バックグラウンドで実行のステップ</td><td>ケースでタスクをキューに送るオートメーション</td></tr>
+    <tr><td>Queue-For-Processing</td><td>キューに入れるメソッド</td><td>activity でタスクをキューに送る</td></tr>
+    <tr><td>Job scheduler</td><td>ジョブのスケジューラー</td><td>スケジュールに沿って動き、処理するものを自分で探す</td></tr>
+    <tr><td>Vertical / Horizontal scaling</td><td>縦 / 横のスケーリング</td><td>スレッドの数 / ノードの数</td></tr>
+    <tr><td>Max attempts / Initial delay / Delay factor</td><td>再試行の回数 / 最初の遅延 / 遅延の倍率</td><td>Processing retries の区画の 3 項目</td></tr>
+    <tr><td>Broken queue</td><td>失敗のキュー</td><td>再試行を使い切ったキューの項目の行き先</td></tr>
+    <tr><td>System Runtime Context</td><td>システムの実行時のコンテキスト</td><td>バックグラウンドのタスクが Rule を解決するのに使うコンテキスト</td></tr>
+    <tr><td>Include in background processing</td><td>バックグラウンドの処理に含める</td><td>アプリケーションのレコードのチェックで、アプリケーションを System Runtime Context に加える</td></tr>
+    <tr><td>BackgroundProcessing / Universal</td><td>バックグラウンドのノード / 汎用のノード</td><td>既定のバックグラウンドのノードタイプ / 単一ノードのインストールで使う万能のタイプ</td></tr>
+    <tr><td>Admin Studio</td><td>管理のワークスペース</td><td>実行時の監視と設定</td></tr>
+    <tr><td>Listener</td><td>リスナー</td><td>外部の要求にランダムに応えるバックグラウンドの処理</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Queue processor vs Job scheduler</h4><p>前者は「何か入ってきたらやる」、トランザクションを自動で管理し、Broken のキューがある。後者は「時刻になったらやる」、activity が自分でコミットし、キューに入れない。</p></div>
+    <div class="card"><h4>Standard vs Dedicated</h4><p>標準：activity を渡せば使え、遅らせられない。専用：先に Rule を作り、遅らせられ（DateTime のプロパティ）、スケーリングを調整できる。</p></div>
+    <div class="card"><h4>Runs on：All vs Any one</h4><p>All associated nodes は各ノードで 1 回ずつ動き、Any one associated node はクラスター全体で 1 回だけ動きます。掃除のタスクはふつう Any one を選びます。</p></div>
+    <div class="card"><h4>時間をずらす vs ノードを分ける</h4><p>時間をずらすのは時間に頼り、ノードを分けるのはハードウェアに頼ります。グローバルな組織には業務時間外がないので、ノードを分けるしかありません。</p></div>
+    <div class="card"><h4>分類していないノードの受け皿</h4><p>すべて分類済みなら、対応するタイプのないタスクは動きません。分類していないノードがあると、タスクは分類していないノードに落ちます。</p></div>
+    <div class="card"><h4>Job を無効にする vs Queue processor を止める</h4><p>どちらも Admin Studio で：Jobs のページで disabled、Queue processors のページで stop。どちらも一時的な応急処置で、根本の原因は Rule を直します。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. 毎週日曜の未明に、90 日前に解決したケースをアーカイブしたい。何を使いますか？</summary>
+    <div class="ans">Job scheduler で、Schedule を毎週日曜の未明に設定し、Runs on は Any one associated node を選びます。</div></details>
+  <details class="quiz"><summary>Q2. ユーザーがケースを送信した後に遅い外部のインターフェースを呼ぶ必要があるが、ユーザーを待たせたくない。何を使いますか？</summary>
+    <div class="ans">Queue processor です：ケースに Run in background のステップを加えます（簡単な場面なら標準のキュー）。</div></details>
+  <details class="quiz"><summary>Q3. ある Queue processor の activity に Obj-Save と Commit を書いた。何が問題ですか？</summary>
+    <div class="ans">Queue processor はトランザクションを自動で管理するので、activity が自分で読み書きとコミットのステップを書くべきではありません。</div></details>
+  <details class="quiz"><summary>Q4. 再試行の設定が Initial delay 2、Delay factor 3 のとき、最初の 3 回の再試行の間隔は何分ですか？</summary>
+    <div class="ans">2、6、18 分です。</div></details>
+  <details class="quiz"><summary>Q5. 単一ノードの開発環境で、BackgroundProcessing に関連付けた Queue processor は動きますか？</summary>
+    <div class="ans">動きます。そのノードが Universal のノードタイプなら、BackgroundProcessing に関連付けたタスクをサポートします。</div></details>
+  <details class="quiz"><summary>Q6. キューの項目を厳密に順番どおり処理したいので、Queue processor をスレッド 1 つ・パーティション 1 つにした。原文はどう見ていますか？</summary>
+    <div class="ans">避けるべきです。パフォーマンスとスケーリングを制限します。業務でどうしても順番どおりの処理が必要なら、取捨を記録してから選びます。</div></details>
+  <details class="quiz"><summary>Q7. Queue processor がひどく滞っている。調べる順番は？</summary>
+    <div class="ans">まず有効になっているかを確かめ、次に 1 件ごとの処理が遅いのか（activity を追跡）、入ってくる量が処理の能力を超えているのか（スレッド / ノードを増やすか自動スケーリングを有効にする）を判断し、Broken のキューを見ます。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対になる Challenge（ルートの次の項目）</b>：<a href="42.Queuing-a-task-for-background-processing.ja.html">42 Queuing a task for background processing</a>（Run in background のステップ + 標準のキュー + Admin Studio で確認）。</li>
+    <li><b>ルートの前の項目</b>：<a href="40.Automating-actions-when-a-property-value-changes.ja.html">40 Automating actions when a property value changes</a>。</li>
+    <li><b>その後</b>：<a href="43.Measuring-system-performance.ja.html">43. Module "Measuring system performance"</a>（5 Topics）。</li>
+    <li><b>このディレクトリの関連</b>：<a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a>（バックグラウンドのタスクの activity、Asynchronous 型）、<a href="37.Auditing-changes-to-the-value-of-fields.ja.html">37</a>（フィールドの監査は pzStandardProcessor が記録を書く）、<a href="18.Configuring-Case-locking.ja.html">18 Configuring Case locking</a>（バックグラウンドの処理もロックを取る必要がある）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/61.Debugging-application-errors.ja.html">61 Debugging application errors</a>（Tracer）、<a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29 Automation shapes</a>。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="44.Reviewing-log-files.ja.html#t1-7">44 の 1.7</a>（Admin Studio の Log categories が prlog4j2.xml に代わる）、<a href="45.Debugging-system-performance.ja.html#t3-10">45 の 3.10</a>（ケースのアーカイブは Job Scheduler が実行する）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Background processing」モジュール (v8) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

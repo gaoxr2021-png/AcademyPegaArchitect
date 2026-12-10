@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Integration errors</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Integration errors</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="32.Integration-errors.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. 连接器的错误分类</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要专门处理集成错误</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 暂时性错误 vs 永久性错误</a></li>
+    <li class="lvl2"><a href="#t1-q">1.3 自测</a></li>
+    <li><a href="#t2">2. 错误检测的配置</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 数据源错误的三类</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 最佳实践与 pxErrorHandlingTemplate</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 错误处理逻辑：三种情形</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 在响应 Data Transform 里查错</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 错误处理流程 ConnectionProblem</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 错误处理 Data Transform 的函数</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 让用户重试连接器</a></li>
+    <li class="lvl2"><a href="#t2-8">2.8 需要立即响应时：提示 + 写日志</a></li>
+    <li class="lvl2"><a href="#t2-q">2.9 自测</a></li>
+    <li><a href="#t3">3. 集成的测试与安全</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 功能测试：REST 与 SOAP</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ 转成单元测试</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 集成安全：平台不替你保护外部数据</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 证书与私钥</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#quiz">5. 模块综合练习</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Integration errors</h1>
+  <div class="cn">集成出错时怎样分类、在 Data Page 里检测、交给错误处理流程，以及怎样测试和保护集成 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data and Integration</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>区分暂时性错误和永久性错误，各用什么策略；</li>
+    <li>说出 Data Page 调连接器时的错误检测最佳实践（响应 Data Transform + When 条件 + 错误处理 Data Transform）；</li>
+    <li>理解错误处理流程（ConnectionProblem / FlowProblems）什么时候运行、什么时候不运行；</li>
+    <li>会用 pxErrorHandlingTemplate 里的几个函数，会配"出错可重试"的刷新策略；</li>
+    <li>知道怎样对 REST / SOAP 集成做功能测试和单元测试，以及集成安全的几项配置。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/integration-errors/v7/in/92306/92336" target="_blank">Module：Integration errors (v7) ↗</a></td><td>30 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/error-handling-connectors/v5/in/92306/92336/74761" target="_blank">Error handling in connectors ↗</a></td><td>5 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/error-detection-configuration/v6/in/92306/92336/74761" target="_blank">Error detection configuration ↗</a></td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/integration-testing-and-security/v4/in/92306/92336/74761" target="_blank">Integration testing and security ↗</a></td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：一次连接器调用出错后</h3>
+  <div class="hier">
+    <div class="lvl top">Data Page 调连接器 → 出错（超时 / 无效请求 / 系统错误）</div>
+    <div class="lvl stage">① 响应 Data Transform：When 条件查到错误消息 → 调错误处理 DT（提示用户、写日志、发邮件）</div>
+    <div class="lvl process">② 没被 ① 处理的错误 → 平台自动跑错误处理流程（默认 ConnectionProblem）</div>
+    <div class="lvl step">暂时性错误 → 重试；仍不行 → FlowProblems：进问题工作篮或通知操作员</div>
+    <div class="lvl alt">操作员：重试 / 不重试继续 / 重启原流程 / 取消</div>
+  </div>
+
+  <div class="box tip">
+    <b>和前几页及 CSA 的衔接</b>
+    出错的就是 <a href="29.Exchanging-data-with-other-applications.html#t1-3">29 的 1.3</a> 八步里的第 ⑤ 步 Invoke；响应 Data Transform 是第 ⑧ 步之后、回到应用页的那一层。Topic 3 用的例子正是 <a href="30.Creating-a-SOAP-connector.html">30</a> 的邮编查经纬度连接器。Data Page 的刷新策略见 CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html">48</a>，Actions › Run 和 Convert to test 见 CSA <a href="../system-architect-v8/60.Testing-Pega-Platform-applications.html#t1-3">60 的 1.3</a>。
+  </div>
+
+  <div class="box">
+    <b>推荐的 Challenge 不在本路线里</b>
+    Module 页推荐的练习是 Challenge "Configuring error handling for Data Pages"（v8），但 SSA 路线的 mission-order 里没有这一项。想动手可以单独在 Academy 搜它；本路线接下来的练习是别的主题。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    三个 Topic 都是文字和表格，没有交互图，正文全部按原文重讲。补充框 2 处，都待实例核实：补充一（2.5）FlowProblems 流程图在原文是一张图片，节点只能按文字描述还原；补充二（2.7）"Do not reload when"条件为什么要写成"没有错误时为真"。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Error handling in connectors <span class="en">连接器的错误分类</span></h2>
+  <div class="meta">对应 Topic：Error handling in connectors · 5 min
+    <a href="https://academy.pega.com/topic/error-handling-connectors/v5/in/92306/92336/74761" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要专门处理集成错误</h3>
+  <p>应用内部的 Rule 出错，通常是你自己能修的 bug；集成出错却往往不在你的控制范围：对方系统在重启、网络断了、对方改了接口。连接器总会遇到错误，所以设计时就要决定"出了错，用户看到什么、系统做什么、谁来修"。</p>
+  <p>先分清错误是哪一类，处理策略完全不同。</p>
+
+  <h3 id="t1-2">1.2 ★ 暂时性错误 vs 永久性错误</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>类型</th><th>特点</th><th>例子</th><th>处理策略</th></tr>
+    <tr><td><b>暂时性错误</b>（Transient）</td><td>临时的，过一会儿通常自己就好了</td><td>对方应用正在重启，暂时连不上</td><td>给用户留言：集成失败，请稍后重试；如果不急着要响应，可以让系统<b>自动重试</b></td></tr>
+    <tr><td><b>永久性错误</b>（Permanent）</td><td>多半是配置错误，或对方应用的逻辑错误</td><td>给 SOAP 服务发了格式不对的请求，不修请求就一直错</td><td>把细节<b>写进日志</b>供排查；还可以<b>建一个 Process</b> 专门跟踪调查和修复</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>暂时性：等一等就好</h4><p>重试有意义。让用户重试或自动重试。</p></div>
+    <div class="card"><h4>永久性：不修就一直错</h4><p>重试没有意义，反而浪费资源。要留下证据（日志）并有人去修（Process）。</p></div>
+  </div>
+  <p>原文的知识检查：处理永久性错误选"把错误细节写进日志"和"实施一个调查修复错误的 Process"。"让用户稍后重试"是暂时性错误的做法；"重启 Pega"两种都不对。</p>
+
+  <h3 id="t1-q">1.3 自测</h3>
+  <details class="quiz"><summary>Q1. 对方系统在重启导致连不上，属于哪类错误？</summary>
+    <div class="ans">暂时性错误。</div></details>
+  <details class="quiz"><summary>Q2. 暂时性错误有哪两种处理方式？</summary>
+    <div class="ans">提示用户稍后重试；不急着要响应时自动重试。</div></details>
+  <details class="quiz"><summary>Q3. 永久性错误通常由什么引起？</summary>
+    <div class="ans">配置错误，或远端应用的逻辑错误。</div></details>
+  <details class="quiz"><summary>Q4. 处理永久性错误的两项做法？</summary>
+    <div class="ans">把细节写进日志；实施一个调查和修复的 Process。</div></details>
+  <details class="quiz"><summary>Q5. 为什么对永久性错误自动重试没有意义？</summary>
+    <div class="ans">原因不消除就会一直出错，重试只浪费资源。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Error detection configuration <span class="en">错误检测的配置</span></h2>
+  <div class="meta">对应 Topic：Error detection configuration · 10 min
+    <a href="https://academy.pega.com/topic/error-detection-configuration/v6/in/92306/92336/74761" target="_blank">原页面 ↗</a></div>
+
+  <p>连接器通常由 Data Page 调用，从外部读客户、保单之类的数据。连接器被 Data Page 调用时，由错误检测发现并处理集成错误；每个连接器还带一个错误处理流程。</p>
+
+  <h3 id="t2-1">2.1 数据源错误的三类</h3>
+  <p>Data Page 按需加载，从数据源取数时可能出错：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>错误</th><th>典型原因</th></tr>
+    <tr><td>Time out（超时）</td><td>源系统或数据库宕机</td></tr>
+    <tr><td>Invalid request（无效请求）</td><td>认证无效，或请求的数据不对</td></tr>
+    <tr><td>System error（系统错误）</td><td>加载过程中或外部系统内部出错</td></tr>
+  </table>
+  </div>
+  <p>Data Page 用哪种数据源，决定了错误怎么被发现和处理。<b>数据源错误要作为 Data Page 加载机制的一部分来处理</b>。</p>
+
+  <h3 id="t2-2">2.2 最佳实践与 pxErrorHandlingTemplate</h3>
+  <p>Data Page 调连接器时的两条最佳实践：</p>
+  <ol>
+    <li><b>所有</b> Data Page 都加错误检测；</li>
+    <li>调用一个<b>可复用的错误处理 Data Transform</b> 来识别和处理错误。</li>
+  </ol>
+  <ul>
+    <li>平台提供了模板 <code>pxErrorHandlingTemplate</code>，在<b>基础类（base class，@baseclass）</b>里。复制它改成自己的错误处理 DT，所有 Data Page 共用。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 错误处理逻辑：三种情形</h3>
+  <p>按业务需要和错误类型设计处理逻辑。要考虑三种情形：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>情形</th><th>处理思路</th></tr>
+    <tr><td>用户能修的错误</td><td>给出说明怎么改的错误消息</td></tr>
+    <tr><td>用户修不了，但流程能继续（比如这份数据对 Process 不是必需的）</td><td>提示后让 Case 照常往下走</td></tr>
+    <tr><td>用户修不了，Case 处理必须停下</td><td>转到备选流程，别让用户卡在原地</td></tr>
+  </table>
+  </div>
+  <h4>尽早发现</h4>
+  <p>为了用户体验，在 Process 里<b>尽早</b>发现错误，用清楚的消息告诉用户发生了什么、接下来该做什么。Case 走不下去时尽量提供备选流程，比如打开聊天求助，或发邮件告诉用户已经建了一个处理这个错误的 Case。</p>
+
+  <h3 id="t2-4">2.4 ★ 在响应 Data Transform 里查错</h3>
+  <p>Data Page 的数据源选 <b>Connector</b>、<b>Report definition</b>、<b>Lookup</b> 时，必须有一个<b>响应 Data Transform</b>。最佳实践是在这里直接查错：</p>
+  <div class="flow">
+    <div class="st">连接器返回</div>
+    <div class="st process">响应 DT：When 条件检查 Data Page 上有没有错误消息</div>
+    <div class="st">有错 → 调单独的错误处理 Data Transform</div>
+    <div class="st alt">没错 → 正常映射数据</div>
+  </div>
+  <ul>
+    <li><b>错误消息</b>：出问题时，错误消息会出现在剪贴板（Data Page 上）。如果是用户能修的错误，就把它改写成告诉用户怎么修的消息显示出来。</li>
+    <li>为什么这三种数据源要响应 DT：它们返回的结构和 Data Page 的类不一定一致，本来就需要一步映射；查错放在这一步最自然。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ 错误处理流程 ConnectionProblem</h3>
+  <p><b>Error handler flow</b> 处理那些<b>没在 Data Page 或 Data Transform 里发现</b>的错误。没有别的机制处理时，平台自动调用它。这个功能<b>始终开启</b>，让你能为错误处理建一个 Process。典型用法是<b>不急着要连接器响应</b>的场景，比如更新遗留系统。</p>
+  <div class="box">
+    <b>注意（原文 Note）</b>
+    错误已经在响应 Data Transform 里被发现时，错误处理流程<b>不会</b>运行。两个机制是互补的，不是叠加的。
+  </div>
+  <h4>配置与流转</h4>
+  <ul>
+    <li>在连接器的 <b>Service 标签</b>配置。默认用标准流程 <code>ConnectionProblem</code>，可以复制后定制，也可以另建一个。</li>
+    <li>出错时，原流程<b>暂停</b>，控制权交给错误处理流程。</li>
+    <li>如果是资源暂时不响应（暂时性错误），连接器会被重试，处理转入 <code>FlowProblems</code> 流程。</li>
+    <li><code>FlowProblems</code> 把工作项送进问题流程工作篮（problem flow workbasket），或通知一位操作员。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th>操作员可以</th><th>意思</th></tr>
+    <tr><td>Retry the connector</td><td>再调一次连接器</td></tr>
+    <tr><td>Resume the flow</td><td>不重试连接器，让原流程继续</td></tr>
+    <tr><td>Restart the initial flow</td><td>从头重启原流程</td></tr>
+    <tr><td>Cancel</td><td>取消错误处理流程</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充一：FlowProblems 的流程图（待实例核实）</b>
+    原文这里是一张流程图图片，抓不到。按文字描述，它是一个"判断路由到工作篮还是通知操作员 → 等操作员选四个动作之一"的流程。要看实际节点，在 Dev Studio 里打开 Work- 类的 FlowProblems 流程。
+  </div>
+  <p>原文最佳实践：把错误告诉用户，能转到备选 Process 就转，别让用户停在屏幕上干等。</p>
+
+  <h3 id="t2-6">2.6 错误处理 Data Transform 的函数</h3>
+  <p>错误处理 DT 的模板里有调用标准工具函数的示例，可以按需定制，比如给出更友好的错误消息。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>函数</th><th>作用</th><th>省略页名时</th></tr>
+    <tr><td><code>pxGetPageMessages()</code></td><td>取指定 Data Page 及其属性上的所有消息</td><td>取主页（Primary Page）的</td></tr>
+    <tr><td><code>pxClearMessages()</code></td><td>清掉指定页及其嵌套属性上的所有消息</td><td>清主页的</td></tr>
+    <tr><td><code>pxAddMessageToPage()</code></td><td>给指定页加一条消息，并让该页失效（invalid）</td><td>加到主页</td></tr>
+    <tr><td><code>pxLogMessage()</code></td><td>按指定级别把错误写进 PEGA 日志</td><td>级别省略时按 ERROR 写</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><code>SendEmailMessage()</code>：发现错误时用指定剪贴板页上的数据发邮件。模板里调用它的步骤前面，还有一步先确定装邮件数据的 Data Page。邮件内容和邮件头怎么传，看这个函数 Rule 的 History 标签上的用法说明。</li>
+    <li>典型组合：pxGetPageMessages 取出技术性消息 → pxLogMessage 写日志 → pxClearMessages 清掉 → pxAddMessageToPage 加一条用户看得懂的消息。</li>
+  </ul>
+
+  <h3 id="t2-7">2.7 让用户重试连接器</h3>
+  <p>错误是暂时性的，就给用户重试的机会。做法是配置 Data Page 的刷新策略：</p>
+  <ol>
+    <li>建一个 When 条件：<b>没有错误消息时返回 true</b>；</li>
+    <li>在 Data Page 的 <b>Do not reload when</b> 里用它，没有错误时不重新加载。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：为什么条件是"没错时为真"（待实例核实）</b>
+    "Do not reload when 条件为真"等于"条件为假时重新加载"。条件写成"没有错误"，结果是：上次加载成功就沿用缓存；上次出错（页上有错误消息），下次引用这个 Data Page 时就会重新调连接器，这就是"重试"。用户在界面上再点一次、或刷新区域，就触发了重试。和 <a href="27.Keyed-Data-Pages.html">27</a> 里讲的刷新策略是同一组设置。
+  </div>
+  <p>原文 Note：要写入不止一个系统、或要多步持久化时，错误处理要仔细规划：任何一笔事务都可能出错；已经完成的事务有没有补偿动作（比如回滚 API）；Case 能不能继续、怎么继续。</p>
+
+  <h3 id="t2-8">2.8 需要立即响应时：提示 + 写日志</h3>
+  <p>如果业务<b>立即需要</b>被调服务的响应（用户就在屏幕前等），除了给用户错误消息，还要<b>把错误写进日志</b>。日志帮助排查，比如分析某类错误的规律。日志里要带上连接器请求的细节，才能找到原因。</p>
+  <p>除了写日志，还可以考虑发邮件把错误细节通知系统管理员或相关人员（注意：是发给管理员，不是把技术细节发给最终用户）。</p>
+  <p>原文的知识检查：需要立即返回响应时，选"显示错误消息并把错误写进日志"。</p>
+
+  <h3 id="t2-q">2.9 自测</h3>
+  <details class="quiz"><summary>Q1. 数据源错误的三类是？</summary>
+    <div class="ans">超时、无效请求、系统错误。</div></details>
+  <details class="quiz"><summary>Q2. 平台提供的可复用错误处理 DT 模板叫什么、在哪个类？</summary>
+    <div class="ans">pxErrorHandlingTemplate，在基础类（@baseclass）。</div></details>
+  <details class="quiz"><summary>Q3. 哪三种数据源必须有响应 Data Transform？</summary>
+    <div class="ans">Connector、Report definition、Lookup。</div></details>
+  <details class="quiz"><summary>Q4. 错误已经在响应 DT 里查到了，ConnectionProblem 还会运行吗？</summary>
+    <div class="ans">不会。错误处理流程只处理没被 Data Page / DT 发现的错误。</div></details>
+  <details class="quiz"><summary>Q5. 怎样配置"出错后可重试"？</summary>
+    <div class="ans">建"没有错误消息时为真"的 When 条件，用在 Data Page 的 Do not reload when 上。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Integration testing and security <span class="en">集成的测试与安全</span></h2>
+  <div class="meta">对应 Topic：Integration testing and security · 10 min
+    <a href="https://academy.pega.com/topic/integration-testing-and-security/v4/in/92306/92336/74761" target="_blank">原页面 ↗</a></div>
+
+  <p>测试集成，是要确保进到应用里的数据准确、安全，而且不引入回归问题。比如连接器从数据库取人员信息：有人改了库里的数据、系统取回更新后的数据时，别的功能不应该因此出错。最佳实践还要求<b>所有连接器都带错误处理</b>（Topic 2）。</p>
+
+  <h3 id="t3-1">3.1 功能测试：REST 与 SOAP</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>集成</th><th>怎样做功能测试</th></tr>
+    <tr><td>REST</td><td>打开 Data Page，先核对系统用来发 REST 请求的数据，再运行 Data Page 看返回了什么。可以手工运行，也可以用单元测试。</td></tr>
+    <tr><td>SOAP</td><td>从定义好含 WSDL 的端点 URL 那一刻就能开始测：系统加载 WSDL、列出可用操作，选一个操作点 <b>Test</b>，验证请求和响应里的节点名和值符合预期。配好 Data Page 后，再用 <b>Actions › Run</b> 输入邮编测。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>原文的 SOAP 例子就是 30</b>
+    原文举的"按邮编取经纬度"的 SOAP 连接器，正是 <a href="30.Creating-a-SOAP-connector.html">30</a> 做的那个：向导 Select Operations 页的 Test 见 <a href="30.Creating-a-SOAP-connector.html#t1-3">30 的 1.3</a>，Actions › Run 见 <a href="30.Creating-a-SOAP-connector.html#t4-5">30 的 4.5</a>。所以"集成还没建好就能先测它的功能"是对的：向导里加载 WSDL 后就能 Test。
+  </div>
+
+  <h3 id="t3-2">3.2 ★ 转成单元测试</h3>
+  <ul>
+    <li>在集成对应的 Data Page 上运行之后，点 <b>Convert to test</b>，把这次功能测试转成单元测试。</li>
+    <li>加上对预期结果的<b>断言（assertion）</b>，比如期望的运行时间上限。</li>
+    <li>转成单元测试后可以反复自动跑，接口或数据变化导致的回归能及时发现（CSA <a href="../system-architect-v8/60.Testing-Pega-Platform-applications.html#t1-3">60 的 1.3</a> 讲过 Data Page 的单元测试）。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 集成安全：平台不替你保护外部数据</h3>
+  <p>做数据集成时，<b>Pega 平台不会替非 Pega 系统做安全保护</b>，拉进来的数据是否安全要你自己负责：适当保护和清洗数据，防止它执行恶意代码、利用 SQL 注入之类的攻击。平台提供的配置：</p>
+  <ul>
+    <li>为外呼请求<b>安装所需的安全证书</b>；</li>
+    <li>把各云环境的端点 URL 加进系统的<b>允许列表（allowlist）</b>，和系统管理员协调权限和批准的端点。</li>
+  </ul>
+  <ul>
+    <li>原文 Note：SOAP 连接器现在支持 OAuth2 的 <b>Client Credentials</b> 授权，应用可以不依赖某个具体用户就取得访问令牌（和 <a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t1-1">31 的 1.1</a> 是同一种授权，方向相反：31 是外部调 Pega，这里是 Pega 调外部）。</li>
+  </ul>
+  <h4>数据源认证</h4>
+  <p>外部系统常要求请求带认证。初次配集成时，可以新建 <b>Authentication Profile</b>，也可以用已有的（不是"必须用已有的"）。在 <b>Test Data Source</b> 对话框的 Authentication 标签里配置。<a href="30.Creating-a-SOAP-connector.html#t3-3">30 的 3.3</a> 把 Authentication Profile 放进了 Application Settings。</p>
+
+  <h3 id="t3-4">3.4 证书与私钥</h3>
+  <p>走 HTTPS 的 Web 应用常要认证，安全地收数据可能要求客户端和服务端都可信。客户端常要持有为它签发的<b>私钥</b>用于加密和认证，Pega 还常要存放<b>证书颁发机构（CA）</b>签发的<b>证书</b>。</p>
+  <ul>
+    <li><b>数字证书</b>：含身份凭据的数据文件，帮系统和用户证明身份。</li>
+    <li><b>CA</b>：外部的可信机构，用私有密钥为 Web 服务器或服务的身份和归属作保。</li>
+  </ul>
+  <div class="flow">
+    <div class="st">① 系统装好 CA 证书、存好私钥</div>
+    <div class="st process">② 带着证书和私钥向受保护的服务发请求</div>
+    <div class="st">③ 服务只接受已认证的请求方</div>
+    <div class="st process">④ 服务检查证书和私钥</div>
+    <div class="st alt">⑤ 校验通过，返回受保护的数据</div>
+  </div>
+  <ul>
+    <li>Pega 用 <b>keystore Rule</b> <code>Data-Admin-Security-Keystore</code> 保存为客户端签发的证书和私钥。</li>
+  </ul>
+  <p>原文的知识检查（选两项）：<b>依赖 Data Page 的集成，可以把功能测试转成单元测试</b>；<b>集成还没在应用里建好就能测试它的功能</b>。"必须用已有的 Authentication Profile"错（可以新建）；"平台自动保护外部数据源"错（3.3）。</p>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. REST 集成怎样做功能测试？</summary>
+    <div class="ans">打开 Data Page 核对请求数据，再运行 Data Page 看返回结果（手工或单元测试）。</div></details>
+  <details class="quiz"><summary>Q2. SOAP 集成最早从什么时候能开始测？</summary>
+    <div class="ans">定义好含 WSDL 的端点 URL、系统列出操作后，选操作点 Test。</div></details>
+  <details class="quiz"><summary>Q3. 怎样把功能测试变成可反复运行的测试？</summary>
+    <div class="ans">在 Data Page 上点 Convert to test，并加断言（如运行时间上限）。</div></details>
+  <details class="quiz"><summary>Q4. 平台为安全集成提供了哪两项配置？</summary>
+    <div class="ans">为外呼请求安装安全证书；把端点 URL 加进允许列表。</div></details>
+  <details class="quiz"><summary>Q5. 证书和私钥存在哪种 Rule 里？</summary>
+    <div class="ans">keystore Rule Data-Admin-Security-Keystore。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Transient error</td><td>暂时性错误</td><td>会自己恢复，可重试</td></tr>
+    <tr><td>Permanent error</td><td>永久性错误</td><td>不修就一直错，写日志 + 修复 Process</td></tr>
+    <tr><td>Response Data Transform</td><td>响应数据转换</td><td>Connector / Report definition / Lookup 必需，在此查错</td></tr>
+    <tr><td>pxErrorHandlingTemplate</td><td>错误处理 DT 模板</td><td>@baseclass，复制后复用</td></tr>
+    <tr><td>Error handler flow</td><td>错误处理流程</td><td>默认 ConnectionProblem，在连接器 Service 标签配</td></tr>
+    <tr><td>FlowProblems</td><td>流程问题流程</td><td>进问题工作篮或通知操作员</td></tr>
+    <tr><td>Do not reload when</td><td>满足时不重新加载</td><td>配"没错时为真"实现重试</td></tr>
+    <tr><td>Convert to test</td><td>转为测试</td><td>功能测试 → 单元测试</td></tr>
+    <tr><td>Assertion</td><td>断言</td><td>单元测试的预期结果</td></tr>
+    <tr><td>Allowlist</td><td>允许列表</td><td>批准的外部端点</td></tr>
+    <tr><td>Authentication Profile</td><td>认证配置</td><td>可新建或复用</td></tr>
+    <tr><td>Data-Admin-Security-Keystore</td><td>keystore Rule</td><td>存证书和私钥</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>响应 DT 查错 vs 错误处理流程</h4><p>前者是首选、在 Data Page 加载时处理；后者只接住前者没发现的错误。前者查到了，后者不运行。</p></div>
+    <div class="card"><h4>立即需要响应 vs 不急</h4><p>立即需要：提示用户 + 写日志。不急（如更新遗留系统）：交给错误处理流程，可自动重试、进工作篮。</p></div>
+    <div class="card"><h4>Resume vs Retry vs Restart</h4><p>Retry 再调连接器；Resume 不调连接器继续原流程；Restart 原流程从头来。</p></div>
+    <div class="card"><h4>功能测试 vs 单元测试</h4><p>功能测试是手工跑一次看结果；单元测试带断言，可反复自动跑防回归。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 连接器给 SOAP 服务发了格式错误的请求，一直失败。应该怎样处理？</summary>
+    <div class="ans">这是永久性错误：把细节写进日志，并建一个调查修复的 Process；重试没有意义。</div></details>
+  <details class="quiz"><summary>Q2. 一个 Data Page 用 Connector 数据源，最佳实践是在哪里检测错误？</summary>
+    <div class="ans">在响应 Data Transform 里用 When 条件查 Data Page 上的错误消息，有错就调错误处理 DT。</div></details>
+  <details class="quiz"><summary>Q3. 连接器的错误处理流程默认是哪个？在哪里改？</summary>
+    <div class="ans">ConnectionProblem；在连接器的 Service 标签。</div></details>
+  <details class="quiz"><summary>Q4. FlowProblems 里操作员能做哪四件事？</summary>
+    <div class="ans">重试连接器、不重试继续原流程、重启原流程、取消错误处理流程。</div></details>
+  <details class="quiz"><summary>Q5. 想把技术错误换成用户看得懂的消息，用哪些函数？</summary>
+    <div class="ans">pxGetPageMessages 取、pxClearMessages 清、pxAddMessageToPage 加新消息；pxLogMessage 把原始错误写日志。</div></details>
+  <details class="quiz"><summary>Q6. 下面哪项说法错误：A. 可以在集成建好之前测试它的功能；B. 平台会自动保护通过连接器进来的外部数据；C. 依赖 Data Page 的集成可以把功能测试转成单元测试。</summary>
+    <div class="ans">B 错。平台不替非 Pega 系统做安全保护，数据要自己保护和清洗。</div></details>
+  <details class="quiz"><summary>Q7. 一次业务要依次写入两个外部系统，第二个失败了，规划错误处理时要考虑什么？</summary>
+    <div class="ans">第一笔已完成事务有没有补偿动作（如回滚 API）、Case 能否继续以及怎样继续；任一笔都可能出错。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="33.Access-control.html">33. Module "Access control"</a>，进入路线直属项。本模块是嵌套 Mission Data and Integration Intermediate 的最后一项。</li>
+    <li><b>推荐 Challenge</b>：Configuring error handling for Data Pages（v8），不在本路线里，见概览的黄框。</li>
+    <li><b>同一 Mission</b>：<a href="29.Exchanging-data-with-other-applications.html">29 Exchanging data with other applications</a>（连接器八步，本模块处理的是第 ⑤ 步出错）、<a href="30.Creating-a-SOAP-connector.html">30 Creating a SOAP connector</a>（Topic 3 的例子）、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">31 Accessing a Pega application using the Pega API</a>（OAuth Client Credentials）。</li>
+    <li><b>相关笔记</b>：<a href="27.Keyed-Data-Pages.html">27 Keyed Data Pages</a>（Data Page 刷新策略）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html">48 Accessing sourced data in a Case</a>、<a href="../system-architect-v8/60.Testing-Pega-Platform-applications.html">60 Testing Pega Platform applications</a>。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="44.Reviewing-log-files.html">44 Reviewing log files</a>（集成错误写进的 PEGA 日志怎么查、怎么过滤）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Integration errors」Module (v7) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

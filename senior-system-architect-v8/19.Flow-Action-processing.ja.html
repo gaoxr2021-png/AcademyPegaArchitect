@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow Action processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Flow Action processing</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="19.Flow-Action-processing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Pre- and post-processing in Flow Actions</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 前処理と後処理：アサインメントの前と後に 1 つずつのフック</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ まず使うべきかを問う</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 前処理の例：年次総会の既定の行程</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 後処理の例：請求先の住所を配送先の住所に写す</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 3 種類のアクションと実行の順番</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Likelihood と再利用</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. Pre- and post-processing configuration for Flow Actions</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 どこで設定するか：Flow Action の Action タブ</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Pre-processing の区画</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Post-processing の区画</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 後処理で savable なデータページを保存する</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 relevant record の印を付ける</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Flow Action processing</h1>
+  <div class="cn">Flow Action の前処理と後処理 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+    <span class="tag">Mission：Case Management Intermediate</span>
+  </div>
+
+  <p>ユーザーがアサインメントで見るフォームと、押す送信のボタンの裏には、<b>Flow Action</b> のルールがあります。Flow Action には 2 つの「フック」を付けられます：フォームが出る<b>前</b>にちょっとした準備をする（pre-processing、前処理）と、ユーザーが送信した<b>あと</b>にちょっとした後片づけをする（post-processing、後処理）です。たとえば、名と姓をつなげてフルネームにする、フォームに既定値を入れる、請求先の住所を配送先の住所に写す、などです。このモジュールは、いつ使うべきか、どのアクションを使うか、どこで設定するかを説明します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>前処理と後処理の設定が Flow Action にどう影響するかを説明する。</li>
+    <li>Flow Action に前処理と後処理のアクションを設定する。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/flow-action-processing/v7/in/92306/92316" target="_blank">Module：Flow Action processing (v7) ↗</a></td><td>全体で 20 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/pre-and-post-processing-flow-actions/v6/in/92306/92316/74596" target="_blank">Topic：Pre- and post-processing in Flow Actions (v6) ↗</a>（小見出し：Pre- and post-processing in Flow Actions / Pre- and post-processing configuration considerations）</td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/pre-and-post-processing-configuration-flow-actions/v6/in/92306/92316/74596" target="_blank">Topic：Pre- and post-processing configuration for Flow Actions (v6) ↗</a>（小見出し：設定 / Savable Data Pages）</td><td>5 min</td></tr>
+    <tr><td>2.2–2.4 の補足の根拠</td><td>docs の検索で追加取得：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-pre-processing-flow-action.html" target="_blank">Configuring pre-processing for a Flow Action</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-post-processing-flow-action.html" target="_blank">Configuring post-processing for a Flow Action</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/saving-data-data-page-flow-action.html" target="_blank">Saving data in a Data Page as part of a Flow Action</a></td><td>—</td></tr>
+    <tr><td>4 総合問題</td><td>Module Quiz（知識点にそって自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ</h3>
+  <div class="flow">
+    <div class="st">ユーザーが Flow Action を選ぶ（またはそれが既定のもの）</div>
+    <div class="st process">Pre-processing：Data Transform → activity → robotic Automation</div>
+    <div class="st">フォームが表示され、ユーザーが入れて送信する</div>
+    <div class="st process">Post-processing：robotic Automation → データページを保存 → Data Transform → activity</div>
+    <div class="st">フローがコネクターにそって続く</div>
+  </div>
+  <div class="hier">
+    <div class="lvl top">Flow Action のルール › Action タブ</div>
+    <div class="lvl stage">Pre-processing の区画：Apply Data Transform（+パラメーター）/ Run activity（+パラメーター）/ Run robotic Automation</div>
+    <div class="lvl process">Post-processing の区画：Run robotic Automation / Savable Data Pages / Apply cost / Apply Data Transform / Run activity（+パラメーター）</div>
+    <div class="lvl step">使う前にまず問う：Declare Expression、データページ、プロセスの中のステップのほうが合っていないか</div>
+  </div>
+
+  <div class="box tip">
+    <b>CSA とのつながり</b>
+    Data Transform とは何か、どう書くかは CSA <a href="../system-architect-v8/45.Application-data-manipulation.ja.html#t1-1">45 の 1.1</a> と <a href="../system-architect-v8/46.Application-data-manipulation-in-Dev-Studio.ja.html#t1-2">46 の 1.2</a> を見てください（46 はプロセスの中のステップで Data Transform を呼び出し、このモジュールは Flow Action に付ける。2 つのやり方の選び方は 1.2）。savable なデータページと 3 つの起動のしかたは CSA <a href="../system-architect-v8/49.Saving-data-to-a-system-of-record.ja.html#t1-3">49 の 1.3</a> を見てください。このモジュールの 2.4 は、そのうちの「Flow Action の後処理」の 1 つです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    2 つの Topic の本文と画像の説明は短めで、フォームのフィールドはセットの Challenge が使う 3 本の公式ドキュメントで補っており、原文の根拠に数えます。紫の補足の枠は 2 か所です：補足 1（1.6）「ケースタイプのために Flow Action を特殊化する」とは具体的に何か。補足 2（1.5）activity と Data Transform をどう選ぶかの経験的な判断。原ページの Check your knowledge のインタラクティブな問題は文字がないため、収録していません。
+    <br>用語：Flow Action、Data Transform、activity、Declare Expression は英語のまま、データページはカタカナです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Pre- and post-processing in Flow Actions <span class="en">Flow Action の前処理と後処理</span></h2>
+  <div class="meta">Topic：Pre- and post-processing in Flow Actions に対応 · 約 10 分 · 原ページの小見出し：Pre- and post-processing in Flow Actions / Pre- and post-processing configuration considerations
+    <a href="https://academy.pega.com/topic/pre-and-post-processing-flow-actions/v6/in/92306/92316/74596" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 前処理と後処理：アサインメントの前と後に 1 つずつのフック</h3>
+  <ul>
+    <li>ときには Flow Action に合わせて<b>準備</b>（set-up）や<b>後片づけ</b>（wrap-up）のアクションをする必要があります：たとえば一覧の項目を初期化する、あるプロパティの値を別のプロパティに写す、などです。</li>
+    <li>そのために Flow Action に pre-processing と post-processing のアクションを加えられます。原ページの画像：<b>前処理はアサインメントが走る前に始まり、後処理はアサインメントが走ったあとに始まります</b>。</li>
+    <li>この 2 つのフックは Flow Action に属し、プロセスには属しません：どのフロー、どのアサインメントがこの Flow Action を使っても、フックはそこについていきます。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 ★ まず使うべきかを問う</h3>
+  <p>原ページの Caution：加える前に、「Flow Action に付ける」ことがそれをするいちばんよいやり方かを確かめます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>やりたいこと</th><th>すすめないやり方</th><th>よりよいやり方</th><th>理由</th></tr>
+    <tr><td>名 + 姓をつなげてフルネームにする</td><td>Flow Action の後処理でつなげる</td><td><b>Declare Expression</b></td><td>Declare Expression は必要なときだけ計算する（元のプロパティが変わったときだけ計算し直す）。Flow Action に付けると送信のたびに計算する</td></tr>
+    <tr><td>フォームを開く前に外部のデータを取ってくる</td><td>前処理の activity でインターフェースを呼ぶ</td><td><b>connector + データページ</b></td><td>原文：ほとんどの場合、connector とデータページで前処理の代わりにできる</td></tr>
+    <tr><td>ユーザーがいま入れた値にもとづいて処理する</td><td>プロセスのあとのステップに置く</td><td><b>後処理</b></td><td>ドキュメント：activity がユーザーがこの Flow Action を選んだあとに入れたパラメーターに依存するなら、プロセスに入れず後処理に置く</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>16 とのつながり</b>
+    <a href="16.Configuring-parallel-processing.ja.html#t4-1">16 の 4.1</a> で Declare Expression を使って評価の平均を求めたのが、まさにこの原則の例です：各面接官が送信するたびに評価が変わり、平均点は「元が変わったら計算し直す」だけでよく、ConductInterview の Flow Action に後処理を付ける必要はありません。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 前処理の例：年次総会の既定の行程</h3>
+  <p>原ページの例：TGB は毎年、社員と仕入れ先のために年次総会を開きます。社員は trip（出張）のケースタイプですべての出張を手配し、そのうち約 60% が年次総会に行くものです。要件：</p>
+  <ul>
+    <li>年次総会のための<b>既定の event</b> を作り、フォームが表示されるときに既定値を自動で入れる。</li>
+    <li>ユーザーが既定の event を消したら、もう自動で入れ直さない。</li>
+    <li>このケースタイプは、ほかのすべての出張にも使えなければならない。</li>
+  </ul>
+  <h4>やり方</h4>
+  <p><b>Data Transform</b> を前処理にして、年次総会の情報を event のフォームに入れます。ユーザーが初めてフォームを開くとき、Data Transform が event を入れておきます（画像：行程の日付がすでに入っている）。既定の event はユーザーがこの Flow Action を選んだときに作られます。それがこのアサインメントの既定のアクションなら、自動で作られます。</p>
+  <h4>落とし穴：前処理は毎回走る</h4>
+  <p>Flow Action に前処理を設定すると、<b>ユーザーがこの Flow Action を選ぶたび、アサインメントがユーザーに表示されるたびに</b>、Pega はそれを実行します。出張の例では、ユーザーがアサインメントを終えたあとにまた戻ってきて行程を変えると、event が<b>また入れられて</b>しまい、「消したらもう入れない」という要件に反します。解決：前処理の Data Transform か activity に<b>判断を加え</b>、まず実行が必要かどうかを確かめます（たとえば event の一覧が空で、まだ初期化していないときだけ入れる）。</p>
+
+  <h3 id="t1-4">1.4 後処理の例：請求先の住所を配送先の住所に写す</h3>
+  <ul>
+    <li>お客さまの請求先の住所が配送先の住所でもあるとき、チェックボックスにチェックを入れ、Data Transform で請求先の住所のページのプロパティの値を配送先の住所のページに写します。</li>
+    <li>この Data Transform を Flow Action の<b>後処理</b>にします：ユーザーがフォームを送信すると、アプリケーションは請求先の住所のページの内容を配送先の住所のページにコピーします（画像：配送先の住所がすでに入っている）。</li>
+    <li>後処理は<b>このアクションを実行するたびに走ります</b>：ユーザーが請求先の住所のフォームを送信するたびに、1 回コピーします。</li>
+  </ul>
+  <p>1.3 とくらべると：前処理の「表示のたびに走る」は落とし穴で、判断を加える必要があります。後処理の「送信のたびに走る」は、この例ではまさにほしい効果です（住所が変わったら同期し直す必要がある）。ただし、チェックボックスにチェックがなくても写してしまうなら、Data Transform でチェックボックスにもとづく条件を加える必要があります。</p>
+
+  <h3 id="t1-5">1.5 ★ 3 種類のアクションと実行の順番</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>アクションの種類</th><th>用途</th><th>備考</th></tr>
+    <tr><td><b>Data Transform</b></td><td>データをコピーまたは変換する</td><td>第一候補</td></tr>
+    <tr><td><b>activity</b></td><td>一連のステップを順に実行する</td><td>原文の Note：activity はなるべく少なく使う</td></tr>
+    <tr><td><b>robotic Automation</b></td><td>Robotic Desktop Automation（RDA）を使うとき、ユーザーがケースのフォームに入れたデータを、ユーザーのデスクトップで動いているすべてのアプリケーションとやりとりする</td><td>同期して実行し、フローを止める</td></tr>
+  </table>
+  </div>
+  <h4>いくつも同時に設定したときの順番</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>1 番め</th><th>2 番め</th><th>3 番め</th><th>4 番め</th></tr>
+    <tr><td><b>Pre-processing</b></td><td>Data Transform</td><td>activity</td><td>Automation</td><td>—</td></tr>
+    <tr><td><b>Post-processing</b></td><td>Automation</td><td>データページを保存（ドキュメントの補足）</td><td>Data Transform</td><td>activity</td></tr>
+  </table>
+  </div>
+  <p>覚え方：前処理と後処理は<b>おおよそ鏡写し</b>です。前処理はまず Pega の中でデータを準備し、最後にデスクトップのロボットに外部のデータを取らせます。後処理はまずロボットにユーザーが入れたデータを送り出させ、それから Pega の中で後片づけをします。Academy の原文の後処理の順番は 3 項目だけで、ドキュメントは Automation のあとに「savable なデータページを保存する」の 1 ステップを加えています（2.4）。</p>
+  <div class="box extra">
+    <b>補足 2：activity か Data Transform か（経験的な判断）</b>
+    Data Transform で済むなら activity は使わないと考えられます：Data Transform は宣言的な対応表で、読みやすく、App Studio から参照でき、アップグレードのリスクも低いからです。activity は手続き的なコードで、保守しにくく、原文も「なるべく少なく使う」と言っています。activity を使うのは、メソッドを呼ぶ（Obj-Open、関係者を加えるなどの標準の activity を呼ぶ）、くり返しや分岐の制御が必要、複雑な検証をする、といったときだけです。セットの Challenge <a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a> が使う addWorkObjectParty が標準の activity なのは、「ケースに関係者を 1 人加える」ことが単なるデータのコピーではないからです。
+  </div>
+
+  <h3 id="t1-6">1.6 Likelihood と再利用</h3>
+  <h4>Flow Action の likelihood の値</h4>
+  <ul>
+    <li>1 つのアサインメントに Flow Action がいくつもあるとき、Pega は初期設定で <b>likelihood がいちばん高い</b>ものを読みこみます。</li>
+    <li>なので、それに付けた前処理は、ユーザーが<b>アサインメントに着いたとたんに自動で実行</b>され、ユーザーがクリックして選ぶ必要はありません。</li>
+    <li>ドキュメントの補足：アサインメントが Decision から分かれたある経路であるときも likelihood を考える必要があります。likelihood がいちばん高い Flow Action は Perform harness の既定のフォームとして表示され、同時にその Data Transform と activity が実行されます。</li>
+  </ul>
+  <h4>再利用</h4>
+  <p>原文：ある前 / 後処理のアクションが<b>1 つのケースタイプ</b>にしか当てはまらないなら、共用の Flow Action に処理のアクションを加えるのではなく、そのケースタイプのためにこの Flow Action を<b>特殊化</b>（specialize）します。</p>
+  <div class="box extra">
+    <b>補足 1：「Flow Action を特殊化する」とは具体的にどうするか（プラットフォームの標準の動き）</b>
+    Flow Action は上のほうの層のクラス（Work- やフレームワークの層の TGB-FW-HR-Work など）に定義され、複数のケースタイプで共用されていることがあります。それに直接後処理を付けると、すべてのケースタイプが実行します。正しいやり方は、それを具体的なケースタイプのクラス（TGB-HRApps-Work-Candidate など）に同じ名前で <b>Save as</b> し、そのコピーに処理のアクションを加えることだと考えられます。ルール解決はクラスの継承にそってより具体的なコピーを先に見つけ（<a href="09.Rule-resolution.ja.html#t2-4">09 の 2.4</a>）、ほかのケースタイプはもとのものを使い続けます。これと <a href="06.Circumstancing-Case-processing.ja.html#t1-4">06</a> のサーカムスタンスは 2 つのちがう軸です：特殊化は<b>クラス</b>で分け、サーカムスタンスは<b>プロパティの値</b>で分けます。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 前処理と後処理は、それぞれいつ始まりますか？</summary>
+    <div class="ans">前処理はアサインメントが走る前（フォームの表示の前）、後処理はアサインメントが走ったあと（ユーザーの送信のあと）です。</div></details>
+  <details class="quiz"><summary>Q2. 名と姓をつなげてフルネームにするのに、なぜ後処理ではなく Declare Expression をすすめるのですか？</summary>
+    <div class="ans">Declare Expression は元のプロパティが変わったときだけ計算し直すからです。後処理は送信のたびに実行されます。</div></details>
+  <details class="quiz"><summary>Q3. 年次総会の既定の event をユーザーが消したのに、また入れられてしまいました。原因と解決は？</summary>
+    <div class="ans">前処理は Flow Action を選ぶたび、アサインメントが表示されるたびに実行されるからです。Data Transform か activity に判断を加え、まず実行が必要かを確かめます。</div></details>
+  <details class="quiz"><summary>Q4. 前処理と後処理での 3 種類のアクションの実行の順番は？</summary>
+    <div class="ans">前処理：Data Transform → activity → Automation。後処理：Automation →（データページを保存）→ Data Transform → activity。</div></details>
+  <details class="quiz"><summary>Q5. ある後処理が 1 つのケースタイプにしか当てはまらないとき、原文はどうするようすすめていますか？</summary>
+    <div class="ans">共用の Flow Action に処理のアクションを加えるのではなく、そのケースタイプのために Flow Action を特殊化します（そのケースタイプのクラスにコピーを保存する）。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Pre- and post-processing configuration for Flow Actions <span class="en">Flow Action のフォームで設定する</span></h2>
+  <div class="meta">Topic：Pre- and post-processing configuration for Flow Actions に対応 · 約 5 分 · 原ページの小見出し：設定 / Savable Data Pages · フィールドの詳細は公式ドキュメントで補った
+    <a href="https://academy.pega.com/topic/pre-and-post-processing-configuration-flow-actions/v6/in/92306/92316/74596" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 どこで設定するか：Flow Action の Action タブ</h3>
+  <ul>
+    <li>原文：Data Transform、activity、robotic Automation を用意したら、該当するプロセスの Flow Action のフォームの <b>Action</b> タブを開き、それを <b>Pre-processing</b> か <b>Post-processing</b> の区画に入れれば、フォームの設定は終わりです。</li>
+    <li>入口（ドキュメント）：Dev Studio › Records › Process › <b>Flow Action</b> › 変えたい Flow Action を開く。</li>
+    <li>よく使うもう 1 つの入口（セットの Challenge 20 のやり方）：Dev Studio でフロー図を開き、アサインメントのあとのコネクターを右クリック › <b>Open Flow Action</b>。</li>
+    <li>これは Dev Studio の設定です。App Studio のステップの設定には前 / 後処理は見えません。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ Pre-processing の区画</h3>
+  <h4>フィールド（ドキュメント：Configuring pre-processing for a Flow Action）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>何を入れるか</th><th>注意</th></tr>
+    <tr><td><b>Apply Data Transform</b></td><td>実行時にいまの primary page（つまりケース）に対して実行する Data Transform</td><td>パラメーターがあるときは Parameters の区画に値を入れる</td></tr>
+    <tr><td><b>Run activity</b></td><td>Flow Action のほかの処理の前に走る activity</td><td>パラメーターがあるときは Parameters の区画に値を入れる</td></tr>
+    <tr><td><b>Run robotic Automation</b> + Description</td><td>RDA を使うとき、ユーザーのデスクトップで走り、データを取ってフォームに表示する Automation</td><td>同期して実行する。終わるとクリップボードを更新し、それからフォームを描画する</td></tr>
+  </table>
+  </div>
+  <h4>前処理の activity の 3 つのきまり</h4>
+  <ul>
+    <li><b>1 回だけ走る</b>：ユーザーがあるアサインメントでこの Flow Action を選んだときに 1 回走り、Action のエリアが 2 回以上表示されても（たとえば 1 回めの送信で検証に失敗し、フォームがまた表示される）もう走りません。Flow Action を<b>プレビュー</b>するときにも走ります。</li>
+    <li>その中で <b>Commit</b> をしてはいけません。<b>アサインメントを移す</b>こともしてはいけません。</li>
+    <li><b>一括処理</b>（bulk processing）の Flow Action には前処理を設定できません。</li>
+  </ul>
+  <p>1.3 と照らすと：1.3 の「アサインメントが表示されるたびに走る」は、ユーザーが<b>離れてからまた戻ってくる</b>ことを指しています。ここの「1 回だけ走る」は、<b>同じ 1 回の処理の中で</b>検証に失敗してまた表示されることを指しています。2 つの文は矛盾しません。</p>
+  <p style="color:var(--muted);font-size:14px">ドキュメントの例：ユーザーを、すでに終わって入口点の印が付いたアサインメントに戻らせるには、Work- クラスの jumpToTask の activity を使います（TaskName に ASSIGNMENT52 などを入れるか、previousEntryPoint にチェック）。標準の Flow Action Work-.Previous はこのように設定されています。</p>
+
+  <h3 id="t2-3">2.3 ★ Post-processing の区画</h3>
+  <h4>フィールド（ドキュメント：Configuring post-processing for a Flow Action）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>何を入れるか</th><th>注意</th></tr>
+    <tr><td><b>Run robotic Automation</b> + Description</td><td>RDA を使うとき、ユーザーが入れたデータをデスクトップのほかのアプリケーションに送る Automation</td><td>同期して実行する。終わるとクリップボードを更新し、それから Data Transform を実行する</td></tr>
+    <tr><td><b>Savable Data Pages</b>（Add Data Page）</td><td>Flow Action が終わったあとに保存するデータページで、いくつも並べられる</td><td>2.4 を見る</td></tr>
+    <tr><td><b>Apply cost</b></td><td>この Flow Action を実行するコスト：数 / 式、または数値のプロパティへの参照</td><td>同じアプリケーションでは数だけか、プロパティの参照だけにし、混ぜない</td></tr>
+    <tr><td><b>Apply Data Transform</b></td><td>実行時にいまの primary page に対して実行する Data Transform</td><td>—</td></tr>
+    <tr><td><b>Run activity</b> + Parameters</td><td>Flow Action の処理が終わったあとに走る activity</td><td>パラメーターがあるときは Parameters の区画に値を入れる（20 の Task 1 では 3 つ入れる）</td></tr>
+  </table>
+  </div>
+  <h4>後処理の activity のきまり</h4>
+  <ul>
+    <li>activity に <b>Commit</b> のメソッドを置いてはいけません（コミットはフローのエンジンが Flow Action の終わりにまとめて行う）。</li>
+    <li>activity が、ユーザーがこの Flow Action を選んだあとに入れたパラメーターの値に依存するなら、プロセスに入れず後処理に置きます。</li>
+    <li>activity で<b>検証</b>もできます：検証に失敗したらクリップボードにメッセージを加えます。複雑な検証に向いています。送信が成功したあとのほかの処理にも使えます。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ 後処理で savable なデータページを保存する</h3>
+  <p>原文：savable なデータページを Flow Action の後処理のアクションにできます。ユーザーが Flow Action を送信すると、システムはこのデータページの save plan を呼んでデータソース（SOR）を更新します。</p>
+  <h4>2 つの書き方（ドキュメント）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>書き方</th><th>手順</th></tr>
+    <tr><td>データページを直接参照する</td><td>Add Data Page → 任意の <b>When</b>（When ルールが真のときだけ保存し、空欄ならいつも保存）→ <b>Data page</b> に保存するデータページを入れる。パラメーターは Parameters の区画に入れる</td></tr>
+    <tr><td>自動入力のプロパティ（data relationship）を参照する</td><td>Add Data Page → 任意の When → <b>Use associated property</b> にチェック → <b>Autopopulate property name</b> に自動入力のプロパティを入れる</td></tr>
+  </table>
+  </div>
+  <h4>Save Data Page のステップとのちがい</h4>
+  <ul>
+    <li><b>Save Data Page のステップ</b>（フローの中の 1 つのステップ）は savable なデータページを<b>1 つ</b>しか参照できません。後処理なら<b>いくつも</b>加えられます。</li>
+    <li>When の条件で、条件つきで書き戻せます。</li>
+    <li>ドキュメント：データページの save plan で <b>Database save</b> を選んだときだけ、ケースとのトランザクションの一貫性（いっしょに成功するか、いっしょに失敗するか）が保証されます。Activity の save plan では保証されません。</li>
+    <li>ドキュメントにはもう 1 文あります：最上位のデータページを使ったときだけ外部のシステムに書きこまれます。埋めこみのデータページを使うと、新しいデータはいまのケースの中でだけ有効です。"Saving data in a Data Page as part of a Flow Action" の 1 本は Theme Cosmos のアプリケーションにだけ当てはまると注記しており、Constellation のアプリケーションはインスタンスを正とします。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 relevant record の印を付ける</h3>
+  <p>2 本のドキュメントの "What to do next" はどちらもこう書いています：この Flow Action を App Studio で再利用できるようにしたいなら（たとえばフローを smart shape として再利用するとき）、Flow Action に <b>relevant record の印を付けます</b>。プロセスは smart shape として App Studio で再利用でき、複雑な機能をローコードの要素にまとめられます。relevant record は CSA <a href="../system-architect-v8/28.Promoting-rule-reuse-with-relevant-records.ja.html">28 Promoting rule reuse with relevant records</a> を見てください。SSA の <a href="14.Overriding-Case-Urgency.ja.html#t1-3">14 の 1.3</a> でも 1 回やりました。</p>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 前 / 後処理は Flow Action のフォームのどのタブで設定しますか？</summary>
+    <div class="ans">Action タブの Pre-processing / Post-processing の区画です。</div></details>
+  <details class="quiz"><summary>Q2. 前処理の activity は、1 回めの送信で検証に失敗してフォームがまた表示されたとき、もう一度走りますか？</summary>
+    <div class="ans">走りません。Flow Action を選んだときに 1 回だけ走ります（プレビューのときも走る）。</div></details>
+  <details class="quiz"><summary>Q3. 後処理の activity に Commit を置けますか？</summary>
+    <div class="ans">置けません。前処理の activity でも Commit はできず、アサインメントを移すこともできません。</div></details>
+  <details class="quiz"><summary>Q4. 後処理で savable なデータページを保存するのは、Save Data Page のステップにくらべて何ができるようになりますか？</summary>
+    <div class="ans">データページをいくつも加えられ、それぞれに When の条件も付けられます。</div></details>
+  <details class="quiz"><summary>Q5. どんなとき、後処理でのデータページの保存がケースとのトランザクションの一貫性を保てますか？</summary>
+    <div class="ans">データページの save plan で Database save を選んだときです。Activity の save plan では保証されません。</div></details>
+</section>
+
+<!-- ================= 3. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Flow Action</td><td>フローアクション</td><td>アサインメントでユーザーが実行するアクションで、フォームと送信がある</td></tr>
+    <tr><td>Pre-processing</td><td>前処理</td><td>フォームの表示の前に実行する</td></tr>
+    <tr><td>Post-processing</td><td>後処理</td><td>ユーザーの送信のあとに実行する</td></tr>
+    <tr><td>Apply Data Transform</td><td>Data Transform を適用する</td><td>前 / 後処理の区画の Data Transform のフィールド</td></tr>
+    <tr><td>Run activity</td><td>activity を実行する</td><td>前 / 後処理の区画の activity のフィールドで、パラメーターを付けられる</td></tr>
+    <tr><td>Robotic Automation / RDA</td><td>デスクトップのロボットによる自動化</td><td>ユーザーのデスクトップのほかのアプリケーションとデータをやりとりする</td></tr>
+    <tr><td>Savable Data Pages</td><td>保存できるデータページ</td><td>後処理の区画で、SOR に書き戻すデータページを並べる</td></tr>
+    <tr><td>Use associated property</td><td>関連するプロパティを使う</td><td>自動入力のプロパティを通してデータページを参照する</td></tr>
+    <tr><td>Apply cost</td><td>コストを記録する</td><td>Flow Action にコストの値を記録する</td></tr>
+    <tr><td>Likelihood</td><td>見込みの値</td><td>どの Flow Action を既定で読みこむかを決める</td></tr>
+    <tr><td>Specialize</td><td>特殊化</td><td>ルールのコピーをより具体的なクラスに保存する</td></tr>
+    <tr><td>Bulk processing</td><td>一括処理</td><td>前処理を使えない</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>前処理 vs 後処理</h4><p>前処理はフォームのデータを準備し、アサインメントに入るたびに走るかもしれません。後処理は後片づけで、送信のたびに走ります。</p></div>
+    <div class="card"><h4>Flow Action の後処理 vs Declare Expression</h4><p>後処理は送信のたびに実行されます。Declare Expression は元が変わったときだけ計算し直します。純粋な計算なら後者を優先します。</p></div>
+    <div class="card"><h4>前処理 vs データページ</h4><p>フォームに表示する外部のデータは、ほとんどの場合 connector + データページを使い、前処理で取ってきません。</p></div>
+    <div class="card"><h4>後処理 vs プロセスの中のステップ</h4><p>ユーザーがいま入れた値に依存し、今回の送信と結びつけるものは後処理に置きます。どのフォームにも関係ないものはステップに置きます。</p></div>
+    <div class="card"><h4>後処理でのデータページの保存 vs Save Data Page のステップ</h4><p>前者はいくつも置けて When も付けられます。後者は 1 つだけです。</p></div>
+    <div class="card"><h4>前処理の順番 vs 後処理の順番</h4><p>前：DT → activity → Automation。後：Automation → データページを保存 → DT → activity。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. 注文のフォームを送信するとき、「配送先の住所は請求先の住所と同じ」にチェックがあれば住所をコピーします。どの処理、どのアクションを使いますか？</summary>
+    <div class="ans">後処理の Data Transform（データのコピー）で、Data Transform の中でチェックボックスにもとづく条件を加えます。</div></details>
+  <details class="quiz"><summary>Q2. あるアサインメントに Flow Action が 3 つあり、likelihood がいちばん高いものだけに前処理が付いています。ユーザーがアサインメントに着いたとき、前処理は走りますか？</summary>
+    <div class="ans">走ります。Pega は初期設定で likelihood がいちばん高い Flow Action を読みこみ、その前処理が自動で実行されます。</div></details>
+  <details class="quiz"><summary>Q3. 前処理に activity と Data Transform を同時に設定したとき、どちらが先に実行されますか？</summary>
+    <div class="ans">Data Transform が先、activity があとです（そのあとが Automation）。</div></details>
+  <details class="quiz"><summary>Q4. 後処理に activity、Data Transform、savable なデータページを 1 つ同時に設定したときの順番は？</summary>
+    <div class="ans">（Automation）→ データページを保存 → Data Transform → activity です。</div></details>
+  <details class="quiz"><summary>Q5. Work- の層で共用する Flow Action に、Candidate のケースタイプでだけ後処理が必要です。どうしますか？</summary>
+    <div class="ans">Flow Action を同じ名前で Candidate のクラスに保存し（特殊化）、そのコピーに後処理を加えます。ルール解決により Candidate はコピーを使い、ほかのケースタイプはもとのものを使います。</div></details>
+  <details class="quiz"><summary>Q6. ユーザーの送信のあとに、いくつものプロパティにまたがる複雑な検証をし、失敗したらメッセージを表示したいとき、どこに置きますか？</summary>
+    <div class="ans">後処理の activity です：検証に失敗したらクリップボードにメッセージを加えます。</div></details>
+  <details class="quiz"><summary>Q7. 正誤：一括処理の Flow Action にも前処理の Data Transform を設定できる。</summary>
+    <div class="ans">誤りです。一括処理では前処理の activity、Data Transform、Automation を使えません。</div></details>
+</section>
+
+<!-- ================= 5. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge を終える：<a href="20.Configuring-Flow-Action-post-processing.ja.html">20. Configuring Flow Action post-processing</a></b>（2 Tasks、10 min）：Candidate の CollectPersonalDetails_0 の Flow Action の後処理で addWorkObjectParty を呼び、候補者を前もって関係者として加えます。</li>
+    <li>Module のページにすすめられた Challenge のバージョンは v8 ですが、ルートのページがリンクしているのは v9 で、ルートのページの v9 にもとづいて書いています。</li>
+    <li><b>ルートのさらに先</b>：<a href="21.Organization-records.ja.html">21. Module "Organization records"</a>（3 Topics、25 min、組織、ワークグループ、ワークキュー、オペレーターのレコード）。</li>
+    <li><b>この Mission の前の関連ノート</b>：<a href="16.Configuring-parallel-processing.ja.html">16</a>（後処理ではなく Declare Expression で平均を求める）、<a href="14.Overriding-Case-Urgency.ja.html">14</a>（relevant record）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/45.Application-data-manipulation.ja.html">45 Application data manipulation</a>、<a href="../system-architect-v8/46.Application-data-manipulation-in-Dev-Studio.ja.html">46 … in Dev Studio</a>（Data Transform）、<a href="../system-architect-v8/49.Saving-data-to-a-system-of-record.ja.html">49 Saving data to a system of record</a>（savable なデータページ）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="39.Activities-and-Automations.ja.html#t1-4">39 の 1.4</a>（Activity vs Data Transform の対照）、<a href="40.Automating-actions-when-a-property-value-changes.ja.html#t1-3">40 の 1.3</a>（Flow Action のフォームの更新の条件）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="50.Exploring-the-DX-API.ja.html#t7-4">50 の 7.4</a>（DX API の PATCH での送信：まず前処理を走らせ、次にリクエストの本文をマージし、最後に後処理）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Flow Action processing」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

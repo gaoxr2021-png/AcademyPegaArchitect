@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parallel processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Parallel processing</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="15.Parallel-processing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Parallel processing in Pega applications</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ステージの中の並行プロセス</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 メインプロセスとサブプロセス</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Split Join：ちがうサブプロセスを、また合流させる</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Split For Each：同じサブプロセスを、一覧にそって何本も</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Spinoff：切り離して、戻らない</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 4 つのやり方の対照とロックの注意</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. Split for Each shape</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 場面：同じ承認を何人もに送る</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 シェイプをフローに置く</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Join：All / Any / Iterate / Some</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Page property、Flow name、When</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Iterate / Some の追加の設定とナビゲーション</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li><a href="#t3">3. Split Join shape</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 場面：住宅ローンの 2 本の線</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 シェイプを置くことと Join の条件</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 各サブプロセスの作業のコンテキスト</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 2 つめ以降のサブプロセスとドキュメントのフィールド</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. Adding additional configuration to a subprocess</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 なぜサブプロセスのコンテキストを変えるのか</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Define flow の 3 つの選択肢</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ Spinoff flow のチェックボックス</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ナビゲーションリンクの 3 つのチェックボックス</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Parallel processing</h1>
+  <div class="cn">並行処理：1 つのケースの中のいくつかのことを同時に進める —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">約 35 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Case Management Intermediate</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>1 つのケースの中には、たがいに依存しないことがよくいくつもあります：候補者を面接しながら職歴を確認する、何社もの仕入れ先に同時に見積もりを頼む、在庫が足りないときに補充の線を別に立てる、などです。1 つ終わってから次をやるのでは、ケースが遅くなり、だれかが待つだけになります。このモジュールは、Pega で仕事を<b>並行</b>させる 4 つの方法を説明します：ステージの中の並行プロセスと、フロー図の <b>Split Join</b>、<b>Split For Each</b>、そしてサブプロセスの <b>Spinoff</b> の選択肢です。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>並行処理とは何か、4 つのやり方がそれぞれどんな場面に合うかをはっきり説明する。</li>
+    <li>ケースに並行処理を設定する（Split For Each はセットの Challenge <a href="16.Configuring-parallel-processing.ja.html">16 Configuring parallel processing</a> で実際にやる）。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/parallel-processing/v7/in/92306/92316" target="_blank">Module：Parallel processing (v7) ↗</a></td><td>35 min</td></tr>
+    <tr><td>1 Parallel processing in Pega applications</td><td><a href="https://academy.pega.com/topic/parallel-processing-pega-applications/v5/in/92306/92316/74541" target="_blank">Topic (v5) ↗</a></td><td>15 min</td></tr>
+    <tr><td>2 Split for Each shape</td><td><a href="https://academy.pega.com/topic/running-multiple-instances-same-subprocess-split-each-shape/v6/in/92306/92316/74541" target="_blank">Topic：Running multiple instances of the same subprocess with a Split for Each shape (v6) ↗</a></td><td>5 min</td></tr>
+    <tr><td>3 Split Join shape</td><td><a href="https://academy.pega.com/topic/running-multiple-instances-different-subprocesses-split-join-shape/v6/in/92306/92316/74541" target="_blank">Topic：Running multiple instances of different subprocesses with a Split Join shape (v6) ↗</a></td><td>5 min</td></tr>
+    <tr><td>4 Additional configuration</td><td><a href="https://academy.pega.com/topic/adding-additional-configuration-subprocess/v6/in/92306/92316/74541" target="_blank">Topic：Adding additional configuration to a subprocess (v6) ↗</a></td><td>5 min</td></tr>
+    <tr><td>6 総合問題</td><td>Module Quiz（知識点にそって自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Topic 2 から 4 は冒頭にこう書いています：内容は公式ドキュメントからの転載で、<b>セットの Challenge にはないが、認定試験で出る可能性がある</b>。このページは操作手順を 1 つずつ書いており、原文の根拠に数えます。ドキュメントの "Pega Infinity Studio" は App Studio のことで、"Edit with Process Modeler" で開くのはフロー図のエディターです。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl top">並行処理の 4 つのやり方</div>
+    <div class="lvl stage">ステージに複数のプロセスを置く：Case Life Cycle のレベルで、全部終わってから次のステージに進む（CSA で学習済み）</div>
+    <div class="lvl process">Split Join：メインのフローから<b>いくつかのちがう</b>サブプロセスを分け、Join の条件で合流させる</div>
+    <div class="lvl process">Split For Each：1 つの Page List / Page Group の<b>各ページ</b>に<b>同じ</b>サブプロセスを走らせ、Join の条件で合流させる</div>
+    <div class="lvl alt">Spinoff：サブプロセスを切り離して非同期に走らせる。メインのフローはそれを待たず、それも戻ってこない</div>
+  </div>
+
+  <div class="box tip">
+    <b>CSA ルートとのつながり</b>
+    ステージに複数のプロセスを置くのは CSA のライフサイクルの基本です（<a href="../system-architect-v8/02.Defining-a-Case-Lifecycle.ja.html">CSA 02</a>）。子ケース（<a href="../system-architect-v8/38.Creating-a-child-Case.ja.html">CSA 38</a>）は別の種類の「並行」で、仕事を独立したケースに分けます。このモジュールで説明する 3 つのシェイプはどれも<b>同じケースの内側</b>で、フロー図の上級のシェイプを使います。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Topic 1 は各シェイプにフロー図のスクリーンショットと詳しい設定の画像が 1 枚ずつ付いていますが、画像は取得できません。このページは本文の説明にもとづいて <code>.flow</code> で図を描き、補足 1 としています（1.3、1.4、1.5 の 3 つのフローの図）。Topic 2 から 4 はドキュメントの原文で、手順どおりに書いています。補足 2（1.6）の対照表の「ステージの並行プロセス」の行は、CSA のライフサイクルの知識にもとづいて整理しました。Check your knowledge のインタラクティブな問題は取得できないため、知識点にそって確認テストに組みこみました。
+    <br>用語：プロセス、サブプロセス、メインプロセスはカタカナ、シェイプ名と Join の選択肢は英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Parallel processing in Pega applications <span class="en">Pega の並行処理</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Split Join / Split For Each / Spinoff
+    <a href="https://academy.pega.com/topic/parallel-processing-pega-applications/v5/in/92306/92316/74541" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ステージの中の並行プロセス</h3>
+  <p>いちばん簡単な並行：1 つのステージにいくつかのプロセスを置くと、それぞれ別々に始まり、別々に終わることができます。例：採用のステージで、1 つのプロセスは候補者を面接し、別のプロセスは職歴を確認します。2 つとも終わると、ケースは次のステージに進みます。</p>
+  <p>もっと複雑な並行の要件（いくつかだけを待つ、一覧にそって動的に作る、切り離して待たない）には、フロー図の 3 つの道具を使います：<b>Split Join shape</b>、<b>Split For Each shape</b>、Subprocess shape の <b>spinoff</b> の選択肢です。</p>
+
+  <h3 id="t1-2">1.2 メインプロセスとサブプロセス</h3>
+  <ul>
+    <li>シェイプを置いたフローを<b>メインプロセス</b>（main Process）と呼びます。</li>
+    <li>シェイプが呼び出す 1 つまたは複数のフローを<b>サブプロセス</b>（subprocess）と呼び、それらは並行して進みます。</li>
+    <li>Split Join / Split For Each のサブプロセスは終わるとメインのフローに<b>戻ります</b>（rejoin）。Spinoff のものは戻りません。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Split Join：ちがうサブプロセスを、また合流させる</h3>
+  <p>Split Join を使うと、<b>たがいに関係のない</b>いくつかのフローを呼び出して並行に走らせ、そのあと合流させます。例：住宅ローンの申し込みで、1 人が購入者の信用の記録を確認し、同時に別の 1 人が権原の調査をします。2 つのことは関係がなく、それぞれサブプロセスの中で進み、どちらも終わるとメインのフローが続きます。</p>
+  <div class="flow">
+    <div class="st">Mortgage application</div><div class="arrow">→</div>
+    <div class="st process">Split Join<br><small>① Collect Credit History ② Title Search</small></div><div class="arrow">→</div>
+    <div class="st res">合流して続く</div>
+  </div>
+  <ul>
+    <li>これは「ステージに並行プロセスを置く」のとよく似ていますが、ちがいは Split Join では <b>join の条件</b>を設定できることです：全部終わらなくても続けられます。</li>
+    <li>join の条件は When の条件か個数で判断できます。例：3 つの承認のサブプロセスのうち、<b>2 つ</b>が終われば、メインのフローを続けます。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Split For Each：同じサブプロセスを、一覧にそって何本も</h3>
+  <p>Split For Each は、<b>Page List か Page Group</b> の各レコードについて、<b>同じ</b>サブプロセスを 1 回ずつ走らせます。一覧を処理し終えると、メインのフローが続きます。例：仕入れ先の一覧をたどり、各社に見積もりの依頼を 1 通ずつ送ります。</p>
+  <div class="flow">
+    <div class="st">メインのフロー</div><div class="arrow">→</div>
+    <div class="st process">Split For Each：Quote Requests<br><small>.Vendors の各ページ → 同じ Request Quote のサブプロセス</small></div><div class="arrow">→</div>
+    <div class="st res">join の条件で続く</div>
+  </div>
+  <ul>
+    <li>同じく join の条件で、メインのフローがいつ再開するかを制御できます。</li>
+    <li><b>iterate</b>（くり返し）の join を選ぶと、システムは一覧の要素について<b>1 つずつ順に</b>サブプロセスを始め、次に進むかどうかを決めるテストの条件も設定できます。</li>
+    <li>セットの Challenge 16 はこれを使います：面接官ごとに Interview のレコードが 1 つあり、Split For Each がそれぞれについて ConductInterview を 1 本ずつ始めます。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 Spinoff：切り離して、戻らない</h3>
+  <p>Subprocess shape の <b>spinoff</b> の選択肢は、サブプロセスをメインのフローと<b>並行</b>に走らせますが、メインのフローはそれが終わるのを<b>待たず</b>に先へ進み、サブプロセスもメインのフローに<b>合流しません</b>。例：お客さまが注文したときにある商品の在庫が少なければ、仕入れ先に補充を頼むサブプロセスを spinoff します。メインのフローはいつもどおり続き、影響を受けません。</p>
+  <div class="flow">
+    <div class="st">Process order</div><div class="arrow">→</div>
+    <div class="st alt">Reorder from Supplier<br><small>Subprocess、Spinoff ☑</small></div><div class="arrow">→</div>
+    <div class="st res">メインのフローが続く（待たない）</div>
+  </div>
+  <p>spinoff は Subprocess shape の上級の選択肢で、フロー図でシェイプの設定を開きます（4 節の <a href="#t4-3">4.3</a>）。</p>
+  <div class="box extra">
+    <b>補足 1：3 つのフローの図はどうやって描いたか</b>
+    原ページは各シェイプに 2 枚の画像（フローの全体図と、シェイプの設定の詳細）を付けていますが、画像の中の形と線は取得できません。上の 3 本の <code>.flow</code> は本文の例の名前（Collect Credit History / Title Search、Quote Requests、Reorder from Supplier）にもとづいて描いたもので、「切り離すか、戻るか」の構造だけを表しています。実際の形とアイコンは Academy の原図を正としてください。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 4 つのやり方の対照とロックの注意</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>やり方</th><th>サブプロセス</th><th>数</th><th>メインのフローは待つか</th><th>例</th></tr>
+    <tr><td>ステージに複数のプロセス</td><td>ちがう</td><td>設計時に固定</td><td>ステージの中で全部終わってから次のステージへ</td><td>面接 + 職歴の確認</td></tr>
+    <tr><td>Split Join</td><td>ちがう</td><td>設計時に固定（シェイプに並べる）</td><td>待つ。join の条件による（All / Any / Some）</td><td>信用の記録 + 権原の調査</td></tr>
+    <tr><td>Split For Each</td><td><b>同じ</b></td><td><b>実行時に一覧で決まる</b></td><td>待つ。join の条件による（All / Any / Iterate / Some）</td><td>仕入れ先ごとに見積もりを 1 つ</td></tr>
+    <tr><td>Spinoff</td><td>1 つ</td><td>1 つ</td><td><b>待たない</b>、合流もしない</td><td>在庫が少ないときに補充</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 2：1 行めは CSA の知識にもとづいて整理した</b>
+    原ページは Split Join が「Case Life Cycle の並行プロセスに似ている」と言うだけで、ステージの並行プロセスを対照に並べていません。上の表の 1 行めは CSA のライフサイクルの標準の動きにもとづいて整理しました：ステージの中のプロセスは設計時に描いておくもので、ステージはすべてのプロセスが終わるのを待ってから進み、「2 つだけ待つ」とは設定できないと考えられます。
+  </div>
+  <div class="box">
+    <b>ロックの方針の注意</b>
+    原ページの Note：並行のサブプロセスがあるということは、何人かが同時に同じケースで作業するかもしれないということです。ケースのロックの方針を確かめ、複数のユーザーを許すロックのやり方に変えることを検討します。そうしても、ある人が送信するときに別の人がちょうどケースを変えていれば、前者はアサインメントを更新（refresh）する必要があるかもしれません。ケースのロックは、この Mission のあとの <b>17 Managing concurrent Case access</b> と <b>18 Configuring Case locking</b> で説明します。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. シェイプを置いたフローと、シェイプが呼び出すフローは、それぞれ何と呼びますか？</summary>
+    <div class="ans">メインプロセス（main Process）と、サブプロセス（subprocess）です。</div></details>
+  <details class="quiz"><summary>Q2. Split Join は「ステージに並行プロセスを置く」のにくらべて、どんな力が加わっていますか？</summary>
+    <div class="ans">join の条件です：When か個数で、いつ続けるかを決められ、全部終わらなくてもかまいません（例：3 つの承認のうち 2 つだけ）。</div></details>
+  <details class="quiz"><summary>Q3. 一覧の各仕入れ先に見積もりを 1 通ずつ送るには、どのシェイプを使いますか？</summary>
+    <div class="ans">Split For Each です。Page List / Page Group の各ページに同じサブプロセスを走らせます。</div></details>
+  <details class="quiz"><summary>Q4. Spinoff と Split Join のいちばんのちがいは何ですか？</summary>
+    <div class="ans">Spinoff ではメインのフローはサブプロセスを待たず、サブプロセスも合流しません。Split Join のサブプロセスはメインのフローに戻り、メインのフローは join の条件で待ちます。</div></details>
+  <details class="quiz"><summary>Q5. 並行のサブプロセスを使う前に、原ページは何を確かめるよう注意していますか？</summary>
+    <div class="ans">ケースのロックの方針です。複数ユーザーのロックに変えることを検討します。同時に作業するとき、ユーザーはアサインメントを更新する必要があるかもしれません。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Running multiple instances of the same subprocess with a Split for Each shape <span class="en">Split for Each で同じサブプロセスを何本も走らせる</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 5 分 · 原ページの形式：公式ドキュメントから転載した操作手順（試験に出る可能性あり）
+    <a href="https://academy.pega.com/topic/running-multiple-instances-same-subprocess-split-each-shape/v6/in/92306/92316/74541" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 場面：同じ承認を何人もに送る</h3>
+  <ul>
+    <li>目的：同じサブプロセスのインスタンスを何本も作り、複数のユーザーが同時に処理し、そのあと親のフローに合流させます。ユーザーは並行して作業し、たがいにじゃまをしません。</li>
+    <li>例：あるケースに複数のユーザーの承認が必要なとき、Split for Each は条件を満たす各ユーザー（たとえば、マネージャーのロールを持ち、このケースにアクセスできるすべての人）について同じ承認のフローを始めます。先に進むのにいくつの承認が必要かも決められます。</li>
+    <li>各サブプロセスは<b>非同期に、並行して</b>走ります。前提は同じくロックの方針を見直すことです（1.6）。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 シェイプをフローに置く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio のナビゲーションで <span class="kbd">Case Types</span> をクリックし、ケースタイプを開きます。</li>
+    <li><b>Workflow</b> タブの Lifecycle の区画で、プロセス名の横の <b>Edit with Process Modeler</b> をクリックします。</li>
+    <li><b>Diagram</b> タブで Flow shapes のアイコンをクリックし、<b>Advanced Shapes › Split for Each</b> を選びます。</li>
+    <li>コネクターの端をドラッグして、シェイプをフローのほかのシェイプにつなぎます。</li>
+    <li>シェイプをダブルクリックしてダイアログを開きます。任意：Split for Each の欄で一意の名前を付けます。</li>
+  </ol>
+
+  <h3 id="t2-3">2.3 ★ Join：All / Any / Iterate / Some</h3>
+  <p>ダイアログの <b>Join</b> の一覧で、親のフローがいつ再開するかを決めます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Join</th><th>親のフローがいつ再開するか</th><th>残りのサブプロセス</th><th>ほかに入れるもの</th></tr>
+    <tr><td><b>All</b></td><td>すべてのサブプロセスが終わったとき</td><td>—</td><td>—</td></tr>
+    <tr><td><b>Any</b></td><td>どれか 1 つが終わったとき</td><td>残りは<b>処理を止め、システムが</b>終わっていないアサインメントを<b>取り消す</b></td><td>—</td></tr>
+    <tr><td><b>Iterate</b></td><td>1 ページずつ処理し、When の条件が真のページから始める</td><td>—</td><td>Exit iteration when：1 つが真になったら再開する When（2.5）</td></tr>
+    <tr><td><b>Some</b></td><td>条件を満たすか、数に達したとき</td><td>—</td><td>Exit iteration：On when（When を入れる）か On count（Number of paths + Resulting with flow status）</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>On count の Number of paths は、一覧のページ数<b>以下</b>でなければなりません。Resulting with flow status の例：<code>Resolved-Completed</code>。</li>
+    <li>「3 つの承認のうち 2 つだけ」は Some + On count で、Number of paths = 2 です。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ Page property、Flow name、When</h3>
+  <h4>操作手順（2.3 の続き）</h4>
+  <ol>
+    <li><b>Page property</b>：分ける根拠になる Page list か Page group のプロパティを入れます。例：複数の承認者に送るなら、承認者の情報を持つページのプロパティを入れます。システムはその埋めこみページが属するクラスを<b>自動で入れます</b>。</li>
+    <li><b>Filter flow by</b>：サブプロセスの種類で、<b>Process flow</b>（一連のアクション）か <b>Screen Flow</b>（一連のフォーム）です。</li>
+    <li><b>Flow name</b>：走らせるサブプロセスの名前です。</li>
+    <li>任意の <b>When</b>：一覧のどのページについて始めるかを制御します。実行時に各ページでこの When を 1 回ずつ評価し、真のものだけサブプロセスを始めます。</li>
+  </ol>
+  <div class="box">
+    <b>ドキュメントの禁止事項 1 つ</b>
+    Page list のプロパティにもとづいて Split for Each を設定するとき、そのプロパティに <b>Refer to a data page</b>（データをデータページから参照する）を<b>使ってはいけません</b>。フローの処理ではこの設定はサポートされず、Save for later も失敗させます。Embedded data（データをケースの中に持つ）なら使えます。これがまさに、セットの Challenge 16 の Task 1 で Embedded Data のフィールドを作る理由です。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>「システムがクラスを自動で入れる」ということは、サブプロセスは<b>各埋めこみページの上で</b>走る、ということです。フローの中のフォームが読み書きするフィールド（面接の評価など）は、ケースの最上位ではなくそのページに入ります。16 の Task 4 で平均を求めるときは、これらのページから値を取ります。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 Iterate / Some の追加の設定とナビゲーション</h3>
+  <ul>
+    <li><b>Iterate</b> を選び、ある条件が真のときに再開したいなら：<b>Exit iteration when</b> に When の名前を入れます。</li>
+    <li><b>Some</b> を選んだら：Exit iteration で On when（さらに When を入れる）か On count（さらに Number of paths、Resulting with flow status を入れる）を選びます。</li>
+    <li>任意の <b>Audit note</b>：監査のメモを保存するルールを入れると、サブプロセスの監査の記録に表示されます。</li>
+    <li>任意の <b>Enable navigation link</b>：パンくずのナビゲーションにサブプロセスへのリンクを付けます。さらに細かく：<b>Only allow navigating back to this Step</b>（ケースが進んだあとここに戻れる）、<b>Perform post-processing when navigating away from Step</b>（パンくずから戻るときに後処理や検証をする）、（Iterate のとき）<b>Subprocess has navigation links</b>（ユーザーがサブプロセスの入口に戻れる）。</li>
+    <li>任意（Iterate で、Page group にもとづくとき）の <b>Page group iteration settings</b>：<b>Subscript order</b> に各ページの添え字と比べるテキスト（例：Pega）を入れ、<b>Exact match</b> にチェックもできます（例：@pega.com）。<b>Process remaining changes</b> のチェックを外すと一致しないページを無視し、外さなければ一致したものを処理したあと残りを処理します。</li>
+    <li>最後に <span class="kbd">Submit</span>、ケースタイプの右上で <span class="kbd">Save</span>。<b>Preview</b> で実行できます。ドキュメントは特に注意しています：<b>Save and run でテストしないでください</b>。ケースタイプをひんぱんに保存すると、ほかの開発者の作業を上書きするかもしれません。</li>
+  </ul>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Split for Each の Join にはどんな 4 つの選択肢がありますか？</summary>
+    <div class="ans">All、Any、Iterate、Some です。</div></details>
+  <details class="quiz"><summary>Q2. Any を選ぶと、1 つのサブプロセスが終わったとき残りはどうなりますか？</summary>
+    <div class="ans">処理を止め、システムが終わっていないアサインメントを取り消します。</div></details>
+  <details class="quiz"><summary>Q3. Page property にはどんな型のプロパティを入れられますか？</summary>
+    <div class="ans">Page list か Page group です。</div></details>
+  <details class="quiz"><summary>Q4. Page list にもとづく Split for Each で、プロパティを Refer to a data page にできないのはなぜですか？</summary>
+    <div class="ans">フローの処理でサポートされず、Save for later も失敗させるからです。ケースの中に持つ埋めこみのデータを使います。</div></details>
+  <details class="quiz"><summary>Q5. 一覧の中の「金額が 1 万より大きい」ページについてだけサブプロセスを始めたいとき、どの欄に入れますか？</summary>
+    <div class="ans">When です：実行時に各ページで 1 回ずつ評価し、真のものだけ始めます。</div></details>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Running multiple instances of different subprocesses with a Split Join shape <span class="en">Split Join でいくつかのちがうサブプロセスを走らせる</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 5 分 · 原ページの形式：公式ドキュメントから転載した操作手順（試験に出る可能性あり）
+    <a href="https://academy.pega.com/topic/running-multiple-instances-different-subprocesses-split-join-shape/v6/in/92306/92316/74541" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 場面：住宅ローンの 2 本の線</h3>
+  <ul>
+    <li>目的：独立した業務の要件をいくつかのフローに分け、親のフローが 2 つ以上のサブプロセスを呼び出し、そのあと合流させます。アプリケーションはより細かく、より柔軟になり、長くて複雑なケースタイプを作らずにすみます。</li>
+    <li>例：住宅ローンの申し込みで、税務の情報の確認と権原の調査を同時に行い、ちがうユーザーがそれぞれのサブプロセスのアサインメントを処理します。1 つか 2 つのサブプロセスが戻ると、親のフローが続きます。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 シェイプを置くことと Join の条件</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ケースタイプ › Workflow › プロセスの横の <b>Edit with Process Modeler</b> を開きます。</li>
+    <li>Diagram タブ › Flow Shapes のアイコン › <b>Advanced Shapes › Split Join</b>。コネクターをつなぎます。正しいコネクターは緑色です。</li>
+    <li>ダブルクリックしてダイアログを開き、任意で名前を変えます。</li>
+    <li><b>Join</b>：All（全部終わる）、Any（どれか 1 つが終わると、残りは止まってアサインメントが取り消される）、Some（さらに On when を選んで When を入れるか、On count を選んで Number of paths と Resulting with flow status を入れる）。</li>
+    <li>任意で Enable navigation link と 2 つの下位の選択肢（2.5 と同じ）。</li>
+  </ol>
+  <p>Split for Each とくらべると：Split Join の Join には <b>Iterate がありません</b>。Iterate は「一覧を 1 ページずつ処理する」ことで、Split Join には一覧がないからです。On count の Number of paths は<b>サブプロセスの個数</b>以下でなければなりません（Split for Each ではページ数）。</p>
+
+  <h3 id="t3-3">3.3 ★ 各サブプロセスの作業のコンテキスト</h3>
+  <p><b>Specify a flow Rule for this Subprocess</b> の区画を開き、Name にわかりやすい説明を入れ、それから <b>Subprocess</b> タブで、サブプロセスが<b>どのオブジェクトの上で</b>作業するかを選びます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>選択肢</th><th>サブプロセスがはたらく対象</th><th>ほかに入れるもの</th></tr>
+    <tr><td><b>On current page</b></td><td>いまのケース</td><td>—</td></tr>
+    <tr><td><b>On specific work item</b></td><td>指定した別のケース</td><td>Work property（いまのケースの中で対象のケースのキーを持つプロパティ）、class（対象のケースのクラス）、任意の Page name（対象のケースを入れるクリップボードのページ）</td></tr>
+    <tr><td><b>On embedded page</b></td><td>1 つの埋めこみページ</td><td>Page property（Page / Page list / Page group 型）、class（埋めこみページのクラス）</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>On specific work item の 2 つの Note：対象のケースがすでにページとしてクリップボードにあるときは、Work property は入れなくてかまいません。対象のケースにまだページがなく、Page name も入れていないときは、システムが <code>pyNextObj</code>、<code>pyNextObj_1</code>……という名前のページを作ります。</li>
+    <li>それから <b>Filter by flow</b>（Process flow / Screen Flow）を選び、<b>Flow Rule</b> の欄で下向きの矢印を押してサブプロセスを選びます。</li>
+  </ul>
+
+  <h3 id="t3-4">3.4 2 つめ以降のサブプロセスとドキュメントのフィールド</h3>
+  <ul>
+    <li>任意のドキュメントのフィールド：<b>Application</b>（アプリケーションをサブプロセスにリンクする）、<b>Case/Supporting type</b>（あるケースタイプを説明するドキュメントにサブプロセスの図を入れる）、<b>Specification</b>（サブプロセスの実装の要件）。これらはアプリケーションのドキュメントにしか影響しません。</li>
+    <li>任意の <b>Audit note</b>。</li>
+    <li>同じ手順で 2 つめのサブプロセスを設定します。もっと要るなら <b>Add a flow</b> をクリックしてまた設定します。</li>
+    <li>Submit、Save。Preview でテストし、同じく Save and run は使いません。</li>
+  </ul>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Split Join の Join にはどんな選択肢がありますか？Split for Each より何が少ないですか？</summary>
+    <div class="ans">All、Any、Some です。Iterate がありません。</div></details>
+  <details class="quiz"><summary>Q2. サブプロセスで別のケースを処理したいとき、Subprocess タブで何を選びますか？少なくとも何を入れますか？</summary>
+    <div class="ans">On specific work item を選び、Work property（対象のケースのキー）と class（対象のケースのクラス）を入れます。</div></details>
+  <details class="quiz"><summary>Q3. 対象のケースにクリップボードのページがなく、Page name も入れていないとき、システムはどうしますか？</summary>
+    <div class="ans">pyNextObj、pyNextObj_1 …… という名前のページを作ります。</div></details>
+  <details class="quiz"><summary>Q4. 3 つめのサブプロセスを加えるには何をクリックしますか？</summary>
+    <div class="ans">Add a flow です。</div></details>
+  <details class="quiz"><summary>Q5. テストのとき、ドキュメントが Save and run ではなく Preview をすすめるのはなぜですか？</summary>
+    <div class="ans">ケースタイプをひんぱんに保存すると、何も変えておらず実行したいだけでも、ほかの開発者の作業を上書きするかもしれないからです。</div></details>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Adding additional configuration to a subprocess <span class="en">サブプロセスに設定を加える：コンテキスト、Spinoff、ナビゲーション</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 5 分 · 原ページの形式：公式ドキュメントから転載した操作手順（試験に出る可能性あり）
+    <a href="https://academy.pega.com/topic/adding-additional-configuration-subprocess/v6/in/92306/92316/74541" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 なぜサブプロセスのコンテキストを変えるのか</h3>
+  <p>ケースタイプの中のあるサブプロセスがはたらく範囲を変えて、いまのケースタイプの外の資源（プロパティ、ルール）を使えるようにし、ユーザーが別のケースのデータを必要とするときでも業務を終えられるようにします。例：CSR がホテルのサービスの苦情を処理するとき、お客さまが予約のときに入れた情報（予約のケースにある）を使います。</p>
+  <p>前提：Case Lifecycle にすでにサブプロセスが 1 つあること。</p>
+
+  <h3 id="t4-2">4.2 Define flow の 3 つの選択肢</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ケースタイプ › Workflow › プロセスの横の <b>Edit with Process Modeler</b>。</li>
+    <li>Diagram タブで <b>Subprocess</b> shape をダブルクリックします。</li>
+    <li><b>Subprocess details</b> の区画の <b>Define flow</b>：On current page / On specific work item / On embedded page。それぞれ入れるものは <a href="#t3-3">3.3</a> とまったく同じです。</li>
+    <li><b>Flow name</b>：システムが初期設定でいまのプロセス名を入れるので、必要に応じて変えます。</li>
+    <li>任意の Audit note。</li>
+  </ol>
+  <p>ホテルの例では On specific work item を使います：Work property は苦情のケースの中で予約のケースのキーを持つプロパティを指し、class には予約のケースのクラスを入れます。</p>
+
+  <h3 id="t4-3">4.3 ★ Spinoff flow のチェックボックス</h3>
+  <ul>
+    <li>任意：<b>Spinoff flow</b> にチェックを入れると、親のフローはこのサブプロセスが戻るのを待たずに続きます。</li>
+    <li>結果：ケースがこのサブプロセスに着くと、サブプロセスは<b>非同期に、独立して</b>走ります。メインのフローはその結果を待たずに続けられます。メインのフローとサブプロセスは同じケースではたらいてもよく、ちがうケースでもかまいません。</li>
+    <li>これが 1.5 で説明した spinoff で、入口は Subprocess shape のこのチェックボックスです。</li>
+  </ul>
+
+  <h3 id="t4-4">4.4 ナビゲーションリンクの 3 つのチェックボックス</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>チェックボックス（先に Enable navigation link にチェック）</th><th>はたらき</th></tr>
+    <tr><td>Only allow navigating back to this Step</td><td>ケースが進んだあと、ユーザーはパンくずからこのサブプロセスに戻れる</td></tr>
+    <tr><td>Perform post-processing when navigating away from Step</td><td>ユーザーがパンくずから離れるときに後処理や検証をする</td></tr>
+    <tr><td>Subprocess has navigation links</td><td>ユーザーはサブプロセスの中の<b>最後の</b>ステップに戻れる</td></tr>
+  </table>
+  </div>
+  <p>ドキュメントの Note：Only allow navigating back to this Step と Subprocess has navigation links の<b>どちらにもチェックしない</b>と、ユーザーはサブプロセスの<b>最初の</b>ステップにしか戻れません。</p>
+
+  <h3 id="t4-q">4.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ホテルの苦情で予約のケースのデータを使いたいとき、サブプロセスの Define flow は何を選びますか？</summary>
+    <div class="ans">On specific work item を選び、Work property（予約のケースのキー）と class を入れます。</div></details>
+  <details class="quiz"><summary>Q2. Spinoff flow にチェックを入れると、親のフローはどうなりますか？</summary>
+    <div class="ans">サブプロセスが戻るのを待たずに続きます。サブプロセスは非同期に、独立して走ります。</div></details>
+  <details class="quiz"><summary>Q3. Spinoff のサブプロセスは、いまのケースでしかはたらけませんか？</summary>
+    <div class="ans">いいえ。メインのフローとサブプロセスは同じケースでも、ちがうケースでもかまいません。</div></details>
+  <details class="quiz"><summary>Q4. 2 つのナビゲーションのチェックボックスにどちらもチェックしないと、ユーザーはパンくずからサブプロセスのどのステップに戻れますか？</summary>
+    <div class="ans">最初のステップにしか戻れません。</div></details>
+  <details class="quiz"><summary>Q5. Flow name には初期設定で何が入りますか？</summary>
+    <div class="ans">いまのプロセスの名前です。</div></details>
+</section>
+
+<!-- ================= 5. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Parallel processing</td><td>並行処理</td><td>1 つのケースの中のいくつかのことを同時に進める</td></tr>
+    <tr><td>Main Process / Subprocess</td><td>メインプロセス / サブプロセス</td><td>シェイプを置いたフロー / シェイプが呼び出すフロー</td></tr>
+    <tr><td>Split Join</td><td>分岐と合流</td><td>いくつかのちがうサブプロセスを並行させ、Join で合流させる</td></tr>
+    <tr><td>Split For Each</td><td>項目ごとの分岐</td><td>Page List / Group の各ページに同じサブプロセスを走らせる</td></tr>
+    <tr><td>Spinoff</td><td>切り離し</td><td>サブプロセスを非同期に走らせ、メインのフローは待たず、合流もしない</td></tr>
+    <tr><td>Join condition</td><td>合流の条件</td><td>All / Any / Iterate / Some</td></tr>
+    <tr><td>Exit iteration</td><td>くり返しの終了</td><td>Some のとき On when か On count を選ぶ</td></tr>
+    <tr><td>Number of paths</td><td>パスの数</td><td>On count のとき達するべきサブプロセスの個数</td></tr>
+    <tr><td>Resulting with flow status</td><td>フローのステータス</td><td>On count のときサブプロセスが達するべきステータス。Resolved-Completed など</td></tr>
+    <tr><td>On current page / specific work item / embedded page</td><td>サブプロセスのコンテキスト</td><td>いまのケース / 別のケース / 1 つの埋めこみページ</td></tr>
+    <tr><td>pyNextObj</td><td>次のオブジェクトのページ</td><td>Page name を入れないとき、システムが対象のケースのために作るページ名</td></tr>
+    <tr><td>Enable navigation link</td><td>ナビゲーションリンクを有効にする</td><td>パンくずからサブプロセスに戻れる</td></tr>
+    <tr><td>Process Modeler</td><td>プロセスモデラー</td><td>Edit with Process Modeler で開くフロー図のエディター</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Split Join vs Split For Each</h4><p>前者はいくつかの<b>ちがう</b>サブプロセスで、数は設計時に決まります。後者は<b>同じ</b>サブプロセスで、数は実行時に一覧で決まります。後者には Iterate が 1 つ多くあります。</p></div>
+    <div class="card"><h4>Split Join vs Spinoff</h4><p>前者のサブプロセスは戻り、メインのフローは Join で待ちます。後者ではメインのフローは待たず、サブプロセスは戻りません。</p></div>
+    <div class="card"><h4>Any vs Some</h4><p>Any：1 つ終われば続き、残りは取り消します。Some：When か「いくつが、どのステータスに達したか」で決めます。</p></div>
+    <div class="card"><h4>ステージの並行プロセス vs Split Join</h4><p>ステージのレベルでは、全部終わらないと次のステージに進めません。Split Join はフローの内側で、いくつかだけを待つこともできます。</p></div>
+    <div class="card"><h4>On embedded page vs Split For Each</h4><p>前者は<b>1 つ</b>のサブプロセスをある埋めこみページの上ではたらかせます。後者は一覧の<b>各ページ</b>について自動で 1 本ずつ走らせます。</p></div>
+    <div class="card"><h4>Embedded data vs Refer to a data page</h4><p>Split for Each の Page list は、ケースの中に持つ埋めこみのデータを使う必要があります。データページを参照するものはサポートされません。</p></div>
+  </div>
+</section>
+
+<!-- ================= 6. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. 3 つのちがう部門がそれぞれ 1 回承認し、2 つが承認すれば続けます。どのシェイプを使い、Join をどう設定しますか？</summary>
+    <div class="ans">Split Join（3 つのちがうサブプロセス）で、Join は Some › On count、Number of paths = 2、ステータスは Resolved-Completed などです。</div></details>
+  <details class="quiz"><summary>Q2. 候補者の面接官が何人いるか前もってわからず、各面接官が同じ面接の評価をします。どのシェイプを使いますか？</summary>
+    <div class="ans">Split For Each です。面接の予定を持つ Page list にもとづき、各ページに同じ面接のサブプロセスを走らせます（セットの Challenge 16）。</div></details>
+  <details class="quiz"><summary>Q3. 注文のときに在庫が少なければ、補充のフローを別に立て、注文のフローは待たなくてよいとします。どう設定しますか？</summary>
+    <div class="ans">Subprocess shape で Spinoff flow にチェックを入れます。</div></details>
+  <details class="quiz"><summary>Q4. 何社もの仕入れ先に見積もりを頼み、最初の 1 社の見積もりが戻ればすぐ続け、残りは無効にします。Join は何を選びますか？何が起こりますか？</summary>
+    <div class="ans">Any です。最初の 1 つが終わると残りのサブプロセスは止まり、システムが終わっていないアサインメントを取り消します。</div></details>
+  <details class="quiz"><summary>Q5. Split For Each の Page list のプロパティを Refer to a data page に設定すると、どんな問題が起こりえますか？</summary>
+    <div class="ans">フローの処理でサポートされず、Save for later が失敗するかもしれません。Embedded data に変えるべきです。</div></details>
+  <details class="quiz"><summary>Q6. サブプロセスで別のケースのデータを処理したいのに、そのケースがまだクリップボードになく、Page name も入れていないとき、システムはどんなページを作りますか？</summary>
+    <div class="ans">pyNextObj（複数のときは pyNextObj_1 ……）です。</div></details>
+  <details class="quiz"><summary>Q7. いくつかのサブプロセスが並行し、何人もが同時に同じケースを操作するとき、まず何を確かめますか？</summary>
+    <div class="ans">ケースのロックの方針で、複数ユーザーのロックを検討します（この Mission の <a href="17.Managing-concurrent-Case-access.ja.html#t1-3">17</a>、<a href="18.Configuring-Case-locking.ja.html">18</a> で説明）。</div></details>
+</section>
+
+<!-- ================= 7. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>セットの Challenge</b>：<a href="16.Configuring-parallel-processing.ja.html">16. Challenge "Configuring parallel processing"</a>（4 Tasks、20 min）：HRApps の Candidate で Split For Each を使って何人もの面接官に並行して面接させ、そのあと Declare Expression で評価の平均を求めます。このページの 1.4、2.3、2.4 に対応します。</li>
+    <li><div class="box" style="margin:6px 0"><b>すすめられる Challenge のバージョンはルートのページを正とする</b>Module のページには "Configuring parallel processing v8" と書かれていますが、ルートのページがリンクしているのは v9 で、このディレクトリは v9 にもとづいて作っています。</div></li>
+    <li><b>ルートの次の項目</b>：<a href="17.Managing-concurrent-Case-access.ja.html">17. Module "Managing concurrent Case access"</a>（1 Topic、15 min）：並行処理がもたらす、何人もが同時にアクセスすることについて、そこでロックを説明します。</li>
+    <li><b>同じ Mission の前の項目</b>：<a href="13.Extending-Service-Level-Agreement-configurations.ja.html">13 Extending Service-Level Agreement configurations</a>、<a href="14.Overriding-Case-Urgency.ja.html">14 Overriding Case Urgency</a>。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/02.Defining-a-Case-Lifecycle.ja.html">02 Defining a Case Lifecycle</a>（ステージの中の並行プロセス）、<a href="../system-architect-v8/38.Creating-a-child-Case.ja.html">38 Creating a child Case</a>（子ケースで仕事を分ける）、<a href="../system-architect-v8/39.Pausing-and-resuming-Case-processing.ja.html">39 Pausing and resuming Case processing</a>（親子のケースの間の待ち）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="23.Case-Management-Intermediate-Mission-Exercise.ja.html#t3-3">23 Mission Exercise の US-3203</a>（Split for Each で Iterate を選び、「1 回に 1 問」を実現する）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Parallel processing」モジュール (v7) と、それが転載する公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

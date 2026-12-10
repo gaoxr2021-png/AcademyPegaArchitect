@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queuing a task for background processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Queuing a task for background processing</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="42.Queuing-a-task-for-background-processing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Task</li>
+    <li><a href="#t1">1. 后台步骤与确认邮件</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：为什么放到后台</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 读懂配置表：四个字段</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 在 Dev Studio 加 Process 和 Run in background Step</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 填 Run in background 的配置</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 加 Send email Step</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 背后发生了什么</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ 验证与排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Queuing a task for background processing</h1>
+  <div class="cn">在 Payroll Setup 的 Complete enrollment Stage 加一个后台步骤：用标准 Queue processor 跑 UploadToPaymentProcessor，再发一封确认邮件 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>为减少薪资处理的错误和投诉，TGB 的人事部门允许员工登记工资直接入账：登记后，会计部门处理公司薪资时，工资自动打进员工的支票账户。为了自动化薪资处理、又不在业务高峰拖慢 Case 处理和系统性能，要在 Case 生命周期里加一步：员工完成 Payroll Setup Case 后，把"生成并发送邮件"这件事<b>排进队列</b>处理。原页面没有演示视频，按 Detailed Tasks 做。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>位置</th><th>名字（原样保留）</th><th>配置</th></tr>
+    <tr><td>Payroll Setup › <b>Complete enrollment</b> Stage</td><td>新 Process <b>Upload to payroll processor</b></td><td>—</td></tr>
+    <tr><td>该 Process 第 1 步</td><td>Run in background Step，改名 <b>Upload payment information</b></td><td>Type of queue <b>Standard</b>；Activity name <b>UploadToPaymentProcessor</b>；Lock using <b>Primary page</b>；Audit note <b>Upload to payment processor and send confirmation email</b></td></tr>
+    <tr><td>该 Process 第 2 步</td><td>Send email Step <b>Payroll information received</b></td><td>Send to <b>Field</b>；Send to recipient <b>.Employee</b>；Subject <b>Payroll information received</b>；Message <b>Custom</b>；Compose：<code>A confirmation email about case &lt;&lt;.pyID&gt;&gt; will be sent within 24 hours.</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Detailed Tasks 的两张配置表整理。验证点见 <a href="#t1-7">1.7</a>。</p>
+
+  <h3>这道题其实是两件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>事</th><th>Step</th><th>同步还是异步</th><th>背后的模块概念</th></tr>
+    <tr><td>把"上传 + 发邮件"交给后台</td><td>Upload payment information（Run in background）</td><td><b>异步</b>：入队后 Case 继续走</td><td><a href="41.Background-processing.html#t1-4">41 的 1.4</a>（标准 Queue processor）、<a href="41.Background-processing.html#t2-2">2.2</a>（事务由队列管）</td></tr>
+    <tr><td>立刻告诉员工"收到了"</td><td>Payroll information received（Send email）</td><td>同步：Case 走到这一步就发</td><td>CSA <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html">21 Sending emails</a>、<a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-4">29 的 1.4</a></td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/queuing-task-background-processing/v9/in/92306" target="_blank">Challenge：Queuing a task for background processing (v9) ↗</a></td></tr>
+    <tr><td>1.2 – 1.4</td><td>Detailed Tasks 第 3–5 步；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/running-queued-background-process-case.html" target="_blank">Running a queued background process in a Case ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>1.5</td><td>Detailed Tasks 第 6–8 步</td></tr>
+    <tr><td>1.6</td><td>41 号的 Topic 1、2（Module 原文）；<a href="https://docs.pega.com/bundle/platform-25/page/platform/background-processing/queue-processor-create-rule.html" target="_blank">Creating a queue processor Rule ↗</a>（41 号抓的）</td></tr>
+    <tr><td>1.7</td><td>Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：Complete enrollment Stage 做完之后</h3>
+  <div class="hier">
+    <div class="lvl top">Payroll Setup Case Type</div>
+    <div class="lvl stage">Complete enrollment Stage</div>
+    <div class="lvl process">原有 Process：Review selections（员工 Submit）</div>
+    <div class="lvl process">新 Process：Upload to payroll processor</div>
+    <div class="lvl step">① Upload payment information —— Run in background · Standard · UploadToPaymentProcessor · Lock Primary page</div>
+    <div class="lvl step">② Payroll information received —— Send email · 发给 .Employee</div>
+    <div class="lvl alt">后台：pzStandardProcessor 取出队列项 → 锁 Case → 跑 activity（Call 发一封邮件）→ 写 Audit note</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 41 及前几页的衔接</b>
+    整题是 <a href="41.Background-processing.html">41 Background processing</a> 的动手版：Topic 1 的标准 Queue processor（给 activity + 锁定选项 + 可选 Access Group）、Topic 4 的 Admin Studio Queue processors 磁贴。Payroll Setup 的 Complete enrollment Stage 和 Review selections Step 在 <a href="22.Updating-Assignment-routing.html#t2-3">22 的 2.3</a> 配过路由；同一个 Case Type 的银行信息表单在 <a href="37.Auditing-changes-to-the-value-of-fields.html">37</a>、<a href="40.Automating-actions-when-a-property-value-changes.html">40</a> 里改过。Lock using 的"锁"和 <a href="18.Configuring-Case-locking.html">18</a> 的 Case 锁是同一个机制。
+  </div>
+
+  <div class="box">
+    <b>Run in background 只能在 Dev Studio 加</b>
+    官方文档原话的意思：虽然 App Studio 是默认的开发环境，但后台处理 Step 只能在 Dev Studio 里配置。这和 CSA 路线记下的实例事实一致：App Studio 流程画布的 Automations 子菜单（'25.1.3，20 项）里没有 Run in background。所以原文第一步就写"In Dev Studio"。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），Run in background 各字段的含义来自官方文档。原文三处"如下图所示"的截图抓不到。补充框 3 处，待截图核实：补充一（1.3）新 Process 在 Stage 里的位置；补充二（1.5）Send to = Field、.Employee 的含义；补充三（1.6）UploadToPaymentProcessor 的类与类型。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create Run in background and confirmation steps <span class="en">后台步骤与确认邮件</span></h2>
+  <div class="meta">对应 Detailed Tasks 1 + Confirm your work
+    <a href="https://academy.pega.com/challenge/queuing-task-background-processing/v9/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：为什么放到后台</h3>
+  <div class="two">
+    <div class="card"><h4>不放后台</h4><p>员工在 Review selections 点 Submit 后，系统当场上传支付信息到外部处理商、生成邮件，员工盯着转圈。高峰期大家一起提交，Web 节点被拖慢。</p></div>
+    <div class="card"><h4>放后台</h4><p>Submit 后系统只是往队列里放一条"待办"，Case 立刻往下走；后台节点上的 Queue processor 稍后取出处理。员工不等，Web 节点不被拖。</p></div>
+  </div>
+  <p>对应 <a href="41.Background-processing.html#t1-1">41 的 1.1</a>：耗资源的任务放后台，用户继续工作，系统扩展性和性能更好。</p>
+
+  <h3 id="t1-2">1.2 ★ 读懂配置表：四个字段</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>本题的值</th><th>含义（官方文档）</th></tr>
+    <tr><td>Type of queue</td><td>Standard</td><td>用默认的标准 Queue processor，只需给 activity 名。跑轻量后台任务（算收件人、准备消息内容）用 Standard；长时间或延迟处理（从外部系统取文档、定时执行）用 Dedicated，并在 Queue processor 字段选一条专用 Rule</td></tr>
+    <tr><td>Activity name</td><td>UploadToPaymentProcessor</td><td>标准队列要跑的 activity</td></tr>
+    <tr><td>Lock using</td><td>Primary page</td><td>打开并锁住当前处理的顶层页（Case），用 pzInsKey 找到它。<b>后台处理要更新 Case 时选这个</b>。另两个选项：Key defined on property（按某属性指定的页锁）、None（不加锁，只读处理时用）</td></tr>
+    <tr><td>Audit note</td><td>Upload to payment processor and send confirmation email</td><td>写进 Case 历史的说明，验证时在 Pulse › History 里找它</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>原文 Tip：<b>activity 必须在配置标准队列之前就存在</b>。UploadToPaymentProcessor 是实例预置的，它用 <b>Call</b> 方法发一封邮件（<a href="39.Activities-and-Automations.html#t2-4">39 的 2.4</a>：Call 做完回到调用方）。</li>
+    <li>原文 Note：默认情况下，Queue processor 用<b>把这一项放进队列的那个用户</b>的 Access Group 执行。文档补充：要换安全上下文，在 <b>Authentication Option</b> 选 Alternate Access Group 再指定一个。</li>
+  </ul>
+  <div class="box">
+    <b>文档里有、配置表里没有的字段</b>
+    文档还列了 <b>Timeout to acquire lock</b>（拿不到 Case 锁时最多等多久，超时则后台处理失败）和 Authentication Option。Challenge 没要求，保持默认即可。实际项目里，外部处理商响应慢、量大时可以把锁等待时间调长（文档例子是 30 分钟）。
+  </div>
+
+  <h3 id="t1-3">1.3 在 Dev Studio 加 Process 和 Run in background Step</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>Dev Studio 导航栏 <b>Cases</b>，点 <b>Payroll Setup</b>，进 <b>Workflow</b> 标签 › <b>Lifecycle</b>。</li>
+    <li>在 <b>Complete enrollment</b> Stage 里加一个新 Process，命名 <b>Upload to payroll processor</b>。</li>
+    <li>悬停在这个 Process 上，点 <b>Step › More › Automations › Load more › Run in background</b>，点 <b>Select</b>（路径按官方文档）。</li>
+    <li>把 Step 名从 Run in background 改成 <b>Upload payment information</b>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：新 Process 放在哪（待截图核实）</b>
+    原文"as shown in the following image"的图抓不到。按 Confirm your work 的顺序（先在 Review selections 点 Submit，Case 才变成 Resolved-Completed，然后能看到邮件），新 Process 应排在原有 Process（含 Review selections）<b>之后</b>：员工提交后，两个自动 Step 依次执行，Stage 结束，Case 解决。如果放在前面，员工还没确认选择就把支付信息上传了，不合业务逻辑。
+  </div>
+
+  <h3 id="t1-4">1.4 填 Run in background 的配置</h3>
+  <ol>
+    <li>在这个 Step 的上下文属性面板（Step properties）里，<b>Type of queue</b> 选 <b>Standard</b>。</li>
+    <li><b>Activity name</b> 填 <b>UploadToPaymentProcessor</b>。</li>
+    <li><b>Lock using</b> 选 <b>Primary page</b>。</li>
+    <li><b>Audit note</b> 填 <b>Upload to payment processor and send confirmation email</b>。</li>
+  </ol>
+
+  <h3 id="t1-5">1.5 ★ 加 Send email Step</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Upload payment information 之后加一个 <b>Send email</b> Step，命名 <b>Payroll information received</b>。</li>
+    <li>在它的上下文属性面板里按下表填：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>值</th></tr>
+    <tr><td>Send to</td><td>Field</td></tr>
+    <tr><td>Send to recipient</td><td>.Employee</td></tr>
+    <tr><td>Subject</td><td>Payroll information received</td></tr>
+    <tr><td>Message</td><td>Custom</td></tr>
+    <tr><td>Compose</td><td>A confirmation email about case &lt;&lt;.pyID&gt;&gt; will be sent within 24 hours.</td></tr>
+  </table>
+  </div>
+  <ol start="3">
+    <li><b>Save</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><code>&lt;&lt;.pyID&gt;&gt;</code> 是邮件正文里的属性占位符，发送时替换成 Case ID（如 PS-1001）。</li>
+    <li>Message 选 Custom 才能在 Compose 里自己写正文；另一种是引用已有的 Correspondence Rule（CSA <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html">21</a>）。</li>
+    <li>邮件内容"确认邮件会在 24 小时内发出"呼应场景：真正的确认邮件由后台的 activity 发，这一封只是"已收到"的即时回执。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：Send to = Field、.Employee 是什么（推断）</b>
+    Send to 选 <b>Field</b> 表示收件人取自 Case 上的某个字段，而不是写死的邮箱或 Participant。<code>.Employee</code> 应是 Payroll Setup 上存员工信息的嵌入页（在 Collect employee information 表单里填，含邮箱），所以验证时原文强调"用一个有效的邮箱地址"填这张表单。如果下拉里只能选到邮箱属性本身（如 .Employee.Email），就选它，以实例为准。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 背后发生了什么</h3>
+  <div class="flow">
+    <div class="st">员工 Submit Review selections</div><div class="arrow">→</div>
+    <div class="st process">Upload payment information：入队，Case 继续</div><div class="arrow">→</div>
+    <div class="st process">Payroll information received：立刻发回执</div><div class="arrow">→</div>
+    <div class="st">Case Resolved-Completed</div>
+  </div>
+  <div class="flow">
+    <div class="st alt">后台节点：标准 Queue processor 取出队列项</div><div class="arrow">→</div>
+    <div class="st alt">锁 Case（Primary page）</div><div class="arrow">→</div>
+    <div class="st alt">跑 UploadToPaymentProcessor（Call 发邮件）</div><div class="arrow">→</div>
+    <div class="st alt">自动提交、写 Audit note、释放锁</div>
+  </div>
+  <ul>
+    <li>两条线是<b>并行</b>的：前台 Case 不等后台。</li>
+    <li>后台那条线用的是 <a href="41.Background-processing.html#t2-2">41 的 2.2</a> 的规则：Queue processor 自动管理事务，所以 UploadToPaymentProcessor 里不需要也不应该自己写 Obj-Save / Commit。</li>
+    <li>activity 要能被解析：它在 Payroll Setup 的类（或其父类）里、应用已纳入 System Runtime Context（<a href="41.Background-processing.html#t1-6">41 的 1.6</a>）。HRApps 是向导建的，默认已勾 Include in background processing。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：UploadToPaymentProcessor 的类和类型（推断）</b>
+    标准队列的 activity 要定义在被锁住的那个对象（这里是 Payroll Setup Case，<code>TGB-HRApps-Work-PayrollSetup</code> 或其父类）上。Activity type 推断为 Utility 或 Activity（不是 Asynchronous：Asynchronous 类型只能调用 Load-DataPage、Connect-Wait、Call-Async-Activity 三种方法，而它要 Call 别的 activity 发邮件）。标准 Queue processor 在系统里的名字是 <code>pzStandardProcessor</code>，在 Admin Studio 的 Queue processors 列表里能找到它。
+  </div>
+
+  <h3 id="t1-7">1.7 ★ 验证与排错</h3>
+  <h4>操作步骤（Confirm your work）</h4>
+  <ol>
+    <li>Dev Studio 里打开 <b>Web Portal</b>，新建一个 Payroll Setup Case。</li>
+    <li>填 <b>Collect employee information</b> 表单，<b>用一个有效的邮箱地址</b>，点 Submit。</li>
+    <li>推进 Case 到 <b>Complete enrollment</b> Stage。</li>
+    <li>在 <b>Review selections</b> View 点 Submit，Case 变成 <b>Resolved-Completed</b>。</li>
+    <li>确认 Case 上有<b>确认邮件</b>（原文是复数）。</li>
+    <li>点 <b>Pulse</b> › <b>History</b> 标签，找到你给 Run in background Step 填的 Audit note，证明标准 Queue processor 跑过。</li>
+    <li>打开 <b>Admin Studio</b>，点 <b>Queue processors</b> 磁贴，看 <b>Ready to process</b> 列为 0，说明队列项已处理完。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>验证点</th><th>证明了什么</th></tr>
+    <tr><td>Case 上有两封邮件</td><td>一封来自 Send email Step（回执），一封来自后台 activity 用 Call 发的邮件。只有一封，多半是后台那条没跑</td></tr>
+    <tr><td>History 里有 Audit note</td><td>Run in background 的队列项被处理了</td></tr>
+    <tr><td>Ready to process = 0</td><td>没有积压的队列项</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原文 Note：Processed in the last hour 不一定是你的</b>
+    这一列可能反映你刚跑的那一项，但系统里同时还有别的后台处理（字段审计、索引等都走标准队列），数字可能更大。以 Audit note 为准。
+  </div>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>可能原因</th></tr>
+    <tr><td>Lifecycle 里找不到 Run in background</td><td>在 App Studio 里找的（只能在 Dev Studio）；没点 Load more</td></tr>
+    <tr><td>History 里没有 Audit note、只有一封邮件</td><td>Activity name 拼错；activity 不在 Case 的类层级里；应用没纳入 System Runtime Context；队列项还在 Ready to process（等一会儿再看）</td></tr>
+    <tr><td>队列项进了 Broken</td><td>activity 执行失败或拿不到锁（Case 被别人开着、锁超时）。在 Admin Studio 的 Queue processors 页看 broken 项，跟踪 pzStandardProcessor 时要指定 activity（<a href="41.Background-processing.html#t4-4">41 的 4.4</a>）</td></tr>
+    <tr><td>回执邮件没发出</td><td>Collect employee information 里邮箱无效；Send to recipient 字段选错</td></tr>
+    <tr><td>Case 没有变成 Resolved-Completed</td><td>新 Process 放错了位置，或 Stage 结束后的 Resolution 设置不对（22 的 2.3 配过 Review selections）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么本题选 Standard 而不是 Dedicated？</summary>
+    <div class="ans">任务简单、立即处理、不需要延迟或定制扩展，标准队列只要给 activity 名即可。</div></details>
+  <details class="quiz"><summary>Q2. Lock using 为什么选 Primary page？</summary>
+    <div class="ans">后台处理要更新当前 Case（写 Audit note 等），需要锁住 Case 这个顶层页。只读处理才选 None。</div></details>
+  <details class="quiz"><summary>Q3. 后台跑 activity 时用谁的 Access Group？</summary>
+    <div class="ans">默认用把这一项放进队列的用户的 Access Group；可在 Authentication Option 改为 Alternate Access Group。</div></details>
+  <details class="quiz"><summary>Q4. 怎样证明标准 Queue processor 确实跑过？</summary>
+    <div class="ans">Pulse › History 里能找到 Run in background Step 的 Audit note；Admin Studio 的 Ready to process 为 0。</div></details>
+  <details class="quiz"><summary>Q5. 为什么验证时 Case 上会有两封邮件？</summary>
+    <div class="ans">一封来自 Send email Step 的回执，一封来自后台 UploadToPaymentProcessor 用 Call 发的邮件。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Complete enrollment</td><td>完成登记 Stage</td><td>加新 Process 的 Stage</td></tr>
+    <tr><td>Upload to payroll processor</td><td>新 Process</td><td>装两个自动 Step</td></tr>
+    <tr><td>Run in background</td><td>后台运行 Step</td><td>改名 Upload payment information</td></tr>
+    <tr><td>Type of queue</td><td>队列类型</td><td>Standard</td></tr>
+    <tr><td>UploadToPaymentProcessor</td><td>预置 activity</td><td>上传支付信息并 Call 发邮件</td></tr>
+    <tr><td>Lock using: Primary page</td><td>锁主页</td><td>锁住 Case，用 pzInsKey 定位</td></tr>
+    <tr><td>Audit note</td><td>审计备注</td><td>Pulse › History 里的证据</td></tr>
+    <tr><td>Send email</td><td>发邮件 Step</td><td>Payroll information received</td></tr>
+    <tr><td>&lt;&lt;.pyID&gt;&gt;</td><td>属性占位符</td><td>邮件里替换成 Case ID</td></tr>
+    <tr><td>Ready to process</td><td>待处理数</td><td>Admin Studio Queue processors 页的一列，应为 0</td></tr>
+    <tr><td>pzStandardProcessor</td><td>标准队列处理器</td><td>Type of queue = Standard 时实际干活的处理器</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Run in background vs Send email</h4><p>前者异步、入队即走；后者同步、走到就发。本题一个管真正的上传，一个管即时回执。</p></div>
+    <div class="card"><h4>Standard vs Dedicated</h4><p>Standard 只要 activity 名；Dedicated 要先建 Queue processor Rule，能延迟、能调扩展（41 的 1.4）。</p></div>
+    <div class="card"><h4>Lock：Primary page / Key defined on property / None</h4><p>改 Case 用 Primary page；改别的对象用按属性指定的键；只读用 None。</p></div>
+    <div class="card"><h4>Audit note vs Processed in the last hour</h4><p>前者只属于你这个 Case；后者是全系统的统计，可能混着别的后台任务。</p></div>
+    <div class="card"><h4>Dev Studio vs App Studio</h4><p>Run in background 只能在 Dev Studio 的 Lifecycle 里加；Send email 两边都有。</p></div>
+    <div class="card"><h4>本题 vs 40</h4><p>40 是"属性变化时"自动执行（Declare OnChange）；本题是"流程走到时"放到后台执行（Run in background）。都在 Payroll Setup。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Complete enrollment Stage 里有新 Process <b>Upload to payroll processor</b></li>
+    <li>☐ 第 1 步 Run in background，名为 <b>Upload payment information</b>：Standard / UploadToPaymentProcessor / Primary page / Audit note 已填</li>
+    <li>☐ 第 2 步 Send email，名为 <b>Payroll information received</b>：Field / .Employee / 主题 / Custom 正文含 &lt;&lt;.pyID&gt;&gt;</li>
+    <li>☐ 已保存 Case Type</li>
+    <li>☐ Web Portal 新建 Case、邮箱有效、提交 Review selections 后 Case 为 Resolved-Completed</li>
+    <li>☐ Case 上有确认邮件；Pulse › History 有 Audit note；Admin Studio Ready to process 为 0</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="43.Measuring-system-performance.html">43. Module "Measuring system performance"</a>（5 Topics，1 h 20 min）。</li>
+    <li><b>配套 Module</b>：<a href="41.Background-processing.html">41 Background processing</a>（标准 / 专用 Queue processor、事务、Admin Studio）。</li>
+    <li><b>同一个 Payroll Setup</b>：<a href="22.Updating-Assignment-routing.html">22 Updating Assignment routing</a>（Review selections）、<a href="37.Auditing-changes-to-the-value-of-fields.html">37</a>、<a href="40.Automating-actions-when-a-property-value-changes.html">40</a>（银行信息表单）。</li>
+    <li><b>本目录相关</b>：<a href="39.Activities-and-Automations.html">39 Activities and Automations</a>（Call 方法、activity 类型）、<a href="18.Configuring-Case-locking.html">18 Configuring Case locking</a>（锁）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html">21 Sending emails during Case processing</a>、<a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.html">29 Automation shapes</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Queuing a task for background processing」Challenge (v9) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accessing a Pega application using the Pega API</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Accessing a Pega application using the Pega API</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 注册 OAuth 2.0 客户端</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 为什么外部系统要先注册</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 新建 Client Registration</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 授权类型与 Access group</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 先下载凭据再保存</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. 用 Pega API 建 Case</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Pega API 页面与 DX API</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Authorize：用凭据换令牌</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ POST /cases：读懂请求体</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 执行并读响应</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 在 Web 门户确认</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Accessing a Pega application using the Pega API</h1>
+  <div class="cn">注册 OAuth 2.0 客户端，再用 Pega API（Constellation DX API）从外部建一个员工考评 Case —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 5 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>TGB 想让外部系统能直接在 HR Apps 里发起员工考评（EmployeeEvaluation）Case，而不必有人登录 Pega 手工建。Pega 平台自带一组 REST 服务（Pega API），外部系统调用它们就能建 Case、查 Case、处理 Assignment。练习分两步：</p>
+  <ol>
+    <li>注册一个 OAuth 2.0 客户端，让外部系统有一个可认证的身份；</li>
+    <li>在 Dev Studio 的 Pega API 页面里扮演外部系统：用这个身份授权，调 <code>POST /cases</code> 建一个 Case，再到 Web 门户确认。</li>
+  </ol>
+  <p>和 <a href="30.Creating-a-SOAP-connector.html">30</a> 方向相反：30 是 Pega 调别人（连接器），本题是别人调 Pega（服务，见 <a href="29.Exchanging-data-with-other-applications.html#t1-4">29 的 1.4</a>）。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>名字（原样保留）</th><th>要点</th><th>Task</th></tr>
+    <tr><td>OAuth 2.0 Client Registration</td><td><b>EmployeeEvalutionAuthentication</b></td><td>Client credentials 授权；Access group <code>HRAppsV2:Administrators</code>；保存前下载凭据</td><td>1</td></tr>
+    <tr><td>新 Case</td><td>EmployeeEvaluation（<code>TGB-HRApps-Work-EmployeeEvaluation</code>）</td><td>通过 Constellation DX APIs 的 POST /cases 建，员工 Mario Rossi</td><td>2</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Detailed Tasks 整理。都在 Dev Studio 里做，最后到 Web 门户确认。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/accessing-pega-application-using-pega-api/v9/in/92306/92336" target="_blank">Challenge：Accessing a Pega application using the Pega API (v9) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1；<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/configure-oauth-2-client-registration.html" target="_blank">Configuring an OAuth 2.0 client registration ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2 + Confirm your work；<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/pega-api-services.html" target="_blank">Pega API services ↗</a>（docs 搜索补抓）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接，两篇文档靠 docs 搜索补抓。</p>
+
+  <h3>先记住这一张图：调用链</h3>
+  <div class="flow">
+    <div class="st">外部系统（本题由 Pega API 页面扮演）</div>
+    <div class="st process">① 拿 client_id + client_secret 换 access token</div>
+    <div class="st">② 带令牌调 POST /cases</div>
+    <div class="st process">Pega 以 HRAppsV2:Administrators 的身份建 Case</div>
+    <div class="st alt">返回 Case ID，Web 门户可见</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 CSA 及前几页的衔接</b>
+    Access group 决定"这个身份能用哪个应用、能看哪些门户"，见 CSA <a href="../system-architect-v8/53.Managing-application-access-through-Personas.html">53 Managing application access through personas</a>（Persona 与 Access group）。Case Type 的类名 <code>TGB-HRApps-Work-EmployeeEvaluation</code> 的分层读法见 SSA <a href="01.Creating-a-Pega-Platform-application.html">01</a>。Pega 作为服务方的处理六步见 <a href="29.Exchanging-data-with-other-applications.html#t1-4">29 的 1.4</a>。
+  </div>
+
+  <div class="box">
+    <b>原文里值得留意的拼写</b>
+    Client Registration 的名字原文是 <code>EmployeeEvalutionAuthentication</code>：Evalution 少了一个 a（正确拼法 Evaluation）。本页照原文写，便于和判分或参考答案对上；自己的项目里注意别照抄。
+  </div>
+
+  <div class="box">
+    <b>凭据要当密码对待</b>
+    下载的 txt 里有 client_secret，拿到它就能以这个客户端的身份调用应用（本题它绑的是 Administrators 访问组）。练习环境无所谓，真实项目里不要发到聊天、邮件或提交进代码库；泄露了就用 Regenerate client secret 换掉（1.4）。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），OAuth 和 Pega API 的说明来自两篇官方文档。补充框 3 处，都待实例核实：补充一（2.3）日期写成 YYYYMMDD 的原因；补充二（2.3）content 里能写哪些字段；补充三（2.4）响应 JSON 的结构。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create an OAuth 2.0 client registration <span class="en">注册 OAuth 2.0 客户端</span></h2>
+  <div class="meta">对应 Detailed Tasks 1
+    <a href="https://academy.pega.com/challenge/accessing-pega-application-using-pega-api/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 为什么外部系统要先注册</h3>
+  <p>人登录 Pega 用的是操作员 ID 和密码。外部系统不是人，不该借某个人的密码。OAuth 2.0 的做法是：先在 Pega 里<b>登记这个客户端</b>，Pega 发给它一对凭据（client_id + client_secret）；客户端调用前用凭据换一个有时效的<b>访问令牌（access token）</b>，之后每次请求都带着令牌。</p>
+  <div class="two">
+    <div class="card"><h4>类比</h4><p>Client Registration 像在公司前台给外包公司办一张门禁卡登记：登记了谁、能进哪些楼层（Access group）。access token 是每天换的临时通行证，过期就要重新换。</p></div>
+    <div class="card"><h4>Client credentials 授权</h4><p>系统对系统的授权方式：没有人在场输密码，客户端只凭自己的 id + secret 换令牌，令牌代表"这个客户端"，权限由登记时指定的 Access group 决定。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 新建 Client Registration</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录 Dev Studio。</li>
+    <li><b>Create › Security › OAuth 2.0 Client Registration</b>。</li>
+    <li>名字填 <code>EmployeeEvalutionAuthentication</code>（照原文拼写），Create and open。</li>
+  </ol>
+  <h4>涉及的概念（官方文档）</h4>
+  <ul>
+    <li>注册名只能用<b>字母和数字</b>，不能有空格和符号。</li>
+    <li><b>Type of client</b>：Confidential（能安全保存 secret 的服务端程序）或 Public（浏览器、手机应用之类存不住 secret 的）。Client credentials 授权只适用于 Confidential 客户端。</li>
+    <li>表单上会列出 Pega 这边的<b>端点</b>：取令牌（access token）、吊销令牌（revoke）、公钥集（JWKS）、令牌校验（introspection）。外部系统按这些地址来换令牌、退令牌。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 授权类型与 Access group</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Supported grant types</b> 勾 <b>Client credentials</b>。</li>
+    <li>其下 <b>Access group</b> 选单选项，填 <code>HRAppsV2:Administrators</code>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Client credentials 令牌背后没有真实的操作员，所以要指定"以哪个 Access group 的身份运行"。这决定了 API 能访问哪个应用（HRAppsV2）和哪些 Case Type、能做哪些操作。</li>
+    <li>选 Administrators 是练习图省事。真实项目按最小权限：给集成单独建一个只够建考评 Case 的访问组。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 先下载凭据再保存</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Client Credentials</b> 区点 <b>View &amp; download</b>。</li>
+    <li>点 <b>Download credentials</b>，得到一个 txt 文件，里面有 client_id 和 client_secret。</li>
+    <li>再点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box">
+    <b>顺序不能反</b>
+    原文强调：保存之后 Download credentials 就不可用了。client_secret 只在创建时完整给你一次，Pega 之后不再明文显示它。忘了下载只能 Regenerate。
+  </div>
+  <ul>
+    <li><b>Regenerate client secret</b>（官方文档）：生成新的 secret，同时<b>吊销这个客户端所有还有效的令牌</b>。用旧 secret 的外部系统会立刻失效，要换上新 secret 才能继续调用。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 外部系统为什么不直接用某个操作员的用户名密码调 API？</summary>
+    <div class="ans">系统不是人，借人的密码既不安全也难管理；OAuth 给客户端独立身份，权限和吊销都可单独控制。</div></details>
+  <details class="quiz"><summary>Q2. Client credentials 授权下，API 以什么权限运行？</summary>
+    <div class="ans">登记时指定的 Access group（本题 HRAppsV2:Administrators）。</div></details>
+  <details class="quiz"><summary>Q3. 为什么要在 Save 之前下载凭据？</summary>
+    <div class="ans">保存后 Download credentials 不可用，client_secret 不再显示。</div></details>
+  <details class="quiz"><summary>Q4. Regenerate client secret 会有什么副作用？</summary>
+    <div class="ans">这个客户端所有有效令牌都被吊销，外部系统要换新 secret 才能继续调用。</div></details>
+  <details class="quiz"><summary>Q5. Confidential 和 Public 客户端的区别？</summary>
+    <div class="ans">Confidential 能安全保存 secret（服务端程序）；Public 存不住（浏览器、手机应用）。Client credentials 只适用于 Confidential。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create a Case using the Pega API <span class="en">用 Pega API 建 Case</span></h2>
+  <div class="meta">对应 Detailed Tasks 2 + Confirm your work
+    <a href="https://academy.pega.com/challenge/accessing-pega-application-using-pega-api/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 Pega API 页面与 DX API</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Dev Studio 顶栏 <b>Resources › Pega API</b>，打开 Pega API 页面（Swagger 风格的接口文档，可以直接试调）。</li>
+    <li><b>Service package</b> 选 <b>Constellation DX APIs</b>。</li>
+  </ol>
+  <h4>涉及的概念（Pega API services 文档）</h4>
+  <ul>
+    <li>Pega API 是平台自带的一组 REST 服务，按用途分组：<b>Cases</b>（建、查、更新 Case）、<b>Casetypes</b>（列出能建哪些 Case Type）、<b>Data</b>（读 Data Page）等，还有 DevOps、系统管理、用户管理类 API。</li>
+    <li><b>Constellation DX APIs</b>（Digital Experience API）是给前端和外部渠道用的那一组，Constellation 界面本身就是靠它和服务端通信。所以外部系统用它建 Case，走的是和用户在门户里点按钮一样的逻辑。</li>
+    <li>DX API 有自己的落地页，列出各端点、请求和响应格式。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 Authorize：用凭据换令牌</h3>
+  <ol>
+    <li>Pega API 页面右上点 <b>Authorize</b>。</li>
+    <li>打开 1.4 下载的 txt，把 <b>client_id</b> 和 <b>client_secret</b> 分别粘到对应输入框。</li>
+    <li>点 <b>Authorize</b>，再 <b>Close</b>。</li>
+  </ol>
+  <ul>
+    <li>这一步页面在后台替你调了取令牌端点（1.2 的 access token 端点），拿到令牌后，后面每次 Try it out 都会自动带上它。真实的外部系统要自己做这一步。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ POST /cases：读懂请求体</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>展开 <b>POST /cases</b>，点 <b>Try it out</b>。</li>
+    <li>请求体（Request body）换成下面的 JSON。</li>
+  </ol>
+<pre><code>{
+  "caseTypeID": "TGB-HRApps-Work-EmployeeEvaluation",
+  "parentCaseID": "",
+  "processID": "pyStartCase",
+  "content": {
+    "Employee": {
+      "pyFirstName": "Mario",
+      "pyLastName": "Rossi",
+      "Manager": "SSA@TGB",
+      "Department": "Consulting"
+    },
+    "StartDate": "20300601",
+    "EndDate": "20301231"
+  },
+  "pageInstructions": [],
+  "attachments": []
+}</code></pre>
+  <h4>逐项读</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>值</th><th>意思</th></tr>
+    <tr><td><code>caseTypeID</code></td><td>TGB-HRApps-Work-EmployeeEvaluation</td><td>要建哪种 Case：Case Type 的类名</td></tr>
+    <tr><td><code>parentCaseID</code></td><td>空</td><td>要建成子 Case 时填父 Case 的 ID；空表示顶层 Case</td></tr>
+    <tr><td><code>processID</code></td><td>pyStartCase</td><td>用哪个启动流程；pyStartCase 是 Case Type 的标准启动流程</td></tr>
+    <tr><td><code>content</code></td><td>Employee、StartDate、EndDate</td><td>建 Case 时就填好的字段，键名是属性名（不带点）；Employee 是嵌套页，所以里面再套一层</td></tr>
+    <tr><td><code>pageInstructions</code></td><td>[]</td><td>对页列表、页组做增删改的指令（如往列表里加一行）；本题不用</td></tr>
+    <tr><td><code>attachments</code></td><td>[]</td><td>随 Case 一起上传的附件；本题不用</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充一：日期为什么写成 20300601（待实例核实）</b>
+    Pega 内部存 Date 属性用的就是 YYYYMMDD 格式，API 按内部格式收值最稳妥；写成 2030-06-01 之类可能被拒或解析错。
+  </div>
+  <div class="box extra">
+    <b>补充二：content 里能写哪些字段（待实例核实）</b>
+    DX API 建 Case 时，content 里的字段通常要出现在 Case Type 的 Create（创建）View 里才会被接受，不在其中的字段可能被忽略或报错。这是 DX API 按界面定义校验输入的做法，防止外部随意写任何属性。如果 Mario Rossi 的信息没写进去，先查 Create View 有没有这些字段。
+  </div>
+
+  <h3 id="t2-4">2.4 执行并读响应</h3>
+  <ol>
+    <li>点 <b>Execute</b>。</li>
+    <li>看 Responses：成功会返回新 Case 的信息，记下 <b>Case ID</b>（如 <code>E-1234</code> 之类的前缀 + 编号）。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：响应里有什么（待实例核实）</b>
+    POST /cases 成功时返回 201 Created。响应 JSON 一般有两大块：<code>data</code>（Case 的数据，含 caseInfo：ID、状态、当前 Stage、Assignment 列表）和 <code>uiResources</code>（下一步界面怎么画，给前端用）。外部系统通常只取 caseInfo 里的 ID 和 assignments，用来继续推进 Case。401 表示令牌无效（回 2.2 重新 Authorize），403 多半是 Access group 没权限建这个 Case Type。
+  </div>
+
+  <h3 id="t2-5">2.5 在 Web 门户确认</h3>
+  <ol>
+    <li>Dev Studio 左上切换到 <b>Web</b> 门户（以 SSA@TGB 身份）。</li>
+    <li><b>Dashboard › Work metrics</b>，用 2.4 记下的 Case ID 搜索。</li>
+    <li>打开 Case，确认员工是 Mario Rossi、部门 Consulting、日期 2030-06-01 到 2030-12-31。</li>
+  </ol>
+  <ul>
+    <li>这一步证明 API 建的 Case 和手工建的没有区别：同一个 Case Type、同一套流程，后续照常在门户里处理。</li>
+  </ul>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. 本题用哪个 Service package？为什么？</summary>
+    <div class="ans">Constellation DX APIs：给前端和外部渠道建、处理 Case 用的那组 API。</div></details>
+  <details class="quiz"><summary>Q2. Authorize 这一步实际做了什么？</summary>
+    <div class="ans">用 client_id + client_secret 调取令牌端点换 access token，之后的调用自动带上它。</div></details>
+  <details class="quiz"><summary>Q3. caseTypeID 和 processID 各填什么？</summary>
+    <div class="ans">caseTypeID 是 Case Type 类名 TGB-HRApps-Work-EmployeeEvaluation；processID 是启动流程 pyStartCase。</div></details>
+  <details class="quiz"><summary>Q4. 要建成某个 Case 的子 Case，请求体怎么改？</summary>
+    <div class="ans">parentCaseID 填父 Case 的 ID。</div></details>
+  <details class="quiz"><summary>Q5. 怎样确认 Case 真的建好了？</summary>
+    <div class="ans">记下响应里的 Case ID，到 Web 门户 Dashboard › Work metrics 搜索并打开核对字段。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>OAuth 2.0 Client Registration</td><td>OAuth 2.0 客户端注册</td><td>EmployeeEvalutionAuthentication</td></tr>
+    <tr><td>Client credentials</td><td>客户端凭据授权</td><td>系统对系统，凭 id + secret 换令牌</td></tr>
+    <tr><td>client_id / client_secret</td><td>客户端 ID / 密钥</td><td>下载的 txt 里的两项</td></tr>
+    <tr><td>Access token</td><td>访问令牌</td><td>Authorize 后自动附在每次请求上</td></tr>
+    <tr><td>Access group</td><td>访问组</td><td>HRAppsV2:Administrators</td></tr>
+    <tr><td>Confidential / Public client</td><td>机密 / 公开客户端</td><td>能否安全保存 secret</td></tr>
+    <tr><td>Regenerate client secret</td><td>重新生成密钥</td><td>同时吊销全部有效令牌</td></tr>
+    <tr><td>Pega API</td><td>平台自带 REST 服务</td><td>Resources › Pega API</td></tr>
+    <tr><td>Constellation DX APIs</td><td>数字体验 API</td><td>POST /cases</td></tr>
+    <tr><td>pyStartCase</td><td>标准启动流程</td><td>processID 的值</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>连接器（30）vs 服务（31）</h4><p>30 是 Pega 主动调外部服务；31 是外部系统调 Pega 的服务。</p></div>
+    <div class="card"><h4>client_secret vs access token</h4><p>secret 长期有效、只用来换令牌，要严格保管；令牌短期有效、每次请求都带。</p></div>
+    <div class="card"><h4>操作员登录 vs Client credentials</h4><p>前者是人，有自己的操作员记录；后者没有人，权限来自注册时指定的 Access group。</p></div>
+    <div class="card"><h4>parentCaseID 空 vs 有值</h4><p>空：顶层 Case；有值：建成那个 Case 的子 Case。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ OAuth 2.0 Client Registration EmployeeEvalutionAuthentication 已建</li>
+    <li>☐ Supported grant types 勾了 Client credentials，Access group = HRAppsV2:Administrators</li>
+    <li>☐ 保存前下载了凭据 txt</li>
+    <li>☐ Pega API 页面选了 Constellation DX APIs，用 client_id / client_secret 完成 Authorize</li>
+    <li>☐ POST /cases 用给定请求体执行成功，记下 Case ID</li>
+    <li>☐ Web 门户 Work metrics 搜到这个 Case，员工 Mario Rossi</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="32.Integration-errors.html">32. Module "Integration errors"</a>（集成出错时怎样识别、处理、测试，以及集成安全）。</li>
+    <li><b>同一 Mission</b>：<a href="29.Exchanging-data-with-other-applications.html">29 Exchanging data with other applications</a>（连接器与服务的总览）、<a href="30.Creating-a-SOAP-connector.html">30 Creating a SOAP connector</a>（反方向的练习）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/53.Managing-application-access-through-Personas.html">53 Managing application access through personas</a>（Access group 与 Persona）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="47.Debugging-Constellation-applications.html#t4-3">47 的 4.3</a>（从 Service REST data_views/{data_view_ID} 的 Actions › Trace 跟踪 DX API）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="50.Exploring-the-DX-API.html#t1-1">50 的 1.1</a>（同一个 OAuth 2.0 Client Registration 换成 Password credentials，与本页的 Client credentials 对比）、<a href="48.Extending-UI-options.html#t5">48 的第 5 节</a>（Constellation DX API 的请求和响应）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Accessing a Pega application using the Pega API」Challenge (v9) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

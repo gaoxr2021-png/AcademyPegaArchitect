@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debugging system performance</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Debugging system performance</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="45.Debugging-system-performance.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. 应用性能问题</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 多层架构让根因难找</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 设计期：Guardrail 警告</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Compliance score：90 与 80</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 升级后要重新校验</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 运行期：先定目标，再看告警</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 用告警组合找原因</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 改阈值前想清取舍</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 ★ 怎样调阈值：DSS 与 prconfig</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 自测</a></li>
+    <li><a href="#t2">2. Rule 装配与性能</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Rule 装配是什么</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 首次使用装配（FUA）的三个时机</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Rule 缓存与 Ruleset 列表缓存</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ RA 统计：两个关键指标</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Issues 图标与三条装配告警</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ★ 防止过度装配的四条做法</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 Static Assembler</a></li>
+    <li class="lvl2"><a href="#t2-q">2.8 自测</a></li>
+    <li><a href="#t3">3. 数据库问题的诊断</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 常见原因</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 先问清症状</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 用 PAL 诊断：放在上下文里看</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 用 Database Trace 诊断</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 ★ 大表的五种处理</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ BLOB：先评估再暴露</a></li>
+    <li class="lvl2"><a href="#t3-7">3.7 ★ SQL 查询问题对照表</a></li>
+    <li class="lvl2"><a href="#t3-8">3.8 Clipboard 大小</a></li>
+    <li class="lvl2"><a href="#t3-9">3.9 改表结构前先校验</a></li>
+    <li class="lvl2"><a href="#t3-10">3.10 归档、清理与删除</a></li>
+    <li class="lvl2"><a href="#t3-q">3.11 自测</a></li>
+    <li><a href="#t4">4. Constellation 应用的性能调试工具</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 无状态的 DX API 带来的挑战</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Tracer：Service REST 与 View Rules</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 DebugPegaAPI</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ 浏览器 DevTools 的三个标签</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ 把客户端和服务端的证据对起来</a></li>
+    <li class="lvl2"><a href="#t4-6">4.6 React DevTools 与 Redux DevTools</a></li>
+    <li class="lvl2"><a href="#t4-7">4.7 UI Inspector</a></li>
+    <li class="lvl2"><a href="#t4-q">4.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#quiz">6. 模块综合练习</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Debugging system performance</h1>
+  <div class="cn">慢在数据库、慢在 Rule 装配、还是慢在浏览器？用 Guardrail 防在前面，用告警组合定位，用对的工具对症下药 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">约 1 小时 20 分钟</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Performance</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>用 Pega Guardrail 找出可能影响性能的设计缺陷；</li>
+    <li>找出影响用户"感觉上"性能的常见问题的原因；</li>
+    <li>调整告警阈值；</li>
+    <li>诊断并处理数据库问题以改善性能；</li>
+    <li>诊断并处理 Rule 装配和 Rule 缓存问题。</li>
+  </ul>
+  <p>模块导语：诊断性能问题要找到根因。例如用户说"一个表单要一分钟才渲染出来"，开发者得先弄清是数据库访问、Rule 装配，还是浏览器渲染造成的。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/debugging-system-performance/v7/in/92306" target="_blank">Module：Debugging system performance (v7) ↗</a></td><td>1 h 20 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/application-performance-issues/v5/in/92306/96821" target="_blank">Application performance issues ↗</a></td><td>15 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/rule-assembly-and-performance/v5/in/92306/96821" target="_blank">Rule assembly and performance ↗</a></td><td>15 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/diagnosis-database-issues/v5/in/92306/96821" target="_blank">Diagnosis of database issues ↗</a></td><td>15 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/performance-debugging-tools-constellation-applications/v1/in/92306/96821" target="_blank">Performance debugging tools for Constellation applications ↗</a></td><td>20 min</td></tr>
+    <tr><td>4.7 补充依据</td><td><a href="https://docs.pega.com/bundle/platform/page/platform/user-experience/ui-inspector.html" target="_blank">Checking your application with UI Inspector ↗</a>（Topic 4 Note 点名）</td><td>—</td></tr>
+    <tr><td>6 综合练习</td><td>Module Quiz（15 min，题目不公开，按正文自拟）</td><td>15 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：性能问题的四个排查方向</h3>
+  <div class="hier">
+    <div class="lvl top">用户说"慢"→ 先问清：哪一屏、什么情况下、多频繁</div>
+    <div class="lvl stage">设计期 · Topic 1：Guardrail 警告 + Compliance score（≥ 90，&lt; 80 立刻处理）</div>
+    <div class="lvl stage">运行期 · Topic 1：告警组合（PEGA0001 + 伴随告警）→ 必要时用 DSS 调阈值</div>
+    <div class="lvl process">服务器 · Topic 2：Rule 装配与缓存（RA Elapsed、Rule I/O Elapsed，Ruleset 列表越多缓存越多）</div>
+    <div class="lvl process">数据库 · Topic 3：大表、BLOB、写得差的 SQL、Clipboard 太大（PAL + Database Trace）</div>
+    <div class="lvl alt">浏览器 · Topic 4：Constellation 无状态 DX API（Tracer + DevTools + React / Redux + UI Inspector）</div>
+  </div>
+
+  <div class="box tip">
+    <b>和前几页的衔接</b>
+    工具在 <a href="43.Measuring-system-performance.html">43 Measuring system performance</a> 学过（PAL 的 RA Elapsed、RDB I/O Elapsed；Database Trace 的 readBlob），告警和日志在 <a href="44.Reviewing-log-files.html">44 Reviewing log files</a> 学过（PEGA0001、DebugPegaAPI）。Topic 2 的 Rule 缓存建立在 <a href="09.Rule-resolution.html">09 Rule resolution</a> 之上，"合并分支再迁移"呼应 <a href="10.Application-migration.html">10 Application migration</a>。Topic 4 的工具 CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t3">61 的第 3 节</a>从排错角度讲过，这里从<b>性能</b>角度再讲一遍。Guardrail 在 CSA <a href="../system-architect-v8/23.Team-application-development.html#t2-5">23 的 2.5</a> 初次出现。配套 Challenge 是 <a href="46.Assessing-application-performance.html">46</a>。
+  </div>
+
+  <div class="box">
+    <b>本模块与 43 / 44 / CSA 61 的重复</b>
+    DebugPegaAPI 的五条日志内容在 <a href="44.Reviewing-log-files.html#t1-8">44 的 1.8</a> 一字不差地出现过；Tracer 的 request ID 分组、F12、React / Redux DevTools、UI Inspector 在 CSA 61 第 3 节讲过。本页对这些只写新增的性能角度，原文重复的部分用链接回指。另外 Rule I/O Elapsed 在 43 定义为"查找 Rule 的耗时"，本模块说成"从数据库而不是缓存取 Rule 的耗时"，两种说法讲的是同一件事：缓存没命中才要去库里找。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    四个 Topic 的配图都有文字说明，已按原文写；Topic 3 有一道带选项的知识检查，答案写进了 3.11。补充框 4 处，待 Academy 核对：补充一（1.6）怎样从告警组合读出原因；补充二（2.3）Ruleset 列表数量的估算；补充三（3.5）给常用 Case Type 单独建表的效果；补充四（4.4）console.time 的用法示例。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application performance issues <span class="en">应用性能问题</span></h2>
+  <div class="meta">对应 Topic：Application performance issues · 15 min · 原页面小节：Design-time performance analysis / Run-time performance analysis / Identification of performance issues by using alerts / Adjustment of performance alert thresholds
+    <a href="https://academy.pega.com/topic/application-performance-issues/v5/in/92306/96821" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 多层架构让根因难找</h3>
+  <p>性能监控要看的不只是应用：还有 JVM 内存、应用服务器 CPU、数据库服务器性能。理解 Pega 的<b>多层客户端—服务器架构</b>是第一步，因为请求在各层之间多次交接，很难看出问题出在哪一层。</p>
+  <p>诊断要找<b>根因</b>。用户说表单渲染要一分钟，可能是环境资源不足、数据库交互，也可能是 Rule 装配。Pega 自带性能内部监控和工具，帮你找出常见的开发和性能低效之处。</p>
+
+  <h3 id="t1-2">1.2 ★ 设计期：Guardrail 警告</h3>
+  <p>设计得差的应用会有难以诊断和解决的性能瓶颈。<b>Guardrail</b> 是应用设计的最佳实践，用来降低引入这类问题的风险。造出高性能应用的最好办法，是在整个开发周期里遵守 Guardrail 和其他设计实现最佳实践。</p>
+  <ul>
+    <li>保存 Rule 时，Pega 做一次 <b>Guardrail 检查</b>；违反了就给 Rule 加一条<b>警告（warning）</b>。</li>
+    <li>警告说明：严重程度、可能导致的错误类型、Rule 配置的具体问题，常常还写了怎么改。一条 Rule 可以有多条警告。</li>
+    <li>原文例子：一个嵌在 Case 数据 <b>BLOB</b> 里、没有为报表优化的属性，执行报表时会很慢；保存违反这条实践的 Report Definition 时，系统显示 Guardrail 警告提醒潜在的性能影响。（BLOB 问题详见 <a href="#t3-6">3.6</a>。）</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Compliance score：90 与 80</h3>
+  <p><b>Application Guardrail 落地页</b>上的 <b>Compliance score（合规分）</b>让你快速评估应用整体质量。</p>
+  <ul>
+    <li>加权计算：比较<b>有严重或中等警告的 Rule 数</b>与<b>没有警告或只有 caution 级警告的 Rule 数</b>。Pega 核心 Rule 不计入。</li>
+    <li>目标：<b>保持 90 分或以上</b>；<b>低于 80 立刻处理</b>。</li>
+    <li>Compliance score 区显示：合规 Rule 的百分比、Rule 总数、有警告的 Rule 数、有<b>未说明理由（unjustified）</b>警告的 Rule 数。</li>
+    <li><b>Compliance Details</b> 标签列出具体风险：要<b>立刻处理</b>的严重警告数、要在<b>上生产前</b>解决的中等警告数。</li>
+    <li>Tip：用 <b>Schedule report</b> 定期把合规分发给干系人，确保它保持在某个门槛之上。</li>
+  </ul>
+  <p>顺序：开发过程中边做边看合规分、解决警告，<b>然后</b>再做运行期性能分析。</p>
+
+  <h3 id="t1-4">1.4 升级后要重新校验</h3>
+  <p>新版本 Pega 会增加新的 Guardrail 校验和警告，但<b>不会自动套到已有的 Rule 上</b>。升级后要重新评估，Pega 提供按 Ruleset <b>重新校验（revalidate）</b>的功能，让新警告也作用到旧 Rule 上（官方文档 About the bulk Revalidate and Save tool）。</p>
+
+  <h3 id="t1-5">1.5 运行期：先定目标，再看告警</h3>
+  <p>系统性能有很多维度，性能测试分析的第一步是<b>定目标和成功标准</b>。终端用户觉得性能就是<b>响应时间</b>，业务方可能觉得性能是<b>吞吐量</b>。</p>
+  <p>Pega 按你在 <code>prconfig.xml</code> 或<b>动态系统设置（DSS）</b>里设的阈值在运行时生成告警：一条文本消息，说明某次交互或 Rule 执行超过了阈值，并标明 requestor 类型（浏览器还是批处理）和触发它的 activity 或 stream。</p>
+  <div class="box">
+    <b>Pega Cloud 客户改不了 prconfig.xml</b>
+    云客户没有修改 prconfig.xml 的权限，要用动态系统设置来设性能告警阈值。
+  </div>
+  <p>告警写进性能告警日志。可以在 Infinity Studio 的 <b>Logs 落地页</b>看，也可以用 <b>PDC</b> 捕获、分析和管理告警；PDC 还提供健康检查看板、增强分析和<b>数据库表索引建议</b>。（日志见 <a href="44.Reviewing-log-files.html#t2">44 的第 2 节</a>，PDC 见 <a href="43.Measuring-system-performance.html#t5">43 的第 5 节</a>。）</p>
+
+  <h3 id="t1-6">1.6 ★ 用告警组合找原因</h3>
+  <p>性能问题的表现很多：响应时间过长、请求结果集过大、返回无效数据、数据库死锁、连接打开太多。比如响应时间过长，可能是 SQL 写得差、网络延迟，或数据库服务器本身有问题。用<b>几条告警的组合</b>看出某条告警频繁出现的模式或原因。排查响应时间过长时常用的告警：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>编号</th><th>名称</th><th>原因</th></tr>
+    <tr><td><b>PEGA0001</b></td><td>HTTP interaction time exceeds limit</td><td>长时间计算、等数据库连接或响应、等外部服务，超过时间阈值</td></tr>
+    <tr><td>PEGA0002</td><td>Commit operation time exceeds limit</td><td>数据库提交操作超过时间阈值</td></tr>
+    <tr><td>PEGA0004</td><td>Quantity of data received by database query exceeds limit</td><td>一次查询载入数据过多，超过字节阈值</td></tr>
+    <tr><td><b>PEGA0005</b></td><td>Query time exceeds limit</td><td>查询执行超过时间阈值</td></tr>
+    <tr><td>PEGA0026</td><td>Time to connect to database exceeds limit</td><td>连接数据库超过时间阈值</td></tr>
+    <tr><td>PEGA0030</td><td>The number of requestors for the system exceeds limit</td><td>requestor 数超过数量阈值</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充一：怎样读告警组合（推断）</b>
+    <a href="44.Reviewing-log-files.html#t2-5">44 的 2.5</a> 说 PEGA0001 往往是别的告警的结果。按这张表可以这样对：同一时间段 PEGA0001 + <b>PEGA0005</b> → 慢在查询，去 Database Trace 找 SQL（<a href="#t3-7">3.7</a>）；PEGA0001 + <b>PEGA0004</b> → 一次取太多数据，考虑分页或少取列；PEGA0001 + <b>PEGA0026</b> → 连库就慢，查数据库服务器或连接池；PEGA0001 + <b>PEGA0030</b> → 并发用户太多，看资源容量。只有 PEGA0001、没有伴随告警时，再看 Rule 装配（PEGA0037）或外部调用（PAL 的 Connect Elapsed）。
+  </div>
+
+  <h3 id="t1-7">1.7 改阈值前想清取舍</h3>
+  <ul>
+    <li>开发环境的一些告警是<b>暂时性</b>的，由生产环境里不会发生的任务引起；但很多开发环境告警是<b>早期预警</b>：最近跑的某个 Rule 或某组 Rule 超过了阈值。</li>
+    <li>负载测试常常能在上生产前发现性能问题。</li>
+    <li>有的改动好处明显：比如少从 PegaRULES 数据库取行，网络传的字节少，服务器存数据用的内存可能也少。</li>
+    <li>有的改动是取舍：减少一种资源的需求会增加另一种，按一个指标变好、按另一个指标变差。</li>
+    <li>原文的比喻：把一个很少用的任务提速 200% 很亮眼，但对整体的影响可能还不如把一个关键的高频任务提速 2%。</li>
+  </ul>
+
+  <h3 id="t1-8">1.8 ★ 怎样调阈值：DSS 与 prconfig</h3>
+  <p>告警阈值有默认值，应用里不一定显式设过。<b>首选用动态系统设置（DSS）调</b>，也可以改 prconfig.xml。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>要点</th><th>说明</th></tr>
+    <tr><td>让 DSS 生效的前提</td><td>prconfig.xml 里要有 <code>&lt;env name="initialization/settingsource" value="merged" /&gt;</code></td></tr>
+    <tr><td>DSS 的命名规则</td><td>在设置用途（setting purpose）前加 <b><code>prconfig/</code></b>、后加 <b><code>/default</code></b></td></tr>
+    <tr><td>冲突时谁赢</td><td>同一设置在 prconfig.xml 和 DSS 里都定义了，<b>prconfig.xml 优先</b></td></tr>
+    <tr><td>何时生效</td><td>改了性能相关的 DSS 要<b>重启应用服务器</b>才生效</td></tr>
+    <tr><td>Pega Cloud</td><td>用 DSS，或请 Pega Cloud Services 直接改 prconfig.xml</td></tr>
+  </table>
+  </div>
+  <p>原文例子：找出返回大量数据的查询。<b>字节阈值功能默认关闭</b>。目标：请求超过 10 MB 时警告，超过 50 MB 时中止 requestor。</p>
+  <ol>
+    <li>建<b>三条 DSS</b>：一条开启字节阈值功能，一条把警告阈值设成 10 MB，一条把错误阈值设成 50 MB。</li>
+    <li>结果：返回少于 50 MB 时不中止 requestor，超过 10 MB 时产生警告；超过 50 MB 时产生错误并<b>中止 requestor</b>。</li>
+  </ol>
+  <p>这个"超量"告警就是 1.6 表里的 PEGA0004。运行时可调的另一套配置是 Application Settings（<a href="38.Define-run-time-settings.html">38</a>），它是应用级 Rule、按 Production level 存值，别和系统级的数据实例 DSS 混为一谈。</p>
+
+  <h3 id="t1-q">1.9 自测</h3>
+  <details class="quiz"><summary>Q1. 什么时候做 Guardrail 检查？违反了会怎样？</summary>
+    <div class="ans">保存 Rule 时；给 Rule 加警告，说明严重程度、可能的错误、具体问题，常含修正方法。</div></details>
+  <details class="quiz"><summary>Q2. Compliance score 的目标值和警戒值是多少？</summary>
+    <div class="ans">保持 90 或以上；低于 80 立刻处理。</div></details>
+  <details class="quiz"><summary>Q3. 升级到新版 Pega 后，新增的 Guardrail 会自动作用到旧 Rule 吗？</summary>
+    <div class="ans">不会，要按 Ruleset 重新校验（bulk Revalidate and Save）。</div></details>
+  <details class="quiz"><summary>Q4. 用 DSS 设一个 prconfig 阈值，名字怎么写？和 prconfig.xml 冲突时谁赢？</summary>
+    <div class="ans">前加 prconfig/、后加 /default；prconfig.xml 优先。改完要重启应用服务器。</div></details>
+  <details class="quiz"><summary>Q5. 想在查询超过 10 MB 时警告、超过 50 MB 时中止，要建几条 DSS？</summary>
+    <div class="ans">三条：开启字节阈值、警告阈值 10 MB、错误阈值 50 MB（字节阈值默认关闭）。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Rule assembly and performance <span class="en">Rule 装配与性能</span></h2>
+  <div class="meta">对应 Topic：Rule assembly and performance · 15 min · 原页面小节：Performance impacts of Rule assembly and running Rules / Diagnosis of Rule assembly and caching issues / Excessive Rule assembly prevention best practices / The Static Assembler
+    <a href="https://academy.pega.com/topic/rule-assembly-and-performance/v5/in/92306/96821" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 Rule 装配是什么</h3>
+  <p>有时用户觉得整个应用都慢，不只是出报表、更新计算值这类特定任务。除了用户反馈，性能分析工具和系统告警也能发现问题；<b>Rule 装配或 Rule 缓存</b>可能就是整体变慢的原因。</p>
+  <p>应用启动时，Pega 运行应用代码来取出并缓存 Rule，这叫 <b>Rule 装配（Rule assembly）</b>：一个系统过程，为应用的 Rule <b>生成并编译对应的 Java 代码</b>。Rule 缓存对 Pega 高效运行至关重要，但装配问题会降低性能。</p>
+
+  <h3 id="t2-2">2.2 ★ 首次使用装配（FUA）的三个时机</h3>
+  <p>新应用部署到一个环境，大量新增或更新的 Rule 会明显影响性能，用户一开始会感到慢。为了优化，Pega 在以下时候做 <b>首次使用装配（First Use Assembly，FUA）</b>：</p>
+  <ul>
+    <li>新的 JVM 节点启动；</li>
+    <li>部署新代码；</li>
+    <li>更新过的 Rule 在应用里第一次运行。</li>
+  </ul>
+  <p>用户把大部分 Rule 都跑过一遍后，代码都进了缓存，性能就优化了。这正是 <a href="43.Measuring-system-performance.html#t2-5">43 的 2.5</a> 要"先走一遍再测"的原因。</p>
+  <div class="box">
+    <b>迁移到 QA 后读数会虚高</b>
+    原文 Note：已有 Rule 被更新时，系统把缓存里的版本标记删除，Rule 重新缓存。例如新应用刚迁到 QA 系统，Rule 装配时间会把性能统计抬高，导致误判实际性能。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ Rule 缓存与 Ruleset 列表缓存</h3>
+  <div class="two">
+    <div class="card"><h4>Rule cache</h4><p>最近用过的 Rule 的<b>内存</b>集合。应用要某条 Rule 时，缓存里有就直接取；没有就做 Rule 解析，再加进缓存。省掉不必要的 Rule 解析和数据库交互。</p></div>
+    <div class="card"><h4>Ruleset list cache</h4><p>每一种<b>不同的 Ruleset 组合</b>（Ruleset 列表）各有一份缓存。Ruleset 多，缓存 Ruleset 列表就要耗系统资源。</p></div>
+  </div>
+  <p>一套 Pega 只有<b>一个 Rulebase</b>，里面装着各种用户、甚至多个应用的 Rule。例如客服代表登录处理理赔来电，客户登录自助网站：Pega 把<b>每个 Access Group 当成一个独立的缓存实例</b>管理，各占内存和 CPU。应用不断扩展，每个 built-on 应用都会加 Ruleset 和 Access Group；Access Group 和 Ruleset 组合太多，缓存过多就会变慢。</p>
+  <div class="box extra">
+    <b>补充二：Ruleset 列表数量的直观估算（推断）</b>
+    一个 Access Group 对应一份 Ruleset 列表；如果同样的 Ruleset 只是<b>顺序不同</b>，也算两份（2.6 的 Caution 原话说顺序不一致会产生额外的唯一列表）。再加上每个能签出 Rule 的操作员各有一个私有 Ruleset，又各多一份。所以 5 个 Access Group、20 个能签出的开发者，最多可能出现 25 份左右的 Ruleset 列表缓存。Rule 解析本身怎样按 Ruleset 列表找 Rule，见 <a href="09.Rule-resolution.html">09 Rule resolution</a>。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ RA 统计：两个关键指标</h3>
+  <p>很多装配和缓存问题可以靠设计期规划避免：<b>减少 Ruleset 列表的变化</b>就能减少潜在问题。诊断时看 <b>Rule Assembly（RA）统计</b>：</p>
+  <div class="two">
+    <div class="card"><h4>某个用户</h4><p>运行 <b>My Performance Details</b> 工具，输入用户 ID。</p></div>
+    <div class="card"><h4>某个应用</h4><p>运行 <b>PAL</b>。</p></div>
+  </div>
+  <p>两个工具给的统计一样，区别是 My Performance Details 能看单个用户。两个关键指标：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>指标</th><th>含义</th><th>高了说明</th></tr>
+    <tr><td><b>RA Elapsed</b></td><td>系统装配 Rule 花的秒数</td><td>额外的装配处理多</td></tr>
+    <tr><td><b>Rule I/O Elapsed</b></td><td>从<b>数据库</b>而不是缓存取 Rule 花的秒数</td><td>时间花在取 Rule 上，没用到缓存</td></tr>
+  </table>
+  </div>
+  <p>两个一起看，判断问题主要是"取 Rule"还是"装配 Rule"。</p>
+
+  <h3 id="t2-5">2.5 Issues 图标与三条装配告警</h3>
+  <p>App Studio 或 Dev Studio 右下角的 <b>Issues</b> 图标打开 Issues 窗口，里面有 <b>Rules Assembly Time</b>。（同一个窗口里的 My Alerts 见 <a href="44.Reviewing-log-files.html#t2-3">44 的 2.3</a>。）</p>
+  <p>告警日志里的装配类告警：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>编号</th><th>含义</th></tr>
+    <tr><td>PEGA0032</td><td>Rule 的变更（更新、删除、新建）让 Rule 装配缓存出现无效条目</td></tr>
+    <tr><td>PEGA0037</td><td>Rule 装配时间超过阈值</td></tr>
+    <tr><td>PEGA0038</td><td>等待访问 Rule 装配缓存的时间超过阈值</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-6">2.6 ★ 防止过度装配的四条做法</h3>
+  <p>过度装配的常见原因：<b>用户的 Ruleset 列表各不相同</b>。每个 Access Group 有自己略有差异的列表、个人又能签出 Rule，系统就要做更多装配。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>做法</th><th>要点</th></tr>
+    <tr><td><b>把 Ruleset 分组成应用</b></td><td>Ruleset 或应用迁移、导入新系统时会发生装配。尽量少用 Ruleset 列表；<b>别把同一个 Ruleset 加进多个应用记录</b>；尽量把 Ruleset 归进应用，让它们成块一致地加进栈里，必要时重构出一个 built-on 应用</td></tr>
+    <tr><td><b>共用 Access Group</b></td><td>Access Group 尽量少，主要用来<b>管权限</b>而不是管 Ruleset 访问；做相似工作的用户共用同一个 Access Group，最好也共用同一条应用 Rule。Caution：往 Access Group 加生产 Ruleset 要小心，<b>顺序不一致</b>会产生额外的唯一 Ruleset 列表和缓存</td></tr>
+    <tr><td><b>限制 Rule 签出</b></td><td>操作员 ID 开了 <b>Allow Rule check out</b>，系统会建私有 Ruleset 存签出的 Rule，私有列表单独一份缓存。非开发环境少给签出权限；不改 Rule 的用户在操作员 ID 记录的 <b>Security</b> 标签关掉签出。生产环境最好只给系统管理员</td></tr>
+    <tr><td><b>合并分支</b></td><td>迁移前先合并 Ruleset 分支；<b>生产环境别用分支</b>，免得分支 Ruleset 影响装配</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和前几页的衔接</b>
+    "别把一个 Ruleset 加进多个应用""built-on 应用"见 <a href="04.Application-Rulesets.html">04 Application Rulesets</a>、<a href="05.Configuring-application-Rulesets.html">05</a>；Access Group 管权限见 <a href="33.Access-control.html">33 Access control</a>；生产 Ruleset 见 <a href="38.Define-run-time-settings.html#t1-5">38 的 1.5</a>；迁移见 <a href="10.Application-migration.html">10 Application migration</a>，分支开发与合并见 CSA <a href="../system-architect-v8/50.Using-Data-Pages-and-Rules-in-branches.html">50</a>。
+  </div>
+
+  <h3 id="t2-7">2.7 Static Assembler</h3>
+  <p>为了减少迁移后 Rule 装配的影响，Pega 提供 <b>Static Assembler（静态装配器）</b>：在用户请求之前就把应用里所有 Rule 装配好。迁移到新环境后先跑一遍，用户就不用替系统"交学费"。</p>
+
+  <h3 id="t2-q">2.8 自测</h3>
+  <details class="quiz"><summary>Q1. Rule 装配做的是什么？</summary>
+    <div class="ans">为应用的 Rule 生成并编译对应的 Java 代码，并缓存起来。</div></details>
+  <details class="quiz"><summary>Q2. 首次使用装配在哪三种情况下发生？</summary>
+    <div class="ans">新 JVM 节点启动、部署新代码、更新过的 Rule 第一次运行。</div></details>
+  <details class="quiz"><summary>Q3. 为什么 Access Group 多了会拖慢系统？</summary>
+    <div class="ans">每个 Access Group（每种 Ruleset 列表）各是一个缓存实例，占内存和 CPU，还会带来更多装配。</div></details>
+  <details class="quiz"><summary>Q4. 看单个用户的 RA 统计用什么？两个关键指标是什么？</summary>
+    <div class="ans">My Performance Details；RA Elapsed 和 Rule I/O Elapsed。</div></details>
+  <details class="quiz"><summary>Q5. 生产环境怎样减少过度装配？至少说三条。</summary>
+    <div class="ans">把 Ruleset 归进应用、共用 Access Group（注意顺序一致）、只给管理员签出权限、迁移前合并分支且生产不用分支；迁移后可用 Static Assembler 预先装配。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Diagnosis of database issues <span class="en">数据库问题的诊断</span></h2>
+  <div class="meta">对应 Topic：Diagnosis of database issues · 15 min · 原页面小节：Database issue diagnosis / Best practices to address issues / Archiving
+    <a href="https://academy.pega.com/topic/diagnosis-database-issues/v5/in/92306/96821" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 常见原因</h3>
+  <p>数据库问题往往不在数据库本身，而在<b>怎么访问和使用</b>它。找根因要分析数据访问模式和事务边界对数据模型的影响。常见原因：</p>
+  <ul>
+    <li>表太大；</li>
+    <li>索引太多；</li>
+    <li>读 BLOB；</li>
+    <li>SQL 语句和查询写得差。</li>
+  </ul>
+  <p>原因常常不止一个。原文例子：一个移动应用，已解决的 Case 很多，又在大小写敏感的字段上做不区分大小写的查询，<b>表大</b>和<b>查询差</b>同时存在。最佳实践：为支持应用设计，在关键数据列上建索引。</p>
+
+  <h3 id="t3-2">3.2 先问清症状</h3>
+  <p>数据库问题表现为应用变慢。诊断前，请报告慢的用户描述<b>变慢之前发生了什么</b>。例如：打开客户来电表单时慢，其他流程没感觉。</p>
+  <div class="box">
+    <b>改表结构前找 DBA</b>
+    原文 Note：暴露属性、建新表、搬记录这类改数据库结构的操作，先咨询数据库管理员（DBA）。
+  </div>
+
+  <h3 id="t3-3">3.3 ★ 用 PAL 诊断：放在上下文里看</h3>
+  <ul>
+    <li>运行 <b>PAL</b>，<b>每个表单</b>加一次读数，就能找出流程里哪一步出问题，再钻进那一步的汇总看。（<a href="43.Measuring-system-performance.html#t2-2">43 的 2.2</a>）</li>
+    <li>也可以看出问题那个用户的 <b>My Performance Details</b> 报告：某个用户在某个会话里发生了什么，类似 PAL 的快照；在报告里把操作员 ID 改成那个用户。</li>
+    <li><b>把统计放在上下文里看</b>：多频繁、在什么情况下发生。原文例子：10,000 次交互里有 45 次超阈值，远没有 70 次交互里有 45 次超阈值严重。</li>
+  </ul>
+  <p>原文截图是 PAL 明细快照里的 <b>Requestor Summary</b>：要看<b>服务器交互次数</b>、<b>数据库时间阈值</b>、<b>超过阈值的数据库请求数</b>。例子里大约 5% 的数据库请求超过了阈值。</p>
+  <p>Note：每次超阈值都会有一条告警。告警告诉你"超了"，<b>不一定告诉你为什么</b>。</p>
+
+  <h3 id="t3-4">3.4 用 Database Trace 诊断</h3>
+  <p>用 <b>Database Trace</b> 检查发到数据库的查询（<a href="43.Measuring-system-performance.html#t3">43 的第 3 节</a>）。记得也看看应用 Ruleset 里的 Rule，确认引用的是<b>正确的 Rule</b>。原文截图展示了一份筛出所有 <code>readBlob</code> 操作的跟踪结果。</p>
+
+  <h3 id="t3-5">3.5 ★ 大表的五种处理</h3>
+  <p>频繁做性能测试，就能根据诊断结果早点解决问题。<b>大表</b>靠体量拖慢性能：表越大，取数据越久。原文例子：保险公司每天处理几百个理赔，已解决的理赔一年后堆得很多，理赔员搜未结 Case 时明显变慢。处理办法：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>办法</th><th>说明</th></tr>
+    <tr><td>1</td><td><b>给 class group 里的类单独建表</b></td><td>大表对应一个 class group 时，为其中一个或几个类建 database table 记录。例：应用有五种 Case，一半是同一种，给这种单独一张表，class group 的表就长得慢了</td></tr>
+    <tr><td>2</td><td><b>搬出 pr_other</b></td><td>表是 <code>pr_other</code> 时，建 database table 记录把某些类映射到别的表，再把实例从 pr_other 搬过去。用 pr_other 会触发 <b>PEGA0041</b> 告警和 Guardrail 警告，<b>最好在开发阶段解决</b></td></tr>
+    <tr><td>3</td><td><b>列表报表开分页</b></td><td>限制每页显示的结果数，减少 Clipboard 大小和每页显示时间；用户翻页看更多</td></tr>
+    <tr><td>4</td><td><b>索引关键数据列</b></td><td>—</td></tr>
+    <tr><td>5</td><td><b>归档</b>不再需要的数据</td><td>见 <a href="#t3-10">3.10</a></td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充三：给常用 Case Type 单独建表的效果（推断）</b>
+    默认同一个 class group 下的所有 Case 共用一张表（CSA 路线里 Work 类的实例落在同一张 work 表）。把占一半量的那种 Case 映射到自己的表后，两张表各自只有原来约一半的行，按 Case Type 查询时扫描的数据少了，索引也小了。代价是多一张表要维护，跨 Case Type 的报表要连两张表。这是数据库层面的常识推断，原文只说"减少 class group 表的增长率"。
+  </div>
+
+  <h3 id="t3-6">3.6 ★ BLOB：先评估再暴露</h3>
+  <p>读 BLOB 时，应用要分配内存解压 BLOB 才能取出数据。读整个 BLOB、解压、取一个属性、再丢掉 BLOB，比直接从表的一列读值慢得多。</p>
+  <p>原文例子：一个 Data Page 用 Report Definition 查一组值来填下拉列表，如果数据在 BLOB 里，查询时间可能超阈值，触发 <b>PEGA0005: Query time exceeds limit</b>。</p>
+  <ul>
+    <li>第一步：判断这个属性是否需要<b>暴露（expose）</b>成单独的列。</li>
+    <li><b>先评估从 BLOB 读的性能影响，再决定暴露</b>。BLOB 会压缩未暴露的数据、缩小行的大小；不必要地暴露属性反而会让表变大。</li>
+  </ul>
+  <p>这就是 <a href="#t1-2">1.2</a> 那条"属性嵌在 BLOB 里、没为报表优化"的 Guardrail 警告背后的道理。</p>
+
+  <h3 id="t3-7">3.7 ★ SQL 查询问题对照表</h3>
+  <p>写得差的查询让 Pega 不必要地读库，多出现在 <b>SQL connector</b> 或<b>报表</b>里（例如一条 SQL Rule 做了不必要的大小写敏感查询）。Database Trace 报某个查询很慢时，看它的 SQL 怎么写：从 Database Trace 数据里<b>复制查询和替换值</b>，用数据库原生工具分析、找优化办法。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>潜在问题</th><th>潜在解决办法</th></tr>
+    <tr><td>查询用了 <b>contains</b> 条件</td><td>换成代价更低的条件，如 <b>starts with</b></td></tr>
+    <tr><td>查询含 insert 或 update 语句</td><td>研究存储优化</td></tr>
+    <tr><td>多余的索引</td><td>索引太多会拖慢 insert / update，确认每个索引都必要</td></tr>
+    <tr><td>查询连接（join）两张表</td><td>建 <b>Rule-Declare-Index</b>，自动维护索引实例，访问更快（官方文档 Configuring Declare Index Rules）</td></tr>
+    <tr><td>查询响应时间</td><td>确认响应时间在 Pega 告警定义的 SLA 内，必要时调；也看 <b>PDC</b> 里其他数据库相关告警</td></tr>
+    <tr><td>列数据</td><td>只取需要的列，不多取</td></tr>
+    <tr><td>多次运行</td><td>同一查询别跑多次、别超过需要；可在 PDC 或 PAL 读数里看运行次数</td></tr>
+  </table>
+  </div>
+  <p>最佳实践：按响应时间（<b>RDB I/O Elapsed</b>）和次数（<b>RDB I/O Count</b>）找出最复杂的几条查询，先处理它们。</p>
+
+  <h3 id="t3-8">3.8 Clipboard 大小</h3>
+  <p>大表还会让 Clipboard 变大。Pega 的内存里装着所有 requestor 的 Clipboard，所以 Clipboard 大会拖累性能。分页能限制显示的结果数，减小 Clipboard 和每页显示时间。</p>
+  <ul>
+    <li>终端用户的 requestor 大小要在可接受范围内；<b>Clipboard 超过 5 MB 就值得调查</b>，确认取来的数据都需要。</li>
+    <li>清掉过期和废弃的 Data Page，定期清内存，检查内存泄漏。</li>
+    <li>评估 requestor 和线程里的<b>重量级 Data Page</b>，能缩小就缩小。（<a href="46.Assessing-application-performance.html#t2-2">46 的 2.2</a> 改 Data Page 的 Scope 就是这一类。）</li>
+    <li>监控并调整批处理 requestor 池里的 requestor 数。</li>
+  </ul>
+  <p>用 <b>Performance Details</b> 看 Clipboard 大小并随时间监控内存。Note：改 requestor 池大小用 DSS 配 <code>agent/threadpoolsize</code>；本地部署也可以写在 prconfig.xml，但所有部署都推荐 DSS，尤其是云环境。也要监控线程级页面，只放需要的数据。</p>
+
+  <h3 id="t3-9">3.9 改表结构前先校验</h3>
+  <p>改数据库结构前，校验受影响的表和数据，找出可能影响性能、数据完整性或升级的情况。数据库校验工具能发现：重复记录、表过大、结构更新所需的元数据缺失、其他会让改动变复杂的情况。提前检查，降低风险。</p>
+
+  <h3 id="t3-10">3.10 归档、清理与删除</h3>
+  <p>生产应用的 Case 数据可能长到要几百 MB 存储。开启 <b>Case 归档（archiving）</b>把不活跃的 Case 移到二级存储。Pega 用若干由 <b>Job Scheduler</b> 设置的作业，复制、索引、清除独立 Case 和 Case 层次里的特定内容（Job Scheduler 见 <a href="41.Background-processing.html#t1-5">41 的 1.5</a>）。可归档的内容：</p>
+  <ul>
+    <li>子 Case；</li>
+    <li>声明式索引（Declarative indexes）；</li>
+    <li>工作历史；</li>
+    <li>Pulse 回复；</li>
+    <li>附件。</li>
+  </ul>
+  <div class="two">
+    <div class="card"><h4>Trim / Purge（Pega Cloud）</h4><p>可以用 SQL 查询工具或 activity 修剪、清除表。<b>Purge 总在归档之后</b>：先建一个目标归档系统，它是源生产系统的副本（同样的 Rule 和数据结构），归档后再清除，删掉表里的行。</p></div>
+    <div class="card"><h4>Case Archival（云和本地）</h4><p>用 Pega 的 Case Archival 功能管数据生命周期：配置归档策略、调度归档、集中管理已归档数据，同时保持性能和合规。本地部署还应结合组织自己的数据库工具。</p></div>
+  </div>
+  <div class="box">
+    <b>删了很难恢复</b>
+    删除的记录没有简单的恢复办法，清除（purge）要谨慎（官方文档 Archiving and expunging Case data）。
+  </div>
+
+  <h3 id="t3-q">3.11 自测</h3>
+  <details class="quiz"><summary>Q1. （原页面知识检查）关于 Pega 里的大表，哪两项正确？A 只有没归档时才有问题；B 只有 DBA 能调；C 可以为 class group 里的一个或几个类建 database table 记录；D 可以归档旧数据缩小表；E 用 BLOB 会阻止压缩。</summary>
+    <div class="ans">C 和 D。A 错：大表本身就有问题，归档只是办法之一；B 错：开发者也能用分页、建表、索引等处理；E 错：BLOB 恰恰会压缩未暴露的数据。</div></details>
+  <details class="quiz"><summary>Q2. 10,000 次交互里 45 次超阈值，与 70 次交互里 45 次超阈值，哪个更值得担心？</summary>
+    <div class="ans">后者；统计要放在上下文里看。</div></details>
+  <details class="quiz"><summary>Q3. 用 pr_other 表有什么后果？</summary>
+    <div class="ans">触发 PEGA0041 告警和 Guardrail 警告；应建 database table 记录把类映射到别的表，最好在开发阶段解决。</div></details>
+  <details class="quiz"><summary>Q4. 下拉列表的 Data Page 查询触发 PEGA0005，数据在 BLOB 里，是不是马上把属性暴露成列？</summary>
+    <div class="ans">先评估从 BLOB 读的性能影响再决定；不必要地暴露会让表变大。</div></details>
+  <details class="quiz"><summary>Q5. 查询用了 contains 条件、又连接两张表，各有什么改法？</summary>
+    <div class="ans">contains 换成 starts with 这类代价更低的条件；连接两表考虑建 Rule-Declare-Index。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Performance debugging tools for Constellation applications <span class="en">Constellation 应用的性能调试工具</span></h2>
+  <div class="meta">对应 Topic：Performance debugging tools for Constellation applications · 20 min · 原页面小节：Debugging DX API Interactions / Correlating client-side and server-side diagnostics / Debugging Client-Side Interactions
+    <a href="https://academy.pega.com/topic/performance-debugging-tools-constellation-applications/v1/in/92306/96821" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 无状态的 DX API 带来的挑战</h3>
+  <p>Constellation 应用用现代 Web 技术和<b>客户端编排</b>，把处理从服务器挪到了客户端设备。它通过<b>无状态</b>的 Constellation DX API V2 和 Pega Infinity 服务器通信：每个请求独立、没有会话上下文。所以调试工具既要能分析<b>客户端</b>性能，也要能分析<b>服务端</b> API 交互。</p>
+
+  <h3 id="t4-2">4.2 ★ Tracer：Service REST 与 View Rules</h3>
+  <p>Tracer 是 Constellation 性能调试的关键工具，能看到服务端处理细节和 DX API 交互的耗时。因为是无状态架构，每个用户操作触发一次单独的 DX API 调用，请求模式可预期，Tracer 能完整捕获处理周期，分清问题是出在<b>认证开销、Rule 处理低效、准备操作、核心业务逻辑，还是响应生成</b>。</p>
+  <h4>Step Page</h4>
+  <p>Step Page 是 activity 或 Step 新建的页可用的 Clipboard 页引用；activity 的每个 Step 可以指定一个 Step Page，作为该 Step 执行期间的主页。Tracer 能打开 Constellation DX API 调用期间执行的任何 Rule 的当前 Step Page，也能设成<b>监视（watch）</b>某个页。（Step Page 见 <a href="39.Activities-and-Automations.html#t2">39 的第 2 节</a>。）</p>
+  <h4>怎样跟踪</h4>
+  <ul>
+    <li>跟踪某个 DX API：在 Dev Studio 打开对应的 <b>Service REST</b> Rule，<b>Actions › Trace</b>，然后在 Constellation Portal 里跑用例。</li>
+    <li>跟踪 View、看回传给客户端的 View 元数据：在 Tracer 设置里勾 <b>View Rules</b>。</li>
+    <li>点 Tracer 里的 <b>View Start</b> 条目，看 View 的元数据、上下文元数据和依赖。</li>
+  </ul>
+  <p>对 Constellation 性能分析特别有用的四种 Tracer 操作：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>操作</th><th>用途</th></tr>
+    <tr><td>Full trace execution</td><td>完整的 requestor 会话性能分析，捕获整个交互生命周期、跨多次 API 调用评估</td></tr>
+    <tr><td>Service REST Rules tracing</td><td>调试 DX API 调用的性能和耗时；在 Service REST 模拟时尤其有用，可在受控条件下测试</td></tr>
+    <tr><td>Current Step page access</td><td>看 DX API 调用中任一 Rule 的当前 Step Page，逐个 Rule 查处理状态和瓶颈</td></tr>
+    <tr><td>Page watching</td><td>在 API 交互中监视指定页，针对关键组件做分析</td></tr>
+  </table>
+  </div>
+  <p>Tracer 结果窗口按 <b>request ID</b> 分组事件，因为可能同时有多个请求在跑，各自要单独分析（CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t1-5">61 的 1.5</a>）。</p>
+  <div class="box tip">
+    <b>原文 Tip：从哪一行开始看</b>
+    分析 Constellation 的 Tracer 输出，关注 <b>"Activity End : Code-Security ApplicationSetup"</b> 之后的事件：那一行标志 requestor 启动阶段结束，后面的事件才是这次 DX API 服务调用本身，最有优化价值。
+  </div>
+
+  <h3 id="t4-3">4.3 DebugPegaAPI</h3>
+  <p>把动态系统设置 <b>DebugPegaAPI</b> 设为 true，日志会多记 DX API 的输入值、动作、出错字段、出错原因、错误码和异常编号，帮你调试 page instructions 和字段级安全。内容与 <a href="44.Reviewing-log-files.html#t1-8">44 的 1.8</a> 完全相同。官方文档 Application debugging by using the Tracer tool 有更多 Tracer 调试 Constellation 的做法。</p>
+
+  <h3 id="t4-4">4.4 ★ 浏览器 DevTools 的三个标签</h3>
+  <p>按 <b>F12</b>（Chrome、Firefox、Edge）打开，直接看客户端的执行环境，瓶颈常常就在这里。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>标签</th><th>性能调试用途</th></tr>
+    <tr><td><b>Application</b></td><td>查看 Local Storage 和 Session Storage 里缓存的东西</td></tr>
+    <tr><td><b>Console</b></td><td>显示页面上运行的脚本、执行调试命令：<br><code>PCore.getDataPageUtils()</code>：列出应用 datastore 里<b>缓存的 Data Page</b>。Constellation 的 Data Page 缓存在浏览器的 datastore 里，性能问题常出在缓存低效或取数过多；<br><code>console.time('label')</code> / <code>console.timeEnd('label')</code>：测某段操作的耗时；<code>console.timeLog('label')</code>：记中间计时点；<br><code>performance.now()</code>：高精度时间戳；<code>performance.mark()</code> / <code>performance.measure()</code>：自定义性能标记做细分析</td></tr>
+    <tr><td><b>Network</b></td><td>监控客户端与服务器之间的网络请求和 API 交互。选 <b>Fetch/XHR</b> 过滤只看 DX API 调用；<b>先清空</b>网络日志，再执行要调试的流程；关注 DX API 端点的<b>负载大小、响应时间、状态码</b>；点单个请求看详细耗时、请求头、响应数据。Tracer 里的 DX API 调用应和 Network 里的一一对应</td></tr>
+  </table>
+  </div>
+  <p>看网络流量时，把请求模式和负载大小与应用<b>预期行为</b>比较。现代应用常在首屏显示后<b>异步</b>加载部分信息，所以首个负载小、后面跟着几次请求可能是正常的，不一定是性能问题。看完<b>整串请求</b>再下结论，别急着说数据缺失或响应不完整。</p>
+  <p>原文 Note：Network 标签（1）显示浏览器发出的所有网络交互，"自学 Constellation"就从观察它发出的 DX API 调用和交换的 JSON 开始；XHR 是 XMLHttpRequest 的缩写，客户端代码用它发临时 HTTP 请求；Fetch/XHR 过滤器（2）只显示 DX API 调用；第 3 项左边是 <b>Clear</b> 图标，清掉 Network 标签抓到的全部事件。三个标签的基本用法见 CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t3-2">61 的 3.2</a>。</p>
+  <div class="box extra">
+    <b>补充四：console.time 的用法示例（补写）</b>
+    原文只列了命令名。在 Console 里可以这样量一次客户端操作（示例，非原文）：
+    <pre><code>console.time('openCase');
+// 在页面上执行要测的操作，或调用要测的函数
+console.timeLog('openCase');   // 打印到目前为止的耗时
+console.timeEnd('openCase');   // 打印总耗时并结束计时</code></pre>
+    同名标签配对使用；<code>performance.mark('a')</code>、<code>performance.mark('b')</code> 后用 <code>performance.measure('a到b', 'a', 'b')</code> 得到两点之间的间隔。
+  </div>
+
+  <h3 id="t4-5">4.5 ★ 把客户端和服务端的证据对起来</h3>
+  <p>性能问题可能来自客户端，也可能来自服务端，常常要把多个工具的信息对起来。常见做法四步：</p>
+  <div class="flow">
+    <div class="st">① Network 标签找出慢的 API 请求</div>
+    <div class="st">② Tracer 看这个请求在服务端的处理</div>
+    <div class="st process">③ 看监控与可观测性工具（如 PDC），判断是孤立问题还是普遍模式</div>
+    <div class="st alt">④ React / Redux DevTools 判断客户端渲染或状态管理是否拖慢</div>
+  </div>
+  <p>对比客户端和服务端的信息，才能更准确地判断问题来源，不把力气花在症状上。原文 Tip：动手修之前，先从两端收集证据；相似的用户体验可能来自完全不同的底层原因。</p>
+
+  <h3 id="t4-6">4.6 React DevTools 与 Redux DevTools</h3>
+  <div class="two">
+    <div class="card"><h4>React DevTools</h4><p>开源浏览器扩展，有 Chrome、Firefox 版和独立应用。可以：监控组件<b>重新渲染</b>的性能和频率；查看 React 组件层次；分析组件生命周期性能；剖析组件渲染时间、找优化机会。在 DevTools 里加一个 <b>Components</b> 标签。</p></div>
+    <div class="card"><h4>Redux DevTools</h4><p>调试 Redux <b>状态管理</b>的浏览器扩展，特别适合理解 Constellation 客户端的数据管理：随时间查看和跟踪应用状态、看派发的 action、分析状态变化；可视化地跟踪和<b>重放</b> action、查看 Redux store、监控状态变更。</p></div>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th>浏览器</th><th>Redux DevTools 获取方式</th></tr>
+    <tr><td>Google Chrome</td><td>Chrome Web Store</td></tr>
+    <tr><td>Mozilla Firefox</td><td>Firefox Add-ons 的扩展页</td></tr>
+    <tr><td>Microsoft Edge</td><td>Edge Add-ons 网站</td></tr>
+    <tr><td>Safari</td><td><b>没有</b>，换别的浏览器</td></tr>
+  </table>
+  </div>
+  <p>React 与 Redux 在 Constellation 里的角色见 CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t3-3">61 的 3.3</a>；<a href="47.Debugging-Constellation-applications.html#t6">47 的 Task 6</a> 会装 Redux DevTools 动手看。</p>
+
+  <h3 id="t4-7">4.7 UI Inspector</h3>
+  <p>Pega 内置工具：在屏幕上选 UI 组件，看它在 UI 层次里的位置，并可视化 Constellation UI 组件的信息：元数据、字段属性、View 属性。官方文档补充：</p>
+  <ul>
+    <li>所有用户不分角色都能用；一旦开启，<b>保存在浏览器的 local storage</b> 里，注销或刷新后仍然在。</li>
+    <li>开法：打开要检查的应用或 Portal，在浏览器 Console 输入 <code>PCore.getDebugger().toggleInspector()</code>；应用刷新，窗口右侧出现图标；点 <b>Open UI Inspector</b> 图标，在右侧面板点要分析的组件，再点组件名旁边要看的数据（例如 Pulse 组件的 Metadata 图标），UI Inspector 会高亮该组件并显示元数据。</li>
+  </ul>
+  <p><a href="47.Debugging-Constellation-applications.html#t3">47 的 Task 3</a> 动手用它；CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t3-5">61 的 3.5</a> 有排错角度的说明。</p>
+
+  <h3 id="t4-q">4.8 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么 Constellation 应用需要专门的调试方式？</summary>
+    <div class="ans">处理移到了客户端，且 DX API V2 无状态、每个请求独立没有会话上下文，要同时分析客户端和服务端。</div></details>
+  <details class="quiz"><summary>Q2. 怎样只跟踪某一个 DX API？怎样让 Tracer 记录 View 元数据？</summary>
+    <div class="ans">在 Dev Studio 打开对应的 Service REST Rule，Actions › Trace；在 Tracer 设置里勾 View Rules，再点 View Start 条目。</div></details>
+  <details class="quiz"><summary>Q3. 看 Constellation 的 Tracer 输出，从哪一行之后开始看？</summary>
+    <div class="ans">"Activity End : Code-Security ApplicationSetup" 之后，前面是 requestor 启动阶段。</div></details>
+  <details class="quiz"><summary>Q4. Network 标签里首个响应很小、后面跟着几次请求，一定是数据缺失吗？</summary>
+    <div class="ans">不一定，现代应用常在首屏后异步加载，要看完整串请求再判断。</div></details>
+  <details class="quiz"><summary>Q5. 列出客户端缓存的 Data Page 用什么命令？Safari 能用 Redux DevTools 吗？</summary>
+    <div class="ans">PCore.getDataPageUtils()；不能，Safari 没有这个扩展。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Guardrail / Warning</td><td>护栏 / 警告</td><td>保存 Rule 时检查，违反就加警告</td></tr>
+    <tr><td>Compliance score</td><td>合规分</td><td>≥ 90 保持，&lt; 80 立刻处理</td></tr>
+    <tr><td>Revalidate and Save</td><td>重新校验并保存</td><td>升级后让新警告作用到旧 Rule</td></tr>
+    <tr><td>prconfig.xml / DSS</td><td>节点配置文件 / 动态系统设置</td><td>告警阈值的两个来源；DSS 首选，prconfig 优先</td></tr>
+    <tr><td>initialization/settingsource = merged</td><td>合并设置来源</td><td>让 DSS 能维护 prconfig 设置</td></tr>
+    <tr><td>PEGA0001 / 0002 / 0004 / 0005 / 0026 / 0030</td><td>交互 / 提交 / 数据量 / 查询 / 连库 / requestor 数</td><td>排查响应过长的常用告警</td></tr>
+    <tr><td>Rule assembly / FUA</td><td>Rule 装配 / 首次使用装配</td><td>生成编译 Java；节点启动、新部署、Rule 更新后首次运行</td></tr>
+    <tr><td>Rule cache / Ruleset list cache</td><td>Rule 缓存 / Ruleset 列表缓存</td><td>每种 Ruleset 组合一份缓存</td></tr>
+    <tr><td>RA Elapsed / Rule I/O Elapsed</td><td>装配耗时 / 取 Rule 耗时</td><td>两个关键 RA 指标</td></tr>
+    <tr><td>My Performance Details</td><td>我的性能明细</td><td>按用户看 RA 统计、会话快照</td></tr>
+    <tr><td>PEGA0032 / 0037 / 0038</td><td>缓存失效 / 装配超时 / 等缓存超时</td><td>装配类告警</td></tr>
+    <tr><td>Allow Rule check out</td><td>允许签出</td><td>开了就多一份私有 Ruleset 缓存</td></tr>
+    <tr><td>Static Assembler</td><td>静态装配器</td><td>迁移后预先装配所有 Rule</td></tr>
+    <tr><td>pr_other / PEGA0041</td><td>兜底表 / 用兜底表的告警</td><td>应映射到专门的表</td></tr>
+    <tr><td>Expose a property</td><td>暴露属性</td><td>把 BLOB 里的属性做成单独列；先评估</td></tr>
+    <tr><td>Rule-Declare-Index</td><td>声明式索引</td><td>代替两表 join</td></tr>
+    <tr><td>RDB I/O Count</td><td>数据库操作次数</td><td>和 RDB I/O Elapsed 一起找最复杂的查询</td></tr>
+    <tr><td>agent/threadpoolsize</td><td>批处理 requestor 池大小</td><td>用 DSS 配置</td></tr>
+    <tr><td>Archiving / Purge / Case Archival</td><td>归档 / 清除 / Case 归档功能</td><td>先归档后清除，删除难恢复</td></tr>
+    <tr><td>DX API V2 / Stateless</td><td>Constellation 接口 / 无状态</td><td>每个请求独立，无会话上下文</td></tr>
+    <tr><td>Step Page / View Start</td><td>步骤页 / View 开始事件</td><td>Tracer 里看 Rule 的主页 / View 元数据</td></tr>
+    <tr><td>Fetch/XHR</td><td>Network 过滤器</td><td>只看 DX API 调用</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>设计期 vs 运行期</h4><p>设计期靠 Guardrail 和合规分防问题；运行期靠告警和工具找问题。先设计期，后运行期。</p></div>
+    <div class="card"><h4>RA Elapsed vs Rule I/O Elapsed</h4><p>前者高：装配多；后者高：缓存没命中、去库里取 Rule。</p></div>
+    <div class="card"><h4>My Performance Details vs PAL</h4><p>统计相同；前者能按用户看，后者看自己当前会话。</p></div>
+    <div class="card"><h4>DSS vs prconfig.xml</h4><p>DSS 是首选（云上只能用它）；两者冲突时 prconfig.xml 赢；改性能 DSS 要重启。</p></div>
+    <div class="card"><h4>暴露属性 vs 留在 BLOB</h4><p>暴露：读得快，但表变大；BLOB：压缩省空间，但读要解压。先评估。</p></div>
+    <div class="card"><h4>Archive vs Purge</h4><p>归档是搬到二级存储；清除是删掉行，必须在归档之后，难以恢复。</p></div>
+    <div class="card"><h4>Tracer vs Network 标签</h4><p>Tracer 看服务端处理；Network 看客户端发出的请求。两者的 DX API 调用应一一对应。</p></div>
+    <div class="card"><h4>React vs Redux DevTools</h4><p>React：组件渲染和层次；Redux：状态与 action。</p></div>
+  </div>
+</section>
+
+<!-- ================= Module Quiz ================= -->
+<section class="topic" id="quiz">
+  <h2>6. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 应用合规分降到 78，原文建议怎么做？</summary>
+    <div class="ans">低于 80 要立刻处理：在 Compliance Details 标签先解决严重警告，上生产前解决中等警告；可用 Schedule report 定期通报。</div></details>
+  <details class="quiz"><summary>Q2. Pega Cloud 上想把查询时间告警阈值放宽，怎么做？何时生效？</summary>
+    <div class="ans">建一条 DSS，名字是 prconfig/&lt;设置用途&gt;/default（或请 Pega Cloud Services 改 prconfig.xml）；重启应用服务器后生效。</div></details>
+  <details class="quiz"><summary>Q3. 新版本迁到 QA 后第一天测出来很慢，第二天明显变快，可能是什么原因？</summary>
+    <div class="ans">首次使用装配：新代码部署后 Rule 首次运行要装配编译，进缓存后变快；迁移后可用 Static Assembler 预先装配。</div></details>
+  <details class="quiz"><summary>Q4. 生产环境里 20 个业务用户各有一个略有不同的 Access Group，有什么性能风险？怎么改？</summary>
+    <div class="ans">每种 Ruleset 列表一份缓存，占内存 CPU 且增加装配；让做相似工作的用户共用 Access Group 和应用 Rule，Access Group 主要管权限，Ruleset 顺序保持一致。</div></details>
+  <details class="quiz"><summary>Q5. 一个 Data Page 的下拉列表很慢，日志有 PEGA0001 和 PEGA0005，下一步做什么？</summary>
+    <div class="ans">PEGA0005 指向查询慢：用 Database Trace 找到那条 SQL（看是否大量 readBlob），复制 SQL 和替换值到数据库工具分析；评估是否需要把属性暴露成列、是否需要索引。</div></details>
+  <details class="quiz"><summary>Q6. 用户的 Clipboard 达到 8 MB，该怎么看？</summary>
+    <div class="ans">超过 5 MB 就值得调查：确认取来的数据都需要，清掉废弃 Data Page，缩小重量级 Data Page，列表报表开分页，检查内存泄漏。</div></details>
+  <details class="quiz"><summary>Q7. Constellation 表单提交慢，你怎样判断是服务端还是客户端的问题？</summary>
+    <div class="ans">先用 Network 标签找出慢的 DX API 请求；再用 Tracer（Service REST Trace，看 ApplicationSetup 之后的事件）看服务端处理；用 PDC 看是否普遍；最后用 React / Redux DevTools 看客户端渲染和状态管理。两端证据对上再动手。</div></details>
+</section>
+
+<!-- ================= Next ================= -->
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge（路线下一项）</b>：<a href="46.Assessing-application-performance.html">46 Assessing application performance</a>（PAL 基线 → Data Page Scope 改 Requestor → 复测）。</li>
+    <li><b>再下一项</b>：<a href="47.Debugging-Constellation-applications.html">47 Debugging Constellation applications</a>（第 4 节工具的动手版：View JSON、Tracer View Rules、UI Inspector、DebugPegaAPI、Data Page 缓存、Redux DevTools）。</li>
+    <li><b>路线上的上一项</b>：<a href="44.Reviewing-log-files.html">44 Reviewing log files</a>。</li>
+    <li><b>本目录相关</b>：<a href="43.Measuring-system-performance.html">43 Measuring system performance</a>（工具本身）、<a href="09.Rule-resolution.html">09 Rule resolution</a>（Rule 缓存）、<a href="04.Application-Rulesets.html">04 Application Rulesets</a>（Ruleset 分组成应用）、<a href="10.Application-migration.html">10 Application migration</a>（迁移后装配）、<a href="41.Background-processing.html">41 Background processing</a>（归档用的 Job Scheduler）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/61.Debugging-application-errors.html">61 Debugging application errors</a>（Tracer、F12、React / Redux、UI Inspector）、<a href="../system-architect-v8/23.Team-application-development.html">23 Team application development</a>（Guardrail、Branch quality metrics）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="48.Extending-UI-options.html#t5-5">48 的 5.5</a>（viewType 决定 DX API 返回多少 UI 元数据，提交时用 none）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Debugging system performance」Module (v7) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debugging system performance</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Debugging system performance</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="45.Debugging-system-performance.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. アプリケーションのパフォーマンスの問題</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 多層アーキテクチャでは根本原因が見つけにくい</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 設計時：Guardrail の警告</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Compliance score：90 と 80</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 アップグレード後は再検証する</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 実行時：まず目標を決め、それからアラートを見る</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ アラートの組み合わせで原因を探す</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 しきい値を変える前にトレードオフを考える</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 ★ しきい値の調整方法：DSS と prconfig</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 確認テスト</a></li>
+    <li><a href="#t2">2. ルールのアセンブリとパフォーマンス</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ルールのアセンブリとは</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 初回使用時のアセンブリ（FUA）の 3 つのタイミング</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ ルールのキャッシュとルールセットのリストのキャッシュ</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ RA の統計：2 つの重要な指標</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Issues アイコンとアセンブリの 3 つのアラート</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ★ 過剰なアセンブリを防ぐ 4 つのやり方</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 Static Assembler</a></li>
+    <li class="lvl2"><a href="#t2-q">2.8 確認テスト</a></li>
+    <li><a href="#t3">3. データベースの問題の診断</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 よくある原因</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 まず症状を聞き取る</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ PAL で診断する：前後関係の中で見る</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Database Trace で診断する</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 ★ 大きなテーブルへの 5 つの対処</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ BLOB：まず評価してから公開する</a></li>
+    <li class="lvl2"><a href="#t3-7">3.7 ★ SQL クエリの問題の対照表</a></li>
+    <li class="lvl2"><a href="#t3-8">3.8 クリップボードのサイズ</a></li>
+    <li class="lvl2"><a href="#t3-9">3.9 テーブル構造を変える前に検証する</a></li>
+    <li class="lvl2"><a href="#t3-10">3.10 アーカイブ、パージと削除</a></li>
+    <li class="lvl2"><a href="#t3-q">3.11 確認テスト</a></li>
+    <li><a href="#t4">4. Constellation アプリケーションのパフォーマンスのデバッグツール</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ステートレスな DX API がもたらす課題</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Tracer：Service REST と View Rules</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 DebugPegaAPI</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ ブラウザーの DevTools の 3 つのタブ</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ クライアント側とサーバー側の証拠を突き合わせる</a></li>
+    <li class="lvl2"><a href="#t4-6">4.6 React DevTools と Redux DevTools</a></li>
+    <li class="lvl2"><a href="#t4-7">4.7 UI Inspector</a></li>
+    <li class="lvl2"><a href="#t4-q">4.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Debugging system performance</h1>
+  <div class="cn">遅いのはデータベースか、ルールのアセンブリか、それともブラウザーか？ Guardrail で前もって防ぎ、アラートの組み合わせで場所を突き止め、適切なツールで手を打つ —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">約 1 時間 20 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Performance</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>Pega の Guardrail を使って、パフォーマンスに影響しうる設計上の欠陥を見つける。</li>
+    <li>ユーザーが「体感で」遅いと感じる、よくある問題の原因を見つける。</li>
+    <li>アラートのしきい値を調整する。</li>
+    <li>データベースの問題を診断・対処し、パフォーマンスを改善する。</li>
+    <li>ルールのアセンブリとルールのキャッシュの問題を診断・対処する。</li>
+  </ul>
+  <p>モジュールの導入：パフォーマンスの問題を診断するには根本原因を見つける必要があります。たとえばユーザーが「フォームが表示されるまで 1 分かかる」と言った場合、開発者はまずそれがデータベースへのアクセス、ルールのアセンブリ、ブラウザーでの描画のどれによるものかを見極めなければなりません。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/debugging-system-performance/v7/in/92306" target="_blank">Module：Debugging system performance (v7) ↗</a></td><td>1 h 20 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/application-performance-issues/v5/in/92306/96821" target="_blank">Application performance issues ↗</a></td><td>15 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/rule-assembly-and-performance/v5/in/92306/96821" target="_blank">Rule assembly and performance ↗</a></td><td>15 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/diagnosis-database-issues/v5/in/92306/96821" target="_blank">Diagnosis of database issues ↗</a></td><td>15 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/performance-debugging-tools-constellation-applications/v1/in/92306/96821" target="_blank">Performance debugging tools for Constellation applications ↗</a></td><td>20 min</td></tr>
+    <tr><td>4.7 補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform/page/platform/user-experience/ui-inspector.html" target="_blank">Checking your application with UI Inspector ↗</a>（Topic 4 の Note で名指し）</td><td>—</td></tr>
+    <tr><td>6 総合問題</td><td>Module Quiz（15 min、問題は非公開のため本文をもとに自作）</td><td>15 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：パフォーマンスの問題を調べる 4 つの方向</h3>
+  <div class="hier">
+    <div class="lvl top">ユーザーが「遅い」と言う → まず聞き取る：どの画面か、どんなときか、どれくらいの頻度か</div>
+    <div class="lvl stage">設計時 · Topic 1：Guardrail の警告 + Compliance score（90 以上、80 未満ならすぐ対処）</div>
+    <div class="lvl stage">実行時 · Topic 1：アラートの組み合わせ（PEGA0001 + 同時に出るアラート）→ 必要なら DSS でしきい値を調整</div>
+    <div class="lvl process">サーバー · Topic 2：ルールのアセンブリとキャッシュ（RA Elapsed、Rule I/O Elapsed、ルールセットのリストが多いほどキャッシュも多い）</div>
+    <div class="lvl process">データベース · Topic 3：大きなテーブル、BLOB、書き方の悪い SQL、大きすぎるクリップボード（PAL + Database Trace）</div>
+    <div class="lvl alt">ブラウザー · Topic 4：Constellation のステートレスな DX API（Tracer + DevTools + React / Redux + UI Inspector）</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    ツールは <a href="43.Measuring-system-performance.ja.html">43 Measuring system performance</a> で学びました（PAL の RA Elapsed、RDB I/O Elapsed、Database Trace の readBlob）。アラートとログは <a href="44.Reviewing-log-files.ja.html">44 Reviewing log files</a> で学びました（PEGA0001、DebugPegaAPI）。Topic 2 のルールのキャッシュは <a href="09.Rule-resolution.ja.html">09 Rule resolution</a> の上に成り立ち、「ブランチをマージしてから移行する」は <a href="10.Application-migration.ja.html">10 Application migration</a> と呼応します。Topic 4 のツールは CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3">61 の第 3 節</a>でエラー調査の観点から扱いましたが、ここでは<b>パフォーマンス</b>の観点からもう一度扱います。Guardrail は CSA <a href="../system-architect-v8/23.Team-application-development.ja.html#t2-5">23 の 2.5</a> で初めて登場しました。対応する Challenge は <a href="46.Assessing-application-performance.ja.html">46</a> です。
+  </div>
+
+  <div class="box">
+    <b>このモジュールと 43 / 44 / CSA 61 の重複</b>
+    DebugPegaAPI の 5 種類のログの内容は <a href="44.Reviewing-log-files.ja.html#t1-8">44 の 1.8</a> に一字一句同じものが出ています。Tracer の request ID によるグループ化、F12、React / Redux DevTools、UI Inspector は CSA 61 の第 3 節で扱いました。このページではそれらについて新たに加わったパフォーマンスの観点だけを書き、原文が重複している部分はリンクで参照先を示します。また、Rule I/O Elapsed は 43 では「ルールを探すのにかかった時間」と定義され、このモジュールでは「キャッシュではなくデータベースからルールを取得するのにかかった時間」と説明されています。2 つの言い方は同じことを指しています。キャッシュにヒットしなかったときにだけデータベースへ探しに行くからです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    4 つの Topic の図にはすべて説明文があるので、原文どおりに書きました。Topic 3 には選択肢付きの理解度チェックが 1 問あり、答えは 3.11 に入れています。補足の枠は 4 か所で、Academy での照合待ちです：補足 1（1.6）アラートの組み合わせから原因を読み取る方法、補足 2（2.3）ルールセットのリストの数の見積もり、補足 3（3.5）よく使うケースタイプに専用のテーブルを作る効果、補足 4（4.4）console.time の使い方の例。
+    <br>用語：Guardrail、Compliance score、アラートの名前（PEGA0001 など）、PAL / Database Trace の指標名、Static Assembler、DevTools のタブ名は Pega・ブラウザーの英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application performance issues <span class="en">アプリケーションのパフォーマンスの問題</span></h2>
+  <div class="meta">Topic「Application performance issues」に対応 · 15 分 · 原ページの小見出し：Design-time performance analysis / Run-time performance analysis / Identification of performance issues by using alerts / Adjustment of performance alert thresholds
+    <a href="https://academy.pega.com/topic/application-performance-issues/v5/in/92306/96821" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 多層アーキテクチャでは根本原因が見つけにくい</h3>
+  <p>パフォーマンスの監視で見るべきものはアプリケーションだけではありません。JVM のメモリ、アプリケーションサーバーの CPU、データベースサーバーのパフォーマンスもあります。Pega の<b>多層のクライアント・サーバーアーキテクチャ</b>を理解することが第一歩です。リクエストは層と層の間で何度も受け渡されるので、問題がどの層で起きているのかが分かりにくいからです。</p>
+  <p>診断では<b>根本原因</b>を探します。フォームの表示に 1 分かかるとユーザーが言った場合、原因は環境のリソース不足かもしれませんし、データベースとのやり取りかもしれませんし、ルールのアセンブリかもしれません。Pega にはパフォーマンスの内部監視とツールが組み込まれていて、開発上・パフォーマンス上のよくある非効率を見つけるのに役立ちます。</p>
+
+  <h3 id="t1-2">1.2 ★ 設計時：Guardrail の警告</h3>
+  <p>設計の悪いアプリケーションには、診断も解決も難しいパフォーマンスのボトルネックが生じます。<b>Guardrail</b> はアプリケーション設計のベストプラクティスで、こうした問題を持ち込むリスクを下げるためのものです。パフォーマンスの高いアプリケーションを作るいちばんの方法は、開発サイクル全体を通じて Guardrail とその他の設計・実装のベストプラクティスを守ることです。</p>
+  <ul>
+    <li>ルールを保存すると、Pega は <b>Guardrail のチェック</b>を行います。違反があればルールに<b>警告（warning）</b>を付けます。</li>
+    <li>警告には、重大度、起こりうるエラーの種類、ルールの設定の具体的な問題が書かれ、多くの場合は直し方も書かれています。1 つのルールに複数の警告が付くこともあります。</li>
+    <li>原文の例：ケースのデータの <b>BLOB</b> に埋め込まれていて、レポート用に最適化されていないプロパティは、レポートを実行するときに遅くなります。このプラクティスに違反する Report Definition を保存すると、システムは潜在的なパフォーマンスへの影響を知らせる Guardrail の警告を表示します。（BLOB の問題の詳細は <a href="#t3-6">3.6</a> を参照してください。）</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Compliance score：90 と 80</h3>
+  <p><b>Application Guardrail のランディングページ</b>にある <b>Compliance score（準拠スコア）</b>を見ると、アプリケーション全体の品質をすばやく評価できます。</p>
+  <ul>
+    <li>加重計算で求めます。<b>重大または中程度の警告があるルールの数</b>と、<b>警告がないか caution レベルの警告だけのルールの数</b>を比べます。Pega のコアのルールは計算に入りません。</li>
+    <li>目標：<b>90 点以上を保つ</b>こと。<b>80 未満ならすぐに対処</b>します。</li>
+    <li>Compliance score の欄には、準拠しているルールの割合、ルールの総数、警告のあるルールの数、<b>理由の説明がない（unjustified）</b>警告のあるルールの数が表示されます。</li>
+    <li><b>Compliance Details</b> タブには具体的なリスクが並びます。<b>すぐに対処</b>すべき重大な警告の数と、<b>本番に出す前に</b>解決すべき中程度の警告の数です。</li>
+    <li>Tip：<b>Schedule report</b> を使って準拠スコアを定期的に関係者へ送り、スコアがあるしきい値より上に保たれるようにします。</li>
+  </ul>
+  <p>順序：開発しながら準拠スコアを確認して警告を解決し、<b>その後で</b>実行時のパフォーマンス分析を行います。</p>
+
+  <h3 id="t1-4">1.4 アップグレード後は再検証する</h3>
+  <p>新しいバージョンの Pega では Guardrail の検証と警告が追加されますが、<b>既存のルールには自動では適用されません</b>。アップグレード後は評価し直す必要があります。Pega にはルールセットごとに<b>再検証（revalidate）</b>する機能があり、新しい警告を古いルールにも適用できます（公式ドキュメント About the bulk Revalidate and Save tool）。</p>
+
+  <h3 id="t1-5">1.5 実行時：まず目標を決め、それからアラートを見る</h3>
+  <p>システムのパフォーマンスには多くの側面があります。パフォーマンステストの分析の第一歩は<b>目標と成功の基準を決める</b>ことです。エンドユーザーにとってのパフォーマンスは<b>応答時間</b>であり、業務側にとってのパフォーマンスは<b>スループット</b>かもしれません。</p>
+  <p>Pega は <code>prconfig.xml</code> または<b>動的システム設定（DSS）</b>で設定したしきい値に従って、実行時にアラートを生成します。アラートは、ある操作またはルールの実行がしきい値を超えたことを知らせるテキストメッセージで、リクエスターの種類（ブラウザーかバッチか）と、それを引き起こした activity または stream が示されます。</p>
+  <div class="box">
+    <b>Pega Cloud のお客様は prconfig.xml を変更できない</b>
+    クラウドのお客様には prconfig.xml を変更する権限がないので、パフォーマンスのアラートのしきい値は動的システム設定で設定します。
+  </div>
+  <p>アラートはパフォーマンスのアラートのログに書き込まれます。Infinity Studio の <b>Logs ランディングページ</b>で見ることも、<b>PDC</b> でアラートを取得・分析・管理することもできます。PDC にはヘルスチェックのダッシュボード、強化された分析、<b>データベースのテーブルのインデックスの推奨</b>もあります。（ログは <a href="44.Reviewing-log-files.ja.html#t2">44 の第 2 節</a>、PDC は <a href="43.Measuring-system-performance.ja.html#t5">43 の第 5 節</a>を参照してください。）</p>
+
+  <h3 id="t1-6">1.6 ★ アラートの組み合わせで原因を探す</h3>
+  <p>パフォーマンスの問題の現れ方はさまざまです。応答時間が長すぎる、要求した結果セットが大きすぎる、無効なデータが返される、データベースのデッドロック、開いている接続が多すぎる、などです。たとえば応答時間が長すぎる場合、原因は書き方の悪い SQL かもしれませんし、ネットワークの遅延やデータベースサーバー自体の問題かもしれません。<b>いくつかのアラートの組み合わせ</b>を見ると、あるアラートが頻繁に出るパターンや原因が分かります。応答時間が長すぎる問題を調べるときによく使うアラート：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>番号</th><th>名前</th><th>原因</th></tr>
+    <tr><td><b>PEGA0001</b></td><td>HTTP interaction time exceeds limit</td><td>長時間の計算、データベースの接続や応答の待ち、外部サービスの待ちで、時間のしきい値を超えた</td></tr>
+    <tr><td>PEGA0002</td><td>Commit operation time exceeds limit</td><td>データベースのコミット処理が時間のしきい値を超えた</td></tr>
+    <tr><td>PEGA0004</td><td>Quantity of data received by database query exceeds limit</td><td>1 回のクエリで読み込むデータが多すぎ、バイト数のしきい値を超えた</td></tr>
+    <tr><td><b>PEGA0005</b></td><td>Query time exceeds limit</td><td>クエリの実行が時間のしきい値を超えた</td></tr>
+    <tr><td>PEGA0026</td><td>Time to connect to database exceeds limit</td><td>データベースへの接続が時間のしきい値を超えた</td></tr>
+    <tr><td>PEGA0030</td><td>The number of requestors for the system exceeds limit</td><td>リクエスターの数が数のしきい値を超えた</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 1：アラートの組み合わせの読み方（推定）</b>
+    <a href="44.Reviewing-log-files.ja.html#t2-5">44 の 2.5</a> では、PEGA0001 は多くの場合ほかのアラートの結果だと説明しています。この表をもとに、次のように対応づけられると考えられます。同じ時間帯に PEGA0001 + <b>PEGA0005</b> → 遅いのはクエリなので、Database Trace で SQL を探します（<a href="#t3-7">3.7</a>）。PEGA0001 + <b>PEGA0004</b> → 1 回に取るデータが多すぎるので、ページングや取得する列を減らすことを検討します。PEGA0001 + <b>PEGA0026</b> → データベースへの接続の段階で遅いので、データベースサーバーや接続プールを調べます。PEGA0001 + <b>PEGA0030</b> → 同時に使うユーザーが多すぎるので、リソースの容量を確認します。PEGA0001 だけで同時に出るアラートがないときは、ルールのアセンブリ（PEGA0037）や外部呼び出し（PAL の Connect Elapsed）を確認します。
+  </div>
+
+  <h3 id="t1-7">1.7 しきい値を変える前にトレードオフを考える</h3>
+  <ul>
+    <li>開発環境のアラートの一部は<b>一時的</b>なもので、本番環境では起きない作業が原因です。しかし開発環境のアラートの多くは<b>早期の警告</b>です。最近実行したあるルールやルールのまとまりがしきい値を超えたことを示しています。</li>
+    <li>負荷テストを行うと、本番に出す前にパフォーマンスの問題が見つかることがよくあります。</li>
+    <li>メリットがはっきりしている変更もあります。たとえば PegaRULES データベースから取得する行を減らせば、ネットワークで送るバイト数が減り、サーバーがデータを保持するメモリも減るかもしれません。</li>
+    <li>トレードオフになる変更もあります。あるリソースの需要を減らすと別のリソースの需要が増え、ある指標ではよくなっても別の指標では悪くなります。</li>
+    <li>原文のたとえ：めったに使わない作業を 200% 速くするのは見栄えがしますが、全体への効果は、重要で頻繁に使う作業を 2% 速くすることにも及ばないかもしれません。</li>
+  </ul>
+
+  <h3 id="t1-8">1.8 ★ しきい値の調整方法：DSS と prconfig</h3>
+  <p>アラートのしきい値には既定値があり、アプリケーションで明示的に設定されているとは限りません。<b>調整には動的システム設定（DSS）を使うのが第一の選択</b>で、prconfig.xml を変更することもできます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ポイント</th><th>説明</th></tr>
+    <tr><td>DSS を有効にする前提</td><td>prconfig.xml に <code>&lt;env name="initialization/settingsource" value="merged" /&gt;</code> が必要</td></tr>
+    <tr><td>DSS の命名規則</td><td>設定の用途（setting purpose）の前に <b><code>prconfig/</code></b>、後ろに <b><code>/default</code></b> を付ける</td></tr>
+    <tr><td>競合したときにどちらが勝つか</td><td>同じ設定が prconfig.xml と DSS の両方で定義されていれば、<b>prconfig.xml が優先</b></td></tr>
+    <tr><td>いつ反映されるか</td><td>パフォーマンス関連の DSS を変えたら、<b>アプリケーションサーバーを再起動</b>すると反映される</td></tr>
+    <tr><td>Pega Cloud</td><td>DSS を使うか、Pega Cloud Services に prconfig.xml を直接変更してもらう</td></tr>
+  </table>
+  </div>
+  <p>原文の例：大量のデータを返すクエリを見つける。<b>バイト数のしきい値の機能は既定ではオフ</b>です。目標：リクエストが 10 MB を超えたら警告し、50 MB を超えたらリクエスターを中止します。</p>
+  <ol>
+    <li><b>DSS を 3 つ</b>作ります。1 つはバイト数のしきい値の機能を有効にするもの、1 つは警告のしきい値を 10 MB にするもの、1 つはエラーのしきい値を 50 MB にするものです。</li>
+    <li>結果：返すデータが 50 MB 未満ならリクエスターは中止されず、10 MB を超えたら警告が出ます。50 MB を超えたらエラーが出て<b>リクエスターが中止</b>されます。</li>
+  </ol>
+  <p>この「量が多すぎる」アラートが 1.6 の表の PEGA0004 です。実行時に調整できるもう 1 つの設定は Application Settings（<a href="38.Define-run-time-settings.ja.html">38</a>）です。こちらはアプリケーションレベルのルールで、本番のレベルごとに値を保存します。システムレベルのデータインスタンスである DSS と混同しないようにしてください。</p>
+
+  <h3 id="t1-q">1.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Guardrail のチェックはいつ行われますか？ 違反するとどうなりますか？</summary>
+    <div class="ans">ルールを保存したときです。ルールに警告が付き、重大度、起こりうるエラー、具体的な問題が示され、多くの場合は直し方も書かれています。</div></details>
+  <details class="quiz"><summary>Q2. Compliance score の目標値と警戒値はいくつですか？</summary>
+    <div class="ans">90 以上を保ちます。80 未満ならすぐに対処します。</div></details>
+  <details class="quiz"><summary>Q3. 新しいバージョンの Pega にアップグレードしたら、追加された Guardrail は古いルールに自動で適用されますか？</summary>
+    <div class="ans">されません。ルールセットごとに再検証（bulk Revalidate and Save）する必要があります。</div></details>
+  <details class="quiz"><summary>Q4. DSS で prconfig のしきい値を設定するとき、名前はどう書きますか？ prconfig.xml と競合したらどちらが勝ちますか？</summary>
+    <div class="ans">前に prconfig/、後ろに /default を付けます。prconfig.xml が優先されます。変更後はアプリケーションサーバーの再起動が必要です。</div></details>
+  <details class="quiz"><summary>Q5. クエリが 10 MB を超えたら警告し、50 MB を超えたら中止したい場合、DSS をいくつ作りますか？</summary>
+    <div class="ans">3 つです。バイト数のしきい値の有効化、警告のしきい値 10 MB、エラーのしきい値 50 MB です（バイト数のしきい値は既定ではオフ）。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Rule assembly and performance <span class="en">ルールのアセンブリとパフォーマンス</span></h2>
+  <div class="meta">Topic「Rule assembly and performance」に対応 · 15 分 · 原ページの小見出し：Performance impacts of Rule assembly and running Rules / Diagnosis of Rule assembly and caching issues / Excessive Rule assembly prevention best practices / The Static Assembler
+    <a href="https://academy.pega.com/topic/rule-assembly-and-performance/v5/in/92306/96821" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ルールのアセンブリとは</h3>
+  <p>ユーザーが、レポートの出力や計算値の更新といった特定の作業だけでなく、アプリケーション全体が遅いと感じることがあります。ユーザーからの報告のほかに、パフォーマンス分析のツールやシステムのアラートでも問題を見つけられます。<b>ルールのアセンブリやルールのキャッシュ</b>が全体の遅さの原因になっていることがあります。</p>
+  <p>アプリケーションの起動時、Pega はアプリケーションのコードを実行してルールを取り出し、キャッシュします。これを<b>ルールのアセンブリ（Rule assembly）</b>と呼びます。アプリケーションのルールに対応する <b>Java コードを生成してコンパイルする</b>システムの処理です。ルールのキャッシュは Pega を効率よく動かすために欠かせませんが、アセンブリの問題はパフォーマンスを下げます。</p>
+
+  <h3 id="t2-2">2.2 ★ 初回使用時のアセンブリ（FUA）の 3 つのタイミング</h3>
+  <p>新しいアプリケーションを環境にデプロイすると、新規または更新された大量のルールがパフォーマンスに目に見える影響を与え、ユーザーは最初のうち遅いと感じます。最適化のため、Pega は次のときに<b>初回使用時のアセンブリ（First Use Assembly、FUA）</b>を行います。</p>
+  <ul>
+    <li>新しい JVM ノードが起動したとき</li>
+    <li>新しいコードをデプロイしたとき</li>
+    <li>更新されたルールがアプリケーションで初めて実行されたとき</li>
+  </ul>
+  <p>ユーザーがほとんどのルールを一通り実行すると、コードがすべてキャッシュに入り、パフォーマンスが最適化されます。これが、<a href="43.Measuring-system-performance.ja.html#t2-5">43 の 2.5</a> で「まず一通り操作してから測る」理由です。</p>
+  <div class="box">
+    <b>QA に移行した後は数値が実際より高く出る</b>
+    原文の Note：既存のルールが更新されると、システムはキャッシュ内のそのバージョンに削除の印を付け、ルールはキャッシュし直されます。たとえば新しいアプリケーションを QA のシステムに移行した直後は、ルールのアセンブリの時間がパフォーマンスの統計を押し上げ、実際のパフォーマンスを見誤る原因になります。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ ルールのキャッシュとルールセットのリストのキャッシュ</h3>
+  <div class="two">
+    <div class="card"><h4>Rule cache</h4><p>最近使ったルールの<b>メモリ上</b>の集まりです。アプリケーションがあるルールを必要としたとき、キャッシュにあればそのまま取り出し、なければルールの解決を行ってからキャッシュに加えます。不要なルールの解決とデータベースとのやり取りを省けます。</p></div>
+    <div class="card"><h4>Ruleset list cache</h4><p><b>ルールセットの組み合わせ</b>（ルールセットのリスト）ごとに 1 つずつキャッシュがあります。ルールセットが多いと、ルールセットのリストのキャッシュにシステムのリソースが使われます。</p></div>
+  </div>
+  <p>1 つの Pega には <b>Rulebase が 1 つ</b>しかなく、その中にさまざまなユーザー、さらには複数のアプリケーションのルールが入っています。たとえばカスタマーサービス担当者がログインして保険金請求の電話に対応し、顧客がセルフサービスのサイトにログインする場合、Pega は<b>アクセスグループを 1 つずつ別のキャッシュのインスタンスとして</b>管理し、それぞれがメモリと CPU を使います。アプリケーションが拡張され続けると、built-on のアプリケーションごとにルールセットとアクセスグループが増えます。アクセスグループとルールセットの組み合わせが多すぎてキャッシュが増えすぎると、遅くなります。</p>
+  <div class="box extra">
+    <b>補足 2：ルールセットのリストの数のおおまかな見積もり（推定）</b>
+    アクセスグループ 1 つにルールセットのリストが 1 つ対応します。同じルールセットでも<b>順序が違うだけ</b>で 2 つと数えられます（2.6 の Caution は、順序がそろっていないと余分な一意のリストが生じると述べています）。さらに、ルールをチェックアウトできるオペレーターはそれぞれプライベートのルールセットを持つので、その分も 1 つずつ増えます。そのため、アクセスグループが 5 つ、チェックアウトできる開発者が 20 人なら、ルールセットのリストのキャッシュは最大で 25 個前後になりうると考えられます。ルールの解決そのものがルールセットのリストに沿ってどうルールを探すかは、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a> を参照してください。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ RA の統計：2 つの重要な指標</h3>
+  <p>アセンブリとキャッシュの問題の多くは、設計時の計画で避けられます。<b>ルールセットのリストのばらつきを減らす</b>と、潜在的な問題も減ります。診断では <b>Rule Assembly（RA）の統計</b>を見ます。</p>
+  <div class="two">
+    <div class="card"><h4>特定のユーザー</h4><p><b>My Performance Details</b> ツールを実行し、ユーザー ID を入力します。</p></div>
+    <div class="card"><h4>特定のアプリケーション</h4><p><b>PAL</b> を実行します。</p></div>
+  </div>
+  <p>2 つのツールが出す統計は同じで、違いは My Performance Details なら 1 人のユーザーについて見られることです。重要な指標は 2 つです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>指標</th><th>意味</th><th>高いときに示すこと</th></tr>
+    <tr><td><b>RA Elapsed</b></td><td>システムがルールのアセンブリにかけた秒数</td><td>余分なアセンブリの処理が多い</td></tr>
+    <tr><td><b>Rule I/O Elapsed</b></td><td>キャッシュではなく<b>データベース</b>からルールを取得するのにかけた秒数</td><td>ルールの取得に時間がかかり、キャッシュが使われていない</td></tr>
+  </table>
+  </div>
+  <p>2 つを合わせて見て、問題が主に「ルールの取得」なのか「ルールのアセンブリ」なのかを判断します。</p>
+
+  <h3 id="t2-5">2.5 Issues アイコンとアセンブリの 3 つのアラート</h3>
+  <p>App Studio または Dev Studio の右下にある <b>Issues</b> アイコンで Issues ウィンドウを開くと、<b>Rules Assembly Time</b> があります。（同じウィンドウの My Alerts は <a href="44.Reviewing-log-files.ja.html#t2-3">44 の 2.3</a> を参照してください。）</p>
+  <p>アラートのログにあるアセンブリ関連のアラート：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>番号</th><th>意味</th></tr>
+    <tr><td>PEGA0032</td><td>ルールの変更（更新、削除、新規作成）によって、ルールのアセンブリのキャッシュに無効なエントリーが生じた</td></tr>
+    <tr><td>PEGA0037</td><td>ルールのアセンブリの時間がしきい値を超えた</td></tr>
+    <tr><td>PEGA0038</td><td>ルールのアセンブリのキャッシュへのアクセスを待つ時間がしきい値を超えた</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-6">2.6 ★ 過剰なアセンブリを防ぐ 4 つのやり方</h3>
+  <p>過剰なアセンブリのよくある原因は、<b>ユーザーのルールセットのリストがそれぞれ違う</b>ことです。アクセスグループごとに少しずつ違うリストを持ち、さらに個人がルールをチェックアウトできると、システムはより多くのアセンブリを行うことになります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>やり方</th><th>ポイント</th></tr>
+    <tr><td><b>ルールセットをアプリケーションにまとめる</b></td><td>ルールセットやアプリケーションを移行し、新しいシステムにインポートしたときにアセンブリが発生します。ルールセットのリストはできるだけ少なくします。<b>同じルールセットを複数のアプリケーションのレコードに追加しない</b>こと。ルールセットはできるだけアプリケーションにまとめ、ひとかたまりで一貫してスタックに加わるようにします。必要なら built-on のアプリケーションを切り出して再構成します</td></tr>
+    <tr><td><b>アクセスグループを共有する</b></td><td>アクセスグループはできるだけ少なくし、ルールセットへのアクセスではなく主に<b>権限の管理</b>に使います。似た仕事をするユーザーは同じアクセスグループを共有し、できれば同じアプリケーションのルールも共有します。Caution：アクセスグループに本番のルールセットを追加するときは注意が必要です。<b>順序がそろっていない</b>と、余分な一意のルールセットのリストとキャッシュが生じます</td></tr>
+    <tr><td><b>ルールのチェックアウトを制限する</b></td><td>オペレーター ID で <b>Allow Rule check out</b> がオンになっていると、システムはチェックアウトしたルールを保存するプライベートのルールセットを作り、プライベートのリストには別のキャッシュが 1 つできます。開発環境以外ではチェックアウトの権限をなるべく与えないこと。ルールを変更しないユーザーは、オペレーター ID のレコードの <b>Security</b> タブでチェックアウトをオフにします。本番環境ではシステム管理者だけに与えるのが望ましいです</td></tr>
+    <tr><td><b>ブランチをマージする</b></td><td>移行の前にルールセットのブランチをマージします。<b>本番環境ではブランチを使わない</b>ことで、ブランチのルールセットがアセンブリに影響しないようにします</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    「1 つのルールセットを複数のアプリケーションに追加しない」「built-on のアプリケーション」は <a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>、<a href="05.Configuring-application-Rulesets.ja.html">05</a> を、アクセスグループによる権限の管理は <a href="33.Access-control.ja.html">33 Access control</a> を、本番のルールセットは <a href="38.Define-run-time-settings.ja.html#t1-5">38 の 1.5</a> を、移行は <a href="10.Application-migration.ja.html">10 Application migration</a> を、ブランチでの開発とマージは CSA <a href="../system-architect-v8/50.Using-Data-Pages-and-Rules-in-branches.ja.html">50</a> を参照してください。
+  </div>
+
+  <h3 id="t2-7">2.7 Static Assembler</h3>
+  <p>移行後のルールのアセンブリの影響を減らすため、Pega は <b>Static Assembler（静的アセンブラー）</b>を提供しています。ユーザーが要求する前に、アプリケーションのすべてのルールをアセンブリしておくものです。新しい環境に移行した後でまず一度実行しておけば、ユーザーがシステムの「授業料」を払わずに済みます。</p>
+
+  <h3 id="t2-q">2.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ルールのアセンブリでは何をしますか？</summary>
+    <div class="ans">アプリケーションのルールに対応する Java コードを生成・コンパイルし、キャッシュします。</div></details>
+  <details class="quiz"><summary>Q2. 初回使用時のアセンブリはどの 3 つの場合に発生しますか？</summary>
+    <div class="ans">新しい JVM ノードの起動、新しいコードのデプロイ、更新されたルールの初回実行です。</div></details>
+  <details class="quiz"><summary>Q3. アクセスグループが増えるとシステムが遅くなるのはなぜですか？</summary>
+    <div class="ans">アクセスグループ（ルールセットのリスト）ごとに 1 つのキャッシュのインスタンスになり、メモリと CPU を使い、アセンブリも増えるからです。</div></details>
+  <details class="quiz"><summary>Q4. 1 人のユーザーの RA の統計を見るには何を使いますか？ 重要な指標 2 つは何ですか？</summary>
+    <div class="ans">My Performance Details です。RA Elapsed と Rule I/O Elapsed です。</div></details>
+  <details class="quiz"><summary>Q5. 本番環境で過剰なアセンブリを減らすにはどうしますか？ 少なくとも 3 つ挙げてください。</summary>
+    <div class="ans">ルールセットをアプリケーションにまとめる、アクセスグループを共有する（順序をそろえる）、チェックアウトの権限は管理者だけに与える、移行前にブランチをマージし本番ではブランチを使わない。移行後は Static Assembler で前もってアセンブリできます。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Diagnosis of database issues <span class="en">データベースの問題の診断</span></h2>
+  <div class="meta">Topic「Diagnosis of database issues」に対応 · 15 分 · 原ページの小見出し：Database issue diagnosis / Best practices to address issues / Archiving
+    <a href="https://academy.pega.com/topic/diagnosis-database-issues/v5/in/92306/96821" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 よくある原因</h3>
+  <p>データベースの問題は、多くの場合データベースそのものではなく、<b>どうアクセスし、どう使うか</b>にあります。根本原因を探すには、データへのアクセスのパターンとトランザクションの境界がデータモデルに与える影響を分析します。よくある原因：</p>
+  <ul>
+    <li>テーブルが大きすぎる</li>
+    <li>インデックスが多すぎる</li>
+    <li>BLOB を読む</li>
+    <li>SQL 文やクエリの書き方が悪い</li>
+  </ul>
+  <p>原因が 1 つだけでないこともよくあります。原文の例：解決済みのケースが多いモバイルアプリケーションで、大文字・小文字を区別するフィールドに対して区別しないクエリを行っていて、<b>テーブルの大きさ</b>と<b>クエリの悪さ</b>が同時に存在していました。ベストプラクティス：アプリケーションの設計を支えるため、重要なデータの列にインデックスを作ります。</p>
+
+  <h3 id="t3-2">3.2 まず症状を聞き取る</h3>
+  <p>データベースの問題はアプリケーションの遅さとして現れます。診断の前に、遅さを報告したユーザーに<b>遅くなる前に何があったか</b>を説明してもらいます。たとえば、顧客からの電話のフォームを開くときは遅いが、ほかのフローでは遅さを感じない、といったことです。</p>
+  <div class="box">
+    <b>テーブル構造を変える前に DBA に相談する</b>
+    原文の Note：プロパティの公開、新しいテーブルの作成、レコードの移動といったデータベースの構造を変える操作は、まずデータベース管理者（DBA）に相談します。
+  </div>
+
+  <h3 id="t3-3">3.3 ★ PAL で診断する：前後関係の中で見る</h3>
+  <ul>
+    <li><b>PAL</b> を実行し、<b>フォームごと</b>に読み取りを 1 回追加すると、フローのどのステップで問題が起きているかが分かります。そのうえでそのステップの集計を掘り下げます。（<a href="43.Measuring-system-performance.ja.html#t2-2">43 の 2.2</a>）</li>
+    <li>問題が起きたユーザーの <b>My Performance Details</b> のレポートを見る方法もあります。あるユーザーのあるセッションで何が起きたかを示すもので、PAL のスナップショットに似ています。レポートでオペレーター ID をそのユーザーに変えます。</li>
+    <li><b>統計は前後関係の中で見ます</b>。どれくらいの頻度で、どんな状況で起きたかです。原文の例：10,000 回の操作のうち 45 回がしきい値を超えたのは、70 回の操作のうち 45 回がしきい値を超えたのよりずっと深刻度が低いです。</li>
+  </ul>
+  <p>原文のスクリーンショットは PAL の詳細のスナップショットにある <b>Requestor Summary</b> です。見るべきは<b>サーバーとのやり取りの回数</b>、<b>データベースの時間のしきい値</b>、<b>しきい値を超えたデータベースへのリクエストの数</b>です。例では、データベースへのリクエストの約 5% がしきい値を超えていました。</p>
+  <p>Note：しきい値を超えるたびにアラートが 1 件出ます。アラートは「超えた」ことを教えてくれますが、<b>なぜ超えたかを教えてくれるとは限りません</b>。</p>
+
+  <h3 id="t3-4">3.4 Database Trace で診断する</h3>
+  <p><b>Database Trace</b> を使って、データベースに送られたクエリを調べます（<a href="43.Measuring-system-performance.ja.html#t3">43 の第 3 節</a>）。アプリケーションのルールセットにあるルールも確認し、<b>正しいルール</b>を参照しているか確かめることを忘れないでください。原文のスクリーンショットには、すべての <code>readBlob</code> の操作を絞り込んだトレース結果が示されています。</p>
+
+  <h3 id="t3-5">3.5 ★ 大きなテーブルへの 5 つの対処</h3>
+  <p>パフォーマンステストを頻繁に行えば、診断結果をもとに早めに問題を解決できます。<b>大きなテーブル</b>はその量によってパフォーマンスを下げます。テーブルが大きいほど、データの取得に時間がかかります。原文の例：保険会社が毎日数百件の保険金請求を処理していると、解決済みの請求が 1 年後には大量にたまり、査定担当者が未完了のケースを検索するときに目に見えて遅くなります。対処方法：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>方法</th><th>説明</th></tr>
+    <tr><td>1</td><td><b>class group 内のクラスに専用のテーブルを作る</b></td><td>大きなテーブルが 1 つの class group に対応しているとき、その中の 1 つまたはいくつかのクラスに database table のレコードを作ります。例：アプリケーションに 5 種類のケースがあり、半分が同じ種類なら、その種類に専用のテーブルを 1 つ作れば、class group のテーブルの増え方が遅くなります</td></tr>
+    <tr><td>2</td><td><b>pr_other から移す</b></td><td>テーブルが <code>pr_other</code> のときは、database table のレコードを作って一部のクラスを別のテーブルにマッピングし、インスタンスを pr_other から移します。pr_other を使うと <b>PEGA0041</b> のアラートと Guardrail の警告が出ます。<b>開発段階で解決するのが望ましい</b>です</td></tr>
+    <tr><td>3</td><td><b>リストのレポートでページングをオンにする</b></td><td>1 ページに表示する結果の数を制限し、クリップボードのサイズと 1 ページの表示時間を減らします。ユーザーはページをめくって続きを見ます</td></tr>
+    <tr><td>4</td><td><b>重要なデータの列にインデックスを作る</b></td><td>—</td></tr>
+    <tr><td>5</td><td>不要になったデータを<b>アーカイブする</b></td><td><a href="#t3-10">3.10</a> を参照</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 3：よく使うケースタイプに専用のテーブルを作る効果（推定）</b>
+    既定では、同じ class group のケースはすべて 1 つのテーブルを共有します（CSA ルートでは Work クラスのインスタンスが同じ work テーブルに入ります）。量の半分を占める種類のケースを専用のテーブルにマッピングすると、2 つのテーブルはそれぞれ元の約半分の行数になり、ケースタイプで絞るクエリでスキャンするデータが減り、インデックスも小さくなると考えられます。代わりに、保守するテーブルが 1 つ増え、ケースタイプをまたぐレポートは 2 つのテーブルを結合することになります。これはデータベースの一般的な知識からの推定で、原文は「class group のテーブルの増加率を下げる」とだけ述べています。
+  </div>
+
+  <h3 id="t3-6">3.6 ★ BLOB：まず評価してから公開する</h3>
+  <p>BLOB を読むとき、アプリケーションはメモリを割り当てて BLOB を展開しないとデータを取り出せません。BLOB 全体を読み、展開し、プロパティを 1 つ取り出し、BLOB を捨てるのは、テーブルの列から値を直接読むよりずっと遅くなります。</p>
+  <p>原文の例：あるデータページが Report Definition で値の一覧を検索してドロップダウンリストに入れる場合、データが BLOB の中にあると、クエリの時間がしきい値を超え、<b>PEGA0005: Query time exceeds limit</b> が出ることがあります。</p>
+  <ul>
+    <li>最初のステップ：そのプロパティを別の列として<b>公開（expose）</b>する必要があるかを判断します。</li>
+    <li><b>BLOB から読むことによるパフォーマンスへの影響をまず評価し、それから公開するかを決めます</b>。BLOB は公開されていないデータを圧縮し、行のサイズを小さくします。不必要にプロパティを公開すると、かえってテーブルが大きくなります。</li>
+  </ul>
+  <p>これが、<a href="#t1-2">1.2</a> の「プロパティが BLOB に埋め込まれていて、レポート用に最適化されていない」という Guardrail の警告の背景にある理屈です。</p>
+
+  <h3 id="t3-7">3.7 ★ SQL クエリの問題の対照表</h3>
+  <p>書き方の悪いクエリは、Pega に不必要にデータベースを読ませます。<b>SQL コネクター</b>や<b>レポート</b>によく見られます（たとえば SQL ルールで不必要に大文字・小文字を区別するクエリを行っている場合）。Database Trace で遅いと報告されたクエリがあれば、その SQL の書き方を確認します。Database Trace のデータから<b>クエリと置換値をコピー</b>し、データベースのネイティブのツールで分析して最適化の方法を探します。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>潜在的な問題</th><th>潜在的な解決方法</th></tr>
+    <tr><td>クエリで <b>contains</b> の条件を使っている</td><td><b>starts with</b> のような、より負荷の低い条件に変える</td></tr>
+    <tr><td>クエリに insert や update の文が含まれる</td><td>ストレージの最適化を検討する</td></tr>
+    <tr><td>余分なインデックス</td><td>インデックスが多すぎると insert / update が遅くなるので、どのインデックスも必要か確認する</td></tr>
+    <tr><td>クエリで 2 つのテーブルを結合（join）している</td><td><b>Rule-Declare-Index</b> を作り、インデックスのインスタンスを自動で保守してアクセスを速くする（公式ドキュメント Configuring Declare Index Rules）</td></tr>
+    <tr><td>クエリの応答時間</td><td>応答時間が Pega のアラートで定義された SLA 内にあるか確認し、必要なら調整する。<b>PDC</b> にあるほかのデータベース関連のアラートも見る</td></tr>
+    <tr><td>列のデータ</td><td>必要な列だけを取得し、余分に取らない</td></tr>
+    <tr><td>複数回の実行</td><td>同じクエリを何度も、必要以上に実行しない。実行回数は PDC や PAL の読み取りで確認できる</td></tr>
+  </table>
+  </div>
+  <p>ベストプラクティス：応答時間（<b>RDB I/O Elapsed</b>）と回数（<b>RDB I/O Count</b>）で最も複雑なクエリをいくつか見つけ、それらから先に対処します。</p>
+
+  <h3 id="t3-8">3.8 クリップボードのサイズ</h3>
+  <p>大きなテーブルはクリップボードも大きくします。Pega のメモリにはすべてのリクエスターのクリップボードが入っているので、クリップボードが大きいとパフォーマンスが下がります。ページングを使えば表示する結果の数を制限でき、クリップボードと 1 ページの表示時間を減らせます。</p>
+  <ul>
+    <li>エンドユーザーのリクエスターのサイズは許容範囲内に収めます。<b>クリップボードが 5 MB を超えたら調べる価値があります</b>。取得したデータがすべて必要か確認します。</li>
+    <li>期限切れや使われなくなったデータページを削除し、定期的にメモリを解放し、メモリリークを確認します。</li>
+    <li>リクエスターとスレッドにある<b>重いデータページ</b>を評価し、小さくできるものは小さくします。（<a href="46.Assessing-application-performance.ja.html#t2-2">46 の 2.2</a> でデータページの Scope を変えるのがこの種類です。）</li>
+    <li>バッチのリクエスターのプールにあるリクエスターの数を監視して調整します。</li>
+  </ul>
+  <p><b>Performance Details</b> でクリップボードのサイズを確認し、メモリを継続的に監視します。Note：リクエスターのプールのサイズを変えるには、DSS で <code>agent/threadpoolsize</code> を設定します。オンプレミスのデプロイでは prconfig.xml に書くこともできますが、どのデプロイでも DSS が推奨され、特にクラウド環境ではそうです。スレッドレベルのページも監視し、必要なデータだけを入れるようにします。</p>
+
+  <h3 id="t3-9">3.9 テーブル構造を変える前に検証する</h3>
+  <p>データベースの構造を変える前に、影響を受けるテーブルとデータを検証し、パフォーマンス、データの整合性、アップグレードに影響しうる状況を見つけます。データベースの検証ツールでは、重複したレコード、大きすぎるテーブル、構造の更新に必要なメタデータの欠落、変更を複雑にするその他の状況を見つけられます。前もって確認しておくことで、リスクを下げます。</p>
+
+  <h3 id="t3-10">3.10 アーカイブ、パージと削除</h3>
+  <p>本番のアプリケーションのケースのデータは、数百 MB のストレージが必要になるほど大きくなることがあります。<b>ケースのアーカイブ（archiving）</b>をオンにすると、アクティブでないケースを二次ストレージに移せます。Pega は <b>Job Scheduler</b> で設定されたいくつかのジョブを使って、独立したケースやケースの階層の特定の内容をコピー、インデックス作成、パージします（Job Scheduler は <a href="41.Background-processing.ja.html#t1-5">41 の 1.5</a> を参照）。アーカイブできる内容：</p>
+  <ul>
+    <li>子ケース</li>
+    <li>宣言的なインデックス（Declarative indexes）</li>
+    <li>作業履歴</li>
+    <li>Pulse の返信</li>
+    <li>添付ファイル</li>
+  </ul>
+  <div class="two">
+    <div class="card"><h4>Trim / Purge（Pega Cloud）</h4><p>SQL のクエリツールや activity でテーブルをトリム・パージできます。<b>パージは必ずアーカイブの後</b>です。まず送り先のアーカイブ用システムを作ります。これは元の本番システムのコピー（同じルールとデータ構造）です。アーカイブの後でパージし、テーブルの行を削除します。</p></div>
+    <div class="card"><h4>Case Archival（クラウドとオンプレミス）</h4><p>Pega の Case Archival の機能でデータのライフサイクルを管理します。アーカイブのポリシーの設定、アーカイブのスケジュール、アーカイブ済みのデータの一元管理を、パフォーマンスとコンプライアンスを保ちながら行います。オンプレミスのデプロイでは、組織自身のデータベースツールと組み合わせることも必要です。</p></div>
+  </div>
+  <div class="box">
+    <b>削除すると復元は難しい</b>
+    削除したレコードには簡単な復元方法がないので、パージ（purge）は慎重に行います（公式ドキュメント Archiving and expunging Case data）。
+  </div>
+
+  <h3 id="t3-q">3.11 確認テスト</h3>
+  <details class="quiz"><summary>Q1. （原ページの理解度チェック）Pega の大きなテーブルについて、正しいものを 2 つ選んでください。A アーカイブしていないときだけ問題になる／B DBA しか調整できない／C class group 内の 1 つまたはいくつかのクラスに database table のレコードを作れる／D 古いデータをアーカイブしてテーブルを小さくできる／E BLOB を使うと圧縮できなくなる。</summary>
+    <div class="ans">C と D です。A は誤り：大きなテーブルはそれ自体が問題で、アーカイブは対処法の 1 つにすぎません。B は誤り：開発者もページング、テーブルの作成、インデックスなどで対処できます。E は誤り：BLOB はむしろ公開されていないデータを圧縮します。</div></details>
+  <details class="quiz"><summary>Q2. 10,000 回の操作のうち 45 回がしきい値を超えた場合と、70 回の操作のうち 45 回がしきい値を超えた場合、どちらがより心配ですか？</summary>
+    <div class="ans">後者です。統計は前後関係の中で見ます。</div></details>
+  <details class="quiz"><summary>Q3. pr_other テーブルを使うとどうなりますか？</summary>
+    <div class="ans">PEGA0041 のアラートと Guardrail の警告が出ます。database table のレコードを作ってクラスを別のテーブルにマッピングすべきで、開発段階で解決するのが望ましいです。</div></details>
+  <details class="quiz"><summary>Q4. ドロップダウンリストのデータページのクエリで PEGA0005 が出て、データが BLOB の中にある場合、すぐにプロパティを列として公開すべきですか？</summary>
+    <div class="ans">まず BLOB から読むことによるパフォーマンスへの影響を評価してから決めます。不必要に公開するとテーブルが大きくなります。</div></details>
+  <details class="quiz"><summary>Q5. クエリで contains の条件を使い、さらに 2 つのテーブルを結合している場合、それぞれどう直しますか？</summary>
+    <div class="ans">contains は starts with のような負荷の低い条件に変えます。2 つのテーブルの結合には Rule-Declare-Index の作成を検討します。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Performance debugging tools for Constellation applications <span class="en">Constellation アプリケーションのパフォーマンスのデバッグツール</span></h2>
+  <div class="meta">Topic「Performance debugging tools for Constellation applications」に対応 · 20 分 · 原ページの小見出し：Debugging DX API Interactions / Correlating client-side and server-side diagnostics / Debugging Client-Side Interactions
+    <a href="https://academy.pega.com/topic/performance-debugging-tools-constellation-applications/v1/in/92306/96821" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 ステートレスな DX API がもたらす課題</h3>
+  <p>Constellation のアプリケーションは、最新の Web 技術と<b>クライアント側のオーケストレーション</b>を使い、処理をサーバーからクライアントの端末へ移しています。Pega Infinity のサーバーとは<b>ステートレス</b>な Constellation DX API V2 で通信します。各リクエストは独立していて、セッションの文脈を持ちません。そのため、デバッグツールには<b>クライアント側</b>のパフォーマンスと<b>サーバー側</b>の API のやり取りの両方を分析できることが求められます。</p>
+
+  <h3 id="t4-2">4.2 ★ Tracer：Service REST と View Rules</h3>
+  <p>Tracer は Constellation のパフォーマンスのデバッグで重要なツールで、サーバー側の処理の詳細と DX API のやり取りにかかる時間を確認できます。ステートレスなアーキテクチャなので、ユーザーの操作ごとに 1 回ずつ別の DX API の呼び出しが発生し、リクエストのパターンが予測しやすくなっています。Tracer は処理のサイクル全体を取得でき、問題が<b>認証のオーバーヘッド、ルールの処理の非効率、準備の操作、中核の業務ロジック、応答の生成</b>のどこにあるのかを切り分けられます。</p>
+  <h4>Step Page</h4>
+  <p>Step Page は、activity やステップが新しく作ったページを参照するのに使えるクリップボードのページの参照です。activity の各ステップには Step Page を 1 つ指定でき、そのステップの実行中のプライマリーページになります。Tracer では、Constellation の DX API の呼び出し中に実行されたどのルールについても、現在の Step Page を開くことができ、特定のページを<b>監視（watch）</b>するよう設定することもできます。（Step Page は <a href="39.Activities-and-Automations.ja.html#t2">39 の第 2 節</a>を参照してください。）</p>
+  <h4>トレースのしかた</h4>
+  <ul>
+    <li>特定の DX API をトレースする：Dev Studio で対応する <b>Service REST</b> ルールを開き、<b>Actions › Trace</b> を選び、Constellation Portal でユースケースを実行します。</li>
+    <li>View をトレースし、クライアントに返される View のメタデータを見る：Tracer の設定で <b>View Rules</b> にチェックを入れます。</li>
+    <li>Tracer の <b>View Start</b> のエントリーをクリックすると、View のメタデータ、コンテキストのメタデータ、依存関係を確認できます。</li>
+  </ul>
+  <p>Constellation のパフォーマンス分析で特に役立つ Tracer の 4 つの操作：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>操作</th><th>用途</th></tr>
+    <tr><td>Full trace execution</td><td>リクエスターのセッション全体のパフォーマンス分析。やり取りのライフサイクル全体を取得し、複数の API 呼び出しにまたがって評価する</td></tr>
+    <tr><td>Service REST Rules tracing</td><td>DX API の呼び出しのパフォーマンスと時間をデバッグする。Service REST のシミュレーションで特に役立ち、制御された条件でテストできる</td></tr>
+    <tr><td>Current Step page access</td><td>DX API の呼び出し中の任意のルールの現在の Step Page を見て、ルールごとに処理の状態とボトルネックを調べる</td></tr>
+    <tr><td>Page watching</td><td>API のやり取りの中で指定したページを監視し、重要なコンポーネントに絞って分析する</td></tr>
+  </table>
+  </div>
+  <p>Tracer の結果のウィンドウでは、イベントが <b>request ID</b> ごとにグループ化されます。複数のリクエストが同時に実行されていることがあり、それぞれを別々に分析する必要があるからです（CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t1-5">61 の 1.5</a>）。</p>
+  <div class="box tip">
+    <b>原文の Tip：どの行から見るか</b>
+    Constellation の Tracer の出力を分析するときは、<b>"Activity End : Code-Security ApplicationSetup"</b> より後のイベントに注目します。この行はリクエスターの起動段階の終わりを示し、その後のイベントが今回の DX API のサービス呼び出しそのもので、最も最適化する価値があります。
+  </div>
+
+  <h3 id="t4-3">4.3 DebugPegaAPI</h3>
+  <p>動的システム設定 <b>DebugPegaAPI</b> を true にすると、ログに DX API の入力値、アクション、エラーのあったフィールド、エラーの理由、エラーコード、例外の番号が追加で記録され、page instructions やフィールドレベルのセキュリティのデバッグに役立ちます。内容は <a href="44.Reviewing-log-files.ja.html#t1-8">44 の 1.8</a> とまったく同じです。公式ドキュメント Application debugging by using the Tracer tool に、Tracer で Constellation をデバッグする方法がさらに載っています。</p>
+
+  <h3 id="t4-4">4.4 ★ ブラウザーの DevTools の 3 つのタブ</h3>
+  <p><b>F12</b>（Chrome、Firefox、Edge）で開き、クライアント側の実行環境を直接確認します。ボトルネックはここにあることがよくあります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>タブ</th><th>パフォーマンスのデバッグでの用途</th></tr>
+    <tr><td><b>Application</b></td><td>Local Storage と Session Storage にキャッシュされているものを確認する</td></tr>
+    <tr><td><b>Console</b></td><td>ページで実行されているスクリプトを表示し、デバッグ用のコマンドを実行する：<br><code>PCore.getDataPageUtils()</code>：アプリケーションの datastore に<b>キャッシュされたデータページ</b>を一覧表示する。Constellation のデータページはブラウザーの datastore にキャッシュされ、パフォーマンスの問題はキャッシュの非効率やデータの取りすぎから起きることが多い<br><code>console.time('label')</code> / <code>console.timeEnd('label')</code>：ある操作にかかる時間を測る。<code>console.timeLog('label')</code>：途中の計時点を記録する<br><code>performance.now()</code>：高精度のタイムスタンプ。<code>performance.mark()</code> / <code>performance.measure()</code>：独自のパフォーマンスの印を付けて細かく分析する</td></tr>
+    <tr><td><b>Network</b></td><td>クライアントとサーバーの間のネットワークのリクエストと API のやり取りを監視する。<b>Fetch/XHR</b> で絞り込むと DX API の呼び出しだけが見える。<b>まずネットワークのログを消去</b>してから、デバッグしたいフローを実行する。DX API のエンドポイントの<b>ペイロードのサイズ、応答時間、ステータスコード</b>に注目する。個々のリクエストをクリックすると、詳細な時間、リクエストヘッダー、応答データが見える。Tracer の DX API の呼び出しは Network のものと 1 対 1 で対応するはず</td></tr>
+  </table>
+  </div>
+  <p>ネットワークのトラフィックを見るときは、リクエストのパターンとペイロードのサイズを、アプリケーションの<b>想定される動作</b>と比べます。最近のアプリケーションは最初の画面を表示した後で一部の情報を<b>非同期</b>に読み込むことが多いので、最初のペイロードが小さく、その後にいくつかリクエストが続くのは正常なことがあり、必ずしもパフォーマンスの問題ではありません。データの欠落や応答の不完全さを急いで結論づけず、<b>一連のリクエスト全体</b>を見てから判断します。</p>
+  <p>原文の Note：Network タブ（1）にはブラウザーが行ったすべてのネットワークのやり取りが表示されます。「Constellation の独学」は、ここで送られる DX API の呼び出しとやり取りされる JSON を観察するところから始まります。XHR は XMLHttpRequest の略で、クライアントのコードが随時 HTTP リクエストを送るのに使います。Fetch/XHR のフィルター（2）では DX API の呼び出しだけが表示されます。3 番目の項目の左側にある <b>Clear</b> アイコンで、Network タブが取得したイベントをすべて消去します。3 つのタブの基本的な使い方は CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-2">61 の 3.2</a> を参照してください。</p>
+  <div class="box extra">
+    <b>補足 4：console.time の使い方の例（補足）</b>
+    原文はコマンド名を挙げているだけです。Console では、クライアント側の 1 つの操作を次のように測れます（例であり、原文ではありません）：
+    <pre><code>console.time('openCase');
+// ページ上で測りたい操作を行う、または測りたい関数を呼び出す
+console.timeLog('openCase');   // ここまでの経過時間を表示
+console.timeEnd('openCase');   // 合計時間を表示して計測を終了</code></pre>
+    同じ名前のラベルを組にして使います。<code>performance.mark('a')</code>、<code>performance.mark('b')</code> の後で <code>performance.measure('aからb', 'a', 'b')</code> を使うと、2 点の間の時間が得られます。
+  </div>
+
+  <h3 id="t4-5">4.5 ★ クライアント側とサーバー側の証拠を突き合わせる</h3>
+  <p>パフォーマンスの問題はクライアント側から来ることも、サーバー側から来ることもあり、複数のツールの情報を突き合わせる必要がよくあります。よくあるやり方は 4 ステップです。</p>
+  <div class="flow">
+    <div class="st">① Network タブで遅い API リクエストを見つける</div>
+    <div class="st">② Tracer でそのリクエストのサーバー側の処理を見る</div>
+    <div class="st process">③ 監視・可観測性のツール（PDC など）で、孤立した問題か全体的なパターンかを判断する</div>
+    <div class="st alt">④ React / Redux DevTools で、クライアント側の描画や状態管理が遅さの原因かを判断する</div>
+  </div>
+  <p>クライアント側とサーバー側の情報を比べてはじめて、問題の発生源をより正確に判断でき、症状に労力を費やさずに済みます。原文の Tip：直し始める前に、両側から証拠を集めます。似たユーザー体験でも、根本の原因はまったく違うことがあります。</p>
+
+  <h3 id="t4-6">4.6 React DevTools と Redux DevTools</h3>
+  <div class="two">
+    <div class="card"><h4>React DevTools</h4><p>オープンソースのブラウザー拡張機能で、Chrome 版、Firefox 版、スタンドアロンのアプリがあります。コンポーネントの<b>再描画</b>のパフォーマンスと頻度の監視、React のコンポーネントの階層の確認、コンポーネントのライフサイクルのパフォーマンスの分析、コンポーネントの描画時間のプロファイリングと最適化の機会の発見ができます。DevTools に <b>Components</b> タブが追加されます。</p></div>
+    <div class="card"><h4>Redux DevTools</h4><p>Redux の<b>状態管理</b>をデバッグするブラウザー拡張機能で、Constellation のクライアント側のデータ管理を理解するのに特に適しています。アプリケーションの状態を時間に沿って確認・追跡し、ディスパッチされた action を見て、状態の変化を分析できます。action を視覚的に追跡して<b>再生</b>し、Redux の store を確認し、状態の変更を監視できます。</p></div>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ブラウザー</th><th>Redux DevTools の入手方法</th></tr>
+    <tr><td>Google Chrome</td><td>Chrome Web Store</td></tr>
+    <tr><td>Mozilla Firefox</td><td>Firefox Add-ons の拡張機能のページ</td></tr>
+    <tr><td>Microsoft Edge</td><td>Edge Add-ons のサイト</td></tr>
+    <tr><td>Safari</td><td><b>ない</b>ので、ほかのブラウザーを使う</td></tr>
+  </table>
+  </div>
+  <p>Constellation での React と Redux の役割は CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-3">61 の 3.3</a> を参照してください。<a href="47.Debugging-Constellation-applications.ja.html#t6">47 の Task 6</a> では Redux DevTools をインストールして実際に確認します。</p>
+
+  <h3 id="t4-7">4.7 UI Inspector</h3>
+  <p>Pega に組み込まれたツールです。画面上で UI コンポーネントを選ぶと、UI の階層の中での位置が分かり、Constellation の UI コンポーネントの情報（メタデータ、フィールドのプロパティ、View のプロパティ）を視覚的に確認できます。公式ドキュメントによる補足：</p>
+  <ul>
+    <li>ロールに関係なくすべてのユーザーが使えます。一度オンにすると<b>ブラウザーの local storage に保存</b>され、ログアウトや再読み込みの後も残ります。</li>
+    <li>開き方：調べたいアプリケーションまたは Portal を開き、ブラウザーの Console に <code>PCore.getDebugger().toggleInspector()</code> と入力します。アプリケーションが再読み込みされ、ウィンドウの右側にアイコンが出ます。<b>Open UI Inspector</b> アイコンをクリックし、右側のパネルで分析したいコンポーネントをクリックし、コンポーネント名の横にある見たいデータ（たとえば Pulse のコンポーネントの Metadata アイコン）をクリックすると、UI Inspector がそのコンポーネントを強調表示してメタデータを表示します。</li>
+  </ul>
+  <p><a href="47.Debugging-Constellation-applications.ja.html#t3">47 の Task 3</a> で実際に使います。CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-5">61 の 3.5</a> にはエラー調査の観点からの説明があります。</p>
+
+  <h3 id="t4-q">4.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Constellation のアプリケーションに専用のデバッグ方法が必要なのはなぜですか？</summary>
+    <div class="ans">処理がクライアント側に移り、DX API V2 はステートレスで各リクエストが独立しセッションの文脈を持たないので、クライアント側とサーバー側の両方を分析する必要があるからです。</div></details>
+  <details class="quiz"><summary>Q2. 特定の 1 つの DX API だけをトレースするにはどうしますか？ Tracer に View のメタデータを記録させるにはどうしますか？</summary>
+    <div class="ans">Dev Studio で対応する Service REST ルールを開き、Actions › Trace を選びます。Tracer の設定で View Rules にチェックを入れ、View Start のエントリーをクリックします。</div></details>
+  <details class="quiz"><summary>Q3. Constellation の Tracer の出力は、どの行より後から見ますか？</summary>
+    <div class="ans">"Activity End : Code-Security ApplicationSetup" より後です。それより前はリクエスターの起動段階です。</div></details>
+  <details class="quiz"><summary>Q4. Network タブで最初の応答がとても小さく、その後にいくつかリクエストが続いている場合、必ずデータの欠落ですか？</summary>
+    <div class="ans">必ずしもそうではありません。最近のアプリケーションは最初の画面の後で非同期に読み込むことが多いので、一連のリクエスト全体を見てから判断します。</div></details>
+  <details class="quiz"><summary>Q5. クライアント側にキャッシュされたデータページを一覧表示するコマンドは何ですか？ Safari で Redux DevTools は使えますか？</summary>
+    <div class="ans">PCore.getDataPageUtils() です。Safari にはこの拡張機能がないので使えません。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Guardrail / Warning</td><td>ガードレール / 警告</td><td>ルールの保存時にチェックし、違反があれば警告を付ける</td></tr>
+    <tr><td>Compliance score</td><td>準拠スコア</td><td>90 以上を保ち、80 未満ならすぐ対処</td></tr>
+    <tr><td>Revalidate and Save</td><td>再検証して保存</td><td>アップグレード後に新しい警告を古いルールにも適用する</td></tr>
+    <tr><td>prconfig.xml / DSS</td><td>ノードの設定ファイル / 動的システム設定</td><td>アラートのしきい値の 2 つの設定元。DSS が第一の選択、prconfig が優先</td></tr>
+    <tr><td>initialization/settingsource = merged</td><td>設定元のマージ</td><td>DSS で prconfig の設定を管理できるようにする</td></tr>
+    <tr><td>PEGA0001 / 0002 / 0004 / 0005 / 0026 / 0030</td><td>操作 / コミット / データ量 / クエリ / DB 接続 / リクエスター数</td><td>応答時間が長すぎる問題を調べるときによく使うアラート</td></tr>
+    <tr><td>Rule assembly / FUA</td><td>ルールのアセンブリ / 初回使用時のアセンブリ</td><td>Java を生成・コンパイル。ノード起動、新規デプロイ、ルール更新後の初回実行時</td></tr>
+    <tr><td>Rule cache / Ruleset list cache</td><td>ルールのキャッシュ / ルールセットのリストのキャッシュ</td><td>ルールセットの組み合わせごとにキャッシュが 1 つ</td></tr>
+    <tr><td>RA Elapsed / Rule I/O Elapsed</td><td>アセンブリの時間 / ルール取得の時間</td><td>RA の 2 つの重要な指標</td></tr>
+    <tr><td>My Performance Details</td><td>自分のパフォーマンスの詳細</td><td>ユーザーごとに RA の統計やセッションのスナップショットを見る</td></tr>
+    <tr><td>PEGA0032 / 0037 / 0038</td><td>キャッシュの無効化 / アセンブリの時間超過 / キャッシュ待ちの時間超過</td><td>アセンブリ関連のアラート</td></tr>
+    <tr><td>Allow Rule check out</td><td>チェックアウトの許可</td><td>オンにするとプライベートのルールセットのキャッシュが 1 つ増える</td></tr>
+    <tr><td>Static Assembler</td><td>静的アセンブラー</td><td>移行後にすべてのルールを前もってアセンブリする</td></tr>
+    <tr><td>pr_other / PEGA0041</td><td>受け皿のテーブル / それを使ったときのアラート</td><td>専用のテーブルにマッピングすべき</td></tr>
+    <tr><td>Expose a property</td><td>プロパティの公開</td><td>BLOB 内のプロパティを独立した列にする。まず評価する</td></tr>
+    <tr><td>Rule-Declare-Index</td><td>宣言的なインデックス</td><td>2 つのテーブルの join の代わり</td></tr>
+    <tr><td>RDB I/O Count</td><td>データベース操作の回数</td><td>RDB I/O Elapsed と合わせて最も複雑なクエリを探す</td></tr>
+    <tr><td>agent/threadpoolsize</td><td>バッチのリクエスターのプールのサイズ</td><td>DSS で設定する</td></tr>
+    <tr><td>Archiving / Purge / Case Archival</td><td>アーカイブ / パージ / ケースのアーカイブ機能</td><td>アーカイブしてからパージ。削除すると復元は難しい</td></tr>
+    <tr><td>DX API V2 / Stateless</td><td>Constellation のインターフェース / ステートレス</td><td>各リクエストが独立し、セッションの文脈がない</td></tr>
+    <tr><td>Step Page / View Start</td><td>ステップのページ / View の開始のイベント</td><td>Tracer でルールのプライマリーページ / View のメタデータを見る</td></tr>
+    <tr><td>Fetch/XHR</td><td>Network のフィルター</td><td>DX API の呼び出しだけを見る</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>設計時 vs 実行時</h4><p>設計時は Guardrail と準拠スコアで問題を防ぎ、実行時はアラートとツールで問題を見つけます。設計時が先、実行時が後です。</p></div>
+    <div class="card"><h4>RA Elapsed vs Rule I/O Elapsed</h4><p>前者が高い：アセンブリが多い。後者が高い：キャッシュにヒットせず、データベースからルールを取得している。</p></div>
+    <div class="card"><h4>My Performance Details vs PAL</h4><p>統計は同じです。前者はユーザーごとに見られ、後者は自分の現在のセッションを見ます。</p></div>
+    <div class="card"><h4>DSS vs prconfig.xml</h4><p>DSS が第一の選択です（クラウドではこれしか使えません）。両者が競合したら prconfig.xml が勝ちます。パフォーマンス関連の DSS を変えたら再起動が必要です。</p></div>
+    <div class="card"><h4>プロパティの公開 vs BLOB に残す</h4><p>公開：読むのは速いが、テーブルが大きくなる。BLOB：圧縮で容量を節約できるが、読むには展開が必要。まず評価します。</p></div>
+    <div class="card"><h4>Archive vs Purge</h4><p>アーカイブは二次ストレージへの移動、パージは行の削除です。パージは必ずアーカイブの後で、復元は困難です。</p></div>
+    <div class="card"><h4>Tracer vs Network タブ</h4><p>Tracer はサーバー側の処理を、Network はクライアントが送ったリクエストを見ます。両者の DX API の呼び出しは 1 対 1 で対応するはずです。</p></div>
+    <div class="card"><h4>React vs Redux DevTools</h4><p>React：コンポーネントの描画と階層。Redux：状態と action。</p></div>
+  </div>
+</section>
+
+<!-- ================= Module Quiz ================= -->
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. アプリケーションの準拠スコアが 78 に下がりました。原文はどうするよう勧めていますか？</summary>
+    <div class="ans">80 未満はすぐに対処します。Compliance Details タブでまず重大な警告を解決し、本番に出す前に中程度の警告を解決します。Schedule report で定期的に知らせることもできます。</div></details>
+  <details class="quiz"><summary>Q2. Pega Cloud でクエリの時間のアラートのしきい値を緩めたい場合、どうしますか？ いつ反映されますか？</summary>
+    <div class="ans">DSS を 1 つ作り、名前を prconfig/&lt;設定の用途&gt;/default にします（または Pega Cloud Services に prconfig.xml の変更を依頼します）。アプリケーションサーバーの再起動後に反映されます。</div></details>
+  <details class="quiz"><summary>Q3. 新しいバージョンを QA に移行した初日は測定するととても遅く、翌日には目に見えて速くなりました。考えられる原因は何ですか？</summary>
+    <div class="ans">初回使用時のアセンブリです。新しいコードのデプロイ後、ルールの初回実行時にアセンブリとコンパイルが必要で、キャッシュに入ると速くなります。移行後は Static Assembler で前もってアセンブリできます。</div></details>
+  <details class="quiz"><summary>Q4. 本番環境で 20 人の業務ユーザーがそれぞれ少しずつ違うアクセスグループを持っています。どんなパフォーマンスのリスクがあり、どう直しますか？</summary>
+    <div class="ans">ルールセットのリストごとにキャッシュが 1 つでき、メモリと CPU を使い、アセンブリも増えます。似た仕事をするユーザーにアクセスグループとアプリケーションのルールを共有させ、アクセスグループは主に権限の管理に使い、ルールセットの順序をそろえます。</div></details>
+  <details class="quiz"><summary>Q5. あるデータページのドロップダウンリストが遅く、ログに PEGA0001 と PEGA0005 が出ています。次に何をしますか？</summary>
+    <div class="ans">PEGA0005 はクエリの遅さを示します。Database Trace でその SQL を見つけ（readBlob が多くないかを確認）、SQL と置換値をデータベースのツールにコピーして分析します。プロパティを列として公開する必要があるか、インデックスが必要かを評価します。</div></details>
+  <details class="quiz"><summary>Q6. ユーザーのクリップボードが 8 MB に達しました。どう考えますか？</summary>
+    <div class="ans">5 MB を超えたら調べる価値があります。取得したデータがすべて必要か確認し、使われなくなったデータページを削除し、重いデータページを小さくし、リストのレポートでページングをオンにし、メモリリークを確認します。</div></details>
+  <details class="quiz"><summary>Q7. Constellation のフォームの送信が遅い場合、サーバー側とクライアント側のどちらの問題かをどう判断しますか？</summary>
+    <div class="ans">まず Network タブで遅い DX API のリクエストを見つけます。次に Tracer（Service REST の Trace、ApplicationSetup より後のイベントを見る）でサーバー側の処理を見ます。PDC で全体的な問題かを確認し、最後に React / Redux DevTools でクライアント側の描画と状態管理を見ます。両側の証拠がそろってから手を打ちます。</div></details>
+</section>
+
+<!-- ================= Next ================= -->
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対応する Challenge（ルートの次の項目）</b>：<a href="46.Assessing-application-performance.ja.html">46 Assessing application performance</a>（PAL のベースライン → データページの Scope を Requestor に変更 → 再測定）。</li>
+    <li><b>その次の項目</b>：<a href="47.Debugging-Constellation-applications.ja.html">47 Debugging Constellation applications</a>（第 4 節のツールの実践版：View JSON、Tracer の View Rules、UI Inspector、DebugPegaAPI、データページのキャッシュ、Redux DevTools）。</li>
+    <li><b>ルート上の前の項目</b>：<a href="44.Reviewing-log-files.ja.html">44 Reviewing log files</a>。</li>
+    <li><b>このディレクトリの関連ノート</b>：<a href="43.Measuring-system-performance.ja.html">43 Measuring system performance</a>（ツールそのもの）、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（ルールのキャッシュ）、<a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>（ルールセットをアプリケーションにまとめる）、<a href="10.Application-migration.ja.html">10 Application migration</a>（移行後のアセンブリ）、<a href="41.Background-processing.ja.html">41 Background processing</a>（アーカイブに使う Job Scheduler）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/61.Debugging-application-errors.ja.html">61 Debugging application errors</a>（Tracer、F12、React / Redux、UI Inspector）、<a href="../system-architect-v8/23.Team-application-development.ja.html">23 Team application development</a>（Guardrail、Branch quality metrics）。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="48.Extending-UI-options.ja.html#t5-5">48 の 5.5</a>（viewType が DX API の返す UI のメタデータの量を決める。送信時は none を使う）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Debugging system performance」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

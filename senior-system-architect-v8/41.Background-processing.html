@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Background processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Background processing</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="41.Background-processing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. 后台处理</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要放到后台</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 集群与节点</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 两种：Queue processor 与 Job scheduler</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Queue processor：标准 vs 专用</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Job scheduler 的四个配置</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 后台处理的四个前提</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. 后台处理的管理</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 例子：每晚打折</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 谁负责提交数据库</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 三条最佳实践</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 失败了怎么办</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. 节点分类</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 为什么要给节点分工</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 错峰还是分节点</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 两步：分类节点、关联任务</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 关联了没分类的节点类型会怎样</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. Admin Studio</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 Admin Studio 是什么</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Overview 落地页与十个管理项</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 看不到 Queue processor 时</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ Queue processors 页：Data flow 与跟踪</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 跟踪 Job</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#quiz">6. 模块综合练习</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Background processing</h1>
+  <div class="cn">把耗时任务交给后台：Queue processor 排队处理、Job scheduler 定时处理，按节点类型分工，在 Admin Studio 里监控 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">约 50 分钟</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>说明后台处理怎样影响应用性能；</li>
+    <li>配置 Queue processor，把任务排进后台队列；</li>
+    <li>配置 Job scheduler，执行重复或周期性任务；</li>
+    <li>说明 Queue processor 和 Job scheduler 所用 activity 的配置要求；</li>
+    <li>说明节点类型的用例和好处；</li>
+    <li>说明 Admin Studio 的用例和好处。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/background-processing/v8/in/92306" target="_blank">Module：Background processing (v8) ↗</a></td><td>50 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/background-processing/v8/in/92306/93601" target="_blank">Background processing ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/background-process-management/v7/in/92306/93601" target="_blank">Background process management ↗</a>（含一段视频，按文字稿写）</td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/node-classification/v4/in/92306/93601" target="_blank">Node classification ↗</a></td><td>15 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/admin-studio/v6/in/92306/93601" target="_blank">Admin Studio ↗</a></td><td>10 min</td></tr>
+    <tr><td>1.4 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/background-processing/queue-processor-create-rule.html" target="_blank">Creating a queue processor Rule ↗</a>（Topic 1 Note 点名，docs 搜索）</td><td>—</td></tr>
+    <tr><td>6 综合练习</td><td>Module Quiz（5 min，题目不公开，按正文自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：后台处理的全景</h3>
+  <div class="hier">
+    <div class="lvl top">要后台做的事 = 一个 activity（定义在对象的类里）</div>
+    <div class="lvl stage">Queue processor：有东西"进队列"就处理（Run in background Step / Queue-For-Processing 方法）—— 标准 or 专用</div>
+    <div class="lvl stage">Job scheduler：到点就醒来，自己找要处理的东西（重复 / 周期 / 启动时）</div>
+    <div class="lvl process">跑在哪：关联的节点类型（默认 BackgroundProcessing；单节点装用 Universal）</div>
+    <div class="lvl step">用谁的身份：System Runtime Context（应用勾 Include in background processing）或指定 Access Group</div>
+    <div class="lvl alt">怎么看：Admin Studio › Queue processors / Jobs（跟踪、停用、Broken 队列）</div>
+  </div>
+
+  <div class="box tip">
+    <b>和前几页的衔接</b>
+    后台处理是 <a href="39.Activities-and-Automations.html#t1-2">39 的 1.2</a> 列的 activity 第一种适用场景；本模块的每个 Queue processor、Job scheduler 都要一个 activity。<a href="37.Auditing-changes-to-the-value-of-fields.html#t2-4">37 的 2.4</a> 排错表里提到的 <code>pzStandardProcessor</code>，就是 1.4 讲的<b>标准 Queue processor</b>。配套 Challenge 是 <a href="42.Queuing-a-task-for-background-processing.html">42</a>：用 Run in background Step 把"上传薪资 + 发邮件"排进标准队列。Tracer 的用法见 CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t1-1">61</a>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    四个 Topic 的编号配图都有文字说明，已按原文写；Topic 2 的视频按文字稿写。补充框 3 处，待 Academy 核对：补充一（1.7 之前）Topic 1 两道知识检查的答案（原文只有题目和选项）；补充二（2.3）检查点做法的示意图；补充三（4.4）Data flow 图里各部件的位置。Topic 2、3、4 的知识检查没有文字题干，综合练习按正文自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Background processing <span class="en">后台处理</span></h2>
+  <div class="meta">对应 Topic：Background processing · 10 min · 原页面小节：Clusters and nodes / Types of background processing / Background processing requirements
+    <a href="https://academy.pega.com/topic/background-processing/v8/in/92306/93601" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要放到后台</h3>
+  <p>遇到耗资源的任务或自动化时，放到后台执行，用户可以继续处理 Case 或别的工作，系统的可扩展性和性能也更好。</p>
+  <p>原文例子：公司要定期把批量文件上传到外部内容管理系统，用户同时还要处理新 Case，不能被拖慢。做法是配一个 Rule 在后台自动上传：要么放到另一台机器上，要么放到使用率低的时段。任务搬到专用节点或非高峰时段，用户就不受上传影响。</p>
+
+  <h3 id="t1-2">1.2 集群与节点</h3>
+  <ul>
+    <li>Pega 的安装常常跨一组服务器，叫<b>集群（cluster）</b>；集群里每台服务器叫<b>节点（node）</b>。</li>
+    <li>每个节点可以指定一个<b>节点类型（node type）</b>，专门做某类处理。</li>
+    <li>系统就可以把后台任务分给一个节点、用户交互放在另一个节点，各自针对自己支持的交互类型优化性能（详见第 3 节）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 两种：Queue processor 与 Job scheduler</h3>
+  <div class="two">
+    <div class="card"><h4>Queue processor 队列处理器</h4><p>"来一件做一件"。任务被<b>放进队列</b>时才处理：用 <b>Run in background</b> Automation，或在 activity 里用 <b>Queue-For-Processing</b> 方法入队。可以立即处理，也可以延迟处理。要做的事由一个 activity 定义，作用在队列项上。</p></div>
+    <div class="card"><h4>Job scheduler 作业调度器</h4><p>"到点就干"。按指定间隔运行，<b>运行时自己找出</b>要处理的东西。最适合有规律的重复任务，如夜间批处理。</p></div>
+  </div>
+  <p>Job scheduler 的原文例子：保险到期前一个月自动发邮件提醒续保。配一个每天运行的 Job scheduler，找出一个月后到期的所有保单，逐一发邮件。</p>
+
+  <h3 id="t1-4">1.4 ★ Queue processor：标准 vs 专用</h3>
+  <p>开始配置时先决定：入队后<b>立即</b>处理，还是<b>延迟</b>处理。</p>
+  <h4>扩展（Scaling）</h4>
+  <ul>
+    <li><b>纵向扩展</b> = 线程数；<b>横向扩展</b> = 节点数；指定节点类型的每个节点都分到这么多线程。</li>
+    <li>例：后台节点上 3 个线程 × 集群里 3 个后台节点 = 9 个可用线程。</li>
+  </ul>
+  <h4>两种 Queue processor</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>Standard 标准</th><th>Dedicated 专用</th></tr>
+    <tr><td>用途</td><td>简单的队列管理，处理实时消息</td><td>定制化或延迟的队列管理；支持更高吞吐的扩展</td></tr>
+    <tr><td>调用时要给</td><td>要跑的 activity；锁定选项；可选的 Access Group（建立上下文）</td><td>指定哪个 Queue processor（要先建好并启用这条 Rule）</td></tr>
+    <tr><td>延迟处理</td><td>不支持</td><td>支持：给队列对象提供一个 DateTime 属性，到时处理</td></tr>
+    <tr><td>分区与节点</td><td>预定义的节点和分区策略，<b>6 个不可配置的分区</b></td><td>可配置扩展</td></tr>
+    <tr><td>什么时候选</td><td>处理简单、要低延迟高吞吐</td><td>要定制处理行为、延迟处理或可配置扩展</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>动态自动扩缩</b>：Queue processor 按实时消息量自动增减后台线程，无需手调。消息多时加线程，少时减线程，把线程让给别的处理。文档：勾 <b>Automatically optimize for concurrency</b> 后，<b>Number of threads per node</b> 选项隐藏；手动设线程时，线程数不要超过底层 Kafka topic 的分区数（默认 6），多出来的线程不参与处理。</li>
+    <li><b>Processing retries</b> 区：<b>Max attempts</b>（重试次数，文档默认 3，用完进 Broken 队列）、<b>Initial delay</b>（第二次尝试前等几分钟，默认 1）、<b>Delay factor</b>（间隔倍数，默认 2）。例：初始 1 分钟、倍数 2，重试间隔就是 1、2、4、8……分钟。</li>
+    <li><b>Alerts and health check configuration</b> 区的 <b>Maximum Time Before the Queued Process is Interrupted</b>：超过这个时间就中断 activity，防止长任务拖垮系统。</li>
+    <li>原文提醒：<b>不要为了保证处理顺序而用单线程单分区</b>，这会限制性能和扩展；如果业务确实要求顺序处理，先把这个取舍写进文档再选。</li>
+  </ul>
+  <div class="box tip">
+    <b>文档里建一条专用 Queue processor 的入口</b>
+    Dev Studio 顶栏 <b>Create › SysAdmin › Queue Processor</b>；Definition 标签依次是 Processing nodes settings（Associated with node type，推荐 BackgroundProcessing；When to process：Immediate / Delayed）、Processing Activity（Class + Activity）、Processing retries、Alerts configuration and health check。在 activity 里用 Queue-For-Processing 方法入队时，参数在方法表单上填，不看这张表单。
+  </div>
+
+  <h3 id="t1-5">1.5 ★ Job scheduler 的四个配置</h3>
+  <p>Dev Studio 顶栏 <b>Create › SysAdmin › Job Scheduler</b>。原图四个编号：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>配置</th><th>含义</th></tr>
+    <tr><td>1</td><td>Associated with node type</td><td>由哪种节点类型处理这个任务</td></tr>
+    <tr><td>2</td><td>Runs on</td><td><b>All associated nodes</b>：在所有选中的节点上并行运行；<b>Any one associated node</b>：只由该类型的任意一个节点运行</td></tr>
+    <tr><td>3</td><td>Schedule</td><td>重复（如每两天）、周期（如每月第三个周日）、启动时。选每天 / 每周 / 每月 / 每年时还能指定几点、哪个时区</td></tr>
+    <tr><td>4</td><td>Context</td><td>决定系统执行任务时拥有的权限：选 <b>System Runtime Context</b>，或指定一个 Access Group</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 后台处理的四个前提</h3>
+  <p>先决条件：在<b>应用 Rule</b> 上勾 <b>Include in background processing</b>。这会把应用加进 <b>System Runtime Context</b> 记录，后台任务执行时就能解析到应用的 Rule。用 New Application 向导建的应用默认勾上；从旧版本升级时，原来 ASYNCPROCESSOR 请求者类型里的上下文会迁移到 System Runtime Context。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>前提</th><th>原文要点</th></tr>
+    <tr><td>1</td><td>指定要执行的 activity</td><td>activity 描述对对象要做的一串步骤</td></tr>
+    <tr><td>2</td><td>指定对象的类</td><td>入队或调度都要指定对象的类；<b>这个类里必须有那个 activity</b>，Queue processor / Job scheduler 才能解析到</td></tr>
+    <tr><td>3</td><td>指定集群里的节点</td><td>两种 Rule 都关联节点类型，默认在 <b>BackgroundProcessing</b> 节点上处理。<b>Universal</b> 节点类型也支持关联到 BackgroundProcessing 的任务，常用于单节点安装</td></tr>
+    <tr><td>4</td><td>设置 System Runtime Context</td><td>所有 Queue processor 和 Job scheduler 都按它解析；它必须包含应用的 Ruleset，所以应用记录要勾 Include in background processing</td></tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>补充一：Topic 1 两道知识检查的答案（按正文推断）</b>
+    ① "配置后台处理 Rule 的两个理由（选两项）"：选 <b>把任务分配给集群里的特定节点</b>、<b>把任务推迟到特定时间（如非高峰）</b>。另外两项"更高效地处理 Case 更新""自动化原本靠人工的任务"不是后台处理特有的理由（后者是自动化本身，前台 Automation 也能做）。<br>
+    ② 拖拽题："删除日志表里的旧记录" → <b>Job scheduler</b>（定期清理，自己找要删的）；"把每次状态变化提交到外部系统，不需要高吞吐" → <b>Standard queue processor</b>（逐条实时、简单）；"在下班后把理赔上传到外部数据库" → <b>Dedicated queue processor</b>（延迟处理只有专用的支持）。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 两种后台处理方式各是什么、核心区别？</summary>
+    <div class="ans">Queue processor：任务入队时处理；Job scheduler：按时间表醒来、自己找要处理的东西。</div></details>
+  <details class="quiz"><summary>Q2. 怎样把任务送进 Queue processor？</summary>
+    <div class="ans">Case 里用 Run in background Step（Automation），或 activity 里用 Queue-For-Processing 方法。</div></details>
+  <details class="quiz"><summary>Q3. 需要延迟到某个时间点再处理，选标准还是专用？</summary>
+    <div class="ans">专用（Dedicated），并给队列对象提供一个 DateTime 属性。</div></details>
+  <details class="quiz"><summary>Q4. 每节点 4 个线程、集群里 2 个后台节点，共多少可用线程？</summary>
+    <div class="ans">8 个（纵向 4 × 横向 2）。</div></details>
+  <details class="quiz"><summary>Q5. 新应用的后台任务找不到应用里的 activity，首先检查什么？</summary>
+    <div class="ans">应用 Rule 是否勾了 Include in background processing（System Runtime Context 是否包含应用）；activity 是否在指定的类里。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Background process management <span class="en">后台处理的管理</span></h2>
+  <div class="meta">对应 Topic：Background process management · 10 min · 原页面形式：正文 + 一段视频（按文字稿写） · 原页面小节：database transactions / configuration best practices / management
+    <a href="https://academy.pega.com/topic/background-process-management/v7/in/92306/93601" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 例子：每晚打折</h3>
+  <p>某机构要给 7 天内过期的商品打 8 折，用一个每天跑一次的 Job scheduler。准备工作：先建一张报表，筛出"报表日期起 7 天后过期"的商品；再建 Job scheduler 的 activity：跑报表、打折、更新数据库里的价格。视频文字稿的流程：</p>
+  <div class="flow">
+    <div class="st">00:00 醒来</div><div class="arrow">→</div>
+    <div class="st">跑报表：7 天后过期的商品</div><div class="arrow">→</div>
+    <div class="st">锁定这些商品、打折</div><div class="arrow">→</div>
+    <div class="st process">提交数据库</div><div class="arrow">→</div>
+    <div class="st">等 24 小时再醒</div>
+  </div>
+
+  <h3 id="t2-2">2.2 ★ 谁负责提交数据库</h3>
+  <div class="two">
+    <div class="card"><h4>Job scheduler</h4><p>activity 自己管读写：找出商品、打折、<b>保存并提交</b>，这些步骤都要写在 activity 里。</p></div>
+    <div class="card"><h4>Queue processor</h4><p><b>自动管理</b>数据库对象的读写事务。需要更新对象时，activity 里<b>不应</b>包含读写数据库的步骤（不要自己 Obj-Save / Commit）。</p></div>
+  </div>
+  <p>这就是学习目标里"activity 的配置要求"的核心：给 Job scheduler 写的 activity 要自己提交；给 Queue processor 写的 activity 不要自己提交。</p>
+
+  <h3 id="t2-3">2.3 三条最佳实践</h3>
+  <p>Queue processor 和 Job scheduler 的 activity 预期几秒内完成。耗时更长时，为保证节点关闭时工作项不受影响：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>实践</th><th>做法</th></tr>
+    <tr><td>Create small work items 拆小</td><td>大工作项拆成小的，逐个入队、逐个处理；不同性能特征的子任务分开，各自扩展</td></tr>
+    <tr><td>Use checkpoints 检查点</td><td>把作业状态存进持久存储或队列消息，重启时不会损坏数据。例：工作对象有 New、In-Progress、Processed 三个状态；逐条读、先标 In-Progress、做业务逻辑、完成后标 Processed</td></tr>
+    <tr><td>Break business logic from transaction logic 业务逻辑与事务逻辑分开</td><td>Job scheduler 的 activity 里，"找出谁"和"对谁做什么"分开。例：给入职周年员工寄贺信，业务逻辑找出周年员工，事务逻辑执行寄信。拿不到锁时可以单独调整处理。做法：一个 activity 管业务逻辑，另一个管事务逻辑</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充二：检查点示意图（待 Academy 核对）</b>
+    原图应是一列工作对象从 New → In-Progress → Processed 的状态流。重启后只需重新处理还停在 In-Progress 的那些（以及 New 的），已 Processed 的跳过，所以不会重复处理、也不会漏。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 失败了怎么办</h3>
+  <p>失败原因举例：拿不到对象的锁，因为缺少安全权限，或别的用户 / 进程已经锁住了对象。</p>
+  <div class="two">
+    <div class="card"><h4>Queue processor 失败</h4><p>先入队再处理。处理失败、队列项无法提交时，系统把它置为失败状态、标为 broken，并<b>回滚</b>处理中做的改动。在 Admin Studio 的 Queue processor 落地页跟踪和监控；出错时有 <b>SysAdmin4</b> 角色的用户可以跟踪运行中的处理、查看 <b>Broken</b> 队列里的项。</p></div>
+    <div class="card"><h4>Job scheduler 失败</h4><p>只在预定时间触发，<b>不入队</b>，所以没有 Broken 队列。排错靠对失败的处理跑 trace；还可以配 Performance 工具管理 Job scheduler 的统计汇总。</p></div>
+  </div>
+  <ul>
+    <li>文档补充：查看 Broken 项要 <code>pzQueueProcessorObserver</code> 权限，重新提交或删除 Broken 项要 <code>pzQueueProcessorAdministrator</code>。</li>
+    <li>原文 Note：Pega 有一个 Queue processor 性能基准工具，评估开发者对 Queue processor 配置和其 activity 的改动效果（Pega-provided queue processor performance optimization tool）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 给 Queue processor 写的 activity 要自己 Obj-Save 并提交吗？</summary>
+    <div class="ans">不要。Queue processor 自动管理事务。</div></details>
+  <details class="quiz"><summary>Q2. 给 Job scheduler 写的 activity 呢？</summary>
+    <div class="ans">要。Job scheduler 的 activity 自己负责读写和提交。</div></details>
+  <details class="quiz"><summary>Q3. 用 New / In-Progress / Processed 状态记录进度，属于哪条最佳实践？</summary>
+    <div class="ans">Use checkpoints（检查点）。</div></details>
+  <details class="quiz"><summary>Q4. Queue processor 处理失败时，队列项和已做的改动怎样？</summary>
+    <div class="ans">队列项进入失败状态（Broken），处理中做的改动被回滚。</div></details>
+  <details class="quiz"><summary>Q5. 为什么 Job scheduler 没有 Broken 队列？</summary>
+    <div class="ans">它只按时间触发，不把项目放进队列。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Node classification <span class="en">节点分类</span></h2>
+  <div class="meta">对应 Topic：Node classification · 15 min · 原页面小节：Node classification / Node classification with node types
+    <a href="https://academy.pega.com/topic/node-classification/v4/in/92306/93601" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 为什么要给节点分工</h3>
+  <ul>
+    <li>Pega 通常部署在多个节点上，节点组成集群。节点提供资源处理浏览器交互和后台处理（后台任务、监听网络请求的 listener）。</li>
+    <li>同一节点上同时有太多请求者（用户、后台任务、listener）时，它们争抢处理周期和数据库访问，性能下降。</li>
+    <li>按任务类型把系统处理和用户处理分配到不同节点，叫<b>节点分类（node classification）</b>。例：一个节点专做后台处理，另一个节点专服务用户。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>原图标注</th><th>含义</th></tr>
+    <tr><td>1</td><td>Node classification</td><td>把 Job scheduler 关联到 Background processing 节点类型；另一个节点配给 Web 用户</td></tr>
+    <tr><td>2</td><td>Background processing node</td><td>这个 Job scheduler 的后台处理在专门配置的节点上进行</td></tr>
+    <tr><td>3</td><td>Web users node</td><td>用户不受 Job scheduler 影响，他们的活动在配置为 Web users 类型的另一台服务器上处理</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-2">3.2 错峰还是分节点</h3>
+  <div class="two">
+    <div class="card"><h4>错峰</h4><p>把后台处理安排在用户少的时段。Job scheduler 造成的变慢往往是周期性的，在固定时间重复出现。但全球化组织没有"非工作时间"，错峰不可行。</p></div>
+    <div class="card"><h4>分节点</h4><p>给耗资源的 Job scheduler 和 Queue processor 专门分类节点，任何时候用户都不受影响。全球化组织往往只能选这个。</p></div>
+  </div>
+  <p>原文另一个例子：<b>listener</b> 随机响应请求，可能要处理大文件、做大量数据库操作，形成瓶颈。和 listener 同一节点的用户很可能变慢，所以 listener 也适合放到专门节点。</p>
+
+  <h3 id="t3-3">3.3 ★ 两步：分类节点、关联任务</h3>
+  <ol>
+    <li><b>给节点分类</b>：在应用服务器上配置节点类型。节点类型是描述节点用途的 <b>JVM 参数</b>。标准节点类型有 background processing、search、web users。一台服务器可以配一个或多个节点类型。</li>
+    <li><b>把任务关联到节点类型</b>：Job scheduler、Queue processor 或 listener 关联到具体节点类型。例：关联到 Search 节点类型，系统就用被分类为 Search 的节点。</li>
+  </ol>
+
+  <h3 id="t3-4">3.4 ★ 关联了没分类的节点类型会怎样</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>集群状态</th><th>任务关联的节点类型</th><th>结果</th></tr>
+    <tr><td>所有节点都已分类</td><td>至少一个节点有这个类型</td><td>在这些节点上运行</td></tr>
+    <tr><td>所有节点都已分类</td><td>没有任何节点有这个类型</td><td><b>不运行</b>（只有关联到至少一个已分类节点类型时才运行）</td></tr>
+    <tr><td>有未分类（untyped）节点</td><td>集群里没有这个类型</td><td>按未分类节点的时间表，在任意未分类节点上运行</td></tr>
+  </table>
+  </div>
+  <p>最佳实践：<b>给集群里所有节点都分类</b>，才能一致地控制各节点的调度。</p>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. 什么是节点分类？</summary>
+    <div class="ans">按任务类型把系统处理和用户处理分配到不同节点。</div></details>
+  <details class="quiz"><summary>Q2. 节点类型在技术上是什么？</summary>
+    <div class="ans">描述节点用途的 JVM 参数。</div></details>
+  <details class="quiz"><summary>Q3. 列出三种标准节点类型。</summary>
+    <div class="ans">background processing、search、web users。</div></details>
+  <details class="quiz"><summary>Q4. 全球化组织没有非工作时间，后台任务影响用户，怎么办？</summary>
+    <div class="ans">给耗资源的 Job scheduler / Queue processor 分类专用节点，不靠错峰。</div></details>
+  <details class="quiz"><summary>Q5. 为什么最佳实践是给所有节点分类？</summary>
+    <div class="ans">有未分类节点时，关联到不存在类型的任务会落到未分类节点上按其时间表运行，调度不可控。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Admin Studio <span class="en">管理工作台</span></h2>
+  <div class="meta">对应 Topic：Admin Studio · 10 min · 原页面小节：Overview landing page of Admin Studio / Examine processors
+    <a href="https://academy.pega.com/topic/admin-studio/v6/in/92306/93601" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 Admin Studio 是什么</h3>
+  <p><b>Admin Studio</b> 是给系统管理员、数据库管理员、安全管理员用的工作空间，提供系统资源的运行时信息和配置选项。可以观察运行时的执行情况，比如监控 Job scheduler 和 Queue processor、管理系统节点。例：软件审计时，开发者用 Admin Studio 找出活跃的请求者（人和系统用户）并监控其使用。</p>
+
+  <h3 id="t4-2">4.2 Overview 落地页与十个管理项</h3>
+  <p>Overview 落地页的每个磁贴显示已配置实例的数量。例：Queue processors 磁贴显示 15 个、全部在运行、没有 broken。点磁贴进入对应的落地页。<b>Queue processor 和 Job scheduler 要先在系统里启用，才能在 Admin Studio 里监控。</b></p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>管理项</th><th>能做什么</th></tr>
+    <tr><td>1</td><td>Overview 落地页</td><td>监控队列所需的信息；系统与节点分类详情、Queue processor、计划作业</td></tr>
+    <tr><td>2</td><td>Requestors</td><td>监控、调试请求者；汇总 Application、Browser、Batch、Portal 请求者类型，列出某集群或节点上的全部活跃请求者</td></tr>
+    <tr><td>3</td><td>Jobs</td><td>看作业和成功率；点作业在 Infinity Studio 里看详情</td></tr>
+    <tr><td>4</td><td>Mobile settings</td><td>强制移动端全量同步、在用户下次同步时清缓存</td></tr>
+    <tr><td>5</td><td>Listeners</td><td>在 Resources 面板打开；看可用 listener 和关联节点，调试跟踪，启动 / 停止 / 重启</td></tr>
+    <tr><td>6</td><td>Log categories</td><td>给日志类别关联日志级别，决定哪些消息写进日志文件</td></tr>
+    <tr><td>7</td><td>Agents</td><td>监控、控制、管理 agent；看全集群 / 当前节点 / 远程节点上的 agent 状态和异常；可开启 agent 失败通知并指定邮箱</td></tr>
+    <tr><td>8</td><td>Requestor pools</td><td>专门处理某个服务包传入请求的请求者集合；调优池配置、看指标、清空某服务包的池</td></tr>
+    <tr><td>9</td><td>Queue processors</td><td>看系统里的 Queue processor；跟踪、改状态；出问题时临时停掉；看运行的节点类型、broken 项数；筛选后存成 saved view 方便团队回来排错</td></tr>
+    <tr><td>10</td><td>Jobs（Job schedulers）</td><td>Job scheduler 是服务器上定期运行 activity 的内部后台进程，在 Infinity（Dev Studio）里建；在 Jobs 落地页跟踪、覆盖；出问题时（如解析不到计划的 activity）改成 disabled，问题解决前停用</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-3">4.3 ★ 看不到 Queue processor 时</h3>
+  <p>Overview 落地页里看不到某个 Queue processor 或 Job scheduler，可能要让系统能找到它：在应用记录 <b>Definition</b> 标签的 <b>Advanced</b> 区勾 <b>Include application in background processing</b>，设定 System Runtime Context（即 <a href="#t1-6">1.6</a> 的第 4 个前提）。</p>
+
+  <h3 id="t4-4">4.4 ★ Queue processors 页：Data flow 与跟踪</h3>
+  <p>入口：Admin Studio › <b>Resources › Queue processors</b>。可以跟踪、启动、停止 Queue processor。跟踪能看到让处理器无法提交队列项的问题，如 activity 某步失败。</p>
+  <h4>Data flow</h4>
+  <ul>
+    <li>在 Queue processors 落地页查看某个处理器的 data flow，看高级统计。原文例子是 <code>pyBatchIndexProcessor</code>。</li>
+    <li>Data flow 里能看到运行警告、时长、开始时间、处理记录数、平均处理时间。</li>
+    <li>基本信息有三个标签：<b>Component statistics</b>、<b>Distribution details</b>、<b>Run details</b>，提供更复杂的排错信息。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：Data flow 图的样子（待 Academy 核对）</b>
+    原图用 + 号标了两处。推断上半部分是一条横向的数据流（源：Kafka 队列 → 处理 activity → 目标），每个部件下面有处理数和耗时；下半部分是三个标签页。Queue processor 在底层就是一个 Data Flow 运行，这也是文档里自定义节点类型要设 <code>dataflow/&lt;node_type&gt;/max_active_runs</code> 的原因。
+  </div>
+  <h4>Queue processor 跟踪</h4>
+  <ul>
+    <li>要确认系统成功处理了 activity，就检查 Queue processor 解析的那些 activity 的状态。例：找出并修复影响 Assignment 索引的问题，保证数据可用。</li>
+    <li>原文 Note：<b>只能跟踪运行中的</b> Queue processor；跟踪<b>标准</b> Queue processor 时<b>必须指定 activity</b>（因为标准处理器跑的是各种调用方传来的 activity）；取数据最多要一分钟。</li>
+    <li>队列积压时：先确认 Queue processor 已启用，再判断是单个项处理慢，还是进来的量超过了处理能力。</li>
+  </ul>
+
+  <h3 id="t4-5">4.5 跟踪 Job</h3>
+  <p>作业运行的 activity 失败或不符合预期时，在 Admin Studio 里点该作业旁边的 <b>Actions › Trace</b>，两个选项：</p>
+  <ul>
+    <li><b>Trace any node</b>：自动选一个节点（随机分配）；</li>
+    <li><b>Trace specific node</b>：自己选节点。</li>
+  </ul>
+
+  <h3 id="t4-q">4.6 自测</h3>
+  <details class="quiz"><summary>Q1. Admin Studio 主要给谁用？</summary>
+    <div class="ans">系统管理员、数据库管理员、安全管理员。</div></details>
+  <details class="quiz"><summary>Q2. 一个 Job scheduler 解析不到计划的 activity、不停报错，在 Admin Studio 里怎么处理？</summary>
+    <div class="ans">在 Jobs 落地页把它改成 disabled，问题解决前停用。</div></details>
+  <details class="quiz"><summary>Q3. Overview 里看不到自己应用的 Queue processor，最可能缺什么？</summary>
+    <div class="ans">应用记录 Definition › Advanced 的 Include application in background processing 没勾。</div></details>
+  <details class="quiz"><summary>Q4. 跟踪标准 Queue processor 时有什么特别要求？</summary>
+    <div class="ans">处理器必须在运行，并且要指定要跟踪的 activity。</div></details>
+  <details class="quiz"><summary>Q5. Data flow 的基本信息有哪三个标签？</summary>
+    <div class="ans">Component statistics、Distribution details、Run details。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Background processing</td><td>后台处理</td><td>把耗时任务移出用户交互</td></tr>
+    <tr><td>Cluster / Node</td><td>集群 / 节点</td><td>一组服务器 / 其中一台</td></tr>
+    <tr><td>Node type</td><td>节点类型</td><td>描述节点用途的 JVM 参数</td></tr>
+    <tr><td>Queue processor</td><td>队列处理器</td><td>任务入队时处理</td></tr>
+    <tr><td>Standard / Dedicated</td><td>标准 / 专用</td><td>标准：简单实时、6 个固定分区；专用：可延迟、可配置扩展</td></tr>
+    <tr><td>Run in background</td><td>后台运行 Step</td><td>Case 里把任务送进队列的 Automation</td></tr>
+    <tr><td>Queue-For-Processing</td><td>入队方法</td><td>activity 里把任务送进队列</td></tr>
+    <tr><td>Job scheduler</td><td>作业调度器</td><td>按时间表运行、自己找要处理的东西</td></tr>
+    <tr><td>Vertical / Horizontal scaling</td><td>纵向 / 横向扩展</td><td>线程数 / 节点数</td></tr>
+    <tr><td>Max attempts / Initial delay / Delay factor</td><td>重试次数 / 初始延迟 / 延迟倍数</td><td>Processing retries 区三项</td></tr>
+    <tr><td>Broken queue</td><td>失败队列</td><td>重试用完的队列项去处</td></tr>
+    <tr><td>System Runtime Context</td><td>系统运行时上下文</td><td>后台任务解析 Rule 用的上下文</td></tr>
+    <tr><td>Include in background processing</td><td>纳入后台处理</td><td>应用记录上的勾选，把应用加进 System Runtime Context</td></tr>
+    <tr><td>BackgroundProcessing / Universal</td><td>后台节点 / 通用节点</td><td>默认的后台节点类型 / 单节点安装用的万能类型</td></tr>
+    <tr><td>Admin Studio</td><td>管理工作台</td><td>运行时监控与配置</td></tr>
+    <tr><td>Listener</td><td>监听器</td><td>随机响应外部请求的后台处理</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Queue processor vs Job scheduler</h4><p>前者"有东西进来才做"、自动管事务、有 Broken 队列；后者"到点就做"、activity 自己提交、不入队。</p></div>
+    <div class="card"><h4>Standard vs Dedicated</h4><p>标准：给 activity 就能用、不能延迟；专用：先建 Rule，可延迟（DateTime 属性）、可调扩展。</p></div>
+    <div class="card"><h4>Runs on：All vs Any one</h4><p>All associated nodes 在每个节点上都跑一遍；Any one associated node 全集群只跑一次。清理类任务通常选 Any one。</p></div>
+    <div class="card"><h4>错峰 vs 分节点</h4><p>错峰靠时间，分节点靠硬件；全球化组织没有非工作时间，只能分节点。</p></div>
+    <div class="card"><h4>未分类节点的兜底</h4><p>全部分类时，没有对应类型的任务不跑；有未分类节点时，任务会落到未分类节点上。</p></div>
+    <div class="card"><h4>停用 Job vs 停止 Queue processor</h4><p>都在 Admin Studio：Jobs 页改 disabled；Queue processors 页 stop。都是临时止血，根因要去改 Rule。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 每周日凌晨要归档 90 天前已解决的 Case，用什么？</summary>
+    <div class="ans">Job scheduler，Schedule 设每周日凌晨，Runs on 选 Any one associated node。</div></details>
+  <details class="quiz"><summary>Q2. 用户提交 Case 后要调一个慢速外部接口，又不想让用户等，用什么？</summary>
+    <div class="ans">Queue processor：在 Case 里加 Run in background Step（简单场景用标准队列）。</div></details>
+  <details class="quiz"><summary>Q3. 一个 Queue processor 的 activity 里写了 Obj-Save 加 Commit，有什么问题？</summary>
+    <div class="ans">Queue processor 自动管理事务，activity 不应自己写读写提交的步骤。</div></details>
+  <details class="quiz"><summary>Q4. 重试配置 Initial delay 2、Delay factor 3，前三次重试间隔是多少分钟？</summary>
+    <div class="ans">2、6、18 分钟。</div></details>
+  <details class="quiz"><summary>Q5. 单节点开发环境里，关联到 BackgroundProcessing 的 Queue processor 能运行吗？</summary>
+    <div class="ans">能，只要该节点是 Universal 节点类型，它支持关联到 BackgroundProcessing 的任务。</div></details>
+  <details class="quiz"><summary>Q6. 想保证队列项严格按顺序处理，就把 Queue processor 设成单线程单分区，原文怎么看？</summary>
+    <div class="ans">应避免，这会限制性能和扩展；业务确实要求顺序处理时，先记录取舍再选。</div></details>
+  <details class="quiz"><summary>Q7. Queue processor 积压严重，排查顺序是什么？</summary>
+    <div class="ans">先确认它已启用；再判断是单个项处理慢（跟踪 activity），还是进来的量超过处理能力（加线程 / 节点或开自动扩缩）；查看 Broken 队列。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge（路线下一项）</b>：<a href="42.Queuing-a-task-for-background-processing.html">42 Queuing a task for background processing</a>（Run in background Step + 标准队列 + Admin Studio 验证）。</li>
+    <li><b>路线上的上一项</b>：<a href="40.Automating-actions-when-a-property-value-changes.html">40 Automating actions when a property value changes</a>。</li>
+    <li><b>之后</b>：<a href="43.Measuring-system-performance.html">43. Module "Measuring system performance"</a>（5 Topics）。</li>
+    <li><b>本目录相关</b>：<a href="39.Activities-and-Automations.html">39 Activities and Automations</a>（后台任务的 activity、Asynchronous 类型）、<a href="37.Auditing-changes-to-the-value-of-fields.html">37</a>（字段审计靠 pzStandardProcessor 写记录）、<a href="18.Configuring-Case-locking.html">18 Configuring Case locking</a>（后台处理要拿锁）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/61.Debugging-application-errors.html">61 Debugging application errors</a>（Tracer）、<a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.html">29 Automation shapes</a>。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="44.Reviewing-log-files.html#t1-7">44 的 1.7</a>（Admin Studio 的 Log categories 取代 prlog4j2.xml）、<a href="45.Debugging-system-performance.html#t3-10">45 的 3.10</a>（Case 归档靠 Job Scheduler 跑）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Background processing」Module (v8) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

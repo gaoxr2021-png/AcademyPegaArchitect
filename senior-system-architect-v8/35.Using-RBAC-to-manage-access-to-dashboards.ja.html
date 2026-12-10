@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using RBAC to manage access to dashboards</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using RBAC to manage access to dashboards</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="35.Using-RBAC-to-manage-access-to-dashboards.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Privilege を作る</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 読み解く：4 つの輪のつながり</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 CanViewLPDashboard を作る</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 なぜ Apply to が Data-Portal なのか</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 確認テスト</a></li>
+    <li><a href="#t2">2. Privilege を HRApps:Manager に与える</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Access Role Name を開く</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Data-Portal の ARO に Privilege を加える</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Level 5 は何を意味するか</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 確認テスト</a></li>
+    <li><a href="#t3">3. When ルールを作る</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 同じ名前の When を作る</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Advanced タブに式を入れる</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ HavePrivilege を読む</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 確認テスト</a></li>
+    <li><a href="#t4">4. Dashboards のメニューに表示の条件を付ける</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 Web portal を開く</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Main navigation の表示の条件</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 3 つのアカウントで確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">6. 完了後のセルフチェック</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Using RBAC to manage access to dashboards</h1>
+  <div class="cn">Privilege を 1 つ作ってマネージャーのロールにだけ与え、When でそれを判断して、ポータルの Dashboards のメニューをマネージャーにだけ表示する —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">4 Tasks</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Security</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>TGB は、Web ポータルの <b>Dashboards</b> をマネージャーだけが使えるようにすると決めました。やり方：マネージャーのための Privilege を 1 つ作り、それを対応するアクセスロールに与えます。この Challenge にはデモの動画がないので、Detailed Tasks にそって進めます。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th><th>確かめるときに Dashboards が見えるべきか</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td><td>いいえ</td></tr>
+    <tr><td>Manager</td><td><code>Manager@TGB</code></td><td><code>pega123!</code></td><td><b>はい</b></td></tr>
+    <tr><td>User</td><td><code>User@TGB</code></td><td><code>pega123!</code></td><td>いいえ</td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>名前（原文のまま）</th><th>ポイント</th><th>Task</th></tr>
+    <tr><td>Privilege</td><td><b>CanViewLPDashboard</b></td><td>Apply to <code>Data-Portal</code>、ロックされていないいちばん高いルールセットのバージョン</td><td>1</td></tr>
+    <tr><td>アクセスロール</td><td><b>HRApps:Manager</b></td><td>Data-Portal の ARO の Privileges に CanViewLPDashboard を加える。Level 5</td><td>2</td></tr>
+    <tr><td>When</td><td><b>CanViewLPDashboard</b></td><td>Apply to Data-Portal、Advanced タブの expression evaluates to true：<code>@Default.HavePrivilege(tools,"CanViewLPDashboard",.pxObjClass,myStepPage)</code></td><td>3</td></tr>
+    <tr><td>Web portal</td><td>Main navigation › Dashboards</td><td>ページの表示の条件 = When CanViewLPDashboard</td><td>4</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がないので、この表は Detailed Tasks から整理しました。</p>
+
+  <h3>どの手順をどの Studio で行うか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>やること</th><th>どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>Privilege を作る</td><td>Dev Studio</td><td>Privilege は下の層のセキュリティのレコードで、App Studio には入り口がない</td></tr>
+    <tr><td>2</td><td>アクセスロールの ARO を変える</td><td>Dev Studio</td><td>App Studio の Persona access のページにはいくつかのチェックボックスしかなく（CSA <a href="../system-architect-v8/53.Managing-application-access-through-Personas.ja.html#t1-4">53 の 1.4</a>）、Privilege を加えられない</td></tr>
+    <tr><td>3</td><td>When（式）を作る</td><td>Dev Studio</td><td>関数の式を書く必要があり、Advanced タブを使う</td></tr>
+    <tr><td>4</td><td>ポータルのメニューの表示</td><td>App Studio</td><td>Constellation のポータルは App Studio の Channels で設定する（CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html#t1-7">56 の 1.7</a>）</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">Challenge：Using RBAC to manage access to dashboards (v1) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-privilege.html" target="_blank">Creating a privilege ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>2、3</td><td>Detailed Tasks 2、3（専用のドキュメントはなく、原文にそって書いた。Level の意味は CSA 52 の 2.5）</td></tr>
+    <tr><td>4</td><td>Detailed Tasks 4 + Confirm your work、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/working-with-portals-con.html" target="_blank">Working with Portals ↗</a>（docs の検索で追加取得。「ペルソナとアクセスの権限で画面の要素の表示を制御する」という層までしか書かれていない）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：実行時に Dashboards を表示するかをどう決めるか</h3>
+  <div class="flow">
+    <div class="st">ユーザーが Web ポータルを開く</div>
+    <div class="st process">Dashboards のメニューの項目の表示の条件：When CanViewLPDashboard</div>
+    <div class="st">HavePrivilege：今のユーザーは Data-Portal で Privilege CanViewLPDashboard を持っているか？</div>
+    <div class="st process">アクセスグループのアクセスロールを調べる → HRApps:Manager の Data-Portal の ARO にそれがある（Level 5）</div>
+    <div class="st alt">ある → 表示、ない → 隠す</div>
+  </div>
+
+  <div class="box tip">
+    <b>33 と CSA とのつながり</b>
+    Privilege、ARO、アクセスロールの関係は <a href="33.Access-control.ja.html#t1-5">33 の 1.5</a> にあり、この問題はその関係図をひととおりたどるものです。CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html">56</a> は別のやり方で、Auditor のためにポータルを別に 1 つ作りました。この問題は新しいポータルを作らず、同じポータルの中で権限によってメニューを隠すもので、まさに <a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/working-with-portals-con.html" target="_blank">Working with Portals</a> の言う「1 つのポータル + ペルソナとアクセスの権限で表示を制御する」です（CSA <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t2-4">55 の 2.4</a> のポータルを 1 つにするか複数にするか）。
+  </div>
+
+  <div class="box">
+    <b>Privilege と When が同じ名前</b>
+    Task 1 の Privilege と Task 3 の When はどちらも <b>CanViewLPDashboard</b> という名前で、Apply to もどちらも Data-Portal です。ルールの種類がちがうので同じ名前が許されますが、ドロップダウンで選ぶときは種類をよく見てください。Task 4 で選ぶのは When です。（名前の LP は Landing Page のことと考えられます。）
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）から取っています。補足の枠は 3 つで、どれも実際のインスタンスでの確認待ちです：補足 1（1.3）なぜ Privilege と When がどちらも Data-Portal にあるのか、補足 2（3.3）HavePrivilege の 4 つのパラメーターの意味、補足 3（4.2）Main navigation で表示の条件を設定する入り口の位置。
+    <br>用語：Privilege、ARO、When、Level はルールの種類名・設定名として英語のまま残しています。Production level は「本番のレベル」と書いています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a Privilege for Manager <span class="en">Privilege を作る</span></h2>
+  <div class="meta">Detailed Tasks 1 に対応
+    <a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 読み解く：4 つの輪のつながり</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>輪</th><th>Task</th><th>答える問い</th></tr>
+    <tr><td>Privilege</td><td>1</td><td>「Dashboards を見られる」ということを何と呼ぶか</td></tr>
+    <tr><td>アクセスロールの ARO</td><td>2</td><td>だれがこの鍵を持つか（マネージャーのロールだけ）</td></tr>
+    <tr><td>When（HavePrivilege）</td><td>3</td><td>実行時に「今のユーザーがこの鍵を持っているか」をどう調べるか</td></tr>
+    <tr><td>ポータルのメニューの表示</td><td>4</td><td>調べた結果をどこで使うか（Dashboards のメニューの項目）</td></tr>
+  </table>
+  </div>
+  <p>どの輪が欠けてもだめです：Privilege を作っただけでロールに与えなければだれも持っておらず、与えてもメニューで判断しなければ全員に見えます。</p>
+  <div class="two">
+    <div class="card"><h4>なぜ「マネージャーかどうか」を直接判断しないのか</h4><p>「アクセスグループ = マネージャー」と固定で書いた When でも実現できますが、将来 HR の主任にも見せたくなったら When を変える必要があります。Privilege を使えば、それを別のロールに与えるだけで、画面の設定は変えなくてすみます。</p></div>
+    <div class="card"><h4>RBAC らしさ</h4><p>画面が問うのは「権限があるか」で、「あなたはだれか」ではありません。権限をだれに与えるかは、ロールの層の仕事です。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 CanViewLPDashboard を作る</h3>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>Dev Studio の上部のバーで <b>Create › Security › Privilege</b>。</li>
+    <li><b>Label</b>：<code>CanViewLPDashboard</code>。</li>
+    <li>Context の区画の <b>Apply to</b>：<code>Data-Portal</code>。ルールセットはロックされていないいちばん高いバージョンを選びます。</li>
+    <li>Create and open、Save。</li>
+  </ol>
+  <h4>関連する概念（Creating a privilege）</h4>
+  <ul>
+    <li>多くの種類のルールに Privilege を結び付けられ、ARO よりもさらに細かくアクセスを制御するのに使います。</li>
+    <li>名前の付け方：英字で始め、英字、数字、&amp;、- だけを使います。ベストプラクティスは、先頭を大文字にし、複合語は各単語の先頭を大文字にすることです（ReconcileProblemWork など）。</li>
+    <li><b>Apply to のクラスで、どの ARO がこの Privilege を結び付けられるかが決まります</b>。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 なぜ Apply to が Data-Portal なのか</h3>
+  <div class="box extra">
+    <b>補足 1：Data-Portal はポータルが動くコンテキスト（実際のインスタンスでの確認待ち）</b>
+    Data-Portal はポータルに関わるデータのクラスで、ポータルのメニューの表示の判断はこのクラスのコンテキストで行われると考えられます。そのため When を Data-Portal に作り（Task 3）、Privilege も Data-Portal に作って、HRApps:Manager のロールの「Data-Portal」の ARO で与えます（Task 2）。3 か所のクラスがそろってはじめて、HavePrivilege が .pxObjClass（= Data-Portal）で対応する ARO を見つけられると考えられます。
+  </div>
+
+  <h3 id="t1-q">1.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題の 4 つの Task がつくるつながりは何ですか？</summary>
+    <div class="ans">Privilege → アクセスロール（ARO）に与える → When で HavePrivilege を使って判断する → ポータルのメニューの表示でこの When を使う、です。</div></details>
+  <details class="quiz"><summary>Q2. なぜアクセスグループを直接判断せずに Privilege を使うのですか？</summary>
+    <div class="ans">権限と身元を切り離すためです：将来ほかのロールに与えるときも、ロールを変えるだけで、画面の設定は変えなくてすみます。</div></details>
+  <details class="quiz"><summary>Q3. Privilege の Apply to のクラスは何を決めますか？</summary>
+    <div class="ans">どの ARO がこの Privilege を結び付けられるかです。</div></details>
+  <details class="quiz"><summary>Q4. Privilege の名前の付け方は？</summary>
+    <div class="ans">英字で始め、英字、数字、&amp;、- だけを使います。先頭を大文字にし、各単語の先頭を大文字にするのが勧められます。</div></details>
+  <details class="quiz"><summary>Q5. Privilege を作るだけで Task 2 をしないとどうなりますか？</summary>
+    <div class="ans">どのロールもそれを持っていないので、マネージャーにも Dashboards が見えません。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Apply the privilege to the HRApps:Manager Access Role <span class="en">Privilege を HRApps:Manager に与える</span></h2>
+  <div class="meta">Detailed Tasks 2 に対応
+    <a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 Access Role Name を開く</h3>
+  <ol>
+    <li>Dev Studio のナビゲーションで <b>Records › Security › Access Role Name</b>。</li>
+    <li><b>HRApps:Manager</b> を開きます。</li>
+  </ol>
+  <ul>
+    <li>HRApps:Manager はアプリケーションを作ったときに自動でできた 4 つのロールの 1 つで（<a href="33.Access-control.ja.html#t2-2">33 の 2.2</a>）、既定で標準のロール（マネージャー系ならふつう PegaRULES:WorkMgr4）に依存しています。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 Data-Portal の ARO に Privilege を加える</h3>
+  <ol>
+    <li><b>Role</b> タブの Access Class の列で <b>Data-Portal</b> をクリックし、編集のウィンドウを開きます。</li>
+    <li><b>Privileges</b> の区画：Name に <code>CanViewLPDashboard</code> を入れるか選び、Level に <code>5</code> を入れます。</li>
+    <li>Submit で Add/Edit role のウィンドウを閉じます。</li>
+    <li>アクセスロールを Save します。</li>
+  </ol>
+  <ul>
+    <li>ここで編集しているのは「HRApps:Manager × Data-Portal」の ARO です（<a href="33.Access-control.ja.html#t1-5">33 の 1.5</a>）。ARO には開く、変える、消すといった権限の欄のほかに、このロールに与える Privilege を並べる専用の Privileges の区画があります。</li>
+    <li>変えるのは Manager のロールだけです：User、Author、Administrator などのロールはこの Privilege を持たないので、SSA@TGB にも User@TGB にも見えません。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Level 5 は何を意味するか</h3>
+  <p>ARO の権限のレベルは 0 から 5 で表し、システムの<b>本番のレベル（production level）</b>に対応します（CSA <a href="../system-architect-v8/52.Managing-application-access.ja.html#t2-5">52 の 2.5</a>）：システムの本番のレベルがここに入れた数以下のとき、権限が効きます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>入れた Level</th><th>どの環境で効くか</th></tr>
+    <tr><td>0 か空</td><td>どこでも効かない（与えていないのと同じ）</td></tr>
+    <tr><td>2</td><td>本番のレベル 1、2（実験、開発）</td></tr>
+    <tr><td>5</td><td>本番を含む<b>すべての</b>レベル</td></tr>
+  </table>
+  </div>
+  <p>5 を入れるのは「どの環境でもマネージャーにこの権限がある」という意味です。あるデバッグの機能を開発の環境でだけ使えるようにしたいなら 2 を入れれば、本番では自動で効かなくなります。</p>
+
+  <h3 id="t2-q">2.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. どこで Privilege をロールに与えますか？</summary>
+    <div class="ans">Access Role Name のレコード › Role タブ › 対応する Access Class（Data-Portal）の ARO › Privileges の区画です。</div></details>
+  <details class="quiz"><summary>Q2. Level に 5 を入れると何を意味しますか？</summary>
+    <div class="ans">本番の環境を含む、すべての本番のレベルで効くことです。</div></details>
+  <details class="quiz"><summary>Q3. 権限を開発の環境でだけ効かせたいとき、Level にはいくつを入れますか？</summary>
+    <div class="ans">2 です（本番のレベル 1、2 で効く）。</div></details>
+  <details class="quiz"><summary>Q4. なぜ SSA@TGB にも Dashboards が見えないのですか？</summary>
+    <div class="ans">そのロールは HRApps:Manager ではなく、CanViewLPDashboard を与えられていないからです。</div></details>
+  <details class="quiz"><summary>Q5. なぜ Work- の行ではなく Data-Portal の行を選ぶのですか？</summary>
+    <div class="ans">Privilege の Apply to が Data-Portal なので、Data-Portal（かその親クラス）の ARO からしか与えられず、判断するときも Data-Portal で調べるからです。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Create a When Rule to hide the dashboard for all users <span class="en">When ルールを作る</span></h2>
+  <div class="meta">Detailed Tasks 3 に対応
+    <a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 同じ名前の When を作る</h3>
+  <ol>
+    <li>Dev Studio の上部のバーで <b>Create › Decision › When</b>。</li>
+    <li><b>Label</b>：<code>CanViewLPDashboard</code>。</li>
+    <li>Context の区画の Apply to：<code>Data-Portal</code>。ロックされていないいちばん高いルールセットのバージョン。</li>
+    <li>Create and open。</li>
+  </ol>
+
+  <h3 id="t3-2">3.2 Advanced タブに式を入れる</h3>
+  <ol>
+    <li><b>Advanced</b> タブで <b>Configure advanced configurations here...</b> のドロップダウンをクリックし、<b>[expression evaluates to true]</b> を選びます。</li>
+    <li>Expression builder に次を入れます：<br><code>@Default.HavePrivilege(tools,"CanViewLPDashboard",.pxObjClass,myStepPage)</code></li>
+    <li>Save。</li>
+  </ol>
+  <ul>
+    <li>When の条件の区画はふつう「プロパティ 演算子 値」の欄で、「権限を持っているか」のようなことは判断できないので、Advanced タブで式を書きます。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 ★ HavePrivilege を読む</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>部分</th><th>意味</th></tr>
+    <tr><td><code>@Default.</code></td><td>Default の関数ライブラリの関数を呼ぶ</td></tr>
+    <tr><td><code>HavePrivilege(...)</code></td><td>今のユーザーがこの Privilege を持っていれば true を返す</td></tr>
+    <tr><td><code>"CanViewLPDashboard"</code></td><td>Privilege の名前（Task 1 で作ったもので、この When ではない）</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 2：残りの 2 つのパラメーター（実際のインスタンスでの確認待ち）</b>
+    <code>tools</code> はプラットフォームが関数に渡す実行環境のオブジェクトで、ほとんどすべての標準の関数で 1 つめのパラメーターがこれなので、そのまま書けばよいと考えられます。<code>.pxObjClass</code> は今のページのクラス（ここでは Data-Portal）で、関数はこれを使って「今のユーザーのロールのこのクラスでの ARO」にこの Privilege があるかを探すと考えられます。<code>myStepPage</code> は今のステップのページです。つまりこの式は「今のユーザーのロールは Data-Portal で CanViewLPDashboard を与えられているか」と同じ意味です。
+  </div>
+
+  <h3 id="t3-q">3.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜ Advanced タブを使うのですか？</summary>
+    <div class="ans">関数の式で権限を判断する必要があり、条件の欄ではできないからです。</div></details>
+  <details class="quiz"><summary>Q2. どの高度な設定を選びますか？</summary>
+    <div class="ans">[expression evaluates to true] です。</div></details>
+  <details class="quiz"><summary>Q3. HavePrivilege の 2 つめのパラメーターに入れるのはだれの名前ですか？</summary>
+    <div class="ans">Task 1 の Privilege CanViewLPDashboard で、When 自身ではありません。</div></details>
+  <details class="quiz"><summary>Q4. When もなぜ Data-Portal に作るのですか？</summary>
+    <div class="ans">ポータルのメニューの表示は Data-Portal のコンテキストで判断され、そのときはじめて .pxObjClass が Data-Portal になるからです。</div></details>
+  <details class="quiz"><summary>Q5. この When は Manager@TGB と User@TGB にそれぞれ何を返しますか？</summary>
+    <div class="ans">Manager には true、User には false です。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Apply the when condition to hide the Dashboards <span class="en">Dashboards のメニューに表示の条件を付ける</span></h2>
+  <div class="meta">Detailed Tasks 4 + Confirm your work に対応
+    <a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 Web portal を開く</h3>
+  <ol>
+    <li>App Studio に切り替え、ナビゲーションの <b>Channels</b> で <b>Web portal</b> をクリックして編集に入ります。</li>
+  </ol>
+  <ul>
+    <li>Web portal は Constellation のアプリケーションで自動でできる標準の作業のポータルで（CSA <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t2-3">55 の 2.3</a>）、Dashboards はその Main navigation に既定で入っているページの 1 つです。</li>
+  </ul>
+
+  <h3 id="t4-2">4.2 ★ Main navigation の表示の条件</h3>
+  <ol>
+    <li><b>Main navigation</b> で <b>Dashboards</b> を見つけ、そのページの表示の条件を When <code>CanViewLPDashboard</code> にします。</li>
+    <li>Web portal を Save します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：表示の条件の入り口（スクリーンショットでの確認待ち）</b>
+    原文は「Dashboards のページの表示の条件を設定する」とだけ書き、どこをクリックするかは書いていません。CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html#t1-7">56 の 1.7</a> の Main navigation の画面から考えると：メニューの項目の各行の右に編集（歯車か鉛筆）のアイコンがあり、開くと Visibility（または Show page when）のような設定があって、Condition を選んでから When ルールを選ぶ、と考えられます。実際の名前はインスタンスを正としてください。見つからないときは、メニューの項目の ⋮ のメニューを見てください。
+  </div>
+  <ul>
+    <li>表示の条件は<b>画面の層</b>だけのものです：メニューを隠すだけです。マネージャー以外が Dashboards のデータにアクセスするのを完全に防ぐには、背後のレポートや Insight も権限で守る必要があります（CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html#t1-1">56 の 1.1</a> の「画面の層 vs 権限の層」と同じ考え方です）。</li>
+  </ul>
+
+  <h3 id="t4-3">4.3 ★ 3 つのアカウントで確かめる・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio の上部のバーで <b>Preview</b> をクリックし、左のナビゲーションに Dashboards が<b>ない</b>ことを確かめます（SSA@TGB）。</li>
+    <li>ログアウトし、<code>User@TGB</code> / <code>pega123!</code> でログインして、Dashboards がないことを確かめます。</li>
+    <li>ログアウトし、<code>Manager@TGB</code> / <code>pega123!</code> でログインして、Dashboards をクリックし、入れることを確かめます。</li>
+  </ol>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>考えられる原因</th></tr>
+    <tr><td>マネージャーにも見えない</td><td>Task 2 の Level が空か 0。変えたのが Data-Portal の ARO ではない。Manager@TGB のアクセスグループが HRApps:Manager を使っていない。式の中の Privilege の名前のつづりがまちがっている</td></tr>
+    <tr><td>全員に見える</td><td>Task 4 を保存していない。表示の条件に別の When（Always など）を選んでしまった</td></tr>
+    <tr><td>When を保存するとエラーになる</td><td>Apply to が Data-Portal ではない。または式の引用符が全角になっている</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-q">4.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Task 4 はどの Studio で行いますか？</summary>
+    <div class="ans">App Studio › Channels › Web portal です。</div></details>
+  <details class="quiz"><summary>Q2. Dashboards のメニューの項目の表示の条件には何を入れますか？</summary>
+    <div class="ans">When CanViewLPDashboard です。</div></details>
+  <details class="quiz"><summary>Q3. 3 つのアカウントのうち、だれに Dashboards が見えますか？</summary>
+    <div class="ans">Manager@TGB だけです。</div></details>
+  <details class="quiz"><summary>Q4. メニューを隠せばデータは安全と言えますか？</summary>
+    <div class="ans">完全には言えません。表示は画面の層のもので、背後のデータとレポートも権限で守る必要があります。</div></details>
+  <details class="quiz"><summary>Q5. マネージャーにも見えないとき、まず何を調べますか？</summary>
+    <div class="ans">HRApps:Manager の Data-Portal の ARO にある Privilege の Level が 5 か、Manager@TGB がこのロールを使っているかです。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Privilege</td><td>特権</td><td>CanViewLPDashboard（Data-Portal）</td></tr>
+    <tr><td>Access Role Name</td><td>アクセスロール</td><td>HRApps:Manager</td></tr>
+    <tr><td>Access of Role to Object</td><td>ARO</td><td>HRApps:Manager × Data-Portal</td></tr>
+    <tr><td>Level</td><td>権限のレベル</td><td>5 = すべての本番のレベル</td></tr>
+    <tr><td>When</td><td>条件のルール</td><td>CanViewLPDashboard（Data-Portal）</td></tr>
+    <tr><td>HavePrivilege</td><td>特権を持つかを判断する関数</td><td>When の式</td></tr>
+    <tr><td>Data-Portal</td><td>ポータルのデータのクラス</td><td>3 か所のレコードに共通のクラス</td></tr>
+    <tr><td>Main navigation</td><td>メインのナビゲーション</td><td>Dashboards のメニューの項目</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>同じ名前の Privilege vs When</h4><p>Privilege は「鍵」でロールに与えます。When は「鍵を調べる」判断で、画面で使います。</p></div>
+    <div class="card"><h4>この問題 vs CSA 56</h4><p>56 は特定のペルソナのために別のポータルを作りました。この問題は同じポータルの中で権限によってメニューを隠します。</p></div>
+    <div class="card"><h4>この問題（RBAC）vs 34（ABAC）</h4><p>この問題はロールで認可し、マネージャー全員が同じです。34 はユーザーの属性とレコードの状態で 1 件ずつ判断します。</p></div>
+    <div class="card"><h4>画面の層 vs 権限の層</h4><p>表示の条件は入り口を隠すだけです。データそのものは ARO、Policy などで守る必要があります。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>6. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Privilege CanViewLPDashboard、Apply to Data-Portal</li>
+    <li>☐ HRApps:Manager › Data-Portal の ARO › Privileges：CanViewLPDashboard、Level 5、保存済み</li>
+    <li>☐ When CanViewLPDashboard（Data-Portal）：Advanced › expression evaluates to true、HavePrivilege の式</li>
+    <li>☐ Web portal › Main navigation › Dashboards の表示の条件 = CanViewLPDashboard、保存済み</li>
+    <li>☐ SSA@TGB、User@TGB には Dashboards が見えず、Manager@TGB は入れる</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="36.Securing-and-auditing-data.ja.html">36. Module "Securing and auditing data"</a>（データの暗号化とフィールド単位の監査）。</li>
+    <li><b>対になる Module</b>：<a href="33.Access-control.ja.html">33 Access control</a>（Topic 1 の RBAC、Topic 2 の依存ロール）。同じ Module のもう 1 つの練習 <a href="34.Securing-an-application-using-attribute-based-access-control.ja.html">34（ABAC）</a>。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/52.Managing-application-access.ja.html">52 Managing application access</a>（ARO、本番のレベル）、<a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html">56 Creating a Constellation Portal</a>（Main navigation）。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="38.Define-run-time-settings.ja.html#t1-5">38 の 1.5</a>（Application Settings も同じ一組の Production level ごとに値を保存する）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Using RBAC to manage access to dashboards」Challenge (v1) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring Flow Action post-processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring Flow Action post-processing</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="20.Configuring-Flow-Action-post-processing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Update the Collect Personal Details Flow Action</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：関係者を加えるタイミングを早める</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 フロー図から CollectPersonalDetails_0 を開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Post-Processing › Run activity</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 3 つのパラメーターを読み解く</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 なぜ後処理の activity なのか、そして保存</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Remove the Create candidate Process</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 読み解く：なぜ消さなければならないのか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 消して保存する</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ もう使わないルールをどう扱うか</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 確かめ方とトラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring Flow Action post-processing</h1>
+  <div class="cn">Flow Action の後処理を設定する：個人の情報を送信したときに、候補者を関係者として加える —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：HRApps / TGB</span>
+  </div>
+
+  <p><a href="19.Flow-Action-processing.ja.html">19 Flow Action processing</a> のセットの練習です。<a href="19.Flow-Action-processing.ja.html#t2-3">19 の 2.3</a> の Post-processing の区画を使って標準の activity <b>addWorkObjectParty</b> を呼び出し、ユーザーが Collect Personal Details のフォームを送信したその時点で、候補者をケースの関係者（stakeholder）として加えます。そして、もともと Screening ステージで同じことをしていたプロセスを消します。</p>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>いま、Candidate ケースタイプは <b>Screening</b> ステージの最初になってはじめて「候補者」の関係者（応募者を表す）を作り、ケースに加えています。なので、その前の <b>Submission</b> ステージの間ずっと、候補者は関係者ではなく、ユーザーはその人にメールを送れません。</p>
+  <p>HRApps の次のバージョンでは、候補者が Submission ステージの最初で個人の情報を入れ終えたら、ユーザーはケースを保存でき、Submission をまだ終えていない候補者にメールを送れるようにします。そのために HR の副社長は、ケースがまだ Submission ステージを終えていない候補者にメールを送れるようにすることを求めています。</p>
+  <p>具体的な要件：<b>Collect Candidate Details</b> のプロセスを変え、ユーザーが <b>Collect Personal Details</b> のフォームを送信したときに候補者を関係者として加えること。変えたあとは、Screening ステージの <b>Create Candidate Party</b> のプロセスはもう要りません。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge にはデモ動画がありません。まず Challenge のページで Initialize Pega instance をクリックしてインスタンスを起動します（最大 5 分）。</p>
+
+  <h3>終えた後にできるようになること</h3>
+  <ul>
+    <li>フロー図のコネクターから Flow Action を開き、Action タブの Post-processing の区画でパラメーター付きの activity を設定する。</li>
+    <li>関係者を加えるタイミングを早めたあと、なぜもとのプロセスを消すのか、もう使わないルールをどう扱うべきかを言う。</li>
+  </ul>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>終えた後の状態</th></tr>
+    <tr><td>Flow Action <code>CollectPersonalDetails_0</code> › Action タブ › Post-Processing</td><td>Run activity = <b>addWorkObjectParty</b>。パラメーター PartyRole = <b>Candidate</b>、PartyClass = <b>TGB-FW-HR-Data-Candidate</b>、PartyModel = <b>NewParty</b>。保存済み</td></tr>
+    <tr><td>Candidate の Screening ステージ</td><td><b>Create Candidate Party</b> のプロセスがもうない。ケースタイプは保存済み</td></tr>
+    <tr><td>実行時</td><td>Collect Educational Details のフォームまで進めたとき、Stakeholders の区画にすでに候補者が表示されている</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がありません。上の表は Detailed Tasks と "Confirm your work" にもとづいて整理しました。</p>
+
+  <h3>2 つの Task → じつは 1 つのことの 2 つの半分</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>何をするか</th><th>裏にあるモジュールの概念</th></tr>
+    <tr><td>1</td><td>新しいタイミングで関係者を加える：Submission の最初のフォームの送信のあと</td><td><a href="19.Flow-Action-processing.ja.html#t2-3">19 の 2.3</a>（後処理の Run activity + Parameters）、<a href="19.Flow-Action-processing.ja.html#t1-2">1.2</a>（なぜステップではなく後処理に置くか）</td></tr>
+    <tr><td>2</td><td>古いタイミングを取り除く：Screening の最初の Create Candidate Party</td><td>同じことを 2 回しない。もう使わないルールの扱い（<a href="09.Rule-resolution.ja.html#t5-5">09 の 5.5</a> の Withdrawn）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">順番：まず Task 1、次に Task 2 をします。逆にすると、途中でケースが候補者をまったく加えない時間ができます。</p>
+
+  <h3>どの手順をどこで設定するか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>やること</th><th>どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>フローを開き、Flow Action を開く</td><td><b>Dev Studio</b>：Candidate › Collect Candidate Details › Open Process、コネクターを右クリック › Open Flow Action</td><td>前 / 後処理は Dev Studio の Flow Action のフォームにしかない（19 の 2.1）</td></tr>
+    <tr><td>2</td><td>後処理の activity を設定する</td><td>Dev Studio › Flow Action › <b>Action</b> タブ › Post-Processing</td><td>同上</td></tr>
+    <tr><td>3</td><td>Create Candidate Party を消す</td><td><b>Case Life Cycle</b>（App Studio の Case Designer。Dev Studio でケースタイプを開いても同じデザイナー）</td><td>プロセスはステージを形づくるもので、ライフサイクルで消す</td></tr>
+    <tr><td>4</td><td>確かめる</td><td><b>App Studio</b> › Candidate › Save and run</td><td>Confirm your work が指定している</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/configuring-flow-action-post-processing/v9/in/92306/92316" target="_blank">Challenge：Configuring Flow Action post-processing (v9) ↗</a> Scenario</td><td>全体で 10 min</td></tr>
+    <tr><td>1、2</td><td>同じページの Detailed Tasks 1、2 + Confirm your work</td><td>—</td></tr>
+    <tr><td>1.3 の根拠</td><td>19 で取得済み：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-post-processing-flow-action.html" target="_blank">Configuring post-processing for a Flow Action</a></td><td>—</td></tr>
+    <tr><td>1.4 の根拠</td><td>docs の検索で追加取得（addWorkObjectParty そのもののドキュメントは見つからない）：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/advanced-case-participants-configuration-dev-studio.html" target="_blank">Case participants configuration in the Work Parties Rule form</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-case-participants.html" target="_blank">Adding Case participants to a Case Type</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge のページには Journey map の technical documentation へのリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：変える前と変えたあと</h3>
+  <div class="flow">
+    <div class="st">変える前 · Submission：Collect Personal Details → Collect Educational Details …（関係者がいない）</div>
+    <div class="st alt">変える前 · Screening：Create Candidate Party（このときはじめて候補者を加える）→ …</div>
+  </div>
+  <div class="flow">
+    <div class="st">変えたあと · Submission：Collect Personal Details</div>
+    <div class="st process">送信 → 後処理の addWorkObjectParty（Candidate / TGB-FW-HR-Data-Candidate / NewParty）</div>
+    <div class="st">Collect Educational Details …（Stakeholders にすでに候補者がいて、メールを送れる）</div>
+    <div class="st">Screening：もう Create Candidate Party はない</div>
+  </div>
+
+  <div class="box tip">
+    <b>19 モジュール、CSA 21 とのつながり</b>
+    なぜフローにステップを加えるのではなく後処理を使うのか：<a href="19.Flow-Action-processing.ja.html#t1-2">19 の 1.2</a> の 3 行め、「ユーザーがいま入れた値に依存する」なら後処理に置きます。なぜ「関係者でないとメールを送れない」のか：CSA <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html#t1-4">21 の 1.4</a> で説明したとおり、Send email の宛先には <b>Participants</b>（関係者）を選べますが、候補者がケースの参加者にいなければ、その人を選べません。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Detailed Tasks はボタンのレベルまで書かれていて、パラメーターの値には原文の表があります。紫の補足の枠は 3 か所で、どれもスクリーンショットでの確認待ちです：補足 1（1.3）原ページの「終えた後の様子」のスクリーンショットの Post-Processing の区画のレイアウト。補足 2（1.4）PartyModel = NewParty は結局何か（addWorkObjectParty には公開のドキュメントがなく、Work Parties のドキュメントとプラットフォームの動きから推定）。補足 3（2.1）Create Candidate Party のプロセスの中で、もともとどうやって関係者を加えていたか。
+    <br>用語：stakeholder / Work party / Case participant は「関係者」とし、パラメーター名は英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Update the Collect Personal Details Flow Action <span class="en">個人の情報のフォームに後処理を加える</span></h2>
+  <div class="meta">Task 1 に対応 · 約 6 分 · 原ページの小見出し：Detailed Tasks 1 · 関係：19 の 2.1、2.3
+    <a href="https://academy.pega.com/challenge/configuring-flow-action-post-processing/v9/in/92306/92316" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：関係者を加えるタイミングを早める</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>問い</th><th>答え</th></tr>
+    <tr><td>やることは変わったか？</td><td>変わっていない。やはり「候補者を関係者として加える」</td></tr>
+    <tr><td>変わったのは何か？</td><td><b>タイミング</b>：Screening ステージの最初から、Submission ステージの最初のフォームの送信のときに早める</td></tr>
+    <tr><td>なぜ Collect Personal Details に付けるのか？</td><td>候補者の名前とメールアドレスはこのフォームで入れるから。フォームの送信の前にはケースにそのデータがなく、加えても空の関係者になる</td></tr>
+    <tr><td>なぜ後処理か？</td><td>後処理はユーザーの送信のあとに走り（19 の 1.1）、このときちょうどデータがそろっている</td></tr>
+  </table>
+  </div>
+  <p>Scenario は 3 つの名前を使っていて、指すものを区別する必要があります：<b>Collect Candidate Details</b> はプロセス（Submission ステージの中）、<b>Collect Personal Details</b> はこのプロセスの最初のアサインメント / フォーム、その裏の Flow Action のルールの名前は <b>CollectPersonalDetails_0</b> です。</p>
+
+  <h3 id="t1-2">1.2 フロー図から CollectPersonalDetails_0 を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>インスタンスを起動し、User name に <code>SSA@TGB</code>、Password に <code>pega123!</code> を入れます。</li>
+    <li><b>Dev Studio</b> で、Candidate のケースから <b>Collect Candidate Details</b> のプロセスをクリックし、さらに <b>Open Process</b> をクリックしてフロー図を開きます。</li>
+    <li><b>Collect Personal Details</b> のコネクター（connector）を右クリックし、<b>Open Flow Action</b> を選んで、<code>CollectPersonalDetails_0</code> の Flow Action を開きます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>なぜアサインメントではなくコネクターを右クリックするのか</b>：フロー図では、Flow Action はアサインメントのあとのコネクターの上に描かれます（ユーザーがこのアクションを実行すると、フローがこの線にそって進む）。なので Flow Action の入口はコネクターの右クリックのメニューにあります。</li>
+    <li><b>名前のうしろの _0</b>：App Studio でステップを作ると、プラットフォームが自動で作る Flow Action の名前のうしろに番号の接尾辞が付きます。_0 が見えたら、ライフサイクルのそのステップが自動で作ったもので、手で作った共用の Flow Action ではないとわかります。</li>
+    <li>つまりそれは Candidate だけのものなので、直接後処理を加えてもほかのケースタイプには影響せず、<a href="19.Flow-Action-processing.ja.html#t1-6">19 の 1.6</a> にしたがって特殊化する必要はありません。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Post-Processing › Run activity</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ルールフォームで <b>Action</b> タブをクリックします。</li>
+    <li><b>Post-Processing</b> の区画の <b>Run activity</b> のフィールドで <b>addWorkObjectParty</b> を選びます。</li>
+    <li>下の表のとおりにパラメーターの値を更新します：
+      <div class="table-wrap">
+      <table>
+        <tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td>PartyRole</td><td><code>Candidate</code></td></tr>
+        <tr><td>PartyClass</td><td><code>TGB-FW-HR-Data-Candidate</code></td></tr>
+        <tr><td>PartyModel</td><td><code>NewParty</code></td></tr>
+      </table>
+      </div></li>
+    <li><span class="kbd">Save</span>。このあと、ユーザーが Collect Personal Details のフォームを送信すると、システムが候補者をケースに加えます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：Post-Processing の区画を入れ終えたあとの様子（スクリーンショットでの確認待ち）</b>
+    19 の 2.3（ドキュメント）のフィールドの順番から考えると：Run robotic Automation（空）、Savable Data Pages（空）、Apply cost（空）、Apply Data Transform（空）、<b>Run activity</b> = addWorkObjectParty。activity を選ぶと、下に <b>Parameters</b> の区画が現れ、この activity が宣言するパラメーターが並ぶと考えられます。この問題では上の表の 3 行だけを変え、ほかのパラメーターは初期設定のままにします。パラメーターの値はふつう引用符を付けずにそのまま書きます。インスタンスでパラメーターの欄が式を求めるなら、二重引用符付きの文字列で書きます。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Run activity のドロップダウンで addWorkObjectParty を選べるのは、それが Work- クラスの標準の activity で、Candidate のクラスが Work- を継承し、ルール解決で見つけられるからです（<a href="09.Rule-resolution.ja.html#t2-4">09 の 2.4</a>）。</li>
+    <li>後処理の区画の Data Transform と activity はどちらもパラメーターを付けられます。パラメーターの表にどの行が出るかは、呼び出されるルール自身が宣言します。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 3 つのパラメーターを読み解く</h3>
+  <p>「関係者」には Pega で入れかえて使える 3 つの呼び方があります：<b>Case participant</b>、<b>Work party</b>、<b>Stakeholder</b> です（Work Parties のドキュメントの原文）。どれもケースに関係する人や組織を指し、システムの中のユーザーでも、アカウントのない外部の人（応募者など）でもかまいません。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>パラメーター</th><th>値</th><th>何か</th><th>根拠</th></tr>
+    <tr><td><b>PartyRole</b></td><td>Candidate</td><td>関係者の<b>ロール</b>の ID で、ケースタイプにすでに定義されたロールの 1 つでなければならない（App Studio：Settings › Participants。Dev Studio：Work Parties ルールの Role の列）</td><td>ドキュメント：Role はこの参加者のロールを内部で参照する一意の ID で、ルーティングのロジックや Data Transform で使う</td></tr>
+    <tr><td><b>PartyClass</b></td><td>TGB-FW-HR-Data-Candidate</td><td>この関係者のデータを持つ<b>クラス</b>で、関係者のページにどんなフィールドがあるかを決める</td><td>ドキュメント：Party class は参加者のデータ構造を定義するクラスを指定する。たとえば内部のユーザーは Data-Party-Operator、個人は Data-Party-Person</td></tr>
+    <tr><td><b>PartyModel</b></td><td>NewParty</td><td>関係者のページを<b>初期化</b>するモデル（Data Transform）</td><td>補足 2 を見る</td></tr>
+  </table>
+  </div>
+  <p>PartyClass のクラス名は、<a href="16.Configuring-parallel-processing.ja.html#t1-3">16 の 1.3</a> の Interview と同じくフレームワークの層（<b>FW</b>）にあります：候補者というデータオブジェクトは複数の HR のアプリケーションで再利用するためのものです。名前から考えると、おそらく Data-Party-Person を継承していると考えられます（応募者はシステムのアカウントのない個人）。</p>
+  <div class="box extra">
+    <b>補足 2：NewParty とは何か（スクリーンショットでの確認待ち）</b>
+    addWorkObjectParty は docs.pega.com で公開のドキュメントが見つかりません。Work Parties のドキュメントの Data Transform の列（「実行時に参加者のデータを初期化または事前入力する。たとえばケースのコンテキストにもとづいて参加者の名前と連絡先を自動で入れる」）とプラットフォームの動きから考えると：PartyModel は、PartyClass（またはそれが継承するクラス）で探す Data Transform の名前だと考えられます。activity はまず PartyClass にもとづいて関係者のページを作り、次に NewParty という名前の Data Transform を実行して、ケースにいま入れた候補者の名前やメールアドレスなどを関係者のページに写し、最後に PartyRole をキーにしてケースの関係者の一覧（ケースの pyWorkParty のページグループ）に付ける、という流れです。Dev Studio で NewParty を検索し、Applies To が TGB-FW-HR-Data-Candidate かどうかを見れば確かめられます。
+  </div>
+
+  <h3 id="t1-5">1.5 なぜ後処理の activity なのか、そして保存</h3>
+  <ul>
+    <li><b>なぜ Data Transform ではなく activity か</b>：関係者を加えるのはいくつかのフィールドをコピーするだけではなく、関係者のページを作り、ロールにもとづいてケースの関係者の一覧に登録し、すでにあるときの場合も扱う必要があるからです。プラットフォームはこれらを標準の activity にまとめているので、そのまま呼び出せばよいのです（<a href="19.Flow-Action-processing.ja.html#t1-5">19 の補足 2</a>）。</li>
+    <li><b>なぜステップではなく後処理に置くか</b>：ユーザーがこのフォームでいま入れた値に依存し（ドキュメントの原文：ユーザーがこの Flow Action を選んだあとに入れたパラメーターに依存するなら、プロセスに入れず後処理に置く）、しかも今回の送信と結びついて、送信 1 回につき 1 回加えるからです。</li>
+    <li><b>Commit しない</b>：addWorkObjectParty はクリップボードのケースを変えるだけで、コミットはフローのエンジンが Flow Action の終わりにまとめて行います（19 の 2.3）。</li>
+    <li><b>保存</b>：CollectPersonalDetails_0 は HRApps のロックされていないルールセットのバージョンに入れる必要があります。ロックされていると表示されたら、Save as で書きこめるバージョンに保存します。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題で変えるのは「何をするか」ですか、「いつするか」ですか？</summary>
+    <div class="ans">いつするかです：候補者を関係者として加えることは変わらず、タイミングが Screening の最初から Collect Personal Details の送信のときに早まります。</div></details>
+  <details class="quiz"><summary>Q2. フロー図で、あるアサインメントの Flow Action をどうやって開きますか？</summary>
+    <div class="ans">アサインメントのあとのコネクター（connector）を右クリックし、Open Flow Action を選びます。</div></details>
+  <details class="quiz"><summary>Q3. addWorkObjectParty は Action タブのどこに入れますか？</summary>
+    <div class="ans">Post-Processing の区画の Run activity のフィールドで、それから Parameters に PartyRole、PartyClass、PartyModel を入れます。</div></details>
+  <details class="quiz"><summary>Q4. 3 つのパラメーターはそれぞれどんな値で、どんな意味ですか？</summary>
+    <div class="ans">PartyRole = Candidate（関係者のロール）、PartyClass = TGB-FW-HR-Data-Candidate（関係者のデータのクラス）、PartyModel = NewParty（関係者のページを初期化するモデル）です。</div></details>
+  <details class="quiz"><summary>Q5. なぜ Submission ステージのもっと前の位置ではなく、Collect Personal Details に付けるのですか？</summary>
+    <div class="ans">候補者の名前とメールアドレスはこのフォームで入れ、送信の前にはケースにそのデータがないからです。後処理は送信のあとに走るので、データがちょうどそろっています。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Remove the Create candidate Process from the Screening Stage <span class="en">Screening の古いプロセスを消す</span></h2>
+  <div class="meta">Task 2 に対応 · 約 4 分 · 原ページの小見出し：Detailed Tasks 2（Note あり）/ Confirm your work
+    <a href="https://academy.pega.com/challenge/configuring-flow-action-post-processing/v9/in/92306/92316" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 読み解く：なぜ消さなければならないのか</h3>
+  <ul>
+    <li>Scenario：Task 1 を終えたら、Create Candidate Party のプロセスは「もう要らない」。</li>
+    <li>消さないとどうなるか：同じ候補者が Submission で 1 回加えられ、Screening でまた 1 回加えられます。関係者の一覧に重複が出るか、2 回めが 1 回めを上書きするかもしれません。</li>
+    <li>Task の題名は "Create candidate Process"（小文字の c）、手順は <b>Create Candidate Party</b> と書いていますが、インスタンスの名前を正とし、同じものです。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：Create Candidate Party の中はもともと何だったか（スクリーンショットでの確認待ち）</b>
+    名前と Task 1 から考えると：それは Screening ステージの最初の自動のプロセスで、中ではおそらく Utility shape で同じ addWorkObjectParty（または同じことをする Data Transform）を呼んでいて、パラメーターも Candidate というロールだと考えられます。Task 1 は、このアクションを「フローの中の 1 ステップ」から「フォームの送信の後処理」に移したことになります。消す前に Dev Studio でそれを開いて一目見て、パラメーターが Task 1 の 3 つと同じかを確かめられます。
+  </div>
+
+  <h3 id="t2-2">2.2 消して保存する</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Case Life Cycle の <b>Screening</b> ステージで <b>Create Candidate Party</b> のプロセスをクリックします。</li>
+    <li><b>Delete</b>（削除）のアイコンをクリックしてこのプロセスを消します。</li>
+    <li>Case Life Cycle のヘッダーで <span class="kbd">Save</span> をクリックします。Create Candidate Party が Candidate のライフサイクルから取り除かれます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>ライフサイクルからプロセスを消すと、消えるのはステージからこのプロセスへの<b>参照</b>で、裏のフロールールはルールセットに残ります（次の節）。</li>
+    <li>消すのは Screening の最初のその 1 つで、Screening のほかのプロセスは動かしません。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ もう使わないルールをどう扱うか</h3>
+  <p>原ページの Note：ケースタイプからあるルールの使用を外すときは、それがアプリケーションのほかの場所でまだ使われているかを確かめることを忘れないでください。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>状況</th><th>やり方</th><th>理由</th></tr>
+    <tr><td>ほかの場所でまだ使っている</td><td>残す</td><td>消すとほかの場所が切れる</td></tr>
+    <tr><td>だれも使っておらず、いまのロックされていないバージョンにだけある</td><td>アプリケーションから消すことを検討する</td><td>使わないルールを減らす</td></tr>
+    <tr><td>だれも使っていないが、<b>以前のルールセットのバージョン</b>（ロック済み）にある</td><td><b>Withdraw</b> する必要がある（より高いバージョンに Availability = Withdrawn のコピーを保存する）</td><td>ロックされたバージョンのルールは消せない。Withdrawn はルール解決にこのルールと、より低いバージョンの同じ名前のルールを飛ばさせる</td></tr>
+  </table>
+  </div>
+  <p>だれかが使っているかの調べ方：Dev Studio でそのフロールールを開き、Actions › View references（参照を見る）を使います。Withdrawn のきまりは <a href="09.Rule-resolution.ja.html#t5-5">09 の 5.5</a>、それが skim のときにどうなるかは <a href="02.Application-versioning.ja.html">02 Application versioning</a>（「メジャーは捨て、マイナーは残す」）、サーカムスタンスでの別の使い方は <a href="06.Circumstancing-Case-processing.ja.html#t3-4">06 の 3.4</a> を見てください。</p>
+
+  <h3 id="t2-4">2.4 ★ 確かめ方とトラブルシューティング</h3>
+  <h4>操作手順（Confirm your work）</h4>
+  <ol>
+    <li>App Studio で Candidate のケースから <b>Save and run</b> をクリックし、Candidate のケースを 1 つ作ります。</li>
+    <li>Collect Personal Details を入れ終えて送信し、<b>Collect Educational Details</b> のフォームまで進めます。</li>
+    <li>ケースの <b>Stakeholders</b> の区画に候補者が表示されていることを確かめます。</li>
+    <li>原ページの Note：Stakeholders の区画に候補者の名前が表示されないときは、Utilities のパネルを<b>たたんでから開き直して</b>更新します。</li>
+  </ol>
+  <h4>よくあるまちがいの対照</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>原因と対処</th></tr>
+    <tr><td>Stakeholders の区画が空</td><td>まず Utilities のパネルをたたんでから開き直して更新する。それでも空なら、Run activity を Pre-Processing ではなく <b>Post</b>-Processing に入れたかを確かめる</td></tr>
+    <tr><td>Stakeholders に 1 件あるが、名前とメールアドレスが空</td><td>PartyModel をまちがえていて（NewParty でない）、関係者のページが初期化されていない</td></tr>
+    <tr><td>フォームを送信するとエラーになる</td><td>PartyRole がケースタイプで定義されたロールでないか、PartyClass のつづりがまちがっている（TGB-<b>FW</b>-HR-Data-Candidate に注意）</td></tr>
+    <tr><td>Screening に進むと候補者が 2 件出る</td><td>Task 2 をしていないか、消したのに Save していない</td></tr>
+    <tr><td>Flow Action の保存に失敗する</td><td>ルールセットのバージョンがロックされている。書きこめるバージョンに Save as する</td></tr>
+  </table>
+  </div>
+  <h4>しめくくり：本当にほしい効果</h4>
+  <p>確かめる手順は Stakeholders の区画を見ただけです。Scenario の最終的な目的は「まだ Submission にいる候補者にメールを送れる」ことです：いまは Send email の宛先で Participants › Candidate を選べます（CSA <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html#t1-4">21 の 1.4</a>）。それは次のバージョンのことで、この問題ではしなくてかまいません。</p>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Task 1 を終えたあと、Create Candidate Party を消さないとどうなりますか？</summary>
+    <div class="ans">候補者が Submission と Screening でそれぞれ 1 回ずつ加えられ、関係者が重複するか上書きされるかもしれません。</div></details>
+  <details class="quiz"><summary>Q2. ライフサイクルでプロセスを消すと、裏のフロールールも消えますか？</summary>
+    <div class="ans">消えません。消えるのはステージからそれへの参照だけで、ルールはルールセットに残ります。</div></details>
+  <details class="quiz"><summary>Q3. もう使わないルールがロックされた古いバージョンにあるとき、どうやってアプリケーションから消しますか？</summary>
+    <div class="ans">Withdraw します：より高いバージョンに Availability = Withdrawn のコピーを保存します。</div></details>
+  <details class="quiz"><summary>Q4. 確かめるときに Stakeholders の区画に候補者が表示されなければ、まず何をしますか？</summary>
+    <div class="ans">Utilities のパネルをたたんでから開き直して更新します。</div></details>
+  <details class="quiz"><summary>Q5. 確かめるときはどのフォームまで進めますか？なぜそれですか？</summary>
+    <div class="ans">Collect Educational Details です：Collect Personal Details の次のフォームで、ここまで来ると後処理がすでに走っていて、しかもケースはまだ Submission ステージにいるからです。</div></details>
+</section>
+
+<!-- ================= 3. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Stakeholder / Work party / Case participant</td><td>関係者 / ワークパーティー / ケースの参加者</td><td>3 つの名前で 1 つのもの。この問題では候補者</td></tr>
+    <tr><td>Collect Candidate Details</td><td>候補者の情報を集める（プロセス）</td><td>Submission ステージの中のプロセス</td></tr>
+    <tr><td>Collect Personal Details</td><td>個人の情報を集める（フォーム）</td><td>そのプロセスの最初のフォーム</td></tr>
+    <tr><td>CollectPersonalDetails_0</td><td>対応する Flow Action のルール</td><td>この問題で後処理を加えるところ</td></tr>
+    <tr><td>Connector</td><td>コネクター</td><td>それを右クリック › Open Flow Action</td></tr>
+    <tr><td>Post-Processing › Run activity</td><td>後処理 › activity を実行</td><td>addWorkObjectParty を入れる</td></tr>
+    <tr><td>addWorkObjectParty</td><td>関係者を加える標準の activity</td><td>Work- クラスが用意している</td></tr>
+    <tr><td>PartyRole / PartyClass / PartyModel</td><td>ロール / データのクラス / 初期化のモデル</td><td>Candidate / TGB-FW-HR-Data-Candidate / NewParty</td></tr>
+    <tr><td>Create Candidate Party</td><td>候補者の関係者を作る（プロセス）</td><td>Screening の、消される古いやり方</td></tr>
+    <tr><td>Withdraw</td><td>取り下げ</td><td>ロックされたバージョンの古いルールを無効にする</td></tr>
+    <tr><td>Stakeholders area / Utilities pane</td><td>関係者の区画 / ユーティリティのパネル</td><td>確かめるときに見るところ。たたんでから開き直すと更新できる</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>後処理 vs フローの中のステップ</h4><p>古いやり方は Screening の中の 1 つのプロセス、新しいやり方はフォームの送信の後処理です。データを入れ終えたとたんに加えるので、タイミングがいちばん早く、いちばん正確です。</p></div>
+    <div class="card"><h4>プロセス vs フォーム vs Flow Action</h4><p>Collect Candidate Details（プロセス）› Collect Personal Details（アサインメント / フォーム）› CollectPersonalDetails_0（Flow Action のルール）。</p></div>
+    <div class="card"><h4>参照を消す vs ルールを消す</h4><p>ライフサイクルでプロセスを消すのは参照を消すだけです。ルールそのものは、消すか Withdraw するかを別に判断します。</p></div>
+    <div class="card"><h4>Run activity vs Apply Data Transform</h4><p>関係者を加えるにはページを作り、ロールを登録する必要があるので標準の activity を使います。単にフィールドをコピーするだけなら Data Transform を使います。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>Task 1</h3>
+  <ul>
+    <li>☐ Collect Candidate Details のフロー図で Collect Personal Details のコネクターを右クリックし、CollectPersonalDetails_0 を開いた</li>
+    <li>☐ Action タブ › <b>Post</b>-Processing › Run activity = <b>addWorkObjectParty</b></li>
+    <li>☐ PartyRole = Candidate、PartyClass = TGB-FW-HR-Data-Candidate、PartyModel = NewParty</li>
+    <li>☐ Flow Action を保存した</li>
+  </ul>
+  <h3>Task 2</h3>
+  <ul>
+    <li>☐ Screening ステージの <b>Create Candidate Party</b> のプロセスを消した</li>
+    <li>☐ Case Life Cycle のヘッダーで Save をクリックした</li>
+  </ul>
+  <h3>確かめる</h3>
+  <ul>
+    <li>☐ Save and run で Candidate を新しく作り、Collect Educational Details まで進めた</li>
+    <li>☐ Stakeholders の区画に候補者が表示される（必要なら Utilities のパネルをたたんでから開き直す）</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<!-- ================= 5. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>セットの Module</b>：<a href="19.Flow-Action-processing.ja.html">19 Flow Action processing</a>（前 / 後処理の順番、各フィールド、使うべきでないとき）。</li>
+    <li><b>ルートの次の項目</b>：<a href="21.Organization-records.ja.html">21. Module "Organization records"</a>（3 Topics、25 min）と <a href="22.Updating-Assignment-routing.ja.html">22. Challenge "Updating Assignment routing"</a>。この Mission のしめくくりは <a href="23.Case-Management-Intermediate-Mission-Exercise.ja.html">23 Mission Exercise</a> です（US-3202 の延長は、このページの後処理を Data Transform でやる版）。</li>
+    <li><b>同じ Candidate ケース</b>：<a href="16.Configuring-parallel-processing.ja.html">16</a>（面接の並行）、<a href="18.Configuring-Case-locking.ja.html">18</a>（ロック）、<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07</a>（Send Offer Letter。送る相手はまさに候補者）。</li>
+    <li><b>このディレクトリの関連</b>：<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（Withdrawn、クラスの継承で Work- の activity を選べること）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html">21 Sending emails during Case processing</a>（Participants にもとづいてメールを送る）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="34.Securing-an-application-using-attribute-based-access-control.ja.html">34 Securing an application using ABAC</a>（同じ CollectCandidateDetails_0 のフローで、Collect Personal Details のコネクターで値を設定し、TIN のマスクを制御する）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a>（activity の構造、Call / Branch、Activity type）、<a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a>（同じ Flow Action のフォームのもう 1 つの部分：フォームの更新の条件）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Configuring Flow Action post-processing」Challenge (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

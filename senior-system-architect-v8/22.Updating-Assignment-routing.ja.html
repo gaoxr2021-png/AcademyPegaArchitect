@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Updating Assignment routing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Updating Assignment routing</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="22.Updating-Assignment-routing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create the Work Group and Work Queue</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 2 つの表を読む：どれがどれを指すか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ワークグループを作る：Payroll@TGB</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ ワークキューを作る：TGBPayrollWB</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 組織のフィールドはどこから来るか</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Update the Assignment to route to the new Work Queue</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 読む：ルーティングとケースのステータスの 2 つ</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Payroll Setup の Life Cycle を開く</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Review selections のステップを設定する</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 確認とトラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Updating Assignment routing</h1>
+  <div class="cn">アサインメントのルーティングを更新する：Payroll のチームとキューを作り、審査のステップをそこへ送る —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：HRApps / TGB</span>
+  </div>
+
+  <p><a href="21.Organization-records.ja.html">21 Organization records</a> の対になる練習です：<a href="21.Organization-records.ja.html#t2-2">21 の 2.2</a>、<a href="21.Organization-records.ja.html#t2-3">2.3</a> にしたがって Dev Studio でワークグループとワークキューを 1 つずつ作り、さらにあるステップのルーティングを新しいキューに変えます。</p>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>HR 部門は新しい社員を会社の給与システムに加えられるようにしたく、PegaHR のアプリケーションにはそれを行うケースタイプ（<b>Payroll Setup</b>）がすでにあります。Business Architect は、いまの業務のプロセスは当面これで足りると考えていますが、プロセスが使うワークキューが TGB の新しい組織構造と合っていません。HR の要求：新しい組織構造に合うワークキューとワークグループを 1 つずつ新しく作ること。シナリオはこうも言っています：変更はいまの <b>Complete enrollment</b> プロセスのコピーで行うこと。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge にはデモ動画がありません。まず Challenge のページで Initialize Pega instance をクリックしてインスタンスを起動します（最大 5 分）。</p>
+
+  <h3>終えた後にできるようになること</h3>
+  <ul>
+    <li>Dev Studio でワークグループとワークキューを作り、2 つがなぜおたがいを参照するのかを説明できる。</li>
+    <li>アサインメントを指定のワークキューにルーティングし、Case history で確かめられる。</li>
+  </ul>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>終えた後こうなっているべき</th></tr>
+    <tr><td>Work Group</td><td>Short description <b>TGB Payroll</b>；Work Group name <b>Payroll@TGB</b>；Manager <b>Manager@TGB</b>；Default Work Queue <b>default@TGB</b></td></tr>
+    <tr><td>Work Queue</td><td>Short description <b>TGB Payroll Work Queue</b>；Work Queue <b>TGBPayrollWB</b>；Name <b>TGB</b>；Division <b>Finance</b>；Unit <b>Accounting</b>；Work Group <b>Payroll@TGB</b></td></tr>
+    <tr><td>Payroll Setup › Review selections のステップ</td><td>Route to <b>Work Queue</b>；Work Queue name <b>TGBPayrollWB</b>；Set Case Status <b>Pending-Fulfillment</b></td></tr>
+    <tr><td>実行時</td><td>ケースが Complete enrollment のステージまで進んだあと、Case history にアサインメントがこのワークキューに入ったと表示される</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がなく、上の表は Detailed Tasks の 3 つの値の表と "Confirm your work" から整理したものです。</p>
+
+  <h3>どの手順をどこで設定するか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>やること</th><th>どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>ワークグループを作る</td><td>Dev Studio のヘッダーの <b>Create</b> › <b>Organization</b> › <b>Work Group</b></td><td>組織のレコードは Dev Studio の Create メニューで作る（21 の 2.2）</td></tr>
+    <tr><td>2</td><td>ワークキューを作る</td><td>Dev Studio のヘッダーの <b>Create</b> › <b>Organization</b> › <b>Work Queue</b></td><td>Division / Unit / Work Group を 1 つずつ指定する必要があり、App Studio の Create Work Queue ではできない（21 の 2.4）</td></tr>
+    <tr><td>3</td><td>Review selections のルーティングを変える</td><td>Dev Studio で <b>Payroll Setup</b> のケースタイプを開く → Case Life Cycle → ステップのプロパティのパネル</td><td>Detailed Tasks が Dev Studio を指定している。Case Life Cycle は App Studio と同じデザイナー</td></tr>
+    <tr><td>4</td><td>確認</td><td><b>Web Portal</b> → ケースの history</td><td>Confirm your work の指定</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/updating-assignment-routing/v9/in/92306/92316" target="_blank">Challenge：Updating Assignment routing (v9) ↗</a> Scenario</td><td>全体 10 min</td></tr>
+    <tr><td>1、2</td><td>同じページの Detailed Tasks 1、2 + Confirm your work</td><td>—</td></tr>
+    <tr><td>1.2、1.3 の根拠</td><td>21 で取得済み：Academy の Topic が転載した Creating Work Groups / Creating a Work Queue。docs <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-work-groups.html" target="_blank">creating-work-groups</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-work-queue.html" target="_blank">creating-work-queue</a></td><td>—</td></tr>
+    <tr><td>2.3 の根拠</td><td>21 で取得済み：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/assigning-tasks-users.html" target="_blank">Assigning tasks to users</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge のページには Journey map の technical documentation のリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：終えた後どれがどれを指すか</h3>
+  <div class="hier">
+    <div class="lvl top">TGB（Organization）› Finance（Division）› Accounting（Unit）</div>
+    <div class="lvl stage">ワークキュー TGBPayrollWB：Accounting の Unit に属し、既定のワークグループ = Payroll@TGB</div>
+    <div class="lvl process">ワークグループ Payroll@TGB：manager = Manager@TGB、既定のワークキュー = default@TGB</div>
+    <div class="lvl step">Payroll Setup › Review selections のステップ：ワークキュー TGBPayrollWB にルーティング、ケースのステータスは Pending-Fulfillment</div>
+  </div>
+
+  <div class="box">
+    <b>シナリオは「コピーで行う」と言うが、Detailed Tasks にはこの手順がない</b>
+    シナリオの最後の 1 文は、いまの Complete enrollment プロセスの<b>コピー</b>で変えるよう求めています。しかし Detailed Tasks は Payroll Setup の Case Life Cycle で Review selections のステップを直接変えていて、「プロセスをコピーする」手順はどこにもなく、Confirm your work もルーティングの結果だけを見ます。Detailed Tasks のとおりにやれば足ります。シナリオのとおりにやりたいなら：Dev Studio で Complete enrollment の Flow ルールを開き、書き込めるルールセットのバージョンに Save as し（同じ名前・同じクラスなら、ルール解決はより高いバージョンを取る）、それからコピーで変えます。これは <a href="20.Configuring-Flow-Action-post-processing.ja.html#t2-3">20 の 2.3</a> で説明した「ロックされたバージョンのルールは変えない」と同じ理屈です。
+  </div>
+
+  <div class="box tip">
+    <b>21 のモジュール、CSA 16 とのつながり</b>
+    Task 1 の 2 つの表はフィールドごとに <a href="21.Organization-records.ja.html#t2-2">21 の 2.2</a>（ワークグループ）と <a href="21.Organization-records.ja.html#t2-3">2.3</a>（ワークキュー）に対応します。ワークグループの既定のキューに新しいキューではなく default@TGB を入れる理由は、<a href="21.Organization-records.ja.html#t2-1">21 の 2.1</a>（おたがいに依存する）と <a href="21.Organization-records.ja.html#t1-4">1.4</a>（多対多）にあります。Task 2 の Route to Work Queue は CSA の <a href="../system-architect-v8/16.Routing-Assignments-to-users.ja.html#t1-5">16 の 1.5</a> を見てください。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    3 つの値の表は原文で、設定の手順は 21 で取得した公式ドキュメントを根拠にしています。原ページには「設定し終えた様子」のスクリーンショットが 2 枚あり取得できなかったため、紫の補足の枠は 2 か所で、どちらもスクリーンショットでの確認待ちです：補足 1（1.3）ワークキューのフォームの、表に書かれていないフィールド（Type など）。補足 2（2.3）Review selections のプロパティのパネルでの Route to / Work Queue name / Set Case Status の 3 項目の位置。
+    <br>用語：Work Group / Work Queue はフォームやフィールドの名前としては英語のまま、概念としてはワークグループ / ワークキューと書いています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create the Work Group and Work Queue <span class="en">ワークグループとワークキューを作る</span></h2>
+  <div class="meta">Task 1 に対応 · 約 5 分 · 原ページの小見出し：Detailed Tasks 1 · 関係：21 の 2.1–2.3
+    <a href="https://academy.pega.com/challenge/updating-assignment-routing/v9/in/92306/92316" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 2 つの表を読む：どれがどれを指すか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>値</th><th>指す先</th><th>注意</th></tr>
+    <tr><td>Work Group › Default Work Queue</td><td>default@TGB</td><td>組織の最後の受け皿のキュー</td><td>新しく作る TGBPayrollWB <b>ではない</b></td></tr>
+    <tr><td>Work Group › Manager</td><td>Manager@TGB</td><td>すでにあるオペレーター</td><td>インスタンスに用意済み</td></tr>
+    <tr><td>Work Queue › Work Group</td><td>Payroll@TGB</td><td>作ったばかりのワークグループ</td><td>だから先にワークグループを作る必要がある</td></tr>
+    <tr><td>Work Queue › Name / Division / Unit</td><td>TGB / Finance / Accounting</td><td>組織構造にすでにある 3 層</td><td>キューは Accounting という Unit に付く</td></tr>
+  </table>
+  </div>
+  <p>ワークグループの既定のキューが default@TGB である理由：ワークグループを作る時点では新しいキューはまだなく、すでにあるものを入れるしかありません（<a href="21.Organization-records.ja.html#t2-1">21 の 2.1</a>）。Challenge があとで TGBPayrollWB に戻して変えるよう求めていないのも筋が通っています：ワークグループとワークキューは多対多で（<a href="21.Organization-records.ja.html#t1-4">21 の 1.4</a>）、TGBPayrollWB が Payroll@TGB に属することは、それが Payroll@TGB の<b>既定の</b>キューであることを求めません。アサインメントがどのキューに行くかはステップのルーティングが決め（Task 2）、ワークグループの既定のキューにはよりません。</p>
+
+  <h3 id="t1-2">1.2 ワークグループを作る：Payroll@TGB</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>インスタンスを起動し、User name に <code>SSA@TGB</code>、Password に <code>pega123!</code> を入れます。</li>
+    <li>Dev Studio のヘッダーの <b>Create</b> › <b>Organization</b> › <b>Work Group</b>（原ページの Tip）。</li>
+    <li><b>Short description</b>：<code>TGB Payroll</code>、<b>Work Group name</b>：<code>Payroll@TGB</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li>Settings の区画：<b>Manager</b>：<code>Manager@TGB</code>、<b>Default Work Queue</b>：<code>default@TGB</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>名前 Payroll@TGB は「名前 + @ + 組織名」のベストプラクティスに合っています（21 の 2.2）。</li>
+    <li>Manager@TGB はこのチームの報告先のマネージャーです：メンバーが期限を過ぎたとき、システムはワークグループからこの人を見つけて通知を送ります。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ ワークキューを作る：TGBPayrollWB</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio のヘッダーの <b>Create</b> › <b>Organization</b> › <b>Work Queue</b>（原ページの Tip）。</li>
+    <li><b>Short description</b>：<code>TGB Payroll Work Queue</code>、<b>Work Queue</b>：<code>TGBPayrollWB</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li>Organization の区画：<b>Name</b> <code>TGB</code>、<b>Division</b> <code>Finance</code>、<b>Unit</b> <code>Accounting</code>、<b>Work Group</b> <code>Payroll@TGB</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：表に書かれていないフィールド（スクリーンショットでの確認待ち）</b>
+    21 の 2.3（ドキュメント）によると、Work Queue のタブには General の区画の <b>Type</b> もあります：この問題のキューは HR や財務の担当者が処理するので、<b>Standard</b>（既定値）であるべきで、Robotic ではありません。Contacts（新しい仕事をだれに通知するか）と Roles（だれが処理できるか）は任意の項目で、表に値がなければ空欄のままにします。Roles を空欄にすると、このキューにアクセスできる人はだれでもその中の仕事を処理できます。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>名前が <b>WB</b> で終わる理由：workbasket はワークキューの古い名前です（クラス名はいまも Data-Admin-WorkBasket）。ドキュメントはいま WQ を勧めていますが、採点は表の <code>TGBPayrollWB</code> によるので、そのまま写します。</li>
+    <li>Confirm your work の最後の文は "TGBPayroll Work Queue" と書いていますが、これはこの TGBPayrollWB のことで、history に表示されるのは short description かキューの ID かもしれず、インスタンスでの表示を正とします。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 組織のフィールドはどこから来るか</h3>
+  <ul>
+    <li>Name / Division / Unit の 3 つには、組織構造に<b>すでにある</b>レコードを入れます：TGB の組織、Finance の部門、Accounting の単位。インスタンスにはこの 3 層が用意されているはずです（シナリオの言う「新しい組織構造」）。</li>
+    <li>Division や Unit のドロップダウンに Finance / Accounting が見つからないときは、まず組織図で構造を見ます：Dev Studio のヘッダーの Configure › Org &amp; Security › Organization › Organizational Chart（<a href="21.Organization-records.ja.html#t3-4">21 の 3.4</a>）。</li>
+    <li>ワークキューは Unit に属するので、このキューは組織のレポートでは Accounting のものとして数えられます。しかしだれがその中から仕事を取れるかは、ワークグループのメンバーと Roles で決まります。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜワークグループを先に作り、それからワークキューを作る必要があるのですか？</summary>
+    <div class="ans">ワークキューの Work Group のフィールドには Payroll@TGB を入れるので、それが先にある必要があります。ワークグループの既定のキューのほうは、まずすでにある default@TGB を使います。</div></details>
+  <details class="quiz"><summary>Q2. Payroll@TGB の既定のワークキューは何ですか？なぜ新しいキューではないのですか？</summary>
+    <div class="ans">default@TGB です。ワークグループを作る時点では新しいキューはまだありません。それに 2 つは多対多で、TGBPayrollWB がこのグループに属することは、それが既定のキューであることを求めません。</div></details>
+  <details class="quiz"><summary>Q3. TGBPayrollWB は組織構造のどの層に付きますか？</summary>
+    <div class="ans">TGB › Finance › Accounting で、Accounting という Unit に属します。</div></details>
+  <details class="quiz"><summary>Q4. キューの名前はなぜ WB で終わるのですか？</summary>
+    <div class="ans">workbasket がワークキューの古い名前だからです。ドキュメントはいま WQ を勧めていますが、この問題では表の名前どおりに入れます。</div></details>
+  <details class="quiz"><summary>Q5. ワークグループとワークキューを作るメニューのパスは？</summary>
+    <div class="ans">Dev Studio のヘッダーの Create › Organization › Work Group / Work Queue です。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Update the Assignment to route to the new Work Queue <span class="en">審査のステップを新しいキューにルーティングする</span></h2>
+  <div class="meta">Task 2 に対応 · 約 5 分 · 原ページの小見出し：Detailed Tasks 2 / Confirm your work · 関係：CSA 16 の 1.5
+    <a href="https://academy.pega.com/challenge/updating-assignment-routing/v9/in/92306/92316" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 読む：ルーティングとケースのステータスの 2 つ</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>値</th><th>意味</th></tr>
+    <tr><td>Route to</td><td>Work Queue</td><td>特定の人ではなく、チームで共有するキューに渡し、手のあいた人が取る（CSA <a href="../system-architect-v8/16.Routing-Assignments-to-users.ja.html#t1-2">16 の 1.2</a> の 4 つの選択肢の 1 つ）</td></tr>
+    <tr><td>Work Queue name</td><td>TGBPayrollWB</td><td>Task 1 で作ったキュー</td></tr>
+    <tr><td>Set Case Status</td><td>Pending-Fulfillment</td><td>ケースがこのステップに来たとき、ステータスを「履行待ち」に変える（Pending- で始まるステータスは、何かが終わるのを待っていることを表す）</td></tr>
+  </table>
+  </div>
+  <p>2 つはたがいに独立しています：ルーティングはこのステップを<b>だれが</b>するかを決め、ケースのステータスはこのステップのあいだケースが<b>どの段階にあるか</b>を決めます（レポートや条件で使われる）。</p>
+
+  <h3 id="t2-2">2.2 Payroll Setup の Life Cycle を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio で <b>Payroll Setup</b> のケースタイプを開き、Case Life Cycle を表示します。</li>
+    <li><b>Review selections</b> のステップを選びます（Complete enrollment のステージ / プロセスにあり、確認するときはこのステージまで進める）。</li>
+  </ol>
+
+  <h3 id="t2-3">2.3 ★ Review selections のステップを設定する</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ステップのコンテキストのプロパティのパネル（原文 contextual menu）で：<b>Route to</b> に <b>Work Queue</b> を選びます。</li>
+    <li><b>Work Queue name</b> に <code>TGBPayrollWB</code> を選ぶか入れます。</li>
+    <li><b>Set Case Status</b> に <code>Pending-Fulfillment</code> を入れます。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：プロパティのパネルの様子（スクリーンショットでの確認待ち）</b>
+    Assigning tasks to users（ドキュメント）によると：ステップを選んだあと右側のパネルの <b>Route to</b> のドロップダウンには Current user / Specific user / Work Queue / Custom / Use business logic があり、Work Queue を選ぶとキューの名前の入力欄が出て、一覧から選ぶことも、Create Work Queue を選んで新しく作ることもできます。Create Work Queue でその場で作っては<b>いけません</b>。そうすると組織の情報がアプリケーションからコピーされた別のキューができてしまうので（21 の 2.4）、Task 1 で作った TGBPayrollWB を選びます。Set Case Status はふつう同じパネルの General の区画か「Advanced」の区画にあると考えられます。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>ステップのルーティングの設定の裏には、Assignment のシェイプの Router（ToWorkbasket のような標準のルーティングの activity）があります：Route to Work Queue は、アサインメントをその workbasket に入れることと同じです。</li>
+    <li>適切な行き先が見つからないとき、標準のルーティングは default@TGB で受け止めるので（21 の 2.4）、history に default@TGB が見えたらキューの名前が正しく設定されていないということです。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ 確認とトラブルシューティング</h3>
+  <h4>操作手順（Confirm your work）</h4>
+  <ol>
+    <li>Web Portal を開きます。</li>
+    <li><b>Payroll Setup</b> のケースを新しく作ります。</li>
+    <li><b>Complete enrollment</b> のステージまで進めます。</li>
+    <li>Case history を見て、ケースが TGBPayroll のワークキューに割り当てられたことを確かめます。</li>
+    <li>Challenge のページに戻って Mark as Complete をクリックします。</li>
+  </ol>
+  <h4>よくあるまちがいの対照</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>原因と対処</th></tr>
+    <tr><td>history に default@TGB かほかのキューに入ったと表示される</td><td>Review selections の Work Queue name が TGBPayrollWB に変わっていない、または変えたが Save していない</td></tr>
+    <tr><td>history にある人に割り当てたと表示される</td><td>Route to がまだ Current user / Specific user のまま</td></tr>
+    <tr><td>Work Queue name のドロップダウンに TGBPayrollWB がない</td><td>Task 1 のキューが保存されていない、または名前のつづりがちがう</td></tr>
+    <tr><td>ワークキューを保存するとき Work Group がないというエラーが出る</td><td>先に Payroll@TGB を作る（1.2）</td></tr>
+    <tr><td>Division / Unit が入れられない</td><td>組織構造に Finance / Accounting がないので、組織図で確かめる（1.4）</td></tr>
+    <tr><td>ケースのステータスが Pending-Fulfillment にならない</td><td>Set Case Status を入れていないか、つづりがちがう（大文字・小文字とハイフン）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Review selections の Route to には何を選びますか？キューの名前は？</summary>
+    <div class="ans">Work Queue で、TGBPayrollWB です。</div></details>
+  <details class="quiz"><summary>Q2. Set Case Status とルーティングにはどんなちがいがありますか？</summary>
+    <div class="ans">ルーティングはこのステップをだれがするかを決め、ケースのステータスはこのステップのあいだケースがどの段階にあるか（Pending-Fulfillment）を表します。</div></details>
+  <details class="quiz"><summary>Q3. なぜ Route to で Create Work Queue を使ってその場でキューを作らないのですか？</summary>
+    <div class="ans">そうすると、組織の情報がアプリケーションからコピーされ、ワークグループに作った人のいまのグループが使われるキューが新しくでき、Task 1 で要求どおりに作った TGBPayrollWB にはならないからです。</div></details>
+  <details class="quiz"><summary>Q4. ルーティングが効いていることをどう確かめますか？</summary>
+    <div class="ans">Web Portal で Payroll Setup を新しく作り、Complete enrollment まで進め、Case history でアサインメントが TGBPayroll のキューに入ったことを見ます。</div></details>
+  <details class="quiz"><summary>Q5. history に default@TGB が見えるとき、いちばんありそうな原因は？</summary>
+    <div class="ans">キューの名前が正しく設定されておらず、標準のルーティングが組織の既定のキューで受け止めたことです。</div></details>
+</section>
+
+<!-- ================= 3. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Work Group</td><td>ワークグループ</td><td>Payroll@TGB</td></tr>
+    <tr><td>Work Queue（workbasket）</td><td>ワークキュー</td><td>TGBPayrollWB</td></tr>
+    <tr><td>Default Work Queue</td><td>既定のワークキュー</td><td>ワークグループのフィールドで、この問題では default@TGB</td></tr>
+    <tr><td>Manager</td><td>マネージャー</td><td>Manager@TGB</td></tr>
+    <tr><td>Division / Unit</td><td>部門 / 単位</td><td>Finance / Accounting</td></tr>
+    <tr><td>Payroll Setup</td><td>給与設定のケースタイプ</td><td>この問題で変えるケースタイプ</td></tr>
+    <tr><td>Complete enrollment</td><td>登録の完了</td><td>Review selections があるステージ / プロセス</td></tr>
+    <tr><td>Review selections</td><td>選択の審査</td><td>ルーティングを変えるステップ</td></tr>
+    <tr><td>Route to</td><td>ルーティング先</td><td>この問題では Work Queue を選ぶ</td></tr>
+    <tr><td>Set Case Status</td><td>ケースのステータスの設定</td><td>Pending-Fulfillment</td></tr>
+    <tr><td>Case history</td><td>ケースの履歴</td><td>ルーティングの行き先を確かめる場所</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>ワークグループの既定のキュー vs ステップのルーティングのキュー</h4><p>前者はグループの属性（default@TGB）。アサインメントが実際にどこへ行くかはステップの Route to が決めます（TGBPayrollWB）。</p></div>
+    <div class="card"><h4>Dev Studio でキューを作る vs App Studio でその場で作る</h4><p>Dev Studio では Division / Unit / Work Group を 1 つずつ指定できます。App Studio の Create Work Queue はアプリケーションと作った人の設定を自動で引き継ぎます。</p></div>
+    <div class="card"><h4>ルーティング vs ケースのステータス</h4><p>だれがするか vs ケースがどの段階にあるか。同じパネルにある 2 つの独立した設定です。</p></div>
+    <div class="card"><h4>シナリオ vs Detailed Tasks</h4><p>シナリオはプロセスのコピーで変えると言い、Detailed Tasks はステップを直接変えます。採点は後者によります。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>Task 1</h3>
+  <ul>
+    <li>☐ ワークグループ <b>Payroll@TGB</b>（TGB Payroll）、Manager <b>Manager@TGB</b>、Default Work Queue <b>default@TGB</b>、保存済み</li>
+    <li>☐ ワークキュー <b>TGBPayrollWB</b>（TGB Payroll Work Queue）、TGB / Finance / Accounting、Work Group <b>Payroll@TGB</b>、保存済み</li>
+  </ul>
+  <h3>Task 2</h3>
+  <ul>
+    <li>☐ Payroll Setup › Review selections：Route to <b>Work Queue</b> = <b>TGBPayrollWB</b></li>
+    <li>☐ Set Case Status <b>Pending-Fulfillment</b></li>
+    <li>☐ ケースタイプを保存済み</li>
+  </ul>
+  <h3>確認</h3>
+  <ul>
+    <li>☐ Web Portal で Payroll Setup を新しく作り、Complete enrollment まで進め、Case history に TGBPayroll のキューに入ったと表示される</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<!-- ================= 5. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対になるモジュール</b>：<a href="21.Organization-records.ja.html">21 Organization records</a>（3 層の構造、ワークグループとワークキュー、オペレーターのルーティングの設定）。</li>
+    <li><b>ルートの次の項目</b>：<a href="23.Case-Management-Intermediate-Mission-Exercise.ja.html">23. Case Management Intermediate Mission Exercise</a>（この Mission の総合練習）。</li>
+    <li><b>このディレクトリの関連</b>：<a href="13.Extending-Service-Level-Agreement-configurations.ja.html">13</a>（キューの中の仕事は Urgency の順に取られる）、<a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a>（ロックされたバージョンのルールは変えない。このページのシナリオの黄色の枠に対応）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/16.Routing-Assignments-to-users.ja.html">16 Routing Assignments to users</a>（Route to の 4 つの選択肢）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="37.Auditing-changes-to-the-value-of-fields.ja.html">37 Auditing changes to the value of fields</a>（同じ Payroll Setup で、銀行の情報の 3 つのフィールドを監査する）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a>（Payroll Setup の銀行の情報のフォーム）、<a href="42.Queuing-a-task-for-background-processing.ja.html">42</a>（Complete enrollment のステージで、Review selections のあとにバックグラウンドのアップロードと確認のメールを加える）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Updating Assignment routing」Challenge (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a SOAP connector</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a SOAP connector</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="30.Creating-a-SOAP-connector.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. ウィザードで SOAP の連携を作る</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：郵便番号 → 緯度経度</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Load WSDL：URL からアップロードする</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Select Operations：LatLonListZipCode だけ</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Review：名前、親クラス、ルールセット</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Parse XML で応答を解析する</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ なぜさらに Parse XML が要るのか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Service と Request のタブ</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Response タブ：Map to XML Parse Rule</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Mapping タブ：latLonList のノード</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 コネクターに戻って保存し、2 つの警告を見る</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li><a href="#t3">3. Application Settings を作る</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ なぜ URL を固定で書かないのか</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Service endpoint URL</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Response timeout と Authentication Profile</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ コネクターで設定値を参照する</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. コネクターを呼ぶデータページを作る</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 LatLongLookup を作る</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 データソース：SOAP + LatLonListZipCode</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 要求の Data Transform：LatLongRequest</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 パラメーター ZipCode と Load Management</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ 実行して確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">6. 完了後のセルフチェック</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Creating a SOAP connector</h1>
+  <div class="cn">WSDL から SOAP のコネクターを作り、Parse XML で緯度経度を取り出し、Application Settings でエンドポイントを管理し、データページから呼ぶ —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">4 Tasks</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>HR のビジネスパートナーは、従業員の住まいの近くにある割引のサービスを探すのに古いシステムを使っており、このシステムには緯度経度を入れる必要があります。使いやすくするため、HR は HR Apps に機能を 1 つ加えたいと考えています：アメリカの郵便番号（ZIP code）を 1 つ渡すと、その緯度経度を返すものです。やることは 4 つです：</p>
+  <ol>
+    <li>SOAP の連携のルールを作り、郵便番号を調べるサービスにつなぐ。</li>
+    <li>Parse XML のルールを作り、SOAP の応答から緯度経度を取り出す。</li>
+    <li>Application Settings を作り、エンドポイントの URL、応答のタイムアウト、Authentication Profile を保存する。</li>
+    <li>SOAP のコネクターを呼ぶデータページを作る。</li>
+  </ol>
+  <p>サービスはアメリカ国立気象局（NWS）が公開している NDFD の SOAP サービスで、操作は <code>LatLonListZipCode</code> です。この Challenge にはデモの動画がないので、Detailed Tasks にそって進めます。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>名前（原文のまま）</th><th>ポイント</th><th>Task</th></tr>
+    <tr><td>SOAP の連携</td><td><b>LatLongLkp</b>（親クラス <code>TGB-Int</code>、ルールセット <code>HRAppsV2Int</code> の新しいバージョン）</td><td>操作は LatLonListZipCode だけを選ぶ</td><td>1</td></tr>
+    <tr><td>Connect SOAP</td><td><b>LatLonListZipCode</b></td><td>Style and use = RPC/literal、応答は Map to XML Parse Rule</td><td>2</td></tr>
+    <tr><td>Parse XML</td><td><b>ParseLatLongResponseXML</b>、ルート要素 <code>dwml</code></td><td>子ノード latLonList → <code>.LatLonListZipCodeListLatLonOut</code></td><td>2</td></tr>
+    <tr><td>Application Settings</td><td>Service endpoint URL、Response timeout、Authentication Profile（Owning Ruleset は HRAppsV2Int）</td><td>コネクターの 3 つのフィールドを設定値の参照に変える</td><td>3</td></tr>
+    <tr><td>データページ</td><td><b>LatLongLookup</b>（D_LatLongLookup、クラス <code>TGB-Int-LatLongLkp-ndfdXML</code>）</td><td>SOAP のデータソース、要求の DT は LatLongRequest、パラメーター ZipCode、Limit to a single Data Page</td><td>4</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がないので、この表は Scenario と Detailed Tasks から整理しました。すべて Dev Studio で行います。</p>
+
+  <h3>4 つの Task → コネクターの 8 つの手順のどれにあたるか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>何をするか</th><th><a href="29.Exchanging-data-with-other-applications.ja.html#t1-3">29 の 1.3</a> との対応</th></tr>
+    <tr><td>1</td><td>ウィザードが WSDL を読み、クラス、プロパティ、マッピング、コネクターを作る</td><td>④⑤⑥⑧ の骨組み（コネクターの内部）</td></tr>
+    <tr><td>2</td><td>Parse XML で応答の XML の中の緯度経度をプロパティに取り出す</td><td>⑦ Map inbound data</td></tr>
+    <tr><td>3</td><td>エンドポイント、タイムアウト、認証を Application Settings から取るように変える</td><td>④ Initialize（どこにつなぎ、どれだけ待つか）</td></tr>
+    <tr><td>4</td><td>データページ + 要求の Data Transform でコネクターを呼ぶ</td><td>① Map data to the integration、② Invoke</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">順序の依存：Task 2、3 はどちらも Task 1 が作ったコネクターを変えます。Task 4 は Task 1 が作ったクラスとプロパティを使います。Task 2 と 3 は入れ替えてもかまいません。この問題ではデータページとコネクターが同じクラスにあるので、③ の手順（アプリケーションのページへのマッピングし戻し）はなく、結果はそのままデータページに残ります。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">Challenge：Creating a SOAP connector (v9) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1、<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/creating-soap-integration.html" target="_blank">Creating a SOAP integration ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/selecting-operations-soap-integration.html" target="_blank">Selecting operations for SOAP integration ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2、<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/defining-mapping-parse-xml-rule.html" target="_blank">Defining the mapping for a Parse XML rule ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3、<a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/application-setting-creating.html" target="_blank">Creating an application setting ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>4</td><td>Detailed Tasks 4 + Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：終えた後</h3>
+  <div class="hier">
+    <div class="lvl top">D_LatLongLookup（パラメーター ZipCode）· クラス TGB-Int-LatLongLkp-ndfdXML</div>
+    <div class="lvl stage">要求の DT LatLongRequest：.LatLonListZipCodeZipCodeList = Param.ZipCode</div>
+    <div class="lvl process">Connect SOAP LatLonListZipCode · RPC/literal · エンドポイント / タイムアウト / 認証 = Application Settings</div>
+    <div class="lvl step">Parse XML ParseLatLongResponseXML（dwml › latLonList）→ .LatLonListZipCodeListLatLonOut</div>
+    <div class="lvl alt">NDFD の SOAP サービス graphical.weather.gov</div>
+  </div>
+
+  <div class="box tip">
+    <b>29 と CSA とのつながり</b>
+    問題全体は、<a href="29.Exchanging-data-with-other-applications.ja.html#t1-2">29 の 1.2</a>「データページからコネクターを呼んでデータを取る」を手作業で行うものです。データページがコネクターをデータソースにすることは CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t2-1">48 の 2.1</a>、パラメーターは <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t2-3">2.3</a> にあります。Data Transform の Set と Param は CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47</a> にあります。Task 4 の Actions › Run は CSA <a href="../system-architect-v8/60.Testing-Pega-Platform-applications.ja.html#t1-3">60 の 1.3</a> で使ったもので、ユニットテストに変えることもできます（<a href="32.Integration-errors.ja.html#t3-2">32 の 3.2</a>）。
+  </div>
+
+  <div class="box">
+    <b>原文で気をつけたい 2 か所</b>
+    ① Task 1 のエンドポイントは <code>https://graphical.weather.gov/xml/SOAP_server/ndfdXMLserver.php</code> ですが、Task 3 で Application Settings に保存するのは <code>:443</code> のポートを付けた同じアドレスです。HTTPS の既定のポートは 443 なので、両者は同じです。② Task 2 の 18 番めの手順の Map to key には <code>ParseLatLongResponseXML dwml</code>（あいだに半角スペース 1 つ）を入れます。6 番めの手順で名前だけを入れるのとはちがいます。2.5 を参照してください。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）から、ウィザード、Parse XML、Application Settings の説明は 3 つの公式ドキュメントから取っています。補足の枠は 4 つで、どれも実際のインスタンスでの確認待ちです：補足 1（2.1）なぜこのサービスに Parse XML が要るのか（応答が「XML の中に XML の文字列が入っている」）、補足 2（2.5）Map to key がなぜ「名前 + スペース + ルート要素」なのか、補足 3（3.3）タイムアウトの単位と空のままの Authentication Profile、補足 4（4.4）Limit to a single Data Page の意味。
+    <br>用語：コネクターのルールの種類名（Connect SOAP、Parse XML）、Application Settings、Production level は英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a SOAP Integration Rule <span class="en">ウィザードで SOAP の連携を作る</span></h2>
+  <div class="meta">Detailed Tasks 1（原文の 1–13 番めの手順）に対応
+    <a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：郵便番号 → 緯度経度</h3>
+  <div class="flow">
+    <div class="st">入力 ZipCode = 02142</div>
+    <div class="st process">D_LatLongLookup がコネクターを呼ぶ</div>
+    <div class="st">NDFD サービス LatLonListZipCode</div>
+    <div class="st process">DWML の文書を返す。中に &lt;latLonList&gt;42.3626,-71.0843&lt;/latLonList&gt; がある</div>
+    <div class="st alt">.LatLonListZipCodeListLatLonOut = "42.3626,-71.0843"</div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">例の緯度経度は形式を示すためのものです。実際に実行した結果を正としてください。</p>
+  <p><b>Create SOAP Integration のウィザード</b>は、手作業の大部分をなくしてくれます：WSDL を読み、このデータソースを使うのに必要なレコード、つまり<b>クラス、プロパティ、マッピングのルール、Authentication Profile、コネクター</b>を自動で作ります（Creating a SOAP integration のドキュメントの説明）。ウィザードは 4 つの段階です：Load WSDL → Select Operations → レコードの作成（Review）→ 作成の要約。</p>
+
+  <h3 id="t1-2">1.2 Load WSDL：URL からアップロードする</h3>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>Dev Studio の上部のバーで <b>Configure › Integration › Connectors › Create SOAP Integration</b> を開きます。</li>
+    <li><b>Upload WSDL from URL</b> をクリックし、<code>https://graphical.weather.gov/xml/SOAP_server/ndfdXMLserver.php?wsdl</code> を入れます。</li>
+    <li><span class="kbd">Next</span> で Select Operations に進みます。</li>
+  </ol>
+  <ul>
+    <li>URL の末尾の <code>?wsdl</code> は SOAP のサービスの慣例です：サービスのアドレスの後ろに付けると、サービスそのものを呼ぶのではなく、サービスの記述の文書（どんな操作があり、それぞれの操作の入力と出力は何か）が返ります。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 Select Operations：LatLonListZipCode だけ</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Endpoint URL</b> を <code>https://graphical.weather.gov/xml/SOAP_server/ndfdXMLserver.php</code> に変えます（URL の横の Edit をクリック）。</li>
+    <li>チェックの入っている操作をすべて外し、<b>LatLonListZipCode</b> だけにチェックを入れます。</li>
+    <li><span class="kbd">Next</span> で Review に進みます。</li>
+  </ol>
+  <h4>関連する概念（Selecting operations for SOAP integration）</h4>
+  <ul>
+    <li>システムは WSDL を分析し、Service Name、Port Name（読み取り専用）、Endpoint URL、操作の一覧を自動で入れます。<b>操作に 1 つチェックを入れるごとにデータソースが 1 つできる</b>ので、使うものだけにチェックを入れます。</li>
+    <li>ドキュメントの NOTE：作った後で <b>Application Setting</b> を使い、環境ごとにエンドポイントの URL を設定でき、固定で書くことを避けられます。これがまさに Task 3 でやることです。</li>
+    <li>このページには <b>Test</b> ボタンがあります：要求を設定し、試しに呼び、応答を見られます。<a href="32.Integration-errors.ja.html#t3-1">32 の 3.1</a> の「エンドポイントを定義し、WSDL を読み込めば機能テストを始められる」は、ここのことです。</li>
+    <li>Edit Authentication でデータソースに認証を設定できます。このサービスは公開されているので要りません。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 Review：名前、親クラス、ルールセット</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Name</b>：<code>LatLongLkp</code>（クラス名とサービスの識別子になる）。</li>
+    <li><b>Parent class</b> が <code>TGB-Int</code> であること、<b>HR Apps</b> のアプリケーションの層が選ばれていることを確かめます。</li>
+    <li><b>Add to Ruleset</b> の区画で <b>Existing</b> をクリックし、<code>HRAppsV2Int</code> の <b>New Version</b> を選びます。</li>
+    <li><span class="kbd">Create</span> で、関連するルールをすべて作ります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Int のクラスと Int のルールセット</b>：連携に関わるクラスは組織の Int の層（TGB-Int）に、ルールはアプリケーションの連携のルールセット（HRAppsV2Int）に置きます。業務のルールと分けることで、再利用しやすく、バージョンも別に管理できます（SSA <a href="01.Creating-a-Pega-Platform-application.ja.html">01</a> で Int のクラスの層を扱いました）。</li>
+    <li>できるクラスの名前は <code>TGB-Int-LatLongLkp-ndfdXML</code>（親クラス + 名前 + サービス名）で、Task 4 のデータページはこのクラスに作ります。</li>
+    <li>既存のバージョンではなく New Version を選ぶ理由：作られるひとまとまりのルールを新しく開いたバージョンに入れると、見分けやすく、元に戻すのも簡単です。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ウィザードはどんなレコードを自動で作りますか？</summary>
+    <div class="ans">クラス、プロパティ、マッピングのルール、Authentication Profile、コネクターです。</div></details>
+  <details class="quiz"><summary>Q2. なぜ LatLonListZipCode の 1 つの操作だけにチェックを入れるのですか？</summary>
+    <div class="ans">操作に 1 つチェックを入れるごとにデータソースが 1 つでき、使うのはこの 1 つだけだからです。</div></details>
+  <details class="quiz"><summary>Q3. WSDL の URL の末尾の ?wsdl は何のためですか？</summary>
+    <div class="ans">サービスを呼ぶのではなく、サービスの記述の文書（操作とパラメーター）を返してもらうためです。</div></details>
+  <details class="quiz"><summary>Q4. 連携のクラスとルールはそれぞれどこに置きますか？</summary>
+    <div class="ans">クラスは組織の連携の層 TGB-Int の下に、ルールは連携のルールセット HRAppsV2Int の新しいバージョンに置きます。</div></details>
+  <details class="quiz"><summary>Q5. どの段階で操作を試しに呼べますか？</summary>
+    <div class="ans">Select Operations のページの Test ボタンです。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create an XML parse Rule <span class="en">Parse XML で応答を解析する</span></h2>
+  <div class="meta">Detailed Tasks 2（原文の 1–20 番めの手順）に対応
+    <a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ なぜさらに Parse XML が要るのか</h3>
+  <p>ウィザードがもうマッピングを作っているのに、なぜ手作業で Parse XML を作るのでしょうか。このサービスの応答では、本当のデータが 1 つの XML の文書まるごと（ルート要素 <code>dwml</code>、DWML = Digital Weather Markup Language）になっていて、ウィザードはそれを 1 つの文字列として渡すだけだからです。中の <code>&lt;latLonList&gt;</code> の値を得るには、もう一度解析する必要があります。</p>
+  <div class="box extra">
+    <b>補足 1：応答の構造（実際のインスタンスでの確認待ち）</b>
+    NDFD のサービスの公開されている WSDL によると、LatLonListZipCode の出力のパラメーター listLatLonOut は 1 つの文字列で、その中身は完全な DWML の文書です。そのため既定のマッピングでは文書まるごとを 1 つのプロパティに入れることしかできません。Parse XML で dwml をルートにして latLonList の子ノードを探して、はじめて緯度経度を単独で取り出せます。Task 2 の 3 番めの手順で Style and use を RPC/literal にするのもこのためと考えられます：サービスの WSDL が宣言しているバインディングの方式と一致させることで、プラットフォームは要求を正しく組み立て、応答を正しく分解できます。
+  </div>
+
+  <h3 id="t2-2">2.2 Service と Request のタブ</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Records Explorer › <b>Integration-Connectors › Connect SOAP</b> で、Service Name の列で絞り込み、新しくできた <b>LatLonListZipCode</b> を開きます。</li>
+    <li><b>Service</b> タブ › Service properties：<b>Style and use</b> = <b>RPC/literal</b>。</li>
+    <li><b>Request</b> タブ › Request parameters：1 つめのパラメーターの Map from Key が <code>.LatLonListZipCodeZipCodeList</code> であることを確かめます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Style and use</b> は SOAP の 2 つの軸です：Style（RPC か Document か。メッセージを「1 つのメソッドを呼ぶ」形で組むか「1 つの文書を送る」形で組むか）と Use（literal か encoded か。スキーマどおりに書くか、型の符号化を付けるか）。サービスの側と一致させる必要があります。</li>
+    <li>要求のパラメーターの Map from Key は「どのプロパティから値を取って要求に入れるか」です。<code>.LatLonListZipCodeZipCodeList</code> はウィザードが作ったプロパティ（操作名 + パラメーター名）で、Task 4 の要求の Data Transform がここに郵便番号を入れます。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 Response タブ：Map to XML Parse Rule</h3>
+  <ol>
+    <li><b>Response</b> タブ › Response parameters：<b>Map to</b> で <b>XML Parse Rule</b> を選びます。</li>
+    <li><b>Map to key</b> に <code>ParseLatLongResponseXML</code> を入れ、横の Open のアイコンをクリックして新しく作ります。</li>
+    <li><b>Root Element Name</b>：<code>dwml</code>。</li>
+    <li><b>Add to Ruleset</b>：<code>HRAppsV2Int</code> のいちばん高いバージョン。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+
+  <h3 id="t2-4">2.4 ★ Mapping タブ：latLonList のノード</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Mapping</b> タブで <b>dwml</b> を選び、<b>Add Element</b> をクリックして子要素を 1 つ加えます。</li>
+    <li>新しく出てきた <code>_new_</code> のノードをダブルクリックし、<b>User Data</b> のダイアログを開きます。</li>
+    <li><b>Node Name</b>：<code>latLonList</code>。</li>
+    <li><b>Property</b>：<code>.LatLonListZipCodeListLatLonOut</code>。</li>
+    <li>Parse XML を保存します。</li>
+  </ol>
+  <h4>関連する概念（Defining the mapping for a Parse XML rule）</h4>
+  <ul>
+    <li>Mapping タブは 1 本の木です：それぞれのノードが XML の 1 つの要素か属性にあたり、ノードには「解析で得た値をどのクリップボードのプロパティに入れるか」を指定します。</li>
+    <li>Node Name は解析のコードが探す要素名で、<b>大文字と小文字を区別する</b>ので、応答の中のものとまったく同じでなければなりません（latLonList で、L が 2 か所大文字）。この位置の任意のノードにマッチさせる <code>_any_</code> を入れることもできます。</li>
+    <li>Node Type は Element か Attribute かを指定します。この問題では要素です。</li>
+    <li>原文の Tip：この Parse XML で応答を解析でき、&lt;latLonList&gt; と &lt;/latLonList&gt; のあいだの中身を取り出せるようになります。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 コネクターに戻って保存し、2 つの警告を見る</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>LatLonListZipCode のコネクターのタブに戻ります。</li>
+    <li>Response タブの <b>Map to key</b> を <code>ParseLatLongResponseXML dwml</code> に変えます。</li>
+    <li><b>Check out</b> してコネクターを保存します。</li>
+    <li>警告の区画で <b>Review/Edit</b> をクリックし、guardrail の警告を見ます：2 つあり、Task 3 で解消します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：Map to key がなぜ「名前 + スペース + dwml」なのか（実際のインスタンスでの確認待ち）</b>
+    Parse XML のルールのキーは名前 1 つだけではなく、Applies To のクラス、Namespace（2.3 の手順で入れた名前）、Element Name（ルート要素 dwml）の組み合わせで決まると考えられます。コネクターの Map to key はこのルールを一意に見つけられなければならないので、「Namespace スペース Element」と書きます。名前だけだと、プラットフォームが見つけられなかったり、エラーになったりすることがあると考えられます。
+  </div>
+  <ul>
+    <li>なぜ Check out が要るのか：作られたコネクターはロックされているか保護されているルールセットのバージョンにあるので、変える前に個人のルールセットにチェックアウトし、保存した後でチェックインします（SSA <a href="02.Application-versioning.ja.html">02</a> のバージョンとチェックイン）。</li>
+    <li>2 つの guardrail の警告：Task 3 の内容から推測すると、エンドポイントの URL とタイムアウト（または認証）がコネクターに固定で書かれていることと考えられます。Guardrail は、環境に関わる値を外に出すように促しています。</li>
+  </ul>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ウィザードで作った後に、なぜさらに Parse XML を作るのですか？</summary>
+    <div class="ans">応答の本当のデータが 1 つの DWML の XML で、もう一度解析しないと latLonList の値を取り出せないからです。</div></details>
+  <details class="quiz"><summary>Q2. Style and use は何にしますか？</summary>
+    <div class="ans">RPC/literal です。サービスの WSDL のバインディングの方式と一致させます。</div></details>
+  <details class="quiz"><summary>Q3. Parse XML のルート要素と、加える子ノードはそれぞれ何ですか？</summary>
+    <div class="ans">ルートは dwml、子ノードは latLonList で、.LatLonListZipCodeListLatLonOut にマッピングします。</div></details>
+  <details class="quiz"><summary>Q4. Node Name を latlonlist と書くとどうなりますか？</summary>
+    <div class="ans">XML の要素名は大文字と小文字を区別するので、ノードが見つからず、プロパティに値が入りません。</div></details>
+  <details class="quiz"><summary>Q5. コネクターを保存した後の 2 つの guardrail の警告はどう解消しますか？</summary>
+    <div class="ans">Task 3 です：エンドポイントなど環境に関わる値を Application Settings に入れ、コネクターはそれを参照するように変えます。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Creating Application Settings <span class="en">Application Settings を作る</span></h2>
+  <div class="meta">Detailed Tasks 3（原文の 1–14 番めの手順）に対応
+    <a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 ★ なぜ URL を固定で書かないのか</h3>
+  <p>開発、テスト、ステージング、本番は、ふつう同じサービスの別々のインスタンスにつなぎます（テストの環境から本番のサービスを呼んではいけません）。エンドポイントをコネクターに固定で書くと、デプロイのたびにルールを変える必要があります。Application Settings は値を<b>Production level（本番のレベル）</b>ごとに分けて保存するので、同じ 1 つのコネクターが、環境ごとに対応する値を自動で取ります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Production level</th><th>環境</th><th>この問題で入れる値</th></tr>
+    <tr><td>1</td><td>実験 / サンドボックス</td><td>（原文では求められていない）</td></tr>
+    <tr><td>2</td><td>Development</td><td rowspan="4">どれも https://graphical.weather.gov:443/xml/SOAP_server/ndfdXMLserver.php</td></tr>
+    <tr><td>3</td><td>Quality assurance</td></tr>
+    <tr><td>4</td><td>Staging</td></tr>
+    <tr><td>5</td><td>Production</td></tr>
+  </table>
+  </div>
+  <p>練習では 4 つのレベルに同じ値を入れます（公開のサービスが 1 つしかないため）。実際のプロジェクトでは、それぞれのレベルにそれぞれの環境のアドレスを入れます。原文の Note：環境ごとに値がちがうときは、各レベルの値を変えられます。これは <a href="29.Exchanging-data-with-other-applications.ja.html#t2-3">29 の 2.3</a> のウィザードの「Dev、Stage、Prod それぞれに URL を 1 つ」と同じ考え方です。</p>
+
+  <h3 id="t3-2">3.2 Service endpoint URL</h3>
+  <h4>操作手順（Creating an application setting）</h4>
+  <ol>
+    <li><b>Create › SysAdmin › Application Settings</b>。</li>
+    <li><b>Label</b>：<code>Service endpoint URL</code>。</li>
+    <li><b>Owning Ruleset</b>：<code>HRAppsV2Int</code>。</li>
+    <li><b>Add to Ruleset</b>：HRAppsV2Int のロックされていないいちばん高いバージョン。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li><b>Category</b>：下向きの矢印キーで <b>SOAP connector</b> を選びます。</li>
+    <li>2 – Development、3 – Quality assurance、4 – Staging、5 – Production の Value に、どれも上の URL を入れます。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Label からスペースと特殊文字を取り除いたものが既定の識別子（Identifier）になります：Service endpoint URL → <b>ServiceEndpointURL</b>。3.4 で参照するときの Purpose がこれです。</li>
+    <li>ドキュメントがとくに説明していること：<b>Owning Ruleset は名前に Ruleset と付いていますが、本当のルールセット名である必要はなく、名前空間の役目をします</b>。この問題ではたまたまルールセット名 HRAppsV2Int を入れています。</li>
+    <li>Category を入れないと、この設定は App Studio の Application settings のページに出てきません。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 Response timeout と Authentication Profile</h3>
+  <p>3.2 の 2–8 番めの手順をくり返し、さらに 2 つ作ります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Label</th><th>識別子（Purpose）</th><th>Production のレベルの値</th></tr>
+    <tr><td>Response timeout</td><td>ResponseTimeout</td><td><code>120000</code></td></tr>
+    <tr><td>Authentication Profile</td><td>AuthenticationProfile</td><td>（空のまま）</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 3：120000 はどれくらいか、空のままは何を意味するか（実際のインスタンスでの確認待ち）</b>
+    Connect SOAP の Response timeout の単位はミリ秒と考えられ、120000 = 120 秒です。Authentication Profile を空のままにするのは、呼ぶときに認証を付けないという意味で、NDFD が公開のサービスだからと考えられます。今は要らなくてもこの設定を作っておくのは、将来サービスに認証が要るようになったときに、コネクターを変えずに設定値だけを変えればすむようにするためです。guardrail も、この 3 つをすべて外に出すことを求めていると考えられます。
+  </div>
+
+  <h3 id="t3-4">3.4 ★ コネクターで設定値を参照する</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>LatLonListZipCode のコネクターに戻り、<b>Service</b> タブ › <b>Connection</b> の区画を開きます。</li>
+    <li><b>Service endpoint URL</b> に次を入れます：<br><code>=D_pxGetApplicationSettingValue[OwningRuleset:HRAppsV2Int, Purpose:ServiceEndpointURL].pySettingValue</code></li>
+    <li>Response timeout にも同じ書き方で、Purpose を <code>ResponseTimeout</code> に変えて入れます。Authentication Profile は <code>AuthenticationProfile</code> に変えます。</li>
+    <li>コネクターを保存し、警告が消えたことを確かめます。</li>
+  </ol>
+  <h4>関連する概念：この式を 1 つずつ読む</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>部分</th><th>意味</th></tr>
+    <tr><td><code>=</code></td><td>フィールドに書いてあるのは式で、そのままの値ではない</td></tr>
+    <tr><td><code>D_pxGetApplicationSettingValue</code></td><td>プラットフォームに付属のデータページ。パラメーターにもとづいて、1 つの Application Setting の、今の Production level での値を調べる</td></tr>
+    <tr><td><code>[OwningRuleset:HRAppsV2Int, Purpose:ServiceEndpointURL]</code></td><td>2 つのパラメーター：名前空間（3.2 の Owning Ruleset）と設定の識別子</td></tr>
+    <tr><td><code>.pySettingValue</code></td><td>データページの結果の中で値を持っているプロパティ</td></tr>
+  </table>
+  </div>
+  <p>実行時、プラットフォームはこのシステムの Production level（システムの設定）を調べ、そのレベルの値を取ります。本番の環境にデプロイすると、コネクターを 1 行も変えずに本番のアドレスにつながります。</p>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Application Settings はどんな問題を解決しますか？</summary>
+    <div class="ans">エンドポイントなど環境に関わる値を Production level ごとに外に出し、同じルールが環境ごとにちがう値を取るようにして、ルールを変えなくてすむようにします。</div></details>
+  <details class="quiz"><summary>Q2. Label が Service endpoint URL の設定を参照するとき、Purpose には何を入れますか？</summary>
+    <div class="ans">ServiceEndpointURL です（Label からスペースと特殊文字を取り除いたもの）。</div></details>
+  <details class="quiz"><summary>Q3. Owning Ruleset は本当のルールセット名でなければなりませんか？</summary>
+    <div class="ans">その必要はなく、名前空間の役目をします。この問題ではたまたま HRAppsV2Int を使っています。</div></details>
+  <details class="quiz"><summary>Q4. コネクターで設定値をどう参照しますか？</summary>
+    <div class="ans">=D_pxGetApplicationSettingValue[OwningRuleset:…, Purpose:…].pySettingValue です。</div></details>
+  <details class="quiz"><summary>Q5. Category を入れないとどうなりますか？</summary>
+    <div class="ans">この設定は App Studio の Application settings のページに出てきません。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Create and configure a Data Page to invoke the SOAP connector <span class="en">コネクターを呼ぶデータページを作る</span></h2>
+  <div class="meta">Detailed Tasks 4（原文の 1–21 番めの手順）+ Confirm your work に対応
+    <a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 LatLongLookup を作る</h3>
+  <ol>
+    <li><b>Create › Data Model › Data Page</b>。</li>
+    <li><b>Label</b>：<code>LatLongLookup</code>（D_LatLongLookup ができる）。</li>
+    <li><b>Apply to</b>：<code>TGB-Int-LatLongLkp-ndfdXML</code>。コネクターと同じクラスです。</li>
+    <li><b>Add to Ruleset</b>：HRAppsV2Int のいちばん高いバージョン。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+  <ul>
+    <li>なぜコネクターと同じクラスにするのか：コネクターの要求と応答のプロパティはどちらもこのクラスにあるので、データページのページがそのままコネクターの作業ページになります。要求の DT はそこに直接値を入れ、応答もそこに直接入るので、「アプリケーションのページへのマッピングし戻し」（<a href="29.Exchanging-data-with-other-applications.ja.html#t1-3">29 の 1.3</a> の ③ の手順）が要りません。</li>
+  </ul>
+
+  <h3 id="t4-2">4.2 データソース：SOAP + LatLonListZipCode</h3>
+  <ol>
+    <li><b>Definition</b> タブ › <b>Data sources</b> の区画：<b>Type</b> = <b>SOAP</b>。</li>
+    <li><b>Name</b>：<code>LatLonListZipCode</code>。</li>
+  </ol>
+
+  <h3 id="t4-3">4.3 ★ 要求の Data Transform：LatLongRequest</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Request Data Transform</b> に <code>LatLongRequest</code> を入れ、Open のアイコンをクリックして新しく作り、Create and open します。</li>
+    <li>Definition タブの 1 番めのステップ：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Action</th><th>Target</th><th>Relationship</th><th>Source</th></tr>
+    <tr><td>Set</td><td><code>.LatLonListZipCodeZipCodeList</code></td><td>equal to</td><td><code>Param.ZipCode</code></td></tr>
+  </table>
+  </div>
+  <ol start="3">
+    <li>Data Transform を保存し、LatLongLookup に戻ります。</li>
+    <li>Request Data Transform の下の <b>Parameters</b> をクリックし、<b>Pass current parameter page</b> にチェックを入れて Submit します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>要求の DT は、8 つの手順の ① にあたります：呼ぶ側が渡した値を、コネクターが読むプロパティに入れます。Target は 2.2 で確かめた要求のパラメーターの出どころです。</li>
+    <li><b>Pass current parameter page</b>：データページ自身が受け取ったパラメーター（ZipCode）をページごとこの DT に渡すので、DT の中で <code>Param.ZipCode</code> で読めるようになります。チェックを入れないと DT のパラメーターのページは空で、郵便番号が渡りません。</li>
+  </ul>
+
+  <h3 id="t4-4">4.4 パラメーター ZipCode と Load Management</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Parameters</b> タブでパラメーターを 1 つ加えます：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Name</th><th>Description</th><th>Data type</th><th>Required</th><th>In/Out</th></tr>
+    <tr><td><code>ZipCode</code></td><td>Please enter a zip code for which you want to fetch the latitude and longitude</td><td>String</td><td>Yes</td><td>In</td></tr>
+  </table>
+  </div>
+  <ol start="2">
+    <li><b>Load Management</b> タブで <b>Limit to a single Data Page</b> にチェックを入れます。</li>
+    <li>データページを保存します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Data type を Integer ではなく String にする理由：アメリカの郵便番号は 0 で始まることがあり（02142 など）、数として保存すると先頭の 0 が消えます。</li>
+    <li>パラメーター付きのデータページ：パラメーターの値がちがえば、別々のインスタンスになります（CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t2-3">48 の 2.3</a>、<a href="27.Keyed-Data-Pages.ja.html#t1-7">27 の 1.7</a> のパラメーターとキーの役割分担）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 4：Limit to a single Data Page（実際のインスタンスでの確認待ち）</b>
+    パラメーター付きのデータページは、既定ではパラメーターの値の組ごとにインスタンスを 1 つずつ残すと考えられます（02142 と 10001 を調べると、それぞれ 1 つずつある）。このオプションにチェックを入れると、いちばん新しい 1 回分のインスタンスだけを残し、パラメーターが変わると古いものを置き換えると考えられます。郵便番号を調べるような「一度に 1 つの結果しか気にしない」場面では、メモリを節約できます。
+  </div>
+
+  <h3 id="t4-5">4.5 ★ 実行して確かめる・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>D_LatLongLookup</b> を開き、<b>Actions › Run</b> を実行します。</li>
+    <li>Run のウィンドウで ZipCode の Value に <code>02142</code>（有効なアメリカの郵便番号ならどれでもよい）を入れ、<span class="kbd">Run</span>。</li>
+    <li><code>LatLonListZipCodeListLatLonOut</code> にこの郵便番号の緯度経度が返ってきたことを確かめます。</li>
+  </ol>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>考えられる原因</th></tr>
+    <tr><td>接続のエラーになる</td><td>エンドポイントの設定値が空か、まちがっている。参照の式の Purpose のつづりがまちがっている。今のシステムの Production level の欄が空</td></tr>
+    <tr><td>サービスがエラーを返す（SOAP Fault）</td><td>Style and use が RPC/literal でない。郵便番号が渡っていない（Pass current parameter page にチェックを入れていない）</td></tr>
+    <tr><td>呼び出しは成功するがプロパティが空</td><td>Map to key を「ParseLatLongResponseXML dwml」に変えていない。Node Name の大文字と小文字がちがう</td></tr>
+    <tr><td>02142 が 2142 になる</td><td>パラメーターの型が String でない</td></tr>
+  </table>
+  </div>
+  <p>コネクターでエラーが起きたときにプラットフォームがどう処理し、ユーザーにどうわかりやすく知らせるかは、<a href="32.Integration-errors.ja.html#t2-4">32 の 2.4、2.5</a> を見てください。</p>
+
+  <h3 id="t4-q">4.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. データページをなぜ TGB-Int-LatLongLkp-ndfdXML に作るのですか？</summary>
+    <div class="ans">コネクターと同じクラスで、要求と応答のプロパティがどちらもこのクラスにあるので、アプリケーションのページにマッピングし戻す必要がないからです。</div></details>
+  <details class="quiz"><summary>Q2. LatLongRequest は何をしますか？</summary>
+    <div class="ans">Set .LatLonListZipCodeZipCodeList = Param.ZipCode で、郵便番号をコネクターの要求のパラメーターに入れます。</div></details>
+  <details class="quiz"><summary>Q3. Pass current parameter page にチェックを入れないとどうなりますか？</summary>
+    <div class="ans">DT がデータページのパラメーターを受け取れず、Param.ZipCode が空になり、要求に郵便番号が入りません。</div></details>
+  <details class="quiz"><summary>Q4. ZipCode をなぜ String にするのですか？</summary>
+    <div class="ans">郵便番号は 0 で始まることがあり、数の型だと先頭の 0 が消えるからです。</div></details>
+  <details class="quiz"><summary>Q5. つながり全体をどう確かめますか？</summary>
+    <div class="ans">D_LatLongLookup › Actions › Run で ZipCode に 02142 を入れ、.LatLonListZipCodeListLatLonOut に緯度経度が入っているかを見ます。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Create SOAP Integration</td><td>SOAP の連携のウィザード</td><td>Configure › Integration › Connectors</td></tr>
+    <tr><td>WSDL</td><td>Web サービス記述言語</td><td>ndfdXMLserver.php?wsdl</td></tr>
+    <tr><td>Operation</td><td>操作</td><td>LatLonListZipCode</td></tr>
+    <tr><td>Connect SOAP</td><td>SOAP のコネクターのルール</td><td>LatLonListZipCode</td></tr>
+    <tr><td>Style and use</td><td>メッセージのスタイルと符号化</td><td>RPC/literal</td></tr>
+    <tr><td>Parse XML</td><td>XML の解析のルール</td><td>ParseLatLongResponseXML、ルートは dwml</td></tr>
+    <tr><td>DWML</td><td>デジタル気象マークアップ言語</td><td>サービスが返す XML の文書の形式</td></tr>
+    <tr><td>Application Settings</td><td>アプリケーションの設定</td><td>Production level ごとにエンドポイント、タイムアウト、認証を保存する</td></tr>
+    <tr><td>Production level</td><td>本番のレベル</td><td>1–5 で、どの欄の値を取るかを決める</td></tr>
+    <tr><td>D_pxGetApplicationSettingValue</td><td>設定値を取るデータページ</td><td>パラメーターは OwningRuleset、Purpose</td></tr>
+    <tr><td>Request Data Transform</td><td>要求の Data Transform</td><td>LatLongRequest</td></tr>
+    <tr><td>Pass current parameter page</td><td>今のパラメーターのページを渡す</td><td>DT が Param.ZipCode を読めるようにする</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>ウィザードのマッピング vs Parse XML</h4><p>ウィザードのマッピングは SOAP のメッセージのパラメーターをマッピングします。パラメーターの中にさらに入っている XML の文書は、Parse XML で分解する必要があります。</p></div>
+    <div class="card"><h4>固定で書く vs Application Settings</h4><p>固定で書くと環境ごとにルールを変える必要があり、guardrail の警告も出ます。設定は Production level ごとに自動で値を取ります。</p></div>
+    <div class="card"><h4>要求の DT vs 応答のマッピング</h4><p>要求の DT は 8 つの手順の ①（アプリケーション → コネクター）、Parse XML は ⑦（サービスの応答 → コネクターのページ）です。</p></div>
+    <div class="card"><h4>Map to key：名前だけ vs 名前 + dwml</h4><p>新しく作るときは名前を入れます。最終的な参照は「Namespace スペース ルート要素」と書いて、はじめて Parse XML を一意に見つけられます。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>6. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ SOAP の連携 LatLongLkp：LatLonListZipCode だけを選び、親クラスは TGB-Int、HRAppsV2Int の新しいバージョン</li>
+    <li>☐ コネクターの Style and use = RPC/literal、要求のパラメーターの Map from Key = .LatLonListZipCodeZipCodeList</li>
+    <li>☐ Parse XML ParseLatLongResponseXML：ルートは dwml、子ノード latLonList → .LatLonListZipCodeListLatLonOut</li>
+    <li>☐ コネクターの Response の Map to key = ParseLatLongResponseXML dwml、チェックアウトして保存済み</li>
+    <li>☐ 3 つの Application Settings（Service endpoint URL / Response timeout 120000 / Authentication Profile は空のまま）、Category は SOAP connector</li>
+    <li>☐ コネクターの 3 つのフィールドを =D_pxGetApplicationSettingValue[…].pySettingValue に変え、警告は解消済み</li>
+    <li>☐ D_LatLongLookup：クラス TGB-Int-LatLongLkp-ndfdXML、SOAP のデータソース、要求の DT LatLongRequest（Pass current parameter page）</li>
+    <li>☐ パラメーター ZipCode（String、Required、In）、Limit to a single Data Page</li>
+    <li>☐ Actions › Run で 02142 を入れると緯度経度が返る</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31. Challenge "Accessing a Pega application using the Pega API"</a>（向きが逆：外部のシステムが Pega のサービスを呼ぶ）。</li>
+    <li><b>対になる Module</b>：<a href="29.Exchanging-data-with-other-applications.ja.html">29 Exchanging data with other applications</a>。</li>
+    <li><b>エラーが起きたら</b>：<a href="32.Integration-errors.ja.html">32 Integration errors</a>（応答の DT でエラーを調べる、エラー処理のフロー、テストとセキュリティ）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html">48 Accessing sourced data in a Case</a>、<a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a>、<a href="../system-architect-v8/60.Testing-Pega-Platform-applications.ja.html">60 Testing Pega Platform applications</a>。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="38.Define-run-time-settings.ja.html">38 Define run-time settings</a>（Task 3 の Application Settings の背景にあるモジュール：値の型、分類、Production level ごとに値を決める）。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="43.Measuring-system-performance.ja.html#t2-4">43 の 2.4</a>（PAL の Connect Elapsed が測っているのは、まさに Connect ルールなど外部のシステムにかかる時間）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating a SOAP connector」Challenge (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

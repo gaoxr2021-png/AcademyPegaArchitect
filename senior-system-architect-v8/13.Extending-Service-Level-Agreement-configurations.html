@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extending Service-Level Agreement configurations</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Extending Service-Level Agreement configurations</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="13.Extending-Service-Level-Agreement-configurations.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Delayed Service-Level Agreement processing</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要推迟 SLA</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 股票估值的例子：时间线</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Assignment Ready 三个选项</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 在哪配：SLA Rule 的 Start of service level</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 只对 Assignment 生效</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Assignment Urgency</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Urgency 是什么：0 到 100</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 一张图看懂计算关系</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 .pxUrgencyWork：Case Urgency</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 .pxUrgencyWorkClass：Case Type 初始值</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ .pyUrgencyWorkAdjust 与 UrgencyUpdate</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ★ .pxUrgencyAssignSLA：随时间上涨</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 .pyUrgencyAssignAdjust 与 ChangeAssignmentSLA</a></li>
+    <li class="lvl2"><a href="#t2-q">2.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合练习</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Extending Service-Level Agreement configurations</h1>
+  <div class="cn">扩展 SLA 配置：推迟 SLA 的起算时间，以及 Urgency 是怎么一层层算出来的 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">约 25 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Case Management Intermediate（Mission 第 1 项）</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>CSA 路线里你已经会给 Case、Stage、Step 配 Goal / Deadline，也知道过了时间 Urgency 会涨（<a href="../system-architect-v8/19.Completing-work-on-time.html">CSA 19</a>、<a href="../system-architect-v8/20.Escalating-late-work.html">20</a>）。这个模块往深走两步：① 有些 Assignment 建出来时<b>还不能做</b>，SLA 的计时应该从"能做的时候"开始，而不是从"建出来的时候"；② Urgency 不是一个数，而是<b>好几个属性加出来的</b>，谁能改、改了影响谁，要分清。</p>
+
+  <h3 style="margin-top:18px">学完你应该能够</h3>
+  <ul>
+    <li>说出推迟 SLA 处理的好处。</li>
+    <li>配置 SLA Rule，让 Assignment 的 SLA 推迟起算。</li>
+    <li>说出影响 Assignment Urgency 的属性。</li>
+    <li>配置 Case Type 的默认 Urgency。</li>
+    <li>为某个 Case 覆盖默认 Urgency（配套 Challenge <a href="14.Overriding-Case-Urgency.html">14 Overriding Case Urgency</a> 动手做）。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/extending-service-level-agreement-configurations/v7/in/92306/92316" target="_blank">Module：Extending Service-Level Agreement configurations (v7) ↗</a></td><td>25 min</td></tr>
+    <tr><td>1 Delayed SLA processing</td><td><a href="https://academy.pega.com/topic/delayed-service-level-agreement-processing/v6/in/92306/92316/93216" target="_blank">Topic：Delayed Service-Level Agreement processing (v6) ↗</a></td><td>5 min</td></tr>
+    <tr><td>2 Assignment Urgency</td><td><a href="https://academy.pega.com/topic/assignment-urgency/v5/in/92306/92316/93216" target="_blank">Topic：Assignment Urgency (v5) ↗</a></td><td>15 min</td></tr>
+    <tr><td>4 综合练习</td><td>Module Quiz（按知识点自拟）</td><td>5 min</td></tr>
+    <tr><td>1.4 补充依据</td><td>Academy 点名、搜索补抓：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-delayed-sla-processing.html" target="_blank">Docs: Configuring delayed service-level processing</a></td><td>—</td></tr>
+    <tr><td>2.x 补充依据</td><td>Academy 点名、搜索补抓：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/urgency.html" target="_blank">Docs: Urgency</a>；搜索补抓：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adjusting-initial-urgency-assignment.html" target="_blank">Docs: Adjusting initial Urgency for an Assignment</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：Urgency 的加法树</h3>
+  <div class="hier">
+    <div class="lvl top">.pxUrgencyAssign（Assignment Urgency，GetNextWork 用它排队）</div>
+    <div class="lvl stage">= .pxUrgencyWork（Case Urgency，建 Assignment 那一刻的值）＋ .pxUrgencyAssignSLA（Assignment SLA 带来的）＋ .pyUrgencyAssignAdjust（手工调 Assignment）</div>
+    <div class="lvl process">.pxUrgencyWork = .pxUrgencyWorkClass（Case Type 初始值，默认 10）＋ <b>.pyUrgencyWorkAdjust</b>（手工调 Case）＋ .pxUrgencyWorkSLA ＋ .pxUrgencyPartyTotal ＋ .pxUrgencyWorkStageSLA ＋ .pxUrgencyWorkStepSLA</div>
+    <div class="lvl step">px = 系统算、不能直接改；py = 可以通过界面改（两个 Adjust 就是这类）</div>
+    <div class="lvl alt">上限 100：超过 100 的调整会被忽略</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 CSA 19 / 20 的衔接</b>
+    SLA 的三个时间点（Start / Goal / Deadline）和五个挂载层级见 <a href="../system-architect-v8/19.Completing-work-on-time.html#t1-2">CSA 19 的 1.2</a>、<a href="../system-architect-v8/19.Completing-work-on-time.html#t1-3">1.3</a>；Urgency 用数字排优先级的入门讲法见 <a href="../system-architect-v8/19.Completing-work-on-time.html#t1-4">1.4</a>；passed deadline 可以反复触发、Urgency 到 100 封顶见 <a href="../system-architect-v8/20.Escalating-late-work.html#t1-3">CSA 20 的 1.3</a>、<a href="../system-architect-v8/20.Escalating-late-work.html#t1-5">1.5</a>。本模块的第 1 节改的是 <b>Start</b> 那个点，第 2 节把 CSA 19 里"一个数"拆成了一棵加法树。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    两个 Topic 各有一张"数字对应图片"的交互图，但原页面把每个数字的说明文字写全了（三个 Assignment Ready 选项、Roadside 例子三步、SLA 时间线五步），本页据此写出，算原文依据。另抓了 Academy 点名的两篇文档（Configuring delayed service-level processing、Urgency）和一篇 Adjusting initial Urgency。紫色补充框 2 处：补充一（2.4）Case Type 初始 Urgency 在界面上哪里改（原页面和文档都没写入口，待截图核实）；补充二（2.5）手工 Adjust 是"加一次"还是"覆盖"（Challenge 14 的界面会碰到）。Check your knowledge 交互题抓不到，按知识点并入自测。
+  </div>
+</header>
+
+<!-- ================= 1. Delayed SLA ================= -->
+<section class="topic" id="t1">
+  <h2>1. Delayed Service-Level Agreement processing <span class="en">推迟 SLA 的起算时间</span></h2>
+  <div class="meta">对应 Topic 1 · 约 5 分钟 · 原页面小节：Delayed SLA processing / Assignment Ready options
+    <a href="https://academy.pega.com/topic/delayed-service-level-agreement-processing/v6/in/92306/92316/93216" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要推迟 SLA</h3>
+  <p>Case 走到一个 Assignment 时，系统马上建出 Assignment，SLA 也默认马上开始计时。但现实里有些工作<b>建出来了也做不了</b>：要等货到、等市场收盘、等客户的冷静期过去。如果这时就开始算 Goal / Deadline，员工还没机会动手就"超时"了，Urgency 也会被错误地推高。</p>
+  <p>所以要能告诉 SLA：<b>从 Assignment 真正就绪（ready）的时候才开始算</b>。</p>
+
+  <h3 id="t1-2">1.2 股票估值的例子：时间线</h3>
+  <p>证券公司规定给客户账户里的资产估值，期限 2 小时。但只有股市 16:30 收盘后才能估值。就算 Case 上午就走到了这个 Assignment，它也要到 16:30 才算就绪，Deadline 是 18:30。</p>
+  <div class="flow">
+    <div class="st">上午 10:00<br><small>Assignment 建出</small></div><div class="arrow">→</div>
+    <div class="st alt">等待<br><small>不算 SLA</small></div><div class="arrow">→</div>
+    <div class="st process">16:30<br><small>Assignment ready，SLA 开始</small></div><div class="arrow">→</div>
+    <div class="st res">18:30<br><small>Deadline（ready + 2 h）</small></div>
+  </div>
+  <p>文档里还有两个同类例子：退货审核的 2 天期限要从每天 15:00 收到货时算起；采购单要等 2 小时，因为客户在下单后 2 小时内可以取消。</p>
+
+  <h3 id="t1-3">1.3 ★ Assignment Ready 三个选项</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>选项</th><th>什么时候 ready</th><th>还要填什么</th><th>适合的场景</th></tr>
+    <tr><td><b>Immediately</b>（默认）</td><td>建出来就 ready，马上可以做</td><td>—</td><td>绝大多数 Assignment</td></tr>
+    <tr><td><b>Dynamically defined on a property</b></td><td>到某个 DateTime 属性的值那一刻</td><td>Get Date Time From：一个 DateTime 属性</td><td>每个 Case 的开始时间不同，例如"收到货的时间""约好的上门时间"</td></tr>
+    <tr><td><b>Timed delay</b></td><td>建出来后再过一段时间</td><td>Days / Hours / Minutes</td><td>固定冷静期，例如"建出后 7 天再开始""下单 2 小时后"</td></tr>
+  </table>
+  </div>
+  <p>股票例子用哪个？每天固定 16:30，最自然的是在 Case 上有一个"今天收盘时间"的 DateTime 属性，用 <b>Dynamically defined on a property</b>；Timed delay 只能写"建出后过多久"，算不出"到某个钟点"。</p>
+
+  <h3 id="t1-4">1.4 在哪配：SLA Rule 的 Start of service level</h3>
+  <h4>操作步骤（按文档）</h4>
+  <ol>
+    <li>前提：Assignment 已经挂了 SLA（<a href="../system-architect-v8/19.Completing-work-on-time.html#t2-2">CSA 19 的 2.2</a>）。</li>
+    <li>Dev Studio 导航栏 <span class="kbd">Cases</span>，打开 Case Type。</li>
+    <li>在 Case Lifecycle 里点一个配了 Goal 和 Deadline 的 Step。</li>
+    <li>Step 属性面板 <b>Goal &amp; deadline</b> 标签，点 SLA Rule 名旁的图标打开 SLA Rule。</li>
+    <li>在 <b>Start of service level</b> 区的 <b>Assignment Ready</b> 列表里选：Dynamically defined on a property（再在 Get Date Time From 填属性），或 Timed delay（再填 Days / Hours / Minutes）。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>同一个 Start of service level 区还有 <b>Initial Urgency</b>（2.6 会用到）。也就是说"什么时候开始"和"开始时 Urgency 加多少"在同一块。</li>
+    <li>SLA Rule 是可复用的记录：改了它，所有引用它的 Assignment 都跟着变。只想推迟某一个 Step，就给它单独一条 SLA Rule。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 ★ 只对 Assignment 生效</h3>
+  <p>原页面的 Caution：<b>Assignment Ready 只有在 SLA Rule 挂在 Assignment 上时才起作用。</b>同一条 SLA Rule 挂在 Case、Stage 或 Process 上时，这个字段被忽略。</p>
+  <ul>
+    <li>原因：只有 Assignment 才有"建出来了但还不能做"的状态；Case、Stage、Process 本身没有"就绪"这个概念。</li>
+    <li>这也是为什么文档的步骤要你"点一个 Step"去打开 SLA：入口就在 Assignment 层。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么要推迟 SLA 的起算时间？</summary>
+    <div class="ans">有些 Assignment 建出来时还不能做（等货、等收盘、等冷静期）。从建出时就算 SLA，员工还没机会动手就会超时，Urgency 也被错误推高。</div></details>
+  <details class="quiz"><summary>Q2. Assignment Ready 有哪三个选项？</summary>
+    <div class="ans">Immediately、Dynamically defined on a property、Timed delay。</div></details>
+  <details class="quiz"><summary>Q3. "每个 Case 的开始时间都不同"该选哪个？要再填什么？</summary>
+    <div class="ans">Dynamically defined on a property；在 Get Date Time From 填存开始时间的 DateTime 属性。</div></details>
+  <details class="quiz"><summary>Q4. Assignment Ready 字段在 SLA Rule 的哪个区？</summary>
+    <div class="ans">Start of service level 区（同区还有 Initial Urgency）。</div></details>
+  <details class="quiz"><summary>Q5. 同一条 SLA Rule 挂在 Stage 上，Assignment Ready 设成 Timed delay，会推迟吗？</summary>
+    <div class="ans">不会。Assignment Ready 只在 SLA Rule 挂在 Assignment 上时生效。</div></details>
+</section>
+
+<!-- ================= 2. Assignment Urgency ================= -->
+<section class="topic" id="t2">
+  <h2>2. Assignment Urgency <span class="en">Urgency 由哪些属性加出来</span></h2>
+  <div class="meta">对应 Topic 2 · 约 15 分钟 · 原页面小节：Assignment Urgency / Assignment Urgency calculation
+    <a href="https://academy.pega.com/topic/assignment-urgency/v5/in/92306/92316/93216" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 Urgency 是什么：0 到 100</h3>
+  <ul>
+    <li><b>Urgency</b> 是 0 到 100 的整数，让没做完的工作"看得见"。数越大越要先做。</li>
+    <li>两种：<b>Case Urgency</b> 表示整个 Case 的优先级；<b>Assignment Urgency</b> 表示 Case 里某一项具体任务的优先级。例：反欺诈部门的员工手上 Urgency 最高的那个 Assignment，就是最要紧的欺诈任务。</li>
+    <li><b>GetNextWork</b>（"下一个工作"按钮背后的选择算法）用 <b>Assignment Urgency</b> 决定用户下一个该做哪个。</li>
+    <li>上限 100，超过 100 的调整被忽略。默认值 10。</li>
+    <li>运行时，标准属性的值一变、或用户保存 Case，系统就重新算 Urgency。两个最终值（.pxUrgencyWork、.pxUrgencyAssign）都是标准 <b>Declare Expression</b> 算的（文档）。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ 一张图看懂计算关系</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>层</th><th>属性</th><th>含义</th><th>谁能改</th></tr>
+    <tr><td rowspan="3">Assignment<br>.pxUrgencyAssign</td><td>.pxUrgencyWork</td><td>Case Urgency（取<b>建 Assignment 那一刻</b>的值）</td><td>系统</td></tr>
+    <tr><td>.pxUrgencyAssignSLA</td><td>Assignment 的 SLA 带来的部分（随时间涨）</td><td>系统（由 SLA Rule 决定）</td></tr>
+    <tr><td>.pyUrgencyAssignAdjust</td><td>手工调 Assignment</td><td>用户（ChangeAssignmentSLA）</td></tr>
+    <tr><td rowspan="6">Case<br>.pxUrgencyWork</td><td>.pxUrgencyWorkClass</td><td>Case Type 初始 Urgency，默认 10</td><td>开发者</td></tr>
+    <tr><td>.pyUrgencyWorkAdjust</td><td>手工调 Case</td><td>用户（UrgencyUpdate）</td></tr>
+    <tr><td>.pxUrgencyWorkSLA</td><td>Case 级 SLA 带来的</td><td>系统（少用）</td></tr>
+    <tr><td>.pxUrgencyPartyTotal</td><td>各 work party 的 Urgency 之和</td><td>系统（少用）</td></tr>
+    <tr><td>.pxUrgencyWorkStageSLA</td><td>当前 Stage SLA 带来的</td><td>系统（少用）</td></tr>
+    <tr><td>.pxUrgencyWorkStepSLA</td><td>当前 Stage 里所有 Process SLA 带来的之和</td><td>系统（少用）</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ px 和 py 前缀</b>
+    原页面专门提醒：<code>.px</code> 开头是<b>系统管理</b>的属性，用户不能直接改；<code>.py</code> 开头可以通过用户输入改。表里能手工改的正好是两个 py：<code>.pyUrgencyWorkAdjust</code> 和 <code>.pyUrgencyAssignAdjust</code>。想改 Urgency，永远是改 py 那一格，让系统重新算 px。
+  </div>
+
+  <h3 id="t2-3">2.3 .pxUrgencyWork：Case Urgency</h3>
+  <ul>
+    <li>代表 Case Urgency。通常等于 Case Type 初始 Urgency，再加上手工调整 <code>.pyUrgencyWorkAdjust</code>。</li>
+    <li>建 Assignment 时，系统取 <b>当时</b>的 .pxUrgencyWork 去算 .pxUrgencyAssign。</li>
+    <li>另外四个组成（WorkSLA、PartyTotal、StageSLA、StepSLA）开发者很少用到，记住名字和含义即可。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 .pxUrgencyWorkClass：Case Type 初始值</h3>
+  <p>所有 Case Type 的初始 Urgency 默认都是 10。想让某个 Case Type 的工作天生更重要，就把它的初始值调高。例：信用卡争议比其他业务优先，把这个 Case Type 的 Initial Urgency 设成 30，它的 Assignment 默认就比别的 Case Type 高。</p>
+  <div class="box extra">
+    <b>补充一：Case Type 初始 Urgency 在哪改（待截图核实）</b>
+    原页面和文档都只说"可以改"，没写入口。按 Pega 的标准行为，Case Type 级的设置在 Case Type 的 <b>Settings</b> 标签（App Studio 或 Dev Studio 的 Case Designer）里，和 Case 级 SLA 放在一起；也可以给整个 Case 挂一条 SLA Rule，用它的 Initial Urgency 抬高起点（那样加到的是 .pxUrgencyWorkSLA，不是 WorkClass）。两种做法效果都是"这类 Case 一建出来就更急"，判分或考试时注意属性名的区别。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ .pyUrgencyWorkAdjust 与 UrgencyUpdate</h3>
+  <ul>
+    <li>用 <code>.pyUrgencyWorkAdjust</code> 可以把 Case Urgency 调高或调低（填负数就是调低）。</li>
+    <li><b>UrgencyUpdate</b> 是引用这个属性的标准 <b>local Action</b>（Flow Action，类 Work-）：系统把你输入的整数加到 Case 当前 Urgency 上。</li>
+    <li><b>★ 时机很关键</b>（原页面 Caution + 文档 Note）：.pxUrgencyAssign 只反映<b>建 Assignment 之前</b>对 Case Urgency 的调整。Assignment 已经建出来之后再调 Case，<b>已有的</b> Assignment 不变，只影响以后新建的 Assignment。</li>
+  </ul>
+  <p>原页面的 Roadside 例子（数字对应图片的三步）：</p>
+  <div class="flow">
+    <div class="st">① 建 Case<br><small>WorkClass 10 → pxUrgencyWork 10</small></div><div class="arrow">→</div>
+    <div class="st process">② 自动建 Assign service provider<br><small>pxUrgencyAssign 10</small></div><div class="arrow">→</div>
+    <div class="st alt">③ CSR 用 UrgencyUpdate 加 30<br><small>pxUrgencyWork 40</small></div><div class="arrow">→</div>
+    <div class="st res">已有 Assignment<br><small>pxUrgencyAssign 仍是 10</small></div>
+  </div>
+  <div class="box extra">
+    <b>补充二：手工 Adjust 是"再加一次"还是"覆盖"（待实例核实）</b>
+    .pyUrgencyWorkAdjust 是 .pxUrgencyWork 加法里的一项，系统每次重算都是"初始值 + Adjust + ……"。所以如果一个界面<b>直接</b>让用户编辑 .pyUrgencyWorkAdjust（Challenge 14 就是这样做的），第二次填 25 是把这一项改成 25（10 + 25 = 35），不是在 30 的基础上再加 25。文档说标准的 UrgencyUpdate 是"把输入的整数加到当前 Urgency 上"，效果是累加。两种做法第一次都得到 10 + 20 = 30，差别只在第二次。
+  </div>
+  <div class="box tip">
+    <b>配套 Challenge</b>
+    <a href="14.Overriding-Case-Urgency.html">14 Overriding Case Urgency</a> 就是这一节的动手版：先把 .pyUrgencyWorkAdjust 标成 relevant record，再在 App Studio 里做一个 Case-wide 可选动作 Update Case Urgency，运行时把 10 调成 30。
+  </div>
+
+  <h3 id="t2-6">2.6 ★ .pxUrgencyAssignSLA：随时间上涨</h3>
+  <p>.pxUrgencyAssignSLA = Assignment SLA 的 <b>Initial Urgency</b> + 过了 Goal、Deadline、passed deadline 各自的增量。Assignment 越拖，这一项越高。原页面的五步时间线（假设 Case Urgency 一直是 10，SLA 的四个数是 10 / 15 / 20 / 25）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>时刻</th><th>.pxUrgencyAssignSLA</th><th>+ .pxUrgencyWork</th><th>= .pxUrgencyAssign</th></tr>
+    <tr><td>① 建出 Assignment</td><td>—</td><td>10</td><td>10</td></tr>
+    <tr><td>② Assignment ready（Initial Urgency 10）</td><td>10</td><td>10</td><td><b>20</b></td></tr>
+    <tr><td>③ 过了 Goal（+15）</td><td>25</td><td>10</td><td><b>35</b></td></tr>
+    <tr><td>④ 过了 Deadline（+20）</td><td>45</td><td>10</td><td><b>55</b></td></tr>
+    <tr><td>⑤ 过了 passed deadline（+25）</td><td>70</td><td>10</td><td><b>80</b></td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>注意 ② 写的是 "Assignment ready"，不是"建出"：如果 1.3 设了推迟，Initial Urgency 也要等到 ready 才加上。两个 Topic 在这里接上了。</li>
+    <li>文档 Adjusting initial Urgency for an Assignment：在 SLA Rule 的 Start of service level 区填 Initial Urgency（0 到 99 的整数），系统把它加到默认的 10 上，填 10 就是 20。和上表第 ② 行一致。</li>
+    <li>passed deadline 可以重复触发，一直涨到 100 封顶（<a href="../system-architect-v8/20.Escalating-late-work.html#t1-3">CSA 20 的 1.3</a>）。</li>
+  </ul>
+
+  <h3 id="t2-7">2.7 .pyUrgencyAssignAdjust 与 ChangeAssignmentSLA</h3>
+  <ul>
+    <li>用 <code>.pyUrgencyAssignAdjust</code> 调高或调低<b>某一个 Assignment</b> 的 Urgency。</li>
+    <li>标准 local Action <b>ChangeAssignmentSLA</b> 引用它，同样是把输入的整数加到当前 Assignment Urgency 上。</li>
+    <li>例：客户报告信用卡被盗，CSR 用 ChangeAssignmentSLA 把这个 Assignment 调高，它就更可能排在别的工作前面被做掉。</li>
+    <li>和 2.5 对照：想让<b>已经存在</b>的 Assignment 变急，调 Case 不管用（只影响以后的 Assignment），要调 Assignment 本身。</li>
+  </ul>
+
+  <h3 id="t2-q">2.8 自测</h3>
+  <details class="quiz"><summary>Q1. GetNextWork 用哪个属性决定下一个工作？</summary>
+    <div class="ans">.pxUrgencyAssign（Assignment Urgency）。</div></details>
+  <details class="quiz"><summary>Q2. .pxUrgencyAssign 由哪三个属性组成？</summary>
+    <div class="ans">.pxUrgencyWork、.pxUrgencyAssignSLA、.pyUrgencyAssignAdjust。</div></details>
+  <details class="quiz"><summary>Q3. 想手工调高一个 Case 的 Urgency，改哪个属性？用哪个标准 local Action？</summary>
+    <div class="ans">.pyUrgencyWorkAdjust；UrgencyUpdate。</div></details>
+  <details class="quiz"><summary>Q4. Case 已经有一个打开的 Assignment（Urgency 10），这时把 Case Urgency 调高 30，这个 Assignment 的 Urgency 变成多少？</summary>
+    <div class="ans">仍是 10。Case 调整只影响以后新建的 Assignment；要调已有的，用 ChangeAssignmentSLA 改 .pyUrgencyAssignAdjust。</div></details>
+  <details class="quiz"><summary>Q5. Case Urgency 10，Assignment SLA 四个数是 10 / 15 / 20 / 25，过了 Deadline 时 Assignment Urgency 是多少？</summary>
+    <div class="ans">10 + (10 + 15 + 20) = 55。</div></details>
+</section>
+
+<!-- ================= 3. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Assignment Ready</td><td>Assignment 就绪时间</td><td>SLA 从何时开始计时；Immediately / Dynamically defined on a property / Timed delay</td></tr>
+    <tr><td>Start of service level</td><td>服务水平起点区</td><td>SLA Rule 上放 Assignment Ready 和 Initial Urgency 的区</td></tr>
+    <tr><td>Timed delay</td><td>定时推迟</td><td>建出后过 Days / Hours / Minutes 再 ready</td></tr>
+    <tr><td>Urgency</td><td>紧急度</td><td>0–100 的整数，默认 10，上限 100</td></tr>
+    <tr><td>Case Urgency（.pxUrgencyWork）</td><td>Case 紧急度</td><td>整个 Case 的优先级</td></tr>
+    <tr><td>Assignment Urgency（.pxUrgencyAssign）</td><td>任务紧急度</td><td>某个 Assignment 的优先级，GetNextWork 用它</td></tr>
+    <tr><td>.pxUrgencyWorkClass</td><td>Case Type 初始紧急度</td><td>默认 10</td></tr>
+    <tr><td>.pyUrgencyWorkAdjust</td><td>Case 紧急度手工调整</td><td>UrgencyUpdate 引用</td></tr>
+    <tr><td>.pxUrgencyAssignSLA</td><td>Assignment SLA 紧急度</td><td>Initial + Goal + Deadline + passed deadline 增量</td></tr>
+    <tr><td>.pyUrgencyAssignAdjust</td><td>Assignment 紧急度手工调整</td><td>ChangeAssignmentSLA 引用</td></tr>
+    <tr><td>Local Action</td><td>本地动作</td><td>Assignment 上可选执行、不推进流程的 Flow Action</td></tr>
+    <tr><td>GetNextWork</td><td>取下一个工作</td><td>按 Assignment Urgency 等挑选用户下一个工作的算法</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Case Urgency vs Assignment Urgency</h4><p>前者是整个 Case 的优先级（.pxUrgencyWork）；后者是一项任务的优先级（.pxUrgencyAssign），由前者在建出时的值加上 SLA 和手工调整。GetNextWork 看后者。</p></div>
+    <div class="card"><h4>UrgencyUpdate vs ChangeAssignmentSLA</h4><p>前者调 Case（.pyUrgencyWorkAdjust），只影响以后的 Assignment；后者调当前这个 Assignment（.pyUrgencyAssignAdjust）。</p></div>
+    <div class="card"><h4>Dynamically defined vs Timed delay</h4><p>前者按一个 DateTime 属性的值（每个 Case 可不同、可以是某个钟点）；后者是建出后固定过多久。</p></div>
+    <div class="card"><h4>px vs py</h4><p>px 系统算、不能直接改；py 可以由用户输入改。改 Urgency 就改两个 py Adjust。</p></div>
+    <div class="card"><h4>Assignment Ready vs Initial Urgency</h4><p>同在 Start of service level 区：一个管"什么时候开始"，一个管"开始时加多少 Urgency"。</p></div>
+    <div class="card"><h4>WorkClass vs Case 级 SLA</h4><p>都能让一类 Case 天生更急：前者改的是 Case Type 初始值，后者通过 SLA Rule 的 Initial Urgency 加到 .pxUrgencyWorkSLA。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. 综合练习 ================= -->
+<section class="topic" id="quiz">
+  <h2>4. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 退货审核的 2 天期限要从每天 15:00 收到货时算起，Assignment Ready 选哪个？</summary>
+    <div class="ans">Dynamically defined on a property，用存"收货时间"的 DateTime 属性。Timed delay 只能写"建出后过多久"。</div></details>
+  <details class="quiz"><summary>Q2. 客户下单后 2 小时内可以取消，审核 Assignment 应该 2 小时后才开始算 SLA，选哪个？</summary>
+    <div class="ans">Timed delay，Hours 填 2。</div></details>
+  <details class="quiz"><summary>Q3. 把 Assignment Ready 配在 Case 级 SLA 上为什么没效果？</summary>
+    <div class="ans">Assignment Ready 只在 SLA Rule 挂在 Assignment 上时生效。</div></details>
+  <details class="quiz"><summary>Q4. 下面哪些属性用户可以通过界面改？.pxUrgencyWork、.pyUrgencyWorkAdjust、.pxUrgencyAssignSLA、.pyUrgencyAssignAdjust</summary>
+    <div class="ans">.pyUrgencyWorkAdjust 和 .pyUrgencyAssignAdjust（py 前缀）。</div></details>
+  <details class="quiz"><summary>Q5. 某 Case Type 初始 Urgency 30，用户建 Case 后马上用 UrgencyUpdate 加 20，然后系统建出第一个 Assignment（无 SLA），这个 Assignment 的 Urgency 是多少？</summary>
+    <div class="ans">50。调整发生在建 Assignment 之前，所以被带进去：30 + 20 = 50。</div></details>
+  <details class="quiz"><summary>Q6. Assignment 的 SLA Initial Urgency 填 10，Case Urgency 10，Assignment 刚 ready 时 Urgency 是多少？</summary>
+    <div class="ans">20（文档：填 10，初始就是 20）。</div></details>
+  <details class="quiz"><summary>Q7. 一个 Assignment 已经 90，再过一次 passed deadline（+25），Urgency 是多少？</summary>
+    <div class="ans">100。Urgency 上限 100，超出部分被忽略。</div></details>
+</section>
+
+<!-- ================= 5. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge</b>：<a href="14.Overriding-Case-Urgency.html">14. Challenge "Overriding Case Urgency"</a>（2 Tasks，10 min）：把 .pyUrgencyWorkAdjust 标成 relevant record，在 Onboarding 里加 Case-wide 可选动作 Update Case Urgency，把 10 调成 30。对应本页 2.5。</li>
+    <li><b>路线上的下一项</b>：<a href="15.Parallel-processing.html">15. Module "Parallel processing"</a>，同属 Case Management Intermediate。</li>
+    <li><b>上一个 Mission 的收尾</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.html">12 Application Development Intermediate Mission Exercise</a>。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/19.Completing-work-on-time.html">19 Completing work on time</a>（SLA 三个时间点与五个层级、Urgency 入门）、<a href="../system-architect-v8/20.Escalating-late-work.html">20 Escalating late work</a>（passed deadline、Urgency 封顶）、<a href="../system-architect-v8/16.Routing-Assignments-to-users.html">16 Routing Assignments to users</a>（Work Queue 里按 Urgency 取工作）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="23.Case-Management-Intermediate-Mission-Exercise.html#t1">23 Mission Exercise 的 US-3201</a>（SLA 从计算出的还车时间开始，35 → 45 → 85 正是本页 2.2 的公式）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Extending Service-Level Agreement configurations」Module (v7) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

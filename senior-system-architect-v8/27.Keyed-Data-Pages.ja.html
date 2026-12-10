@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keyed Data Pages</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Keyed Data Pages</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="27.Keyed-Data-Pages.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Keyed Data Pages</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 データページも多すぎるとシステムを遅くする</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ キーによるアクセスとは</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ キーはすべて渡すか、1 つも渡さないか</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Allow multiple pages per key</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 自動車ディーラーの例</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ いつ使い、いつ使わないか</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 キーによるアクセスを設定し、プロパティで参照する</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Keyed Data Pages</h1>
+  <div class="cn">キー付きデータページ：リストのデータページ 1 つで「1 件の検索」も兼ね、データソースとの往復を減らす —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Advanced</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <p>CSA の段階でデータページを学びました：データをメモリにキャッシュし、使うたびにデータベースを調べなくてよいようにするものです（CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t1-1">48 の 1.1</a>）。このモジュールは 1 つの最適化を説明します：リストのデータページで<b>キーによるアクセス</b>を有効にすると、リスト全体を返すことも、キーでその中の 1 件を直接取り出すこともでき、「1 件の検索」のために別のデータページを作り、もう一度検索を実行する必要がなくなります。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>キー付きデータページがどう性能を高めるかを説明できる。</li>
+    <li>データページでキーによるアクセスを使う目的を説明できる。</li>
+    <li>キー付きとキーなしのデータページを区別できる。</li>
+    <li>キー付きデータページが向いている場面を見分けられる。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/keyed-data-pages/v7/in/92306/92336" target="_blank">Module：Keyed Data Pages (v7) ↗</a></td><td>15 min</td></tr>
+    <tr><td>1.1–1.5</td><td><a href="https://academy.pega.com/topic/keyed-data-pages/v6/in/92306/92336/74686" target="_blank">Topic：Keyed Data Pages (v6) ↗</a> 小見出し Keyed Data Pages</td><td rowspan="2">10 min</td></tr>
+    <tr><td>1.6</td><td>同上、小見出し Keyed Data Pages use cases</td></tr>
+    <tr><td>1.7 の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/configuring-keyed-access-data-page.html" target="_blank">Configuring keyed access in a Data Page ↗</a>（docs の検索で追加取得）</td><td>—</td></tr>
+    <tr><td>3 総合問題</td><td>Module Quiz（知識のポイントにそって自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl top">D_PositionList（リスト、読み取り専用、Thread / Requestor scope）</div>
+    <div class="lvl stage">キーを渡さない：リスト全体を返す → ドロップダウンの選択肢</div>
+    <div class="lvl process">キーを渡す（.ID = ある値）：合うページを直接返す → ページのプロパティ .Position</div>
+    <div class="lvl step">Allow multiple pages per key：1 つのキーで複数のページを返す → 自動で入る Page List にだけ渡せる</div>
+    <div class="lvl alt">パラメーターはどのデータページのインスタンスを読み込むかを決め、キーはインスタンスからどのページを取るかを決める</div>
+  </div>
+
+  <div class="box tip">
+    <b>CSA 48、10 とのつながり</b>
+    データページの 4 つの要素（Structure、Object Type、Edit mode、Scope）は CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t1-3">48 の 1.3–1.6</a> を見てください。このモジュールの 2 つの前提「読み取り専用」と「Thread / Requestor scope」は、そのうちの 2 つです。パラメーターは <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t2-3">48 の 2.3</a>、リフレッシュは <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t3-2">3.2</a> を見てください。データページでケースとデータソースを切り離す考え方は CSA <a href="../system-architect-v8/10.The-Data-Model.ja.html#t3-2">10 の 3.2</a> にあります。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    1.1–1.6 は Topic の本文から（「番号で図を見る」インタラクティブな図が 3 つあり、文字の説明は取得できたので、このページではその説明をフローと表にした）、1.7 は公式ドキュメントにそって書きました。Check your knowledge の答えは本文から直接導きました。補足の枠は 1 か所です：補足 1（1.6）キー付きデータページがいつデータソースから読み込み直すか。Topic は「元のデータが変わったときだけ必要」と言うだけで、具体的にはリフレッシュ戦略によります。CSA 48 と照らし合わせての確認待ちです。
+    <br>用語：keyed access は「キーによるアクセス」、Keyed Data Page は「キー付きデータページ」と書いています。設定名（Allow multiple pages per key など）は英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Keyed Data Pages <span class="en">キー付きデータページ</span></h2>
+  <div class="meta">Topic「Keyed Data Pages」に対応 · 10 分 · 原ページの小見出し：Keyed Data Pages / Keyed Data Pages use cases
+    <a href="https://academy.pega.com/topic/keyed-data-pages/v6/in/92306/92336/74686" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 データページも多すぎるとシステムを遅くする</h3>
+  <p>データページはもともと性能のための手段です：情報をメモリにキャッシュし、そのたびにデータベースを調べたり Web サービスを呼んだりしなくてよいようにします。データページが返すのはふつう次のどちらかです：<b>1 つのリスト</b>、または<b>1 件のレコードの詳しい情報</b>です。</p>
+  <p>問題は「大量に使う」ことにあります：条件を変えるたびに読み込み直すと、アプリケーションとデータソースのあいだの往復が性能に影響するほど多くなります。Topic の例：自動車のディーラーが、顧客にオンラインで在庫の車を見せ、1 台ずつの詳しい情報を見せます。顧客が車種、色、年式、価格帯の組み合わせを変えるたびに、アプリケーションはデータベースを 1 回調べ、データページを 1 回更新します。1 日に何千もの要求が在庫のシステム（SOR、System of Record、記録システム）に届き、サイトへのアクセスが遅くなり、見込み客の体験が損なわれます。</p>
+
+  <h3 id="t1-2">1.2 ★ キーによるアクセスとは</h3>
+  <p><b>リストの構造</b>のデータページで <b>keyed access（キーによるアクセス）</b>を有効にし、1 つ以上のキーを定義すると、リストのある項目を「その場で」取れるようになります。</p>
+  <div class="two">
+    <div class="card"><h4>キーを使わないとき</h4><p>2 つのデータページを保守する必要があります：1 つはリスト（ドロップダウンの選択肢）を返し、1 つは ID で 1 件（詳しい情報）を返します。1 件を返すほうは、ID が変わるたびにデータソースにもう一度行きます。</p></div>
+    <div class="card"><h4>キーを使うとき</h4><p>リストのデータページが 1 つあれば足ります。1 件を調べるときは、すでにメモリにあるリストからキーで取り出し、データソースにはもう行きません。</p></div>
+  </div>
+  <p>2 つの前提（Topic とドキュメントのどちらにも書いてある）：</p>
+  <ul>
+    <li><b>読み取り専用</b>（Edit mode = Read-only）のデータページ。</li>
+    <li>Scope が <b>Thread</b> か <b>Requestor</b>。</li>
+  </ul>
+  <p>結論：キー付きデータページでデータを取ると、記録システムとの往復の回数が減り、処理がより効率的になります。これは Topic の Check your knowledge の答えでもあります：キーによるアクセスの利点は<b>記録システムとのやりとりを減らして性能を高めること</b>です。ほかの 3 つの選択肢（1 つのデータページで複数の種類のオブジェクトを参照する、ライフサイクルから余分なステップを除く、クリップボードのデータの量を減らす）はどれも正しくありません。とくに最後のもの：キー付きデータページはリスト全体をメモリに置くことが多く、クリップボードのデータは少なくなりません。</p>
+
+  <h3 id="t1-3">1.3 ★ キーはすべて渡すか、1 つも渡さないか</h3>
+  <p>データページにいくつのキーを定義しても、実行時には<b>すべて渡す</b>か<b>1 つも渡さない</b>かのどちらかでなければなりません。このきまりのおかげで、1 つのデータページが「1 つで 2 役」になれます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>実行時</th><th>返すもの</th><th>典型的な用途</th></tr>
+    <tr><td>キーを渡さない</td><td>データページのすべての項目</td><td>ドロップダウン、リスト</td></tr>
+    <tr><td>すべてのキーを渡す</td><td>キーに合う項目だけを返す</td><td>ページのプロパティで 1 件の詳しい情報を取る</td></tr>
+    <tr><td>キーの一部だけを渡す</td><td>許されない</td><td>—</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>28 の Challenge とのつながり</b>
+    <a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html">28</a> はまさにこの「1 つで 2 役」です：Position applied for のドロップダウンはすべての職位を並べ（キーを渡さない）、Position のページのプロパティは選んだ職位の ID をキーにしてその 1 件を取り出し、その職位の説明を表示します（キーを渡す）。
+  </div>
+
+  <h3 id="t1-4">1.4 Allow multiple pages per key</h3>
+  <ul>
+    <li>既定では 1 つのキーの値に 1 つのページが対応し、結果は<b>ページのプロパティ（Page）</b>に入ります。</li>
+    <li><b>Allow multiple pages per key</b> にチェックを入れると、1 つのキーの値で同じデータページのインスタンスから<b>複数の埋め込みのページ</b>を返せ、結果は<b>自動で入る Page List のプロパティ</b>に入ります。例：仕入れ先ごとに、そこが提供するすべての製品を取り出す。</li>
+    <li>この選択肢は自動で入る（auto-populated）Page List のプロパティと組み合わせてしか<b>使えません</b>。チェックを入れないときにだけ、ページのプロパティに入れられます。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 自動車ディーラーの例</h3>
+  <div class="flow">
+    <div class="st">その日の顧客の最初の要求：在庫のデータベースからキー付きデータページに読み込む</div>
+    <div class="st process">顧客が車種、色、年式、価格を変える：読み込み済みのデータページからキーで取り、データベースにはアクセスしない</div>
+    <div class="st alt">元のデータが変わったときだけ、記録システムにもう一度アクセスする必要がある</div>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th>図の番号</th><th>意味</th></tr>
+    <tr><td>Browse vehicles</td><td>顧客はいくつの組み合わせを見てもよく、データベースのトランザクションの数はそれにつれて増えない</td></tr>
+    <tr><td>Change options</td><td>ケースの各行はそれぞれちがう選択で、データはどれもキー付きデータページから来る。キーがないと毎回データベースにもどり、すべてのユーザーを遅くする</td></tr>
+    <tr><td>Keyed Data Page</td><td>最初の要求でデータを取り込む。キーがあるので、そのあとは記録システムに行かなくてよい</td></tr>
+    <tr><td>Database</td><td>車種、色、年式、価格を保存する記録システムで、外部のレガシーのシステムやメーカーのサイトのインターフェースかもしれない</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-6">1.6 ★ いつ使い、いつ使わないか</h3>
+  <p>判断の基準は 1 つだけです：<b>データが古いとみなされるまでに、何回の要求があるか</b>。要求が多く、データが安定していればキー付きが得で、要求が少なければキー付きの利点はありません。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>ユースケース 1：キーなし（保険の見積もり）</th><th>ユースケース 2：キー付き（宴会のカスタマイズ）</th></tr>
+    <tr><td>場面</td><td>見積もりのケースはどれも 1 人の顧客だけにかかわり、顧客の情報はケースごとに 1 回取るだけ</td><td>顧客がいくつものステップでメニュー、前菜、メイン、テーブルの形、椅子を選び、ケースごとに何度もデータを取る</td></tr>
+    <tr><td>データの変化</td><td>見積もりのあいだ顧客の情報はほとんど変わらない</td><td>価格と在庫は多くても 1 日に 1 回変わる</td></tr>
+    <tr><td>ほかのレコードは役に立つか</td><td>ほかの顧客の情報はこのケースと関係がない</td><td>選択肢の表全体を使う</td></tr>
+    <tr><td>キー付きの利点</td><td><b>ない</b>：もともと 1 回しかアクセスしない</td><td><b>大きい</b>：選択肢を先に読み込めば、選ぶたびにデータベースにアクセスしなくてよい</td></tr>
+    <tr><td>書き戻し</td><td>顧客がいないとき、データページが新しい顧客のレコードを書く</td><td>顧客が決めたあと、データページが宴会の選択のレコードを書く</td></tr>
+  </table>
+  </div>
+  <p>Topic はこうも注意しています：実際のアプリケーションでは、1 つのケースタイプを支えるのに複数のデータベース（会場、テーブル・椅子・リネンの在庫、スタッフのシフトにそれぞれ 1 つ）が必要なことがあり、それぞれのデータベースへのアクセスの回数を減らせば、性能の向上はとても大きくなります。</p>
+  <div class="box extra">
+    <b>補足 1：キー付きデータページはいつ読み込み直すか（確認待ち）</b>
+    Topic は「元のデータが変わらないかぎり、記録システムにもう一度アクセスする必要はない」と言いますが、データページ自身は元のデータが変わったかどうかを知りません。いつ読み込み直すかを決めるのは、データページのリフレッシュ戦略です（CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t3-2">48 の 3.2</a> の 3 つの選択肢）。宴会の例の「多くても 1 日に 1 回変わる」なら、時間の間隔（たとえば毎日）でリフレッシュするよう設定できると考えられます。Requestor scope ならユーザーのセッションが終わると自然に捨てられます。
+  </div>
+
+  <h3 id="t1-7">1.7 キーによるアクセスを設定し、プロパティで参照する</h3>
+  <h4>操作手順（Configuring keyed access in a Data Page）</h4>
+  <ol>
+    <li>Dev Studio のナビゲーションの <b>Records › Data Model › Data Page</b> で、データページを 1 つ開きます。</li>
+    <li><b>Definition</b> タブ › <b>Keyed page access</b> の区画で、<b>Access pages with user defined keys</b> にチェックを入れます。</li>
+    <li><b>Page list keys</b> の区画で <b>Add key</b> をクリックし、下向きのキーでデータページのクラスのプロパティから選びます。例：<code>.SupplierID</code> や <code>.Industry</code>。</li>
+    <li>1 つのキーで複数のページを返す必要があるときは、<b>Allow multiple pages per key</b> にチェックを入れます（自動で入る Page List とだけ組み合わせる）。</li>
+    <li>データを使うプロパティを開き、<b>Data access</b> の区画でこのキー付きデータページを参照し、キーの値を指定します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>パラメーターとキーは同時に使え</b>、役割がちがいます：パラメーターはデータページの<b>どのインスタンス</b>を読み込み、選ぶかを決めます。キーはそのインスタンスから<b>どの埋め込みのページ</b>を返すかを決めます。</li>
+    <li>実行時：プロパティが参照されると、プロパティの参照かリテラルの値をキーとしてデータページに渡し、システムはその値で自動で読み込みます（または読み込み済みのインスタンスから取ります）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. キーによるアクセスの主な利点は何ですか？</summary>
+    <div class="ans">記録システムとの往復を減らし、性能を高めることです。しかもリストのデータページ 1 つで 1 件の検索も兼ね、2 つを保守しなくてよくなります。</div></details>
+  <details class="quiz"><summary>Q2. どんなデータページでキーによるアクセスを有効にできますか？</summary>
+    <div class="ans">リストの構造で、読み取り専用、Scope が Thread か Requestor のデータページです。</div></details>
+  <details class="quiz"><summary>Q3. キーを 2 つ定義したとき、実行時に 1 つだけ渡してもよいですか？</summary>
+    <div class="ans">いけません。すべて渡すか、1 つも渡さないかです。1 つも渡さなければすべての項目を、すべて渡せば合う項目を返します。</div></details>
+  <details class="quiz"><summary>Q4. Allow multiple pages per key の結果をページのプロパティに入れられますか？</summary>
+    <div class="ans">入れられません。自動で入る Page List のプロパティにしか入れられません。</div></details>
+  <details class="quiz"><summary>Q5. 保険の見積もりの顧客の情報にはなぜキー付きが要らないのですか？</summary>
+    <div class="ans">ケースごとに 1 回しか取らず、1 人の顧客だけにかかわるので、キー付きにしてもアクセスが 1 つも減らないからです。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Keyed access</td><td>キーによるアクセス</td><td>リストのデータページからキーでページを直接取る</td></tr>
+    <tr><td>Access pages with user defined keys</td><td>ユーザー定義のキーでページにアクセスする</td><td>Definition タブの Keyed page access の区画のスイッチ</td></tr>
+    <tr><td>Page list keys</td><td>リストのキー</td><td>キーに使うプロパティ。例 .ID</td></tr>
+    <tr><td>Allow multiple pages per key</td><td>1 つのキーで複数のページ</td><td>結果は自動で入る Page List に渡す</td></tr>
+    <tr><td>System of Record (SOR)</td><td>記録システム</td><td>データの正となる出どころで、データベースか外部のシステム</td></tr>
+    <tr><td>Thread / Requestor scope</td><td>スレッド / リクエスターのスコープ</td><td>キーによるアクセスが求める Scope</td></tr>
+    <tr><td>Auto-populated property</td><td>自動で入るプロパティ</td><td>Data access でデータページを参照して値を取るプロパティ</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>パラメーター vs キー</h4><p>パラメーターはデータページのインスタンスを選びます（ちがうパラメーター = ちがうインスタンスで、それぞれ読み込む）。キーは 1 つのインスタンスの中でページを選びます（もう読み込まない）。</p></div>
+    <div class="card"><h4>キー付き vs キーなし</h4><p>同じケースで何度も取り、データが安定しているならキー付き。1 回で取り終え、1 件だけにかかわるならキーなし。</p></div>
+    <div class="card"><h4>1 つのキーで 1 ページ vs 1 つのキーで複数のページ</h4><p>前者はページのプロパティに入れます。後者は自動で入る Page List に入れます。</p></div>
+    <div class="card"><h4>キーを渡さない vs すべてのキーを渡す</h4><p>前者はリスト全体を返し、後者は合う項目だけを返します。一部だけ渡すことは許されません。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. ドロップダウンにすべての職位を表示し、詳しい情報の欄に選んだ職位の説明を表示するには、データページは最少でいくつ要りますか？</summary>
+    <div class="ans">1 つです：キー付きの職位のリストのデータページで、ドロップダウンにはキーを渡さず、詳しい情報には職位の ID をキーとして渡します。</div></details>
+  <details class="quiz"><summary>Q2. Node scope のデータページでキーによるアクセスを有効にできますか？</summary>
+    <div class="ans">できません。キーによるアクセスは、Thread か Requestor scope の読み取り専用のデータページだけをサポートします。</div></details>
+  <details class="quiz"><summary>Q3. キー付きかキーなしかを選ぶとき、どの要因を見ますか？</summary>
+    <div class="ans">データが古いとみなされるまでに何回の要求があるかです：要求が多く、データが安定しているときにだけキー付きにする価値があります。</div></details>
+  <details class="quiz"><summary>Q4. 1 つのプロパティの Data access でパラメーターとキーを同時に使えますか？それぞれ何を決めますか？</summary>
+    <div class="ans">使えます。パラメーターはどのデータページのインスタンスを読み込むかを、キーはインスタンスのどの埋め込みのページを返すかを決めます。</div></details>
+  <details class="quiz"><summary>Q5. キーによるアクセスはデータページのフォームのどこで有効にしますか？</summary>
+    <div class="ans">Definition タブ › Keyed page access › Access pages with user defined keys で、それから Page list keys にキーを加えます。</div></details>
+  <details class="quiz"><summary>Q6. 仕入れ先ごとにそのすべての製品を並べるには、どの選択肢にチェックを入れますか？結果はどんなプロパティに入れますか？</summary>
+    <div class="ans">Allow multiple pages per key で、結果は自動で入る Page List のプロパティに入れます。</div></details>
+  <details class="quiz"><summary>Q7. 「キーによるアクセスはクリップボードのデータの量を減らせる」は正しいですか？</summary>
+    <div class="ans">正しくありません。減らすのは記録システムへのアクセスの回数で、リスト全体はいまもメモリにあります。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対になる Challenge</b>：<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html">28. Challenge "Sourcing a page property with a keyed Data Page"</a>：D_PositionList でキーによるアクセスを有効にし、Position のページのプロパティが職位の ID で 1 件を取ります（1.3、1.7 の完全な練習）。</li>
+    <li><b>ルートのさらに先</b>：<a href="29.Exchanging-data-with-other-applications.ja.html">29 Exchanging data with other applications</a>（データページの裏のデータソースを外部のシステムに替える：コネクターとサービス）。</li>
+    <li><b>前の項目</b>：<a href="26.Validating-data-against-a-pattern-Challenge.ja.html">26 Validating data against a pattern（Challenge）</a>。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html">48 Accessing sourced data in a Case</a>（データページの 4 つの要素、パラメーター、リフレッシュ）、<a href="../system-architect-v8/10.The-Data-Model.ja.html#t3-1">10 の 3.1 データページとは</a>。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="46.Assessing-application-performance.ja.html#t2-2">46 の 2.2</a>（同じ職位のデータページの Scope を Requestor に変えて速くする）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Keyed Data Pages」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditing changes to the value of fields</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Auditing changes to the value of fields</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="37.Auditing-changes-to-the-value-of-fields.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. フィールドの監査を有効にする</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：どの 3 つのフィールドを監査するか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Settings › Auditing を開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 スイッチを入れ、3 つのフィールドにチェックを入れる</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 確認テスト</a></li>
+    <li><a href="#t2">2. Field Level Auditing のタブを加える</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ なぜ監査を有効にした後もタブを加えるのか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 UX タブで新しいタブを作る</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Field History の View を入れる</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Auditing changes to the value of fields</h1>
+  <div class="cn">Payroll Setup の銀行名、口座番号、ルーティング番号のフィールドの監査を有効にし、Field History をケースのビューの新しいタブに置く —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 5 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Security</span>
+    <span class="tag">App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>HRApps は従業員の給与の設定（Payroll Setup のケースタイプ）を処理し、従業員はそこに口座振込のための銀行の情報を入れます。従業員が受け取りの情報を変えたとき、監査のチームはその変化をケースの履歴に記録し、監査に備えたいと考えています。やることは：HRApps が Payroll Setup の <b>Bank name</b>、<b>Account number</b>、<b>Routing number</b> の 3 つのフィールドの変更を記録するようにすることです。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>名前（原文のまま）</th><th>ポイント</th><th>Task</th></tr>
+    <tr><td>Payroll Setup › Settings › Auditing</td><td>Enable field audit</td><td>スイッチを入れ、Account number、Bank name、Routing number にチェックを入れる</td><td>1</td></tr>
+    <tr><td>Payroll Setup › UX</td><td>新しいタブ <b>Field Level Auditing</b></td><td>タブに <b>Field History</b> の View を置く</td><td>2</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がないので、この表は Detailed Tasks から整理しました。2 つの Task はどちらも App Studio のケースタイプで行い、最後に Web ポータルで確かめます。</p>
+
+  <h3>2 つの Task → 2 つのこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>実は</th><th>しないとどうなるか</th><th>背景にある概念</th></tr>
+    <tr><td>1</td><td>プラットフォームに変化を<b>記録</b>させる</td><td>監査のデータがない</td><td><a href="36.Securing-and-auditing-data.ja.html#t2-3">36 の 2.3</a></td></tr>
+    <tr><td>2</td><td>ユーザーに記録を<b>見せる</b></td><td>データは記録されるが、Constellation の画面に表示する場所がない</td><td><a href="36.Securing-and-auditing-data.ja.html#t2-4">36 の 2.4</a></td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/auditing-changes-value-fields/v9/in/92306" target="_blank">Challenge：Auditing changes to the value of fields (v9) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/enabling-field-level-auditing.html" target="_blank">Enabling field-level auditing ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2 + Confirm your work、同じドキュメントの Result / What to do next。タブを加えるやり方は CSA 40 の 2.4 を参照（configuring-tabs のドキュメントはそこで取得済み）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：終えた後</h3>
+  <div class="hier">
+    <div class="lvl top">Payroll Setup のケースタイプ</div>
+    <div class="lvl stage">Settings › Auditing：Enable field audit ON · Bank name / Account number / Routing number</div>
+    <div class="lvl process">従業員が Provide bank information で入力または変更 → プラットフォームが監査の記録を書く（History- のクラス）</div>
+    <div class="lvl step">UX › Full Page View › Tabs：Field Level Auditing のタブ → Field History の View</div>
+    <div class="lvl alt">ケースを開いてそのタブをクリック：古い値、新しい値、だれが、いつ</div>
+  </div>
+
+  <div class="box tip">
+    <b>36 とこれまでのページとのつながり</b>
+    問題全体は <a href="36.Securing-and-auditing-data.ja.html#t2-1">36 の Topic 2</a> を手を動かして行うものです。Payroll Setup のケースタイプは <a href="22.Updating-Assignment-routing.ja.html#t2-2">22 の 2.2</a> で回付を変えました。ケースのビューにタブを加えるのは、CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html#t2-4">40 の 2.4</a> で History のタブを加えたのとまったく同じ操作です。UX タブの画面は、CSA のルートで記録したインスタンスの事実（Full Page View / Other Views）を見てください。
+  </div>
+
+  <div class="box">
+    <b>原文の Confirm の 1 か所の言い方</b>
+    Confirm your work には「summary panel で Field Level Auditing をクリックする」とあります。Task 2 ではタブを Full Page View の Tabs の区画に加えるので、実行時にはケースのページのメインの領域のタブのバーに出て、左の要約のパネルには出ません。見つからないときはタブのバー（Details の横）を見てください。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）から、監査の制限と Field History の View の由来は公式ドキュメントから取っています。補足の枠は 2 つで、実際のインスタンスでの確認待ちです：補足 1（1.3）3 つのフィールドがケースのフィールドか埋め込みのデータのフィールドか、補足 2（2.2）新しいタブを作るときにクリックする具体的な位置。
+    <br>用語：Field History、Full Page View、UX タブは画面の表記どおり英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure the application to track changes <span class="en">フィールドの監査を有効にする</span></h2>
+  <div class="meta">Detailed Tasks 1 に対応
+    <a href="https://academy.pega.com/challenge/auditing-changes-value-fields/v9/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：どの 3 つのフィールドを監査するか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>なぜ監査するか</th></tr>
+    <tr><td>Bank name 銀行名</td><td>銀行が変わると、給与が別の銀行に入る</td></tr>
+    <tr><td>Account number 口座番号</td><td>いちばん典型的な不正の箇所：給与を他人の口座に変える</td></tr>
+    <tr><td>Routing number ルーティング番号</td><td>アメリカの銀行の識別番号（ABA 番号）で、口座番号といっしょにお金がどの口座に入るかを決める</td></tr>
+  </table>
+  </div>
+  <p>3 つを合わせたものが「給与がどこに振り込まれるか」です。監査の価値は、後から「だれが、いつ、受け取りの情報を何から何に変えたか」に答えられることです。</p>
+
+  <h3 id="t1-2">1.2 Settings › Auditing を開く</h3>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>App Studio のナビゲーションで <b>Case types › Payroll Setup</b>。</li>
+    <li><b>Settings › Auditing</b> をクリックします。</li>
+  </ol>
+
+  <h3 id="t1-3">1.3 スイッチを入れ、3 つのフィールドにチェックを入れる</h3>
+  <ol>
+    <li><b>Enable field audit</b> のスイッチを入れると、フィールドの区画が出てきます。</li>
+    <li><b>Account number</b>、<b>Bank name</b>、<b>Routing number</b> にチェックを入れます。</li>
+    <li>ケースタイプを保存します。</li>
+  </ol>
+  <h4>関連する概念（Enabling field-level auditing）</h4>
+  <ul>
+    <li>フィールドはまず relevant に指定しないと一覧に出てきません。Constellation では単純なフィールドしかサポートされず、Data reference などの型はサポートされません（<a href="36.Securing-and-auditing-data.ja.html#t2-4">36 の 2.4</a>）。</li>
+    <li>埋め込みのデータのフィールドは、名前をクリックして中に入ってから子のフィールドにチェックを入れます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：3 つのフィールドはどの層にあるか（実際のインスタンスでの確認待ち）</b>
+    原文はフィールドの一覧でこの 3 つの名前にそのままチェックを入れているので、Payroll Setup の単純なケースのフィールド（テキスト）と考えられます。インスタンスでこれらが 1 つの埋め込みのデータのフィールド（Bank information など）の下にあるなら、まずそのデータのフィールドの名前をクリックし、中で 3 つの子のフィールドにチェックを入れます。その場合、1 回の変更が 2 行の監査の記録として表示されることがあると考えられます（<a href="36.Securing-and-auditing-data.ja.html#t2-3">36 の 2.3</a>）。
+  </div>
+
+  <h3 id="t1-q">1.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. フィールドの監査はどこで有効にしますか？</summary>
+    <div class="ans">App Studio › Case types › Payroll Setup › Settings › Auditing › Enable field audit です。</div></details>
+  <details class="quiz"><summary>Q2. この問題ではどの 3 つのフィールドにチェックを入れますか？</summary>
+    <div class="ans">Account number、Bank name、Routing number です。</div></details>
+  <details class="quiz"><summary>Q3. なぜこの 3 つのフィールドは監査する価値があるのですか？</summary>
+    <div class="ans">給与がどの口座に振り込まれるかを決め、不正や操作ミスのリスクが高い箇所だからです。</div></details>
+  <details class="quiz"><summary>Q4. フィールドの一覧にあるフィールドが見つからないとき、考えられる原因は？</summary>
+    <div class="ans">relevant に指定していない、Data reference などのサポートされない型である、または埋め込みのデータのフィールドの中にあって先に中に入る必要がある、のいずれかです。</div></details>
+  <details class="quiz"><summary>Q5. 監査の記録はどのクラスに保存されますか？</summary>
+    <div class="ans">History- のクラスです。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Configure Field Level Auditing tab <span class="en">Field Level Auditing のタブを加える</span></h2>
+  <div class="meta">Detailed Tasks 2 + Confirm your work に対応
+    <a href="https://academy.pega.com/challenge/auditing-changes-value-fields/v9/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ なぜ監査を有効にした後もタブを加えるのか</h3>
+  <p>公式ドキュメントの Result がはっきり書いています：</p>
+  <div class="two">
+    <div class="card"><h4>従来の UI</h4><p>ユーザーがケースを処理するとき、<b>Audit</b> タブでフィールドの変化が自動で見えます。</p></div>
+    <div class="card"><h4>Constellation</h4><p>プラットフォームは <b>Field History</b> の View を 1 つ用意するだけで、画面のどこに置いてもかまいませんが、<b>置かなければ見えません</b>。</p></div>
+  </div>
+  <p>HRApps は Constellation のアプリケーションなので、Task 1 で終わるのは「記録する」ことだけで、Task 2 ではじめて「見える」ようになります。</p>
+
+  <h3 id="t2-2">2.2 UX タブで新しいタブを作る</h3>
+  <ol>
+    <li>Payroll Setup のケースタイプで <b>UX</b> タブをクリックします。</li>
+    <li>Tabs の区画で新しいタブを作り、<b>Field Level Auditing</b> と名前を付けます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：新しいタブを作るときにクリックする位置（スクリーンショットでの確認待ち）</b>
+    CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html#t2-4">40 の 2.4</a> と、インスタンスのスクリーンショットで記録した UX の画面から考えると：UX タブの右の設定のパネルは既定で <b>Full Page View</b> で、下に Tabs の区画（既定では Details のタブが 1 つ）があり、Tabs の区画の + をクリックして新しいタブを作り、タブの設定で名前を Field Level Auditing に変える、と考えられます。タブは独立した View ではなく、Full Page View の中の 1 つの区画です（configuring-tabs のドキュメントの説明）。
+  </div>
+
+  <h3 id="t2-3">2.3 Field History の View を入れる</h3>
+  <ol>
+    <li>Field Level Auditing のタブに <b>Field History</b> の View を加えます。</li>
+    <li>ケースタイプを保存します。</li>
+  </ol>
+  <ul>
+    <li>Field History はフィールドの監査を有効にした後にプラットフォームが用意する View で、追跡しているフィールドの古い値、新しい値、変更した人、変更した時刻を並べます。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ 確かめる・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Web ポータルを開き、Payroll Setup のケースを 1 つ作って、必須の項目を入れます。</li>
+    <li><b>Provide bank information</b> のステップまで進め、すべてのフィールドを入れて Submit します。</li>
+    <li><b>Field Level Auditing</b> のタブを開き、Field history を見ます。</li>
+    <li>Account number、Bank name、Routing number の変化が記録されていることを確かめます。</li>
+  </ol>
+  <ul>
+    <li>はじめて入れるときは古い値が空なので、監査に見えるのは「空 → 新しい値」です。本当の「変更」を見たいなら、後でもう一度銀行の情報を変えてみます（フローにこのステップに戻れる動作があれば）。</li>
+  </ul>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>考えられる原因</th></tr>
+    <tr><td>ケースのページに Field Level Auditing のタブがない</td><td>Task 2 を保存していない。タブを Full Page View ではなく、Other Views のどれかの View に加えてしまった</td></tr>
+    <tr><td>タブはあるが、Field history が空</td><td>Task 1 を保存していないか、スイッチが入っていない。3 つのフィールドにチェックを入れていない。pzStandardProcessor のキュープロセッサーの処理が終わっていない（Admin Studio で調べる）</td></tr>
+    <tr><td>一部のフィールドしか記録されない</td><td>あるフィールドのチェックを忘れた。そのフィールドが埋め込みのデータのフィールドの中にあり、中に入ってチェックを入れていない</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Constellation のアプリケーションでは、なぜ Task 2 をしなければならないのですか？</summary>
+    <div class="ans">Constellation は監査を自動で表示しないので、Field History の View を画面に置く必要があるからです。</div></details>
+  <details class="quiz"><summary>Q2. 新しいタブの名前は何で、中に何を置きますか？</summary>
+    <div class="ans">Field Level Auditing で、Field History の View を置きます。</div></details>
+  <details class="quiz"><summary>Q3. タブは UX のどのビューに加えますか？</summary>
+    <div class="ans">Full Page View の Tabs の区画です。</div></details>
+  <details class="quiz"><summary>Q4. どのステップで銀行の情報を入れて確かめますか？</summary>
+    <div class="ans">Provide bank information のステップです。</div></details>
+  <details class="quiz"><summary>Q5. タブはあるのに履歴が空のとき、まず何を調べますか？</summary>
+    <div class="ans">Task 1 のスイッチと 3 つのチェックが保存されているかです。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Payroll Setup</td><td>給与の設定のケースタイプ</td><td>監査されるケース</td></tr>
+    <tr><td>Enable field audit</td><td>フィールドの監査を有効にする</td><td>Settings › Auditing のスイッチ</td></tr>
+    <tr><td>Bank name / Account number / Routing number</td><td>銀行名 / 口座番号 / ルーティング番号</td><td>監査される 3 つのフィールド</td></tr>
+    <tr><td>UX tab</td><td>ケースタイプの画面のタブ</td><td>タブを加える場所</td></tr>
+    <tr><td>Full Page View</td><td>ページ全体のビュー</td><td>Tabs の区画がある場所</td></tr>
+    <tr><td>Field History</td><td>フィールドの履歴の View</td><td>新しいタブに置く</td></tr>
+    <tr><td>Provide bank information</td><td>銀行の情報を入れるステップ</td><td>確かめるときに入れるフォーム</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>記録する vs 表示する</h4><p>Task 1 はプラットフォームに記録させ、Task 2 はユーザーに見せます。半分だけでは採点に通りません。</p></div>
+    <div class="card"><h4>この問題 vs CSA 40 の History のタブ</h4><p>40 で置いたのはケースの Action の履歴で、この問題で置くのはフィールド単位の値の変化の履歴です。タブを加える操作は同じです。</p></div>
+    <div class="card"><h4>監査 vs マスク（34）</h4><p>34 は見るべきでない人に TIN を見せないもの、この問題は銀行の情報を変えるたびに跡を残すものです。</p></div>
+    <div class="card"><h4>はじめての入力 vs 変更</h4><p>はじめての入力も記録に残り（空 → 値）、本当の変更は値 → 値です。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Payroll Setup › Settings › Auditing：Enable field audit を入れた</li>
+    <li>☐ Account number、Bank name、Routing number にチェックを入れ、保存した</li>
+    <li>☐ UX › Full Page View に Field Level Auditing のタブを加え、中は Field History の View で、保存した</li>
+    <li>☐ ケースを作って Provide bank information を入れた後、Field Level Auditing のタブで 3 つのフィールドの記録が見える</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="38.Define-run-time-settings.ja.html">38. Module "Define run-time settings"</a>（1 Topic、20 min）。</li>
+    <li><b>対になる Module</b>：<a href="36.Securing-and-auditing-data.ja.html">36 Securing and auditing data</a>（Topic 2 のフィールド単位の監査）。</li>
+    <li><b>関連</b>：<a href="34.Securing-an-application-using-attribute-based-access-control.ja.html">34</a>（慎重に扱うべきフィールドをマスクする）、<a href="22.Updating-Assignment-routing.ja.html">22 Updating Assignment routing</a>（同じ Payroll Setup）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html">40 Configuring and automating child Cases</a>（2.4 で History のタブを加える）。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a>（同じ銀行の情報のフォーム：ルーティング番号から銀行名を自動で入れる）、<a href="42.Queuing-a-task-for-background-processing.ja.html">42</a>（同じ Payroll Setup で、Complete enrollment にバックグラウンドのステップを加える）、<a href="41.Background-processing.ja.html#t1-4">41 の 1.4</a>（トラブルシューティングの表の pzStandardProcessor は、まさに標準の Queue processor）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Auditing changes to the value of fields」Challenge (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

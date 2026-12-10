@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data against a pattern (Challenge)</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data against a pattern</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="26.Validating-data-against-a-pattern-Challenge.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 建 Edit Validate：Validate Aadhaar ID</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 三条要求翻译成正则</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 新建 Edit Validate Rule</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 读懂这段 Java</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 保存，以及它在哪里运行</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. 建 Aadhaar ID 属性</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 为什么建在 TGB-FW-HR-Data-Candidate</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 新建属性并转成完整表单</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Max length、Expected length、Use validate</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 保存并标记 relevant record</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. 把字段加进 Collect Personal Details</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 打开 Candidate View</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 加 Aadhaar ID 字段</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Required：Country by Code = IND</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Visibility：同一个条件</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 排列字段并保存</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ Confirm your work：四个错误值</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#checklist">5. 完成后自查清单</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Validating data against a pattern</h1>
+  <div class="cn">给印度候选人加 Aadhaar ID：自定义 Java Edit Validate + 属性 Use validate + 按国家显示且必填 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">3 Tasks</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>TGB 要在印度开分公司。来自印度的候选人必须提供 <b>Aadhaar ID</b>（印度的 12 位居民身份号）作为身份证明。要保证印度候选人输入的 Aadhaar ID 满足：</p>
+  <ol>
+    <li>不含字母或特殊字符；</li>
+    <li>由三组四位数字组成，组与组之间用一个空格隔开；</li>
+    <li>不以 0 或 1 开头。</li>
+  </ol>
+  <p>并在 <b>Collect personal details</b> Step 的 Candidate 信息布局里加一个 Aadhaar ID 字段：<b>只有用户选择国家为印度（IND）时才显示、才必填</b>。本 Challenge 没有演示视频，按 Detailed Tasks 做。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>名字（原样保留）</th><th>要求</th><th>Task</th></tr>
+    <tr><td>Edit Validate Rule</td><td><b>Validate Aadhaar ID</b>（ValidateAadhaarID）</td><td>Java 正则校验三条要求</td><td>1</td></tr>
+    <tr><td>Property</td><td><b>Aadhaar ID</b>，类 <code>TGB-FW-HR-Data-Candidate</code></td><td>Max length 14、Expected length 14、Use validate = ValidateAadhaarID、relevant record</td><td>2</td></tr>
+    <tr><td>View</td><td>Candidate View（Collect Personal Details Step）</td><td>加 Aadhaar ID；Required 和 Visibility 都是 Country by Code = IND</td><td>3</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Scenario 和 Detailed Tasks 整理。</p>
+
+  <h3>哪一步在哪个 Studio</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>建 Edit Validate、写 Java</td><td>Dev Studio</td><td>App Studio 没有 Edit Validate 这种 Rule，也不能写 Java</td></tr>
+    <tr><td>2</td><td>建属性、设长度和 Use validate</td><td>Dev Studio</td><td>Use validate 在属性的 Advanced 标签，App Studio 的字段设置里没有</td></tr>
+    <tr><td>3</td><td>加字段、配显示和必填条件</td><td>App Studio</td><td>View 和 Condition Builder 是 Constellation 的 App Studio 配置</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank">Challenge：Validating data against a pattern (v8) ↗</a> Scenario</td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1；概念依据 <a href="25.Validating-data-against-a-pattern.html">25</a> 号抓过的 About Edit Validate rules 等</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3 + Confirm your work；Required / Visibility 的配法同 CSA 44、40 按文档写过的步骤</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接（链接只有页脚通用项），用 25 号补抓的文档。</p>
+
+  <h3>先记住这一张图：做完之后</h3>
+  <div class="hier">
+    <div class="lvl top">Candidate Case · Collect Personal Details Step · Candidate View</div>
+    <div class="lvl stage">Aadhaar ID 字段 · Visibility 与 Required = Country by Code is equal to IND</div>
+    <div class="lvl process">属性 .Aadhaar ID（TGB-FW-HR-Data-Candidate）· Max / Expected length 14 · Use validate</div>
+    <div class="lvl step">Edit Validate ValidateAadhaarID · Java 正则 ^[2-9][0-9]{3}\s[0-9]{4}\s[0-9]{4}$</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 25 及前面各页的衔接</b>
+    Task 1 是 <a href="25.Validating-data-against-a-pattern.html#t1-3">25 的 1.3</a> 里"自定义 Java"那一列；Task 2 是 <a href="25.Validating-data-against-a-pattern.html#t1-4">25 的 1.4</a> 的第一个挂载点（属性 Use validate）。Task 3 的条件必填是 CSA <a href="../system-architect-v8/44.Validating-data.html#t1-3">44 的 1.3</a> 的 Required 换成 Custom Condition，条件显示是 CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html#t2-2">40 的 2.2</a>。Collect Personal Details 就是 <a href="20.Configuring-Flow-Action-post-processing.html#t1-2">20 号</a>挂后处理的那个表单；按国家代码区分候选人，<a href="07.Circumstancing-Rules-on-a-single-variable.html#t1-4">07</a> 用的是 circumstance。
+  </div>
+
+  <div class="box">
+    <b>原文里三处写法不一致</b>
+    ① Task 1 第 3 步写"On the Create Property form"，但这时打开的是 Create Edit Validate 表单，是原文笔误；② 同一个 Step 在 Scenario 叫 Collect personal details、Task 3 标题叫 Collect personal information、Task 3 正文叫 Collect Personal Details，实例里的名字是 <b>Collect Personal Details</b>（<a href="20.Configuring-Flow-Action-post-processing.html">20 号</a>同一实例）；③ Task 3 第 4 步写成 Aadhar ID（少一个 a），属性名是 Aadhaar ID。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），概念依据 25 号抓过的官方文档。补充框 3 处，都待实例核实：补充一（3.3）Condition Builder 里 Country by Code 对应的属性；补充二（3.5）"按图排列字段"的图抓不到；补充三（3.6）非印度候选人字段为空时，Java 里"空值返回 false"会不会误报。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create an Edit Validate Rule to test the Aadhaar ID pattern <span class="en">建 Edit Validate</span></h2>
+  <div class="meta">对应 Detailed Tasks 1（原第 1–6 步）
+    <a href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 三条要求翻译成正则</h3>
+  <p>Challenge 直接给了正则 <code>^[2-9]{1}[0-9]{3}\s[0-9]{4}\s[0-9]{4}$</code>。照抄能过，但值得逐段看它怎样对上 Scenario 的三条要求：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>片段</th><th>意思</th><th>对应哪条要求</th></tr>
+    <tr><td><code>^</code> … <code>$</code></td><td>从头匹配到尾，前后不能有多余字符</td><td>1（防止前后夹带字母或符号）</td></tr>
+    <tr><td><code>[2-9]{1}</code></td><td>第 1 位是 2 到 9 中的一个数字</td><td>3（不以 0 或 1 开头）</td></tr>
+    <tr><td><code>[0-9]{3}</code></td><td>再跟 3 位数字，凑成第一组四位</td><td>1、2</td></tr>
+    <tr><td><code>\s</code></td><td>一个空白字符（空格）</td><td>2（组间一个空格）</td></tr>
+    <tr><td><code>[0-9]{4}</code></td><td>第二组四位数字</td><td>1、2</td></tr>
+    <tr><td><code>\s[0-9]{4}</code></td><td>空格 + 第三组四位数字</td><td>1、2</td></tr>
+  </table>
+  </div>
+  <p>合起来：总长 14 个字符（12 位数字 + 2 个空格），这就是 Task 2 把 Max length 设成 14 的原因。<code>\s</code> 严格说匹配任何空白（含 Tab），对这个场景够用；要只认空格可以写成一个真正的空格字符。</p>
+
+  <h3 id="t1-2">1.2 新建 Edit Validate Rule</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>Dev Studio 顶栏 <b>Create › Data Model › Edit Validate</b>，打开 Create Edit Validate 表单（原文第 3 步误写成 Create Property form）。</li>
+    <li><b>Label</b>：<code>Validate Aadhaar ID</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Edit Validate 唯一的键是 <b>Identifier</b>，要是合法的 Java 标识符，所以 Label 里的空格会被去掉，生成 <code>ValidateAadhaarID</code>，Task 2 引用的就是这个名字（<a href="25.Validating-data-against-a-pattern.html#t1-5">25 的 1.5</a>）。</li>
+    <li>Create 表单上不用选类：Edit Validate 的 Rule resolution 不看类层级，对所有类都可用。注意它落在哪个 Ruleset（默认是应用的主 Ruleset）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 读懂这段 Java</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Validate Aadhaar ID 表单的 <b>Java Source</b> 字段里贴入原页面给的代码（下面是逐行解释，不是另一份代码）。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>代码做的事</th><th>说明</th></tr>
+    <tr><td>定义字符串 <code>regex</code></td><td>Java 字符串里反斜杠要写两遍，所以代码里是 <code>\\s</code>，到正则引擎那里才是 <code>\s</code>。只写一个反斜杠会编译出错。</td></tr>
+    <tr><td><code>java.util.regex.Pattern.compile(regex)</code></td><td>把正则编译成 Pattern 对象。写全限定名是因为 Edit Validate 的代码体里没有 import 语句。</td></tr>
+    <tr><td><code>if (theValue == null || theValue.trim().equals("")) return false;</code></td><td>空值或只有空格时直接判失败。<code>theValue</code> 是平台传进来的用户输入。</td></tr>
+    <tr><td><code>p.matcher(theValue)</code> → <code>m.matches()</code></td><td><code>matches()</code> 要求<b>整串</b>匹配（和正则里的 ^ $ 双保险），返回 true / false。</td></tr>
+    <tr><td><code>return m.matches();</code></td><td>true = 格式正确；false = 平台报校验错误。</td></tr>
+  </table>
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Edit Validate 的 Java 就是"拿到 theValue、返回 boolean"的方法体（<a href="25.Validating-data-against-a-pattern.html#t1-5">25 的补充一</a>）。</li>
+    <li>这段代码只做字符串匹配，没有数据库、文件、网络操作，是自定义 Java 里风险最低的写法（<a href="25.Validating-data-against-a-pattern.html#t1-3">25 的 1.3</a> 的安全提醒）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 保存，以及它在哪里运行</h3>
+  <ol>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <ul>
+    <li>平台其实有预定义的 Aadhaar ID Edit Validate（<a href="25.Validating-data-against-a-pattern.html#t1-3">25 的 1.3</a> 点了名）。本题自己写一条，是为了练习自定义 Java。</li>
+    <li>后果：自定义 Java 在<b>服务器端、提交时</b>运行，不是离开字段就报。这就是 3.6 那句"点出字段没触发就点 Submit"的原因。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 正则里哪一段保证"不以 0 或 1 开头"？</summary>
+    <div class="ans">[2-9]{1}：第一位只能是 2 到 9。</div></details>
+  <details class="quiz"><summary>Q2. 为什么 Java 代码里写的是 \\s 而不是 \s？</summary>
+    <div class="ans">Java 字符串字面量里反斜杠要转义，两个反斜杠才表示一个。</div></details>
+  <details class="quiz"><summary>Q3. Label 填 Validate Aadhaar ID，生成的 Identifier 是什么？为什么？</summary>
+    <div class="ans">ValidateAadhaarID；Identifier 必须是合法 Java 标识符，不能有空格。</div></details>
+  <details class="quiz"><summary>Q4. 代码返回 false 意味着什么？</summary>
+    <div class="ans">输入格式不对，平台对该字段报校验错误。</div></details>
+  <details class="quiz"><summary>Q5. 这条自定义 Edit Validate 在哪里、什么时候运行？</summary>
+    <div class="ans">服务器端，用户提交表单时。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create the Aadhaar ID property <span class="en">建 Aadhaar ID 属性</span></h2>
+  <div class="meta">对应 Detailed Tasks 2（原第 1–10 步）
+    <a href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 为什么建在 TGB-FW-HR-Data-Candidate</h3>
+  <ul>
+    <li>Collect Personal Details 表单上的姓名、国家等字段都在 Candidate Case 的嵌入页 <b>Candidate</b> 里，这个嵌入页的类就是 <code>TGB-FW-HR-Data-Candidate</code>（<a href="20.Configuring-Flow-Action-post-processing.html#t1-4">20 号</a>加干系人时用的也是这个类）。Aadhaar ID 是候选人这个人的属性，所以和国家代码放在同一个数据类里，Task 3 才能在 Candidate 嵌入数据的字段列表里找到它。</li>
+    <li>类名里的 FW（Framework）表示框架层：建在这里，以后别的 HR 应用的候选人也能用。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 新建属性并转成完整表单</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Create › Data Model › Property</b>。</li>
+    <li><b>Label</b>：<code>Aadhaar ID</code>；<b>Apply to</b>：<code>TGB-FW-HR-Data-Candidate</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li>在属性表单上点 <b>Convert to advance configuration</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>'25 的属性表单默认是简化版，Advanced 标签要点 Convert to advance configuration 才出现（CSA 路线 50 号也遇到过）。这通常是单向转换。</li>
+    <li>属性类型默认 Text，正好：Aadhaar ID 有空格，而且是标识号不是数字量，不该用 Integer（前导位、空格都会出问题）。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Max length、Expected length、Use validate</h3>
+  <h4>操作步骤（Advanced 标签）</h4>
+  <ol>
+    <li><b>Max length</b>：<code>14</code>，用户输不进超过 14 个字符。</li>
+    <li><b>Expected length</b>：<code>14</code>。</li>
+    <li><b>Use validate</b>：输入或选择 <code>ValidateAadhaarID</code>，用户给这个属性赋值时应用 Task 1 的校验。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>设置</th><th>作用</th><th>挡住哪种错</th></tr>
+    <tr><td>Max length 14</td><td>输入框最多接受 14 个字符</td><td>太长的（多敲了数字）</td></tr>
+    <tr><td>Expected length 14</td><td>告诉 UI 输入框该有多宽，属于显示提示</td><td>不挡错</td></tr>
+    <tr><td>Use validate</td><td>挂上 Edit Validate</td><td>太短、无空格、有字母、以 0 / 1 开头</td></tr>
+  </table>
+  </div>
+  <p>Max length 只能防"太长"，"太短"和"格式不对"都要靠 Edit Validate。这就是 <a href="25.Validating-data-against-a-pattern.html#t1-4">25 的 1.4</a> 第一行：挂在属性上，所有用到这个属性的表单都自动带上校验，不用每个表单各配一次。</p>
+
+  <h3 id="t2-4">2.4 保存并标记 relevant record</h3>
+  <ol>
+    <li><span class="kbd">Save</span>。</li>
+    <li>把属性标记为 <b>relevant record</b>（属性表单 Actions 菜单里的 Mark as relevant record）。</li>
+  </ol>
+  <ul>
+    <li>为什么：在 Dev Studio 建的属性默认不出现在 App Studio 的字段列表里，标成 relevant record 后，Task 3 在 View 里加字段时才找得到（CSA 路线 47 号讲过同样的道理）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Aadhaar ID 属性建在哪个类？为什么？</summary>
+    <div class="ans">TGB-FW-HR-Data-Candidate：候选人信息的嵌入数据类，表单上的国家等字段也在这里。</div></details>
+  <details class="quiz"><summary>Q2. Max length 为什么是 14？</summary>
+    <div class="ans">12 位数字加 2 个空格。</div></details>
+  <details class="quiz"><summary>Q3. Max length 能代替 Edit Validate 吗？</summary>
+    <div class="ans">不能，它只防太长；太短、格式错要靠 Edit Validate。</div></details>
+  <details class="quiz"><summary>Q4. Use validate 在属性表单哪里？要先做什么才看得到？</summary>
+    <div class="ans">Advanced 标签；先点 Convert to advance configuration。</div></details>
+  <details class="quiz"><summary>Q5. 为什么要把属性标成 relevant record？</summary>
+    <div class="ans">让它出现在 App Studio 的字段列表里，Task 3 才能加进 View。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Add the Aadhaar ID field to the Collect personal information Step <span class="en">加进表单并配条件</span></h2>
+  <div class="meta">对应 Detailed Tasks 3（原第 1–11 步）+ Confirm your work
+    <a href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 打开 Candidate View</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>App Studio › Case Types › <b>Candidate</b>。</li>
+    <li>在 <b>Collect Personal Details</b> Step 上点 <b>Configure User Action</b>（或 Configure View）。</li>
+    <li>点表单里的 <b>Candidate</b> 嵌入数据字段，进入 Candidate View 编辑。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Candidate 是一个 Embedded data 字段，它有自己的 View；表单里看到的那一块（姓名、国家……）就是嵌入的这个 View。字段要加进这个子 View，而不是外层表单。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 加 Aadhaar ID 字段</h3>
+  <ol>
+    <li>在 Candidate View 的字段列表里加 <b>Aadhaar ID</b>（2.4 标了 relevant record 才在列表里）。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ Required：Country by Code = IND</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Aadhaar ID 那一行点 <b>Configure</b>（齿轮）图标。</li>
+    <li><b>Required</b> 下拉选 <b>Custom Condition</b>，点 <b>Configure Required Condition</b>。</li>
+    <li>Condition Builder 三格：Field = <b>Country by Code</b>，Conditional operator = <b>is equal to</b>，Value = <code>IND</code>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>CSA <a href="../system-architect-v8/44.Validating-data.html#t1-3">44 的 1.3</a> 把 Required 设成 Always；这里换成 Custom Condition，只对印度候选人必填。Required 的三个选项（Never / Always / Custom Condition）在 44 号对照过。</li>
+    <li>IND 是 ISO 3166 三位国家代码，和 <a href="07.Circumstancing-Rules-on-a-single-variable.html">07</a> 里的 CAN、USA 同一套。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：Country by Code 是哪个属性（待实例核实）</b>
+    Condition Builder 里显示的是字段显示名。按同一实例 07 号的写法（Candidate 的 <code>.Candidate.pyCountryCode</code>），推断 Country by Code 就是 pyCountryCode 的显示名，表单上对应国家下拉。若列表里有好几个"Country"开头的字段，选和表单国家下拉同一个的那个。
+  </div>
+
+  <h3 id="t3-4">3.4 Visibility：同一个条件</h3>
+  <ol>
+    <li><b>Visibility</b> 下拉选 <b>Custom Condition</b>，点 <b>Configure Visibility Condition</b>。</li>
+    <li>重复 3.3 第 3 步：Country by Code is equal to IND。</li>
+    <li>点 <span class="kbd">Save</span> 保存 Aadhaar ID 上的两个条件。</li>
+  </ol>
+  <ul>
+    <li>为什么两个条件都要配：只配 Visibility，印度候选人看得到但可以不填；只配 Required，非印度候选人看到一个与自己无关的框（而且隐藏不了）。两者同条件才是"印度候选人才看到、看到就必须填"。</li>
+    <li>条件显示的做法同 CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html#t2-2">40 的 2.2</a>。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 排列字段并保存</h3>
+  <ol>
+    <li>按原页面图片排列字段。</li>
+    <li>保存 Candidate Case Type。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：字段顺序（待截图核实）</b>
+    原页面用图片给出排列，抓不到。按常理把 Aadhaar ID 放在国家字段的下面：用户先选国家，Aadhaar ID 随即在下方出现，阅读顺序自然。顺序不影响 Confirm your work 的四项测试。
+  </div>
+
+  <h3 id="t3-6">3.6 ★ Confirm your work：四个错误值</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 <b>Preview</b>，创建一个 Candidate Case。</li>
+    <li>在 Collect personal information 表单上把国家选为 India，Aadhaar ID 字段出现。</li>
+    <li>依次输入下表的值，每次点到字段外，确认都报错。<b>点出字段没触发校验就点 Submit</b>（原文 Note；原因见 1.4）。</li>
+    <li>输入 <code>2234 4588 9012</code>，点出字段，确认没有错误。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>输入</th><th>原文给的失败原因</th><th>被正则哪一段挡住</th></tr>
+    <tr><td><code>1234 5678 90</code></td><td>位数不够</td><td>第一位 1 就不满足 [2-9]；第三组只有 2 位也不满足 [0-9]{4}</td></tr>
+    <tr><td><code>1234 4588 9012</code></td><td>以 1 开头</td><td>[2-9]{1}</td></tr>
+    <tr><td><code>223456789012</code></td><td>没有分隔符</td><td>\s</td></tr>
+    <tr><td><code>2234 5678 90AB</code></td><td>有字母</td><td>最后一组 [0-9]{4}</td></tr>
+    <tr><td><code>2234 4588 9012</code></td><td>（应通过）</td><td>全部满足</td></tr>
+  </table>
+  </div>
+  <p>再试一次国家选别的：Aadhaar ID 字段应该不出现，也不要求填。</p>
+  <div class="box extra">
+    <b>补充三：非印度候选人提交时会不会误报（待实例核实）</b>
+    Java 里写了"空值返回 false"。字段隐藏且为空时，如果平台仍对这个属性跑 Edit Validate，非印度候选人提交就会被挡。按平台通常行为，空值一般不会触发 Edit Validate（必填交给 Required 管），所以 Challenge 没提。验证方法：国家选 USA 直接 Submit，能过就没问题；若被挡，把代码里空值那行改成 <code>return true;</code>，让"是否必填"完全交给 3.3 的 Required 条件。
+  </div>
+
+  <h3 id="t3-q">3.7 自测</h3>
+  <details class="quiz"><summary>Q1. Aadhaar ID 字段要加在哪个 View？</summary>
+    <div class="ans">Collect Personal Details 表单里 Candidate 嵌入数据字段的 Candidate View。</div></details>
+  <details class="quiz"><summary>Q2. Required 和 Visibility 各选什么、条件是什么？</summary>
+    <div class="ans">都选 Custom Condition；条件 Country by Code is equal to IND。</div></details>
+  <details class="quiz"><summary>Q3. 只配 Visibility 不配 Required 会怎样？</summary>
+    <div class="ans">印度候选人看得到 Aadhaar ID，但可以留空提交。</div></details>
+  <details class="quiz"><summary>Q4. 223456789012 为什么不通过？</summary>
+    <div class="ans">没有组间空格，不满足正则里的 \s。</div></details>
+  <details class="quiz"><summary>Q5. 输错后点出字段没报错，说明配错了吗？</summary>
+    <div class="ans">不一定。自定义 Java 的 Edit Validate 在服务器端、提交时运行，点 Submit 再看。</div></details>
+</section>
+
+<!-- ================= 复习 ================= -->
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Aadhaar ID</td><td>印度居民身份号</td><td>12 位数字，4-4-4 空格分隔，不以 0 / 1 开头</td></tr>
+    <tr><td>Validate Aadhaar ID / ValidateAadhaarID</td><td>Edit Validate 的 Label / Identifier</td><td>Task 1</td></tr>
+    <tr><td>Java Source</td><td>Java 源码</td><td>Edit Validate 表单上写代码的字段</td></tr>
+    <tr><td>theValue</td><td>输入值</td><td>代码里拿到用户输入的变量</td></tr>
+    <tr><td>Regex / Pattern / Matcher</td><td>正则 / 编译后的模式 / 匹配器</td><td>java.util.regex</td></tr>
+    <tr><td>Max length / Expected length</td><td>最大长度 / 预期长度</td><td>14 / 14</td></tr>
+    <tr><td>Use validate</td><td>使用校验</td><td>属性 Advanced 标签引用 Edit Validate</td></tr>
+    <tr><td>Convert to advance configuration</td><td>转为完整配置</td><td>打开属性的 Advanced 标签</td></tr>
+    <tr><td>Relevant record</td><td>相关记录</td><td>让 Dev Studio 建的属性出现在 App Studio</td></tr>
+    <tr><td>Custom Condition</td><td>自定义条件</td><td>Required / Visibility 的选项</td></tr>
+    <tr><td>Country by Code / IND</td><td>国家代码字段 / 印度</td><td>条件的字段和值</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Max length vs Edit Validate</h4><p>前者只防太长；后者查全部格式。</p></div>
+    <div class="card"><h4>Required vs Visibility</h4><p>一个管必须填，一个管看不看得到；本题两者同条件。</p></div>
+    <div class="card"><h4>预定义 Aadhaar vs 自写 Java</h4><p>预定义的客户端离开即报；本题自写的服务器端提交才报。</p></div>
+    <div class="card"><h4>挂属性 vs 挂表单</h4><p>Use validate 挂在属性上，所有表单通用；条件必填挂在这个 View 上，只对这张表单。</p></div>
+  </div>
+</section>
+
+<!-- ================= 自查 ================= -->
+<section class="topic" id="checklist">
+  <h2>5. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Edit Validate <b>Validate Aadhaar ID</b>（ValidateAadhaarID）已建，Java Source 贴入原文代码并保存</li>
+    <li>☐ 属性 <b>Aadhaar ID</b> 建在 <code>TGB-FW-HR-Data-Candidate</code></li>
+    <li>☐ Advanced 标签：Max length 14、Expected length 14、Use validate = ValidateAadhaarID</li>
+    <li>☐ 属性已标记 relevant record</li>
+    <li>☐ Candidate View（Collect Personal Details）里加了 Aadhaar ID</li>
+    <li>☐ Required = Custom Condition：Country by Code is equal to IND</li>
+    <li>☐ Visibility = Custom Condition：同一条件</li>
+    <li>☐ 已保存 Candidate Case Type</li>
+    <li>☐ 预览：四个错误值都报错，2234 4588 9012 通过；非印度国家看不到该字段</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="27.Keyed-Data-Pages.html">27. Module "Keyed Data Pages"</a> 和 <a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html">28. Challenge "Sourcing a page property with a keyed Data Page"</a>。</li>
+    <li><b>配套 Module</b>：<a href="25.Validating-data-against-a-pattern.html">25 Validating data against a pattern</a>（预定义 vs 自定义、两个挂载点）。</li>
+    <li><b>上一项</b>：<a href="24.Field-values.html">24 Field values</a>（限定能填什么，和本题的"校验格式"互补）。</li>
+    <li><b>同一实例的前几题</b>：<a href="20.Configuring-Flow-Action-post-processing.html">20</a>（Collect Personal Details 的后处理）、<a href="07.Circumstancing-Rules-on-a-single-variable.html">07</a>（按国家代码特殊化）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/44.Validating-data.html">44 Validating data</a>（App Studio 的 Required 与校验条件）、<a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.html">43 Validating data in Dev Studio</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Validating data against a pattern」Challenge (v8) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

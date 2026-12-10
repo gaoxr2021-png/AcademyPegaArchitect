@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using RBAC to manage access to dashboards</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using RBAC to manage access to dashboards</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 建 Privilege</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂：一条四环的链</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 新建 CanViewLPDashboard</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 为什么 Apply to 是 Data-Portal</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 自测</a></li>
+    <li><a href="#t2">2. 把 Privilege 授给 HRApps:Manager</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 打开 Access Role Name</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 在 Data-Portal 的 ARO 里加 Privilege</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Level 5 是什么意思</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 自测</a></li>
+    <li><a href="#t3">3. 建 When Rule</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 新建同名 When</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Advanced 标签填表达式</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 读懂 HavePrivilege</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 自测</a></li>
+    <li><a href="#t4">4. 给 Dashboards 菜单加可见性条件</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 打开 Web portal</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Main navigation 的可见性条件</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 三个账号验证与排错</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#checklist">6. 完成后自查清单</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Using RBAC to manage access to dashboards</h1>
+  <div class="cn">建一个 Privilege，只授给经理角色，再用 When 判断它，让门户里的 Dashboards 菜单只对经理显示 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">4 Tasks</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Security</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>TGB 决定 Web 门户里的 <b>Dashboards</b> 只给经理用。做法：给经理建一个 Privilege，再把它授给对应的 Access Role。本 Challenge 没有演示视频，按 Detailed Tasks 做。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th><th>验证时应看到 Dashboards？</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td><td>否</td></tr>
+    <tr><td>Manager</td><td><code>Manager@TGB</code></td><td><code>pega123!</code></td><td><b>是</b></td></tr>
+    <tr><td>User</td><td><code>User@TGB</code></td><td><code>pega123!</code></td><td>否</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>名字（原样保留）</th><th>要点</th><th>Task</th></tr>
+    <tr><td>Privilege</td><td><b>CanViewLPDashboard</b></td><td>Apply to <code>Data-Portal</code>，最高未锁定 Ruleset 版本</td><td>1</td></tr>
+    <tr><td>Access Role</td><td><b>HRApps:Manager</b></td><td>Data-Portal 那条 ARO 的 Privileges 加 CanViewLPDashboard，Level 5</td><td>2</td></tr>
+    <tr><td>When</td><td><b>CanViewLPDashboard</b></td><td>Apply to Data-Portal；Advanced 标签 expression evaluates to true：<code>@Default.HavePrivilege(tools,"CanViewLPDashboard",.pxObjClass,myStepPage)</code></td><td>3</td></tr>
+    <tr><td>Web portal</td><td>Main navigation › Dashboards</td><td>页面可见性条件 = When CanViewLPDashboard</td><td>4</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Detailed Tasks 整理。</p>
+
+  <h3>哪一步在哪个 Studio</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>建 Privilege</td><td>Dev Studio</td><td>Privilege 是底层安全记录，App Studio 没有入口</td></tr>
+    <tr><td>2</td><td>改 Access Role 的 ARO</td><td>Dev Studio</td><td>App Studio 的 Persona access 页只有几个勾选框（CSA <a href="../system-architect-v8/53.Managing-application-access-through-Personas.html#t1-4">53 的 1.4</a>），加不了 Privilege</td></tr>
+    <tr><td>3</td><td>建 When（表达式）</td><td>Dev Studio</td><td>要写函数表达式，用 Advanced 标签</td></tr>
+    <tr><td>4</td><td>门户菜单可见性</td><td>App Studio</td><td>Constellation 门户在 App Studio 的 Channels 里配（CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html#t1-7">56 的 1.7</a>）</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">Challenge：Using RBAC to manage access to dashboards (v1) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1；<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-privilege.html" target="_blank">Creating a privilege ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>2、3</td><td>Detailed Tasks 2、3（无专门文档，按原文写；Level 的含义见 CSA 52 的 2.5）</td></tr>
+    <tr><td>4</td><td>Detailed Tasks 4 + Confirm your work；<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/working-with-portals-con.html" target="_blank">Working with Portals ↗</a>（docs 搜索补抓，只到"用 Persona 和访问权限控制界面元素可见性"这一层）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：运行时怎样决定显示 Dashboards</h3>
+  <div class="flow">
+    <div class="st">用户打开 Web 门户</div>
+    <div class="st process">Dashboards 菜单项的可见性条件：When CanViewLPDashboard</div>
+    <div class="st">HavePrivilege：当前用户在 Data-Portal 上有没有 Privilege CanViewLPDashboard？</div>
+    <div class="st process">查 Access Group 的 Access Role → HRApps:Manager 的 Data-Portal ARO 有它（Level 5）</div>
+    <div class="st alt">有 → 显示；没有 → 隐藏</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 33 及 CSA 的衔接</b>
+    Privilege、ARO、Access Role 的关系见 <a href="33.Access-control.html#t1-5">33 的 1.5</a>；本题就是那张关系图的完整走法。CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html">56</a> 是另一种做法：为 Auditor 单独建一个门户。本题不建新门户，而是在同一个门户里按权限藏菜单，正是 <a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/working-with-portals-con.html" target="_blank">Working with Portals</a> 说的"一个门户 + Persona 和访问权限控制可见性"（CSA <a href="../system-architect-v8/55.Configuring-Portal-content.html#t2-4">55 的 2.4</a> 一个门户还是多个）。
+  </div>
+
+  <div class="box">
+    <b>Privilege 和 When 同名</b>
+    Task 1 的 Privilege 和 Task 3 的 When 都叫 <b>CanViewLPDashboard</b>，Apply to 也都是 Data-Portal。Rule 类型不同，所以允许同名；但在下拉框里选时要看清类型。Task 4 选的是 When。（名字里的 LP 推测是 Landing Page。）
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文）。补充框 3 处，都待实例核实：补充一（1.3）为什么 Privilege 和 When 都在 Data-Portal；补充二（3.3）HavePrivilege 四个参数的含义；补充三（4.2）Main navigation 里可见性条件的入口位置。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a Privilege for Manager <span class="en">建 Privilege</span></h2>
+  <div class="meta">对应 Detailed Tasks 1
+    <a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂：一条四环的链</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>环</th><th>Task</th><th>回答的问题</th></tr>
+    <tr><td>Privilege</td><td>1</td><td>"能看 Dashboards"这件事叫什么名字</td></tr>
+    <tr><td>Access Role 的 ARO</td><td>2</td><td>谁有这把钥匙（只有经理角色）</td></tr>
+    <tr><td>When（HavePrivilege）</td><td>3</td><td>运行时怎么查"当前用户有没有这把钥匙"</td></tr>
+    <tr><td>门户菜单可见性</td><td>4</td><td>查到之后用在哪（Dashboards 菜单项）</td></tr>
+  </table>
+  </div>
+  <p>少任何一环都不行：只建 Privilege 没授给角色，谁都没有；授了但菜单不判断，大家都看得到。</p>
+  <div class="two">
+    <div class="card"><h4>为什么不直接判断"是不是经理"</h4><p>写死"Access Group = 经理"的 When 也能实现，但以后要让 HR 主管也能看，就得改 When。用 Privilege，只需把它授给另一个角色，界面配置不动。</p></div>
+    <div class="card"><h4>RBAC 的味道</h4><p>界面问的是"有没有权限"，不问"你是谁"。权限分给谁，是角色层的事。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 新建 CanViewLPDashboard</h3>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>Dev Studio 顶栏 <b>Create › Security › Privilege</b>。</li>
+    <li><b>Label</b>：<code>CanViewLPDashboard</code>。</li>
+    <li>Context 区 <b>Apply to</b>：<code>Data-Portal</code>；Ruleset 选最高的未锁定版本。</li>
+    <li>Create and open，Save。</li>
+  </ol>
+  <h4>涉及的概念（Creating a privilege）</h4>
+  <ul>
+    <li>很多 Rule 类型都能关联 Privilege，用来在 ARO 之外更精确地控制访问。</li>
+    <li>命名：以字母开头，只用字母、数字、&amp; 和 -；最佳实践是首字母大写、复合词每个词首字母大写（如 ReconcileProblemWork）。</li>
+    <li><b>Apply to 的类决定了哪些 ARO 能关联这个 Privilege</b>。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 为什么 Apply to 是 Data-Portal</h3>
+  <div class="box extra">
+    <b>补充一：Data-Portal 是门户的运行上下文（待实例核实）</b>
+    Data-Portal 是门户相关数据的类，门户菜单的可见性判断就在这个类的上下文里执行。所以 When 建在 Data-Portal（Task 3），Privilege 也建在 Data-Portal，并通过 HRApps:Manager 角色里"Data-Portal"那条 ARO 授出（Task 2）。三处的类对齐，HavePrivilege 才能按 .pxObjClass（= Data-Portal）找到对应的 ARO。
+  </div>
+
+  <h3 id="t1-q">1.4 自测</h3>
+  <details class="quiz"><summary>Q1. 本题四个 Task 构成的链是什么？</summary>
+    <div class="ans">Privilege → 授给 Access Role（ARO）→ When 用 HavePrivilege 判断 → 门户菜单可见性用这个 When。</div></details>
+  <details class="quiz"><summary>Q2. 为什么用 Privilege 而不是直接判断 Access Group？</summary>
+    <div class="ans">权限和身份解耦：以后要授给别的角色时只改角色，不改界面配置。</div></details>
+  <details class="quiz"><summary>Q3. Privilege 的 Apply to 类决定什么？</summary>
+    <div class="ans">哪些 ARO 能关联这个 Privilege。</div></details>
+  <details class="quiz"><summary>Q4. Privilege 名字的命名规则？</summary>
+    <div class="ans">字母开头，只用字母、数字、&amp;、-；建议首字母大写、每词首字母大写。</div></details>
+  <details class="quiz"><summary>Q5. 只建 Privilege、不做 Task 2，会怎样？</summary>
+    <div class="ans">没有任何角色拥有它，连经理也看不到 Dashboards。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Apply the privilege to the HRApps:Manager Access Role <span class="en">把 Privilege 授给 HRApps:Manager</span></h2>
+  <div class="meta">对应 Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 打开 Access Role Name</h3>
+  <ol>
+    <li>Dev Studio 导航栏 <b>Records › Security › Access Role Name</b>。</li>
+    <li>打开 <b>HRApps:Manager</b>。</li>
+  </ol>
+  <ul>
+    <li>HRApps:Manager 是建应用时自动生成的四个角色之一（<a href="33.Access-control.html#t2-2">33 的 2.2</a>），默认依赖标准角色（经理类通常是 PegaRULES:WorkMgr4）。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 在 Data-Portal 的 ARO 里加 Privilege</h3>
+  <ol>
+    <li><b>Role</b> 标签的 Access Class 列，点 <b>Data-Portal</b> 打开编辑窗口。</li>
+    <li><b>Privileges</b> 区：Name 填或选 <code>CanViewLPDashboard</code>，Level 填 <code>5</code>。</li>
+    <li>Submit 关闭 Add/Edit role 窗口。</li>
+    <li>Save Access Role。</li>
+  </ol>
+  <ul>
+    <li>这里编辑的就是"HRApps:Manager × Data-Portal"那条 ARO（<a href="33.Access-control.html#t1-5">33 的 1.5</a>）。ARO 除了打开、修改、删除这些权限栏，还有一个 Privileges 区，专门列授予这个角色的 Privilege。</li>
+    <li>只改 Manager 角色：User、Author、Administrator 等角色都没有这个 Privilege，所以 SSA@TGB 和 User@TGB 都看不到。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Level 5 是什么意思</h3>
+  <p>ARO 里的权限等级用 0 到 5 表示，和系统的<b>生产级别（production level）</b>对应（CSA <a href="../system-architect-v8/52.Managing-application-access.html#t2-5">52 的 2.5</a>）：系统的生产级别小于等于这里填的数字时，权限生效。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>填的 Level</th><th>在哪些环境生效</th></tr>
+    <tr><td>0 或空</td><td>都不生效（等于没授）</td></tr>
+    <tr><td>2</td><td>生产级别 1、2（实验、开发）</td></tr>
+    <tr><td>5</td><td><b>所有</b>级别，包括生产</td></tr>
+  </table>
+  </div>
+  <p>填 5 就是"任何环境下经理都有这个权限"。如果只想在开发环境里放开某个调试功能，可以填 2，到了生产自动失效。</p>
+
+  <h3 id="t2-q">2.4 自测</h3>
+  <details class="quiz"><summary>Q1. 在哪里把 Privilege 授给角色？</summary>
+    <div class="ans">Access Role Name 记录 › Role 标签 › 对应 Access Class（Data-Portal）的 ARO › Privileges 区。</div></details>
+  <details class="quiz"><summary>Q2. Level 填 5 表示什么？</summary>
+    <div class="ans">所有生产级别下都生效，包括生产环境。</div></details>
+  <details class="quiz"><summary>Q3. 想让权限只在开发环境生效，Level 填几？</summary>
+    <div class="ans">2（生产级别 1、2 生效）。</div></details>
+  <details class="quiz"><summary>Q4. 为什么 SSA@TGB 也看不到 Dashboards？</summary>
+    <div class="ans">它的角色不是 HRApps:Manager，没有被授予 CanViewLPDashboard。</div></details>
+  <details class="quiz"><summary>Q5. 为什么选 Data-Portal 那一行，而不是 Work- 那一行？</summary>
+    <div class="ans">Privilege 的 Apply to 是 Data-Portal，只能由 Data-Portal（或其父类）的 ARO 授出，判断时也按 Data-Portal 查。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Create a When Rule to hide the dashboard for all users <span class="en">建 When Rule</span></h2>
+  <div class="meta">对应 Detailed Tasks 3
+    <a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 新建同名 When</h3>
+  <ol>
+    <li>Dev Studio 顶栏 <b>Create › Decision › When</b>。</li>
+    <li><b>Label</b>：<code>CanViewLPDashboard</code>。</li>
+    <li>Context 区 Apply to：<code>Data-Portal</code>；最高未锁定 Ruleset 版本。</li>
+    <li>Create and open。</li>
+  </ol>
+
+  <h3 id="t3-2">3.2 Advanced 标签填表达式</h3>
+  <ol>
+    <li><b>Advanced</b> 标签，点 <b>Configure advanced configurations here...</b> 下拉，选 <b>[expression evaluates to true]</b>。</li>
+    <li>Expression builder 里填：<br><code>@Default.HavePrivilege(tools,"CanViewLPDashboard",.pxObjClass,myStepPage)</code></li>
+    <li>Save。</li>
+  </ol>
+  <ul>
+    <li>When 的条件区通常是"属性 运算符 值"的格子，判断不了"有没有权限"这种事，所以用 Advanced 标签写表达式。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 ★ 读懂 HavePrivilege</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>片段</th><th>意思</th></tr>
+    <tr><td><code>@Default.</code></td><td>调用 Default 函数库里的函数</td></tr>
+    <tr><td><code>HavePrivilege(...)</code></td><td>当前用户有这个 Privilege 就返回 true</td></tr>
+    <tr><td><code>"CanViewLPDashboard"</code></td><td>Privilege 名字（Task 1 建的那个，不是这个 When）</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充二：另外两个参数（待实例核实）</b>
+    <code>tools</code> 是平台传给函数的运行环境对象，几乎所有标准函数的第一个参数都是它，照写即可。<code>.pxObjClass</code> 是当前页的类（这里是 Data-Portal），函数用它去找"当前用户的角色在这个类上的 ARO"里有没有这个 Privilege；<code>myStepPage</code> 是当前步骤页。所以这个表达式等于"当前用户的角色在 Data-Portal 上被授予了 CanViewLPDashboard 吗"。
+  </div>
+
+  <h3 id="t3-q">3.4 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么用 Advanced 标签？</summary>
+    <div class="ans">要用函数表达式判断权限，条件格子做不到。</div></details>
+  <details class="quiz"><summary>Q2. 选哪种高级配置？</summary>
+    <div class="ans">[expression evaluates to true]。</div></details>
+  <details class="quiz"><summary>Q3. HavePrivilege 的第二个参数填的是谁的名字？</summary>
+    <div class="ans">Task 1 的 Privilege CanViewLPDashboard，不是 When 自己。</div></details>
+  <details class="quiz"><summary>Q4. When 为什么也建在 Data-Portal？</summary>
+    <div class="ans">门户菜单的可见性在 Data-Portal 上下文里判断，.pxObjClass 才是 Data-Portal。</div></details>
+  <details class="quiz"><summary>Q5. 这个 When 对 Manager@TGB 和 User@TGB 分别返回什么？</summary>
+    <div class="ans">Manager：true；User：false。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Apply the when condition to hide the Dashboards <span class="en">给 Dashboards 菜单加可见性条件</span></h2>
+  <div class="meta">对应 Detailed Tasks 4 + Confirm your work
+    <a href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 打开 Web portal</h3>
+  <ol>
+    <li>切到 App Studio，导航栏 <b>Channels</b>，点 <b>Web portal</b> 进入编辑。</li>
+  </ol>
+  <ul>
+    <li>Web portal 是 Constellation 应用自动生成的标准工作门户（CSA <a href="../system-architect-v8/55.Configuring-Portal-content.html#t2-3">55 的 2.3</a>），Dashboards 是它 Main navigation 里默认带的页面之一。</li>
+  </ul>
+
+  <h3 id="t4-2">4.2 ★ Main navigation 的可见性条件</h3>
+  <ol>
+    <li>在 <b>Main navigation</b> 里找到 <b>Dashboards</b>，把它的页面可见性条件设为 When <code>CanViewLPDashboard</code>。</li>
+    <li>Save Web portal。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：可见性条件的入口（待截图核实）</b>
+    原文只写"配置 Dashboards 的页面可见性条件"，没写点哪里。按 CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html#t1-7">56 的 1.7</a> 的 Main navigation 界面推断：菜单项每行右侧有编辑（齿轮或铅笔）图标，打开后有 Visibility（或 Show page when）一类设置，选 Condition 后挑 When Rule。实际名称以实例为准；找不到时看菜单项的 ⋮ 菜单。
+  </div>
+  <ul>
+    <li>可见性只是<b>界面层</b>：把菜单藏起来。想彻底防止非经理访问 Dashboards 的数据，背后的报表或 Insight 也应受权限保护（和 CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html#t1-1">56 的 1.1</a> "界面层 vs 权限层"同一个思路）。</li>
+  </ul>
+
+  <h3 id="t4-3">4.3 ★ 三个账号验证与排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>App Studio 顶栏点 <b>Preview</b>，左侧导航里确认<b>没有</b> Dashboards（SSA@TGB）。</li>
+    <li>登出，以 <code>User@TGB</code> / <code>pega123!</code> 登录，确认没有 Dashboards。</li>
+    <li>登出，以 <code>Manager@TGB</code> / <code>pega123!</code> 登录，点 Dashboards，确认能进入。</li>
+  </ol>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>可能原因</th></tr>
+    <tr><td>经理也看不到</td><td>Task 2 的 Level 空着或为 0；改的不是 Data-Portal 那条 ARO；Manager@TGB 的 Access Group 用的不是 HRApps:Manager；表达式里 Privilege 名拼错</td></tr>
+    <tr><td>所有人都看得到</td><td>Task 4 没保存；可见性条件选成了别的 When（比如 Always）</td></tr>
+    <tr><td>When 保存报错</td><td>Apply to 不是 Data-Portal，或表达式引号是中文引号</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-q">4.4 自测</h3>
+  <details class="quiz"><summary>Q1. Task 4 在哪个 Studio 做？</summary>
+    <div class="ans">App Studio › Channels › Web portal。</div></details>
+  <details class="quiz"><summary>Q2. Dashboards 菜单项的可见性条件填什么？</summary>
+    <div class="ans">When CanViewLPDashboard。</div></details>
+  <details class="quiz"><summary>Q3. 三个账号里谁能看到 Dashboards？</summary>
+    <div class="ans">只有 Manager@TGB。</div></details>
+  <details class="quiz"><summary>Q4. 藏起菜单就等于数据安全了吗？</summary>
+    <div class="ans">不完全。可见性是界面层，背后的数据和报表也应受权限保护。</div></details>
+  <details class="quiz"><summary>Q5. 经理也看不到时先查什么？</summary>
+    <div class="ans">HRApps:Manager 的 Data-Portal ARO 里 Privilege 的 Level 是否为 5，Manager@TGB 是否用这个角色。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Privilege</td><td>特权</td><td>CanViewLPDashboard（Data-Portal）</td></tr>
+    <tr><td>Access Role Name</td><td>访问角色</td><td>HRApps:Manager</td></tr>
+    <tr><td>Access of Role to Object</td><td>ARO</td><td>HRApps:Manager × Data-Portal</td></tr>
+    <tr><td>Level</td><td>权限等级</td><td>5 = 所有生产级别</td></tr>
+    <tr><td>When</td><td>条件规则</td><td>CanViewLPDashboard（Data-Portal）</td></tr>
+    <tr><td>HavePrivilege</td><td>判断是否有特权的函数</td><td>When 的表达式</td></tr>
+    <tr><td>Data-Portal</td><td>门户数据类</td><td>三处记录的共同类</td></tr>
+    <tr><td>Main navigation</td><td>主导航</td><td>Dashboards 菜单项</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Privilege vs When 同名</h4><p>Privilege 是"钥匙"，授给角色；When 是"查钥匙"的判断，用在界面上。</p></div>
+    <div class="card"><h4>本题 vs CSA 56</h4><p>56 为特定 Persona 另建门户；本题在同一门户里按权限藏菜单。</p></div>
+    <div class="card"><h4>本题（RBAC）vs 34（ABAC）</h4><p>本题按角色授权、全体经理一样；34 按用户属性和记录状态逐条判断。</p></div>
+    <div class="card"><h4>界面层 vs 权限层</h4><p>可见性条件只藏入口；数据本身要靠 ARO、Policy 等保护。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>6. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Privilege CanViewLPDashboard，Apply to Data-Portal</li>
+    <li>☐ HRApps:Manager › Data-Portal ARO › Privileges：CanViewLPDashboard，Level 5，已保存</li>
+    <li>☐ When CanViewLPDashboard（Data-Portal）：Advanced › expression evaluates to true，HavePrivilege 表达式</li>
+    <li>☐ Web portal › Main navigation › Dashboards 可见性条件 = CanViewLPDashboard，已保存</li>
+    <li>☐ SSA@TGB、User@TGB 看不到 Dashboards；Manager@TGB 能进入</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="36.Securing-and-auditing-data.html">36. Module "Securing and auditing data"</a>（数据加密与字段级审计）。</li>
+    <li><b>配套 Module</b>：<a href="33.Access-control.html">33 Access control</a>（Topic 1 RBAC、Topic 2 依赖角色）；同一 Module 的另一个练习 <a href="34.Securing-an-application-using-attribute-based-access-control.html">34（ABAC）</a>。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/52.Managing-application-access.html">52 Managing application access</a>（ARO、生产级别）、<a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html">56 Creating a Constellation Portal</a>（Main navigation）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="38.Define-run-time-settings.html#t1-5">38 的 1.5</a>（Application Settings 按同一套 Production level 分格存值）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Using RBAC to manage access to dashboards」Challenge (v1) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

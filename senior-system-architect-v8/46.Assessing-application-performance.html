@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assessing application performance</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Assessing application performance</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="46.Assessing-application-performance.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 概览与验收</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 用 PAL 测出基线</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：先量再改</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 为什么先建一个 Case</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 打开 PAL Profiler、清零、第一次读数</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 再建一个 Case，记下第一条 DELTA</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. 改善运行时性能</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 打开 List Position Data Page</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Scope 改成 Requestor</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 确认 Reload once per interaction 没勾</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 保存、登出</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 复测并比较</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">收尾</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Assessing application performance</h1>
+  <div class="cn">候选人 Case 的职位列表加载慢：用 PAL 量一次基线，把职位 Data Page 的 Scope 改成 Requestor，再量一次，确认 Total Elapsed 和 Total CPU 都降了 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio + Web Portal</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>人事部门发现，候选人（Candidate）Case Type 里的<b>开放职位</b>界面，对一些用户来说加载职位列表很慢。你要调查这个界面的性能特征，并做出改进，缩短职位的加载时间。原页面没有演示视频，按 Detailed Tasks 做。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>位置</th><th>要做的</th><th>验证</th></tr>
+    <tr><td>Web Portal › Account › PAL Profiler</td><td>记下改动<b>前</b>第一条 DELTA 行的 <b>Total Elapsed</b> 和 <b>Total CPU</b>（Collect Personal Details 屏的基线）</td><td>截图或记录</td></tr>
+    <tr><td>Data types › Position › <b>List Position</b> Data Page</td><td>Definition 区 <b>Scope = Requestor</b>；Load Management 标签 Refresh strategy 里 <b>Reload once per interaction 不勾</b></td><td>保存成功（锁定 Ruleset 则另存到最高的未锁定 Ruleset）</td></tr>
+    <tr><td>重新登录后的 PAL Profiler</td><td>同样的步骤再测一次</td><td>新的 Total Elapsed 和 Total CPU <b>都更低</b></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Detailed Tasks 和 Confirm your work 整理。</p>
+
+  <h3>这道题其实是"量 → 改 → 再量"</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>阶段</th><th>做什么</th><th>背后的模块概念</th></tr>
+    <tr><td>量</td><td>PAL Reset → Add reading → 建 Case → Add reading，看第一条 DELTA</td><td><a href="43.Measuring-system-performance.html#t2-2">43 的 2.2</a>（Reset / Add Reading）、<a href="43.Measuring-system-performance.html#t2-3">2.3</a>（DELTA 行）、<a href="43.Measuring-system-performance.html#t2-5">2.5</a>（FUA 会歪曲读数）</td></tr>
+    <tr><td>改</td><td>Data Page Scope：Thread → Requestor；保留按时间刷新</td><td><a href="45.Debugging-system-performance.html#t3-8">45 的 3.8</a>（评估重量级 Data Page）；CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t1-6">48 的 1.6</a>（Scope）、<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t3-2">3.2</a>（刷新选项）</td></tr>
+    <tr><td>再量</td><td>重新登录、同样步骤复测、比较</td><td><a href="43.Measuring-system-performance.html#t1-3">43 的 1.3</a>（观察 → 理解 → 解决并验证）</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/assessing-application-performance/v11/in/92306" target="_blank">Challenge：Assessing application performance (v11) ↗</a></td></tr>
+    <tr><td>1.1 – 1.4</td><td>Detailed Tasks · Task 1</td></tr>
+    <tr><td>2.1 – 2.4</td><td>Detailed Tasks · Task 2；<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/data-page-definition.html" target="_blank">Data Page definition ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/configuring-refresh-strategy-data-pages.html" target="_blank">Configuring the refresh strategy for Data Pages ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>2.5</td><td>Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接；它练的是 <a href="43.Measuring-system-performance.html">43</a> 和 <a href="45.Debugging-system-performance.html">45</a> 两个 Module。</p>
+
+  <h3>先记住这一张图：一次性能改进的闭环</h3>
+  <div class="hier">
+    <div class="lvl top">Candidate Case · Collect Personal Details 屏（含开放职位列表）</div>
+    <div class="lvl stage">Task 1：先建一个 Case 排除首次装配 → PAL Reset → Add reading → 再建 Case → Add reading → 记第一条 DELTA</div>
+    <div class="lvl process">Task 2：List Position Data Page · Scope = Requestor · Reload once per interaction 不勾（按"超过 1 小时才重载"）</div>
+    <div class="lvl step">保存（锁定就另存）→ 登出（让旧的会话和页面都清掉）</div>
+    <div class="lvl alt">Confirm：重新登录 → 同样步骤 → Total Elapsed、Total CPU 都下降</div>
+  </div>
+
+  <div class="box tip">
+    <b>和前几页的衔接</b>
+    整题是 <a href="43.Measuring-system-performance.html">43 Measuring system performance</a> 的 PAL 动手版加 <a href="45.Debugging-system-performance.html">45</a> 的"缩小重量级 Data Page"。<b>Position 数据类型和它的列表 Data Page</b> 在 <a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html#t1-2">28 的 1.2</a> 打开过：当时给 D_PositionList 加了键控访问（<a href="27.Keyed-Data-Pages.html">27 Keyed Data Pages</a>），而 Collect Personal Details View 里的职位信息正是 28 的 Task 3 加进去的。Data Page 的 Scope 和刷新策略在 CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html">48</a> 打过基础。
+  </div>
+
+  <div class="box">
+    <b>读数会因环境而异</b>
+    原文 Note：Total Elapsed 和 Total CPU 的数值可能和原文截图不同；用截屏记录 PAL Profiler 窗口的数值作为凭据。原文写的是"Account > PAL Profiler"，而 Module 里叫 Performance Analyzer（PAL），两者是同一个工具，在 Constellation Web Portal 里的菜单名是 PAL Profiler。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），Scope 三种取值和刷新策略的含义来自官方文档。原文两处"如下图所示"的截图抓不到。补充框 4 处，待截图核实：补充一（2.1）List Position 就是 D_PositionList；补充二（2.2）为什么 Requestor 在这里能省时间；补充三（2.3）"默认 1 小时"的来历；补充四（2.5）读数下降不明显时怎么办。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Establish the initial baseline performance with PAL <span class="en">用 PAL 测出基线</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 1
+    <a href="https://academy.pega.com/challenge/assessing-application-performance/v11/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：先量再改</h3>
+  <div class="two">
+    <div class="card"><h4>直接改</h4><p>凭感觉改 Data Page，改完"好像快了点"，说不清快了多少，也无法证明是这次改动的功劳。</p></div>
+    <div class="card"><h4>先量再改</h4><p>改前用 PAL 记一个基线，改后用<b>同样的步骤</b>再记一次，两组数字一比就有结论。这就是 <a href="43.Measuring-system-performance.html#t1-4">43 的 1.4</a> 说的"改性能相关配置前先用 PAL 定基线，改完再比"。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 ★ 为什么先建一个 Case</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>在 Dev Studio 启动 <b>Web portal</b>，新建一个 <b>Candidate</b> Case。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>原文 Tip：先建一个 Case，<b>防止首次加载歪曲性能结果</b>。第一次走这个流程时，用到的 Rule 要做首次使用装配（FUA），RA Elapsed 会占掉一大块时间（<a href="43.Measuring-system-performance.html#t2-5">43 的 2.5</a> 的例子：11.34 秒里 6.42 秒是装配）。先走一遍，Rule 都进了缓存，后面的读数才反映真实性能（<a href="45.Debugging-system-performance.html#t2-2">45 的 2.2</a>）。</p>
+
+  <h3 id="t1-3">1.3 打开 PAL Profiler、清零、第一次读数</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Web portal 页头点 <b>Account › PAL Profiler</b>，打开 PAL Profiler 窗口。</li>
+    <li>点 <b>Reset</b>，把计数清零。</li>
+    <li>点 <b>Add reading</b>，加一行摘要性能数据。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Reset</b>：系统一直在累计统计，清零后读数只包含接下来的操作（<a href="43.Measuring-system-performance.html#t2-2">43 的 2.2</a>）。</li>
+    <li>清零后紧接着的这次 Add reading 是个"起点"，下一次 Add reading 产生的 DELTA 才是"建一个 Case"的开销。</li>
+    <li>Constellation 应用可以直接在用户 Web Portal 里用 PAL（<a href="43.Measuring-system-performance.html#t2-1">43 的 2.1</a>）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 再建一个 Case，记下第一条 DELTA</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Web portal 再新建一个 Candidate Case。</li>
+    <li>回到 PAL Profiler 窗口，点 <b>Add reading</b>，再加一行。</li>
+    <li>截图或记下<b>第一条 DELTA 行</b>的 <b>Total Elapsed</b> 和 <b>Total CPU</b>。这就是 <b>Collect Personal Details</b> 屏的基线性能。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>DELTA 行 = 与上一个 DELTA 或 INIT 行相比的增量（<a href="43.Measuring-system-performance.html#t2-3">43 的 2.3</a>）。这里它就是"新建 Case 并显示第一屏 Collect Personal Details"的开销。</li>
+    <li><b>Total Elapsed</b>：总耗时，含 CPU 和等待；<b>Total CPU</b>：总 CPU 时间（<a href="43.Measuring-system-performance.html#t2-6">43 的 2.6</a>）。两个都记，后面两个都要下降。</li>
+    <li>原文 Note：数值会和截图不同，截屏留证。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么正式测量前要先建一个 Case？</summary>
+    <div class="ans">让首次使用装配先发生，避免首次加载歪曲性能结果。</div></details>
+  <details class="quiz"><summary>Q2. Constellation Web Portal 里怎样打开 PAL？</summary>
+    <div class="ans">页头 Account › PAL Profiler。</div></details>
+  <details class="quiz"><summary>Q3. 点 Reset 之后为什么还要先 Add reading 一次再建 Case？</summary>
+    <div class="ans">先定一个起点，下一次 Add reading 产生的 DELTA 才正好是建 Case 这一段的开销。</div></details>
+  <details class="quiz"><summary>Q4. 记录基线时看哪一行、哪两个值？</summary>
+    <div class="ans">第一条 DELTA 行的 Total Elapsed 和 Total CPU。</div></details>
+  <details class="quiz"><summary>Q5. 这次 DELTA 代表哪个界面的性能？</summary>
+    <div class="ans">Candidate Case 的 Collect Personal Details 屏（含开放职位列表）。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Enhance runtime performance <span class="en">改善运行时性能</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 2 + Confirm your work
+    <a href="https://academy.pega.com/challenge/assessing-application-performance/v11/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 打开 List Position Data Page</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Dev Studio 点 <b>Data types › Position › List Position</b>，打开并编辑 List Position Data Page。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>Data types 浏览器按数据类型列出它的 Data Page；"List Position" 是这个 Data Page 的说明（标签），不是 Rule 名。</p>
+  <div class="box extra">
+    <b>补充一：List Position 就是 D_PositionList（推断）</b>
+    原文只写了标签 "List Position"。<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html#t1-2">28 的 1.2</a> 同样从 Data types › Position 打开的列表 Data Page 叫 <b>D_PositionList</b>，并在那里加了 <code>.ID</code> 键控访问；Collect Personal Details View 里的职位信息也来自它（<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html#t3-2">28 的 3.2</a>）。所以本题改的应是同一个 D_PositionList。打开后看 Rule 表单顶部的名字核实。
+  </div>
+
+  <h3 id="t2-2">2.2 ★ Scope 改成 Requestor</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Data page definition</b> 区的 <b>Scope</b> 列表里选 <b>Requestor</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>原文理由：防止应用里<b>每个新 Thread 实例</b>都创建一份这个 Data Page，省内存、省处理时间。官方文档 Data Page definition 对三种 Scope 的定义：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Scope</th><th>谁能访问</th><th>本题的意义</th></tr>
+    <tr><td><b>Thread</b></td><td>页在单个 requestor 线程里创建，该线程里的处理可随便用</td><td>每开一个线程（每个 Case、每个标签页）就各加载一份职位列表</td></tr>
+    <tr><td><b>Requestor</b></td><td>requestor 能访问它在<b>所有线程</b>里加载的页</td><td>同一个用户会话只加载一份，各个 Case 共用</td></tr>
+    <tr><td>Node</td><td>当前节点上<b>任何 requestor</b> 都能访问</td><td>所有用户共用；本题没选它</td></tr>
+  </table>
+  </div>
+  <p>Scope 的基础讲解见 CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t1-6">48 的 1.6</a>。</p>
+  <div class="box extra">
+    <b>补充二：为什么选 Requestor 而不是 Node（推断）</b>
+    职位列表对所有人都一样，按理 Node 共享得更彻底。原文没解释为什么停在 Requestor。可能的考虑：Node 级 Data Page 跑在系统上下文里，如果 Position 类有访问控制策略会出严重 Guardrail 警告（官方文档 Data Page definition 的 Access restriction 一节），而且 Node 级页的刷新影响所有用户。Requestor 级已经消除了"每个线程一份"的重复加载，是更保守的改法。另外 Constellation 的 DX API 无状态（<a href="45.Debugging-system-performance.html#t4-1">45 的 4.1</a>），线程级页面可能更容易被反复创建，这正是改 Requestor 能见效的地方；这一点待实例用 Tracer 核实。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ 确认 Reload once per interaction 没勾</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>打开 <b>Load Management</b> 标签，在 <b>Refresh strategy</b> 区确认 <b>Reload once per interaction</b> 复选框<b>没有勾</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>原文理由：这样 Data Page 留在内存里，只有信息<b>超过一小时</b>（默认重载时间）才刷新。官方文档的三种刷新策略：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>选项</th><th>含义</th><th>适用 Scope</th></tr>
+    <tr><td><b>Reload once per interaction</b></td><td>每次用户交互<b>恰好刷新一次</b>；勾了之后，运行时<b>忽略</b>另外两项</td><td>Thread、Requestor</td></tr>
+    <tr><td>Do not reload when</td><td>指定一条 When；When 为 false 时刷新，但每次交互最多一次</td><td>Thread、Requestor</td></tr>
+    <tr><td>Reload if older than</td><td>超过设定的天 / 时 / 分 / 秒才在下次访问时刷新，每次交互最多一次</td><td>Thread、Requestor、Node</td></tr>
+  </table>
+  </div>
+  <p>勾了 Reload once per interaction，就等于每次交互都重新取一遍职位列表，Scope 改成 Requestor 也白改。时间线的例子见 CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t3-3">48 的 3.3</a>。</p>
+  <div class="box extra">
+    <b>补充三："默认 1 小时"的来历（待截图核实）</b>
+    官方刷新策略文档没有写默认值。原文说"默认重载时间一小时"，应指这个 Data Page 的 <b>Reload if older than</b> 里已经填了 1 小时（可能是实例预置的值，也可能是新建 Data Page 时的默认填写）。做题时顺便看一眼 Reload if older than 那几格的实际值。
+  </div>
+
+  <h3 id="t2-4">2.4 保存、登出</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>保存并关闭 Data Page Rule。</li>
+    <li>如果 Data Page 在<b>锁定的 Ruleset</b> 里，<b>另存一份</b>到可用的最高版本未锁定 Ruleset（Save as）。</li>
+    <li>从实例<b>登出</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>锁定 Ruleset 不能直接改，Save as 到更高版本的未锁定 Ruleset 后，Rule 解析会选到新版本（<a href="05.Configuring-application-Rulesets.html">05</a>、<a href="09.Rule-resolution.html">09</a>）。</li>
+    <li>登出让当前 requestor 和它已加载的旧页面都结束，重新登录后的测量才用的是新配置。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ 复测并比较</h3>
+  <h4>操作步骤（Confirm your work）</h4>
+  <ol>
+    <li>用 <code>SSA@TGB</code> 重新登录。</li>
+    <li>重新打开 PAL Profiler。</li>
+    <li>点 <b>Reset</b> 清掉之前的读数、计数归零。</li>
+    <li>点 <b>Add reading</b>，出现一行 DELTA。</li>
+    <li>新建一个 Candidate Case。</li>
+    <li>在 PAL Profiler 窗口点 <b>Add reading</b>。</li>
+    <li>记下第一条 DELTA 行的 Total Elapsed 和 Total CPU。</li>
+    <li>和 1.4 的基线比较，确认 <b>Total Elapsed 和 Total CPU 都更低</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>这是 <a href="43.Measuring-system-performance.html#t1-3">43 的 1.3</a> 的第三步"解决并用新测量验证"。复测步骤和基线完全一致，比较才有意义。</p>
+  <div class="box extra">
+    <b>补充四：读数下降不明显时（推断）</b>
+    Confirm 的步骤里没有"先建一个 Case 排除首次装配"，而 Data Page 刚改过，第一次用到它可能要重新装配，读数反而偏高。数字没降时，可以再建一个 Case、再 Add reading，看第二条 DELTA；也可以展开 DELTA 明细看 RA Elapsed 是否偏大（<a href="43.Measuring-system-performance.html#t2-4">43 的 2.4</a>）。练习环境负载波动也会影响读数，多测几次取典型值。
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. 本题把 Data Page 的 Scope 改成什么？原文给的理由是什么？</summary>
+    <div class="ans">Requestor；避免每个新 Thread 实例都创建一份，省内存和处理时间。</div></details>
+  <details class="quiz"><summary>Q2. Thread、Requestor、Node 三种 Scope 的访问范围分别是什么？</summary>
+    <div class="ans">Thread：单个线程；Requestor：该 requestor 的所有线程；Node：当前节点上的所有 requestor。</div></details>
+  <details class="quiz"><summary>Q3. 为什么要确认 Reload once per interaction 没勾？</summary>
+    <div class="ans">勾了会每次交互刷新一次并忽略另两项，页面留不住，改 Scope 就没用；不勾则按 Reload if older than（默认 1 小时）刷新。</div></details>
+  <details class="quiz"><summary>Q4. Data Page 在锁定的 Ruleset 里怎么办？</summary>
+    <div class="ans">Save as 到可用的最高版本未锁定 Ruleset。</div></details>
+  <details class="quiz"><summary>Q5. 怎样确认改进有效？</summary>
+    <div class="ans">重新登录，用同样步骤（Reset → Add reading → 建 Case → Add reading）复测，第一条 DELTA 的 Total Elapsed 和 Total CPU 都比基线低。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>PAL Profiler</td><td>PAL（Portal 里的菜单名）</td><td>Web Portal › Account 下打开</td></tr>
+    <tr><td>Baseline</td><td>基线</td><td>改动前的测量值</td></tr>
+    <tr><td>Reset / Add reading</td><td>清零 / 加读数</td><td>PAL 的两个基本操作</td></tr>
+    <tr><td>DELTA row</td><td>增量行</td><td>相对上一次读数的开销</td></tr>
+    <tr><td>Total Elapsed / Total CPU</td><td>总耗时 / 总 CPU</td><td>本题比较的两个值</td></tr>
+    <tr><td>Data Page scope</td><td>Data Page 范围</td><td>Thread / Requestor / Node</td></tr>
+    <tr><td>Load Management tab</td><td>加载管理标签</td><td>Refresh strategy 所在</td></tr>
+    <tr><td>Reload once per interaction</td><td>每次交互重载一次</td><td>勾了会忽略其他刷新设置</td></tr>
+    <tr><td>Reload if older than</td><td>超时重载</td><td>本题默认 1 小时</td></tr>
+    <tr><td>Save as</td><td>另存</td><td>锁定 Ruleset 里的 Rule 改法</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Thread vs Requestor</h4><p>Thread：每个线程一份，彼此隔离；Requestor：一个用户会话一份，各线程共用。</p></div>
+    <div class="card"><h4>Requestor vs Node</h4><p>Requestor：每个用户一份；Node：节点上所有用户共用一份，影响面更大。</p></div>
+    <div class="card"><h4>Reload once per interaction vs Reload if older than</h4><p>前者每次交互都刷；后者过期才刷。要缓存住，就别勾前者。</p></div>
+    <div class="card"><h4>第一次读数 vs 第一条 DELTA</h4><p>Reset 后第一次 Add reading 是起点；建 Case 后那次 Add reading 产生的第一条 DELTA 才是要记的值。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ 先建过一个 Candidate Case，再开始测量</li>
+    <li>☐ PAL Profiler 已 Reset，并记下改动前第一条 DELTA 的 Total Elapsed 和 Total CPU（截图）</li>
+    <li>☐ List Position Data Page 的 Scope = <b>Requestor</b></li>
+    <li>☐ Load Management › Refresh strategy 里 <b>Reload once per interaction 没勾</b></li>
+    <li>☐ 已保存（锁定时另存到最高的未锁定 Ruleset），并登出</li>
+    <li>☐ 重新登录后用同样步骤复测，两个值都比基线低</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线下一项</b>：<a href="47.Debugging-Constellation-applications.html">47 Debugging Constellation applications</a>（Tracer、UI Inspector、DevTools 动手）。</li>
+    <li><b>本题练的两个 Module</b>：<a href="43.Measuring-system-performance.html">43 Measuring system performance</a>、<a href="45.Debugging-system-performance.html">45 Debugging system performance</a>。</li>
+    <li><b>路线上的上一项</b>：<a href="45.Debugging-system-performance.html">45 Debugging system performance</a>。</li>
+    <li><b>本目录相关</b>：<a href="27.Keyed-Data-Pages.html">27 Keyed Data Pages</a>（同一个职位 Data Page 的键控访问）、<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html">28</a>（D_PositionList 与 Collect Personal Details View）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html">48 Accessing sourced data in a Case</a>（Scope 与刷新策略的基础）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Assessing application performance」Challenge (v11) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

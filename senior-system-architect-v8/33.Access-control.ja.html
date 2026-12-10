@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Access control</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Access control</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="33.Access-control.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. ロールベースのアクセス制御 RBAC</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 セキュリティは開発の途中で行う</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 RBAC のモデル：ロールごとに権限を与える</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 認証 vs 認可</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ログイン時に Pega がアプリケーションとポータルをどう選ぶか</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ RBAC の 7 種類のレコード</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. 権限の継承と依存ロール</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 権限もクラスにそって継承される</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 既定のアクセスロールと依存ロール</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 よく使う標準のアクセスロール</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 上書きのルールと順序</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 必要なクラスの階層でだけ ARO をカスタマイズする</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 例：QA ロールの 2 つの依存ロール</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li><a href="#t3">3. 添付ファイルのカテゴリー</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 なぜ添付ファイルを分類するのか</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 5 種類の添付ファイル</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Privilege と When でカテゴリーを制御する</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 例と設定の手順</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 添付ファイル単位のセキュリティ</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 確認テスト</a></li>
+    <li><a href="#t4">4. 属性ベースのアクセス制御 ABAC</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ABAC とは</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ RBAC は粗く、ABAC は細かく</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 設定の 3 つの手順とスイッチ</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ Access Control Policy Condition</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ Access Control Policy の 6 つの Action</a></li>
+    <li class="lvl2"><a href="#t4-6">4.6 適用できるクラス、継承、RBAC との関係</a></li>
+    <li class="lvl2"><a href="#t4-7">4.7 属性はどこから来るか：3 つのデータ型</a></li>
+    <li class="lvl2"><a href="#t4-q">4.8 確認テスト</a></li>
+    <li><a href="#t5">5. クライアントベースのアクセス制御 CBAC</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 CBAC とデータのプライバシーの法律</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 GDPR の 7 つの原則</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 アプリケーションの構成：要求管理のアプリケーション + 業務のアプリケーション</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 CBAC のルール</a></li>
+    <li class="lvl2"><a href="#t5-q">5.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">6. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">7. モジュール総合問題</a></li>
+    <li><a href="#next">8. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Access control</h1>
+  <div class="cn">RBAC、ABAC、CBAC の 3 つのモデルでアプリケーションを守る：だれがどの機能を使えるか、だれがどのデータを見られるか、顧客が自分のどのデータを管理できるか —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">約 1 時間 5 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Security</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>RBAC の設定に使うレコードの種類を挙げられる。</li>
+    <li>依存ロールにもとづいてアクセスロールをカスタマイズできる。</li>
+    <li>添付ファイルのカテゴリーがセキュリティでどんな役目をするかを説明できる。</li>
+    <li>ABAC と RBAC を区別できる。</li>
+    <li>Access Control Policy と Access Control Policy Condition がそれぞれ何を受け持つかを説明できる。</li>
+    <li>CBAC のルールがアプリケーションを守るうえでどんな役目をするかを説明できる。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/access-control/v4/in/92306" target="_blank">Module：Access control (v4) ↗</a></td><td>1 h 5 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/role-based-access-control-rbac/v6/in/92306/74856" target="_blank">Role-based access control (RBAC) ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/permission-inheritance-and-dependent-roles/v6/in/92306/74856" target="_blank">Permission inheritance and dependent roles ↗</a></td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/attachment-categories/v4/in/92306/74856" target="_blank">Attachment categories ↗</a></td><td>10 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/attribute-based-access-control-abac-security-model/v5/in/92306/74856" target="_blank">Attribute-based access control (ABAC) security model ↗</a></td><td>10 min</td></tr>
+    <tr><td>5</td><td><a href="https://academy.pega.com/topic/client-based-access-control/v5/in/92306/74856" target="_blank">Client-based access control ↗</a></td><td>15 min</td></tr>
+    <tr><td>3.4 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/restricting-user-actions-case-attachments.html" target="_blank">Restricting user actions for Case attachments ↗</a>（docs の検索で追加取得）</td><td>—</td></tr>
+    <tr><td>4.4 / 4.5 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy-condition.html" target="_blank">Creating an access control policy condition ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy.html" target="_blank">Creating an access control policy ↗</a>（34 のために取得したものをここでも使う）</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：3 つのモデルがそれぞれどの層を受け持つか</h3>
+  <div class="hier">
+    <div class="lvl top">認証（Operator ID）：あなたはだれか → 認可：あなたは何ができるか</div>
+    <div class="lvl stage">RBAC：アクセスグループの中のアクセスロールで認可する —— 機能と、ひとまとまりのクラスのオブジェクトを受け持つ（ARO / Access Deny / Privilege）</div>
+    <div class="lvl process">ABAC：ユーザーの属性とオブジェクトの属性を比べる —— 特定のいくつかのレコード、いくつかのフィールドを受け持つ（Policy + Policy Condition）</div>
+    <div class="lvl step">添付ファイルのカテゴリー：ひとまとまりの添付ファイルについて、Privilege / When で追加・削除・変更・参照を許す</div>
+    <div class="lvl alt">CBAC：顧客本人が自分の個人データを見る、直す、消す（GDPR / CCPA）</div>
+  </div>
+
+  <div class="box tip">
+    <b>CSA とのつながり</b>
+    CSA <a href="../system-architect-v8/51.Application-security.ja.html#t3-3">51 の 3.3</a> で「認可には補い合う 3 つのモデルがある」とすでに述べました。このモジュールはそれを 1 つずつ詳しく見ていきます。アクセスグループ、アクセスロール、ARO、Access Deny の基礎は CSA <a href="../system-architect-v8/52.Managing-application-access.ja.html#t1-4">52 の 1.4</a> と <a href="../system-architect-v8/52.Managing-application-access.ja.html#t2-2">2.2</a> に、App Studio の Persona access のページがどのレコードに反映されるかは CSA <a href="../system-architect-v8/53.Managing-application-access-through-Personas.ja.html#t1-4">53 の 1.4</a> にあります。複数のロールがぶつかるときに「いちばん緩いものを取る」は CSA <a href="../system-architect-v8/52.Managing-application-access.ja.html#t1-5">52 の 1.5</a> にあり、このページの 2.6 の QA の例がそれです。
+  </div>
+
+  <div class="box">
+    <b>勧められている Challenge とルートの表が合わない</b>
+    Module のページが勧める練習は "Securing an application using attribute-based access control v8" と "Using RBAC to organize and manage access to case attachments v7" です。ルートのページで対応するのは <a href="34.Securing-an-application-using-attribute-based-access-control.ja.html">34（ABAC、v9）</a>と <a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35 Using RBAC to manage access to dashboards（v1）</a>で、後者は添付ファイルではなく Dashboards のメニューの制御に変わっています。ルートのページのリンクを正とします。添付ファイルのカテゴリーの設定の手順は、このページの 3.4 で公式ドキュメントにそって書きました。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Topic 1 と Topic 5 にはそれぞれ「+ をクリックする」インタラクティブな図が 2 つあって取得できず、Topic 2 の Check your knowledge は問題文しかありません。補足の枠は 5 つで、どれも Academy での照合待ちです：補足 1（1.4）ログイン時の認証と認可の流れ、補足 2（1.5）7 種類のレコードの関係、補足 3（2.6）Check your knowledge の答え、補足 4（5.2）GDPR の 7 つの原則、補足 5（5.3）要求管理のアプリケーションが要求を処理する流れ。3.4、4.4、4.5 の操作の細部は公式ドキュメントから取ったもので、原文の根拠として扱います。
+    <br>用語：Access Group は「アクセスグループ」、Access Role は「アクセスロール」と書き、ARO、Access Deny、Privilege、Access When はルールの種類名として英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Role-based access control (RBAC) <span class="en">ロールベースのアクセス制御</span></h2>
+  <div class="meta">Topic「Role-based access control (RBAC)」に対応 · 10 分
+    <a href="https://academy.pega.com/topic/role-based-access-control-rbac/v6/in/92306/74856" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 セキュリティは開発の途中で行う</h3>
+  <p>データの漏えいは、顧客の離反や法律上・金銭上の罰を招くので、アプリケーションとデータのセキュリティは最優先の課題です。よくあるセキュリティの要件の多くは、「ユーザーがどの機能を使えるかを制御する」ことで満たせます。</p>
+  <div class="box">
+    <b>原文の Note</b>
+    アクセス制御は<b>それぞれの機能を開発するとき</b>にいっしょに行うもので、開発のサイクルの最後にまとめて付け足すものではありません。
+  </div>
+
+  <h3 id="t1-2">1.2 RBAC のモデル：ロールごとに権限を与える</h3>
+  <p>例：従業員の評価のフローに「昇給を承認する」アサインメントがあり、人事（HR）部の全員が見られる共用のワークキューに送られます。しかし昇給は報酬の情報なので、個人を識別できる情報（PII）が権限なしにアクセスされる機会を減らすため、HR の中でも権限を与えられた人だけに見せる必要があります。</p>
+  <p><b>RBAC（role-based access control）</b>は、ユーザーをロールにまとめ、それぞれのロールに適切な権限を割り当てます。ここでは「報酬を見られる」HR のロールを 1 つ作り、昇給を承認する権限を与えます。与えられていないほかのロールは承認できません。</p>
+  <div class="two">
+    <div class="card"><h4>たとえ</h4><p>会社の入館の仕組み：1 人ずつにどの扉を開けられるかを設定するのではなく、「経理の職」に 1 枚、「HR の職」に 1 枚のカードを用意します。人が職を変えたらカードを替えるだけで、ルールは変えなくてすみます。</p></div>
+    <div class="card"><h4>よいところ</h4><p>人が多くても「ロール → 権限」の 1 枚の表を保守するだけですみます。新しく入った人は、対応するロールに入れるだけです。</p></div>
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 認証 vs 認可</h3>
+  <p>Pega の RBAC は 2 つのことの上に成り立っています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>認証 Authentication</th><th>認可 Authorization</th></tr>
+    <tr><td>答える問い</td><td>あなたはだれか</td><td>どのアプリケーションを使え、どの Action ができ、どの情報を見られるか</td></tr>
+    <tr><td>どうやって</td><td>ユーザー名、パスワードなどのログインの資格情報を確かめる</td><td>ユーザーが属するアクセスグループを見る</td></tr>
+    <tr><td>Pega ではどこにあるか</td><td><b>Operator ID</b> のレコード：認証に必要な情報を保存する</td><td><b>Access Group</b> のレコード：認可されたアプリケーションと、メンバーに割り当てるロールを並べる</td></tr>
+  </table>
+  </div>
+  <p>ユーザーがログインすると、Pega はそのユーザーの<b>既定のアクセスグループ</b>を見つけ、指定されたポータルで対応するアプリケーションを開きます。1 人のユーザーは複数のアクセスグループに属せますが、<b>同時に有効なのは 1 つだけ</b>です。</p>
+
+  <h3 id="t1-4">1.4 ログイン時に Pega がアプリケーションとポータルをどう選ぶか</h3>
+  <div class="flow">
+    <div class="st">ユーザー名とパスワードを入れる</div>
+    <div class="st process">認証：Operator ID を確かめる</div>
+    <div class="st">Operator ID の既定のアクセスグループを読む</div>
+    <div class="st process">認可：アクセスグループがアプリケーション、ロール、既定のポータルを決める</div>
+    <div class="st alt">既定のポータルでアプリケーションを開く</div>
+  </div>
+  <div class="box extra">
+    <b>補足 1：インタラクティブな図の流れ（Academy での照合待ち）</b>
+    原文ではここが「+ をクリックする」図です。プラットフォームの標準の動きから考えると：Operator ID のレコードには、その人が使えるアクセスグループが並び、1 つに既定の印が付いています。Access Group のレコードには、アプリケーション名とバージョン、アクセスロールの一覧、既定のポータルが書かれています。ログイン後、ユーザーはポータルで別のアクセスグループに切り替える（アプリケーションを切り替える）ことができ、切り替えた後は新しいアクセスグループで権限が計算されると考えられます。
+  </div>
+
+  <h3 id="t1-5">1.5 ★ RBAC の 7 種類のレコード</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>レコード</th><th>役目</th></tr>
+    <tr><td><b>Access Group</b></td><td>ひとまとまりのユーザーに、アプリケーション、既定のポータル、割り当てるアクセスロールを指定する</td></tr>
+    <tr><td><b>Role</b>（Access Role Name）</td><td>このロールに関連するすべてのアクセスのレコードを保守する</td></tr>
+    <tr><td><b>Access Deny</b></td><td>特定の条件でユーザーのアクセスを拒否する</td></tr>
+    <tr><td><b>Access of Role to Object（ARO）</b></td><td>あるロールに、あるアクセスのクラスについて与える権限を指定する</td></tr>
+    <tr><td><b>Class</b></td><td>オブジェクトの集まりを定義し、ほかのクラスやこのクラスのインスタンスが使えるようにする</td></tr>
+    <tr><td><b>Privilege</b></td><td>アクセスロールと、守る必要のあるルールを結び付ける</td></tr>
+    <tr><td><b>Rule</b></td><td>アプリケーションのふるまいを組み立てる部品</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 2：7 種類のレコードがどうつながるか（Academy での照合待ち）</b>
+    原文の 2 枚めのインタラクティブな図は、この 7 つの関係を説明しています。プラットフォームの標準の構造から考えると：Access Group → いくつかの Role を並べる。それぞれの Role の下にいくつかの ARO がある（1 つの ARO = 1 つの Role × 1 つの Class で、開けるか、変えられるか、消せるか、レポートを実行できるか、どの Privilege を与えるかを書く）。とくに守る必要のあるルール（Flow Action 1 つ、When で判断する機能の箇所 1 つなど）に「この Privilege が要る」と宣言し、ARO でその Privilege を得たロールだけが使える。Access Deny は ARO と同じ構造だが、はっきり拒否するのに使う、と考えられます。<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35</a> は、Privilege → Role（ARO）→ 使う箇所、というつながりをまさにひととおり行います。
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. RBAC の基本の考え方は何ですか？</summary>
+    <div class="ans">ユーザーをロールにまとめ、ロールごとに権限を割り当てることです。</div></details>
+  <details class="quiz"><summary>Q2. 認証と認可は、それぞれどの種類のレコードにありますか？</summary>
+    <div class="ans">認証は Operator ID、認可は Access Group です。</div></details>
+  <details class="quiz"><summary>Q3. ユーザーが 3 つのアクセスグループに属しているとき、ログイン後はどれを使いますか？</summary>
+    <div class="ans">既定のものです。同時に有効なアクセスグループは 1 つだけです。</div></details>
+  <details class="quiz"><summary>Q4. ARO と Access Deny のちがいは？</summary>
+    <div class="ans">ARO はあるロールにあるクラスについての権限を与え、Access Deny は特定の条件でアクセスを拒否します。</div></details>
+  <details class="quiz"><summary>Q5. Privilege のレコードはどんな役目をしますか？</summary>
+    <div class="ans">アクセスロールと、守る必要のあるルールを結び付けます：その Privilege を得たロールだけがそのルールを使えます。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Permission inheritance and dependent roles <span class="en">権限の継承と依存ロール</span></h2>
+  <div class="meta">Topic「Permission inheritance and dependent roles」に対応 · 10 分
+    <a href="https://academy.pega.com/topic/permission-inheritance-and-dependent-roles/v6/in/92306/74856" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 権限もクラスにそって継承される</h3>
+  <p>ほかのルールと同じく、親クラスに設定した権限は子クラスに継承されます。<code>Work-</code> に設定した権限は、<code>Work-Claim</code>、<code>Work-Claim-Boat</code>、<code>Work-Claim-Boat-Service</code> のどれにも効きます。</p>
+  <p>ただ、ロールによって変える必要のある権限が少しだけあることがよくあります。たとえば、あるユーザーは 1 つのケースタイプではレポートを実行できるが、別のケースタイプではできない、といった場合です。Pega のやり方は、<b>大部分の設定を親クラスから継承し、カスタマイズが必要ないくつかの項目だけを上書きする</b>ことで、残りは既定のままにします。</p>
+
+  <h3 id="t2-2">2.2 既定のアクセスロールと依存ロール</h3>
+  <p>アプリケーションを新しく作ると、Pega は 4 つのアクセスロールを自動で作ります：管理者、作成者、マネージャー、ユーザー（Administrators、Authors、Managers、Users）。アプリケーション専用のそれぞれのロールは、プラットフォームに付属の<b>標準のアクセスロール</b>の 1 つから権限を継承し、継承される側を<b>依存ロール（dependent role）</b>と呼びます。</p>
+  <ul>
+    <li>依存ロールを使うと、特別なユースケースだけで権限をカスタマイズし、残りは標準のロールのままにできます。</li>
+    <li>よいところ：アプリケーションどうしで権限がそろい、アクセスのモデルを保守しやすくなります。</li>
+    <li>例：アプリケーションの <code>&lt;アプリケーション名&gt;:Author</code> は標準のロール <code>PegaRULES:SysAdm4</code> にもとづいていて、これにはアプリケーションの開発者の既定のアクセスの設定が並んでいます。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 よく使う標準のアクセスロール</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>アクセスロール</th><th>用途</th></tr>
+    <tr><td>PegaRULES:SysAdm4</td><td>すべての機能を持つ開発者</td></tr>
+    <tr><td>PegaRULES:User1</td><td>できることが限られたアプリケーションのユーザーで、自分のワークリストのアサインメントだけを処理できる</td></tr>
+    <tr><td>PegaRULES:User4</td><td>できることがもっと広いユーザー：アプリケーションのどの作業オブジェクトも開けるが、処理できるのは自分のワークリストのアサインメントだけ</td></tr>
+    <tr><td>PegaRULES:WorkMgr4</td><td>すべての機能を持つ作業のマネージャーで、委任されたルールを見て更新できる</td></tr>
+    <tr><td>PegaRULES:SysArch4</td><td>プロセス、クラス、プロパティを定義し、activity を開発することもある開発者</td></tr>
+  </table>
+  </div>
+  <p>ほかの標準のロールは公式ドキュメントの Standard Access Roles を見てください（原文の Note）。</p>
+
+  <h3 id="t2-4">2.4 ★ 上書きのルールと順序</h3>
+  <ul>
+    <li><b>Access Role Name のレコードに設定した権限は、すべての依存ロールにある同じ種類の権限を上書きします。</b></li>
+    <li>Access Role Name のレコードで <b>Manage dependent roles</b> をクリックすると、どの依存ロールを使っているかを見られます。</li>
+    <li>原文の Note：依存ロールどうしで同じクラスへの権限がちがうときは、<b>順序が関係します</b>：依存ロールの一覧にそって調べ、関係する ARO がはっきり許可するか拒否した時点で、調べるのをやめます。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ 必要なクラスの階層でだけ ARO をカスタマイズする</h3>
+  <p>再利用と変更のしやすさを考えて設計します：アクセスロールの既定の権限から出発し、必要なところだけをカスタマイズします。</p>
+  <ol>
+    <li>権限をカスタマイズする Action とクラスを決める。</li>
+    <li>標準のアクセスロールの既定の権限で足りるかを判断する：足りればカスタマイズは要らない。</li>
+    <li>足りなければ、アプリケーションのクラスの階層の<b>適切な層</b>に ARO を作る。</li>
+  </ol>
+  <div class="box">
+    <b>原文の Caution</b>
+    アプリケーションの層にある ARO を設定すると、依存ロールの中の対応する ARO を上書きし、その後依存ロールのその ARO がどう変わっても無視されます。ですから、本当に変える必要のあるところだけに設定します。
+  </div>
+  <p>例：Auditor が <code>Work-Claims-Auto</code> と <code>Work-Claims-Boat</code> の 2 種類のケースとその子ケースを読み取り専用で見る必要があるとします。ARO を共通の親クラス <code>Work-Claims</code> に設定すれば、1 つで 2 つを受け持てます。</p>
+
+  <h3 id="t2-6">2.6 例：QA ロールの 2 つの依存ロール</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>役目</th></tr>
+    <tr><td>PegaRULES:AutoTest</td><td>標準のロールで、自動のユニットテストを使える。@baseclass の AutomatedTesting の Privilege を持つ</td></tr>
+    <tr><td>PegaRULES:EditorCollaborator</td><td>標準のロールで、編集者として開発に参加する協力者向け：アプリケーションの資産を見て変えられる。Data-Admin-Operator-AccessGroup、Data-Admin-Operator-ID、Rule- にインスタンスを書く権限（2）を持つ</td></tr>
+    <tr><td><b>QA</b>（カスタム）</td><td>上の 2 つのロールに依存する：2 つのあいだでは<b>いちばん緩い</b>権限を取る。さらに機能テストのルールにアクセスする必要があるので、ARO を別に 1 つ作る</td></tr>
+    <tr><td>ARO（Rule-Test-Functional-Case）</td><td>QA ロールに結び付き、機能テストのルールへのアクセスを与える</td></tr>
+  </table>
+  </div>
+  <p>考え方：まず依存ロールで権限の大部分を得て、足りない 1 つのクラスのためだけに ARO を 1 つ加えます。</p>
+  <h4>Check your knowledge</h4>
+  <p>マリーナの Service Agent は PegaRULES:User1 を、Service Manager は PegaRULES:WorkMgr4 を継承しています。どちらも <code>Marina-Service-Data-Painting</code> と <code>Marina-Service-Data-Repair</code> のデータを見られますが、消せるのは Manager だけです。いちばんよいやり方は何ですか？</p>
+  <div class="box extra">
+    <b>補足 3：答えと理由（この Topic のルールからの推測で、Academy での照合待ち）</b>
+    「<code>Marina-Service-Data-</code> のクラスに、Service Manager のための ARO を 1 つ設定し、削除の権限を加える」を選ぶと考えられます。理由：2 つのデータのクラスには共通の親クラスがあるので、2.5 にそって適切なクラスの階層に 1 つ設定すれば足り、2 つの子クラスにそれぞれ設定するより保守しやすいからです。Access Deny も Privilege もここで使う道具ではありません（前者は拒否するもの、後者はあるルールを守るもの）。
+  </div>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 依存ロールとは何ですか？</summary>
+    <div class="ans">アプリケーション専用のアクセスロールが権限を継承する、もとの標準のアクセスロールです。</div></details>
+  <details class="quiz"><summary>Q2. アプリケーションの Author のロールは、既定でどの標準のロールにもとづいていますか？</summary>
+    <div class="ans">PegaRULES:SysAdm4 です。</div></details>
+  <details class="quiz"><summary>Q3. Access Role Name に設定した権限と依存ロールの権限がぶつかるときは、どちらが優先されますか？</summary>
+    <div class="ans">Access Role Name のものです。依存ロールを上書きします。</div></details>
+  <details class="quiz"><summary>Q4. アプリケーションの層にある ARO を設定した後、依存ロールの対応する ARO の変更はまだ効きますか？</summary>
+    <div class="ans">効かず、無視されます。ですから、本当に変える必要のあるところだけに設定します。</div></details>
+  <details class="quiz"><summary>Q5. 1 つのロールに 2 つの依存ロールがあるとき、権限はどうまとめられますか？</summary>
+    <div class="ans">2 つのあいだでいちばん緩い権限を取ります（QA の例）。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Attachment categories <span class="en">添付ファイルのカテゴリー</span></h2>
+  <div class="meta">Topic「Attachment categories」に対応 · 10 分
+    <a href="https://academy.pega.com/topic/attachment-categories/v4/in/92306/74856" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 なぜ添付ファイルを分類するのか</h3>
+  <p>ケースではユーザーにファイルをアップロードしてもらうことがよくあります。たとえば自動車保険の請求を承認するには、事故の報告と修理の見積もりが要ります。<b>添付ファイルのカテゴリー（attachment category）</b>は、ちがう種類の添付ファイルを区別するためのもので、セキュリティの機能も持っています：カテゴリーごとにアクセスを管理でき、たとえば事故の報告はあるグループに、修理の見積もりは別のグループに見せられます。</p>
+  <p>原文の Note：添付ファイルのカテゴリーを管理するのはセキュリティの一面にすぎず、セキュリティの実践の全体は Security Checklist を見てください（CSA <a href="../system-architect-v8/51.Application-security.ja.html#t1-4">51 の 1.4</a>）。</p>
+
+  <h3 id="t3-2">3.2 5 種類の添付ファイル</h3>
+  <p>カテゴリーごとに、許す内容の種類を指定できます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>種類</th><th>説明</th></tr>
+    <tr><td>File</td><td>文書のファイル。Office のファイルなど</td></tr>
+    <tr><td>Note</td><td>文字を入れるメモ</td></tr>
+    <tr><td>Screenshot</td><td>画像。JPG、PNG など</td></tr>
+    <tr><td>URL</td><td>Web ページへのリンク</td></tr>
+    <tr><td>Correspondence</td><td>Correspondence のルール 1 つ</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-3">3.3 ★ Privilege と When でカテゴリーを制御する</h3>
+  <ul>
+    <li>カテゴリーに <b>Privilege</b> を加える：「この Privilege を持つユーザーがどの Action をできるか」にチェックを入れる。</li>
+    <li>カテゴリーに <b>When</b> の条件を加える：「条件が真のときにどの Action をできるか」にチェックを入れる。</li>
+    <li>原文の Tip：ある Action をいつも拒否するには標準の When ルール <code>Never</code> を、いつも許すには <code>Always</code> を使います。</li>
+  </ul>
+  <div class="box">
+    <b>3 つの条件をすべて満たしてはじめてできる</b>
+    ユーザーがある Action を行うには、すべての When の条件が真で、<b>かつ</b>求められるチームに属し、<b>かつ</b>求められる Privilege を少なくとも 1 つ持っている必要があります。
+  </div>
+  <p>ここで使うのはふつうの <b>When ルール</b>で、ABAC で使う Access When のルールではないことに注意してください（原文がわざわざ指摘しています）。</p>
+
+  <h3 id="t3-4">3.4 例と設定の手順</h3>
+  <h4>原文の設定の例</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>設定</th><th>効果</th></tr>
+    <tr><td>Delete own：Privilege DeleteOwn または AdministerWorkQueue</td><td>どちらか 1 つを持っていれば、<b>自分が</b>アップロードした添付ファイルを消せる</td></tr>
+    <tr><td>Delete any：Privilege DeleteOthers または AdministerWorkQueue</td><td>どちらか 1 つを持っていれば、<b>だれの</b>添付ファイルでも消せる</td></tr>
+    <tr><td>When：IsCurrentStageSubmit</td><td>この When が真のとき、添付ファイルを新しく作る、編集する、見ることができる</td></tr>
+  </table>
+  </div>
+  <h4>操作手順（Restricting user actions for Case attachments）</h4>
+  <ol>
+    <li>Dev Studio のナビゲーションで <b>App</b> をクリックし、ケースタイプのクラスの下の <b>Process</b> を開いて <b>Attachment Category</b> をクリックし、設定するカテゴリーを開きます。</li>
+    <li><b>Availability</b> タブ：サポートする添付ファイルの種類にチェックを入れます。</li>
+    <li><b>Security</b> タブ：
+      <ul>
+        <li>Privilege で制限する：Access control list by privilege の区画に Privilege を入れ、それが与える操作（Delete own など）にチェックを入れます。Add privilege で何行も加えられます。</li>
+        <li>When で制限する：Access control list by When Rule の区画に When を入れ、条件が真のときに許す操作（Create など）にチェックを入れます。Add when で何行も加えられます。</li>
+      </ul></li>
+    <li>任意：<b>Enable attachment-level security</b> にチェックを入れます（3.5）。</li>
+    <li>Save。</li>
+  </ol>
+  <ul>
+    <li>ドキュメントの Note：実行時に効くのは <b>File と URL</b> の種類の添付ファイルだけです。</li>
+    <li>ドキュメントの Note：<b>設定していないことは禁止していることにはなりません</b>。たとえば「新しく作るのを許す」だけを設定したなら、編集、参照、削除を制限する条件も別に設定しないと、これらの操作は制限されません。</li>
+    <li>設定し終えたら、必要なアクセスロールに Privilege を与えます（次の一歩は、<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html#t2-2">35 の 2.2</a> のような操作です）。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 添付ファイル単位のセキュリティ</h3>
+  <p>カテゴリーごとの制御に加えて、カテゴリーの中の<b>1 つの添付ファイル</b>を制御することもできます：ユーザーがアップロードするときに 1 つ以上のワークグループを指定し、そのチームだけがその添付ファイルにアクセスできるようにします。添付ファイルのカテゴリーのレコードの Security タブで <b>Enable attachment-level security</b> にチェックを入れると有効になります。ワークグループは SSA <a href="21.Organization-records.ja.html#t1-3">21 の 1.3</a> を見てください。</p>
+
+  <h3 id="t3-q">3.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 添付ファイルのカテゴリーには、分類のほかにどんな役目がありますか？</summary>
+    <div class="ans">カテゴリーごとに、どのユーザーが添付ファイルにどの操作をできるかを制御します。</div></details>
+  <details class="quiz"><summary>Q2. ある操作をいつも許さないようにするには、どの When を使いますか？</summary>
+    <div class="ans">標準の When ルール Never です。</div></details>
+  <details class="quiz"><summary>Q3. ユーザーがある操作を行うには、どの 3 つを満たす必要がありますか？</summary>
+    <div class="ans">すべての When が真であること、求められるチームに属していること、求められる Privilege を少なくとも 1 つ持っていることです。</div></details>
+  <details class="quiz"><summary>Q4. 「新しく作るのを許す」だけを設定したとき、参照と削除は自動で禁止されますか？</summary>
+    <div class="ans">されません。設定していないことは禁止していることにはならないので、制限する条件を別に設定する必要があります。</div></details>
+  <details class="quiz"><summary>Q5. ある添付ファイルをどのチームが見られるかを、アップロードする人に決めさせるにはどうしますか？</summary>
+    <div class="ans">カテゴリーの Security タブで Enable attachment-level security にチェックを入れ、アップロードのときにワークグループを指定します。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Attribute-based access control (ABAC) security model <span class="en">属性ベースのアクセス制御</span></h2>
+  <div class="meta">Topic「Attribute-based access control (ABAC) security model」に対応 · 10 分
+    <a href="https://academy.pega.com/topic/attribute-based-access-control-abac-security-model/v5/in/92306/74856" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 ABAC とは</h3>
+  <p><b>ABAC（attribute-based access control）</b>は、<b>オブジェクトの特徴</b>と<b>アクセスを求めるオペレーターの属性</b>を比べて、そのオブジェクト（ケース、レポート、プロパティ）にアクセスできるかを決めます。決めるのは <b>Access Control Policy</b> で、これはアクセスグループとは独立していて、Pega の継承を使えます。</p>
+  <p>例：ケースに Customer というプロパティを持たせ、ユーザーがこのケースを消せるかどうかを、その Customer がそのユーザーの担当する顧客の名簿にあるかで決めます。</p>
+
+  <h3 id="t4-2">4.2 ★ RBAC は粗く、ABAC は細かく</h3>
+  <div class="two">
+    <div class="card"><h4>RBAC</h4><p>アクセスグループのメンバーであるかどうかで<b>広い範囲</b>を制限します：この種類のロールがこの種類のケースを開けるかどうか。</p></div>
+    <div class="card"><h4>ABAC</h4><p>ユーザーの属性で<b>行と列</b>の単位の細かい制御をします：どのレコードを見られるか、どのフィールドを見られるか。RBAC を補い広げるもので、置き換えるものではありません。</p></div>
+  </div>
+  <p>ABAC に向いたユースケース：十分なセキュリティのレベルを持たないユーザーから情報を隠す、ある部署に割り当てられた人だけがある操作をできる、など。原文は「セキュリティのレベル（Clearance Level）」を例にしています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>Clearance Level</th><th>報告を見る</th><th>報告を提出する</th><th>報告を書き換える</th></tr>
+    <tr><td>Agent</td><td>なし</td><td>できる</td><td>できない</td><td>できない</td></tr>
+    <tr><td>Agent</td><td>Level 2</td><td>できる</td><td>できる</td><td>できない</td></tr>
+    <tr><td>Agent</td><td>Level 3</td><td>できる</td><td>できる</td><td>できる</td></tr>
+  </table>
+  </div>
+  <p>同じ Agent のロールを、属性 Clearance Level で 3 段階に分けています。これはロールだけに頼る RBAC にはできないことです（ロールを 3 つ作らないかぎり）。</p>
+
+  <h3 id="t4-3">4.3 設定の 3 つの手順とスイッチ</h3>
+  <div class="flow">
+    <div class="st">① アクセス制御に使う属性を決める</div>
+    <div class="st process">② Access Control Policy Condition を定義する：オブジェクトの属性とユーザーの属性を比べる</div>
+    <div class="st alt">③ Access Control Policy を定義する：条件で制御する Action を指定する</div>
+  </div>
+  <div class="box">
+    <b>原文の Tip：ABAC は無効にしても、また有効にできる</b>
+    ダイナミックシステム設定 <code>EnableAttributeBasedSecurity</code> の Value を <code>true</code> に変えて保存すると、ABAC がふたたび有効になります。
+  </div>
+
+  <h3 id="t4-4">4.4 ★ Access Control Policy Condition</h3>
+  <p>ユーザーの属性は、セキュリティの分類（Security Classification）のようなもので、それ自体がどのデータを見られるかを限定します。ABAC はロールではなくこうした属性で、あるクラスの特定のインスタンスへのアクセスを制限します。</p>
+  <ul>
+    <li>ルールの種類 <code>Rule-Access-PolicyCondition</code>：ひとまとまりの絞り込みの条件を定義し、条件を論理で組み合わせて、「どんな条件でアクセスを与えるか」を表します。</li>
+    <li>条件と絞り込みの論理は何組でも持て、<b>絞り込みの論理の組ごとに Access When のルールが 1 つ結び付きます</b>：Access When が真のとき、その組の論理を使います。</li>
+    <li>絞り込みの条件の組は、1 つの<b>ケースのプロパティ</b>と、実行時のクリップボードの任意のプロパティを比べます。後者はふつうアクセスしようとしているユーザーの情報を表します。</li>
+  </ul>
+  <h4>公式ドキュメントからの補い（Creating an access control policy condition）</h4>
+  <ul>
+    <li>作るには <code>pzCanManageSecurityPolicies</code> の Privilege（PegaRULES:SecurityAdministrator のロールにある）が必要です。</li>
+    <li>Definition タブの Conditional logic：<b>WHEN</b> には Access When のルールと、それが真のときの絞り込みの論理を入れます。<b>OTHERWISE</b> にはすべての When が偽のときに使う論理を入れます。権限の高いユーザー向けには空のままにでき、条件を何も加えないことを表します。</li>
+    <li>Policy Conditions の区画は<b>空にできません</b>。Column source には Apply To のクラス（とそれに関連するクラス、インデックスのクラス）のプロパティしか使えず、<b>埋め込みのプロパティはサポートされません</b>。</li>
+    <li>文字列の比較には One of、All of（カンマ区切りで、スペースを入れない）などの演算子があります。</li>
+  </ul>
+  <p><a href="34.Securing-an-application-using-attribute-based-access-control.ja.html#t2-1">34 の Task 2</a> は、まさに「WHEN に 1 組、OTHERWISE に 1 組」の書き方です。</p>
+
+  <h3 id="t4-5">4.5 ★ Access Control Policy の 6 つの Action</h3>
+  <p>条件を設定したら、Access Control Policy（<code>Rule-Access-Policy</code>）を作り、Action を 1 つ選びます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Action</th><th>条件を満たすとき、ユーザーができること</th></tr>
+    <tr><td>Read</td><td>ケースを開く、または一覧、レポート、検索でそのデータを見る</td></tr>
+    <tr><td>Update</td><td>ケースを新しく作る、または更新する</td></tr>
+    <tr><td>Discover</td><td>Read の条件は満たさないが Discover の条件を満たすケースについて、開発者が定義した限られた情報を見る</td></tr>
+    <tr><td>Delete</td><td>ケースを消す</td></tr>
+    <tr><td>PropertyRead</td><td>プロパティの値の見え方を制限する（読み取り、書き込みの権限があるプロパティも含む）。マスクに使う</td></tr>
+    <tr><td>PropertyEncrypt</td><td>プロパティをデータベース、クリップボード、ログ、検索のインデックスで暗号化する。PropertyRead の制限がなければ、UI のコントロールには復号した値を表示する</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>公式ドキュメントの Note：Access Control Policy は<b>ルールをチェックインした後でないと効きません</b>。チェックアウトの状態での変更は無視されます。</li>
+    <li>PropertyRead はマスクに使い、<a href="34.Securing-an-application-using-attribute-based-access-control.ja.html#t3-3">34 の 3.3</a> でまさにそれを行います。PropertyEncrypt は <a href="36.Securing-and-auditing-data.ja.html#t1-6">36 の 1.6</a> を見てください。</li>
+  </ul>
+
+  <h3 id="t4-6">4.6 適用できるクラス、継承、RBAC との関係</h3>
+  <ul>
+    <li>Access Control Policy は <code>Assign-</code>、<code>Data-</code>、<code>Index-</code>、<code>Work-</code> のクラスにしか定義できません。</li>
+    <li>Policy は複数のクラスから継承でき、関係するすべての Policy の条件を合わせて、<b>すべてを満たしたときだけアクセスを許します</b>。RBAC とちがい、ABAC の Policy は継承を使います。</li>
+    <li><b>ABAC が許しても、RBAC が拒否することがあります</b>：そのときはアクセスできません。2 つの関門をどちらも通る必要があります。</li>
+  </ul>
+
+  <h3 id="t4-7">4.7 属性はどこから来るか：3 つのデータ型</h3>
+  <p>ユーザーの属性の出どころはいろいろです：たとえば外部の ID プロバイダー（IDP）で認証するときは、属性は IDP にあり、それを Pega のオペレーターのレコードか、リクエスターのレベルのデータページにマッピングします。オブジェクトの属性は、オブジェクトのクラスのプロパティのフィールドに加えればすみます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>データ型</th><th>例</th><th>説明</th></tr>
+    <tr><td>1 つの文字列</td><td><code>Operator.SecurityClearance = "Top Secret"</code></td><td>完全に一致しなければならない</td></tr>
+    <tr><td>文字列のリスト</td><td>One of "Top Secret,Secret"</td><td>カンマ区切り。<b>One of</b> はどれか 1 つがあればよく、<b>All of</b> はすべてが必要</td></tr>
+    <tr><td>数値</td><td><code>Operator.SecurityClearance &gt;= .SecurityClearance</code></td><td>Top secret = 3、Secret = 2、Unclassified = 1 とし、1 つの比較でレベルの高低を表せる。オブジェクトとユーザーの両方を最上位の数値のプロパティにマッピングする必要がある</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>暗号化したフィールドは属性として使えません。</li>
+    <li>原文の Note：条件で参照する比較の値は、既存の<b>リクエスターのプロパティか、リクエスターのスコープのデータページ</b>でなければなりません。</li>
+  </ul>
+  <p>原文の Check your knowledge（2 つ選ぶ）：ABAC はユーザーとオブジェクトに割り当てた属性を比べてアクセスを制御する、ABAC は継承を使える。「ABAC を無効にするとふたたび有効にできない」はまちがい（4.3）、「アクセスグループのメンバーであるかどうかで制御する」は RBAC です。</p>
+
+  <h3 id="t4-q">4.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ABAC は何にもとづいてアクセスできるかを判断しますか？</summary>
+    <div class="ans">オブジェクトの属性と、アクセスを求めるユーザーの属性を比べます。</div></details>
+  <details class="quiz"><summary>Q2. Access Control Policy Condition の絞り込みの論理の組には、どの種類のルールが結び付きますか？</summary>
+    <div class="ans">Access When のルールです。</div></details>
+  <details class="quiz"><summary>Q3. あるフィールドをマスクするには、Policy でどの Action を選びますか？</summary>
+    <div class="ans">PropertyRead です。</div></details>
+  <details class="quiz"><summary>Q4. ABAC が許し、RBAC が拒否するとき、結果はどうなりますか？</summary>
+    <div class="ans">拒否されます。どちらも許さないとアクセスできません。</div></details>
+  <details class="quiz"><summary>Q5. 「レベルがオブジェクトの求めるもの以上」を表すには、属性にどのデータ型を使うのがいちばん便利ですか？</summary>
+    <div class="ans">数値で、&gt;= の比較 1 つで表せます。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Client-based access control <span class="en">クライアントベースのアクセス制御</span></h2>
+  <div class="meta">Topic「Client-based access control」に対応 · 15 分
+    <a href="https://academy.pega.com/topic/client-based-access-control/v5/in/92306/74856" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t5-1">5.1 CBAC とデータのプライバシーの法律</h3>
+  <p><b>CBAC（client-based access control）</b>は、顧客が<b>自分の</b>個人を識別できる情報（PII）を<b>見る、直す、消す</b>ことができるようにする枠組みです。EU の一般データ保護規則（GDPR）、カリフォルニア州消費者プライバシー法（CCPA）などのプライバシーの法律の要件を満たすために使います。組織がその地域になくても、ユーザーがそこにいるかもしれないので、従う必要があります。</p>
+  <ul>
+    <li>開発者は、顧客のシステムのレコードにある PII を、その顧客本人にだけ見せることができます：氏名、住所、社会保障番号（SSN）、クレジットカードの番号などです。</li>
+    <li>どれを直せ、どれを消せるかは、開発者が業務にもとづいて決めます。例：酒類の販売やレンタカーには法律の要件があり、ユーザーが生年月日を直したり消したりすることを許さない場合があります。</li>
+  </ul>
+  <div class="two">
+    <div class="card"><h4>RBAC / ABAC</h4><p>守る対象は「組織の中の人が何を見られるか」です。</p></div>
+    <div class="card"><h4>CBAC</h4><p>守る対象は「データの持ち主（顧客）が自分のデータに持つ権利」です。</p></div>
+  </div>
+
+  <h3 id="t5-2">5.2 GDPR の 7 つの原則</h3>
+  <p>原文はインタラクティブな図で、組織が従うために守らなければならない GDPR の 7 つの原則を並べています。</p>
+  <div class="box extra">
+    <b>補足 4：7 つの原則（GDPR 第 5 条にそって整理。図の中の表現は Academy での照合待ち）</b>
+    ① 適法性、公正性、透明性、② 目的の限定（はっきりした目的のためだけに集める）、③ データの最小化（必要なものだけを集める）、④ 正確性（まちがっていたら直せるようにする）、⑤ 保存の制限（要らなくなったら残さない）、⑥ 完全性と機密性（安全に守る）、⑦ 説明責任（自分が従っていることを示せる）。CBAC の「訂正（Rectify）」「消去（Erase）」は、④ と ⑤ に直接あたると考えられます。
+  </div>
+
+  <h3 id="t5-3">5.3 アプリケーションの構成：要求管理のアプリケーション + 業務のアプリケーション</h3>
+  <div class="hier">
+    <div class="lvl top">顧客</div>
+    <div class="lvl stage">GDPR の要求管理のアプリケーション（RMA）：顧客の権利を表示し、CBAC の要求を出す</div>
+    <div class="lvl process">REST API：個人データの訂正、消去、利用の制限の要求</div>
+    <div class="lvl step">1 つ以上の Pega の業務のアプリケーション：個人データはここで使われ保存され、要求はここで実行される</div>
+  </div>
+  <ul>
+    <li>顧客は RMA とやりとりし、RMA がそれぞれの保存先とやりとりしてデータを管理します。</li>
+    <li>原文の Note：Pega Customer Service は <b>Pega GDPR/CCPA Accelerator</b>（Pega Marketplace にある）を提供しており、顧客はこれを使って自分の要求管理のアプリケーションをカスタマイズできます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 5：RMA が 1 つの要求を処理する流れ（Academy での照合待ち）</b>
+    原文の 2 枚めのインタラクティブな図は、1 つの RMA が複数の Pega のアプリケーションに同時に対応するときのケースの処理を説明しています。構成から推測すると：顧客が RMA で要求（「私の住所を消して」など）を出す → RMA が要求のケースを 1 つ作る → REST API で、その顧客のデータを持つそれぞれの Pega のアプリケーションに送る → それぞれのアプリケーションが自分の CBAC のルールでそのデータを消せるかを判断し、実行して報告する → RMA が結果をまとめて顧客に知らせる、という流れと考えられます。
+  </div>
+
+  <h3 id="t5-4">5.4 CBAC のルール</h3>
+  <ul>
+    <li>開発者は<b>個人データを持つクラスごとに</b> CBAC のルールを 1 つ作ります。個人データと識別子が同じクラスにあれば、アプリケーション全体で 1 つで足ります。複数のクラスに分かれていれば、クラスごとに 1 つ作ります。</li>
+    <li>CBAC のルールは個人データを記述し、それが Pega のデータベースのどこに保存されているかを示します。<b>プロパティを CBAC のポリシーのルールに加えると、その参照の権限が開かれます</b>。</li>
+    <li>対応するチェックボックスにチェックを入れると、ユーザーがデータを <b>Rectify（訂正）</b>、<b>Erase（消去）</b>できるようになります。</li>
+    <li>さらに、データをどの用途に使うことに同意するかをユーザーが示せるようにもできます。例：銀行の顧客が、個人データをネットバンキングの機能に使うことには同意するが、マーケティングには使わせない。</li>
+  </ul>
+  <p>設定の詳しいことは公式ドキュメントの Defining client-based access control Rules を見てください（原文の Note）。</p>
+
+  <h3 id="t5-q">5.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. CBAC はだれに何をできるようにしますか？</summary>
+    <div class="ans">顧客本人が、自分の個人を識別できる情報を見る、直す、消すことができるようにします。</div></details>
+  <details class="quiz"><summary>Q2. CBAC はどんな法律を満たすために使いますか？</summary>
+    <div class="ans">GDPR、CCPA などのデータのプライバシーの法律です。</div></details>
+  <details class="quiz"><summary>Q3. CBAC の要求はどこから出され、何を通って業務のアプリケーションに届きますか？</summary>
+    <div class="ans">GDPR の要求管理のアプリケーション（RMA）から出され、REST API を通って届きます。</div></details>
+  <details class="quiz"><summary>Q4. 個人データが 3 つのクラスに分かれているとき、CBAC のルールはいくつ要りますか？</summary>
+    <div class="ans">3 つです。個人データを持つクラスごとに 1 つ作ります。</div></details>
+  <details class="quiz"><summary>Q5. ユーザーに生年月日を消させないことがあるのはなぜですか？</summary>
+    <div class="ans">酒類の販売やレンタカーなどの業務には残しておく義務を定めた法律があるからです。直せるか、消せるかは、開発者が業務にもとづいて決めます。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>6. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Authentication / Authorization</td><td>認証 / 認可</td><td>あなたはだれか / あなたは何ができるか</td></tr>
+    <tr><td>Access Group</td><td>アクセスグループ</td><td>アプリケーション、既定のポータル、ロール</td></tr>
+    <tr><td>Access Role Name</td><td>アクセスロール</td><td>ひとまとまりの ARO の入れ物</td></tr>
+    <tr><td>Access of Role to Object (ARO)</td><td>ロールのオブジェクトへのアクセス</td><td>ロール × クラスの権限</td></tr>
+    <tr><td>Access Deny</td><td>アクセスの拒否</td><td>条件のもとではっきり拒否する</td></tr>
+    <tr><td>Privilege</td><td>特権</td><td>あるルールを守る鍵</td></tr>
+    <tr><td>Dependent role</td><td>依存ロール</td><td>権限を継承されるもとの標準のロール</td></tr>
+    <tr><td>Attachment category</td><td>添付ファイルのカテゴリー</td><td>Privilege / When で添付ファイルの操作を制御する</td></tr>
+    <tr><td>Access When</td><td>アクセスの When</td><td>どの組のポリシーの条件を使うかを決める</td></tr>
+    <tr><td>Access Control Policy Condition</td><td>アクセス制御のポリシーの条件</td><td>Rule-Access-PolicyCondition</td></tr>
+    <tr><td>Access Control Policy</td><td>アクセス制御のポリシー</td><td>Rule-Access-Policy、6 つの Action</td></tr>
+    <tr><td>CBAC</td><td>クライアントベースのアクセス制御</td><td>顧客が自分の PII を管理する</td></tr>
+    <tr><td>Rectify / Erase</td><td>訂正 / 消去</td><td>CBAC のルールにある 2 つの権利</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>ARO vs Privilege</h4><p>ARO は「ある種類のオブジェクトを開けるか、変えられるか、消せるか」を受け持ち、Privilege は「ある具体的なルールを使えるか」を受け持ちます。Privilege そのものも ARO でロールに与える必要があります。</p></div>
+    <div class="card"><h4>When vs Access When</h4><p>添付ファイルのカテゴリー、ポータルの表示にはふつうの When を使います。ABAC の Policy Condition には Access When を使います。</p></div>
+    <div class="card"><h4>RBAC の継承 vs ABAC の継承</h4><p>RBAC の ARO はクラスにそって継承されますが、アプリケーションの層で 1 つ設定すると上書きされます。ABAC の Policy は複数のクラスから継承し、条件をすべて合わせ、すべてを満たしたときだけ通します。</p></div>
+    <div class="card"><h4>PropertyRead vs PropertyEncrypt</h4><p>前者は条件によってマスクする（だれに見えるか）もの、後者は条件なしで暗号化して保存する（どんな形で保存するか）ものです。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>7. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. HR 部のメンバーだけが昇給を承認できるようにするには、どのモデルがいちばん直接的ですか？</summary>
+    <div class="ans">RBAC です：HR のロールを作り、承認の権限を与えます。</div></details>
+  <details class="quiz"><summary>Q2. 同じ Agent のロールで、セキュリティのレベルによって報告を書き換えられるかを決めるには、どのモデルを使いますか？</summary>
+    <div class="ans">ABAC です：ユーザーの Clearance Level の属性を比べます。</div></details>
+  <details class="quiz"><summary>Q3. Work-Claims-Auto と Work-Claims-Boat について Auditor に読み取り専用の権限を与えるには、ARO をどこに設定しますか？</summary>
+    <div class="ans">共通の親クラス Work-Claims です。</div></details>
+  <details class="quiz"><summary>Q4. 事故の報告は請求の担当者だけに、修理の見積もりは査定の担当者だけに見せるには、何を使いますか？</summary>
+    <div class="ans">2 つの添付ファイルのカテゴリーで、それぞれ Privilege か When で操作を制御します。</div></details>
+  <details class="quiz"><summary>Q5. Access Control Policy はどのクラスに定義できますか？</summary>
+    <div class="ans">Assign-、Data-、Index-、Work- です。</div></details>
+  <details class="quiz"><summary>Q6. Access Control Policy を変えたのに効かないとき、まず何を調べますか？</summary>
+    <div class="ans">チェックインしたかどうかです：Policy はチェックインした後でないと効きません。</div></details>
+  <details class="quiz"><summary>Q7. 顧客が自分の住所を消すよう求めたとき、Pega では何が消せるかどうかを決めますか？</summary>
+    <div class="ans">そのデータを持つクラスの CBAC のルールで Erase が開かれているかどうかです。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>8. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="34.Securing-an-application-using-attribute-based-access-control.ja.html">34. Challenge "Securing an application using attribute-based access control"</a>（Topic 4 を手を動かして行う版：Access When + Policy Condition + PropertyRead のマスク）。</li>
+    <li><b>その次の項目</b>：<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35. Challenge "Using RBAC to manage access to dashboards"</a>（Topic 1 の Privilege → Role のつながり）。</li>
+    <li><b>関連</b>：<a href="36.Securing-and-auditing-data.ja.html">36 Securing and auditing data</a>（PropertyEncrypt とフィールドの監査）、<a href="21.Organization-records.ja.html">21 Organization records</a>（組織単位、ワークグループ）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/51.Application-security.ja.html">51 Application security</a>、<a href="../system-architect-v8/52.Managing-application-access.ja.html">52 Managing application access</a>、<a href="../system-architect-v8/53.Managing-application-access-through-Personas.ja.html">53 Managing application access through Personas</a>。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="39.Activities-and-Automations.ja.html#t2-6">39 の 2.6</a>（activity の Security タブも Privilege でだれが実行できるかを制限する）。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="45.Debugging-system-performance.ja.html#t2-6">45 の 2.6</a>（アクセスグループは主に権限の管理に使い、似た仕事をするユーザーで共有してキャッシュを減らす）。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="49.Blending-Traditional-UI-and-Constellation.ja.html#t5-1">49 の 5.1</a>（Author@SL に TrackIT:Authors を加えてはじめて TrackIT に切り替えられる）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Access control」モジュール (v4) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

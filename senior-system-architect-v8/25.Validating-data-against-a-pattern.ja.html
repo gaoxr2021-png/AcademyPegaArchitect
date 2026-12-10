@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data against a pattern</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data against a pattern</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="25.Validating-data-against-a-pattern.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Data validation against a pattern</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜパターンで検証するか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 値を制限する vs 形式を検証する</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 定義済み vs カスタム：クライアント側かサーバー側か</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 2 つの付け先、2 つの実行タイミング</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Edit Validate ルールそのもの</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Check your knowledge の解説</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Validating data against a pattern</h1>
+  <div class="cn">文字のパターンでデータを検証する：Edit Validate ルールで、郵便番号や ID 番号のような「形が正しいか」の入力を確かめる —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+    <span class="tag">Data and Integration Intermediate の 2 項目め</span>
+  </div>
+
+  <p>郵便番号、身分証の番号、社会保障番号のようなデータは、種類はテキストで、値に決まったリストもありませんが、<b>形式</b>にはきまりがあります：何桁の数字か、どこに空白やハイフンがあるか、何で始まってはいけないか。Field Value（<a href="24.Field-values.ja.html">24</a>）はこの種の要求を扱えません。正しい値が何億個もあるからです。このモジュールは、これを専門に行う <b>Edit Validate ルール</b>を説明します。CSA <a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.ja.html#t1-3">43 の 1.3</a> ですでに紹介しましたが、SSA 版では大切なことがもう 1 つ加わります：定義済みのものとカスタムのものは、動く場所がちがうのです。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>データの検証における Edit Validate ルールの役割を説明できる。</li>
+    <li>Edit Validate ルールを 1 つ設定し、パターンでデータを検証できる。</li>
+    <li>ケースの処理で Edit Validate ルールを使える。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/validating-data-against-pattern/v6/in/92306/92336" target="_blank">Module：Validating data against a pattern (v6) ↗</a></td><td>10 min</td></tr>
+    <tr><td>1.1–1.4、1.6</td><td><a href="https://academy.pega.com/topic/data-validation-against-pattern/v4/in/92306/92336/74666" target="_blank">Topic：Data validation against a pattern (v4) ↗</a></td><td>5 min</td></tr>
+    <tr><td>1.5 の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reference/rules/about-edit-validate-rules.html" target="_blank">About Edit Validate rules ↗</a>（Topic の Note が名指し、検索で追加取得）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/reference/rules/edit-validate-rules-completing-new-save-form.html" target="_blank">Completing the New or Save As form ↗</a></td><td>—</td></tr>
+    <tr><td>1.4 の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-character-patterns.html" target="_blank">Validating character patterns ↗</a>（検索で追加取得）</td><td>—</td></tr>
+    <tr><td>3 総合問題</td><td>Module Quiz（知識のポイントにそって自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Topic の Note は Restricting user input in a field も名指ししていますが、docs の検索で同じ名前のドキュメントが見つからず、取得していません。Module のページが勧める Challenge は v7、ルートのページのリンクは v8 で、v8 にそって <a href="26.Validating-data-against-a-pattern-Challenge.ja.html">26</a> として書きました。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl top">ユーザーがフィールドに値を 1 つ入れる</div>
+    <div class="lvl stage">「何を入れられるか」を制限する：プロパティの種類（Date、Integer）、ドロップダウン / Field Value</div>
+    <div class="lvl process">「どんな形か」を検証する：Edit Validate ルール（Java で真偽を判定）、プロパティの Use validate に付ける</div>
+    <div class="lvl step">定義済み（SSN、TIN、Aadhaar…）：クライアント側で、Tab でフィールドを離れるとすぐ検証</div>
+    <div class="lvl alt">カスタムの Java：サーバー側で、フォームを送信するときに検証 · セキュリティのリスクがある</div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">もう 1 つの道：Validate ルールで invokeValidate を使って Edit Validate を呼ぶと、検証は送信のときまで遅れます（1.4）。</p>
+
+  <div class="box tip">
+    <b>CSA 43 とのつながり</b>
+    CSA <a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.ja.html#t1-2">43 の 1.2</a> は Validate ルール（Flow Action に付け、送信のときに動く）を、<a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.ja.html#t1-3">1.3</a> は Edit Validate（プロパティに付ける）を、<a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.ja.html#t1-4">1.4</a> は Validate ルールから Edit Validate を呼んで ZIP Code を検証することを説明しました。このページの 1.4 では、この 2 つの付け先を 1 つの表で対照します。App Studio でできる検証（Required、検証の条件）は CSA <a href="../system-architect-v8/42.Validating-data-against-business-logic.ja.html">42</a>、<a href="../system-architect-v8/44.Validating-data.ja.html">44</a> を見てください。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    本文は Topic と 3 つの公式ドキュメントからです。Topic には「SSN をまちがえて入れるとフィールドの下にエラーのメッセージが出る」スクリーンショットが 1 枚ありますが、文字の説明で十分なので、補っていません。Check your knowledge は選択肢だけで答えはクリックが必要なため、1.6 では本文から答えを導きました（本文がはっきり書いているので、紫の枠には入れていない）。補足の枠は 1 か所です：補足 1（1.5）カスタムの Java の変数 theValue と戻り値のきまりで、根拠は 26 の Challenge が示すコードであり、公式の Java の説明での確認待ちです。また、このページの 1.3 の結論は、CSA 43 の 1.3 の「Edit Validate はクライアント側の検証に使う」という大まかな言い方を修正しており、43 のその場所に黄色の枠を加えました。
+    <br>用語：Edit Validate、Validate、Use validate、invokeValidate はルール名・設定名として英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Data validation against a pattern <span class="en">パターンでデータを検証する</span></h2>
+  <div class="meta">Topic「Data validation against a pattern」に対応 · 5 分
+    <a href="https://academy.pega.com/topic/data-validation-against-pattern/v4/in/92306/92336/74666" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜパターンで検証するか</h3>
+  <p>検証（validation）の目的は、ユーザーがまちがったデータを送信するときに、できるだけまちがいを減らすことです。Topic の例：ケースの処理でユーザーがアメリカの社会保障番号（SSN）を入れる必要があり、形式は 9 桁の数字を、ハイフンで 3-2-4 の 3 つに分けたものです。ユーザーが 8 桁で入れたり、ハイフンを忘れたりすると、あとの処理（たとえば SSN で外部のシステムを呼ぶ）が失敗します。失敗を待つより、入力のときに止めるほうがよいのです。</p>
+  <p>これを行うのが <b>Edit Validate ルール</b>です：<b>文字のパターン</b>の検証を専門にするルールの種類です。ユーザーが形式をまちがえてほかの場所をクリックすると、フィールドの下にエラーのメッセージが表示されます。</p>
+
+  <h3 id="t1-2">1.2 ★ 値を制限する vs 形式を検証する</h3>
+  <p>プラットフォームには「データを確かなものにする」しくみがいくつもあり、Topic はそれを 2 つに分けています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>しくみ</th><th>何をするか</th><th>例</th><th>どちらの分類か</th></tr>
+    <tr><td>プロパティの種類</td><td>ある種類の値だけを受け付ける</td><td>Date/Time のプロパティは正しい日付であることを保証する</td><td>何を入れられるかを制限する</td></tr>
+    <tr><td>ドロップダウンのリスト / Field Value</td><td>定義済みの選択肢からしか選べない</td><td>国のコード（<a href="24.Field-values.ja.html">24</a>）</td><td>何を入れられるかを制限する</td></tr>
+    <tr><td><b>Edit Validate ルール</b></td><td>値を制限せず、値の<b>形式</b>を確かめる</td><td>SSN が 3-2-4 の 9 桁の数字かどうか</td><td>どんな形かを検証する</td></tr>
+  </table>
+  </div>
+  <p>鍵となる文：<b>Edit Validate はユーザーが何を入れるかを制限しません</b>。ユーザーはどんな文字でも打てます。Edit Validate はプロパティに定義され、入ってきた値の形式が正しいかを確かめます。だから Topic の正誤問題の「Edit Validate は主に Integer、Date のようなデータの種類を強制するために使う」は誤りで、それはプロパティの種類の役目です。</p>
+
+  <h3 id="t1-3">1.3 ★ 定義済み vs カスタム：クライアント側かサーバー側か</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>定義済みの Edit Validate</th><th>カスタムの Edit Validate</th></tr>
+    <tr><td>出どころ</td><td>プラットフォームに付属し、よくあるパターンをカバー：SSN、TIN（納税者番号）、Aadhaar ID など</td><td>自分で <b>Java</b> で書く</td></tr>
+    <tr><td>どこで動くか</td><td><b>クライアント側</b>（ブラウザー）</td><td><b>サーバー側</b></td></tr>
+    <tr><td>いつ動くか</td><td>ユーザーがフィールドを離れるとき（たとえば Tab を押す）</td><td>ユーザーが<b>フォームを送信する</b>とき</td></tr>
+    <tr><td>リスク</td><td>—</td><td>アプリケーションにカスタムの Java を持ち込むことは、<b>潜在的なセキュリティのリスク</b></td></tr>
+  </table>
+  </div>
+  <p>この表が <a href="26.Validating-data-against-a-pattern-Challenge.ja.html#t3-6">26 の Challenge</a> の最後のヒントを説明しています：自分で書いた Aadhaar の検証は、フィールドから出てもエラーにならないことがあり、Submit をクリックしてはじめて見えます。</p>
+  <p>カスタムの Java がなぜセキュリティのリスクか：Java のコードはサーバーでプラットフォームの権限で動き、「文字を比べる」よりはるかに多くのことができます。コードの出どころが不明だったり、書き方が不適切だったり（たとえば SQL を文字列でつなぐ、ファイルを読む）すると、脆弱性になりえます。しかもプラットフォームのガードレールは、カスタムの Java をあなたに代わってチェックすることがほとんどできません。定義済みのものが使えるなら自分では書かず、書くなら純粋な文字列のマッチングだけにします。</p>
+  <div class="box">
+    <b>2026-12-06 追記：CSA 43 の言い方に限定を 1 つ加える必要がある</b>
+    CSA <a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.ja.html#t1-3">43 の 1.3</a> は「Edit Validate ルールはクライアント側の検証に使う……ユーザーがフィールドの値を変えるときに」と書いています。この Topic（Pega '25 / '26 版）によると、これは<b>定義済み</b>の Edit Validate にだけあてはまり、<b>カスタムの Java</b> のものはサーバー側で、送信のときに動きます。43 のその場所に、ここを指す黄色の枠を加えました。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 2 つの付け先、2 つの実行タイミング</h3>
+  <p>1 つの Edit Validate ルールは 2 つの場所から呼ばれることができ、実行のタイミングがちがいます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>付け先</th><th>どう設定するか</th><th>いつ検証するか</th></tr>
+    <tr><td><b>プロパティ</b></td><td>プロパティのフォームの <b>Advanced</b> タブの <b>Use validate</b> フィールドに Edit Validate の名前を入れる</td><td>ユーザーがフィールドの値を変えるとき（定義済みはフィールドを離れるとすぐ動き、カスタムは送信のときに動く）</td></tr>
+    <tr><td><b>Validate ルール</b></td><td>Validate ルールの条件に <code>invokeValidate</code> の行を加え、フィールドと Edit Validate を選ぶ</td><td>Validate ルールが動くとき、つまりフォームを送信するとき</td></tr>
+  </table>
+  </div>
+  <p>Topic の言い方：Edit Validate はもともと入力のときに形式を検証するように設計されていますが、Validate ルールにそれを呼ばせると、フィールドのレベルの検証が<b>送信のときまで遅れます</b>。検証する中身は変わらず、変わるのはタイミングだけで、それは検証のロジックがどこから呼ばれるかで決まります。</p>
+  <h4>Validate ルールから呼ぶ（Validating character patterns）</h4>
+  <ol>
+    <li>前提：Validate ルールがすでに 1 つある。</li>
+    <li>Dev Studio のナビゲーションの <b>Records › Process › Validate</b> で、それを開きます。</li>
+    <li><b>Conditions</b> の区画で、ある Validation set の <b>Edit</b> をクリックします。</li>
+    <li>Validation Conditions のウィンドウで <b>Add a row</b>。</li>
+    <li><b>Select a function</b> に <code>invokeValidate</code> を選び、<b>Validation of</b> に確かめるフィールドを、<b>using</b> に Edit Validate を 1 つ選びます。例：<code>.ZIPCode</code> + <code>USZipCode</code>。</li>
+    <li><span class="kbd">Submit</span>、<span class="kbd">Save</span>。</li>
+  </ol>
+  <p>ドキュメントの補足：プラットフォームには既製の Edit Validate がたくさん付属し、どれも既定のエラーのメッセージを持っています。</p>
+
+  <h3 id="t1-5">1.5 Edit Validate ルールそのもの</h3>
+  <ul>
+    <li>クラス：<code>Rule-Edit-Validate</code> で、<b>Data Model</b> の分類に属します。新しく作るには：Dev Studio の <b>Create › Data Model › Edit Validate</b>。</li>
+    <li>キーは 1 つだけ：<b>Identifier</b> で、正しい Java の識別子でなければならず、64 文字以下です（だから Label の "Validate Aadhaar ID" からは、空白を取り除いた ValidateAadhaarID ができる）。</li>
+    <li><b>ルール解決はクラス階層を見ません</b>：ルールセットのリスト、サーカムスタンス、時間の限定だけで探します。これはほとんどのルールとちがい（<a href="09.Rule-resolution.ja.html">09</a> と対照）、1 つの Edit Validate がすべてのクラスで使えるので、どのクラスに作るかを気にしなくてよいということです。</li>
+    <li>フォームに書くのは、入力された値が有効かを試す Java のルーチンです。ユーザーの入力を処理する activity が <b>Property-Validate</b> メソッドを呼ぶときに実行されます。値はふつう HTML のフォームから来ますが、外部のシステムのインターフェースから来ることもあります。</li>
+    <li>参照される場所：Single Value / Value List / Value Group のプロパティの Advanced タブ。Property-Validate メソッドの Validate As のパラメーター。Validate ルール。</li>
+    <li>検証に失敗すると入力は拒否され、フィールドの横にエラーの印とメッセージが出て、ユーザーは直してからもう一度送信します。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：Java で入力の値をどう取り、何を返すか（公式の説明での確認待ち）</b>
+    Topic も取得したドキュメントも、コードのきまりを書いていません。<a href="26.Validating-data-against-a-pattern-Challenge.ja.html#t1-3">26 の Challenge</a> が示すコードは、変数 <code>theValue</code> でユーザーの入力を取り、最後に <code>return m.matches();</code> でブール値を返します：true = 形式が正しい、false = 検証に失敗。ここから、Edit Validate の Java の本体は「theValue を受け取り boolean を返す」メソッドの本体で、クラスやメソッドの宣言は書かなくてよいと考えられます。
+  </div>
+
+  <h3 id="t1-6">1.6 Check your knowledge の解説</h3>
+  <p>もとの問題：Edit Validate ルールについて、正しいものを 2 つ選ぶ。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>選択肢</th><th>正誤</th><th>根拠</th></tr>
+    <tr><td>Java でカスタムの Edit Validate を実装できる</td><td>✔</td><td>1.3：カスタムのものは Java で書く</td></tr>
+    <tr><td>Edit Validate をプロパティに関連付け、ユーザーの入力の形式を検証する</td><td>✔</td><td>1.2：プロパティに定義し、形式を検証する</td></tr>
+    <tr><td>定義済みの Edit Validate は、いつも送信のときにサーバー側で検証する</td><td>✘</td><td>定義済みのものはクライアント側で、フィールドを離れるときに動く。サーバー側はカスタムのもの</td></tr>
+    <tr><td>Edit Validate は主に Integer、Date などのデータの種類を強制するために使う</td><td>✘</td><td>それはプロパティの種類の役目。Edit Validate は値を制限しない</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Edit Validate ルールとドロップダウンのリストの根本的なちがいは？</summary>
+    <div class="ans">ドロップダウンはどの値を入れられるかを制限します。Edit Validate は値を制限せず、形式だけを確かめます。</div></details>
+  <details class="quiz"><summary>Q2. 定義済みとカスタムの Edit Validate は、それぞれどこで、いつ動きますか？</summary>
+    <div class="ans">定義済み：クライアント側で、ユーザーがフィールドを離れるとき。カスタムの Java：サーバー側で、フォームを送信するときです。</div></details>
+  <details class="quiz"><summary>Q3. なぜカスタムの Edit Validate はセキュリティのリスクとみなされるのですか？</summary>
+    <div class="ans">アプリケーションにカスタムの Java のコードを持ち込み、それがサーバーで動くからです。</div></details>
+  <details class="quiz"><summary>Q4. Edit Validate をプロパティに付けるにはどこに入れますか？</summary>
+    <div class="ans">プロパティのフォームの Advanced タブの Use validate フィールドです。</div></details>
+  <details class="quiz"><summary>Q5. Validate ルールから Edit Validate を呼ぶと何が変わりますか？</summary>
+    <div class="ans">検証のタイミングがフォームを送信するとき（Validate ルールが動くとき）まで遅れます。検証の中身は変わりません。使う関数は invokeValidate です。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Edit Validate Rule</td><td>編集検証ルール</td><td>Rule-Edit-Validate。Java で入力の形式を判定する</td></tr>
+    <tr><td>Validate Rule</td><td>検証ルール</td><td>Rule-Obj-Validate。Flow Action などに付け、送信のときに動く</td></tr>
+    <tr><td>Use validate</td><td>検証の使用</td><td>プロパティの Advanced タブで Edit Validate を参照するフィールド</td></tr>
+    <tr><td>invokeValidate</td><td>検証の呼び出し</td><td>Validate ルールで Edit Validate を呼ぶ関数</td></tr>
+    <tr><td>Property-Validate</td><td>プロパティの検証のメソッド</td><td>activity で Edit Validate を実行するメソッド</td></tr>
+    <tr><td>Client-side / Server-side</td><td>クライアント側 / サーバー側</td><td>定義済みはブラウザーで動き、カスタムの Java はサーバーで動く</td></tr>
+    <tr><td>Identifier</td><td>識別子</td><td>Edit Validate のただ 1 つのキーで、正しい Java の識別子、64 文字以下</td></tr>
+    <tr><td>SSN / TIN / Aadhaar ID</td><td>アメリカの社会保障番号 / 納税者番号 / インドの身分番号</td><td>定義済みの Edit Validate があるよくあるパターン</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Edit Validate vs Validate</h4><p>前者はプロパティに付け、1 つの値の形式を確かめます。後者はフローのアクションに付け、複数のフィールドの業務のルールを確かめ、前者を呼ぶこともできます。</p></div>
+    <div class="card"><h4>定義済み vs カスタム</h4><p>クライアント側でフィールドを離れるとすぐ知らせる vs サーバー側で送信してはじめて知らせる。後者にはセキュリティのリスクがあります。</p></div>
+    <div class="card"><h4>値を制限する vs 形式を検証する</h4><p>プロパティの種類、ドロップダウン、Field Value は何を入れられるかを制限します。Edit Validate はどんな形かだけを見ます。</p></div>
+    <div class="card"><h4>プロパティに付ける vs Validate ルールに付ける</h4><p>同じ Edit Validate でも、プロパティに付ければ入力のときに動き、Validate ルールから呼ばれれば送信まで遅れます。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. ユーザーが正しい日付を入れることを保証するのに、いちばん適したしくみは？</summary>
+    <div class="ans">Date/Time のプロパティの種類で、Edit Validate ではありません。</div></details>
+  <details class="quiz"><summary>Q2. 郵便番号が 5 桁の数字であることを保証するには何を使いますか？</summary>
+    <div class="ans">Edit Validate ルールです（プラットフォームに既製の USZipCode がある）。</div></details>
+  <details class="quiz"><summary>Q3. Edit Validate のルール解決には何が特別ですか？</summary>
+    <div class="ans">クラス階層を見ず、ルールセットのリスト、サーカムスタンス、時間の限定だけで探します。</div></details>
+  <details class="quiz"><summary>Q4. カスタムの Edit Validate をプロパティに付けたのに、ユーザーがまちがえて Tab を押してもエラーにならないのはなぜですか？</summary>
+    <div class="ans">カスタムの Java はサーバー側で、フォームを送信するときにはじめて動くからです。</div></details>
+  <details class="quiz"><summary>Q5. あるフィールドの形式の検証を送信のときだけ行いたいとき、どう設定しますか？</summary>
+    <div class="ans">Validate ルールで invokeValidate を使ってこの Edit Validate を呼びます。プロパティに付けるのではなく（またはプロパティに付けるだけでなく）。</div></details>
+  <details class="quiz"><summary>Q6. Edit Validate を新しく作るのは Dev Studio のどのメニューですか？</summary>
+    <div class="ans">Create › Data Model › Edit Validate です。</div></details>
+  <details class="quiz"><summary>Q7. 「Edit Validate は、ユーザーがきまりに合わない文字を入れるのを防ぐ」は正しいですか？</summary>
+    <div class="ans">正しくありません。入力は制限せず、検証のときに形式が正しくないと判定してエラーを出すだけです。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対になる Challenge</b>：<a href="26.Validating-data-against-a-pattern-Challenge.ja.html">26. Challenge "Validating data against a pattern"</a>：インドの候補者に Aadhaar ID を加え、Java の Edit Validate を自分で 1 つ書き（1.3 のカスタムの列）、プロパティに付けます（1.4 の 1 行め）。</li>
+    <li><b>前の項目</b>：<a href="24.Field-values.ja.html">24 Field values</a>（何を入れられるかを制限する）。</li>
+    <li><b>ルートのさらに先</b>：<a href="27.Keyed-Data-Pages.ja.html">27. Module "Keyed Data Pages"</a>（データページへのキーによるアクセス）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.ja.html">43 Validating data in Dev Studio</a>（Validate と Edit Validate の入門）、<a href="../system-architect-v8/42.Validating-data-against-business-logic.ja.html">42 Validating data against business logic</a>（App Studio の検証の条件）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Validating data against a pattern」モジュール (v6) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

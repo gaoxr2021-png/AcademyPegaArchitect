@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activities and Automations</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Activities and Automations</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="39.Activities-and-Automations.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Activity 是什么</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Activity：按顺序执行的步骤</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 什么时候适合用 activity</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 先找标准 activity</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Activity vs Data Transform</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Automation 与 activity</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Activity 的结构</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 步骤、方法、Step page</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 一行步骤的四个部分</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Label、Loop、When、Jump</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Call 与 Branch</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 参数</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ★ Security 标签：限制访问</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 ★ Activity type</a></li>
+    <li class="lvl2"><a href="#t2-8">2.8 最佳实践</a></li>
+    <li class="lvl2"><a href="#t2-q">2.9 自测</a></li>
+    <li><a href="#t3">3. Declare OnChange</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Declare OnChange 是什么</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ 要监视哪些属性</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 条件</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 动作一：Call activity</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 动作二：Suspend work object</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ 何时触发、性能与调试</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#quiz">5. 模块综合练习</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Activities and Automations</h1>
+  <div class="cn">什么时候该写 activity、activity 由什么组成、怎样用 Declare OnChange 在属性变化时自动跑一个 activity —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics</span>
+    <span class="tag">约 35 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>说明 activity 在 Case 处理中的作用；</li>
+    <li>区分 Automation 和 activity；</li>
+    <li>识别 activity 的组成部分，并配置一个基本 activity；</li>
+    <li>说明 Declare OnChange Rule 的作用，并配置它在属性值变化时自动执行动作。</li>
+  </ul>
+  <p>贯穿全模块的一句话：<b>activity 什么都能做，所以最难维护</b>。能用 Data Transform、Automation、Declarative Rule 解决的，先用它们；实在不行再写 activity，写也要短、要设对类型、要锁好权限。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/activities-and-automations/v7/in/92306" target="_blank">Module：Activities and Automations (v7) ↗</a></td><td>35 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/activities/v6/in/92306/74931" target="_blank">Activities ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/activity-structure/v5/in/92306/74931" target="_blank">Activity structure ↗</a></td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/declare-onchange-rules/v5/in/92306/74931" target="_blank">Declare OnChange Rules ↗</a></td><td>10 min</td></tr>
+    <tr><td>2.6 / 2.7 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/activity-security-tab.html" target="_blank">Security tab on the Activity form ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-steps-activity.html" target="_blank">Configuring steps in an activity ↗</a>（为 40 抓的，docs 搜索）</td><td>—</td></tr>
+    <tr><td>3 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/declare-onchange-properties-tab.html" target="_blank">Declare OnChange form - Completing the OnChange Properties tab ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/more-about-declare-onchange.html" target="_blank">More about Declare OnChange Rules ↗</a>（Topic 3 的 Note 点名，docs 搜索）</td><td>—</td></tr>
+    <tr><td>5 综合练习</td><td>Module Quiz（5 min，题目不公开，按正文自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：自动化的选择顺序</h3>
+  <div class="hier">
+    <div class="lvl top">要让系统自动做一件事</div>
+    <div class="lvl stage">① 有现成的 Automation / 标准 activity 吗？→ 直接用（Case Designer 的 Step 或流程里的 Utility）</div>
+    <div class="lvl process">② 只是设值、映射、拷贝？→ Data Transform</div>
+    <div class="lvl step">③ 某个值变化就要重算？→ Declare Expression；重算不合适、要"执行动作"→ Declare OnChange + OnChange 类型 activity</div>
+    <div class="lvl alt">④ 都不行（后台处理、复杂循环、服务……）→ 写一个短小、单一职责、类型和权限都设好的 activity</div>
+  </div>
+
+  <div class="box tip">
+    <b>和前面几页的衔接</b>
+    activity 在本路线已经出现过两次：<a href="20.Configuring-Flow-Action-post-processing.html#t1-3">20 的 1.3</a> 在 Flow Action 后处理里跑标准 activity <code>addWorkObjectParty</code>，<a href="19.Flow-Action-processing.html#t1-5">19 的 1.5</a> 讲过前后处理的三种动作类型（Data Transform / activity / Data Page 保存）。Automation 的全集见 CSA <a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a>；Data Transform 见 CSA <a href="../system-architect-v8/47.Using-Data-Transforms.html">47</a>；Declare Expression 见 CSA <a href="../system-architect-v8/33.Using-Decision-tables-and-Decision-trees.html">33</a>。配套 Challenge 是 <a href="40.Automating-actions-when-a-property-value-changes.html">40</a>，Topic 3 的每一个要求在那里都会落到一个具体的勾选或下拉上。
+  </div>
+
+  <div class="box">
+    <b>推荐 Challenge 的版本号</b>
+    Module 页写 "Automating actions when a property value changes v7"，路线页链接的是 v8。按路线表编号为 <a href="40.Automating-actions-when-a-property-value-changes.html">40</a>，内容以 v8 为准。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    三个 Topic 的配图都有编号文字说明，已按原文写；Activity vs Data Transform 对照表原文是表格，已逐行整理。补充框 2 处，待 Academy 核对：补充一（2.2）Activity 表单的整体布局（Steps / Parameters / Pages &amp; Classes / Security 几个标签）；补充二（3.4）Declare OnChange 与 Flow Action 刷新条件的分工（为 40 号做的推断）。三个 Topic 的知识检查都是交互题，没有文字题干，自测与综合练习按正文自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Activities <span class="en">Activity 是什么</span></h2>
+  <div class="meta">对应 Topic：Activities · 10 min · 原页面小节：Activities / Activities versus Data Transforms / Automations and activities
+    <a href="https://academy.pega.com/topic/activities/v6/in/92306/74931" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 Activity：按顺序执行的步骤</h3>
+  <p><b>Activity</b> 是自动化处理用的 Rule：里面是一串<b>步骤（step）</b>，按你指定的顺序执行。它用来支撑复杂的流程、复杂的计算，或者某个 Rule 本身就要求一个 activity 才能运行（例如 Declare OnChange 必须调 activity）。activity 执行完，控制权回到调用它的 Rule。</p>
+  <p>原文的最佳实践放在第一段：<b>先看有没有现成的 OOTB 流程</b>，自定义 activity 会让应用更难维护。</p>
+
+  <h3 id="t1-2">1.2 什么时候适合用 activity</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>场景</th><th>为什么常用 activity</th><th>本路线 / 后续在哪出现</th></tr>
+    <tr><td>Background processing 后台处理</td><td>Queue processor、Job scheduler 都要一个 activity 定义"对队列项做什么"</td><td><a href="41.Background-processing.html#t1-6">41 的 1.6</a>、<a href="42.Queuing-a-task-for-background-processing.html">42</a></td></tr>
+    <tr><td>Complex loops 复杂循环</td><td>activity 的 Loop 能遍历 Page List 并带子步骤</td><td>本页 2.3</td></tr>
+    <tr><td>Declare OnChange</td><td>它只能调 activity（或挂起工作对象）</td><td>本页第 3 节、<a href="40.Automating-actions-when-a-property-value-changes.html">40</a></td></tr>
+    <tr><td>Parallel processing 并行处理</td><td>异步调用、等待</td><td>—</td></tr>
+    <tr><td>Recurring scheduled events 定期事件</td><td>Job scheduler 定时唤醒一个 activity</td><td><a href="41.Background-processing.html#t1-5">41 的 1.5</a></td></tr>
+    <tr><td>Services 服务</td><td>服务 Rule 收到请求后由 activity 处理</td><td><a href="29.Exchanging-data-with-other-applications.html#t1-5">29 的 1.5</a></td></tr>
+  </table>
+  </div>
+  <p>原文两个例子：Declare OnChange 在指定属性变化时用 activity 跑一段处理或挂起工作；保险公司要把理赔上传到车管所（DMV），安排在非高峰时段自动上传、无需人工介入，也用 activity。</p>
+
+  <h3 id="t1-3">1.3 ★ 先找标准 activity</h3>
+  <ul>
+    <li>原文 Note：确实需要 activity 时，<b>先用 Pega 自带的标准 activity</b>；只有复杂需求非写不可时才写自定义的。</li>
+    <li>标准 activity 定义在四个类上：<b>@baseclass、Work-、Assign-、History-</b>。你的 Case 类继承 Work-，所以这些都能直接用。</li>
+    <li>例：<a href="20.Configuring-Flow-Action-post-processing.html#t1-3">20 号</a>用的 <code>addWorkObjectParty</code> 就是 Work- 上的标准 activity。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Activity vs Data Transform</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Activity</th><th>Data Transform</th></tr>
+    <tr><td>通用，"什么都能做"</td><td>专用的数据转换 Rule</td></tr>
+    <tr><td>允许 GOTO 式跳转（Jump）</td><td>逻辑按块组织</td></tr>
+    <tr><td>每步只有一个 Step page 上下文</td><td>有 Target 和 Source 两个上下文的概念</td></tr>
+    <tr><td>可以把各种动作揉成一个大杂烩</td><td>有 Update page、Append and Map to 这类好用的映射工具</td></tr>
+    <tr><td>能方便地做各种底层技术操作</td><td>推着开发者把逻辑拆开</td></tr>
+    <tr><td>给维护和升级带来风险</td><td>推着开发者用专门的 Rule（连接和报表用 Data Page、大量 OOTB Function 等）</td></tr>
+    <tr><td>—</td><td>符合关注点分离原则</td></tr>
+    <tr><td>—</td><td>Pega 里唯一能无缝调用父类同名 Rule（super class call）的 Rule</td></tr>
+  </table>
+  </div>
+  <p>结论原话的意思：activity 灵活，但维护问题多。能用 Data Transform 和其他专门 Rule 时就用它们，没有替代方案再考虑 activity。</p>
+  <div class="box tip">
+    <b>和 CSA 47 的衔接</b>
+    "Pushes developer to split the logic"在 CSA <a href="../system-architect-v8/47.Using-Data-Transforms.html">47</a> 里就体现过：Data Transform 只做"目标 = 来源"的映射，复杂判断交给 When 和 Decision。super class call 指 Data Transform 定义里的 "Call superclass data transform" 勾选框：子类的同名 Data Transform 可以先跑父类的版本再补自己的。
+  </div>
+
+  <h3 id="t1-5">1.5 Automation 与 activity</h3>
+  <ul>
+    <li><b>Automation</b> 是 OOTB 的 Rule，可以作为 Case Designer 里的 Step、或流程里的工具使用，完成特定任务，例如把 Case 推到下一个 Stage、把 Case 附件存进文档库。</li>
+    <li>Automation 内部可以包含标准 activity。打开 Automation Rule 能看到它的输入和输出。</li>
+    <li>反过来，activity 里也能用 <b>Call-Automation</b> 方法调用 Automation。</li>
+  </ul>
+  <div class="two">
+    <div class="card"><h4>Automation</h4><p>现成、有清晰的输入输出、低代码可配，是 Case 生命周期里的首选。</p></div>
+    <div class="card"><h4>Activity</h4><p>自己写、步骤自由、什么都能做，是最后的手段。需要时可以在 activity 里调 Automation 复用它。</p></div>
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. activity 执行完之后，控制权去哪？</summary>
+    <div class="ans">回到调用它的 Rule。</div></details>
+  <details class="quiz"><summary>Q2. 标准 activity 定义在哪四个类上？</summary>
+    <div class="ans">@baseclass、Work-、Assign-、History-。</div></details>
+  <details class="quiz"><summary>Q3. 只是要给几个属性设值，用 activity 还是 Data Transform？</summary>
+    <div class="ans">Data Transform。它专为设值和映射设计，符合关注点分离。</div></details>
+  <details class="quiz"><summary>Q4. 哪种 Rule 能无缝调用父类的同名版本？</summary>
+    <div class="ans">Data Transform（super class call）。</div></details>
+  <details class="quiz"><summary>Q5. 在 activity 里怎样复用一个 Automation？</summary>
+    <div class="ans">用 Call-Automation 方法。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Activity structure <span class="en">Activity 的结构</span></h2>
+  <div class="meta">对应 Topic：Activity structure · 10 min · 原页面小节：Action activities / Methods to call other activities / Parameters / Security / Activity best practices
+    <a href="https://academy.pega.com/topic/activity-structure/v5/in/92306/74931" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 步骤、方法、Step page</h3>
+  <ul>
+    <li>activity 由一个或多个<b>按顺序排列的步骤</b>组成，每一步必须指定一个<b>方法（method）</b>，说明系统这一步做什么。</li>
+    <li><b>Step page</b> 是方法在内存里作用的那个 Clipboard 页。默认 activity 在调用它的上下文里跑：例如流程里 Utility 形状调用的 activity，跑在 Case 的页 <b>pyWorkPage</b> 上。</li>
+    <li>如果填了 Step page，要在 activity 表单（Pages &amp; Classes 标签）里声明这个页和它的类。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 一行步骤的四个部分</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>部分</th><th>原文的说明和例子</th></tr>
+    <tr><td>1</td><td>Method Parameters 方法参数</td><td>每个方法接受一个或多个参数，比如属性名和要设的值。例：调整 Case 紧急度用的属性 <code>.pyUrgencyWorkAdjust</code>，被 Flow Action UrgencyAdjust 引用</td></tr>
+    <tr><td>2</td><td>Method 方法</td><td><b>Property-Set</b> 给指定属性设值；<b>Page-Remove</b> 删除不再需要的 Clipboard 页</td></tr>
+    <tr><td>3</td><td>Step page</td><td>给这一步换一个上下文。例：要从内存里一串历史订单中复制某一张，就把 Step page 设成结果 Page List 里对应的那一页</td></tr>
+    <tr><td>4</td><td>Description 描述</td><td>选了方法后自动填入一段说明，告诉其他开发者这一步做什么</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充一：Activity 表单的整体布局（待 Academy 核对）</b>
+    按官方文档 Configuring steps in an activity 和 Security tab 文档拼出来的样子：Dev Studio 里打开 activity（Records › Technical › Activity），主要标签有 <b>Steps</b>（一行一步：Label、Loop、When、Method、Step page、Description、Jump，点 Expand 展开 Method Parameters）、<b>Parameters</b>（输入输出参数，2.5）、<b>Pages &amp; Classes</b>（声明 Step page 的类）、<b>Security</b>（2.6、2.7）。文档建议每个 activity 不超过 25 步，最好 15 步以内、只做一件事。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ Label、Loop、When、Jump</h3>
+  <p>步骤默认按编号顺序执行。要重复某些步骤或改变执行顺序，用这四个：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>列</th><th>作用</th><th>要点</th></tr>
+    <tr><td>Label</td><td>步骤的标识，供 When / Jump 引用，也说明用途</td><td>填 <code>//</code> 注释掉这一步，测试时运行时跳过（文档：被注释的 Loop 步骤连同子步骤一起跳过）</td></tr>
+    <tr><td>Loop</td><td>把一步重复若干次</td><td>遍历 value list、value group、page group；常见用法是遍历 Page List 在每一页上改属性。可建嵌套子步骤：右键步骤号 › <b>Add child</b></td></tr>
+    <tr><td>When（前处理）</td><td>步骤执行<b>前</b>评估条件</td><td>按结果执行或跳过这一步</td></tr>
+    <tr><td>Jump（后处理）</td><td>步骤执行<b>后</b>评估条件</td><td>按结果跳到另一步（用 Label 指定）或结束 activity</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-4">2.4 ★ Call 与 Branch</h3>
+  <p>activity 可以调用别的 activity，便于模块化、复用标准 activity。两个方法：</p>
+  <div class="flow">
+    <div class="st">调用者 → A</div><div class="arrow">→</div>
+    <div class="st process">A <b>Call</b> B</div><div class="arrow">→</div>
+    <div class="st">B 结束</div><div class="arrow">→</div>
+    <div class="st process">回到 A 继续</div>
+  </div>
+  <div class="flow">
+    <div class="st">调用者 → C</div><div class="arrow">→</div>
+    <div class="st alt">C <b>Branch</b> D</div><div class="arrow">→</div>
+    <div class="st">D 结束</div><div class="arrow">→</div>
+    <div class="st alt">C 也随之结束，回到调用 C 的 Rule</div>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Call</h4><p>像函数调用：B 做完回到 A 的下一步。</p></div>
+    <div class="card"><h4>Branch</h4><p>像"转交"：D 接管后 C 不再继续，D 做完直接回到最初调用 C 的地方。</p></div>
+  </div>
+
+  <h3 id="t2-5">2.5 参数</h3>
+  <ul>
+    <li>参数定义传入或传出 activity 的变量，让 activity 在被调用时才接收值，而不是开发时写死，从而更可复用。</li>
+    <li>在 activity 表单的 <b>Parameters</b> 区定义。</li>
+    <li>引用写法 <code>param.&lt;参数名&gt;</code>。</li>
+    <li>参数名和值放在一个特殊的 Clipboard 页（parameter page）上，<b>Clipboard 工具里看不到</b>。</li>
+  </ul>
+
+  <h3 id="t2-6">2.6 ★ Security 标签：限制访问</h3>
+  <p>Security 标签做两件事：设 activity 类型（2.7），以及限制谁、怎样能运行它。<b>Restrict access</b> 区：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>设置</th><th>勾上的含义</th><th>建议</th></tr>
+    <tr><td>Allow invocation from browser</td><td>允许用户通过表单提交（Submit 按钮）或 URL 里的 <code>pyActivity=</code> 直接启动它</td><td><b>大多数 activity 不勾</b>。只从别的 activity 用 Call / Branch 调用时不需要。文档：不勾时用户输入试图启动，activity 不执行，返回 Fail:Security。服务 activity、表单 AJAX 调用的才需要勾</td></tr>
+    <tr><td>Require authentication to run</td><td>只允许已认证的请求者运行</td><td>新建时<b>默认勾上</b>，一般不用改；清掉表示访客也能跑（还要满足其他访问条件）</td></tr>
+    <tr><td>Privilege 列表</td><td>填一个或多个 Privilege（Privilege Class + Privilege Name）</td><td>用户的 Access Group 里没有任何一个对应 Privilege 时，执行失败；列多个时命中任意一个即可</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 33、35 的衔接</b>
+    这里的 Privilege 和 <a href="33.Access-control.html">33</a> 讲的 RBAC 七种记录里的 Privilege 是同一种记录，<a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35</a> 建过一个 CanViewLPDashboard。activity 上列 Privilege，就是让"能不能跑这段代码"也走 Access Role → ARO → Privilege 那条链。
+  </div>
+
+  <h3 id="t2-7">2.7 ★ Activity type</h3>
+  <p>类型决定这个 activity <b>能不能、以什么方式</b>被其他 Rule 引用。例：选 Route 后它只能用于流程里路由 Assignment。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>类型</th><th>何时选</th></tr>
+    <tr><td>Activity</td><td>没有更具体的类型适用时。此类型<b>不能直接被流程 Rule 引用</b></td></tr>
+    <tr><td>Assembler</td><td>已弃用，不要用</td></tr>
+    <tr><td>Assign</td><td>被流程里 Assignment 形状引用、用来创建 Assignment</td></tr>
+    <tr><td>Asynchronous</td><td>在后台线程异步运行；只能调用 Load-DataPage、Connect-Wait、Call-Async-Activity</td></tr>
+    <tr><td>Load Data Page</td><td>给 Data Page 加载值，在 Data Page 的 Definition 标签引用</td></tr>
+    <tr><td>Locate</td><td>已弃用，只留给使用 locatable pages 的旧 activity</td></tr>
+    <tr><td>Notify</td><td>通知用户有待办 Assignment</td></tr>
+    <tr><td><b>Onchange</b></td><td>由 <b>Declare OnChange</b> 自动运行（第 3 节、40 号）</td></tr>
+    <tr><td>Route</td><td>在流程里路由 Assignment</td></tr>
+    <tr><td>Rule Connect</td><td>调用连接器与外部系统交互</td></tr>
+    <tr><td>Trigger</td><td>由 Declare Trigger 自动运行</td></tr>
+    <tr><td>Utility</td><td>被流程里 Utility 形状调用</td></tr>
+    <tr><td>Validate</td><td>已弃用，不要用</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-8">2.8 最佳实践</h3>
+  <div class="two">
+    <div class="card"><h4>总体</h4><p>能用别的 Rule 类型就别用 activity（如设值用 Data Transform）；别在属性里写死可复用的值（URL、类名），用 Data Page、Decision table 或 map value（URL 这类见 <a href="38.Define-run-time-settings.html">38</a>）；activity 控制在 25 步以内、只完成一件事；写可复用的 activity；每步写 Description；在 Security 标签设对类型以消除警告。</p></div>
+    <div class="card"><h4>步骤</h4><p>减少重复循环；合并前删掉注释掉的行（除非有助理解）；不用已弃用的方法；少写 Java，有标准 Rule、库函数、activity 方法时不用 Java 步骤。</p></div>
+    <div class="card"><h4>Java 步骤的警告</h4><p>原文 Caution：自定义 Java 是严重违反最佳实践的做法，带来维护问题。用 <b>Access Control Check</b> 落地页找出需要整改的 activity 调用。</p></div>
+    <div class="card"><h4>参数</h4><p>清楚定义输入输出；activity 只需要一个值时传标量参数，不要传整页引用。</p></div>
+  </div>
+
+  <h3 id="t2-q">2.9 自测</h3>
+  <details class="quiz"><summary>Q1. 流程里 Utility 形状调用的 activity，默认跑在哪个页上？</summary>
+    <div class="ans">pyWorkPage（Case 的页）。</div></details>
+  <details class="quiz"><summary>Q2. 测试时想临时跳过某一步，怎么做？</summary>
+    <div class="ans">在该步的 Label 填 <code>//</code>。</div></details>
+  <details class="quiz"><summary>Q3. A Call B 与 C Branch D，B、D 结束后控制权分别去哪？</summary>
+    <div class="ans">B 结束回到 A；D 结束回到最初调用 C 的 Rule，C 不再继续。</div></details>
+  <details class="quiz"><summary>Q4. 一个只被其他 activity 调用的 activity，Allow invocation from browser 应该勾吗？</summary>
+    <div class="ans">不勾。勾上会允许用户通过 URL 或表单提交直接启动它，可能绕过检查。</div></details>
+  <details class="quiz"><summary>Q5. 由 Declare OnChange 自动运行的 activity 应设成什么类型？</summary>
+    <div class="ans">Onchange。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Declare OnChange Rules <span class="en">属性变化时自动执行</span></h2>
+  <div class="meta">对应 Topic：Declare OnChange Rules · 10 min · 原页面小节：Performance / OnChange properties and Conditions / Actions for changing property values
+    <a href="https://academy.pega.com/topic/declare-onchange-rules/v5/in/92306/74931" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 Declare OnChange 是什么</h3>
+  <ul>
+    <li>指定属性的值一变化，<b>Declare OnChange</b> Rule 就自动运行一个 activity，或挂起当前工作对象（work object，即 Case）。</li>
+    <li>例：实时计算一个团队录入工作项的平均金额；或在调查、复核期间强制挂起某个工作项的全部处理。用来挂起工作时，它的 When 条件叫<b>业务异常（business exception）</b>。</li>
+    <li><b>没有任何 Rule 显式引用它</b>，它是声明式的：平台自己盯着属性。在 Dev Studio 用 <b>Create › Decision › Declare OnChange</b> 新建。</li>
+    <li>可以设一个 When 条件测试一个或多个属性值，真、假各跑不同的 activity；条件在属性值变化的那一刻评估。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 ★ 要监视哪些属性</h3>
+  <p><b>Properties to Watch</b>：填顶层页上的属性，或 Pages &amp; Classes 标签里 <b>Page Context</b> 字段指定的页上的属性。限制：</p>
+  <ul>
+    <li>列多个属性时，它们必须在<b>同一个页</b>上（都在顶层页，或都在同一个嵌入页）。</li>
+    <li>列多个属性时，如果两个以上同时变化（比如在 activity 的同一步里），OnChange activity <b>只运行一次</b>。</li>
+    <li>每个属性引用以点开头。不能引用 Applies To 类对应页或 Page Context 页以外的页上的属性。</li>
+    <li>文档补充：顺序无关紧要。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 条件</h3>
+  <p>三种写法：</p>
+  <ul>
+    <li><b>Always</b>：属性一变就跑；</li>
+    <li>引用一个 <b>When</b> Rule，在属性变化时评估；</li>
+    <li>直接写简单布尔表达式，两种格式：<code>property = "constant value"</code>、<code>property1 &gt; property2</code>。</li>
+  </ul>
+  <p>原文 Caution：为避免影响性能，不要在 OnChange Properties 标签的条件里写复杂 Java 表达式（文档：也不要写调用 Function 的表达式）。</p>
+
+  <h3 id="t3-4">3.4 ★ 动作一：Call activity</h3>
+  <p>属性变化时跑一个 activity。原文的典型用途是<b>加强审计</b>：每次属性变化都记录下来，连同当时的情况（时间、谁改的、其他相关属性的值）。</p>
+  <p>要满足的条件：</p>
+  <ol>
+    <li>activity 类型必须是 <b>OnChange</b>（在 activity 的 Security 标签设，2.7）；</li>
+    <li>这个 activity 再 Branch 或调用的其他 activity，也必须是 OnChange 类型；</li>
+    <li>只跑一个 activity 时，条件填标准的 <b>Always</b> When Rule。</li>
+  </ol>
+  <p>文档补充的表单项：Choose Action 选 <b>Call Activity</b> 后，<b>When True Run</b> 填条件为真时跑的 activity（有参数时点 Params 填常量），<b>When False Run</b> 可选。</p>
+  <div class="box">
+    <b>原文 Caution：计算优先用 Declare Expression</b>
+    只有 Declare Expression 不合适时，才用 Declare OnChange 做计算。重算一个值是 Declare Expression 的本职；OnChange 适合"变化时要执行一个动作"。
+  </div>
+  <div class="box extra">
+    <b>补充二：OnChange 与 Flow Action 刷新的分工（推断，见 40 号）</b>
+    <a href="40.Automating-actions-when-a-property-value-changes.html">40 号</a>同时配了两样：Flow Action 的表单刷新条件（路由号一变就跑 Data Transform）和一条 Declare OnChange（路由号一变就跑 activity，activity 再跑同一个 Data Transform）。可以这样理解：表单刷新只在<b>用户正在填这张表单</b>时生效，负责界面上即时看到银行名；Declare OnChange 盯的是<b>属性本身</b>，不管路由号是在哪张表单、哪个 activity、哪次 API 调用里被改的，都会补上银行名。前者管"看得到"，后者管"数据一定对"。
+  </div>
+
+  <h3 id="t3-5">3.5 动作二：Suspend work object</h3>
+  <ul>
+    <li>出现意外的业务异常，比如发现欺诈、或提供的数据导致合规违规时，可以挂起工作对象：用 Declare OnChange 盯属性变化，选 <b>Suspend work object</b>，条件满足时强制挂起该工作项的全部处理。</li>
+    <li>文档补充：挂起后要跑一个 <b>Policy Override Flow</b> 来复核，并给一条 Error message。</li>
+  </ul>
+  <div class="box">
+    <b>原文 Caution：别在声明式 Rule 里造成死循环</b>
+    OnChange activity 里<b>不要更新触发它的那些属性</b>，否则改一次又触发一次。更新其他属性没问题。40 号里 activity 改的是 Bank name，盯的是 Routing number，所以不会循环。
+  </div>
+
+  <h3 id="t3-6">3.6 ★ 何时触发、性能与调试</h3>
+  <p>以下来自 Topic Note 点名的 More about Declare OnChange Rules：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>问题</th><th>文档的答案</th></tr>
+    <tr><td>什么时候检查变化？</td><td>每个 activity 步骤之后、Declare Expression 和 Constraints 的前向链（forward chaining）完成之后。用户提交 HTTP 表单改了被盯的属性，也会被检测到</td></tr>
+    <tr><td>盯哪些属性？</td><td>Properties to Watch 里的；When 条件 Rule 用到的；When 引用的决策 Rule 用到的</td></tr>
+    <tr><td>activity 怎么知道是谁变了？</td><td>看 <code>pyDeclarativeContext</code> 页上的 Value List <code>pyChangedProperties</code>（类 Code-Pega-DeclarativeContext，只在 activity 运行期间存在）</td></tr>
+    <tr><td>Primary page 是谁？</td><td>传给 OnChange activity 的 Primary page 是顶层页；执行期间这个页成为 Primary，结束后恢复调用方的 Primary</td></tr>
+    <tr><td>OnChange activity 运行期间</td><td>Declare Expression 和 Constraints <b>不计算</b>；也不要在 OnChange activity 里直接给某个 Declare Expression 的目标属性设值</td></tr>
+    <tr><td>性能</td><td>activity 要快，因为属性可能频繁变化（开发、预览表单时也会触发）。原文：属性变化频繁时加 When 条件，并让 activity 在约定的性能阈值内完成。值变得很勤、对象却很少保存时，可以考虑 Declare Trigger（保存时才算）</td></tr>
+    <tr><td>怎么调试？</td><td>Tracer › Settings › Event Types to Trace 勾 <b>Declare OnChange</b>，并勾该 Rule 所在 Ruleset；Performance 工具的 Tracked Property Changes 统计；Actions › View Java 看生成的代码</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 CSA 61 的衔接</b>
+    Tracer 的 Settings 窗口五个区在 CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t2-3">61 的 2.3</a>；Event Types to Trace 就是其中一个区。
+  </div>
+
+  <h3 id="t3-q">3.7 自测</h3>
+  <details class="quiz"><summary>Q1. Declare OnChange 能执行哪两种动作？</summary>
+    <div class="ans">Call activity；Suspend work object。</div></details>
+  <details class="quiz"><summary>Q2. Properties to Watch 列了三个属性，它们必须满足什么条件？</summary>
+    <div class="ans">在同一个页上（同为顶层页，或同一个嵌入页），且都以点开头。</div></details>
+  <details class="quiz"><summary>Q3. 被 OnChange 调用的 activity 又 Call 了另一个 activity，后者要设什么类型？</summary>
+    <div class="ans">也必须是 OnChange 类型。</div></details>
+  <details class="quiz"><summary>Q4. OnChange activity 里能改触发它的那个属性吗？</summary>
+    <div class="ans">不能，会造成无限循环；可以改其他属性。</div></details>
+  <details class="quiz"><summary>Q5. 只是要在 Quantity 或 Price 变化时重算 Total，首选什么？</summary>
+    <div class="ans">Declare Expression。只有它不合适时才用 Declare OnChange。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Activity</td><td>活动</td><td>按顺序执行步骤的自动化 Rule，最灵活也最难维护</td></tr>
+    <tr><td>Step / Method</td><td>步骤 / 方法</td><td>每步调用一个方法，如 Property-Set、Page-Remove、Apply-DataTransform</td></tr>
+    <tr><td>Step page</td><td>步骤页</td><td>这一步作用的 Clipboard 页，默认是调用方上下文（如 pyWorkPage）</td></tr>
+    <tr><td>Loop / When / Jump</td><td>循环 / 前置条件 / 跳转</td><td>改变步骤执行顺序的三列</td></tr>
+    <tr><td>Call / Branch</td><td>调用 / 转交</td><td>Call 做完回来；Branch 做完回到最初调用方</td></tr>
+    <tr><td>Parameter page</td><td>参数页</td><td><code>param.X</code> 所在的页，Clipboard 工具看不到</td></tr>
+    <tr><td>Allow invocation from browser</td><td>允许从浏览器调用</td><td>默认别勾</td></tr>
+    <tr><td>Require authentication to run</td><td>需要认证才能运行</td><td>默认勾上</td></tr>
+    <tr><td>Activity type</td><td>活动类型</td><td>决定能被哪类 Rule 引用：Utility、Onchange、Route……</td></tr>
+    <tr><td>Automation</td><td>自动化</td><td>OOTB 的可配置 Rule，作为 Step 或流程工具使用</td></tr>
+    <tr><td>Call-Automation</td><td>—</td><td>activity 里调用 Automation 的方法</td></tr>
+    <tr><td>Declare OnChange</td><td>变化时声明</td><td>属性变化时跑 activity 或挂起工作对象</td></tr>
+    <tr><td>Business exception</td><td>业务异常</td><td>用于挂起工作时的那个 When 条件</td></tr>
+    <tr><td>Suspend work object</td><td>挂起工作对象</td><td>强制停掉 Case 上所有流程，交给 Policy Override Flow 复核</td></tr>
+    <tr><td>pyChangedProperties</td><td>—</td><td>OnChange activity 里看"谁变了"的列表</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Activity vs Data Transform</h4><p>activity 什么都能做、GOTO、单上下文；Data Transform 只做映射、按块、有 Source / Target、可 super call。设值首选后者。</p></div>
+    <div class="card"><h4>Automation vs Activity</h4><p>Automation 是现成、低代码、带输入输出的；activity 是自己写的。activity 里可以调 Automation。</p></div>
+    <div class="card"><h4>Declare Expression vs Declare OnChange</h4><p>前者"变化时重算一个值"；后者"变化时执行一个动作"。计算优先 Expression。</p></div>
+    <div class="card"><h4>Declare OnChange vs Declare Trigger</h4><p>OnChange 在属性变化的那一刻（每步之后）跑；Trigger 在对象保存等数据库事件时跑。变化频繁、保存稀少时 Trigger 更省。</p></div>
+    <div class="card"><h4>When 列 vs Jump 列</h4><p>When 在步骤前判断"做不做"；Jump 在步骤后判断"去哪一步"。</p></div>
+    <div class="card"><h4>Activity 类型：Activity vs Utility</h4><p>Activity 类型不能被流程直接引用；被流程 Utility 形状调用的要设 Utility。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 需要在每晚非高峰时段自动把理赔上传到外部系统，这属于 activity 的哪类适用场景？</summary>
+    <div class="ans">定期事件 / 后台处理：由 Job scheduler 定时运行一个 activity。</div></details>
+  <details class="quiz"><summary>Q2. 一位开发者写了一个 40 步、含两段 Java 的 activity 来给 Case 属性赋值，按最佳实践应该怎么改？</summary>
+    <div class="ans">设值改用 Data Transform；必须保留的 activity 拆成多个单一职责的小 activity（25 步以内），去掉 Java 步骤，改用标准方法或库函数。</div></details>
+  <details class="quiz"><summary>Q3. 一个 activity 要遍历订单列表的每一页、把状态改成 Shipped，用哪一列？</summary>
+    <div class="ans">Loop（For each embedded page 遍历 Page List），Step page 设为列表的 pxResults。</div></details>
+  <details class="quiz"><summary>Q4. 想让只有持某 Privilege 的用户能运行一个 activity，在哪里配？</summary>
+    <div class="ans">activity 的 Security 标签，Restrict access 区的 Privilege 列表。</div></details>
+  <details class="quiz"><summary>Q5. 在一个由 Declare OnChange 调用的 activity 里，怎么知道是哪一个被盯属性变了？</summary>
+    <div class="ans">读 pyDeclarativeContext 页上的 pyChangedProperties。</div></details>
+  <details class="quiz"><summary>Q6. 检测到可疑欺诈时要立刻停掉 Case 的全部处理，交给专人复核，怎么配？</summary>
+    <div class="ans">Declare OnChange 盯相关属性，When 写业务异常条件，Choose Action 选 Suspend Work Object，指定 Policy Override Flow 和 Error message。</div></details>
+  <details class="quiz"><summary>Q7. Declare OnChange 设好了却从不触发，activity 类型是 Utility，问题在哪？</summary>
+    <div class="ans">被 OnChange 调用的 activity 必须是 Onchange 类型。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge（路线下一项）</b>：<a href="40.Automating-actions-when-a-property-value-changes.html">40 Automating actions when a property value changes</a>（Flow Action 刷新 + Declare OnChange + OnChange activity + 只读条件）。</li>
+    <li><b>路线上的上一项</b>：<a href="38.Define-run-time-settings.html">38 Define run-time settings</a>。</li>
+    <li><b>之后</b>：<a href="41.Background-processing.html">41 Background processing</a>（Queue processor、Job scheduler 都靠 activity 定义要做的事；本页 1.2 的第一个场景）。</li>
+    <li><b>本目录相关</b>：<a href="19.Flow-Action-processing.html">19 Flow Action processing</a>（前后处理三种动作）、<a href="20.Configuring-Flow-Action-post-processing.html">20</a>（后处理跑标准 activity addWorkObjectParty）、<a href="33.Access-control.html">33 Access control</a>（Privilege）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.html">29 Automation shapes</a>、<a href="../system-architect-v8/47.Using-Data-Transforms.html">47 Using Data Transforms</a>、<a href="../system-architect-v8/33.Using-Decision-tables-and-Decision-trees.html">33</a>（Declare Expression）、<a href="../system-architect-v8/61.Debugging-application-errors.html">61 Debugging application errors</a>（Tracer）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="43.Measuring-system-performance.html#t4">43 的第 4 节</a>（Performance Profiler 逐步跟踪 activity、When、Data Transform）、<a href="44.Reviewing-log-files.html#t1-7">44 的 1.7</a>（Log-Message 用 InfoForced 强制写日志）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Activities and Automations」Module (v7) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

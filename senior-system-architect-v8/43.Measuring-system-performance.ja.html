@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Measuring system performance</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Measuring system performance</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="43.Measuring-system-performance.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. パフォーマンスのテストのツール</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜパフォーマンスを測るのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Performance のランディングページと 3 つのツール</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 観察、理解、解決</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 4 つのツールがそれぞれ担うもの</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Performance Analyzer（PAL）</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 PAL とは、どこから開くか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 測定：Reset、Add Reading、Save</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 要約の 3 種類の行：TOTAL / DELTA / INIT</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 詳細：2 種類のセッションと 10 の指標</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 初回のアセンブリー（FUA）は読み値をゆがめる</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 Elapsed / CPU / Count と「どれだけ遅いと遅いのか」</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li><a href="#t3">3. Database Trace</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 何を記録するか、代償は何か</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Trace Options</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 4 つのボタン：開始、停止、オプション、ダウンロード</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 結果を読む：まずいちばん遅いものを見る</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. Performance Profiler</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 何を追跡するか</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 2 つの段階とノード全体の分析</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 結果を読む：10 のフィールド</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ Profiler と PAL をどう組み合わせるか</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 確認テスト</a></li>
+    <li><a href="#t5">5. Pega Diagnostic Center（PDC）</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 PDC とは</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 3 つの大事な特性</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 ★ 開発サイクルでの責任と能動的な監視</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 ★ データの扱いとプライバシー</a></li>
+    <li class="lvl2"><a href="#t5-5">5.5 SDLC とポイント</a></li>
+    <li class="lvl2"><a href="#t5-q">5.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">6. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">7. モジュール総合問題</a></li>
+    <li><a href="#next">8. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Measuring system performance</h1>
+  <div class="cn">PAL で 1 回のセッションがどれだけリソースを使ったかを見、Database Trace で SQL を見、Performance Profiler でどのステップが遅いかを見、PDC でシステム全体の健康の傾向を見る —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">約 1 時間 20 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Performance</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>パフォーマンスのテストがなぜ大事かを説明できる。</li>
+    <li>Performance Analyzer、Database Trace、Performance Profiler の 3 つのツールの用途を区別できる。</li>
+    <li>Pega Diagnostic Center（PDC）の役割を説明できる。</li>
+  </ul>
+  <p>モジュールの導入：Pega Platform はパフォーマンスの統計とイベントでアプリケーションのパフォーマンスを評価し、問題が Pega のサーバーにあるのか、ワークフローが呼ぶ外部システムにあるのかを区別する手助けをします。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/measuring-system-performance/v8/in/92306" target="_blank">Module：Measuring system performance (v8) ↗</a></td><td>1 h 20 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/performance-testing-tools/v5/in/92306/94071" target="_blank">Performance testing tools ↗</a></td><td>15 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/performance-analyzer-pal/v7/in/92306/94071" target="_blank">The Performance Analyzer (PAL) ↗</a></td><td>15 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/database-trace/v6/in/92306/94071" target="_blank">The Database Trace ↗</a></td><td>15 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/performance-profiler-tool/v6/in/92306/94071" target="_blank">Performance Profiler tool ↗</a></td><td>15 min</td></tr>
+    <tr><td>5</td><td><a href="https://academy.pega.com/topic/pega-diagnostic-center-introduction/v1/in/92306/94071" target="_blank">Pega Diagnostic Center introduction ↗</a></td><td>15 min</td></tr>
+    <tr><td>2.1 補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/performance-statistics-pal.html" target="_blank">Tracking utilization statistics with Performance Analyzer ↗</a>（docs の検索で追加取得）</td><td>—</td></tr>
+    <tr><td>7 総合問題</td><td>Module Quiz（5 min、問題は非公開のため本文をもとに自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：4 つのツールを近いところから遠いところへ</h3>
+  <div class="hier">
+    <div class="lvl top">パフォーマンスの問題はどこにあるか？Pega のサーバー / データベース / 外部システム</div>
+    <div class="lvl stage">PAL：自分のこの 1 回のセッションでどれだけリソースを使ったか（時間、CPU、データベースの読み取り、外部の呼び出し）—— まずこれで「どの部分か」を突き止める</div>
+    <div class="lvl process">Database Trace：PAL がデータベースが遅いと示したとき、SQL、BLOB の読み書き、コミットを 1 件ずつ見る</div>
+    <div class="lvl step">Performance Profiler：activity / When / Data Transform を 1 つずつ見て、どのステップが遅いかを見る</div>
+    <div class="lvl alt">PDC：クラウドの SaaS で、すべての環境から継続的にアラート、健康のパルス、ガードレールの違反を集め、傾向のダッシュボードを出す</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    最初の 3 つのツールはどれも Dev Studio の <b>Performance のランディングページ</b>にあり、下のツールバーの Performance からも開けます。CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t1-2">61 の 1.2</a> で説明した Tracer と同じツールバーに並んでいます。Profiler が追跡する activity、When、Data Transform の構造は <a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a> で説明しました。PAL のルールのアセンブリーの指標（RA Elapsed）を読むには、まず <a href="09.Rule-resolution.ja.html">09 Rule resolution</a> を理解する必要があり、詳しい説明は <a href="45.Debugging-system-performance.ja.html#t2">45 の 2 節</a>にあります。対になる Challenge は <a href="46.Assessing-application-performance.ja.html">46</a> で、PAL でベースラインを 1 回測り、データページの Scope を変え、もう 1 回測ります。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    5 つの Topic の番号付きの図にはどれも説明文があるので、原文どおりに書きました。補足の枠は 3 か所で、Academy での照合待ちです：補足 1（1.3）3 つの手順がそれぞれどのツールに当たるか、補足 2（2.4）Constellation のユーザーの操作がどちらの種類のセッションに入るか、補足 3（4.4）PAL と Profiler を使う順番。Topic 1 のドラッグ＆ドロップの問題は本文の定義から対応を示しました。ほかの Topic の理解度チェックには文字の問題文がないので、総合問題は本文をもとに自作しています。
+    <br>用語：PAL、Database Trace、Performance Profiler、Elapsed / CPU / Count は画面の表記のまま英語で残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Performance testing tools <span class="en">パフォーマンスのテストのツール</span></h2>
+  <div class="meta">Topic「Performance testing tools」に対応 · 15 分 · 原ページの小見出し：Performance Analyzer (PAL) / Database Trace / Performance Profiler / Pega Diagnostic Center (PDC)
+    <a href="https://academy.pega.com/topic/performance-testing-tools/v5/in/92306/94071" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜパフォーマンスを測るのか</h3>
+  <p>ユーザーの満足と業務の価値は、しばしばシステムが「感覚的に」速いかどうかで決まります。Pega はパフォーマンスを監視し対処するための一連のツールを用意しています。ユーザーが本番で不満を言うのを待つのではなく、<b>開発の段階</b>からそれを使い、設定が十分に速く動くことを確かめます。</p>
+
+  <h3 id="t1-2">1.2 ★ Performance のランディングページと 3 つのツール</h3>
+  <p>Dev Studio の <b>Performance のランディングページ</b>（Configure › System › Performance）に 3 つのツールが集まっています：</p>
+  <ul>
+    <li><b>Performance Analyzer（PAL）</b></li>
+    <li><b>Database Trace</b></li>
+    <li><b>Performance Profiler</b></li>
+  </ul>
+  <p>これらはツールバーの <b>Performance</b> のツールからも開けます。この 3 つで<b>パフォーマンスの統計（performance statistics）</b>を集めます。統計は、問題が Pega のサーバー、データベース、呼ばれる外部システムのどこにあるのかを区別する手助けをし、どれであってもどう改善すればよいかを教えてくれます。</p>
+
+  <h3 id="t1-3">1.3 ★ 観察、理解、解決</h3>
+  <p>原文が示す調べ方の 3 つの手順：</p>
+  <div class="flow">
+    <div class="st">① Observe 観察：ユーザーの操作を見て、ベースラインを取る</div>
+    <div class="st">② Comprehend 理解：どの指標が主な時間の使いどころを示しているかを見る</div>
+    <div class="st process">③ Resolve 解決：狙いを定めて設定や設計を変え、もう 1 回測って確かめる</div>
+  </div>
+  <div class="box extra">
+    <b>補足 1：3 つの手順でそれぞれどのツールを使うか（推定）</b>
+    原文は 3 つの手順を挙げるだけで、どのツールと組み合わせるかは書いていません。4 つのツールの位置付けから考えると：① 観察は <b>PAL</b> でベースラインを取り（2.2 では Reset の後に画面ごとに Add Reading する）、② 理解では PAL の詳細でどの Elapsed がいちばん大きいかを見て、データベースが大半なら <b>Database Trace</b> を開き、どの activity / Data Transform のステップが遅いかを知りたいなら <b>Profiler</b> を開き、③ 解決した後に<b>もう 1 回 PAL で測って</b>比べる、と考えられます。<a href="46.Assessing-application-performance.ja.html">46 の Challenge</a> はまさにこの順番です：PAL のベースライン → データページを変える → PAL で測り直す。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 4 つのツールがそれぞれ担うもの</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ツール</th><th>担うもの</th><th>ポイント</th></tr>
+    <tr><td><b>PAL</b></td><td><b>1 つのリクエスターのセッション</b>の処理がどれだけシステムのリソースを使ったか</td><td>Pega はいつもリソースの統計を積み上げており、PAL は既存のデータを読むだけなので<b>処理を遅くしない</b>。パフォーマンスに関わる設定を変える前にこれでベースラインを決め、変えた後に比べる</td></tr>
+    <tr><td><b>Database Trace</b></td><td>データベースのパフォーマンスの問題のときの調整</td><td>PAL の読み値がデータベースの操作に問題があると示したときに開く。照会、コミットなど、すべての SQL の操作を追跡できる</td></tr>
+    <tr><td><b>Performance Profiler</b></td><td>セッションの中の <b>activity、When、Data Transform</b> の実行ごとの詳しいパフォーマンス</td><td>この 3 種類の Rule の<b>すべてのスレッド、すべてのルールセット</b>での実行を 1 回ずつ追跡する。PAL といっしょに使う</td></tr>
+    <tr><td><b>PDC</b></td><td>すべての活動中の Pega のアプリケーションのリアルタイムのパフォーマンスと健康の指標</td><td>Pega Cloud で動く SaaS。アラート、システムの健康のパルス（health pulse）、ガードレールの違反をまとめ、傾向のダッシュボードを出し、問題を予測して直し方を提案する</td></tr>
+  </table>
+  </div>
+  <p>原ページのドラッグ＆ドロップの問題は、この表を逆から問うものです：データベースの調整 → Database Trace、1 つのリクエスターのセッションのリソース → PAL、activity / When / Data Transform の詳しい追跡 → Profiler、すべてのアプリケーションのリアルタイムの健康 → PDC。</p>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Performance のランディングページにはどの 3 つのツールが集まっていますか？ほかにどこから開けますか？</summary>
+    <div class="ans">PAL、Database Trace、Performance Profiler です。ツールバーの Performance のツールからも開けます。</div></details>
+  <details class="quiz"><summary>Q2. パフォーマンスの統計は主に、問題がどの 3 か所のどこにあるかを区別する助けになりますか？</summary>
+    <div class="ans">Pega のサーバー、データベース、呼ばれる外部システムです。</div></details>
+  <details class="quiz"><summary>Q3. 原文の調べ方の 3 つの手順は？</summary>
+    <div class="ans">観察してベースラインを取る、どの指標が主な時間の使いどころかを理解する、狙いを定めて変更し新しい測定で確かめる、です。</div></details>
+  <details class="quiz"><summary>Q4. PAL を開いていてもシステムを遅くしないと言えるのはなぜですか？</summary>
+    <div class="ans">Pega はもともといつもリソースの統計を積み上げており、PAL は既存のデータを読むだけだからです。</div></details>
+  <details class="quiz"><summary>Q5. Profiler はどの 3 種類の Rule を追跡しますか？Database Trace はいつ開きますか？</summary>
+    <div class="ans">activity、When、Data Transform です。PAL の読み値がデータベースの操作に問題があると示したときに開きます。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. The Performance Analyzer (PAL) <span class="en">パフォーマンスの分析ツール</span></h2>
+  <div class="meta">Topic「The Performance Analyzer (PAL)」に対応 · 15 分 · 原ページの小見出し：Measurement of application performance / Summary display / Analysis of performance data
+    <a href="https://academy.pega.com/topic/performance-analyzer-pal/v7/in/92306/94071" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 PAL とは、どこから開くか</h3>
+  <p>PAL は Pega が集めたすべてのパフォーマンスの統計を 1 つのビューにまとめ、<b>1 つのリクエスターのセッション</b>がどれだけシステムのリソースを使ったかを見るのに使います。入り口は 3 つ：</p>
+  <ul>
+    <li>Dev Studio：<b>Configure › System › Performance</b> のランディングページの PAL。</li>
+    <li>ツールバーの <b>Performance</b> のツール。</li>
+    <li>Constellation のアプリケーション：<b>ユーザーの Web Portal</b> で直接 PAL を開いてデバッグする（<a href="46.Assessing-application-performance.ja.html#t1-3">46 の 1.3</a> に経路を書いた：Portal のヘッダーの <b>Account › PAL Profiler</b>）。</li>
+  </ul>
+  <p>公式ドキュメントの補足 2 点：PAL は、ソフトウェアを変える、ハードウェアを変える、Rule を変えるのどれがより速くなるか（応答が速くなるかスループットが上がるか）を評価する手助けになります。PAL のデータは専用のテーブルにあり、専用の Job scheduler が保存期間に沿って期限切れのデータを消します。保存期間は <code>prconfig/usage/retentionperiod/default</code> という動的システム設定で決まり、長く残しすぎるとシステムの足を引っ張ります。</p>
+
+  <h3 id="t2-2">2.2 ★ 測定：Reset、Add Reading、Save</h3>
+  <ol>
+    <li><b>Reset Data</b>：まずゼロに戻します。システムはいつも監視しているので、ゼロに戻さないと前に記録したデータが結果に混ざります。</li>
+    <li><b>Add Reading</b>：読み値を 1 回加えます。ベストプラクティスは読み値ごとに区切りを決めることで、たとえば<b>Flow Action 1 つに 1 回</b>、または<b>画面の描画 1 回に 1 回</b>など、測るプロセスに合わせます。</li>
+    <li><b>Save Data</b>：結果を Excel でダウンロードします。</li>
+  </ol>
+  <p>原文の Tip：問題が<b>出たらすぐ PAL を見る</b>。長い呼び出しの連なりをためてから分析しないこと。長いほど読みにくくなります。</p>
+
+  <h3 id="t2-3">2.3 ★ 要約の 3 種類の行：TOTAL / DELTA / INIT</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>行</th><th>位置</th><th>意味</th></tr>
+    <tr><td><b>TOTAL</b></td><td>いちばん上の行</td><td>セッションの開始または最後の Reset Data からの<b>合計</b></td></tr>
+    <tr><td><b>DELTA</b></td><td>中ほどで、操作ごとに行が増える</td><td>各行は<b>1 つ前の DELTA または INIT の行と比べて</b>増えた量</td></tr>
+    <tr><td><b>INIT</b></td><td>いちばん下の行</td><td>Performance のツールが最初に初期化されたときの読み値。始めたばかりならほとんど 0 に近い。<b>0 に近くなければ Reset Data をクリックする</b></td></tr>
+  </table>
+  </div>
+  <p>つまり「ある画面でどれだけかかったか」を見るには、その画面に当たる <b>DELTA</b> の行を見ます。<a href="46.Assessing-application-performance.ja.html#t1-4">46</a> で記録したのは、最初の DELTA の Total Elapsed と Total CPU です。</p>
+
+  <h3 id="t2-4">2.4 ★ 詳細：2 種類のセッションと 10 の指標</h3>
+  <p>要約の INIT、DELTA、TOTAL をクリックすると、PAL はその読み値の詳細を開き、2 種類に分けて示します：</p>
+  <div class="two">
+    <div class="card"><h4>DX API sessions</h4><p>DX API の呼び出しから出たデータ：最新の Web の画面と外部システムとの連携。</p></div>
+    <div class="card"><h4>Studio interactions</h4><p>Dev Studio での活動から出たデータ：Rule の編集、管理の操作など。</p></div>
+  </div>
+  <div class="box extra">
+    <b>補足 2：Constellation のユーザーの操作はどちらに入るか（推定）</b>
+    Constellation のフロントエンドの操作は 1 つずつが DX API の呼び出しなので（<a href="45.Debugging-system-performance.ja.html#t4-1">45 の 4.1</a>）、Web Portal でケースを作ったりフォームを送信したりして出た読み値は <b>DX API sessions</b> に入ると考えられます。Dev Studio で Rule を開いたり保存したりするコストは Studio interactions に入ります。業務のプロセスのパフォーマンスを分析するときは、主に前者を見ます。実際のインスタンスでの確認待ちです。
+  </div>
+  <p>あるセッションを選ぶと、PAL は <b>Snapshot</b> を表示します。原文が番号を付けた 10 の指標（単位はどれも秒）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>指標</th><th>意味</th></tr>
+    <tr><td>1</td><td>Int #</td><td>最後に終わったやり取り（interaction）の番号</td></tr>
+    <tr><td>2</td><td>Int Count</td><td>やり取りの総数</td></tr>
+    <tr><td>3</td><td><b>Total Elapsed</b></td><td>このやり取りの合計の時間</td></tr>
+    <tr><td>4</td><td><b>RA Elapsed</b></td><td>ルールのアセンブリー（Rules assembly）の時間</td></tr>
+    <tr><td>5</td><td>Rule I/O Elapsed</td><td>Rule を探す時間</td></tr>
+    <tr><td>6</td><td><b>RDB I/O Elapsed</b></td><td>PegaRULES のデータベースに SQL を実行した時間。Connect SQL による PegaRULES や外部のデータベースへの実行は<b>含まない</b></td></tr>
+    <tr><td>7</td><td><b>Connect Elapsed</b></td><td>Connect の Rule が外部システムを呼ぶのを待った時間</td></tr>
+    <tr><td>8</td><td>Other I/O Elapsed</td><td>PegaRULES のデータベースから Rule ではないインスタンスを読んだり、Rule ではない一覧を取ったりした時間</td></tr>
+    <tr><td>9</td><td><b>Total CPU</b></td><td>合計の CPU の時間</td></tr>
+    <tr><td>10</td><td>RA CPU</td><td>Java のクラスのアセンブリーに使った CPU の時間</td></tr>
+  </table>
+  </div>
+  <p>1.2 の「サーバー / データベース / 外部システム」に当てはめると：RA と CPU の類はサーバーを、<b>RDB I/O</b> はデータベースを、<b>Connect</b> は外部システムを見ます（Connect の Rule は <a href="30.Creating-a-SOAP-connector.ja.html">30</a> で作りました）。</p>
+
+  <h3 id="t2-5">2.5 ★ 初回のアセンブリー（FUA）は読み値をゆがめる</h3>
+  <p>原文の例：同じ読み値で、いちばん上の DELTA は <b>RA Elapsed 6.42</b> 秒、<b>Total Elapsed 11.34</b> 秒を示しています。つまり時間の半分以上がルールのアセンブリーに使われており、この 6.42 秒を除くと合計の時間は半分に満たなくなります。</p>
+  <ul>
+    <li>ルールのアセンブリーは<b>初回使用時のアセンブリー（First Use Assembly、FUA）</b>とも呼ばれます：コストは大きいが<b>一度しか起きません</b>。</li>
+    <li>FUA はほかの読み値も押し上げます：実行した Rule の総数、データベースを読んだ回数、各種の I/O の回数。</li>
+    <li>FUA の影響を受けない結果を得るには：<b>まずプロセスを最後まで 1 回通し</b>、Rule をすべてアセンブリーしてから測り始めます。原文の例は、この影響を示すためにわざと先に 1 回通していません。</li>
+  </ul>
+  <p><a href="46.Assessing-application-performance.ja.html#t1-2">46</a> の最初の手順「まずケースを 1 つ作ってから PAL を開く」はこの理屈です。FUA が起きるタイミングとキャッシュの仕組みは <a href="45.Debugging-system-performance.ja.html#t2-2">45 の 2.2</a> で詳しく説明しています。</p>
+
+  <h3 id="t2-6">2.6 Elapsed / CPU / Count と「どれだけ遅いと遅いのか」</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>キーワード</th><th>意味</th><th>原文の例</th></tr>
+    <tr><td><b>Elapsed</b></td><td>プロセスが使ったシステムの時間（秒）で、CPU の時間を<b>含む</b>ので、ふつう CPU 以上になる</td><td>Elapsed time compiling rules：Rule から生成した Java のコードのコンパイルにどれだけシステムの時間を使ったか</td></tr>
+    <tr><td><b>CPU</b></td><td>今の動作の CPU の処理時間（秒）</td><td>CPU time compiling rules</td></tr>
+    <tr><td><b>Count</b></td><td>ある動作が起きた回数</td><td>Activity Count：1 つのスレッドが起動した activity の数</td></tr>
+  </table>
+  </div>
+  <p>どれだけ遅いと遅いのかに統一の基準はありません：10 分でも許せる場面もあれば、100 ミリ秒を超えたら遅すぎる場面もあります。Lead System Architect、Business Architect といっしょに、<b>プロセスの各ステップに許容できる値を決めます</b>。</p>
+  <p>Elapsed が CPU よりずっと大きいなら、時間の多くは<b>待つ</b>こと（データベースを待つ、外部システムを待つ）に使われています。両者が近いなら、時間の多くは<b>計算</b>に使われています。これは「Elapsed は CPU を含む」ことからそのまま導ける読み方です。</p>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 測り始める前に、なぜまず Reset Data をクリックするのですか？</summary>
+    <div class="ans">システムはいつも監視して積み上げているので、ゼロに戻さないと前のデータが結果に混ざるからです。</div></details>
+  <details class="quiz"><summary>Q2. Add Reading のベストプラクティスは？</summary>
+    <div class="ans">読み値ごとに区切りを決めることで、たとえば Flow Action 1 つ、または画面の描画 1 回に 1 回です。</div></details>
+  <details class="quiz"><summary>Q3. TOTAL、DELTA、INIT の 3 種類の行はそれぞれ何ですか？</summary>
+    <div class="ans">TOTAL：セッションの開始または最後の Reset からの合計。DELTA：1 つ前の DELTA / INIT からの増分。INIT：ツールが最初に初期化されたときの読み値で、0 に近いはずです。</div></details>
+  <details class="quiz"><summary>Q4. どの指標でデータベースを、どの指標で外部システムを見ますか？</summary>
+    <div class="ans">RDB I/O Elapsed で PegaRULES のデータベースの SQL を、Connect Elapsed で Connect の Rule が外部システムを呼ぶのを待った時間を見ます。</div></details>
+  <details class="quiz"><summary>Q5. ある読み値で Total Elapsed 11.34、RA Elapsed 6.42。どう読み、どうすればより実態に近い結果が得られますか？</summary>
+    <div class="ans">時間の半分以上が初回のルールのアセンブリーに使われ、読み値が FUA でゆがんでいます。まずプロセスを 1 回通して Rule をアセンブリーしてから測ります。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. The Database Trace <span class="en">データベースのトレース</span></h2>
+  <div class="meta">Topic「The Database Trace」に対応 · 15 分 · 原ページの小見出し：Configure the Trace settings / Generate Trace / Download data and interpret readings
+    <a href="https://academy.pega.com/topic/database-trace/v6/in/92306/94071" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 何を記録するか、代償は何か</h3>
+  <p>Database Trace はテキストファイルを作り、そこにはリクエスターのセッションと Pega のデータベース（またはほかのリレーショナルデータベース）とのやり取りの <b>SQL 文、Rule のキャッシュのヒットの統計、時間</b>などのデータが入ります。出力を読み解くには、SQL の操作（読み取り、書き込み、挿入）と <b>BLOB</b> の基本的な理解が必要です。</p>
+  <div class="box">
+    <b>本番以外の環境で、短い時間だけ開く</b>
+    Database Trace は出力の量がとても多く、パフォーマンスを遅くします。デバッグに向いた<b>本番以外の環境</b>で、<b>短い時間</b>だけ使います。
+  </div>
+
+  <h3 id="t3-2">3.2 Trace Options</h3>
+  <p><b>Trace Options</b> をクリックすると設定のウィンドウ（Database Trace Events）が開き、追跡できるすべてのイベントが並びます。目の前の問題に関係ないイベントは一覧から外すと、結果がすっきりします。<b>stack trace</b>（呼び出しのスタック）を作るよう選ぶこともできますが、これはとても高くつくので、本当に必要なときだけ開きます。</p>
+
+  <h3 id="t3-3">3.3 ★ 4 つのボタン：開始、停止、オプション、ダウンロード</h3>
+  <p>Performance のランディングページで、原文が番号を付けた 4 つのコントロール：</p>
+  <ol>
+    <li><b>Start trace</b>：緑の再生ボタンで、スイッチになっています。クリックすると追跡が始まり、ボタンは赤の停止ボタンに変わります。</li>
+    <li><b>Stop trace</b>：追跡したい操作を終えたら赤の停止ボタンをクリックします。表がすぐ更新され、それまでに追跡したすべてのスレッドが並びます（原文の例で追跡したのは Portal）。</li>
+    <li><b>Trace Options</b>：<b>始める前に</b>設定しておきます。</li>
+    <li><b>Download trace results</b>：操作したスレッドを見つけ、タブ区切りのファイルをダウンロードし、Excel などの表計算ソフトで見ます。</li>
+  </ol>
+
+  <h3 id="t3-4">3.4 ★ 結果を読む：まずいちばん遅いものを見る</h3>
+  <p>データベースの操作（照会、コミット）がとても遅いとき、DB Trace は原因を見つける手助けをします。結果を読む原則：<b>時間で並べ替え、いちばん高くつくものから調べ</b>、それから影響の小さいものを見ます。ダウンロードしたデータは順に並んだ追跡のイベントで、原文が番号を付けた 5 つの大事なフィールド：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>フィールド</th><th>意味</th></tr>
+    <tr><td>1</td><td><b>Time(s)</b></td><td>この操作の時間（秒）</td></tr>
+    <tr><td>2</td><td><b>Operation</b></td><td>イベントの種類。<code>readBlob</code>、<code>writeBlob</code>、<code>preparedStatement</code> など</td></tr>
+    <tr><td>3</td><td>Size</td><td>BLOB の大きさ、または SQL が返した行の数</td></tr>
+    <tr><td>4</td><td>Note</td><td>操作のわかりやすい説明。<code>Looking for instance Rule-Obj-Property</code>、<code>EMBED-ACTIVITYSTEPS!PYSTEPS</code> など</td></tr>
+    <tr><td>5</td><td><b>SQL</b></td><td>このイベントを終えるために実行した SQL（当てはまる場合）</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>45 とのつながり</b>
+    遅い SQL を手に入れた後どうするか（SQL と置き換える値をデータベースの固有のツールにコピーして分析する、contains を starts with に変える、BLOB を列として公開するかどうか）は <a href="45.Debugging-system-performance.ja.html#t3-7">45 の 3.7</a> にあります。原文の「すべての readBlob の操作」の追跡のスクリーンショットも <a href="45.Debugging-system-performance.ja.html#t3-4">45 の 3.4</a> にあります。
+  </div>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Database Trace の出力には何が含まれますか？</summary>
+    <div class="ans">SQL 文、Rule のキャッシュのヒットの統計、時間など、セッションとデータベースとのやり取りを表すデータです。</div></details>
+  <details class="quiz"><summary>Q2. なぜ本番以外の環境で、短い時間しか開けないのですか？</summary>
+    <div class="ans">出力の量が多く、パフォーマンスに悪い影響を与えるからです。</div></details>
+  <details class="quiz"><summary>Q3. Trace Options で気をつけるべきスイッチは？</summary>
+    <div class="ans">関係ないイベントを外して結果をすっきりさせること、stack trace はとても高くつくので必要なときだけ開くことです。</div></details>
+  <details class="quiz"><summary>Q4. 追跡を止めた後、どの結果をダウンロードしますか？</summary>
+    <div class="ans">操作したスレッドを見つけ、そのタブ区切りのファイルをダウンロードします。</div></details>
+  <details class="quiz"><summary>Q5. 結果を手に入れたら、まずどの行を見ますか？Operation の列にはどんな値が出てきますか？</summary>
+    <div class="ans">Time(s) で並べ替えていちばん遅いものから見ます。readBlob、writeBlob、preparedStatement などです。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Performance Profiler tool <span class="en">パフォーマンスのプロファイラー</span></h2>
+  <div class="meta">Topic「Performance Profiler tool」に対応 · 15 分 · 原ページの小見出し：Interpret Performance Profiler results
+    <a href="https://academy.pega.com/topic/performance-profiler-tool/v6/in/92306/94071" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 何を追跡するか</h3>
+  <p>Profiler は診断のツールで、アプリケーションの<b>どの部分</b>（フローのステップ、Data Transform、activity）がパフォーマンスの問題を起こしているかを見つける手助けをします。リクエスターのセッションで詳しい指標を記録し、Rule の<b>実行時間と実行の順番</b>の完全な追跡を作ります。ユーザーの操作とパフォーマンスの結果を直接突き合わせれば、正確に診断し、最適化に集中できます。</p>
+  <div class="box">
+    <b>コストがとても大きいので、使い終わったらすぐ止める</b>
+    Profiler は処理のコストがとても大きいです。データを集め終わったらすぐに止めます。
+  </div>
+
+  <h3 id="t4-2">4.2 2 つの段階とノード全体の分析</h3>
+  <div class="flow">
+    <div class="st">① 記録：Profiler を開いたまま関連する機能を実行する</div>
+    <div class="st process">② 分析：読み値の規則性と異常を見る</div>
+  </div>
+  <p>ふつうは<b>1 つのリクエスター</b>の Rule の使い方だけをプロファイルします。<b>ノード全体</b>のすべての活動をプロファイルして、システム全体の使われ方を見ることもできます（公式ドキュメント Profiling all node activity）。</p>
+
+  <h3 id="t4-3">4.3 ★ 結果を読む：10 のフィールド</h3>
+  <p>結果の表で <b>Download</b> のアイコンをクリックして CSV で保存し、Excel で見ます。原文が番号を付けたフィールド：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>意味</th></tr>
+    <tr><td>Sequence</td><td>各 activity のステップ（またはほかの行）の開始の印</td></tr>
+    <tr><td>Interaction</td><td>やり取りの番号で、Performance のツールが記録するものと同じ。ログインのフォームが最初に表示されたときが 1</td></tr>
+    <tr><td>Activity</td><td>activity、When、Data Transform の handle</td></tr>
+    <tr><td>Caller</td><td>今の Rule を呼んだ activity の handle</td></tr>
+    <tr><td><b>Step</b></td><td>ステップの番号。<b>When はいつも W</b>、<b>Data Transform はいつも M</b></td></tr>
+    <tr><td>Method Name or When Result</td><td>activity：そのステップのメソッド。When：true または false。Data Transform：空</td></tr>
+    <tr><td><b>Total CPU time</b></td><td>そのステップの CPU の秒数。Call や Java があるときは呼ばれた activity の CPU を<b>含む</b></td></tr>
+    <tr><td><b>CPU Time Without Children</b></td><td>上と同じだが、呼ばれた処理を<b>含まない</b></td></tr>
+    <tr><td><b>Total Wall Time</b></td><td>そのステップを終えるのにかかった実際の時間。同じサーバーのほかのユーザー、データベースの待ち、外部のイベントの待ちの影響を受ける</td></tr>
+    <tr><td>Wall Time Without Children</td><td>そのステップそのものの実際の時間で、呼ばれた処理を含まない。activity を呼びつつ大量の計算もする Java のステップを単独で見るのに使う</td></tr>
+  </table>
+  </div>
+  <p>読み方：Total が大きく Without Children が小さいなら、遅いのは<b>呼ばれた下の層</b>なので、Caller をたどって下へ探します。どちらも大きいなら、<b>このステップそのもの</b>が遅いのです。Call と Branch の違いは <a href="39.Activities-and-Automations.ja.html#t2">39 の 2 節</a>を見てください。</p>
+
+  <h3 id="t4-4">4.4 ★ Profiler と PAL をどう組み合わせるか</h3>
+  <p>原文（Topic 1）：Profiler は PAL と<b>いっしょに使う</b>べきです：Profiler は具体的に<b>どのステップ</b>かを絞り込み、PAL は<b>原因</b>が何かを絞り込みます。</p>
+  <div class="two">
+    <div class="card"><h4>PAL が答えること</h4><p>時間がどの種類のリソースに使われたか：ルールのアセンブリー、データベース、外部システム、CPU。</p></div>
+    <div class="card"><h4>Profiler が答えること</h4><p>時間がどの activity / When / Data Transform のどのステップに使われたか。</p></div>
+  </div>
+  <div class="box extra">
+    <b>補足 3：使う順番（推定）</b>
+    Profiler はコストが大きく、PAL はほとんどコストがないので、ふつうは<b>PAL が先、Profiler が後</b>と考えられます：まず PAL の DELTA で遅いのがどの画面か、どの種類のリソースで遅いのかを見つけます。CPU や Rule の実行が大半で、どの activity のステップかを知る必要があるなら、Profiler を開いてその画面の操作だけを記録し、記録したらすぐ止めます。データベースが大半なら Database Trace に移ります。
+  </div>
+
+  <h3 id="t4-q">4.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Profiler が追跡する 3 種類の Rule は？</summary>
+    <div class="ans">activity、When、Data Transform です。</div></details>
+  <details class="quiz"><summary>Q2. なぜできるだけ早く Profiler を止めるのですか？</summary>
+    <div class="ans">処理のコストがとても大きいからです。</div></details>
+  <details class="quiz"><summary>Q3. Step の列に出る W と M はそれぞれ何を表しますか？</summary>
+    <div class="ans">W は When の Rule、M は Data Transform です。</div></details>
+  <details class="quiz"><summary>Q4. Total CPU time と CPU Time Without Children が大きく違うとき、何を示していますか？</summary>
+    <div class="ans">時間の多くが、このステップが呼んだ処理（Call や Java が呼ぶ activity）に使われていることです。</div></details>
+  <details class="quiz"><summary>Q5. Profiler と PAL の役割分担は？</summary>
+    <div class="ans">Profiler は具体的なステップまで、PAL は原因まで絞り込みます。2 つを組み合わせて使います。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Pega Diagnostic Center introduction <span class="en">PDC の入門</span></h2>
+  <div class="meta">Topic「Pega Diagnostic Center introduction」に対応 · 15 分 · 原ページの小見出し：Pega Infinity context / Effective use of PDC / Data processing / PDC in the SDLC / Key takeaways
+    <a href="https://academy.pega.com/topic/pega-diagnostic-center-introduction/v1/in/92306/94071" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t5-1">5.1 PDC とは</h3>
+  <p>Pega Diagnostic Center はクラウドを基盤とするツールで、Pega Infinity で作ったアプリケーションを監視し、トラブルシューティングします。<b>すべての Pega のライセンスに PDC が含まれています</b>。アプリケーションがクラウドとオンプレミス（on-premises）のどちらにデプロイされていても、パフォーマンスと安定性を保つための大事なツールです。</p>
+  <p>Pega Infinity は CRM のアプリケーションとインテリジェントな自動化のツールの一式で、企業向けのアプリケーションをすばやく開発しデプロイするためのものです。PDC はそれに統一された監視と保守の手段を提供します。</p>
+
+  <h3 id="t5-2">5.2 3 つの大事な特性</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>特性</th><th>説明</th></tr>
+    <tr><td>Pega-specific insights</td><td>Pega 特有のアラートとイベントを追跡し、システムの指標を分析して、Pega の視点から健康とパフォーマンスを見る</td></tr>
+    <tr><td>Automated detection and diagnosis</td><td>問題を自動で見つけて診断し、解決を手伝い、開発と保守をより効率的にする</td></tr>
+    <tr><td>Collaboration</td><td>顧客、パートナー、Pega の社員がみな PDC を使い、トラブルシューティングとパフォーマンスの改善で協力できる</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t5-3">5.3 ★ 開発サイクルでの責任と能動的な監視</h3>
+  <p>PDC は機能がとても多く、最初はどこから手を付けてよいかわからないと感じます。原文は Pega Diagnostic Center explained のモジュールを出発点としてすすめています（このルートにはない）。PDC は設計、開発、テスト、本番の各段階でアプリケーションの品質を高め、次のことを可能にします：</p>
+  <ul>
+    <li>アプリケーションを、より少ないリソースで、より失敗が少なくなるように設計する。</li>
+    <li>より上の環境に上げる前に<b>品質のゲート（quality gate）</b>を設ける。</li>
+    <li><b>ベースライン</b>を作り、更新のたびに比べて、パフォーマンスの後退（regression）を見つける。</li>
+  </ul>
+  <p>ただし原文は強調しています：PDC はツールで、<b>アプリケーションを開発し、監視し、保守する責任はあなたにあります</b>。</p>
+  <div class="two">
+    <div class="card"><h4>受け身：起きてから調べる</h4><p>PDC はもちろんトラブルシューティングに使えます。</p></div>
+    <div class="card"><h4>能動的：ベストプラクティス</h4><p>指標とグラフを追跡してアプリケーションの内部の状態を理解し、パフォーマンスの劣化や出来の悪いレポートなどの問題を<b>早めに</b>見つけ、繁忙時に問題が起きるのを避けます。</p></div>
+  </div>
+  <p>原文はさらに注意しています：トラブルシューティングのときは、1 件のアラートを孤立して見るのではなく、<b>同じやり取りや同じ時間帯</b>の関連するイベントのまとまりを見ます。互いに照らし合わせると、根本の原因に早くたどり着けます。（<a href="44.Reviewing-log-files.ja.html#t1-5">44 の 1.5</a> でログを読むときも同じ原則です。）</p>
+
+  <h3 id="t5-4">5.4 ★ データの扱いとプライバシー</h3>
+  <ul>
+    <li>PDC は監視のデータを自動で集め、解析し、まとめ、ユーザーが関わる必要はありません。</li>
+    <li><b>個人を特定できる情報（PII）やほかの機微なデータは、ユーザー名を除いて保存も処理も受信もしません</b>。ユーザー名そのものが機微なとき（メールアドレスをユーザー名にしているなど）は、<b>operator ID encryption</b> で暗号化できます。</li>
+    <li>集めるのは診断のデータとアプリケーションの動きのメタデータだけです。</li>
+    <li>データの流れは<b>一方向</b>です：アプリケーションが PDC にデータを送り、PDC はアプリケーションに接続し返しません。</li>
+  </ul>
+
+  <h3 id="t5-5">5.5 SDLC とポイント</h3>
+  <p>ベストプラクティスに沿ったソフトウェア開発のライフサイクル（SDLC）でアプリケーションを作ったりカスタマイズしたりするとき、パフォーマンスや安定性のような「非機能」の面もきちんと評価しなければならず、PDC は各段階で使えます（公式ドキュメント Use cases of Pega Diagnostic Center が段階ごとにやり方を並べている）。原文の 4 つのポイント：</p>
+  <ol>
+    <li>PDC は Pega のアプリケーションのパフォーマンスを監視し改善する総合的なツールで、汎用の監視ツールとは違い、Pega に特化した視点を与えます。</li>
+    <li>プライバシーを重んじます：集めるのは診断のデータとパフォーマンスのメタデータだけで、暗号化できるユーザー名を除いて PII には触れません。</li>
+    <li>ライセンスに付いているので、Pega のアプリケーションを管理する第一の選択肢であるべきで、テスト、デプロイから継続的な監視まで使えます。</li>
+    <li>トラブルシューティングだけではありません：能動的に監視し、問題が深刻になる前に対処します。</li>
+  </ol>
+
+  <h3 id="t5-q">5.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. PDC は別に購入する必要がありますか？Pega Cloud でしか使えませんか？</summary>
+    <div class="ans">必要ありません。すべての Pega のライセンスに含まれ、クラウドでもオンプレミスでもデプロイされたアプリケーションで使えます。</div></details>
+  <details class="quiz"><summary>Q2. PDC はどの種類のデータをまとめて傾向のダッシュボードを出しますか？</summary>
+    <div class="ans">アラート、システムの健康のパルス、ガードレールの違反です。</div></details>
+  <details class="quiz"><summary>Q3. PDC を使うベストプラクティスはトラブルシューティングと能動的な監視のどちらですか？なぜですか？</summary>
+    <div class="ans">能動的な監視です：パフォーマンスの劣化や出来の悪いレポートなどを早めに見つけ、繁忙時に問題が起きるのを避けられるからです。</div></details>
+  <details class="quiz"><summary>Q4. PDC はどの個人データを集めますか？機微なときはどうしますか？</summary>
+    <div class="ans">ユーザー名だけです。ユーザー名が機微なとき（メールアドレスなど）は operator ID encryption で暗号化します。</div></details>
+  <details class="quiz"><summary>Q5. PDC が逆にアプリケーションを変えることはありますか？</summary>
+    <div class="ans">ありません。データの流れは一方向で、アプリケーションが PDC に送り、PDC はアプリケーションに接続し返しません。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>6. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Performance landing page</td><td>パフォーマンスのランディングページ</td><td>Configure › System › Performance で、3 つのツールが集まっている</td></tr>
+    <tr><td>Performance Analyzer (PAL)</td><td>パフォーマンスの分析ツール</td><td>1 つのリクエスターのセッションがどれだけリソースを使ったか</td></tr>
+    <tr><td>Reading / Reset Data / Save Data</td><td>読み値 / ゼロに戻す / 書き出す</td><td>PAL の 3 つの基本の操作</td></tr>
+    <tr><td>TOTAL / DELTA / INIT</td><td>合計 / 増分 / 初期</td><td>PAL の要約の 3 種類の行</td></tr>
+    <tr><td>DX API sessions / Studio interactions</td><td>DX API のセッション / Studio でのやり取り</td><td>PAL の詳細の 2 種類</td></tr>
+    <tr><td>Total Elapsed / Total CPU</td><td>合計の時間 / 合計の CPU</td><td>46 で比べる 2 つの値</td></tr>
+    <tr><td>RA Elapsed</td><td>ルールのアセンブリーの時間</td><td>初回のアセンブリーのときに大きくなる</td></tr>
+    <tr><td>RDB I/O Elapsed / Connect Elapsed</td><td>データベースの SQL の時間 / 外部の呼び出しの待ち</td><td>データベースか外部システムかを区別する</td></tr>
+    <tr><td>First Use Assembly (FUA)</td><td>初回使用時のアセンブリー</td><td>コストが大きく一度だけ。1 回通してから測る</td></tr>
+    <tr><td>Database Trace</td><td>データベースのトレース</td><td>SQL、キャッシュのヒット、時間。短い時間、本番以外で</td></tr>
+    <tr><td>Trace Options / stack trace</td><td>トレースのオプション / 呼び出しのスタック</td><td>関係ないイベントを外す。呼び出しのスタックはとても高くつく</td></tr>
+    <tr><td>readBlob / writeBlob / preparedStatement</td><td>BLOB の読み取り / BLOB の書き込み / プリコンパイルした文</td><td>Operation の列によく出る値</td></tr>
+    <tr><td>Performance Profiler</td><td>パフォーマンスのプロファイラー</td><td>activity / When / Data Transform をステップごとに追跡する。コストが大きい</td></tr>
+    <tr><td>Wall time / Without Children</td><td>実際の時間 / 子の呼び出しを含まない</td><td>Profiler の結果の 2 組の対照の列</td></tr>
+    <tr><td>Pega Diagnostic Center (PDC)</td><td>Pega の診断センター</td><td>クラウドの SaaS で、ライセンスに付いており、能動的に監視する</td></tr>
+    <tr><td>Health pulse / Quality gate / Baseline</td><td>健康のパルス / 品質のゲート / ベースライン</td><td>PDC でよく使う 3 つの概念</td></tr>
+    <tr><td>Operator ID encryption</td><td>オペレーター ID の暗号化</td><td>ユーザー名が機微なときに PDC へのデータを暗号化する</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>PAL vs Profiler</h4><p>PAL はリソースの種類を見て、コストはほとんどない。Profiler は具体的なステップを見て、コストが大きい。PAL が先、Profiler が後。</p></div>
+    <div class="card"><h4>PAL vs Database Trace</h4><p>PAL は「データベースが遅い」と教え、Database Trace は「どの SQL が遅い」と教えます。</p></div>
+    <div class="card"><h4>PAL / Profiler / Trace vs PDC</h4><p>最初の 3 つは開発者が自分のセッションで手で開くもの、PDC はシステム全体のデータを継続的に集めるクラウドのサービスです。</p></div>
+    <div class="card"><h4>Elapsed vs CPU</h4><p>Elapsed は CPU と待ちを含みます。差が大きければ待っており、差が小さければ計算しています。</p></div>
+    <div class="card"><h4>DELTA vs TOTAL</h4><p>ある画面を見るなら DELTA、セッション全体を見るなら TOTAL。</p></div>
+    <div class="card"><h4>Total vs Without Children</h4><p>Profiler で呼ばれた処理を含む / 含まないの違いで、遅いのがこの層か下の層かを判断します。</p></div>
+  </div>
+</section>
+
+<!-- ================= Module Quiz ================= -->
+<section class="topic" id="quiz">
+  <h2>7. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. ユーザーが「あるフォームを開くのに何秒もかかる」と言う。最初に使うツールは何で、なぜですか？</summary>
+    <div class="ans">PAL です：コストがほとんどなく、Reset の後にその画面で Add Reading し、DELTA で時間がどの種類のリソースに使われたかを見ます。</div></details>
+  <details class="quiz"><summary>Q2. PAL の DELTA で RDB I/O Elapsed が大半を占めている。次は何を使いますか？</summary>
+    <div class="ans">Database Trace（本番以外、短い時間）で、Time(s) で並べ替えていちばん遅い SQL / BLOB の操作を見ます。</div></details>
+  <details class="quiz"><summary>Q3. 1 回目の測定では RA Elapsed がとても高く、2 回目はとても低い。原因は？</summary>
+    <div class="ans">1 回目で初回使用時のアセンブリー（FUA）が起き、Rule がアセンブリーされてキャッシュに入った後はもう起きないからです。</div></details>
+  <details class="quiz"><summary>Q4. PAL で Connect Elapsed がとても高い。問題はたいていどこにありますか？</summary>
+    <div class="ans">Connect の Rule が呼ぶ外部システム（外部の応答の待ち）で、Pega のサーバーや PegaRULES のデータベースではありません。</div></details>
+  <details class="quiz"><summary>Q5. ある Data Transform のどのステップがいちばん CPU を使うかを知りたい。どのツールを使い、Step の列には何が出ますか？</summary>
+    <div class="ans">Performance Profiler です。Data Transform の Step の列はいつも M です。</div></details>
+  <details class="quiz"><summary>Q6. リリースのたびにパフォーマンスが後退していないかを自動で確かめたい。どのツールのどの能力を使いますか？</summary>
+    <div class="ans">PDC です：ベースラインを作り、更新のたびに比べて後退を見つけ、より上の環境に上げる前に品質のゲートを設けます。</div></details>
+  <details class="quiz"><summary>Q7. PDC が顧客の名前などの個人データをクラウドに送るのではないかと心配する人がいる。どう答えますか？</summary>
+    <div class="ans">PDC が集めるのは診断のデータとパフォーマンスのメタデータだけで、PII は集めません。唯一の例外はユーザー名で、operator ID encryption で暗号化できます。データは一方向に PDC へ流れます。</div></details>
+</section>
+
+<!-- ================= Next ================= -->
+<section class="topic" id="next">
+  <h2>8. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="44.Reviewing-log-files.ja.html">44 Reviewing log files</a>（ログとアラート。PDC が使うアラートがどこから来るか）。</li>
+    <li><b>その次の項目</b>：<a href="45.Debugging-system-performance.ja.html">45 Debugging system performance</a>（ガードレール、アラートのしきい値、ルールのアセンブリー、データベースの問題、Constellation のツール）。</li>
+    <li><b>対になる Challenge</b>：<a href="46.Assessing-application-performance.ja.html">46 Assessing application performance</a>（PAL のベースライン → データページの Scope を変える → 測り直す）。</li>
+    <li><b>ルートの前の項目</b>：<a href="42.Queuing-a-task-for-background-processing.ja.html">42 Queuing a task for background processing</a>。</li>
+    <li><b>このディレクトリの関連</b>：<a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a>（Profiler が追跡する activity の構造）、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（RA の指標の背後にあるルールの解決とキャッシュ）、<a href="30.Creating-a-SOAP-connector.ja.html">30 Creating a SOAP connector</a>（Connect Elapsed が測るのはまさにこの種類の呼び出し）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/61.Debugging-application-errors.ja.html">61 Debugging application errors</a>（Tracer、同じツールバー）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Measuring system performance」モジュール (v8) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

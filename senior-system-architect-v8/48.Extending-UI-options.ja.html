@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extending UI options</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Extending UI options</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="48.Extending-UI-options.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Constellation UI の拡張方法</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 拡張ポイントが必要な理由</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 5 つの拡張：ローコードから高い投資まで</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Constellation Portals</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Web embed と DX components</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 SDKs と DX API</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Constellation Web embed</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Web embed とは</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ App Studio で Web embed のチャネルを作る</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 snippet の拡張：属性、メソッド、イベント</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 同じページに複数の embed</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 テーマとブランド</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ★ 認証：OAuth 2.0 とサイレント認証</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li><a href="#t3">3. Constellation DX Components</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 DX component が必要な理由</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 UI Gallery：まず既存のものを探す</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 技術スタック：React + PCore / PConnect</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 代償：カスタマイズより設定</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 DX component builder</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ 3 種類のコンポーネント</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 確認テスト</a></li>
+    <li><a href="#t4">4. Constellation SDKs</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 SDK が解決する問題</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Constellation の 3 つの部分</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ Traditional DX API starter pack との違い</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 3 つの SDK</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ バージョンは必ず一致させる</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 確認テスト</a></li>
+    <li><a href="#t5">5. The Constellation DX API</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 DX API とは</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 ★ 2 つのバージョン</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 リクエストの構成と Path パラメーター</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 ★ Headers：x-origin-channel、if-match / eTag</a></li>
+    <li class="lvl2"><a href="#t5-5">5.5 ★ Query パラメーター：viewType、pageName</a></li>
+    <li class="lvl2"><a href="#t5-6">5.6 リクエストボディ</a></li>
+    <li class="lvl2"><a href="#t5-7">5.7 ★ 応答の 4 つの最上位のプロパティ</a></li>
+    <li class="lvl2"><a href="#t5-8">5.8 認証：常に OAuth 2.0</a></li>
+    <li class="lvl2"><a href="#t5-q">5.9 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">6. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">7. モジュール総合問題</a></li>
+    <li><a href="#next">8. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Extending UI options</h1>
+  <div class="cn">標準の Constellation Portal で足りないとき、その先には 4 段の階段がある：Web embed、DX component、SDK、DX API —— 先に進むほど柔軟になり、人手もかかる —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">約 1 時間 10 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>さまざまな顧客のニーズに合わせて、カスタムの Portal を設定する。</li>
+    <li>Pega Web Embed の技術を使って、Pega のアプリケーションを顧客の既存の Web サイトに統合する。</li>
+    <li>Constellation SDK が Constellation DX component を使って Constellation をほかのデザインシステムにつなぐ方法を説明する。</li>
+    <li>Constellation のアプリケーションと Constellation DX API の REST エンドポイントの間で、リクエスト / レスポンスの呼び出しを行う。</li>
+  </ul>
+  <p>モジュールの導入：Constellation と Portal、SDK、Web Embed、Constellation DX API との統合を探り、Pega Platform の機能を既定の顧客向け Portal の外へ広げます。このモジュールは Senior System Architect v8 と Constellation Adoption v3 の 2 つの Mission に属しています。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/extending-ui-options/v3/in/92306" target="_blank">Module：Extending UI options (v3) ↗</a></td><td>1 h 10 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/extensions-constellation-ui/v3/in/92306/93056" target="_blank">Extensions to the Constellation UI ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/constellation-web-embed/v3/in/92306/93056" target="_blank">Constellation Web embed ↗</a></td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/constellation-dx-components/v2/in/92306/93056" target="_blank">Constellation DX Components ↗</a></td><td>15 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/constellation-sdks/v2/in/92306/93056" target="_blank">Constellation SDKs ↗</a></td><td>10 min</td></tr>
+    <tr><td>5</td><td><a href="https://academy.pega.com/topic/constellation-dx-api/v2/in/92306/93056" target="_blank">The Constellation DX API ↗</a></td><td>20 min</td></tr>
+    <tr><td>5.4 補足の根拠</td><td><a href="https://docs.pega.com/bundle/dx-api/page/platform/dx-api/endpoint-patch-assignments-assignmentid-actions-actionid.html" target="_blank">PATCH /assignments/{assignmentID}/actions/{actionID} ↗</a>（docs の検索で追加取得。<a href="50.Exploring-the-DX-API.ja.html">50</a> の Task 7 で使うのがこれです）</td><td>—</td></tr>
+    <tr><td>7 総合問題</td><td>Module Quiz（5 min、問題は非公開のため本文をもとに自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：Constellation UI を拡張する 5 段の階段</h3>
+  <div class="hier">
+    <div class="lvl top">Constellation design system（標準のコンポーネントライブラリ、バックオフィス + セルフサービスの 2 種類のニーズ）</div>
+    <div class="lvl stage">① Constellation Portals · ローコード、規定型、最も早く使い始められる（Topic 1）</div>
+    <div class="lvl stage">② Web embed · ケース / ページを外部の Web ページに埋め込む、HTML5 Web Component（Topic 2）</div>
+    <div class="lvl process">③ Constellation DX components · React でコンポーネントライブラリに新しいコンポーネントを加える（Topic 3）</div>
+    <div class="lvl process">④ SDKs · Angular / React / Web Components、顧客自身のデザインシステムに置き換える（Topic 4）</div>
+    <div class="lvl alt">⑤ Constellation DX API · モデル駆動の REST エンドポイント、どんなフロントエンドでも自分で作れる（Topic 5）</div>
+  </div>
+  <p>上から下へ進むほど、投資が大きくなり、必要なフロントエンドのスキルが増え、自由度も高くなります。5 段はすべて同じ土台の上に立っています。<b>⑤ DX API</b> は標準の Constellation UI が使っているエンドポイントそのもので、①〜④も最終的にはそれを通じてサーバーとやり取りします。</p>
+
+  <div class="box tip">
+    <b>これまでのノートとのつながり</b>
+    Constellation の View、Template、Widget は CSA <a href="../system-architect-v8/13.Application-user-interface-design.ja.html#t2-2">13 の 2.2</a> で基礎を学びました。Portal とチャネルは CSA <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t2-2">55 の 2.2</a>、テーマと design token は <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t5-5">55 の 5.5</a> にあります。このルートの <a href="01.Creating-a-Pega-Platform-application.ja.html">01</a> で初めて「DX API が 2 種類のフロントエンドを同時に支える」ことに触れ、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31</a> では OAuth 2.0 Client Registration を使って Pega API を呼び出し、<a href="47.Debugging-Constellation-applications.ja.html#t4-3">47 の 4.3</a> では Tracer で DX API の Service REST をトレースしました。対応する Challenge は <a href="49.Blending-Traditional-UI-and-Constellation.ja.html">49 Blending Traditional UI and Constellation</a> と <a href="50.Exploring-the-DX-API.ja.html">50 Exploring the DX API</a> です。
+  </div>
+
+  <div class="box">
+    <b>このモジュールは「選択肢を知る」のが中心で、実践は 2 つの Challenge で</b>
+    5 つの Topic で扱うのは「どんな拡張方法があり、それぞれいつ使うか」で、本文には手順ごとの設定操作はありません。Web embed、DX component、SDK はいずれも Pega のインスタンスの外のフロントエンドのプロジェクト（npm、React、Angular）が必要で、ルートには対応する練習がありません。実際に手を動かすのは <a href="50.Exploring-the-DX-API.ja.html">50</a>（Postman で DX API を呼び出す）と <a href="49.Blending-Traditional-UI-and-Constellation.ja.html">49</a>（従来の UI と Constellation の混在。厳密には「移行期の共存」で、このモジュールの 5 段の階段には含まれません）です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    5 つの Topic の図（拡張方法のスペクトラムの図、Portal 内と Web embed 後の同じ View の比較、Signature Capture / Task List / CompareTableLayout のスクリーンショット）は取得できないので、説明文をもとに書きました。各 Topic の最後の理解度チェックは対話型の問題で、取得できません。原文の Note で名指しされたドキュメント（Creating web embed、Authentication in web embeds、Constellation DX API endpoints など）はタイトルだけを記録し、本文は 1 本ずつ取得していません。5.4 では PATCH のエンドポイントのドキュメントを 1 本追加で取得しました。補足の枠は 6 か所で、Academy またはドキュメントでの照合待ちです：補足 1（1.2）スペクトラムの図の順序、補足 2（2.2）snippet のおおまかな形、補足 3（2.4）2 つ目の embed を iframe に入れる理由、補足 4（3.3）PCore と PConnect の役割分担、補足 5（4.3）starter pack の由来、補足 6（5.7）応答の JSON の骨格。
+    <br>用語：Web embed、DX component、SDK、design token、snippet、HTTP ヘッダー名・パラメーター名は英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Extensions to the Constellation UI <span class="en">Constellation UI の拡張方法</span></h2>
+  <div class="meta">Topic「Extensions to the Constellation UI」に対応 · 10 分 · 原ページの小見出し：Available Extensions（Constellation Portals / Web embed / Constellation DX components / SDKs / Constellation DX API）
+    <a href="https://academy.pega.com/topic/extensions-constellation-ui/v3/in/92306/93056" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 拡張ポイントが必要な理由</h3>
+  <p>Constellation design system はとても充実したコンポーネントライブラリで、Constellation の<b>規定型（prescriptive）で標準のまま使える</b>アーキテクチャを支え、バックオフィス（back-office）と顧客のセルフサービス（self-service）の 2 種類のニーズをカバーしています。これを使えば、これまでのどの方法よりも早くアプリケーションを作れます。</p>
+  <p>しかし Pega の顧客はそれぞれ特有のニーズを持っています。フォームを自社のサイトに埋め込みたい顧客もいれば、ブランドの規定で画面を自社のサイトと同じ見た目にしなければならない顧客や、すでに成熟したフロントエンドの技術スタックを持っている顧客もいます。そのため Constellation は「標準」の外側に、一連の<b>拡張ポイント（extension points）</b>とカスタムの UI の選択肢を用意しています。</p>
+  <div class="two">
+    <div class="card"><h4>たとえ：家を買って内装する</h4><p>Portal は内装済みですぐ住める家。Web embed は家具を 1 つ他人の家に運ぶこと。DX component は家具を 1 つ特注して元の家に置くこと。SDK は構造はそのままで家全体の雰囲気を変えること。DX API は基礎と水道・電気だけをもらって家は自分で建てることです。</p></div>
+    <div class="card"><h4>モジュール全体を通じたトレードオフ</h4><p>「自分で建てる」方向に進むほど顧客のニーズにぴったり合いますが、開発時間、バグのリスク、アップグレードのコストも高くなります。Topic 3 の原文はこれを「カスタマイズより設定」と呼んでいます。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 ★ 5 つの拡張：ローコードから高い投資まで</h3>
+  <p>原文：拡張方法は、<b>ローコードで投資の少ない</b>もの（Constellation Portals、Web embed）から、<b>フロントエンドの開発スキルと、より多くの時間と開発への投資が必要な</b>もの（SDKs、DX API）まで一直線に並んでいます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>拡張方法</th><th>ひとこと</th><th>だれが行うか</th><th>いつ選ぶか</th></tr>
+    <tr><td>Constellation Portals</td><td>標準の Portal とセルフサービスの Portal</td><td>ローコードの開発者</td><td>最も早く効果を出したい（fastest time to value）</td></tr>
+    <tr><td>Web embed</td><td>Constellation のコンポーネントや Widget を外部の Web ページに埋め込む</td><td>ローコードの開発者 + Web ページ側でコードを貼る</td><td>Pega で動くフォームを顧客自身のサイトにシームレスに置きたい</td></tr>
+    <tr><td>Constellation DX components</td><td>Pega の UI ライブラリに専用のコンポーネントを加える</td><td>React ができるフロントエンドの開発者</td><td>標準のコンポーネントではある表示 / 操作がどうしても実現できない</td></tr>
+    <tr><td>SDKs</td><td>別のデザインシステムで Pega のアプリケーションを作る</td><td>フロントエンドのエンジニア</td><td>ブランド、デザインシステム、既存のサイトに強い制約がある複雑な UI</td></tr>
+    <tr><td>Constellation DX API</td><td>ケースのデータと View のメタデータを返す REST エンドポイント</td><td>熟練したフレームワーク / フロントエンドのエンジニア</td><td>顧客自身の技術スタックで完全にカスタムの体験を作りたい</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 1：スペクトラムの図の順序（推定）</b>
+    原文の図は取得できません。文章ではっきりしているのは両端だけで、Portals と Web embed が投資の少ない側、SDKs と DX API が投資の多い側です。DX components を真ん中に置いたのは 2 つの点からの推定です。React が必要（Web embed より難しい）である一方、コンポーネント 1 つだけを作り、設定は引き続き App Studio で行う（SDK より軽い）と考えられるからです。原文の紹介の順序も Portals → Web embed → DX components → SDKs → DX API です。
+  </div>
+
+  <h3 id="t1-3">1.3 Constellation Portals</h3>
+  <p>Constellation の Portal は Pega の<b>ローコードで規定型</b>の選択肢で、<b>標準（standard）</b>と<b>セルフサービス（self-service）</b>の 2 種類の Portal が標準で用意されています。これらでアプリケーションを作るのが、最も早く効果を出せる方法です。</p>
+  <div class="box tip">
+    <b>CSA 55 / 56 とのつながり</b>
+    2 種類の Portal（Standard work vs Self-service）は CSA <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t2-2">55 の 2.2</a>、Landing page と Main navigation は <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t2-5">2.5</a>、<a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t2-6">2.6</a> にあります。実際に Portal を作るのは CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html">56 Creating a Constellation Portal</a> です。学習目標の 1 つ目「カスタムの Portal を設定する」が指しているのはこれらで、このモジュールの本文ではこれ以上扱いません。
+  </div>
+
+  <h3 id="t1-4">1.4 Web embed と DX components</h3>
+  <h4>Web embed</h4>
+  <ul>
+    <li>Constellation の UI のコンポーネントや Widget を<b>外部の Web ページに埋め込め</b>ます。最もよくある用途は、Pega で動くフォームをサービス提供側自身の Web アプリケーションにシームレスに置くことです。</li>
+    <li>標準の Portal より少し投資が必要ですが、それでも比較的簡単に実現できます。</li>
+    <li>1 つの Web Component の中で Constellation design system を使ってケースやページを描画します。<b>HTML5 Web Components</b> で <code>pega-embed</code> タグのような完全なカスタムの HTML 要素を定義し、<b>design token</b> でテーマを設定して、画面を親会社のブランドに合わせられます。</li>
+  </ul>
+  <h4>Constellation DX components</h4>
+  <ul>
+    <li>React の開発者がカスタムのコンポーネントで <b>Pega の UI ライブラリを拡張</b>し、特定の用途のためのコンポーネントを作れます。Pega のローコードの編集体験や Constellation design system とシームレスにつながります。</li>
+    <li>公開後は 3 つの場所で使えます：<b>ネイティブの Pega UI</b>、<b>Web embed</b>、<b>React SDK をもとにしたアプリケーション</b>です。</li>
+    <li>React の知識を含むフロントエンドの開発スキルが必要です。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 SDKs と DX API</h3>
+  <h4>SDKs</h4>
+  <p>より複雑な UI で、なおかつ<b>顧客のブランド、デザインシステム、既存のサイトに合わせることを強く求められる</b>場合、SDK が Constellation のアプリケーションを統合する答えになります。現在は <b>Angular、React、Web Components</b> の 3 つがあります。各 SDK はツールのセットで、フロントエンドのエンジニアが Constellation design system <b>以外</b>のデザインシステムで Pega のアプリケーションを素早く作れるようにします。</p>
+  <h4>Constellation DX API</h4>
+  <p>一連の<b>モデル駆動（model-driven）</b>の REST API のエンドポイントで、ケースのデータと <b>View ルール</b>に保存されている UI のメタデータを返します。標準の Constellation UI を動かしているのもこれで、どんなフロントエンドの技術にも対応します。熟練したフレームワーク / フロントエンドのエンジニアは、これをもとに顧客自身の技術スタックで完全にカスタムの Constellation の体験を作れます。</p>
+  <div class="two">
+    <div class="card"><h4>SDK</h4><p>「DX API をどう呼ぶか、状態をどう管理するか」は Pega が用意してくれていて（ConstellationJS Engine）、自分は見た目（デザインシステム）だけを替えます。</p></div>
+    <div class="card"><h4>DX API を直接使う</h4><p>すべて自分で行います。呼び出しの順序、状態管理、描画をすべて自分で書きます。最も自由で、最も手間がかかります。</p></div>
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ローコードで投資の少ない拡張方法はどの 2 つですか？</summary>
+    <div class="ans">Constellation Portals と Web embed です。</div></details>
+  <details class="quiz"><summary>Q2. 最も早く効果を出したい（fastest time to value）場合は、どれを選びますか？</summary>
+    <div class="ans">Constellation Portals です。標準の Portal とセルフサービスの Portal です。</div></details>
+  <details class="quiz"><summary>Q3. Web embed は pega-embed のような要素を何の技術で定義しますか？ テーマはどう設定しますか？</summary>
+    <div class="ans">HTML5 Web Components です。design token でテーマを設定し、親会社のブランドに合わせます。</div></details>
+  <details class="quiz"><summary>Q4. 公開した DX component はどの 3 つの場所で使えますか？</summary>
+    <div class="ans">ネイティブの Pega UI、Web embed、React SDK をもとにしたアプリケーションです。</div></details>
+  <details class="quiz"><summary>Q5. DX API が返す UI のメタデータは、どの種類のルールに保存されていますか？</summary>
+    <div class="ans">View ルールです。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Constellation Web embed <span class="en">Constellation を外部の Web ページに埋め込む</span></h2>
+  <div class="meta">Topic「Constellation Web embed」に対応 · 10 分 · 原ページの小見出し：Constellation Web embed / Web embed functionality
+    <a href="https://academy.pega.com/topic/constellation-web-embed/v3/in/92306/93056" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 Web embed とは</h3>
+  <p>Constellation では、Web embed を使って指定した Constellation の <b>Landing page</b> と<b>ケースの体験</b>を、既存の Web 資産に埋め込めます。<b>そちら側がどんなフロントエンドのフレームワークを使っていても</b>構いません。Pega Platform の UI のうち業務のニーズに合う部分を選び、<b>Web embed のチャネル</b>を作り、自動生成されたマークアップを任意の Web ページに挿入すれば、ほかのサイトのユーザーも使えるようになります。</p>
+  <p>原文の 2 枚の図は同じ Constellation の View を比べています。1 枚は Pega のアプリケーションの Portal の中、もう 1 枚は Web embed で Pega 以外のサイトに置いたものです。</p>
+
+  <h3 id="t2-2">2.2 ★ App Studio で Web embed のチャネルを作る</h3>
+  <ol>
+    <li>App Studio の <b>Channel</b> タブで、選択肢から Web Embed を新しく作ります。</li>
+    <li>Web embed の設定をしたら、<b>Web embed の HTML snippet を生成</b>します。</li>
+    <li>このコードを静的な Web ページか、外部の Web アプリケーションの <b>webview</b> に貼り付けると、アプリケーションが表示されます。</li>
+  </ol>
+  <p>Web embed は HTML5 Web Components に依存しています。原文の Note：App Studio で Web embed を新しく作る詳しい方法は、ドキュメント <i>Creating web embed</i> を参照してください。</p>
+  <div class="box tip">
+    <b>CSA 55 とのつながり</b>
+    Web embed はチャネルの一種で、Portal と同じく App Studio の Channels のページにあります（CSA <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t1-3">55 の 1.3</a>）。Portal は「ユーザーが Pega に来る」もの、Web embed は「Pega がユーザーのところへ行く」ものです。
+  </div>
+  <div class="box extra">
+    <b>補足 2：snippet のおおまかな形（推定、ドキュメントでの確認待ち）</b>
+    原文にはコードが載っていません。1.4 の説明からすると、生成される snippet はふつう 2 つの部分からなると考えられます。Web embed のスクリプトを読み込む <code>&lt;script&gt;</code> タグと、<code>&lt;pega-embed&gt;</code> というカスタム要素です。要素の属性には、Pega のサーバーのアドレス、アプリケーションの別名、開くのがページかケースか、認証に関するパラメーターなどが書かれます。具体的な属性名は <i>Attributes in web embed</i> のドキュメントを正とし、このページでは挙げません。
+  </div>
+
+  <h3 id="t2-3">2.3 snippet の拡張：属性、メソッド、イベント</h3>
+  <ul>
+    <li>Web embed のチャネルのページで生成される snippet は、<b>そのままですぐ使えます</b>。</li>
+    <li>業務上、Web embed にもっと複雑なことをさせる必要があるときは、<b>snippet を手で編集</b>し、サポートされている<b>属性（attributes）</b>を追加できます。</li>
+    <li>同じように <b>JavaScript</b> を加えて、サポートされている<b>メソッド（methods）</b>を呼び出したり、<b>イベントハンドラー（event handlers）</b>を加えてサポートされている<b>イベント（events）</b>を監視して応答したりできます。</li>
+  </ul>
+  <p>原文の Note が示すドキュメント：<i>Custom code in the web embed snippet</i>、<i>JavaScript methods in web embed</i>。</p>
+  <div class="two">
+    <div class="card"><h4>属性</h4><p>宣言的：「この embed は何で、どう表示するか」をタグに書きます。</p></div>
+    <div class="card"><h4>メソッド + イベント</h4><p>プログラム的：ホストの Web ページが embed に何かをさせる（メソッド）、または embed の中で何かが起きたときに通知を受ける（イベント）ものです。</p></div>
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 同じページに複数の embed</h3>
+  <p>Pega Platform は<b>同じページに複数の Web embed を置く</b>ことをサポートしています。ルールは次のとおりです。</p>
+  <ul>
+    <li><b>1 つ目</b>の embed は HTML5 Web Components を使います。</li>
+    <li><b>2 つ目以降</b>は、それぞれ <b>container 属性</b>を使って <code>&lt;iframe&gt;</code> のコンテナーに入れる必要があります。</li>
+    <li>複数の embed を使うときは、各 embed の<b>クライアント側の UI 生成のロジックを互いに分ける</b>必要があります。</li>
+  </ul>
+  <p>原文の Note が示すドキュメント：<i>Multiple web embeds on the same page</i>、<i>Attributes in web embed</i>。</p>
+  <div class="box extra">
+    <b>補足 3：2 つ目を iframe に入れる理由（推定）</b>
+    原文はルールだけを述べ、理由は述べていません。1 つの妥当な理解として、Web Component はホストの Web ページと同じ JavaScript の実行環境を共有し、Constellation のクライアント側のエンジン（第 4 節の ConstellationJS Engine、<a href="47.Debugging-Constellation-applications.ja.html#t5-2">47 の 5.2</a> で使ったグローバルオブジェクト PCore）は 1 つのページに 1 つしかないと考えられます。2 つ目の embed も直接ページで動くと、両者の状態が干渉し合います。iframe はそれに独立した実行環境を与えます。これで「クライアント側の UI 生成のロジックを分ける」というルールも説明できます。
+  </div>
+
+  <h3 id="t2-5">2.5 テーマとブランド</h3>
+  <ul>
+    <li>App Studio で Web embed のチャネルを作るとき、<b>標準のテーマ</b>を選べます。</li>
+    <li>Web embed は既定で Constellation design system を使い、標準のテーマ編集の選択肢を通じて<b>限られたブランドのカスタマイズ</b>をサポートします。ローコードの開発者が、ホストのサイトのブランドと一致する体験を設定できるようにするものです。</li>
+    <li>Web Embed のスクリプトは<b>テーマのパラメーター</b>もサポートしていて、埋め込んだアプリケーションの見た目をカスタマイズし、外部のサイトとシームレスに溶け込ませられます。</li>
+    <li>より高度なスタイル：<b>テーマの JSON オブジェクト</b>を使うか、<b>SDK でブランドを作ります</b>（第 4 節）。</li>
+  </ul>
+  <p>原文の Note：ブランドのカスタマイズは <i>Best practices for branding web embeds</i> を参照してください。</p>
+  <div class="box tip">
+    <b>CSA 55 とのつながり</b>
+    「既存のテーマが 4 つあり、まず別名で保存してから変える」は CSA <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t5-1">55 の 5.1</a>、design token は <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t5-5">5.5</a> にあります。Web embed のテーマは浅いところから深いところまで 3 層です：標準のテーマ → スクリプトのテーマのパラメーター → テーマの JSON / SDK。
+  </div>
+
+  <h3 id="t2-6">2.6 ★ 認証：OAuth 2.0 とサイレント認証</h3>
+  <p>認証によって、<b>身元が確認された</b>ユーザーとシステムだけがこの Web embed を使え、許可されたデータ操作はすべて<b>現在のユーザーの身元</b>で行われることが保証されます。</p>
+  <ul>
+    <li>Web embed は <b>OAuth 2.0</b> のプロトコルにもとづくさまざまな設定をサポートし、外部のアプリケーションが<b>アクセストークン（access token）</b>で Pega Platform の REST サービスにアクセスできるようにします。</li>
+    <li>Web embed は<b>サイレント認証（silent authentication）</b>をサポートします。OAuth 2.0 の<b>グラントタイプ（grant type）</b>で、アプリケーションがどのようにアクセストークンを取得するかを決め、ユーザーがもう一度ログイン画面を見なくて済むようにします。</li>
+  </ul>
+  <p>原文の Note：認証は <i>Authentication in web embeds</i> を参照してください。</p>
+  <div class="box tip">
+    <b>31、50 とのつながり</b>
+    「外部のアプリケーションがまず Pega に OAuth 2.0 のクライアントを登録し、それをもとにトークンを取得して REST サービスを呼び出す」は <a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t1-1">31 の 1.1</a> で行いました（そこでは Client credentials のグラントタイプを使いました）。<a href="50.Exploring-the-DX-API.ja.html#t1">50 の Task 1</a> では Password credentials に替えてもう一度行います。Web embed も裏で呼んでいるのは DX API なので、認証の仕組みは同じです。
+  </div>
+  <div class="box">
+    <b>原文の誤記 1 か所</b>
+    原文のこの段落には "OAth 2.0 grant types" と書かれた箇所が 1 つありますが、OAuth 2.0 の誤りです。
+  </div>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Web embed はどこで新しく作りますか？ 作った後、外部のサイトにどう置きますか？</summary>
+    <div class="ans">App Studio の Channel タブです。設定後に HTML snippet を生成し、静的な Web ページか外部の Web アプリケーションの webview に貼り付けます。</div></details>
+  <details class="quiz"><summary>Q2. Web embed で埋め込めるのはどの 2 種類の Constellation の内容ですか？ ホストのサイトのフロントエンドのフレームワークに条件はありますか？</summary>
+    <div class="ans">Landing page とケースの体験です。条件はなく、相手がどんなフロントエンドのフレームワークを使っていても構いません。</div></details>
+  <details class="quiz"><summary>Q3. 1 つの Web ページに Web embed を 3 つ置く場合、それぞれ何の技術で載せますか？</summary>
+    <div class="ans">1 つ目は HTML5 Web Components、2 つ目と 3 つ目はそれぞれ container 属性で iframe のコンテナーに入れます。さらに各 embed のクライアント側の UI 生成のロジックを分けます。</div></details>
+  <details class="quiz"><summary>Q4. Web embed のブランドのカスタマイズにはどんな層がありますか？</summary>
+    <div class="ans">チャネルを作るときに標準のテーマを選ぶ（限られたブランドのカスタマイズ）→ スクリプトのテーマのパラメーター → 高度なスタイルはテーマの JSON オブジェクトか SDK です。</div></details>
+  <details class="quiz"><summary>Q5. Web embed のサイレント認証とは何ですか？</summary>
+    <div class="ans">OAuth 2.0 のグラントタイプで、アプリケーションがどのようにアクセストークンを取得するかを決め、ユーザーにもう一度ログインさせないことです。データ操作は引き続き現在のユーザーの身元で行われます。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Constellation DX Components <span class="en">コンポーネントライブラリにカスタムのコンポーネントを加える</span></h2>
+  <div class="meta">Topic「Constellation DX Components」に対応 · 15 分 · 原ページの小見出し：Constellation DX components / The cost of Constellation DX components / The Constellation DX component builder
+    <a href="https://academy.pega.com/topic/constellation-dx-components/v2/in/92306/93056" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 DX component が必要な理由</h3>
+  <p>Constellation design system のコンポーネントライブラリはとても充実していて、最もよくあるケース管理のパターンは Constellation の設定の選択肢に組み込まれています。しかし多くの顧客には特有のニーズがあり、それがよくあるパターンの外に出ることがしばしばあります。そのようなときに <b>Constellation DX components</b> を使えます。</p>
+  <p>DX component は Constellation design system の <b>UI のコンポーネントライブラリの拡張</b>です。アプリケーションに特定の用途の UI コンポーネントを加え、App Studio の <b>View の編集</b>とシームレスにつながります。つまり、一度作れば、ローコードの開発者は View の中で標準のコンポーネントと同じようにそれを設定できます。</p>
+
+  <h3 id="t3-2">3.2 UI Gallery：まず既存のものを探す</h3>
+  <ul>
+    <li><b>Constellation DX Components UI Gallery</b> には、そのまま使える、またはカスタマイズできるコンポーネントが集められています。</li>
+    <li>入手方法は 2 つ：作成済みの版の <b>RAP</b> を Pega のアプリケーションに直接インポートするか、<b>GitHub</b> でソースコードを見ます。</li>
+    <li>Gallery には、コンポーネントの例、デザインの要件、UI/UX のガイドライン、DX component を実装するためのベストプラクティスもあります。</li>
+  </ul>
+  <p>原文の Note：UI Gallery の入口は <i>Getting Started</i> を参照してください。</p>
+  <div class="box tip">
+    <b>RAP はどこで見たか</b>
+    RAP（Rule-Admin-Product、製品のパッケージファイル）は、<a href="10.Application-migration.ja.html">10 Application migration</a> でアプリケーションをパッケージにして移行するのに使ったファイルです。Gallery からコンポーネントをインポートするのは、本質的にはパッケージにされたルールをインポートすることです。
+  </div>
+
+  <h3 id="t3-3">3.3 ★ 技術スタック：React + PCore / PConnect</h3>
+  <ul>
+    <li>DX component は <b>React</b>（オープンソースの JavaScript ライブラリ）で作ります。</li>
+    <li>React の知識のほかに、開発者は <b>PCore</b> や <b>PConnect</b> などの Constellation のさまざまな API を呼び出せること、そしてカスタムのコンポーネントを Pega Platform に統合する方法を知っていることが必要です。</li>
+    <li>開発時には、コンポーネントの<b>コンパイル済みの版</b>を Pega Platform にアップロードし、<b>Rule-UI-Component</b> のルールとして保存します。その後は App Studio で編集し、View に設定できます。</li>
+  </ul>
+  <p>原文の Note：カスタムの DX component の作り方は <i>Constellation DX Components</i> を参照してください（Academy には同じ名前のコースが別にあります）。</p>
+  <div class="hier">
+    <div class="lvl top">フロントエンドの開発者：React のソースコード + PCore / PConnect の呼び出し</div>
+    <div class="lvl stage">DX component builder：コンパイル、公開</div>
+    <div class="lvl process">Pega Platform：Rule-UI-Component として保存</div>
+    <div class="lvl alt">App Studio：ローコードの開発者が View に設定する</div>
+  </div>
+  <div class="box extra">
+    <b>補足 4：PCore と PConnect の役割分担（推定）</b>
+    原文は名前を挙げるだけで説明していません。名前と <a href="47.Debugging-Constellation-applications.ja.html">47</a> での経験から考えると、<b>PCore</b> はグローバルな Constellation の中核の API で、「どのコンポーネントか」とは関係ないと考えられます。たとえば 47 の <a href="47.Debugging-Constellation-applications.ja.html#t5-2">5.2</a> ではブラウザーのコンソールで <code>PCore.getDataPageUtils()</code> を使ってデータページを取得し、<a href="47.Debugging-Constellation-applications.ja.html#t3-3">3.3</a> の「PCore is not defined」はそれがページ上のグローバルオブジェクトであることを示しています。一方 <b>PConnect</b> は各コンポーネントが受け取る「接続オブジェクト」で、コンポーネントを View の中の対応するメタデータの部分や、そのいくつかのフィールドのデータとつなぐものだと考えられます。PCore は全体を、PConnect は「自分の担当部分」を扱う、と覚えられます。
+  </div>
+
+  <h3 id="t3-4">3.4 ★ 代償：カスタマイズより設定</h3>
+  <p>DX component を使えば開発者は Constellation のアプリケーションをカスタマイズできますが、このカスタマイズには<b>代償があります</b>。Constellation は<b>カスタマイズより設定（configuration over customization）</b>という考え方の上に成り立っています。自作のコンポーネントは Constellation の利点を打ち消すことがあります。</p>
+  <ul>
+    <li>開発時間が増える</li>
+    <li>バグが出やすくなる</li>
+    <li>アップグレードが複雑になる</li>
+  </ul>
+  <p>原文が挙げる使用の条件：実現したい機能が<b>顧客のケース管理のプロセスに不可欠</b>で、なおかつ <b>Constellation に組み込まれた標準のパターンとワークフローでは実現できない</b>と<b>確かめられた場合にだけ</b>、DX component を使います。</p>
+  <div class="two">
+    <div class="card"><h4>使うべき場合</h4><p>署名の取得、地図での位置の選択のように、標準のコンポーネントには本当にない一方で、業務のプロセスに欠かせない操作。</p></div>
+    <div class="card"><h4>使うべきでない場合</h4><p>単に「見た目を変えたい」だけの場合や、標準のコンポーネントの設定を変えれば実現できる場合。まず <a href="../system-architect-v8/54.Configuring-UI-elements.ja.html#t1-3">CSA 54 の 6 種類の基本のコントロール</a>と Gallery を確認します。</p></div>
+  </div>
+
+  <h3 id="t3-5">3.5 DX component builder</h3>
+  <ol>
+    <li>DX component を作る最初のステップ：<b>npm</b> から <b>DX component builder</b> をインストールします。npm は JavaScript の実行環境 Node.js の既定のパッケージマネージャーです。インストール方法は npm のサイトにある <i>Using Custom Components in Constellation</i> を参照してください（原文は Pega が npm のサイトを保守していないと注記しています）。</li>
+    <li>builder にはプロジェクトの初期化と雛形作成（scaffold）に使う <b>CLI ツール</b>があります。</li>
+    <li>さらに、コンポーネントを公開して App Studio で使えるようにするツールもあります。</li>
+  </ol>
+  <div class="box">
+    <b>客先の会社の PC では</b>
+    Node.js をインストールして npm からパッケージを取得することは、客先の会社の PC では IT のポリシー（プロキシ、ソフトウェアのホワイトリスト）で制限されていることがあります。これはコースの外の環境の問題なので、実際に手を動かす前に確認してください。このルートには DX component の練習はありません。
+  </div>
+
+  <h3 id="t3-6">3.6 ★ 3 種類のコンポーネント</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>種類</th><th>用途</th><th>原文の例</th></tr>
+    <tr><td><b>Field</b>（フィールドのコンポーネント）</td><td>標準のコンポーネントではどれも実現できない方法で 1 つのフィールドを表示する</td><td><b>LocationInput</b>：ユーザーが入力した位置を受け取り、Google Maps のツールを加える。TextArea、Button、Slider のような操作の要素。<b>Signature Capture</b>：署名を取得して保存する</td></tr>
+    <tr><td><b>Widget</b>（ウィジェットのコンポーネント）</td><td>組み込みのロジックと機能で使いやすさを高める。ふつうは複数の標準の Constellation のコンポーネントの独自の組み合わせで、対話的で自己完結した情報を表示する</td><td><b>FileInput</b>：ドラッグ＆ドロップ、またはクリックでファイルブラウザーを開いて添付ファイルをアップロードする。<b>Task List</b>：タスクの進み具合を追跡する</td></tr>
+    <tr><td><b>Layout template</b>（レイアウトのテンプレートのコンポーネント）</td><td>Constellation の View（Details View、Form、Page）に、App Studio の標準のレイアウトのテンプレートでは実現できないレイアウトを提供し、構造、レスポンシブ、アクセシビリティを改善する</td><td><b>CompareTableLayout</b>：異なるオブジェクトを並べて比較する</td></tr>
+  </table>
+  </div>
+  <p>原文の Note：標準の UI コンポーネントのデモ、コードのスニペット、API のドキュメントは <i>Constellation features and UI architecture</i> を、3 種類のコンポーネントのチュートリアルは <i>Constellation DX component tutorials</i> を参照してください。</p>
+  <div class="box tip">
+    <b>CSA 13 とのつながり</b>
+    3 つの種類は、CSA <a href="../system-architect-v8/13.Application-user-interface-design.ja.html#t2-2">13 の 2.2</a> の 3 種類の UI の要素にちょうど対応しています：フィールド ↔ View の中のフィールド、Widget ↔ Widget、Layout template ↔ Template。DX component とは「この 3 種類のどれかを自分で作る」ことです。Template の対照表は <a href="../system-architect-v8/13.Application-user-interface-design.ja.html#t3-2">13 の 3.2</a> を参照してください。
+  </div>
+
+  <h3 id="t3-q">3.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. コンパイルした DX component は、Pega Platform ではどの種類のルールとして保存されますか？</summary>
+    <div class="ans">Rule-UI-Component です。</div></details>
+  <details class="quiz"><summary>Q2. DX component を開発するには、React のほかにどの 2 つの Constellation の API を呼び出せる必要がありますか？</summary>
+    <div class="ans">PCore と PConnect です。</div></details>
+  <details class="quiz"><summary>Q3. 原文が挙げる DX component を使う前提は何ですか？</summary>
+    <div class="ans">その機能が顧客のケース管理のプロセスに不可欠で、なおかつ Constellation に組み込まれた標準のパターンとワークフローでは実現できないと確かめられていることです。</div></details>
+  <details class="quiz"><summary>Q4. DX component builder はどこからインストールしますか？ 何を提供しますか？</summary>
+    <div class="ans">npm（Node.js の既定のパッケージマネージャー）からインストールします。プロジェクトの初期化と雛形作成の CLI と、コンポーネントを公開して App Studio で使えるようにするツールを提供します。</div></details>
+  <details class="quiz"><summary>Q5. FileInput、Signature Capture、CompareTableLayout はそれぞれどの種類ですか？</summary>
+    <div class="ans">FileInput：Widget。Signature Capture：Field。CompareTableLayout：Layout template です。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Constellation SDKs <span class="en">デザインシステムを丸ごと替える</span></h2>
+  <div class="meta">Topic「Constellation SDKs」に対応 · 10 分 · 原ページの小見出し：Constellation SDKs / Available Constellation SDKs（Pega + Angular / Pega + React / Pega + Web Components）
+    <a href="https://academy.pega.com/topic/constellation-sdks/v2/in/92306/93056" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 SDK が解決する問題</h3>
+  <p>Constellation のアプリケーションは Constellation design system を<b>表示層（presentational layer）</b>として使いますが、すべての Pega の顧客が Constellation design system にもとづく画面を使いたいわけではありません。</p>
+  <p>Constellation SDK を使うと、顧客は Constellation DX component を作り、Pega の <b>ConstellationJS Engine API</b> を Pega Constellation design system <b>以外</b>のデザインシステムとつなげられます。別のデザインシステムを統合するための、フロントエンドの開発者向けのツールのセットです。</p>
+
+  <h3 id="t4-2">4.2 ★ Constellation の 3 つの部分</h3>
+  <p>原文：Constellation は <b>Constellation DX API</b>、JavaScript の <b>ConstellationJS オーケストレーションエンジン（Orchestration engine）</b>、そして関連する<b>公開の JavaScript API</b> からなります。</p>
+  <div class="flow">
+    <div class="st">Constellation DX API<br><small>サーバー側の REST エンドポイント</small></div><div class="arrow">→</div>
+    <div class="st process">ConstellationJS Engine<br><small>ブラウザー側のオーケストレーション</small></div><div class="arrow">→</div>
+    <div class="st">公開の JS API<br><small>PCore / PConnect</small></div><div class="arrow">→</div>
+    <div class="st">表示層<br><small>Constellation DS または別の DS</small></div>
+  </div>
+  <p>SDK が置き換えるのはいちばん右の表示層だけで、左の 3 つはそのまま残ります。これが「外見は替えても骨格は替えない」ということです。</p>
+
+  <h3 id="t4-3">4.3 ★ Traditional DX API starter pack との違い</h3>
+  <p><b>Traditional DX API starter pack</b> とは違い、Constellation SDK は <b>Constellation JavaScript Engine</b> を使い、実装を簡単にし、品質とパフォーマンスを高めます。ConstellationJS Engine は、Pega 自身の Constellation UI が使っている<b>高速化の層（acceleration layer）</b>そのものです。</p>
+  <div class="two">
+    <div class="card"><h4>Traditional DX API starter pack</h4><p>組み合わせるのは Traditional DX API（Section が中心、5.2 を参照）で、ConstellationJS Engine を通りません。</p></div>
+    <div class="card"><h4>Constellation SDK</h4><p>組み合わせるのは Constellation DX API で、標準の Constellation UI と同じエンジンを使うので、動作が一貫し、品質とパフォーマンスも上がります。</p></div>
+  </div>
+  <div class="box extra">
+    <b>補足 5：starter pack とは何か（推定）</b>
+    原文はこれを比較の対象として挙げるだけです。文字どおりに理解すると、starter pack は Pega が以前 Traditional DX API 向けに提供していたフロントエンドの出発点のプロジェクト（React、Angular など）で、顧客はその上に「メタデータを受け取る → 画面に描画する」ロジックを自分で書いていたと考えられます。共有のエンジンがないので、顧客ごとに別々に書き、品質にばらつきが出ます。SDK はこの部分を ConstellationJS Engine に取り込んでおり、それが原文の言う「実装を簡単にし、品質とパフォーマンスを高める」理由だと考えられます。
+  </div>
+
+  <h3 id="t4-4">4.4 3 つの SDK</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>SDK</th><th>もとになるもの</th><th>コンポーネントの出どころ</th><th>原文が挙げる特徴</th></tr>
+    <tr><td>Pega + Angular</td><td>Angular のプラットフォーム</td><td><b>Angular Material</b>（Angular 向けに設計され、シームレスに統合できるオープンソースのコンポーネント）</td><td>—</td></tr>
+    <tr><td>Pega + React</td><td>React</td><td><b>Material UI</b> のデザインシステム</td><td>React SDK でコンポーネントの<b>作成、更新、公開、削除、上書き（override）</b>ができる。DX component builder が統合されている（ドキュメント <i>Using the integrated DX component builder</i> を参照）</td></tr>
+    <tr><td>Pega + Web Components</td><td>Web Components</td><td><b>Lion</b> の Web コンポーネント（<b>LitElement</b> と <b>lit-html</b> の上に作られている）</td><td>コンテナーのコンポーネントも表示のコンポーネントも Lion に依存している</td></tr>
+  </table>
+  </div>
+  <p>原文の Note は、それぞれ Angular Material、Material UI、Lit、Lion の公式サイトと、<i>Angular SDK</i>、<i>React SDK</i>、<i>Web Components SDK</i>、<i>Overview of Constellation SDKs</i> のドキュメントを示しています。</p>
+  <div class="box tip">
+    <b>1.4 との呼応</b>
+    1.4 では、公開した DX component は「React SDK をもとにしたアプリケーション」で使えると述べていました。3 つの SDK のうち、DX component と同じく React で、しかも builder が統合されているのは React SDK だけです。
+  </div>
+
+  <h3 id="t4-5">4.5 ★ バージョンは必ず一致させる</h3>
+  <p>原文が強調していること：<b>SDK はバージョンごとに異なる（unique for each release）</b>ので、<b>Infinity のサーバーのバージョン</b>に合った SDK を使わなければなりません。</p>
+  <p>Infinity は Pega Infinity、つまり Pega Platform が属する製品群のことで、ここでは「接続する Pega のサーバーのバージョン」を指します。サーバーをアップグレードしたら、SDK もそれに合わせて替える必要があります。</p>
+
+  <h3 id="t4-q">4.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Constellation はどの 3 つの部分からなりますか？</summary>
+    <div class="ans">Constellation DX API、JavaScript の ConstellationJS オーケストレーションエンジン、関連する公開の JavaScript API です。</div></details>
+  <details class="quiz"><summary>Q2. Constellation SDK と Traditional DX API starter pack の重要な違いは何ですか？</summary>
+    <div class="ans">SDK は ConstellationJS Engine（標準の Constellation UI と同じ高速化の層）を使うので、実装が簡単になり、品質とパフォーマンスも高くなります。</div></details>
+  <details class="quiz"><summary>Q3. 3 つの SDK はそれぞれどのコンポーネントライブラリを使いますか？</summary>
+    <div class="ans">Angular：Angular Material。React：Material UI。Web Components：Lion（LitElement、lit-html がもと）です。</div></details>
+  <details class="quiz"><summary>Q4. コンポーネントの作成、公開、削除、上書きを直接行える SDK はどれですか？</summary>
+    <div class="ans">React SDK です（DX component builder が統合されています）。</div></details>
+  <details class="quiz"><summary>Q5. SDK のバージョンを選ぶルールは何ですか？</summary>
+    <div class="ans">SDK はバージョンごとに異なるので、Infinity のサーバーのバージョンに合った SDK を使わなければなりません。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. The Constellation DX API <span class="en">すべての土台</span></h2>
+  <div class="meta">Topic「The Constellation DX API」に対応 · 20 分 · 原ページの小見出し：DX API versions / Building a request with the Constellation DX API / Understanding the DX API response / Authentication
+    <a href="https://academy.pega.com/topic/constellation-dx-api/v2/in/92306/93056" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t5-1">5.1 DX API とは</h3>
+  <p>Constellation Digital Experience（DX）API は、一連の<b>モデル駆動</b>の REST API のエンドポイントで、データと View ルールに保存されている UI のメタデータを返し、ユーザーが<b>プログラムからケースとアサインメントを表示・作成・更新</b>できるようにします。</p>
+  <ul>
+    <li>標準の Constellation UI が使っているのがこれで、どんなフロントエンドの技術にも対応します。<b>同じエンドポイントの集まり</b>が、Pega の標準の体験とカスタムのフロントエンドの両方を動かしています。</li>
+    <li>各エンドポイントをいろいろな順序で組み合わせれば、どんなフロントエンド（React、Angular、Vue、素の JS）でも、ケースを作成から解決まで進め、必要に応じて各画面を表示できます。</li>
+  </ul>
+  <div class="box tip">
+    <b>「モデル駆動」をどこで体験したか</b>
+    <a href="47.Debugging-Constellation-applications.ja.html#t1-4">47 の 1.4</a> で pyConfirm の JSON を開き、<a href="47.Debugging-Constellation-applications.ja.html#t4-4">4.4</a> で pzTranslateViewPageToJSON を見ました。View ルールが保存しているのは JSON のメタデータで、DX API はそれをデータと一緒にフロントエンドに送り、フロントエンドはそれに従って描画します。CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-1">61 の 3.1</a> でも Dev Studio で View のメタデータを見ました。
+  </div>
+
+  <h3 id="t5-2">5.2 ★ 2 つのバージョン</h3>
+  <div class="two">
+    <div class="card"><h4>Traditional DX API</h4><p><b>Section</b> を中心とした編集方法（harness + section）。</p></div>
+    <div class="card"><h4>Constellation DX API</h4><p><b>View</b> を中心とした編集方法（App Studio + React ベースの View）。</p></div>
+  </div>
+  <p>規定型で強力な View の編集のほかに、Constellation DX API は Traditional DX API といくつかの重要な点で異なります。</p>
+  <ol>
+    <li>Pega の <b>Center-out</b> のビジネスアーキテクチャの方法をサポートする</li>
+    <li>まったく別の JSON の構造を使い、<b>データと View のレイアウトをはっきり分ける</b></li>
+    <li>Traditional DX API と比べて <b>API の呼び出し回数が少ない</b></li>
+    <li>新しいエンドポイントで新しい機能が加わった。たとえばケースの<b>フォロー / フォロー解除</b>、<b>ケースのステージの変更</b></li>
+    <li>HATEOAS（Hypermedia as the Engine of Application State、アプリケーションの状態のエンジンとしてのハイパーメディア）に従っているので、応答に<b>使える操作への参照</b>が含まれる</li>
+    <li>Angular、React、Web Components のような成熟したフレームワークと互換性のある<b>作成済みのインタープリター（interpreter）</b>が付いている</li>
+  </ol>
+  <p>Constellation DX API は harness や section ではなく、App Studio と React ベースの View の編集を中心にしているので、<b>Constellation のアプリケーションにだけ使うべき</b>です。Pega の UI の機能を完全にサポートしてはいますが、Traditional UI や Traditional DX API で作ったアプリケーションとの統合にはいくつか制限があるので、<b>まったく新しい Pega のアプリケーションに最も向いています</b>。</p>
+  <p>原文の Note：使えるエンドポイントは <i>Constellation DX API endpoints</i> を参照してください。</p>
+  <div class="box tip">
+    <b>HATEOAS の意味は 50 で見える</b>
+    フロントエンドは「次に何ができるか」を前もって固定で書いておく必要がなく、サーバーが応答の中で教えてくれます。<a href="50.Exploring-the-DX-API.ja.html#t4-2">50 の 4.2</a> でケースを作った応答には <code>availableActions</code>、<code>nextAssignmentInfo</code> があり、フロントエンドはそれに従って次のステップに進めばよいのです。6 つ目の「作成済みのインタープリター」は第 4 節の ConstellationJS Engine のようなもので、それがメタデータを読み解き、SDK は描画だけを担当します。
+  </div>
+
+  <h3 id="t5-3">5.3 リクエストの構成と Path パラメーター</h3>
+  <p>API のリクエストは、クライアントがサーバーからデータを得るために送るメッセージです。各リクエストには、<b>メソッド</b>と <b>Path パラメーター</b>、<b>Headers</b>、<b>Query パラメーター</b>、そして個々のエンドポイントが必要とするフィールドからなる<b>リクエストボディ</b>を含められます。</p>
+  <div class="flow">
+    <div class="st">メソッド + Path<br><small>どのエンドポイントにアクセスするか</small></div><div class="arrow">→</div>
+    <div class="st">Headers<br><small>リクエストのメタデータ</small></div><div class="arrow">→</div>
+    <div class="st">Query パラメーター<br><small>?viewType=…</small></div><div class="arrow">→</div>
+    <div class="st process">Body<br><small>POST / PUT / PATCH</small></div>
+  </div>
+  <p><b>Path パラメーター</b>は DX API のどのエンドポイントにアクセスするかを決め、それによってどんな応答が返るかも決まります。例：<code>GET /assignments/{id}/actions/{actionID}</code> は、あるアサインメントのあるフローアクションの詳細を、View に関する情報も含めて返します。</p>
+
+  <h3 id="t5-4">5.4 ★ Headers：x-origin-channel、if-match / eTag</h3>
+  <p>HTTP Header はクライアントとサーバーの間の接続を管理するもので、キーと値の組として HTTP メッセージの中でリクエストに関するメタデータを運びます。Constellation DX API は次の Header を使います。</p>
+  <h4>x-origin-channel</h4>
+  <p>リクエストの発生源（web や mobile など）を示します。これをもとに<b>同じルールの別の circumstance を選び</b>、処理を変えられます。よくある例は、リクエストがモバイル端末から来たときに、UI をさまざまな画面のサイズと向きに合わせて自動で拡大縮小させることです。</p>
+  <div class="box tip">
+    <b>06 とのつながり</b>
+    「同じ名前のルールに条件によって複数の版がある」は <a href="06.Circumstancing-Case-processing.ja.html">06 Circumstancing Case processing</a> の内容です。x-origin-channel は circumstance が使える判断の材料を 1 つ提供します。追加で取得した PATCH のエンドポイントのドキュメントには、これは任意の Header で、値は Web、Mobile、WebChat などで、既定は Web だと書かれています。
+  </div>
+  <h4>if-match と eTag</h4>
+  <p>2 つを組み合わせて<b>楽観的ロック（optimistic locking）</b>を実現します。複数のユーザーが同じレコードを更新できるようにする方針です。</p>
+  <ul>
+    <li><b>eTag</b> の Header は DX API の<b>応答</b>に含まれ、値は現在の <b>pxSaveDateTime</b>（システムのプロパティ：このインスタンス、つまりケース、作業項目、その他のデータオブジェクトが最後に保存された日時）です。</li>
+    <li>その後の<b>リクエスト</b>に、前の応答の eTag を値とする <b>if-match</b> の Header を付けます。「前回読んでからだれも変更していない場合にだけ更新させて」という意味で、複数のユーザーがうっかり互いに上書きするのを防ぎます。</li>
+    <li>アサインメントを送信するときに確認します。if-match が現在の pxSaveDateTime と一致すれば更新が許され、一致しなければ <b>HTTP 409 Conflict</b> が返ります。</li>
+    <li><b>if-match はすべての更新操作で必須の Header です。</b></li>
+    <li><b>悲観的ロック（pessimistic locking）</b>を使っている場合：あるユーザーがケースをロックしていると、システムは別のユーザーにケースを開かせず、アサインメントの詳細も取得させず、<b>HTTP 423 - resource locked</b> を返します。</li>
+  </ul>
+  <div class="flow">
+    <div class="st">GET（アサインメントを読む）<br><small>応答の Header：eTag = pxSaveDateTime</small></div><div class="arrow">→</div>
+    <div class="st">ユーザーがフォームに入力<br><small>フロントエンドが eTag を覚えておく</small></div><div class="arrow">→</div>
+    <div class="st process">PATCH（送信）<br><small>リクエストの Header：if-match = eTag</small></div><div class="arrow">→</div>
+    <div class="st alt">一致 → 更新<br><small>不一致 → 409 Conflict</small></div>
+  </div>
+  <p>追加で取得した PATCH のエンドポイントのドキュメントでは、if-match がもっと具体的に書かれています。それは<b>このケースを最後に更新したリクエスト</b>の応答にある eTag と等しく、<b>このアサインメントへの GET</b> の応答にある eTag とも等しいものです。<a href="50.Exploring-the-DX-API.ja.html#t6">50 の Task 6、7</a> はまさにこのとおりで、まず GET で etag を取り、それを付けて PATCH します。</p>
+  <div class="box tip">
+    <b>18 とのつながり</b>
+    楽観的ロック（Allow multiple users）と悲観的ロック（Allow one user）は、<a href="18.Configuring-Case-locking.ja.html#t1-6">18 の 1.6</a> で 2 つのブラウザーのセッションを使って実際に試しました。そのとき画面に出た「ほかの人がすでに変更しました」という表示は、DX API の層では 409 で、「ロックされていて開けない」は 423 です。
+  </div>
+
+  <h3 id="t5-5">5.5 ★ Query パラメーター：viewType、pageName</h3>
+  <p>Query パラメーターは URL に追加の情報を付ける方法で、URL の末尾の疑問符（?）の後に付け、&amp; で区切ります。使えるパラメーターはエンドポイントによって違います。よく使うのは viewType と pageName です。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>viewType</th><th>返す UI のメタデータの量</th><th>50 での使いどころ</th></tr>
+    <tr><td><code>page</code></td><td>ページ全体、すべての Widget を含む</td><td>Task 5 で最初のアサインメントの詳細を取得</td></tr>
+    <tr><td><code>form</code></td><td>操作の領域（action area）だけ</td><td>—</td></tr>
+    <tr><td><code>fields</code></td><td>フォームのフィールドだけで、レイアウトの情報は含まない</td><td>—</td></tr>
+    <tr><td><code>none</code></td><td>ケースのデータだけを返す</td><td>Task 7 の送信</td></tr>
+  </table>
+  </div>
+  <p><b>pageName</b> は、DX API のエンドポイントがアクセスする View のページ名を指定します。原文の Note：<b>pyDetails</b> は Constellation UI の既定の最上位のページです。最上位のページの名前が違うときは、pageName でアクセスします。</p>
+  <div class="box tip">
+    <b>送信時に none を使う理由</b>
+    送信の後、フロントエンドはふつう nextAssignmentInfo に従って次の画面を取りに行くので、今回の UI のメタデータは使いません。要らないものは受け取らないことで帯域を節約します。これは 5.2 の「呼び出し回数が少ない」や、<a href="45.Debugging-system-performance.ja.html#t4">45 の第 4 節</a>の「Constellation のパフォーマンスは DX API の往復を見る」と呼応しています。
+  </div>
+
+  <h3 id="t5-6">5.6 リクエストボディ</h3>
+  <p>POST、PUT、PATCH のメソッドを使うリクエストにはリクエストボディが必要で、サーバーがリソースを作成・更新するのに必要な情報が入ります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>要素</th><th>意味</th><th>いつ必要か</th></tr>
+    <tr><td><code>caseTypeID</code></td><td>作るケースタイプのクラス名</td><td>ケースを作るときだけ</td></tr>
+    <tr><td><code>parentCaseID</code></td><td>親ケースの ID</td><td>ケースを作るときだけ</td></tr>
+    <tr><td><code>content</code></td><td>追加・更新するプロパティ。キーと値の組の形</td><td>フィールドに書き込むとき</td></tr>
+    <tr><td><code>pageInstructions</code></td><td>埋め込みのページ、Page List、Page Group のプロパティに行うページ操作のリスト</td><td>複雑な構造に書き込むとき</td></tr>
+    <tr><td><code>attachments</code></td><td>添付ファイルのリスト</td><td>添付ファイルがあるとき</td></tr>
+  </table>
+  </div>
+  <p>原文の Note：リクエストの構成は <i>Building a Constellation DX API request</i> を参照してください。追加で取得した PATCH のドキュメントにはもう 1 つルールがあります。アサインメントを送信するとき、content、pageInstructions、attachments には<b>このフローアクションの View にあるフィールドしか書けません</b>。ケースを作るときにどのフィールドを書けるかは、<a href="50.Exploring-the-DX-API.ja.html#t2">50 の Task 2</a> の AllowedStartingFields の Data Transform で決まります。</p>
+
+  <h3 id="t5-7">5.7 ★ 応答の 4 つの最上位のプロパティ</h3>
+  <p>サーバーが各リクエストに返すデータを応答と呼びます。エンドポイントごとにそれぞれの JSON を返しますが、共通のプロパティもあります。JSON には重要な最上位のプロパティが 4 つあります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>プロパティ</th><th>内容</th><th>いつ現れるか</th></tr>
+    <tr><td><code>data</code></td><td>ケースの詳細：ケースの状態、使える操作、SLA の情報、使えるステージのリスト、View のフィールドで参照されるユーザーの情報（Assignee、ケースをルーティングしたオペレーターなど）</td><td>ふつうは常にある</td></tr>
+    <tr><td><code>uiResources</code></td><td>ページやフォームの描画に必要な UI のメタデータ</td><td>viewType による（none のときはない）</td></tr>
+    <tr><td><code>nextAssignmentInfo</code></td><td>次のアサインメントの情報（context や id など）</td><td>現在のアサインメントの後に別のアサインメントが設定されているとき<b>だけ</b></td></tr>
+    <tr><td><code>confirmationNote</code></td><td>ケースの処理中にエンドユーザーに見せる説明文</td><td>ケースの最後のステージで<b>だけ</b></td></tr>
+  </table>
+  </div>
+  <p>原文の Note：応答の詳しい説明は <i>Understanding a Constellation DX API response</i> を参照してください。</p>
+  <div class="box extra">
+    <b>補足 6：応答の JSON の骨格（推定、50 での実測による照合待ち）</b>
+    原文は最上位の 4 つのプロパティ名を挙げるだけです。<a href="50.Exploring-the-DX-API.ja.html#t4-2">50 の 4.2</a> で見る caseInfo、assignments、availableActions、stages などのオブジェクトは、「data にケースの詳細を入れる」ことから考えて、どれも <code>data</code> の下（<code>data.caseInfo</code> など）にあると考えられます。おおまかな形：<code>{ "data": { "caseInfo": {…} }, "uiResources": {…}, "nextAssignmentInfo": { "ID": "ASSIGN-WORKLIST …" } }</code>。フィールドの正確な階層は Postman で見たものを正としてください。また、<a href="47.Debugging-Constellation-applications.ja.html#t1-4">47 の 1.4</a> で変更した pyConfirm（Confirmation View）が、confirmationNote が現れるときの画面です。
+  </div>
+
+  <h3 id="t5-8">5.8 認証：常に OAuth 2.0</h3>
+  <p>エンドポイントをよりよく保護するため、Constellation DX API は<b>常に OAuth 2.0</b> を認証方法として使います。原文の Note：DX API の認可の資格情報の設定は <i>Creating authorization for DX API tests</i> を参照してください。</p>
+  <p>これは 2.6 の Web embed の認証や、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t1-3">31 の 1.3</a> のグラントタイプと同じ仕組みです。<a href="50.Exploring-the-DX-API.ja.html#t1">50 の Task 1</a> では実際に OAuth 2.0 Client Registration を 1 つ作ります。</p>
+
+  <h3 id="t5-q">5.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Constellation DX API と Traditional DX API は、それぞれ何を中心に UI を編集しますか？</summary>
+    <div class="ans">Constellation：View（App Studio + React の View）。Traditional：Section（harness + section）です。</div></details>
+  <details class="quiz"><summary>Q2. Constellation DX API が Traditional DX API と違う点を 3 つ挙げてください。</summary>
+    <div class="ans">次から 3 つ：Center-out をサポートする、JSON でデータとレイアウトを分ける、呼び出し回数が少ない、新しいエンドポイント（フォロー / フォロー解除、ステージの変更）、応答に使える操作への参照がある（HATEOAS）、Angular / React / Web Components と互換性のある作成済みのインタープリターが付いている。</div></details>
+  <details class="quiz"><summary>Q3. アサインメントの送信時に if-match が現在の pxSaveDateTime と一致しないと、何が返りますか？ 悲観的ロックでケースがほかの人にロックされている場合は？</summary>
+    <div class="ans">HTTP 409 Conflict です。悲観的ロックでは HTTP 423 resource locked が返ります。</div></details>
+  <details class="quiz"><summary>Q4. viewType の 4 つの値は、それぞれ何を返しますか？</summary>
+    <div class="ans">page：すべての Widget を含むページ全体。form：操作の領域だけ。fields：フィールドだけでレイアウトなし。none：ケースのデータだけです。</div></details>
+  <details class="quiz"><summary>Q5. nextAssignmentInfo と confirmationNote は、それぞれどんなときにだけ現れますか？</summary>
+    <div class="ans">nextAssignmentInfo：現在のアサインメントの後に別のアサインメントが設定されているとき。confirmationNote：ケースの最後のステージでだけです。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>6. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Extension point</td><td>拡張ポイント</td><td>標準の外にあるカスタムの UI の選択肢</td></tr>
+    <tr><td>Web embed Channel</td><td>Web 埋め込みのチャネル</td><td>App Studio で埋め込みの snippet を生成するチャネル</td></tr>
+    <tr><td>pega-embed</td><td>埋め込みの要素</td><td>Web embed が使うカスタムの HTML 要素</td></tr>
+    <tr><td>Silent authentication</td><td>サイレント認証</td><td>OAuth のグラントタイプでトークンを取得し、ユーザーはもうログインしない</td></tr>
+    <tr><td>Design token</td><td>デザイントークン</td><td>テーマの色やフォントなどの変数</td></tr>
+    <tr><td>Constellation DX component</td><td>DX コンポーネント</td><td>React で書き、Rule-UI-Component として保存するカスタムのコンポーネント</td></tr>
+    <tr><td>UI Gallery</td><td>コンポーネントのギャラリー</td><td>既存のコンポーネント。RAP をインポートするか GitHub のソースを見る</td></tr>
+    <tr><td>PCore / PConnect</td><td>Constellation の公開の JS API</td><td>コンポーネントが Constellation を呼び出す入口</td></tr>
+    <tr><td>DX component builder</td><td>コンポーネントのビルダー</td><td>npm からインストールする CLI で、コンポーネントの作成と公開を行う</td></tr>
+    <tr><td>Field / Widget / Layout template</td><td>フィールド / ウィジェット / レイアウトのテンプレートのコンポーネント</td><td>DX component の 3 種類</td></tr>
+    <tr><td>ConstellationJS Engine</td><td>Constellation の JS エンジン</td><td>ブラウザー側のオーケストレーションの層で、標準の UI と SDK が共有する</td></tr>
+    <tr><td>SDK</td><td>ソフトウェア開発キット</td><td>Angular / React / Web Components で、デザインシステムを替える</td></tr>
+    <tr><td>Traditional DX API</td><td>従来の DX API</td><td>Section が中心</td></tr>
+    <tr><td>HATEOAS</td><td>アプリケーションの状態のエンジンとしてのハイパーメディア</td><td>応答の中で、フロントエンドに次にできることを教える</td></tr>
+    <tr><td>x-origin-channel</td><td>発生源のチャネルの Header</td><td>web / mobile で、circumstance を選べる</td></tr>
+    <tr><td>eTag / if-match</td><td>エンティティタグ / 条件一致</td><td>楽観的ロック：応答で eTag を受け取り、更新時に送り返す</td></tr>
+    <tr><td>viewType / pageName</td><td>View の種類 / ページ名</td><td>返す UI のメタデータの量 / アクセスする View のページを制御する</td></tr>
+    <tr><td>pageInstructions</td><td>ページの指示</td><td>埋め込みのページ、Page List、Page Group への操作</td></tr>
+    <tr><td>uiResources</td><td>UI のリソース</td><td>応答に含まれる UI のメタデータ</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Web embed vs Portal</h4><p>Portal：ユーザーが Pega に入る。Web embed：Pega の一部を他人の Web ページに運び込む。どちらも App Studio の Channels で作ります。</p></div>
+    <div class="card"><h4>DX component vs SDK</h4><p>DX component：Constellation のデザインシステムに部品を 1 つ加える。SDK：デザインシステムを丸ごと替える。</p></div>
+    <div class="card"><h4>SDK vs DX API を直接使う</h4><p>SDK は ConstellationJS Engine 付きで、見た目だけを替えます。DX API を直接使うとすべて自分で書きます。</p></div>
+    <div class="card"><h4>Constellation vs Traditional DX API</h4><p>View vs Section。Constellation のアプリケーションにだけ使い、まったく新しいアプリケーションに最も向いています。</p></div>
+    <div class="card"><h4>409 vs 423</h4><p>409：楽観的ロックで if-match が古い（ほかの人が変更した）。423：悲観的ロックでケースがほかの人にロックされている。</p></div>
+    <div class="card"><h4>nextAssignmentInfo vs confirmationNote</h4><p>前者：後にまだアサインメントがある。後者：最後のステージに来た。</p></div>
+  </div>
+</section>
+
+<!-- ================= Module Quiz ================= -->
+<section class="topic" id="quiz">
+  <h2>7. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. 顧客が「ローンの申し込み」の Pega のフォームを自社のサイトに置きたいと考えています。サイトは Vue で作られ、ブランドの色を一致させる必要があり、開発のリソースはとても少ないです。どの拡張方法を選びますか？</summary>
+    <div class="ans">Web embed です。投資が少なく、ホストのサイトのフロントエンドのフレームワークを選びません。Web embed のチャネルを作るときに標準のテーマを選び、必要ならテーマのパラメーターでブランドに合わせます。</div></details>
+  <details class="quiz"><summary>Q2. 顧客には厳格な企業のデザインシステム（Angular Material がもと）があり、Pega のすべての画面をその見た目にするよう求めています。何を選びますか？</summary>
+    <div class="ans">Constellation SDK の Pega + Angular です。ConstellationJS Engine を残したまま表示層だけを替えます。サーバーのバージョンに合った SDK を選ぶことに注意します。</div></details>
+  <details class="quiz"><summary>Q3. 業務でケースの中で顧客の手書きの署名を取得したいのですが、標準のコンポーネントにはありません。どうしますか？ 作る前に何を確認しますか？</summary>
+    <div class="ans">まず UI Gallery に既存のものがないかを調べます（RAP をインポート）。なければ React で Field の種類の DX component を書き、コンパイルして Rule-UI-Component として保存してから View に設定します。その前に、それがケースのプロセスに不可欠で、標準のパターンでは実現できないことを確認します。カスタマイズは開発時間、バグ、アップグレードのコストをもたらすからです。</div></details>
+  <details class="quiz"><summary>Q4. 同じ Web ページに Web embed を 2 つ置く場合、2 つ目はどう設定しますか？</summary>
+    <div class="ans">container 属性で 2 つ目を iframe のコンテナーに入れます。2 つの embed のクライアント側の UI 生成のロジックを分けます。</div></details>
+  <details class="quiz"><summary>Q5. 自作のフロントエンドからアサインメントを送信したところ、DX API が 409 を返しました。原因は何ですか？ フロントエンドはどうすべきですか？</summary>
+    <div class="ans">if-match に付けた eTag がケースの現在の pxSaveDateTime と一致しません。読み取った後に、だれかがこのケースを変更しています。もう一度 GET して最新のデータと新しい eTag を取得し、ユーザーに確認してもらってから送信します。</div></details>
+  <details class="quiz"><summary>Q6. モバイルと Web で違う画面を表示したいのですが、呼び出すのは同じ DX API のエンドポイントです。サーバーに区別させるにはどうしますか？</summary>
+    <div class="ans">リクエストに x-origin-channel の Header（web / mobile）を付け、サーバーはそれをもとに同じルールの別の circumstance を選びます。</div></details>
+  <details class="quiz"><summary>Q7. Traditional UI と Traditional DX API で何年も作ってきたアプリケーションで、チームがすぐに Constellation DX API に切り替えてフロントエンドを自作したいと言っています。原文はどう見ていますか？</summary>
+    <div class="ans">Constellation DX API は Constellation のアプリケーションにだけ使うべきです。Traditional UI / Traditional DX API のアプリケーションとの統合には制限があり、まったく新しいアプリケーションに最も向いています。既存の従来のアプリケーションで Constellation を使うなら、まず 49 のような従来の UI と Constellation を共存させる方法を検討します。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>8. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対応する Challenge</b>：<a href="49.Blending-Traditional-UI-and-Constellation.ja.html">49 Blending Traditional UI and Constellation</a>（Constellation のアプリケーションで従来の UI のケースを使い、従来のアプリケーションで Constellation のケースを使う）、<a href="50.Exploring-the-DX-API.ja.html">50 Exploring the DX API</a>（Postman で第 5 節を一通りたどる：ケースの作成 → アサインメントの取得 → eTag の取得 → 送信）。</li>
+    <li><b>ルート上の前の項目</b>：<a href="47.Debugging-Constellation-applications.ja.html">47 Debugging Constellation applications</a>（Tracer で DX API を見る、コンソールでの PCore の使い方）。</li>
+    <li><b>このディレクトリの関連ノート</b>：<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31 Accessing a Pega application using the Pega API</a>（OAuth 2.0 Client Registration、POST /cases）、<a href="18.Configuring-Case-locking.ja.html">18 Configuring Case locking</a>（楽観的ロック / 悲観的ロック ↔ 409 / 423）、<a href="06.Circumstancing-Case-processing.ja.html">06 Circumstancing Case processing</a>（x-origin-channel で circumstance を選ぶ）、<a href="45.Debugging-system-performance.ja.html#t4">45 の第 4 節</a>（Constellation のパフォーマンスは DX API の往復を見る）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/13.Application-user-interface-design.ja.html">13 Application user interface design</a>（View、Template、Widget）、<a href="../system-architect-v8/55.Configuring-Portal-content.ja.html">55 Configuring Portal content</a>（チャネル、Portal、テーマ）、<a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html">56 Creating a Constellation Portal</a>、<a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3">61 の第 3 節</a>（View のメタデータとブラウザーのツール）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Extending UI options」モジュール (v3) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Define run-time settings</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Define run-time settings</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="38.Define-run-time-settings.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Application Settings</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 为什么不能把地址写死</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Application Setting 是什么</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 四种值类型</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 分类与父分类</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 按 Production level 定值</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 运行时怎么取值：D_pxGetApplicationSettingValue</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ 建一条 Application Setting</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 和 Global Resource Settings 的关系</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合练习</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Define run-time settings</h1>
+  <div class="cn">用 Application Settings 存放随环境变化的值（端点 URL、主机名、超时），让应用在开发、测试、生产之间搬家时不用改 Rule —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">System Administration</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>说明集成外部系统时为什么要配置 Application Settings；</li>
+    <li>描述 Application Settings 的配置项；</li>
+    <li>为一个集成添加资源设置。</li>
+  </ul>
+  <p>一句话：Rule 表单里不写死"连哪里"，只写"去 Application Settings 取"；每个环境按自己的 Production level 拿到自己的值。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/define-run-time-settings/v7/in/92306" target="_blank">Module：Define run-time settings (v7) ↗</a></td><td>20 min</td></tr>
+    <tr><td>1.1 – 1.6、1.8</td><td><a href="https://academy.pega.com/topic/application-settings-feature/v5/in/92306/74741" target="_blank">Application Settings feature ↗</a>（四个小节：feature / categories / values / OOTB Data Page）</td><td>15 min</td></tr>
+    <tr><td>1.7 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/application-setting-creating.html" target="_blank">Creating an application setting ↗</a>（30 号抓过，本次重抓正文）</td><td>—</td></tr>
+    <tr><td>1.8 补充依据</td><td>Topic 末尾 Note 点名的 Global Resource Settings 文档：<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/using-global-resource-settings.html" target="_blank">Using Global Resource Settings ↗</a>（docs 搜索拿到 URL，正文未抓）</td><td>—</td></tr>
+    <tr><td>3 综合练习</td><td>Module Quiz（5 min，题目不公开，按正文自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：一条设置、五个环境、五个值</h3>
+  <div class="hier">
+    <div class="lvl top">连接器 / 邮件账户等 Rule：字段里不写 URL，只引用 Application Setting</div>
+    <div class="lvl stage">Application Setting（例：StockServiceURL，值类型 Text，分类 Integration）</div>
+    <div class="lvl process">1 Sandbox · 2 Development · 3 QA · 4 Staging · 5 Production —— 每级一个值</div>
+    <div class="lvl step">运行时：系统读当前环境的 Production level → 取对应那一格的值</div>
+    <div class="lvl alt">取值的入口：OOTB Data Page D_pxGetApplicationSettingValue</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 30、CSA 52 的衔接</b>
+    <a href="30.Creating-a-SOAP-connector.html#t3">30 的 Task 3</a> 已经动手建过三条 Application Settings（端点 URL、响应超时、Authentication Profile），并在 SOAP 连接器里引用（<a href="30.Creating-a-SOAP-connector.html#t3-4">3.4</a>）。本模块讲的就是那一步背后的道理。Production level 1–5 的含义和系统在哪里设定当前级别，见 CSA <a href="../system-architect-v8/52.Managing-application-access.html#t2-5">52 的 2.5</a>；<a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35</a> 的 ARO 也按同一个级别判断。
+  </div>
+
+  <div class="box">
+    <b>Module 推荐的 Challenge 不在本路线</b>
+    原页面写"Practice … Managing Application Settings v7"，SSA 路线表里没有这一项，本目录不编号。它的动手点（建 Application Setting、在集成 Rule 里引用）<a href="30.Creating-a-SOAP-connector.html#t3">30 的 Task 3</a> 已经练过。路线上的下一项是 <a href="39.Activities-and-Automations.html">39 Activities and Automations</a>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Topic 正文有四个小节，硬编码示意图带编号文字说明，已按原文写。补充框 3 处，待 Academy 核对：补充一（1.1）硬编码图中"staging 正常、production 出错"的对照画法；补充二（1.6）OOTB Data Page 取值的示意图；补充三（1.8）Application Settings 与 Global Resource Settings 的关系（GRS 文档只拿到了链接）。原页面的知识检查是交互题，没有文字题干，自测与综合练习按正文自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application Settings feature <span class="en">Application Settings 功能</span></h2>
+  <div class="meta">对应 Topic：Application Settings feature · 15 min · 原页面小节：Application Settings feature / categories / values / Out-of-the-box Data Page
+    <a href="https://academy.pega.com/topic/application-settings-feature/v5/in/92306/74741" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 为什么不能把地址写死</h3>
+  <p>应用上线前要经过好几个环境：开发、质量保证（QA）、预发布（staging），最后才是生产。每换一个环境，应用连接的外部系统通常也跟着换：<b>端点 URL</b>（service endpoint URL）、<b>JNDI 服务器</b>、邮件服务器主机名……</p>
+  <p>原文的例子：一家股票交易公司的 Pega 应用，一边调 Web 服务取股价，一边连邮件服务器给用户发通知。原图四个编号：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>原图标注</th><th>含义</th></tr>
+    <tr><td>1</td><td>Hard-coded URL</td><td>服务端点 URL 和主机名按 staging 环境写死在 Rule 里，staging 里一切正常</td></tr>
+    <tr><td>2</td><td>Web service connector</td><td>访问某台服务器上 Web 服务的连接器配置</td></tr>
+    <tr><td>3</td><td>Email server</td><td>应用收发邮件用的邮件服务器配置</td></tr>
+    <tr><td>4</td><td>Hard-coded URL now incorrect</td><td>代码搬到生产后，写死的值变成错的：指向错误或不存在的资源，系统不能正常工作</td></tr>
+  </table>
+  </div>
+  <p>例子里只有两组设置，真实应用可能有几十个连接器。一个个应用、一个个 Rule 去改，既费时又容易漏一个，拖慢上线。</p>
+  <div class="box extra">
+    <b>补充一：原图的对照画法（待 Academy 核对）</b>
+    原图应是左右两半：左边 staging 环境，连接器和邮件账户都指向 staging 的服务器，箭头通；右边同一套 Rule 被搬到 production，箭头还指向 staging 的地址（或一个不存在的地址），画成断开。要记住的只有一点：<b>Rule 搬家了，Rule 里写的地址没有跟着变</b>。
+  </div>
+
+  <h3 id="t1-2">1.2 Application Setting 是什么</h3>
+  <p><b>Application Settings</b> 按环境引用外部系统：给某个"可能随环境变化的值"起一个名字，按环境分别给值；集成 Rule 和数据实例里只引用这个名字。搬环境时，Rule 和数据实例<b>一个都不用改</b>。</p>
+  <div class="two">
+    <div class="card"><h4>写死</h4><p>连接器的 URL 栏里直接是 <code>https://staging.example.com/stock</code>。换环境 = 改 Rule = 新版本 = 重新部署。</p></div>
+    <div class="card"><h4>用 Application Setting</h4><p>URL 栏里引用 StockServiceURL。换环境时 Rule 不动，系统自动取该环境对应的值。</p></div>
+  </div>
+  <p>类比：Rule 是一张"去某某处取货"的通用单据，Application Setting 是每个仓库各自贴在墙上的地址表。单据到哪个仓库都通用，地址看墙上。</p>
+
+  <h3 id="t1-3">1.3 四种值类型</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>值类型（Value type）</th><th>Value 列显示成</th><th>典型用途</th></tr>
+    <tr><td>Text</td><td>文本框</td><td>端点 URL、主机名、超时秒数</td></tr>
+    <tr><td>Boolean</td><td>勾选框</td><td>某个功能开关（如是否走模拟服务）</td></tr>
+    <tr><td>Enumerated list</td><td>下拉列表</td><td>在几个固定选项里选一个</td></tr>
+    <tr><td>Class</td><td>类名</td><td>按环境指向不同的类</td></tr>
+  </table>
+  </div>
+  <p>原文 Note：Value 列的样子随 Value type 变化，选 String/text 就是文本框，选 Boolean 就是勾选框。官方文档补充：值类型也决定这条设置在 App Studio 的 <b>Application settings</b> 落地页里怎么渲染。</p>
+
+  <h3 id="t1-4">1.4 分类与父分类</h3>
+  <ul>
+    <li>一个应用可能有很多 Application Settings。用<b>分类（Categorization）</b>把相关的设置归组，便于查找、看懂用途。例：建一个 <b>Integration</b> 分类，凡是和集成客户数据相关的设置都挂上它。</li>
+    <li>分类还可以有<b>父分类（Parent category）</b>，把用途相近的分类再归一层，如 Security。设置方法：在分类的 <b>Parent category ID</b> 字段按下方向键选父分类。</li>
+    <li>官方文档的一句关键话：<b>不指定分类，这条设置就不会出现在 App Studio 的 Application settings 落地页里</b>。想让业务管理员在 App Studio 里改值，就一定要给分类。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 ★ 按 Production level 定值</h3>
+  <p>同一条设置按 <b>Production level</b>（生产级别）分别给值；运行时系统用"当前生产级别"对应的那个值。原文列出的五级：</p>
+  <div class="flow">
+    <div class="st">1 Sandbox</div><div class="arrow">→</div>
+    <div class="st">2 Development</div><div class="arrow">→</div>
+    <div class="st">3 Quality assurance</div><div class="arrow">→</div>
+    <div class="st">4 Staging</div><div class="arrow">→</div>
+    <div class="st process">5 Production</div>
+  </div>
+  <p>改值的步骤：打开要改的 Application Setting Rule，在 <b>Value</b> 列对应生产级别那一行填值。</p>
+  <div class="box">
+    <b>改值前的前提：Rule 所在 Ruleset 要没锁</b>
+    原文：改值之前确认这条 Application Setting 在一个<b>未锁定</b>的 Ruleset 里。例：要改 Production 那一格的值，这条设置要在<b>生产 Ruleset</b> 里。生产环境的应用 Ruleset 通常是锁定的，所以要放进可委托修改的生产 Ruleset（<a href="05.Configuring-application-Rulesets.html">05</a> 配过的 Production Ruleset 就是这个用途）。
+  </div>
+  <div class="box tip">
+    <b>和 35、CSA 52 的同一个"级别"</b>
+    这里的 1–5 和 ARO 上的 Production level、系统记录（System）上设的当前级别是同一套编号。CSA <a href="../system-architect-v8/52.Managing-application-access.html#t2-5">52 的 2.5</a> 讲了系统级别在哪里设；<a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35</a> 用它来判断 Privilege 是否放行。Application Setting 用它来挑值。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 运行时怎么取值：D_pxGetApplicationSettingValue</h3>
+  <p>平台提供一个 OOTB Data Page <b>D_pxGetApplicationSettingValue</b>，让取值变简单：你建好 Application Settings 存值，Data Page 把"环境属性 Rule"和这些值合起来，把属性-值对写到 Clipboard 上。</p>
+  <p>原文的例子：新建一条 Application Setting，存某个集成的配置（各环境的值不同）；运行时系统访问 D_pxGetApplicationSettingValue Data Page 加载这些设置。</p>
+  <div class="box extra">
+    <b>补充二：取值示意图（待 Academy 核对）</b>
+    原图应是"连接器 → D_pxGetApplicationSettingValue（参数是设置的名字）→ 读当前 Production level → 返回对应值"。从 <a href="30.Creating-a-SOAP-connector.html#t3-4">30 的 3.4</a> 的实际操作看，在连接器表单上引用设置时，通常是在字段旁点选 Application Setting，而不需要手写 Data Page 引用；Data Page 是平台在后台用的取值通道，也可以在 Data Transform、When 等地方显式引用它取某条设置的值。
+  </div>
+
+  <h3 id="t1-7">1.7 ★ 建一条 Application Setting</h3>
+  <p>按官方文档 Creating an application setting：</p>
+  <ol>
+    <li>Dev Studio 顶栏 <b>Create › SysAdmin › Application Settings</b>。</li>
+    <li><b>Label</b>：写设置的用途。去掉空格和特殊字符后就是默认名字；要换名字点 <b>Edit</b> 改 <b>Identifier</b>（字母开头，只能字母数字，无空格）。</li>
+    <li><b>Owning Ruleset</b>：填应用名，作为这条设置的<b>命名空间</b>。文档特意说明：字段名虽然叫 Ruleset，值不必等于某个 Ruleset 的名字。</li>
+    <li>用分支开发时，在 Context 区的 <b>Development branch</b> 选分支。</li>
+    <li><b>Add to ruleset</b>：选存放这条设置的 Ruleset（生产应用的 Ruleset）。</li>
+    <li>点 <b>Create and open</b>。</li>
+    <li>可选：<b>Category</b> 按下方向键选分类（不选就不出现在 App Studio 落地页，见 1.4）。</li>
+    <li><b>Value type</b>：选值类型（1.3）。</li>
+    <li>按生产级别填值（1.5）。</li>
+    <li>可选：<b>Display</b> 标签。勾 <b>Hide the setting in landing page</b> 可把它从 App Studio 落地页藏起来；<b>View for landing page</b> 默认用 <code>pzSettingDefaultViewInLP</code> Section 渲染，可换成别的 Section。</li>
+    <li><b>Save</b>。</li>
+  </ol>
+  <div class="box tip">
+    <b>30 号实例里的对应值</b>
+    <a href="30.Creating-a-SOAP-connector.html#t3-2">30 的 3.2</a> 建端点 URL 设置时，Owning Ruleset 填的是 <b>HRAppsV2Int</b>（集成 Ruleset），正好印证"它只是命名空间"：集成相关的设置统一挂在集成层名下。
+  </div>
+
+  <h3 id="t1-8">1.8 和 Global Resource Settings 的关系</h3>
+  <p>原文末尾 Note：想了解更多，看 Configuring dynamic references to external systems by using the <b>Global Resource Settings</b> feature。docs 搜索里同一主题的文档有 Using Global Resource Settings、Global Resource Setting fields、Utility functions for Global Resource Settings 等。</p>
+  <div class="box extra">
+    <b>补充三：GRS 是什么（推断，待文档核对）</b>
+    Global Resource Settings（GRS）是更早的"动态引用"机制：在连接器、邮件账户等 Rule 的字段里不写字面值，而写一个指向 Clipboard 页属性的引用（形如 <code>=某页.某属性</code>），由一个 Data Page 或数据实例按环境给这些属性赋值。Application Settings 可以看成在 GRS 思路上加了"按 Production level 分格存值 + App Studio 落地页可改"的管理层。两者解决的是同一个问题：<b>Rule 不变、值随环境变</b>。考试里遇到"搬环境不改 Rule"的题，两者都对得上；题目明确说"按生产级别给不同值"时选 Application Settings。
+  </div>
+
+  <h3 id="t1-q">1.9 自测</h3>
+  <details class="quiz"><summary>Q1. 应用从 staging 搬到 production 后连接器连不上外部服务，最可能的设计问题是什么？</summary>
+    <div class="ans">端点 URL 等环境相关的值写死在了 Rule 里，没有用 Application Settings 引用。</div></details>
+  <details class="quiz"><summary>Q2. Application Setting 有哪四种值类型？</summary>
+    <div class="ans">Text、Boolean、Enumerated list、Class。</div></details>
+  <details class="quiz"><summary>Q3. 原文列出的五个生产级别依次是什么？</summary>
+    <div class="ans">1 Sandbox、2 Development、3 Quality assurance、4 Staging、5 Production。</div></details>
+  <details class="quiz"><summary>Q4. 要改 Production 那一格的值，这条设置应该在哪种 Ruleset 里？</summary>
+    <div class="ans">未锁定的 Ruleset，例如生产 Ruleset。</div></details>
+  <details class="quiz"><summary>Q5. 平台提供哪个 OOTB Data Page 来取 Application Setting 的值？</summary>
+    <div class="ans">D_pxGetApplicationSettingValue。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Application Settings</td><td>应用设置</td><td>按环境存值、供 Rule 引用的设置记录</td></tr>
+    <tr><td>Hard-coded value</td><td>写死的值</td><td>直接写在 Rule 表单里的字面值，搬环境就失效</td></tr>
+    <tr><td>Endpoint URL</td><td>端点 URL</td><td>连接器调用外部服务的地址</td></tr>
+    <tr><td>JNDI server</td><td>JNDI 服务器</td><td>Java 命名目录服务，用来查找数据源等资源</td></tr>
+    <tr><td>Value type</td><td>值类型</td><td>Text / Boolean / Enumerated list / Class</td></tr>
+    <tr><td>Category / Parent category</td><td>分类 / 父分类</td><td>归组设置；不分类就不进 App Studio 落地页</td></tr>
+    <tr><td>Production level</td><td>生产级别</td><td>1 Sandbox 到 5 Production，决定取哪一格值</td></tr>
+    <tr><td>Production Ruleset</td><td>生产 Ruleset</td><td>生产环境里仍可修改的 Ruleset，改 Production 值时用</td></tr>
+    <tr><td>Owning Ruleset</td><td>归属命名空间</td><td>名字像 Ruleset，实际只是命名空间</td></tr>
+    <tr><td>D_pxGetApplicationSettingValue</td><td>取设置值的 OOTB Data Page</td><td>把设置和值写到 Clipboard</td></tr>
+    <tr><td>Global Resource Settings (GRS)</td><td>全局资源设置</td><td>更早的动态引用机制，同样解决"Rule 不变、值随环境变"</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Application Settings vs Configuration Settings（CSA 41）</h4><p>CSA <a href="../system-architect-v8/41.Creating-and-setting-application-variables.html">41</a> 的 Configuration settings 是业务可调的应用变量（如审批金额上限）；本模块的 Application Settings 侧重"随环境变化的技术值"，按生产级别分格。</p></div>
+    <div class="card"><h4>Owning Ruleset vs Add to ruleset</h4><p>Owning Ruleset 只是命名空间（填应用名）；Add to ruleset 才是这条 Rule 真正存放的 Ruleset。</p></div>
+    <div class="card"><h4>Production level 用在三处</h4><p>系统记录上设"当前级别"；ARO 上设"在什么级别放行"（35）；Application Setting 上按级别分格存值。编号是同一套。</p></div>
+    <div class="card"><h4>改值 vs 改 Rule</h4><p>搬环境只需要该环境的值对；Rule 本身不改、不出新版本。这是 Application Settings 的全部价值。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 一个应用有 30 个连接器，每次部署到新环境都要手改 URL，怎么改造？</summary>
+    <div class="ans">为每个随环境变化的值建 Application Setting，按生产级别填值；连接器里改为引用这些设置。</div></details>
+  <details class="quiz"><summary>Q2. 新建的 Application Setting 在 App Studio 的 Application settings 落地页里找不到，为什么？</summary>
+    <div class="ans">没有指定 Category；或者在 Display 标签勾了 Hide the setting in landing page。</div></details>
+  <details class="quiz"><summary>Q3. 需要一个"是否调用模拟服务"的开关，按环境不同，选什么值类型？</summary>
+    <div class="ans">Boolean，Value 列显示为勾选框。</div></details>
+  <details class="quiz"><summary>Q4. QA 环境和生产环境用同一套 Rule，为什么能拿到不同的端点？</summary>
+    <div class="ans">两个环境的系统生产级别不同（3 和 5），运行时取各自那一格的值。</div></details>
+  <details class="quiz"><summary>Q5. Owning Ruleset 字段一定要填一个真实存在的 Ruleset 名吗？</summary>
+    <div class="ans">不必。它只起命名空间作用，通常填应用名；存放位置由 Add to ruleset 决定。</div></details>
+  <details class="quiz"><summary>Q6. 想把几十条集成相关的设置分门别类、再把安全相关的几类归到一起，怎么做？</summary>
+    <div class="ans">建 Integration 等分类挂到设置上；再建 Security 之类的父分类，在子分类的 Parent category ID 里选它。</div></details>
+  <details class="quiz"><summary>Q7. 生产环境锁定了应用 Ruleset，运维仍要能改生产端点，设置应放在哪里？</summary>
+    <div class="ans">放在未锁定的生产 Ruleset 里，再改 Production 那一格的值。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="37.Auditing-changes-to-the-value-of-fields.html">37 Auditing changes to the value of fields</a>。</li>
+    <li><b>路线上的下一项</b>：<a href="39.Activities-and-Automations.html">39 Activities and Automations</a>（3 Topics）。</li>
+    <li><b>已练过的动手版</b>：<a href="30.Creating-a-SOAP-connector.html#t3">30 Creating a SOAP connector 的 Task 3</a>（三条 Application Settings + 在连接器里引用）。Module 推荐的 "Managing Application Settings v7" 不在本路线。</li>
+    <li><b>相关</b>：<a href="29.Exchanging-data-with-other-applications.html">29 Exchanging data with other applications</a>（连接器的八步里"连哪里"那一步）、<a href="05.Configuring-application-Rulesets.html">05 Configuring application Rulesets</a>（生产 Ruleset）、<a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35</a>（同一套 Production level）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/52.Managing-application-access.html#t2-5">52 的 2.5 Production level</a>、<a href="../system-architect-v8/41.Creating-and-setting-application-variables.html">41 Creating and setting application variables</a>（对照 Configuration settings）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="45.Debugging-system-performance.html#t1-8">45 的 1.8</a>（告警阈值用 DSS 调：prconfig/…/default，与 Application Settings 是两套东西）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Define run-time settings」Module (v7) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

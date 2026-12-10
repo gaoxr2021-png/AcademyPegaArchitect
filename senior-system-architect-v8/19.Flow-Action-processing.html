@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow Action processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Flow Action processing</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="19.Flow-Action-processing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Pre- and post-processing in Flow Actions</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 前处理与后处理：Assignment 前后各一个钩子</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 先问该不该用</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 前处理用例：年会默认行程</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 后处理用例：账单地址抄到收货地址</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 三种动作类型与执行顺序</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Likelihood 与复用</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. Pre- and post-processing configuration for Flow Actions</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 在哪配：Flow Action 的 Action 标签</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Pre-processing 区</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Post-processing 区</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 后处理里保存 savable Data Page</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 标为 relevant record</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合练习</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Flow Action processing</h1>
+  <div class="cn">Flow Action 的前处理与后处理 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+    <span class="tag">Mission：Case Management Intermediate</span>
+  </div>
+
+  <p>用户在 Assignment 上看到的那张表单、点的那个提交按钮，背后是一条 <b>Flow Action</b> Rule。Flow Action 上可以挂两个"钩子"：表单出现<b>之前</b>先做点准备（pre-processing，前处理），用户提交<b>之后</b>再做点收尾（post-processing，后处理）。比如把名和姓拼成全名、给表单填上默认值、把账单地址抄到收货地址。本模块讲什么时候该用、用哪种动作、在哪配。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ul>
+    <li>解释前处理和后处理配置如何影响 Flow Action。</li>
+    <li>为 Flow Action 配置前处理和后处理动作。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/flow-action-processing/v7/in/92306/92316" target="_blank">Module：Flow Action processing (v7) ↗</a></td><td>全部 20 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/pre-and-post-processing-flow-actions/v6/in/92306/92316/74596" target="_blank">Topic：Pre- and post-processing in Flow Actions (v6) ↗</a>（小节：Pre- and post-processing in Flow Actions / Pre- and post-processing configuration considerations）</td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/pre-and-post-processing-configuration-flow-actions/v6/in/92306/92316/74596" target="_blank">Topic：Pre- and post-processing configuration for Flow Actions (v6) ↗</a>（小节：配置 / Savable Data Pages）</td><td>5 min</td></tr>
+    <tr><td>2.2–2.4 补充依据</td><td>docs 搜索补抓：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-pre-processing-flow-action.html" target="_blank">Configuring pre-processing for a Flow Action</a>；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-post-processing-flow-action.html" target="_blank">Configuring post-processing for a Flow Action</a>；<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/saving-data-data-page-flow-action.html" target="_blank">Saving data in a Data Page as part of a Flow Action</a></td><td>—</td></tr>
+    <tr><td>4 综合练习</td><td>Module Quiz（按知识点自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图</h3>
+  <div class="flow">
+    <div class="st">用户选中 Flow Action（或它是默认的那个）</div>
+    <div class="st process">Pre-processing：Data Transform → activity → robotic Automation</div>
+    <div class="st">表单显示，用户填写、提交</div>
+    <div class="st process">Post-processing：robotic Automation → 保存 Data Page → Data Transform → activity</div>
+    <div class="st">流程沿连线继续</div>
+  </div>
+  <div class="hier">
+    <div class="lvl top">Flow Action Rule › Action 标签</div>
+    <div class="lvl stage">Pre-processing 区：Apply Data Transform（+参数）/ Run activity（+参数）/ Run robotic Automation</div>
+    <div class="lvl process">Post-processing 区：Run robotic Automation / Savable Data Pages / Apply cost / Apply Data Transform / Run activity（+参数）</div>
+    <div class="lvl step">用之前先问：Declare Expression、Data Page、Process 里的 Step 是不是更合适</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 CSA 的衔接</b>
+    Data Transform 是什么、怎么写，见 CSA <a href="../system-architect-v8/45.Application-data-manipulation.html#t1-1">45 的 1.1</a> 和 <a href="../system-architect-v8/46.Application-data-manipulation-in-Dev-Studio.html#t1-2">46 的 1.2</a>（46 是在 Process 里用 Step 调 Data Transform，本模块是挂在 Flow Action 上，两种做法的取舍见 1.2）。savable Data Page 和三种触发方式见 CSA <a href="../system-architect-v8/49.Saving-data-to-a-system-of-record.html#t1-3">49 的 1.3</a>，本模块 2.4 就是其中"Flow Action 后处理"那一种。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    两个 Topic 的正文和配图说明较短，表单字段按配套 Challenge 用的三篇官方文档补全，算原文依据。紫色补充框 2 处：补充一（1.6）"给 Case Type 特殊化 Flow Action"具体指什么；补充二（1.5）activity 与 Data Transform 怎么选的经验判断。原页面的 Check your knowledge 交互题没有文字，未收录。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Pre- and post-processing in Flow Actions <span class="en">Flow Action 的前处理与后处理</span></h2>
+  <div class="meta">对应 Topic：Pre- and post-processing in Flow Actions · 约 10 分钟 · 原页面小节：Pre- and post-processing in Flow Actions / Pre- and post-processing configuration considerations
+    <a href="https://academy.pega.com/topic/pre-and-post-processing-flow-actions/v6/in/92306/92316/74596" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 前处理与后处理：Assignment 前后各一个钩子</h3>
+  <ul>
+    <li>有时要配合一个 Flow Action 做些<b>准备</b>（set-up）或<b>收尾</b>（wrap-up）动作：比如初始化列表里的条目、把一个属性的值抄到另一个属性。</li>
+    <li>为此可以给 Flow Action 加 pre-processing 和 post-processing 动作。原页面配图：<b>前处理在 Assignment 运行之前开始，后处理在 Assignment 运行之后开始</b>。</li>
+    <li>这两个钩子属于 Flow Action，不属于 Process：哪条流程、哪个 Assignment 用到这个 Flow Action，钩子就跟到哪里。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 ★ 先问该不该用</h3>
+  <p>原页面的 Caution：加之前先确认"挂在 Flow Action 上"是不是做这件事的最好方式。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>想做的事</th><th>不推荐</th><th>更好的做法</th><th>理由</th></tr>
+    <tr><td>名 + 姓拼成全名</td><td>Flow Action 后处理里拼</td><td><b>Declare Expression</b></td><td>Declare Expression 只在需要时算（源属性变了才重算）；挂在 Flow Action 上每次提交都算</td></tr>
+    <tr><td>表单打开前拉外部数据</td><td>前处理 activity 去调接口</td><td><b>connector + Data Page</b></td><td>原文：多数情况下可以用 connector 和 Data Page 代替前处理</td></tr>
+    <tr><td>依赖用户刚填的值做处理</td><td>放到 Process 后面的 Step</td><td><b>后处理</b></td><td>文档：activity 依赖用户选这个 Flow Action 后输入的参数时，放后处理而不是放进 Process</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 16 的衔接</b>
+    <a href="16.Configuring-parallel-processing.html#t4-1">16 的 4.1</a> 用 Declare Expression 求平均评分，正是这条原则的例子：每位面试官提交时都会改评分，平均分只要"源变了就重算"，不需要在 ConductInterview 的 Flow Action 上挂后处理。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 前处理用例：年会默认行程</h3>
+  <p>原页面的例子：TGB 每年给员工和供应商办年会。员工用 trip（出差）Case Type 办所有差旅，其中约 60% 是去年会。需求：</p>
+  <ul>
+    <li>为年会建一个<b>默认的 event</b>，表单渲染时自动填上默认值。</li>
+    <li>用户把默认 event 删掉后，不要再自动填回来。</li>
+    <li>这个 Case Type 还得适用于所有其他出差。</li>
+  </ul>
+  <h4>做法</h4>
+  <p>用一个 <b>Data Transform</b> 作为前处理，把年会信息填进 event 表单。用户第一次打开表单时，Data Transform 填好 event（配图：行程日期已经填好）。默认 event 在用户选中这个 Flow Action 时创建；如果它是这个 Assignment 的默认动作，就自动创建。</p>
+  <h4>坑：前处理每次都跑</h4>
+  <p>Flow Action 配了前处理后，<b>每当用户选中这个 Flow Action、每次 Assignment 呈现给用户</b>，Pega 都会执行它。在出差的例子里，用户完成 Assignment 之后又回来改行程，event 会<b>再次被填上</b>，违反了"删了就不再填"的需求。解决：在前处理的 Data Transform 或 activity 里<b>加判断</b>，先测试要不要执行（比如 event 列表为空且还没初始化过才填）。</p>
+
+  <h3 id="t1-4">1.4 后处理用例：账单地址抄到收货地址</h3>
+  <ul>
+    <li>客户的账单地址也是收货地址时，勾一个框，用 Data Transform 把账单地址页的属性值抄到收货地址页。</li>
+    <li>这个 Data Transform 作为 Flow Action 的<b>后处理</b>：用户提交表单时，应用把账单地址页的内容复制到收货地址页（配图：收货地址已填好）。</li>
+    <li>后处理<b>每次执行这个动作都跑</b>：用户每提交一次账单地址表单，就复制一次。</li>
+  </ul>
+  <p>对比 1.3：前处理"每次呈现都跑"是个坑，要加判断；后处理"每次提交都跑"在这个例子里正是想要的效果（地址改了就要重新同步）。不过，若勾选框没勾也照抄，就要在 Data Transform 里按勾选框加条件。</p>
+
+  <h3 id="t1-5">1.5 ★ 三种动作类型与执行顺序</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>动作类型</th><th>用来</th><th>备注</th></tr>
+    <tr><td><b>Data Transform</b></td><td>复制或转换数据</td><td>首选</td></tr>
+    <tr><td><b>activity</b></td><td>按顺序执行一系列步骤</td><td>原文 Note：尽量少用 activity</td></tr>
+    <tr><td><b>robotic Automation</b></td><td>用了 Robotic Desktop Automation（RDA）时，把用户在 Case 表单里填的数据收发给用户桌面上运行的所有应用</td><td>同步执行，会暂停流程</td></tr>
+  </table>
+  </div>
+  <h4>同时配了几个时的顺序</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>第 1</th><th>第 2</th><th>第 3</th><th>第 4</th></tr>
+    <tr><td><b>Pre-processing</b></td><td>Data Transform</td><td>activity</td><td>Automation</td><td>—</td></tr>
+    <tr><td><b>Post-processing</b></td><td>Automation</td><td>保存 Data Page（文档补充）</td><td>Data Transform</td><td>activity</td></tr>
+  </table>
+  </div>
+  <p>记法：前处理和后处理<b>大致是镜像</b>。前处理先在 Pega 里把数据准备好，最后才让桌面机器人去取外部数据；后处理先让机器人把用户填的数据送出去，再在 Pega 里收尾。Academy 原文的后处理顺序只有三项，文档在 Automation 之后多了一步"保存 savable Data Page"（2.4）。</p>
+  <div class="box extra">
+    <b>补充二：activity 还是 Data Transform（经验判断）</b>
+    能用 Data Transform 就不用 activity：Data Transform 是声明式的映射表，可读、可在 App Studio 里引用、升级风险低；activity 是过程式代码，难维护，原文也说"尽量少用"。只有要调用方法（Obj-Open、调用标准 activity 如加干系人）、要循环和分支控制、要做复杂校验时才用 activity。配套 Challenge <a href="20.Configuring-Flow-Action-post-processing.html">20</a> 用的 addWorkObjectParty 就是一个标准 activity，因为"往 Case 上加一个干系人"不是单纯的数据复制。
+  </div>
+
+  <h3 id="t1-6">1.6 Likelihood 与复用</h3>
+  <h4>Flow Action 的 likelihood 值</h4>
+  <ul>
+    <li>一个 Assignment 有多个 Flow Action 时，Pega 默认加载 <b>likelihood 最高</b>的那个。</li>
+    <li>所以挂在它上面的前处理会在用户<b>一到达 Assignment 就自动执行</b>，用户不必点选。</li>
+    <li>文档补充：Assignment 是 Decision 分出的某条路径时也要考虑 likelihood；likelihood 最高的 Flow Action 会作为 Perform harness 的默认表单出现，同时执行它的 Data Transform 和 activity。</li>
+  </ul>
+  <h4>复用</h4>
+  <p>原文：如果某个前 / 后处理动作只适用于<b>一个 Case Type</b>，就为这个 Case Type <b>特殊化</b>（specialize）这个 Flow Action，而不是在共用的 Flow Action 上加处理动作。</p>
+  <div class="box extra">
+    <b>补充一："特殊化 Flow Action"具体怎么做（平台标准行为）</b>
+    Flow Action 可能定义在较高层的类里（如 Work- 或框架层的 TGB-FW-HR-Work），被多个 Case Type 共用。直接在它上面挂后处理，所有 Case Type 都会执行。正确做法是把它 <b>Save as</b> 到具体 Case Type 的类（如 TGB-HRApps-Work-Candidate），同名，再在副本上加处理动作。Rule resolution 按类继承先找到更具体的副本（<a href="09.Rule-resolution.html#t2-4">09 的 2.4</a>），其他 Case Type 仍用原来那个。这和 <a href="06.Circumstancing-Case-processing.html#t1-4">06</a> 的 circumstance 是两个维度：特殊化按<b>类</b>分，circumstance 按<b>属性值</b>分。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 前处理和后处理分别在什么时候开始？</summary>
+    <div class="ans">前处理在 Assignment 运行之前（表单显示前）；后处理在 Assignment 运行之后（用户提交后）。</div></details>
+  <details class="quiz"><summary>Q2. 名和姓拼成全名，为什么推荐 Declare Expression 而不是后处理？</summary>
+    <div class="ans">Declare Expression 只在源属性变化时才重算；后处理每次提交都执行。</div></details>
+  <details class="quiz"><summary>Q3. 年会默认 event 被用户删掉后又被填回来，原因和解决办法？</summary>
+    <div class="ans">前处理每次选中 Flow Action、每次 Assignment 呈现都会执行；在 Data Transform 或 activity 里加判断，先测试是否需要执行。</div></details>
+  <details class="quiz"><summary>Q4. 前处理和后处理里三种动作的执行顺序？</summary>
+    <div class="ans">前处理：Data Transform → activity → Automation。后处理：Automation →（保存 Data Page）→ Data Transform → activity。</div></details>
+  <details class="quiz"><summary>Q5. 某个后处理只适用于一个 Case Type，原文建议怎么做？</summary>
+    <div class="ans">为这个 Case Type 特殊化 Flow Action（存一份到该 Case Type 的类），而不是在共用的 Flow Action 上加处理动作。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Pre- and post-processing configuration for Flow Actions <span class="en">在 Flow Action 表单上配置</span></h2>
+  <div class="meta">对应 Topic：Pre- and post-processing configuration for Flow Actions · 约 5 分钟 · 原页面小节：配置 / Savable Data Pages · 字段细节按官方文档补全
+    <a href="https://academy.pega.com/topic/pre-and-post-processing-configuration-flow-actions/v6/in/92306/92316/74596" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 在哪配：Flow Action 的 Action 标签</h3>
+  <ul>
+    <li>原文：Data Transform、activity 或 robotic Automation 准备好之后，找到对应 Process 的 Flow Action 表单的 <b>Action</b> 标签，把它填进 <b>Pre-processing</b> 或 <b>Post-processing</b> 区，表单就配完了。</li>
+    <li>入口（文档）：Dev Studio › Records › Process › <b>Flow Action</b> › 打开要改的 Flow Action。</li>
+    <li>另一个常用入口（配套 Challenge 20 的做法）：在 Dev Studio 打开流程图，右键 Assignment 后面的连线 › <b>Open Flow Action</b>。</li>
+    <li>这是 Dev Studio 的配置；App Studio 的 Step 设置里看不到前 / 后处理。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ Pre-processing 区</h3>
+  <h4>字段（文档：Configuring pre-processing for a Flow Action）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>填什么</th><th>注意</th></tr>
+    <tr><td><b>Apply Data Transform</b></td><td>运行时对当前 primary page（就是 Case）执行的 Data Transform</td><td>有参数时在 Parameters 区填值</td></tr>
+    <tr><td><b>Run activity</b></td><td>在 Flow Action 其他处理之前运行的 activity</td><td>有参数时在 Parameters 区填值</td></tr>
+    <tr><td><b>Run robotic Automation</b> + Description</td><td>用 RDA 时，在用户桌面上运行、取数据显示到表单的 Automation</td><td>同步执行；完成后更新 Clipboard，再渲染表单</td></tr>
+  </table>
+  </div>
+  <h4>前处理 activity 的三条规矩</h4>
+  <ul>
+    <li><b>只跑一次</b>：用户为一个 Assignment 选中这个 Flow Action 时运行一次，即使 Action 区域显示了不止一次（比如第一次提交校验失败、表单重新显示）也不再跑。<b>预览</b> Flow Action 时也会运行。</li>
+    <li>不要在里面做 <b>Commit</b>，也不要<b>转移 Assignment</b>。</li>
+    <li><b>批量处理</b>（bulk processing）的 Flow Action 不能配前处理。</li>
+  </ul>
+  <p>和 1.3 对照：1.3 说"每次 Assignment 呈现都跑"指的是用户<b>离开后再回来</b>；这里"只跑一次"指的是<b>同一次处理中</b>校验失败重新显示。两句话不矛盾。</p>
+  <p style="color:var(--muted);font-size:14px">文档举的例子：让用户回到一个已完成、标为入口点的 Assignment，用 Work- 类的 jumpToTask activity（填 TaskName 如 ASSIGNMENT52，或勾 previousEntryPoint），标准 Flow Action Work-.Previous 就是这样配的。</p>
+
+  <h3 id="t2-3">2.3 ★ Post-processing 区</h3>
+  <h4>字段（文档：Configuring post-processing for a Flow Action）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>填什么</th><th>注意</th></tr>
+    <tr><td><b>Run robotic Automation</b> + Description</td><td>用 RDA 时，把用户填的数据送到桌面上其他应用的 Automation</td><td>同步执行；完成后更新 Clipboard，再执行 Data Transform</td></tr>
+    <tr><td><b>Savable Data Pages</b>（Add Data Page）</td><td>Flow Action 完成后要保存的 Data Page，可以列多个</td><td>见 2.4</td></tr>
+    <tr><td><b>Apply cost</b></td><td>执行这个 Flow Action 的成本：数字 / 表达式，或指向数值属性的引用</td><td>同一个应用里只用数字或只用属性引用，不要混</td></tr>
+    <tr><td><b>Apply Data Transform</b></td><td>运行时对当前 primary page 执行的 Data Transform</td><td>—</td></tr>
+    <tr><td><b>Run activity</b> + Parameters</td><td>Flow Action 处理完成后运行的 activity</td><td>有参数时在 Parameters 区填值（20 号 Task 1 就填了三个）</td></tr>
+  </table>
+  </div>
+  <h4>后处理 activity 的规矩</h4>
+  <ul>
+    <li>不要在 activity 里放 <b>Commit</b> 方法（提交由流程引擎在 Flow Action 结束时统一做）。</li>
+    <li>activity 依赖用户选了这个 Flow Action 之后输入的参数值时，放在后处理里，而不是放进 Process。</li>
+    <li>可以用 activity 做<b>校验</b>：校验失败时往 Clipboard 加消息。比较适合复杂校验；也可以做提交成功后的其他处理。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ 后处理里保存 savable Data Page</h3>
+  <p>原文：可以把 savable Data Page 作为 Flow Action 的后处理动作。用户提交 Flow Action 时，系统调用这个 Data Page 的 save plan 去更新数据源（SOR）。</p>
+  <h4>两种写法（文档）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>写法</th><th>步骤</th></tr>
+    <tr><td>直接引用 Data Page</td><td>Add Data Page → 可选 <b>When</b>（When Rule 为真才保存，留空就总是保存）→ <b>Data page</b> 填要保存的 Data Page；参数在 Parameters 区填</td></tr>
+    <tr><td>引用自动填充属性（data relationship）</td><td>Add Data Page → 可选 When → 勾 <b>Use associated property</b> → <b>Autopopulate property name</b> 填自动填充属性</td></tr>
+  </table>
+  </div>
+  <h4>和 Save Data Page Step 的区别</h4>
+  <ul>
+    <li><b>Save Data Page Step</b>（流程里的一个 Step）只能引用<b>一个</b> savable Data Page；后处理可以加<b>多个</b>。</li>
+    <li>可以用 When 条件有条件地写回。</li>
+    <li>文档：只有 Data Page 的 save plan 选的是 <b>Database save</b> 时，才保证和 Case 的事务一致（要么一起成功、要么一起失败）；Activity save plan 不保证。</li>
+    <li>文档另有一句：用顶层 Data Page 才会写到外部系统；用嵌入的 Data Page，新数据只在当前 Case 里有效。"Saving data in a Data Page as part of a Flow Action" 那篇注明只适用于 Theme Cosmos 应用，Constellation 应用以实例为准。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 标为 relevant record</h3>
+  <p>两篇文档的"What to do next"都写：要让这个 Flow Action 能在 App Studio 里被复用（比如把流程当 smart shape 复用时），把 Flow Action <b>标为 relevant record</b>。Process 可以作为 smart shape 在 App Studio 里复用，把复杂功能封装成低代码元素。relevant record 见 CSA <a href="../system-architect-v8/28.Promoting-rule-reuse-with-relevant-records.html">28 Promoting rule reuse with relevant records</a>，SSA <a href="14.Overriding-Case-Urgency.html#t1-3">14 的 1.3</a> 也做过一次。</p>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. 前 / 后处理配在 Flow Action 表单的哪个标签？</summary>
+    <div class="ans">Action 标签的 Pre-processing / Post-processing 区。</div></details>
+  <details class="quiz"><summary>Q2. 前处理 activity 在第一次提交校验失败、表单重新显示时会再跑吗？</summary>
+    <div class="ans">不会。它只在选中 Flow Action 时运行一次（预览时也会运行）。</div></details>
+  <details class="quiz"><summary>Q3. 后处理 activity 里能放 Commit 吗？</summary>
+    <div class="ans">不能。前处理 activity 也不能 Commit，且不能转移 Assignment。</div></details>
+  <details class="quiz"><summary>Q4. 后处理保存 savable Data Page 和 Save Data Page Step 比，多了什么能力？</summary>
+    <div class="ans">可以加多个 Data Page，并且每个都可以加 When 条件。</div></details>
+  <details class="quiz"><summary>Q5. 什么情况下后处理保存 Data Page 能和 Case 保持事务一致？</summary>
+    <div class="ans">Data Page 的 save plan 选 Database save 时；选 Activity save plan 不保证。</div></details>
+</section>
+
+<!-- ================= 3. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Flow Action</td><td>流程动作</td><td>Assignment 上用户执行的动作，带表单和提交</td></tr>
+    <tr><td>Pre-processing</td><td>前处理</td><td>表单显示前执行</td></tr>
+    <tr><td>Post-processing</td><td>后处理</td><td>用户提交后执行</td></tr>
+    <tr><td>Apply Data Transform</td><td>应用数据转换</td><td>前 / 后处理区里的 Data Transform 字段</td></tr>
+    <tr><td>Run activity</td><td>运行 activity</td><td>前 / 后处理区里的 activity 字段，可带参数</td></tr>
+    <tr><td>Robotic Automation / RDA</td><td>桌面机器人自动化</td><td>和用户桌面上的其他应用交换数据</td></tr>
+    <tr><td>Savable Data Pages</td><td>可保存的 Data Page</td><td>后处理区里列出要写回 SOR 的 Data Page</td></tr>
+    <tr><td>Use associated property</td><td>使用关联属性</td><td>通过自动填充属性引用 Data Page</td></tr>
+    <tr><td>Apply cost</td><td>记成本</td><td>给 Flow Action 记一个成本值</td></tr>
+    <tr><td>Likelihood</td><td>可能性值</td><td>决定默认加载哪个 Flow Action</td></tr>
+    <tr><td>Specialize</td><td>特殊化</td><td>把 Rule 存一份到更具体的类</td></tr>
+    <tr><td>Bulk processing</td><td>批量处理</td><td>不能用前处理</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>前处理 vs 后处理</h4><p>前处理准备表单数据，每次进入 Assignment 都可能跑；后处理收尾，每次提交都跑。</p></div>
+    <div class="card"><h4>Flow Action 后处理 vs Declare Expression</h4><p>后处理每次提交都执行；Declare Expression 源变了才重算。纯计算优先后者。</p></div>
+    <div class="card"><h4>前处理 vs Data Page</h4><p>表单要显示的外部数据，多数情况下用 connector + Data Page，不用前处理去拉。</p></div>
+    <div class="card"><h4>后处理 vs Process 里的 Step</h4><p>依赖用户刚填的值、要和这次提交绑在一起的，放后处理；与哪张表单无关的，放 Step。</p></div>
+    <div class="card"><h4>后处理存 Data Page vs Save Data Page Step</h4><p>前者可以多个、可加 When；后者只能一个。</p></div>
+    <div class="card"><h4>前处理顺序 vs 后处理顺序</h4><p>前：DT → activity → Automation。后：Automation → 存 Data Page → DT → activity。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. 综合练习 ================= -->
+<section class="topic" id="quiz">
+  <h2>4. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 订单表单提交时，如果勾了"收货地址同账单地址"，就复制地址。用哪种处理、哪种动作？</summary>
+    <div class="ans">后处理，Data Transform（复制数据），并在 Data Transform 里按勾选框加条件。</div></details>
+  <details class="quiz"><summary>Q2. 一个 Assignment 有三个 Flow Action，只有 likelihood 最高的那个挂了前处理。用户到达 Assignment 时前处理会跑吗？</summary>
+    <div class="ans">会。Pega 默认加载 likelihood 最高的 Flow Action，它的前处理自动执行。</div></details>
+  <details class="quiz"><summary>Q3. 前处理同时配了 activity 和 Data Transform，哪个先执行？</summary>
+    <div class="ans">Data Transform 先，activity 后（再之后是 Automation）。</div></details>
+  <details class="quiz"><summary>Q4. 后处理同时配了 activity、Data Transform 和一个 savable Data Page，顺序是？</summary>
+    <div class="ans">（Automation）→ 保存 Data Page → Data Transform → activity。</div></details>
+  <details class="quiz"><summary>Q5. 一个 Work- 层共用的 Flow Action 只在 Candidate Case Type 里需要后处理，怎么做？</summary>
+    <div class="ans">把 Flow Action 同名存到 Candidate 的类（特殊化），在副本上加后处理；Rule resolution 会让 Candidate 用副本，其他 Case Type 用原版。</div></details>
+  <details class="quiz"><summary>Q6. 想在用户提交后做一组跨多个属性的复杂校验，失败时显示消息。放在哪？</summary>
+    <div class="ans">后处理 activity：校验失败时往 Clipboard 加消息。</div></details>
+  <details class="quiz"><summary>Q7. 判断：批量处理的 Flow Action 也可以配前处理 Data Transform。</summary>
+    <div class="ans">错。批量处理不能用前处理的 activity、Data Transform 或 Automation。</div></details>
+</section>
+
+<!-- ================= 5. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：<a href="20.Configuring-Flow-Action-post-processing.html">20. Configuring Flow Action post-processing</a></b>（2 Tasks，10 min）：在 Candidate 的 CollectPersonalDetails_0 Flow Action 后处理里调用 addWorkObjectParty，把候选人提前加为干系人。</li>
+    <li>Module 页写的推荐 Challenge 版本是 v8，路线页链接的是 v9，按路线页的 v9 写。</li>
+    <li><b>路线上再往后</b>：<a href="21.Organization-records.html">21. Module "Organization records"</a>（3 Topics，25 min，组织、Work Group、Work Queue、Operator 记录）。</li>
+    <li><b>本 Mission 前面的相关笔记</b>：<a href="16.Configuring-parallel-processing.html">16</a>（用 Declare Expression 而不是后处理求平均）、<a href="14.Overriding-Case-Urgency.html">14</a>（relevant record）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/45.Application-data-manipulation.html">45 Application data manipulation</a>、<a href="../system-architect-v8/46.Application-data-manipulation-in-Dev-Studio.html">46 … in Dev Studio</a>（Data Transform）、<a href="../system-architect-v8/49.Saving-data-to-a-system-of-record.html">49 Saving data to a system of record</a>（savable Data Page）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="39.Activities-and-Automations.html#t1-4">39 的 1.4</a>（Activity vs Data Transform 对照）、<a href="40.Automating-actions-when-a-property-value-changes.html#t1-3">40 的 1.3</a>（Flow Action 的表单刷新条件）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="50.Exploring-the-DX-API.html#t7-4">50 的 7.4</a>（DX API 的 PATCH 提交：先跑前处理、再合并请求体、最后后处理）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Flow Action processing」Module (v7) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

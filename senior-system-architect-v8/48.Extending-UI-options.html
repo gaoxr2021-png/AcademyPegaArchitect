@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extending UI options</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Extending UI options</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="48.Extending-UI-options.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Constellation UI 的扩展方式</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么需要扩展点</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 五种扩展：从低代码到高投入</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Constellation Portals</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Web embed 与 DX components</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 SDKs 与 DX API</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Constellation Web embed</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Web embed 是什么</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 在 App Studio 建 Web embed Channel</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 扩展 snippet：属性、方法、事件</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 同页多个 embed</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 主题与品牌</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ★ 认证：OAuth 2.0 与静默认证</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li><a href="#t3">3. Constellation DX Components</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 为什么要 DX component</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 UI Gallery：先找现成的</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 技术栈：React + PCore / PConnect</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 代价：配置优于定制</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 DX component builder</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ 三种组件类型</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 自测</a></li>
+    <li><a href="#t4">4. Constellation SDKs</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 SDK 解决什么问题</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Constellation 的三块</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 与 Traditional DX API starter pack 的区别</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 三个 SDK</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ 版本必须匹配</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 自测</a></li>
+    <li><a href="#t5">5. The Constellation DX API</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 DX API 是什么</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 ★ 两个版本</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 请求的组成与 Path 参数</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 ★ Headers：x-origin-channel、if-match / eTag</a></li>
+    <li class="lvl2"><a href="#t5-5">5.5 ★ Query 参数：viewType、pageName</a></li>
+    <li class="lvl2"><a href="#t5-6">5.6 请求体</a></li>
+    <li class="lvl2"><a href="#t5-7">5.7 ★ 响应的四个顶层属性</a></li>
+    <li class="lvl2"><a href="#t5-8">5.8 认证：永远是 OAuth 2.0</a></li>
+    <li class="lvl2"><a href="#t5-q">5.9 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">6. 术语表与易混点</a></li>
+    <li><a href="#quiz">7. 模块综合练习</a></li>
+    <li><a href="#next">8. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Extending UI options</h1>
+  <div class="cn">开箱的 Constellation Portal 不够用时，往外还有四级台阶：Web embed、DX component、SDK、DX API —— 越往后越灵活，也越费人力 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">约 1 小时 10 分钟</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>配置自定义 Portal，满足不同客户的需求；</li>
+    <li>用 Pega Web Embed 技术把 Pega 应用集成进客户现有的网站；</li>
+    <li>说明 Constellation SDK 怎样借助 Constellation DX component，把 Constellation 接到别的设计系统上；</li>
+    <li>在 Constellation 应用和 Constellation DX API 的 REST 端点之间发起请求 / 响应调用。</li>
+  </ul>
+  <p>模块导语：探索 Constellation 与 Portal、SDK、Web Embed、Constellation DX API 的集成，把 Pega Platform 的功能扩展到默认的客户 Portal 之外。本模块同时属于 Senior System Architect v8 和 Constellation Adoption v3 两个 Mission。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/extending-ui-options/v3/in/92306" target="_blank">Module：Extending UI options (v3) ↗</a></td><td>1 h 10 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/extensions-constellation-ui/v3/in/92306/93056" target="_blank">Extensions to the Constellation UI ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/constellation-web-embed/v3/in/92306/93056" target="_blank">Constellation Web embed ↗</a></td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/constellation-dx-components/v2/in/92306/93056" target="_blank">Constellation DX Components ↗</a></td><td>15 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/constellation-sdks/v2/in/92306/93056" target="_blank">Constellation SDKs ↗</a></td><td>10 min</td></tr>
+    <tr><td>5</td><td><a href="https://academy.pega.com/topic/constellation-dx-api/v2/in/92306/93056" target="_blank">The Constellation DX API ↗</a></td><td>20 min</td></tr>
+    <tr><td>5.4 补充依据</td><td><a href="https://docs.pega.com/bundle/dx-api/page/platform/dx-api/endpoint-patch-assignments-assignmentid-actions-actionid.html" target="_blank">PATCH /assignments/{assignmentID}/actions/{actionID} ↗</a>（docs 搜索补抓，<a href="50.Exploring-the-DX-API.html">50</a> 的 Task 7 用的就是它）</td><td>—</td></tr>
+    <tr><td>7 综合练习</td><td>Module Quiz（5 min，题目不公开，按正文自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：扩展 Constellation UI 的五级台阶</h3>
+  <div class="hier">
+    <div class="lvl top">Constellation design system（开箱的组件库，后台 + 自助两类需求）</div>
+    <div class="lvl stage">① Constellation Portals · 低代码、规定式、上线最快（Topic 1）</div>
+    <div class="lvl stage">② Web embed · 把 Case / 页面嵌进外部网页，HTML5 Web Component（Topic 2）</div>
+    <div class="lvl process">③ Constellation DX components · 用 React 给组件库加新组件（Topic 3）</div>
+    <div class="lvl process">④ SDKs · Angular / React / Web Components，换成客户自己的设计系统（Topic 4）</div>
+    <div class="lvl alt">⑤ Constellation DX API · 模型驱动的 REST 端点，任何前端都能自己搭（Topic 5）</div>
+  </div>
+  <p>从上往下：投入越来越大，需要的前端技能越来越多，自由度也越来越高。五级都站在同一个底座上：<b>⑤ DX API</b> 本身就是开箱 Constellation UI 用的那套端点，①到④最终都通过它和服务器说话。</p>
+
+  <div class="box tip">
+    <b>和前面笔记的衔接</b>
+    Constellation 的 View、Template、Widget 在 CSA <a href="../system-architect-v8/13.Application-user-interface-design.html#t2-2">13 的 2.2</a> 打过基础；Portal 和 Channel 在 CSA <a href="../system-architect-v8/55.Configuring-Portal-content.html#t2-2">55 的 2.2</a>、主题和 design token 在 <a href="../system-architect-v8/55.Configuring-Portal-content.html#t5-5">55 的 5.5</a>。本路线 <a href="01.Creating-a-Pega-Platform-application.html">01</a> 第一次提到"DX API 同时支撑两种前端"，<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">31</a> 用 OAuth 2.0 Client Registration 调过 Pega API，<a href="47.Debugging-Constellation-applications.html#t4-3">47 的 4.3</a> 在 Tracer 里跟踪过 DX API 的 Service REST。配套 Challenge 是 <a href="49.Blending-Traditional-UI-and-Constellation.html">49 Blending Traditional UI and Constellation</a> 和 <a href="50.Exploring-the-DX-API.html">50 Exploring the DX API</a>。
+  </div>
+
+  <div class="box">
+    <b>本模块偏"认识选项"，动手在两个 Challenge</b>
+    五个 Topic 讲的是"有哪些扩展方式、各自什么时候用"，正文里没有一步一步的配置操作。Web embed、DX component、SDK 都需要 Pega 实例之外的前端工程（npm、React、Angular），路线里没有对应的练习；真正动手的是 <a href="50.Exploring-the-DX-API.html">50</a>（用 Postman 调 DX API），以及 <a href="49.Blending-Traditional-UI-and-Constellation.html">49</a>（传统 UI 与 Constellation 混用，严格说属于"迁移期共存"，不在本模块的五级台阶里）。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    五个 Topic 的配图（扩展方式的光谱图、Portal 内与 Web embed 后的同一个 View 对比、Signature Capture / Task List / CompareTableLayout 截图）抓不到，已按文字说明写。每个 Topic 末尾的知识检查是交互题，抓不到。原文 Note 点名的文档（Creating web embed、Authentication in web embeds、Constellation DX API endpoints 等）只记了标题，没有逐篇抓正文；5.4 补抓了一篇 PATCH 端点文档。补充框 6 处，待 Academy 或文档核对：补充一（1.2）光谱图的顺序；补充二（2.2）snippet 大致长什么样；补充三（2.4）为什么第二个 embed 要进 iframe；补充四（3.3）PCore 与 PConnect 的分工；补充五（4.3）starter pack 的来历；补充六（5.7）响应 JSON 的骨架。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Extensions to the Constellation UI <span class="en">Constellation UI 的扩展方式</span></h2>
+  <div class="meta">对应 Topic：Extensions to the Constellation UI · 10 min · 原页面小节：Available Extensions（Constellation Portals / Web embed / Constellation DX components / SDKs / Constellation DX API）
+    <a href="https://academy.pega.com/topic/extensions-constellation-ui/v3/in/92306/93056" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么需要扩展点</h3>
+  <p>Constellation design system 是一套很全的组件库，支撑 Constellation <b>规定式（prescriptive）、开箱即用</b>的架构，覆盖后台办公（back-office）和客户自助（self-service）两类需求。用它搭应用比以往都快。</p>
+  <p>但每个 Pega 客户都有自己的特殊需求：有的要把表单嵌进自家官网，有的品牌规范要求界面必须长得像自家网站，有的已经有一套成熟的前端技术栈。所以 Constellation 在"开箱"之外提供了一组<b>扩展点（extension points）</b>和自定义 UI 选项。</p>
+  <div class="two">
+    <div class="card"><h4>类比：买房装修</h4><p>Portal 是精装修拎包入住；Web embed 是把一件家具搬到别人家；DX component 是定做一件家具放进原来的房子；SDK 是保留结构、全屋换风格；DX API 是只要地基和水电，房子自己盖。</p></div>
+    <div class="card"><h4>贯穿全模块的取舍</h4><p>越往"自己盖"走，越贴合客户需求，但开发时间、Bug 风险、升级成本也越高。Topic 3 原文把这叫做"配置优于定制"。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 ★ 五种扩展：从低代码到高投入</h3>
+  <p>原文：扩展方式从<b>低代码、低投入</b>的（Constellation Portals、Web embed），到需要<b>前端开发技能、投入更多时间和开发</b>的（SDKs、DX API）排成一条线。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>扩展方式</th><th>一句话</th><th>谁来做</th><th>什么时候选</th></tr>
+    <tr><td>Constellation Portals</td><td>开箱的标准 Portal 和自助 Portal</td><td>低代码开发者</td><td>要最快见效（fastest time to value）</td></tr>
+    <tr><td>Web embed</td><td>把 Constellation 组件、Widget 嵌进外部网页</td><td>低代码开发者 + 网页那边贴一段代码</td><td>把 Pega 驱动的表单无缝放进客户自己的网站</td></tr>
+    <tr><td>Constellation DX components</td><td>给 Pega UI 库加专用组件</td><td>会 React 的前端开发者</td><td>开箱组件确实做不到某个展示 / 交互</td></tr>
+    <tr><td>SDKs</td><td>用别的设计系统搭 Pega 应用</td><td>前端工程师</td><td>品牌、设计系统、现有网站有强约束的复杂 UI</td></tr>
+    <tr><td>Constellation DX API</td><td>返回 Case 数据和 View 元数据的 REST 端点</td><td>熟练的框架 / 前端工程师</td><td>在客户自己的技术栈上做完全自定义的体验</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充一：光谱图的顺序（推断）</b>
+    原文配图抓不到。文字明确的只有两端：Portals、Web embed 在低投入端，SDKs、DX API 在高投入端。DX components 放在中间是按两点推断的：它需要 React（比 Web embed 难），但只做单个组件、仍在 App Studio 里配置（比 SDK 轻）。原文的介绍顺序也是 Portals → Web embed → DX components → SDKs → DX API。
+  </div>
+
+  <h3 id="t1-3">1.3 Constellation Portals</h3>
+  <p>Constellation 的 Portal 是 Pega 的<b>低代码、规定式</b>选项，开箱提供<b>标准（standard）</b>和<b>自助（self-service）</b>两类 Portal。用它们搭应用，见效最快。</p>
+  <div class="box tip">
+    <b>和 CSA 55 / 56 的衔接</b>
+    两种 Portal（Standard work vs Self-service）在 CSA <a href="../system-architect-v8/55.Configuring-Portal-content.html#t2-2">55 的 2.2</a>；Landing page、Main navigation 在 <a href="../system-architect-v8/55.Configuring-Portal-content.html#t2-5">2.5</a>、<a href="../system-architect-v8/55.Configuring-Portal-content.html#t2-6">2.6</a>；动手建一个 Portal 是 CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html">56 Creating a Constellation Portal</a>。学习目标第一条"配置自定义 Portal"指的就是这些，本模块正文不再展开。
+  </div>
+
+  <h3 id="t1-4">1.4 Web embed 与 DX components</h3>
+  <h4>Web embed</h4>
+  <ul>
+    <li>能把 Constellation UI 组件和 Widget <b>嵌进外部网页</b>，最常见的用途是把 Pega 驱动的表单无缝放进服务方自己的 Web 应用。</li>
+    <li>投入比开箱 Portal 多一点，但仍然比较容易实现。</li>
+    <li>它在一个 Web Component 里用 Constellation design system 渲染一个 Case 或页面；用 <b>HTML5 Web Components</b> 定义完整的自定义 HTML 元素，如 <code>pega-embed</code> 标签；可以用 <b>design token</b> 配主题，让界面贴合母公司品牌。</li>
+  </ul>
+  <h4>Constellation DX components</h4>
+  <ul>
+    <li>让 React 开发者用自定义组件<b>扩展 Pega 的 UI 库</b>，做出专门用途的组件，并且和 Pega 的低代码编辑体验、Constellation design system 无缝衔接。</li>
+    <li>发布后可以用在三个地方：<b>原生 Pega UI</b>、<b>Web embed</b>、<b>基于 React SDK 的应用</b>。</li>
+    <li>需要前端开发技能，包括一些 React 知识。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 SDKs 与 DX API</h3>
+  <h4>SDKs</h4>
+  <p>更复杂的 UI、并且<b>强烈要求符合客户的品牌、设计系统和现有网站</b>时，SDK 是集成 Constellation 应用的答案。目前有三个：<b>Angular、React、Web Components</b>。每个 SDK 是一组工具，让前端工程师用 Constellation design system <b>以外</b>的设计系统快速搭 Pega 应用。</p>
+  <h4>Constellation DX API</h4>
+  <p>一组<b>模型驱动（model-driven）</b>的 REST API 端点，返回 Case 数据和存在 <b>View Rule</b> 里的 UI 元数据。它既驱动开箱的 Constellation UI，又支持任何前端技术；熟练的框架 / 前端工程师可以在客户自己的技术栈上，基于它搭一个完全自定义的 Constellation 体验。</p>
+  <div class="two">
+    <div class="card"><h4>SDK</h4><p>Pega 帮你把"怎么调 DX API、怎么管状态"做好了（ConstellationJS Engine），你只换外观（设计系统）。</p></div>
+    <div class="card"><h4>DX API 直接用</h4><p>什么都自己来：调用顺序、状态管理、渲染全部自己写。最自由，也最费力。</p></div>
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 哪两种扩展方式属于低代码、低投入？</summary>
+    <div class="ans">Constellation Portals 和 Web embed。</div></details>
+  <details class="quiz"><summary>Q2. 想要最快见效（fastest time to value），选哪一种？</summary>
+    <div class="ans">Constellation Portals：开箱的标准和自助 Portal。</div></details>
+  <details class="quiz"><summary>Q3. Web embed 用什么技术定义 pega-embed 这样的元素？主题怎么配？</summary>
+    <div class="ans">HTML5 Web Components；用 design token 配主题，贴合母公司品牌。</div></details>
+  <details class="quiz"><summary>Q4. 发布后的 DX component 能用在哪三个地方？</summary>
+    <div class="ans">原生 Pega UI、Web embed、基于 React SDK 的应用。</div></details>
+  <details class="quiz"><summary>Q5. DX API 返回的 UI 元数据存在哪种 Rule 里？</summary>
+    <div class="ans">View Rule。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Constellation Web embed <span class="en">把 Constellation 嵌进外部网页</span></h2>
+  <div class="meta">对应 Topic：Constellation Web embed · 10 min · 原页面小节：Constellation Web embed / Web embed functionality
+    <a href="https://academy.pega.com/topic/constellation-web-embed/v3/in/92306/93056" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 Web embed 是什么</h3>
+  <p>有了 Constellation，Web embed 能把指定的 Constellation <b>Landing page</b> 和 <b>Case 体验</b>嵌进你现有的 Web 资产里，<b>不管那边用什么前端框架</b>。你挑出 Pega Platform UI 里适合业务需要的部分，建一个 <b>Web embed Channel</b>，把自动生成的标记插进任意网页，其他网站的用户就能用上。</p>
+  <p>原文的两张图对比的是同一个 Constellation View：一张在 Pega 应用的 Portal 里，一张用 Web embed 放进了一个非 Pega 网站。</p>
+
+  <h3 id="t2-2">2.2 ★ 在 App Studio 建 Web embed Channel</h3>
+  <ol>
+    <li>在 App Studio 的 <b>Channel</b> 标签里用选项新建一个 Web Embed。</li>
+    <li>配置好 Web embed 的设置后，<b>生成 Web embed 的 HTML snippet</b>。</li>
+    <li>把这段代码粘贴进一个静态网页，或外部 Web 应用的 <b>webview</b>，应用就显示出来了。</li>
+  </ol>
+  <p>Web embed 依赖 HTML5 Web Components。原文 Note：在 App Studio 新建 Web embed 的详细做法见文档 <i>Creating web embed</i>。</p>
+  <div class="box tip">
+    <b>和 CSA 55 的衔接</b>
+    Web embed 是 Channel 的一种，和 Portal 同在 App Studio 的 Channels 页面里（CSA <a href="../system-architect-v8/55.Configuring-Portal-content.html#t1-3">55 的 1.3</a>）。Portal 是"用户来 Pega"，Web embed 是"Pega 去用户那里"。
+  </div>
+  <div class="box extra">
+    <b>补充二：snippet 大致长什么样（推断，待文档核实）</b>
+    原文没有贴代码。按 1.4 的描述，生成的 snippet 通常是两部分：一个加载 Web embed 脚本的 <code>&lt;script&gt;</code> 标签，加一个 <code>&lt;pega-embed&gt;</code> 自定义元素；元素的属性写着 Pega 服务器地址、应用别名、要打开的是页面还是 Case、认证相关的参数等。具体属性名以 <i>Attributes in web embed</i> 文档为准，本页不列。
+  </div>
+
+  <h3 id="t2-3">2.3 扩展 snippet：属性、方法、事件</h3>
+  <ul>
+    <li>Web embed Channel 页面生成的 snippet <b>开箱即可用</b>。</li>
+    <li>业务需要 Web embed 做更复杂的事时，可以<b>手工编辑 snippet</b>，加上更多受支持的<b>属性（attributes）</b>。</li>
+    <li>同样可以加 <b>JavaScript</b>：调用受支持的<b>方法（methods）</b>，加<b>事件处理器（event handlers）</b>监听并响应受支持的<b>事件（events）</b>。</li>
+  </ul>
+  <p>原文 Note 指向的文档：<i>Custom code in the web embed snippet</i>、<i>JavaScript methods in web embed</i>。</p>
+  <div class="two">
+    <div class="card"><h4>属性</h4><p>声明式："这个 embed 是什么、怎么显示"，写在标签上。</p></div>
+    <div class="card"><h4>方法 + 事件</h4><p>程序式：宿主网页主动让 embed 做事（方法），或在 embed 里发生某事时被通知（事件）。</p></div>
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 同页多个 embed</h3>
+  <p>Pega Platform 支持<b>同一个页面放多个 Web embed</b>，规则是：</p>
+  <ul>
+    <li><b>第一个</b> embed 用 HTML5 Web Components；</li>
+    <li><b>之后每多一个</b>，都要用一个 <b>container 属性</b>把它包进一个 <code>&lt;iframe&gt;</code> 容器；</li>
+    <li>用多个 embed 时，必须把各 embed 的<b>客户端 UI 生成逻辑彼此分开</b>。</li>
+  </ul>
+  <p>原文 Note 指向的文档：<i>Multiple web embeds on the same page</i>、<i>Attributes in web embed</i>。</p>
+  <div class="box extra">
+    <b>补充三：为什么第二个要进 iframe（推断）</b>
+    原文只说规则不说原因。一种合理的理解：Web Component 和宿主网页共用同一个 JavaScript 运行环境，Constellation 的客户端引擎（第 4 节的 ConstellationJS Engine、<a href="47.Debugging-Constellation-applications.html#t5-2">47 的 5.2</a> 用过的全局对象 PCore）在一个页面里只有一份；第二个 embed 若也直接跑在页面里，两者的状态会互相干扰。iframe 给它一个独立的运行环境。这也解释了"客户端 UI 生成逻辑要分开"这一条。
+  </div>
+
+  <h3 id="t2-5">2.5 主题与品牌</h3>
+  <ul>
+    <li>在 App Studio 建 Web embed Channel 时，可以选一个<b>开箱的主题</b>。</li>
+    <li>Web embed 默认用 Constellation design system，通过开箱的主题编辑选项支持<b>有限的品牌定制</b>，让低代码开发者配出和宿主网站品牌一致的体验。</li>
+    <li>Web Embed 脚本还支持<b>主题参数</b>，自定义嵌入应用的外观，和外部网站无缝融合。</li>
+    <li>更高级的样式：用<b>主题 JSON 对象</b>，或<b>用 SDK 做品牌</b>（第 4 节）。</li>
+  </ul>
+  <p>原文 Note：品牌定制见 <i>Best practices for branding web embeds</i>。</p>
+  <div class="box tip">
+    <b>和 CSA 55 的衔接</b>
+    "四个现成主题、先另存再改"在 CSA <a href="../system-architect-v8/55.Configuring-Portal-content.html#t5-1">55 的 5.1</a>，design token 在 <a href="../system-architect-v8/55.Configuring-Portal-content.html#t5-5">5.5</a>。Web embed 的主题由浅到深是三层：开箱主题 → 脚本里的主题参数 → 主题 JSON / SDK。
+  </div>
+
+  <h3 id="t2-6">2.6 ★ 认证：OAuth 2.0 与静默认证</h3>
+  <p>认证保证只有<b>身份经过验证</b>的用户和系统能用这个 Web embed，并且所有允许的数据操作都在<b>当前用户的身份</b>下进行。</p>
+  <ul>
+    <li>Web embed 支持多种基于 <b>OAuth 2.0</b> 协议的配置，让外部应用用<b>访问令牌（access token）</b>访问 Pega Platform 的 REST 服务。</li>
+    <li>Web embed 支持<b>静默认证（silent authentication）</b>：用 OAuth 2.0 的<b>授权类型（grant type）</b>决定应用怎样拿到访问令牌，用户不用再看到一个登录框。</li>
+  </ul>
+  <p>原文 Note：认证见 <i>Authentication in web embeds</i>。</p>
+  <div class="box tip">
+    <b>和 31、50 的衔接</b>
+    "外部应用先在 Pega 注册一个 OAuth 2.0 客户端，再凭它换令牌调 REST 服务"，在 <a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t1-1">31 的 1.1</a> 做过（那里用的是 Client credentials 授权类型）。<a href="50.Exploring-the-DX-API.html#t1">50 的 Task 1</a> 换成 Password credentials 再做一遍。Web embed 背后调的也是 DX API，所以认证机制是同一套。
+  </div>
+  <div class="box">
+    <b>原文的一处笔误</b>
+    原文这一段一处写成 "OAth 2.0 grant types"，应为 OAuth 2.0。
+  </div>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. 在哪里新建 Web embed？建好后怎样放进外部网站？</summary>
+    <div class="ans">App Studio 的 Channel 标签；配置后生成 HTML snippet，粘贴进静态网页或外部 Web 应用的 webview。</div></details>
+  <details class="quiz"><summary>Q2. Web embed 能嵌入哪两类 Constellation 内容？对宿主网站的前端框架有要求吗？</summary>
+    <div class="ans">Landing page 和 Case 体验；没有要求，不管对方用什么前端框架都行。</div></details>
+  <details class="quiz"><summary>Q3. 一个网页放三个 Web embed，各自用什么技术承载？</summary>
+    <div class="ans">第一个用 HTML5 Web Components；第二、第三个各用 container 属性包进 iframe 容器；并且各自的客户端 UI 生成逻辑要分开。</div></details>
+  <details class="quiz"><summary>Q4. Web embed 的品牌定制有哪几层？</summary>
+    <div class="ans">建 Channel 时选开箱主题（有限品牌定制）→ 脚本里的主题参数 → 高级样式用主题 JSON 对象或 SDK。</div></details>
+  <details class="quiz"><summary>Q5. 什么是 Web embed 的静默认证？</summary>
+    <div class="ans">用 OAuth 2.0 的授权类型决定应用怎样拿访问令牌，不让用户再登录一次；数据操作仍在当前用户身份下进行。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Constellation DX Components <span class="en">给组件库加自定义组件</span></h2>
+  <div class="meta">对应 Topic：Constellation DX Components · 15 min · 原页面小节：Constellation DX components / The cost of Constellation DX components / The Constellation DX component builder
+    <a href="https://academy.pega.com/topic/constellation-dx-components/v2/in/92306/93056" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 为什么要 DX component</h3>
+  <p>Constellation design system 的组件库很全，最常见的 Case 管理模式都内置在 Constellation 的配置选项里。但多数客户都有特殊需求，经常落在这些常见模式之外。这时可以用 <b>Constellation DX components</b>。</p>
+  <p>DX component 是对 Constellation design system <b>UI 组件库的扩展</b>：给应用加上专门用途的 UI 组件，并且和 App Studio 的 <b>View 编辑</b>无缝衔接。也就是说，做好之后，低代码开发者在 View 里配置它，和配一个开箱组件一样。</p>
+
+  <h3 id="t3-2">3.2 UI Gallery：先找现成的</h3>
+  <ul>
+    <li><b>Constellation DX Components UI Gallery</b> 收集了一批可直接用、也可定制的组件。</li>
+    <li>两种拿法：把预制版本的 <b>RAP</b> 直接导入你的 Pega 应用，或到 <b>GitHub</b> 看源码。</li>
+    <li>Gallery 里还有组件示例、设计要求、UI/UX 指南和实施 DX component 的最佳实践。</li>
+  </ul>
+  <p>原文 Note：UI Gallery 的入口见 <i>Getting Started</i>。</p>
+  <div class="box tip">
+    <b>RAP 在哪见过</b>
+    RAP（Rule-Admin-Product，产品打包文件）是 <a href="10.Application-migration.html">10 Application migration</a> 里把应用打包迁移用的那种文件。从 Gallery 导入一个组件，本质上就是导入一个打好包的 Rule。
+  </div>
+
+  <h3 id="t3-3">3.3 ★ 技术栈：React + PCore / PConnect</h3>
+  <ul>
+    <li>DX component 用 <b>React</b>（开源 JavaScript 库）构建。</li>
+    <li>除了懂 React，开发者还要会调用 Constellation 的各种 API，如 <b>PCore</b> 和 <b>PConnect</b>，并知道怎样把自定义组件集成进 Pega Platform。</li>
+    <li>开发时把组件的<b>编译版本</b>上传到 Pega Platform，存成一条 <b>Rule-UI-Component</b>。之后就能在 App Studio 里编辑它、把它配进 View。</li>
+  </ul>
+  <p>原文 Note：创建自定义 DX component 见 <i>Constellation DX Components</i>（Academy 另有同名课程）。</p>
+  <div class="hier">
+    <div class="lvl top">前端开发者：React 源码 + PCore / PConnect 调用</div>
+    <div class="lvl stage">DX component builder：编译、发布</div>
+    <div class="lvl process">Pega Platform：存成 Rule-UI-Component</div>
+    <div class="lvl alt">App Studio：低代码开发者把它配进 View</div>
+  </div>
+  <div class="box extra">
+    <b>补充四：PCore 与 PConnect 的分工（推断）</b>
+    原文只点名，没解释。按名字和 <a href="47.Debugging-Constellation-applications.html">47</a> 的经验：<b>PCore</b> 是全局的 Constellation 核心 API，和"哪个组件"无关，例如 47 的 <a href="47.Debugging-Constellation-applications.html#t5-2">5.2</a> 在浏览器控制台里用 <code>PCore.getDataPageUtils()</code> 取 Data Page、<a href="47.Debugging-Constellation-applications.html#t3-3">3.3</a> 的"PCore is not defined"说明它是页面上的一个全局对象。<b>PConnect</b> 则是每个组件拿到的"连接对象"，把组件和它在 View 里对应的那一块元数据、那几个字段的数据接起来。可以记成：PCore 管全局，PConnect 管"我这一块"。
+  </div>
+
+  <h3 id="t3-4">3.4 ★ 代价：配置优于定制</h3>
+  <p>DX component 能让开发者定制 Constellation 应用，但这种定制<b>有代价</b>。Constellation 建立在<b>配置优于定制（configuration over customization）</b>的理念上。自建组件可能抵消 Constellation 的优势：</p>
+  <ul>
+    <li>更多的开发时间；</li>
+    <li>更可能出 Bug；</li>
+    <li>升级更复杂。</li>
+  </ul>
+  <p>原文的使用条件：<b>只有在确定</b>要实现的功能<b>对客户的 Case 管理流程是必需的</b>，并且<b>用 Constellation 内置的开箱模式和工作流做不到</b>时，才用 DX component。</p>
+  <div class="two">
+    <div class="card"><h4>该用</h4><p>签名采集、地图选址这类开箱组件确实没有、而业务流程离不开的交互。</p></div>
+    <div class="card"><h4>不该用</h4><p>只是"想要长得不一样"，或者开箱组件换个配置就能做到。先查 <a href="../system-architect-v8/54.Configuring-UI-elements.html#t1-3">CSA 54 的六种基础控件</a>和 Gallery。</p></div>
+  </div>
+
+  <h3 id="t3-5">3.5 DX component builder</h3>
+  <ol>
+    <li>做 DX component 的第一步：从 <b>npm</b> 安装 <b>DX component builder</b>。npm 是 JavaScript 运行环境 Node.js 的默认包管理器。安装方法见 npm 网站上的 <i>Using Custom Components in Constellation</i>（原文注明 Pega 不维护 npm 网站）。</li>
+    <li>builder 提供一个 <b>CLI 工具</b>，用来初始化、搭建（scaffold）项目。</li>
+    <li>还提供发布组件的工具，让组件在 App Studio 里可用。</li>
+  </ol>
+  <div class="box">
+    <b>在客户现场的公司电脑上</b>
+    装 Node.js、从 npm 拉包，在客户现场的公司电脑上可能受 IT 政策限制（代理、软件白名单）。这是课程之外的环境问题，真要动手前先确认。本路线没有 DX component 的练习。
+  </div>
+
+  <h3 id="t3-6">3.6 ★ 三种组件类型</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>类型</th><th>用途</th><th>原文的例子</th></tr>
+    <tr><td><b>Field</b>（字段组件）</td><td>用任何开箱组件都做不到的方式显示一个字段</td><td><b>LocationInput</b>：拿到用户输入的位置，加上 Google Maps 工具；TextArea、Button、Slider 这类交互元素；<b>Signature Capture</b>：采集并保存签名</td></tr>
+    <tr><td><b>Widget</b>（小部件组件）</td><td>用内置逻辑和功能提升可用性；通常是多个开箱 Constellation 组件的独特组合，显示交互式、自成一体的信息</td><td><b>FileInput</b>：拖放或点击打开文件浏览器上传附件；<b>Task List</b>：跟踪任务进度</td></tr>
+    <tr><td><b>Layout template</b>（布局模板组件）</td><td>给 Constellation View（Details View、Form、Page）提供 App Studio 开箱布局模板做不到的布局，改善结构、响应式和无障碍</td><td><b>CompareTableLayout</b>：把不同对象并排比较</td></tr>
+  </table>
+  </div>
+  <p>原文 Note：开箱 UI 组件的 Demo、代码片段和 API 文档见 <i>Constellation features and UI architecture</i>；三类组件的教程见 <i>Constellation DX component tutorials</i>。</p>
+  <div class="box tip">
+    <b>和 CSA 13 的衔接</b>
+    三种类型正好对应 CSA <a href="../system-architect-v8/13.Application-user-interface-design.html#t2-2">13 的 2.2</a> 的三种 UI 元素：字段 ↔ View 里的字段，Widget ↔ Widget，Layout template ↔ Template。DX component 就是"自己做一个这三类之一的东西"。Template 对照表见 <a href="../system-architect-v8/13.Application-user-interface-design.html#t3-2">13 的 3.2</a>。
+  </div>
+
+  <h3 id="t3-q">3.7 自测</h3>
+  <details class="quiz"><summary>Q1. 编译好的 DX component 在 Pega Platform 里存成哪种 Rule？</summary>
+    <div class="ans">Rule-UI-Component。</div></details>
+  <details class="quiz"><summary>Q2. 开发 DX component 除了 React，还要会调用哪两个 Constellation API？</summary>
+    <div class="ans">PCore 和 PConnect。</div></details>
+  <details class="quiz"><summary>Q3. 原文给出的使用 DX component 的前提是什么？</summary>
+    <div class="ans">确定该功能对客户的 Case 管理流程是必需的，并且用 Constellation 内置的开箱模式和工作流做不到。</div></details>
+  <details class="quiz"><summary>Q4. DX component builder 从哪里安装？提供什么？</summary>
+    <div class="ans">从 npm（Node.js 的默认包管理器）安装；提供初始化、搭建项目的 CLI，以及发布组件、让它在 App Studio 可用的工具。</div></details>
+  <details class="quiz"><summary>Q5. FileInput、Signature Capture、CompareTableLayout 各属于哪种类型？</summary>
+    <div class="ans">FileInput：Widget；Signature Capture：Field；CompareTableLayout：Layout template。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Constellation SDKs <span class="en">换一套设计系统</span></h2>
+  <div class="meta">对应 Topic：Constellation SDKs · 10 min · 原页面小节：Constellation SDKs / Available Constellation SDKs（Pega + Angular / Pega + React / Pega + Web Components）
+    <a href="https://academy.pega.com/topic/constellation-sdks/v2/in/92306/93056" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 SDK 解决什么问题</h3>
+  <p>Constellation 应用用 Constellation design system 作为<b>表现层（presentational layer）</b>，但并不是每个 Pega 客户都想用基于 Constellation design system 的界面。</p>
+  <p>Constellation SDK 让客户能做出 Constellation DX component，把 Pega 的 <b>ConstellationJS Engine API</b> 和 Pega Constellation design system <b>以外</b>的设计系统连起来。它是一套面向前端开发者的工具，用来集成另一套设计系统。</p>
+
+  <h3 id="t4-2">4.2 ★ Constellation 的三块</h3>
+  <p>原文：Constellation 包含 <b>Constellation DX API</b>、JavaScript 的 <b>ConstellationJS 编排引擎（Orchestration engine）</b>，以及相关的<b>公共 JavaScript API</b>。</p>
+  <div class="flow">
+    <div class="st">Constellation DX API<br><small>服务器端 REST 端点</small></div><div class="arrow">→</div>
+    <div class="st process">ConstellationJS Engine<br><small>浏览器端编排</small></div><div class="arrow">→</div>
+    <div class="st">公共 JS API<br><small>PCore / PConnect</small></div><div class="arrow">→</div>
+    <div class="st">表现层<br><small>Constellation DS 或别的 DS</small></div>
+  </div>
+  <p>SDK 换掉的只是最右边的表现层；左边三块原样保留。这就是"换皮不换骨"。</p>
+
+  <h3 id="t4-3">4.3 ★ 与 Traditional DX API starter pack 的区别</h3>
+  <p>和 <b>Traditional DX API starter pack</b> 不同，Constellation SDK 使用 <b>Constellation JavaScript Engine</b>，从而简化实现、提高质量和性能。ConstellationJS Engine 就是 Pega 自己的 Constellation UI 用的那一层<b>加速层（acceleration layer）</b>。</p>
+  <div class="two">
+    <div class="card"><h4>Traditional DX API starter pack</h4><p>配的是 Traditional DX API（以 Section 为中心，见 5.2）；不经过 ConstellationJS Engine。</p></div>
+    <div class="card"><h4>Constellation SDK</h4><p>配的是 Constellation DX API；用和开箱 Constellation UI 同一个引擎，行为一致、质量和性能更好。</p></div>
+  </div>
+  <div class="box extra">
+    <b>补充五：starter pack 是什么（推断）</b>
+    原文只拿它做对比。按字面理解，starter pack 是 Pega 早期给 Traditional DX API 提供的前端起步工程（React、Angular 等），客户在上面自己写"拿到元数据 → 渲染成界面"的逻辑。没有共享引擎，每个客户各写一套，质量参差；SDK 把这部分收进 ConstellationJS Engine，这正是原文说"简化实现、提高质量和性能"的原因。
+  </div>
+
+  <h3 id="t4-4">4.4 三个 SDK</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>SDK</th><th>基于</th><th>组件来自</th><th>原文提到的特点</th></tr>
+    <tr><td>Pega + Angular</td><td>Angular 平台</td><td><b>Angular Material</b>（为 Angular 设计、可无缝集成的开源组件）</td><td>—</td></tr>
+    <tr><td>Pega + React</td><td>React</td><td><b>Material UI</b> 设计系统</td><td>能用 React SDK <b>构建、更新、发布、删除、覆盖（override）</b>组件；集成了 DX component builder（见文档 <i>Using the integrated DX component builder</i>）</td></tr>
+    <tr><td>Pega + Web Components</td><td>Web Components</td><td><b>Lion</b> web components（构建在 <b>LitElement</b> 和 <b>lit-html</b> 之上）</td><td>容器组件和展示组件都依赖 Lion</td></tr>
+  </table>
+  </div>
+  <p>原文 Note 分别指向 Angular Material、Material UI、Lit、Lion 的官网，以及 <i>Angular SDK</i>、<i>React SDK</i>、<i>Web Components SDK</i>、<i>Overview of Constellation SDKs</i> 文档。</p>
+  <div class="box tip">
+    <b>和 1.4 的呼应</b>
+    1.4 说发布后的 DX component 能用在"基于 React SDK 的应用"里：三个 SDK 中只有 React SDK 和 DX component 同是 React，并且集成了 builder。
+  </div>
+
+  <h3 id="t4-5">4.5 ★ 版本必须匹配</h3>
+  <p>原文强调：<b>SDK 每个版本都不同（unique for each release）</b>，必须用和你的 <b>Infinity 服务器版本</b>匹配的那个 SDK。</p>
+  <p>Infinity 指 Pega Infinity，即 Pega Platform 所在的产品组合；这里就是"你连的那台 Pega 服务器的版本"。服务器升级时，SDK 也要跟着换。</p>
+
+  <h3 id="t4-q">4.6 自测</h3>
+  <details class="quiz"><summary>Q1. Constellation 由哪三块组成？</summary>
+    <div class="ans">Constellation DX API、JavaScript 的 ConstellationJS 编排引擎、相关的公共 JavaScript API。</div></details>
+  <details class="quiz"><summary>Q2. Constellation SDK 和 Traditional DX API starter pack 的关键区别是什么？</summary>
+    <div class="ans">SDK 使用 ConstellationJS Engine（与开箱 Constellation UI 同一个加速层），实现更简单、质量和性能更好。</div></details>
+  <details class="quiz"><summary>Q3. 三个 SDK 各用什么组件库？</summary>
+    <div class="ans">Angular：Angular Material；React：Material UI；Web Components：Lion（基于 LitElement、lit-html）。</div></details>
+  <details class="quiz"><summary>Q4. 哪个 SDK 能直接构建、发布、删除、覆盖组件？</summary>
+    <div class="ans">React SDK（集成了 DX component builder）。</div></details>
+  <details class="quiz"><summary>Q5. 选 SDK 版本的规则是什么？</summary>
+    <div class="ans">SDK 每个版本都不同，必须用与 Infinity 服务器版本匹配的 SDK。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. The Constellation DX API <span class="en">一切的底座</span></h2>
+  <div class="meta">对应 Topic：The Constellation DX API · 20 min · 原页面小节：DX API versions / Building a request with the Constellation DX API / Understanding the DX API response / Authentication
+    <a href="https://academy.pega.com/topic/constellation-dx-api/v2/in/92306/93056" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t5-1">5.1 DX API 是什么</h3>
+  <p>Constellation Digital Experience（DX）API 是一组<b>模型驱动</b>的 REST API 端点，返回数据和存在 View Rule 里的 UI 元数据，让用户能<b>以编程方式查看、创建、更新 Case 和 Assignment</b>。</p>
+  <ul>
+    <li>开箱的 Constellation UI 用的就是它，它也支持任何前端技术：<b>同一批端点</b>既驱动 Pega 的开箱体验，也驱动自定义前端。</li>
+    <li>把各个端点按不同顺序组合起来，任何前端（React、Angular、Vue、原生 JS）都能把一个 Case 从创建走到结案，按需显示各个界面。</li>
+  </ul>
+  <div class="box tip">
+    <b>"模型驱动"在哪体会过</b>
+    <a href="47.Debugging-Constellation-applications.html#t1-4">47 的 1.4</a> 打开 pyConfirm 的 JSON、<a href="47.Debugging-Constellation-applications.html#t4-4">4.4</a> 看到 pzTranslateViewPageToJSON：View Rule 存的就是一份 JSON 元数据，DX API 把它连同数据一起发给前端，前端照着画。CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t3-1">61 的 3.1</a> 也在 Dev Studio 里看过 View 的元数据。
+  </div>
+
+  <h3 id="t5-2">5.2 ★ 两个版本</h3>
+  <div class="two">
+    <div class="card"><h4>Traditional DX API</h4><p>以 <b>Section</b> 为中心的编辑方式（harness + section）。</p></div>
+    <div class="card"><h4>Constellation DX API</h4><p>以 <b>View</b> 为中心的编辑方式（App Studio + 基于 React 的 View）。</p></div>
+  </div>
+  <p>除了规定式、强大的 View 编辑，Constellation DX API 和 Traditional DX API 在几处重要的地方不同：</p>
+  <ol>
+    <li>支持 Pega 的 <b>Center-out</b> 业务架构方法；</li>
+    <li>用一套完全不同的 JSON 结构，<b>把数据和 View 布局清楚地分开</b>；</li>
+    <li>和 Traditional DX API 相比，<b>API 调用次数更少</b>；</li>
+    <li>加了新端点带来新功能，例如<b>关注 / 取消关注</b>一个 Case、<b>改变 Case 的 Stage</b>；</li>
+    <li>响应里给出<b>可用操作的引用</b>，因为遵循 HATEOAS（Hypermedia as the Engine of Application State，超媒体即应用状态引擎）；</li>
+    <li>带一个<b>预制的解释器（interpreter）</b>，兼容 Angular、React、Web Components 这些成熟框架。</li>
+  </ol>
+  <p>Constellation DX API 围绕 App Studio 和基于 React 的 View 编辑，而不是 harness 和 section，<b>只应该用在 Constellation 应用上</b>。虽然它支持完整的 Pega UI 能力，但和用 Traditional UI、Traditional DX API 搭的应用集成时有一些限制，所以<b>最适合全新的 Pega 应用</b>。</p>
+  <p>原文 Note：可用端点见 <i>Constellation DX API endpoints</i>。</p>
+  <div class="box tip">
+    <b>HATEOAS 的意思，在 50 里看得见</b>
+    前端不用事先写死"下一步能做什么"，服务器在响应里告诉它。<a href="50.Exploring-the-DX-API.html#t4-2">50 的 4.2</a> 建 Case 的响应里有 <code>availableActions</code>、<code>nextAssignmentInfo</code>，前端照着走下一步就行。第 6 条的"预制解释器"就是第 4 节的 ConstellationJS Engine 一类东西：它读懂元数据，SDK 只管画。
+  </div>
+
+  <h3 id="t5-3">5.3 请求的组成与 Path 参数</h3>
+  <p>API 请求是客户端为了从服务器拿数据而发出的一条消息。每个请求可以包含：<b>方法</b>和 <b>Path 参数</b>、<b>Headers</b>、<b>Query 参数</b>，以及具体端点需要的字段组成的<b>请求体</b>。</p>
+  <div class="flow">
+    <div class="st">方法 + Path<br><small>访问哪个端点</small></div><div class="arrow">→</div>
+    <div class="st">Headers<br><small>请求的元数据</small></div><div class="arrow">→</div>
+    <div class="st">Query 参数<br><small>?viewType=…</small></div><div class="arrow">→</div>
+    <div class="st process">Body<br><small>POST / PUT / PATCH</small></div>
+  </div>
+  <p><b>Path 参数</b>决定访问 DX API 的哪个端点，也就决定了返回什么响应。例：<code>GET /assignments/{id}/actions/{actionID}</code> 返回某个 Assignment 上某个 Flow Action 的详情，包括 View 相关的信息。</p>
+
+  <h3 id="t5-4">5.4 ★ Headers：x-origin-channel、if-match / eTag</h3>
+  <p>HTTP Header 管理客户端和服务器之间的连接，是键值对，放在 HTTP 消息里传递关于请求的元数据。Constellation DX API 用到以下 Header：</p>
+  <h4>x-origin-channel</h4>
+  <p>表示请求的来源（如 web 或 mobile）。可以据此<b>挑选同一个 Rule 的不同 circumstance</b>，做不同处理。常见例子：请求来自移动设备时，让 UI 自动缩放以适应不同的屏幕尺寸和方向。</p>
+  <div class="box tip">
+    <b>和 06 的衔接</b>
+    "同名 Rule 按条件有多个版本"是 <a href="06.Circumstancing-Case-processing.html">06 Circumstancing Case processing</a> 的内容。x-origin-channel 给了 circumstance 一个可用的判断依据。补抓的 PATCH 端点文档写明它是可选 Header，取值如 Web、Mobile、WebChat，默认 Web。
+  </div>
+  <h4>if-match 和 eTag</h4>
+  <p>两者配合实现<b>乐观锁（optimistic locking）</b>：允许多个用户都能更新同一条记录的策略。</p>
+  <ul>
+    <li><b>eTag</b> Header 出现在 DX API 的<b>响应</b>里，值是当前的 <b>pxSaveDateTime</b>（系统属性：这个实例，如 Case、工作项或其他数据对象，最后一次保存的日期时间）。</li>
+    <li>之后的<b>请求</b>里带上 <b>if-match</b> Header，值是之前响应里的 eTag。意思是"只有在我上次读过之后没人改过，才让我更新"，避免多个用户无意中互相覆盖。</li>
+    <li>提交 Assignment 时检查：if-match 与当前 pxSaveDateTime 一致才允许更新；不一致返回 <b>HTTP 409 Conflict</b>。</li>
+    <li><b>if-match 是所有更新操作的必填 Header。</b></li>
+    <li>如果用的是<b>悲观锁（pessimistic locking）</b>：Case 被一个用户锁住时，系统不让另一个用户打开 Case、取 Assignment 详情，返回 <b>HTTP 423 - resource locked</b>。</li>
+  </ul>
+  <div class="flow">
+    <div class="st">GET（读 Assignment）<br><small>响应 Header：eTag = pxSaveDateTime</small></div><div class="arrow">→</div>
+    <div class="st">用户填表<br><small>前端记住 eTag</small></div><div class="arrow">→</div>
+    <div class="st process">PATCH（提交）<br><small>请求 Header：if-match = eTag</small></div><div class="arrow">→</div>
+    <div class="st alt">一致 → 更新<br><small>不一致 → 409 Conflict</small></div>
+  </div>
+  <p>补抓的 PATCH 端点文档把 if-match 写得更具体：它等于<b>最近一次更新这个 Case 的请求</b>的响应里的 eTag，也等于<b>对这个 Assignment 做 GET</b> 的响应里的 eTag。<a href="50.Exploring-the-DX-API.html#t6">50 的 Task 6、7</a> 正是这样：先 GET 拿 etag，再带着它 PATCH。</p>
+  <div class="box tip">
+    <b>和 18 的衔接</b>
+    乐观锁（Allow multiple users）和悲观锁（Allow one user）在 <a href="18.Configuring-Case-locking.html#t1-6">18 的 1.6</a> 用两个浏览器会话亲手试过：当时界面上的"别人已经改过"提示，在 DX API 层就是 409；"被锁住打不开"就是 423。
+  </div>
+
+  <h3 id="t5-5">5.5 ★ Query 参数：viewType、pageName</h3>
+  <p>Query 参数是在 URL 里附带额外信息的方式：接在 URL 末尾的问号（?）后，用 &amp; 分隔。允许哪些参数因端点而异。常用的是 viewType 和 pageName。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>viewType</th><th>返回多少 UI 元数据</th><th>50 里用在哪</th></tr>
+    <tr><td><code>page</code></td><td>整个页面，含所有 Widget</td><td>Task 5 取第一个 Assignment 的详情</td></tr>
+    <tr><td><code>form</code></td><td>只有操作区（action area）</td><td>—</td></tr>
+    <tr><td><code>fields</code></td><td>只有表单字段，不含布局信息</td><td>—</td></tr>
+    <tr><td><code>none</code></td><td>只返回 Case 数据</td><td>Task 7 提交</td></tr>
+  </table>
+  </div>
+  <p><b>pageName</b> 指定 DX API 端点要访问的 View 页面名。原文 Note：<b>pyDetails</b> 是 Constellation UI 默认的顶层页面；顶层页面名字不同时，用 pageName 去访问。</p>
+  <div class="box tip">
+    <b>为什么提交时用 none</b>
+    提交之后前端通常要按 nextAssignmentInfo 去取下一屏，这一次的 UI 元数据用不上，不要就省带宽。这呼应 5.2 的"调用次数更少"和 <a href="45.Debugging-system-performance.html#t4">45 第 4 节</a>的"Constellation 性能看 DX API 的往返"。
+  </div>
+
+  <h3 id="t5-6">5.6 请求体</h3>
+  <p>用 POST、PUT、PATCH 方法的请求需要请求体，里面是服务器创建或更新资源需要的信息：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>元素</th><th>含义</th><th>何时需要</th></tr>
+    <tr><td><code>caseTypeID</code></td><td>要建的 Case Type 的类名</td><td>只在创建 Case 时</td></tr>
+    <tr><td><code>parentCaseID</code></td><td>父 Case 的 ID</td><td>只在创建 Case 时</td></tr>
+    <tr><td><code>content</code></td><td>要新增或更新的属性，键值对形式</td><td>需要写字段时</td></tr>
+    <tr><td><code>pageInstructions</code></td><td>对嵌入页、Page List、Page Group 属性要做的页面操作列表</td><td>写复杂结构时</td></tr>
+    <tr><td><code>attachments</code></td><td>附件列表</td><td>带附件时</td></tr>
+  </table>
+  </div>
+  <p>原文 Note：请求的组成见 <i>Building a Constellation DX API request</i>。补抓的 PATCH 文档还有一条规则：提交 Assignment 时，content、pageInstructions、attachments <b>只能写这个 Flow Action 的 View 里有的字段</b>。创建 Case 时能写哪些字段，则由 <a href="50.Exploring-the-DX-API.html#t2">50 的 Task 2</a> 的 AllowedStartingFields Data Transform 决定。</p>
+
+  <h3 id="t5-7">5.7 ★ 响应的四个顶层属性</h3>
+  <p>服务器对每个请求回送的数据叫响应。每个端点返回各自的 JSON，但有一些共同的属性。JSON 里有四个重要的顶层属性：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>属性</th><th>内容</th><th>何时出现</th></tr>
+    <tr><td><code>data</code></td><td>Case 详情：Case 状态、可用操作、SLA 信息、可用 Stage 列表，以及 View 字段里引用到的用户信息（如 Assignee、路由 Case 的操作员）</td><td>通常都有</td></tr>
+    <tr><td><code>uiResources</code></td><td>渲染页面或表单需要的 UI 元数据</td><td>按 viewType（none 时没有）</td></tr>
+    <tr><td><code>nextAssignmentInfo</code></td><td>下一个 Assignment 的信息，如 context 和 id</td><td><b>只有</b>当前 Assignment 之后还配置了另一个 Assignment 时</td></tr>
+    <tr><td><code>confirmationNote</code></td><td>Case 处理中给最终用户看的一段说明</td><td><b>只在</b> Case 的最后一个 Stage</td></tr>
+  </table>
+  </div>
+  <p>原文 Note：响应详解见 <i>Understanding a Constellation DX API response</i>。</p>
+  <div class="box extra">
+    <b>补充六：响应 JSON 的骨架（推断，待 50 实测核对）</b>
+    原文只列了四个顶层属性名。<a href="50.Exploring-the-DX-API.html#t4-2">50 的 4.2</a> 要看的 caseInfo、assignments、availableActions、stages 等对象，按"data 里放 Case 详情"推断，都在 <code>data</code> 底下（如 <code>data.caseInfo</code>）。大致形状：<code>{ "data": { "caseInfo": {…} }, "uiResources": {…}, "nextAssignmentInfo": { "ID": "ASSIGN-WORKLIST …" } }</code>。字段的确切层级以你在 Postman 里看到的为准。另外，<a href="47.Debugging-Constellation-applications.html#t1-4">47 的 1.4</a> 改的 pyConfirm（Confirmation View）就是 confirmationNote 出现时那一屏。
+  </div>
+
+  <h3 id="t5-8">5.8 认证：永远是 OAuth 2.0</h3>
+  <p>为了更好地保护端点，Constellation DX API <b>总是用 OAuth 2.0</b> 作认证方式。原文 Note：配置 DX API 授权凭据见 <i>Creating authorization for DX API tests</i>。</p>
+  <p>这与 2.6 Web embed 的认证、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t1-3">31 的 1.3</a> 的授权类型是同一个体系；<a href="50.Exploring-the-DX-API.html#t1">50 的 Task 1</a> 动手建一条 OAuth 2.0 Client Registration。</p>
+
+  <h3 id="t5-q">5.9 自测</h3>
+  <details class="quiz"><summary>Q1. Constellation DX API 和 Traditional DX API 各以什么为中心编辑 UI？</summary>
+    <div class="ans">Constellation：View（App Studio + React View）；Traditional：Section（harness + section）。</div></details>
+  <details class="quiz"><summary>Q2. 说出 Constellation DX API 相对 Traditional DX API 的三个不同点。</summary>
+    <div class="ans">任选三个：支持 Center-out；JSON 把数据和布局分开；调用次数更少；新端点（关注 / 取消关注、改 Stage）；响应带可用操作引用（HATEOAS）；带兼容 Angular / React / Web Components 的预制解释器。</div></details>
+  <details class="quiz"><summary>Q3. 提交 Assignment 时 if-match 与当前 pxSaveDateTime 不一致，会得到什么？悲观锁下 Case 被别人锁住呢？</summary>
+    <div class="ans">HTTP 409 Conflict；悲观锁下返回 HTTP 423 resource locked。</div></details>
+  <details class="quiz"><summary>Q4. viewType 的四个取值分别返回什么？</summary>
+    <div class="ans">page：整页含所有 Widget；form：只有操作区；fields：只有字段无布局；none：只有 Case 数据。</div></details>
+  <details class="quiz"><summary>Q5. nextAssignmentInfo 和 confirmationNote 分别在什么时候才出现？</summary>
+    <div class="ans">nextAssignmentInfo：当前 Assignment 之后还配置了另一个 Assignment 时；confirmationNote：只在 Case 的最后一个 Stage。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>6. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Extension point</td><td>扩展点</td><td>开箱之外的自定义 UI 选项</td></tr>
+    <tr><td>Web embed Channel</td><td>Web 嵌入渠道</td><td>App Studio 里生成嵌入 snippet 的 Channel</td></tr>
+    <tr><td>pega-embed</td><td>嵌入元素</td><td>Web embed 用的自定义 HTML 元素</td></tr>
+    <tr><td>Silent authentication</td><td>静默认证</td><td>用 OAuth 授权类型拿令牌，用户不再登录</td></tr>
+    <tr><td>Design token</td><td>设计令牌</td><td>主题里的颜色、字体等变量</td></tr>
+    <tr><td>Constellation DX component</td><td>DX 组件</td><td>用 React 写、存成 Rule-UI-Component 的自定义组件</td></tr>
+    <tr><td>UI Gallery</td><td>组件陈列馆</td><td>现成组件，导入 RAP 或看 GitHub 源码</td></tr>
+    <tr><td>PCore / PConnect</td><td>Constellation 公共 JS API</td><td>组件调用 Constellation 的入口</td></tr>
+    <tr><td>DX component builder</td><td>组件构建器</td><td>从 npm 安装的 CLI，搭建和发布组件</td></tr>
+    <tr><td>Field / Widget / Layout template</td><td>字段 / 小部件 / 布局模板组件</td><td>DX component 的三种类型</td></tr>
+    <tr><td>ConstellationJS Engine</td><td>Constellation JS 引擎</td><td>浏览器端编排层，开箱 UI 与 SDK 共用</td></tr>
+    <tr><td>SDK</td><td>软件开发工具包</td><td>Angular / React / Web Components，换设计系统</td></tr>
+    <tr><td>Traditional DX API</td><td>传统 DX API</td><td>Section 中心</td></tr>
+    <tr><td>HATEOAS</td><td>超媒体即应用状态引擎</td><td>响应里告诉前端接下来能做什么</td></tr>
+    <tr><td>x-origin-channel</td><td>来源渠道 Header</td><td>web / mobile，可挑 circumstance</td></tr>
+    <tr><td>eTag / if-match</td><td>实体标签 / 条件匹配</td><td>乐观锁：响应给 eTag，更新时回传</td></tr>
+    <tr><td>viewType / pageName</td><td>视图类型 / 页面名</td><td>控制返回多少 UI 元数据 / 访问哪个 View 页</td></tr>
+    <tr><td>pageInstructions</td><td>页面指令</td><td>对嵌入页、Page List、Page Group 的操作</td></tr>
+    <tr><td>uiResources</td><td>UI 资源</td><td>响应里的 UI 元数据</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Web embed vs Portal</h4><p>Portal：用户进 Pega；Web embed：把 Pega 的一块搬进别人的网页。都在 App Studio 的 Channels 里建。</p></div>
+    <div class="card"><h4>DX component vs SDK</h4><p>DX component：在 Constellation 设计系统里加一个零件；SDK：把整套设计系统换掉。</p></div>
+    <div class="card"><h4>SDK vs 直接用 DX API</h4><p>SDK 带 ConstellationJS Engine，只换外观；直接用 DX API 什么都自己写。</p></div>
+    <div class="card"><h4>Constellation vs Traditional DX API</h4><p>View vs Section；只给 Constellation 应用用，最适合全新应用。</p></div>
+    <div class="card"><h4>409 vs 423</h4><p>409：乐观锁下 if-match 过期（别人改过了）；423：悲观锁下 Case 被别人锁住。</p></div>
+    <div class="card"><h4>nextAssignmentInfo vs confirmationNote</h4><p>前者：后面还有 Assignment；后者：到了最后一个 Stage。</p></div>
+  </div>
+</section>
+
+<!-- ================= Module Quiz ================= -->
+<section class="topic" id="quiz">
+  <h2>7. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 客户想把"申请贷款"的 Pega 表单放进自家官网，官网用 Vue 搭建，品牌色要一致，开发资源很少。选哪种扩展方式？</summary>
+    <div class="ans">Web embed：低投入，不挑宿主网站的前端框架；建 Web embed Channel 时选开箱主题、必要时用主题参数贴合品牌。</div></details>
+  <details class="quiz"><summary>Q2. 客户有一套严格的企业设计系统（基于 Angular Material），要求所有 Pega 界面都长成那样。选什么？</summary>
+    <div class="ans">Constellation SDK 的 Pega + Angular；它保留 ConstellationJS Engine，只换表现层；注意选与服务器版本匹配的 SDK。</div></details>
+  <details class="quiz"><summary>Q3. 业务要在 Case 里采集客户的手写签名，开箱组件没有。怎么做？做之前要确认什么？</summary>
+    <div class="ans">先查 UI Gallery 有没有现成的（导入 RAP）；没有就用 React 写一个 Field 类型的 DX component，编译后存成 Rule-UI-Component 再配进 View。之前要确认这对 Case 流程必需、且开箱模式做不到，因为定制会带来开发时间、Bug 和升级成本。</div></details>
+  <details class="quiz"><summary>Q4. 同一个网页要放两个 Web embed，第二个要怎么配？</summary>
+    <div class="ans">用 container 属性把第二个包进 iframe 容器；两个 embed 的客户端 UI 生成逻辑要分开。</div></details>
+  <details class="quiz"><summary>Q5. 自建前端提交一个 Assignment，被 DX API 返回 409。原因是什么？前端该怎么做？</summary>
+    <div class="ans">if-match 带的 eTag 与 Case 当前的 pxSaveDateTime 不一致：读取之后有人改过这个 Case。应重新 GET 拿最新数据和新 eTag，再让用户确认后提交。</div></details>
+  <details class="quiz"><summary>Q6. 移动端和 Web 端要显示不同的界面，但调的是同一个 DX API 端点。怎样让服务器区分？</summary>
+    <div class="ans">请求里带 x-origin-channel Header（web / mobile），服务器据此挑同一个 Rule 的不同 circumstance。</div></details>
+  <details class="quiz"><summary>Q7. 一个用 Traditional UI 和 Traditional DX API 搭了多年的应用，团队想马上改用 Constellation DX API 自建前端。原文怎么看？</summary>
+    <div class="ans">Constellation DX API 只应用于 Constellation 应用；与 Traditional UI / Traditional DX API 应用集成有限制，最适合全新应用。现有传统应用要用 Constellation，先看 49 那种传统 UI 与 Constellation 共存的方式。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>8. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge</b>：<a href="49.Blending-Traditional-UI-and-Constellation.html">49 Blending Traditional UI and Constellation</a>（Constellation 应用里用传统 UI 的 Case，传统应用里用 Constellation 的 Case）、<a href="50.Exploring-the-DX-API.html">50 Exploring the DX API</a>（用 Postman 走一遍第 5 节：建 Case → 取 Assignment → 拿 eTag → 提交）。</li>
+    <li><b>路线上的上一项</b>：<a href="47.Debugging-Constellation-applications.html">47 Debugging Constellation applications</a>（Tracer 里看 DX API、PCore 在控制台里怎么用）。</li>
+    <li><b>本目录相关</b>：<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">31 Accessing a Pega application using the Pega API</a>（OAuth 2.0 Client Registration、POST /cases）、<a href="18.Configuring-Case-locking.html">18 Configuring Case locking</a>（乐观锁 / 悲观锁 ↔ 409 / 423）、<a href="06.Circumstancing-Case-processing.html">06 Circumstancing Case processing</a>（x-origin-channel 挑 circumstance）、<a href="45.Debugging-system-performance.html#t4">45 第 4 节</a>（Constellation 的性能看 DX API 往返）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/13.Application-user-interface-design.html">13 Application user interface design</a>（View、Template、Widget）、<a href="../system-architect-v8/55.Configuring-Portal-content.html">55 Configuring Portal content</a>（Channel、Portal、主题）、<a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html">56 Creating a Constellation Portal</a>、<a href="../system-architect-v8/61.Debugging-application-errors.html#t3">61 第 3 节</a>（View 元数据与浏览器工具）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Extending UI options」Module (v3) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

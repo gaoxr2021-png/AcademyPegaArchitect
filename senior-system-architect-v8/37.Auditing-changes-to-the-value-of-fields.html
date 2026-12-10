@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditing changes to the value of fields</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Auditing changes to the value of fields</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="37.Auditing-changes-to-the-value-of-fields.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 开启字段审计</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：审计哪三个字段</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 打开 Settings › Auditing</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 打开开关、勾三个字段</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 自测</a></li>
+    <li><a href="#t2">2. 加 Field Level Auditing 标签</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 为什么开了审计还要加标签</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 UX 标签里新建标签</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 放入 Field History View</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 验证与排错</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Auditing changes to the value of fields</h1>
+  <div class="cn">为 Payroll Setup 的银行名、账号、路由号开启字段审计，再把 Field History 放进 Case 视图的新标签 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 5 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Security</span>
+    <span class="tag">App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>HRApps 为员工办理薪资设置（Payroll Setup Case Type），员工在里面填直接入账用的银行信息。员工改了收款信息时，审计团队要把变化记进 Case 历史，以备审计。要做的是：让 HRApps 记录 Payroll Setup 里 <b>Bank name</b>、<b>Account number</b>、<b>Routing number</b> 三个字段的修改。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>名字（原样保留）</th><th>要点</th><th>Task</th></tr>
+    <tr><td>Payroll Setup › Settings › Auditing</td><td>Enable field audit</td><td>开关打开；勾 Account number、Bank name、Routing number</td><td>1</td></tr>
+    <tr><td>Payroll Setup › UX</td><td>新标签 <b>Field Level Auditing</b></td><td>标签里放 <b>Field History</b> View</td><td>2</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Detailed Tasks 整理。两个 Task 都在 App Studio 的 Case Type 里做，最后在 Web 门户验证。</p>
+
+  <h3>两个 Task → 两件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>其实是</th><th>不做会怎样</th><th>背后的概念</th></tr>
+    <tr><td>1</td><td>让平台<b>记录</b>变化</td><td>没有审计数据</td><td><a href="36.Securing-and-auditing-data.html#t2-3">36 的 2.3</a></td></tr>
+    <tr><td>2</td><td>让用户<b>看到</b>记录</td><td>数据记了，但 Constellation 界面上没有地方显示</td><td><a href="36.Securing-and-auditing-data.html#t2-4">36 的 2.4</a></td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/auditing-changes-value-fields/v9/in/92306" target="_blank">Challenge：Auditing changes to the value of fields (v9) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/enabling-field-level-auditing.html" target="_blank">Enabling field-level auditing ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2 + Confirm your work；同一篇文档的 Result / What to do next；加标签的做法参照 CSA 40 的 2.4（configuring-tabs 文档在那里抓过）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：做完之后</h3>
+  <div class="hier">
+    <div class="lvl top">Payroll Setup Case Type</div>
+    <div class="lvl stage">Settings › Auditing：Enable field audit ON · Bank name / Account number / Routing number</div>
+    <div class="lvl process">员工在 Provide bank information 填写或修改 → 平台写审计记录（History- 类）</div>
+    <div class="lvl step">UX › Full Page View › Tabs：Field Level Auditing 标签 → Field History View</div>
+    <div class="lvl alt">打开 Case 点该标签：旧值、新值、谁、何时</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 36 及前几页的衔接</b>
+    整题是 <a href="36.Securing-and-auditing-data.html#t2-1">36 的 Topic 2</a> 的动手版。Payroll Setup Case Type 在 <a href="22.Updating-Assignment-routing.html#t2-2">22 的 2.2</a> 改过路由。给 Case 视图加标签和 CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html#t2-4">40 的 2.4</a> 加 History 标签完全同一套操作；UX 标签的界面见 CSA 那条路线记下的实例事实（Full Page View / Other Views）。
+  </div>
+
+  <div class="box">
+    <b>原文 Confirm 里的一处说法</b>
+    Confirm your work 写"在 summary panel 里点 Field Level Auditing"。按 Task 2，标签加在 Full Page View 的 Tabs 区，运行时出现在 Case 页面主区域的标签栏里，不在左侧摘要面板。找不到时看标签栏（Details 旁边）。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），审计的限制和 Field History View 的来历来自官方文档。补充框 2 处，待实例核实：补充一（1.3）三个字段是 Case 字段还是嵌入数据字段；补充二（2.2）新建标签的具体点击位置。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure the application to track changes <span class="en">开启字段审计</span></h2>
+  <div class="meta">对应 Detailed Tasks 1
+    <a href="https://academy.pega.com/challenge/auditing-changes-value-fields/v9/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：审计哪三个字段</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>为什么要审计</th></tr>
+    <tr><td>Bank name 银行名</td><td>改了银行，工资就进了别的银行</td></tr>
+    <tr><td>Account number 账号</td><td>最典型的欺诈点：把工资改到别人的账户</td></tr>
+    <tr><td>Routing number 路由号</td><td>美国银行的识别号（ABA 号），和账号一起决定钱进哪个账户</td></tr>
+  </table>
+  </div>
+  <p>三者合起来就是"工资打到哪里"。审计的价值是事后能回答：谁、什么时候、把收款信息从什么改成了什么。</p>
+
+  <h3 id="t1-2">1.2 打开 Settings › Auditing</h3>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>App Studio 导航栏 <b>Case types › Payroll Setup</b>。</li>
+    <li>点 <b>Settings › Auditing</b>。</li>
+  </ol>
+
+  <h3 id="t1-3">1.3 打开开关、勾三个字段</h3>
+  <ol>
+    <li>打开 <b>Enable field audit</b> 开关，字段区随即出现。</li>
+    <li>勾选 <b>Account number</b>、<b>Bank name</b>、<b>Routing number</b>。</li>
+    <li>保存 Case Type。</li>
+  </ol>
+  <h4>涉及的概念（Enabling field-level auditing）</h4>
+  <ul>
+    <li>字段要先标为 relevant 才会出现在列表里；Constellation 只支持简单字段，Data reference 等类型不支持（<a href="36.Securing-and-auditing-data.html#t2-4">36 的 2.4</a>）。</li>
+    <li>嵌入数据字段要点名字进去再勾子字段。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：三个字段在哪一层（待实例核实）</b>
+    原文直接在字段列表里勾这三个名字，推断它们是 Payroll Setup 上的简单 Case 字段（文本）。如果实例里它们在一个嵌入数据字段下（比如 Bank information），就先点那个数据字段的名字，再在里面勾三个子字段；这种情况下一次修改可能显示成两行审计记录（<a href="36.Securing-and-auditing-data.html#t2-3">36 的 2.3</a>）。
+  </div>
+
+  <h3 id="t1-q">1.4 自测</h3>
+  <details class="quiz"><summary>Q1. 字段审计在哪里开？</summary>
+    <div class="ans">App Studio › Case types › Payroll Setup › Settings › Auditing › Enable field audit。</div></details>
+  <details class="quiz"><summary>Q2. 本题勾哪三个字段？</summary>
+    <div class="ans">Account number、Bank name、Routing number。</div></details>
+  <details class="quiz"><summary>Q3. 为什么这三个字段值得审计？</summary>
+    <div class="ans">它们决定工资打到哪个账户，是欺诈和误操作的高风险点。</div></details>
+  <details class="quiz"><summary>Q4. 字段列表里找不到某个字段，可能是什么原因？</summary>
+    <div class="ans">没标为 relevant；或者它是 Data reference 等不支持的类型；或者在嵌入数据字段里，要先点进去。</div></details>
+  <details class="quiz"><summary>Q5. 审计记录存在哪个类？</summary>
+    <div class="ans">History- 类。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Configure Field Level Auditing tab <span class="en">加 Field Level Auditing 标签</span></h2>
+  <div class="meta">对应 Detailed Tasks 2 + Confirm your work
+    <a href="https://academy.pega.com/challenge/auditing-changes-value-fields/v9/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 为什么开了审计还要加标签</h3>
+  <p>官方文档的 Result 写得很清楚：</p>
+  <div class="two">
+    <div class="card"><h4>传统 UI</h4><p>用户处理 Case 时，在 <b>Audit</b> 标签里自动看到字段变化。</p></div>
+    <div class="card"><h4>Constellation</h4><p>平台只提供一个 <b>Field History</b> View，你可以把它放在界面任何地方，但<b>不放就看不到</b>。</p></div>
+  </div>
+  <p>HRApps 是 Constellation 应用，所以 Task 1 只完成了"记录"，Task 2 才完成"看得到"。</p>
+
+  <h3 id="t2-2">2.2 UX 标签里新建标签</h3>
+  <ol>
+    <li>在 Payroll Setup Case Type 里点 <b>UX</b> 标签。</li>
+    <li>在 Tabs 区新建一个标签，命名为 <b>Field Level Auditing</b>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：新建标签的点击位置（待截图核实）</b>
+    按 CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html#t2-4">40 的 2.4</a> 和实例截图记下的 UX 界面：UX 标签右侧配置面板默认是 <b>Full Page View</b>，往下有 Tabs 区（默认一个 Details 标签），点 Tabs 区的加号新建标签，在标签设置里把名字改成 Field Level Auditing。标签不是独立的 View，只是 Full Page View 里的一个分区（configuring-tabs 文档原话）。
+  </div>
+
+  <h3 id="t2-3">2.3 放入 Field History View</h3>
+  <ol>
+    <li>在 Field Level Auditing 标签里添加 <b>Field History</b> View。</li>
+    <li>保存 Case Type。</li>
+  </ol>
+  <ul>
+    <li>Field History 是开启字段审计后平台提供的 View，列出被追踪字段的旧值、新值、修改人、修改时间。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ 验证与排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>打开 Web 门户，新建一个 Payroll Setup Case，填完必填项。</li>
+    <li>推进到 <b>Provide bank information</b> Step，填完所有字段，Submit。</li>
+    <li>打开 <b>Field Level Auditing</b> 标签，查看 Field history。</li>
+    <li>确认 Account number、Bank name、Routing number 的变化已被记录。</li>
+  </ol>
+  <ul>
+    <li>第一次填写时旧值是空的，审计里看到的是"空 → 新值"。想看真正的"修改"，可以之后再改一次银行信息（如果流程里有可以回到这一步的动作）。</li>
+  </ul>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>可能原因</th></tr>
+    <tr><td>Case 页面上没有 Field Level Auditing 标签</td><td>Task 2 没保存；标签加在了 Other Views 的某个 View 里而不是 Full Page View</td></tr>
+    <tr><td>标签在，但 Field history 是空的</td><td>Task 1 没保存或开关没开；三个字段没勾；pzStandardProcessor 队列处理器没处理完（Admin Studio 查）</td></tr>
+    <tr><td>只记录了部分字段</td><td>漏勾了某个字段；该字段在嵌入数据字段里，没点进去勾</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Constellation 应用为什么必须做 Task 2？</summary>
+    <div class="ans">Constellation 不会自动显示审计，要把 Field History View 放进界面。</div></details>
+  <details class="quiz"><summary>Q2. 新标签叫什么、里面放什么？</summary>
+    <div class="ans">Field Level Auditing；放 Field History View。</div></details>
+  <details class="quiz"><summary>Q3. 标签加在 UX 的哪个视图里？</summary>
+    <div class="ans">Full Page View 的 Tabs 区。</div></details>
+  <details class="quiz"><summary>Q4. 在哪一步填写银行信息来验证？</summary>
+    <div class="ans">Provide bank information Step。</div></details>
+  <details class="quiz"><summary>Q5. 标签在、但历史为空，先查什么？</summary>
+    <div class="ans">Task 1 的开关和三个勾选是否已保存。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Payroll Setup</td><td>薪资设置 Case Type</td><td>被审计的 Case</td></tr>
+    <tr><td>Enable field audit</td><td>开启字段审计</td><td>Settings › Auditing 的开关</td></tr>
+    <tr><td>Bank name / Account number / Routing number</td><td>银行名 / 账号 / 路由号</td><td>被审计的三个字段</td></tr>
+    <tr><td>UX tab</td><td>Case Type 的界面标签</td><td>加标签的地方</td></tr>
+    <tr><td>Full Page View</td><td>整页视图</td><td>Tabs 区所在</td></tr>
+    <tr><td>Field History</td><td>字段历史 View</td><td>放进新标签</td></tr>
+    <tr><td>Provide bank information</td><td>填写银行信息的 Step</td><td>验证时填写的表单</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>记录 vs 显示</h4><p>Task 1 让平台记录；Task 2 让用户看到。只做一半，判分过不了。</p></div>
+    <div class="card"><h4>本题 vs CSA 40 的 History 标签</h4><p>40 放的是 Case 的 Action 历史；本题放的是字段级的值变化历史。加标签的操作相同。</p></div>
+    <div class="card"><h4>审计 vs 掩码（34）</h4><p>34 让不该看的人看不到 TIN；本题让每次修改银行信息都留痕。</p></div>
+    <div class="card"><h4>第一次填写 vs 修改</h4><p>第一次填写也会留记录（空 → 值）；真正的修改是值 → 值。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Payroll Setup › Settings › Auditing：Enable field audit 已打开</li>
+    <li>☐ 勾选 Account number、Bank name、Routing number，已保存</li>
+    <li>☐ UX › Full Page View 新增标签 Field Level Auditing，里面是 Field History View，已保存</li>
+    <li>☐ 新建 Case、填完 Provide bank information 后，Field Level Auditing 标签里看到三个字段的记录</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="38.Define-run-time-settings.html">38. Module "Define run-time settings"</a>（1 Topic，20 min）。</li>
+    <li><b>配套 Module</b>：<a href="36.Securing-and-auditing-data.html">36 Securing and auditing data</a>（Topic 2 字段级审计）。</li>
+    <li><b>相关</b>：<a href="34.Securing-an-application-using-attribute-based-access-control.html">34</a>（掩码敏感字段）、<a href="22.Updating-Assignment-routing.html">22 Updating Assignment routing</a>（同一个 Payroll Setup）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html">40 Configuring and automating child Cases</a>（2.4 加 History 标签）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="40.Automating-actions-when-a-property-value-changes.html">40</a>（同一张银行信息表单：路由号自动带出银行名）、<a href="42.Queuing-a-task-for-background-processing.html">42</a>（同一个 Payroll Setup，Complete enrollment 加后台步骤）、<a href="41.Background-processing.html#t1-4">41 的 1.4</a>（排错表里的 pzStandardProcessor 就是标准 Queue processor）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Auditing changes to the value of fields」Challenge (v9) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sourcing a page property with a keyed Data Page</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Sourcing a page property with a keyed Data Page</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 给 D_PositionList 开键控访问</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：一个 Data Page 两种用法</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 打开 D_PositionList</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Access pages with user defined keys + .ID</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 保存，以及前提条件</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Position 属性引用键控 Data Page</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 两个属性：PositionAppliedFor 与 Position</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 转成完整表单</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Data Page = D_PositionList，键 = PositionAppliedFor</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 保存</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. 把职位描述放进表单（只读）</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Job Description 标为 relevant record</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 加进 Collect Personal Details View</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 为什么必须只读</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 排列、保存、验证</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#checklist">5. 完成后自查清单</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Sourcing a page property with a keyed Data Page</h1>
+  <div class="cn">选了职位就显示职位描述：给职位列表 Data Page 开键控访问，让 Position 页属性按 ID 取单条 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">3 Tasks</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>为了帮应聘者在 <b>Submission</b> Stage 选对职位，招聘人员希望应聘者选了某个空缺职位后，表单上立即显示这个职位的描述。做法：把 <code>D_PositionList</code> 配成键控 Data Page，用它显示所选职位的描述。原页面推荐的三步：</p>
+  <ol>
+    <li>改 D_PositionList 的配置，让它能用职位标识访问单个职位的信息；</li>
+    <li>让 Position 属性引用 D_PositionList，用 PositionAppliedFor 属性作键值；</li>
+    <li>把 Job Description 属性标为 relevant record，加进 CollectPersonalDetails View。</li>
+  </ol>
+  <p>本 Challenge 没有演示视频，按 Detailed Tasks 做。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>名字（原样保留）</th><th>要求</th><th>Task</th></tr>
+    <tr><td>Data Page</td><td><code>D_PositionList</code></td><td>Access pages with user defined keys ☑，Page list keys = <code>.ID</code></td><td>1</td></tr>
+    <tr><td>Property</td><td>Candidate 的 <b>Position</b></td><td>Data Page = D_PositionList，键 = <code>PositionAppliedFor</code></td><td>2</td></tr>
+    <tr><td>Property</td><td>Position › <b>Job Description</b></td><td>relevant record</td><td>3</td></tr>
+    <tr><td>View</td><td>Collect Personal Details</td><td>加 Position › Job Description，<b>Read-only</b></td><td>3</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Scenario 和 Detailed Tasks 整理。</p>
+
+  <h3>哪一步在哪个 Studio</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>开键控访问</td><td>Dev Studio（Data Explorer）</td><td>Keyed page access 在 Data Page 表单的 Definition 标签，App Studio 的数据对象界面没有</td></tr>
+    <tr><td>2</td><td>改 Position 的 Data access</td><td>Dev Studio</td><td>页属性的数据页引用和键在属性完整表单里</td></tr>
+    <tr><td>3a</td><td>Job Description 标 relevant record</td><td>Dev Studio</td><td>标记入口在 Rule 表单</td></tr>
+    <tr><td>3b</td><td>加进 View、设只读、预览</td><td>App Studio</td><td>Constellation View 在 App Studio 配</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank">Challenge：Sourcing a page property with a keyed Data Page (v9) ↗</a></td></tr>
+    <tr><td>1、2</td><td>Detailed Tasks 1、2；依据 <a href="27.Keyed-Data-Pages.html#t1-7">27 号</a>抓过的 Configuring keyed access in a Data Page</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3 + Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：做完之后</h3>
+  <div class="hier">
+    <div class="lvl top">Candidate Case · Collect Personal Details View</div>
+    <div class="lvl stage">Position applied for（下拉）→ .PositionAppliedFor = 选中职位的 ID</div>
+    <div class="lvl process">.Position（页属性）引用 D_PositionList[键 .ID = .PositionAppliedFor]</div>
+    <div class="lvl step">Position › Job Description（只读显示）</div>
+    <div class="lvl alt">D_PositionList：列表、只读、键控（.ID），同一份数据给下拉和详情</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 27 的衔接</b>
+    Task 1 = <a href="27.Keyed-Data-Pages.html#t1-7">27 的 1.7</a> 前三步；Task 2 = 1.7 最后一步"在属性里引用"；整题演示的就是 <a href="27.Keyed-Data-Pages.html#t1-3">27 的 1.3</a>"一个 Data Page 一身两用"。Collect Personal Details 是同一实例 <a href="20.Configuring-Flow-Action-post-processing.html#t1-2">20</a>、<a href="26.Validating-data-against-a-pattern-Challenge.html#t3-1">26</a> 改过的那个表单。CSA 的 Data reference 字段（选一条记录、整条到手）见 CSA <a href="../system-architect-v8/11.Creating-a-data-relationship.html">11</a>，本题是它在 Dev Studio 层面的样子。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），概念依据 27 号的 Topic 和官方文档。补充框 3 处，都待实例核实：补充一（2.1）下拉框的选项从哪来；补充二（2.3）Position 的 Data access 是 Refer 还是 Copy；补充三（3.4）"按图排列字段"的图抓不到。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure keyed data access for the Data Page <span class="en">给 Data Page 开键控访问</span></h2>
+  <div class="meta">对应 Detailed Tasks 1
+    <a href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：一个 Data Page 两种用法</h3>
+  <p>表单上已经有一个 Position applied for 下拉框，列出全部空缺职位。新需求是选完后显示描述。直觉做法是再建一个"按 ID 查单个职位"的 Data Page；本题的做法是不新建，让已有的列表 Data Page 开键控：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>用途</th><th>传键吗</th><th>D_PositionList 返回</th></tr>
+    <tr><td>下拉框选项</td><td>不传</td><td>全部职位</td></tr>
+    <tr><td>Position 页属性</td><td>传 .ID = 选中的 ID</td><td>那一个职位（含 Job Description）</td></tr>
+  </table>
+  </div>
+  <p>列表在第一次显示下拉框时已经加载到内存，Position 取单条时直接从里面拿，不再访问数据源（<a href="27.Keyed-Data-Pages.html#t1-2">27 的 1.2</a>）。</p>
+
+  <h3 id="t1-2">1.2 打开 D_PositionList</h3>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>Dev Studio 左侧 <b>Data Explorer</b>，找到并打开 <code>D_PositionList</code>。（也可以 Records › Data Model › Data Page。）</li>
+  </ol>
+
+  <h3 id="t1-3">1.3 ★ Access pages with user defined keys + .ID</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Keyed page access</b> 区勾选 <b>Access pages with user defined keys</b>。</li>
+    <li><b>Page list keys</b> 选 <code>.ID</code>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>键是 Data Page 所在类（职位数据类）里的属性。<code>.ID</code> 是每个职位的唯一标识，用它查一定只命中一条，所以不勾 Allow multiple pages per key（<a href="27.Keyed-Data-Pages.html#t1-4">27 的 1.4</a>），结果可以填进页属性。</li>
+    <li>只定义了一个键，运行时传 .ID 就是"全传"，不传就是"全不传"，满足 <a href="27.Keyed-Data-Pages.html#t1-3">27 的 1.3</a> 的规则。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 保存，以及前提条件</h3>
+  <ol>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <ul>
+    <li>键控访问只能开在只读、Thread / Requestor scope 的列表 Data Page 上。D_PositionList 能勾说明它满足；勾不了时先看它的 Edit mode 和 Scope。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 本题为什么不新建一个"按 ID 查职位"的 Data Page？</summary>
+    <div class="ans">键控访问让列表 Data Page 兼当查单条，少维护一个 Data Page，也少访问一次数据源。</div></details>
+  <details class="quiz"><summary>Q2. 键选哪个属性？为什么？</summary>
+    <div class="ans">.ID：职位的唯一标识，查出来只有一条。</div></details>
+  <details class="quiz"><summary>Q3. 为什么不勾 Allow multiple pages per key？</summary>
+    <div class="ans">一个 ID 只对应一个职位，结果要填进页属性 Position；勾了就只能填 Page List。</div></details>
+  <details class="quiz"><summary>Q4. 下拉框还能正常列出全部职位吗？</summary>
+    <div class="ans">能。不传键时返回全部项。</div></details>
+  <details class="quiz"><summary>Q5. Access pages with user defined keys 勾不上，先查什么？</summary>
+    <div class="ans">Data Page 是否列表结构、只读、Scope 为 Thread 或 Requestor。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Refer to the keyed Data Page <span class="en">属性引用键控 Data Page</span></h2>
+  <div class="meta">对应 Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 两个属性：PositionAppliedFor 与 Position</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>属性</th><th>类型</th><th>存什么</th><th>本题角色</th></tr>
+    <tr><td><code>.PositionAppliedFor</code></td><td>单值（文本）</td><td>下拉选中的职位 ID</td><td>键的<b>值</b></td></tr>
+    <tr><td><code>.Position</code></td><td>页属性（Single Page，职位数据类）</td><td>整个职位记录：名称、描述……</td><td>被键控 Data Page <b>填充</b>的属性</td></tr>
+  </table>
+  </div>
+  <p>用户在下拉里选一个职位 → PositionAppliedFor 有了值 → Position 被引用时拿这个值作键去 D_PositionList 取那一条 → Position.JobDescription 就有了。</p>
+  <div class="box extra">
+    <b>补充一：下拉框的选项从哪来（待实例核实）</b>
+    原文没写 Position applied for 下拉框的数据源。按场景"一个 Data Page 一身两用"，最可能就是 D_PositionList 本身（不传键 → 全部职位），显示职位名、存职位 ID。若实例里下拉框用的是别的 Data Page，本题照样成立，只是"一身两用"变成"列表那半边没用上"。在 Collect Personal Details View 里点这个字段的配置就能看到。
+  </div>
+
+  <h3 id="t2-2">2.2 转成完整表单</h3>
+  <ol>
+    <li>打开 Candidate Case Type 的 <b>Position</b> 属性。</li>
+    <li>点 <b>Convert to advanced configuration</b>。</li>
+  </ol>
+  <ul>
+    <li>这个属性是在 App Studio 建的，Dev Studio 打开是简化表单；转换后才出现 Data access 区，能指定 Data Page 和键（通常是单向转换，CSA 路线 50 号遇到过同样情况）。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Data Page = D_PositionList，键 = PositionAppliedFor</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Data Page</b> 字段改为 <code>D_PositionList</code>。</li>
+    <li>键的值指定为 <code>.PositionAppliedFor</code>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>选了键控 Data Page 后，表单会按 Data Page 定义的键（.ID）列出要填的值；这里填属性引用 .PositionAppliedFor，运行时用它的当前值查。也可以填字面值，但那样就固定成某一个职位了（<a href="27.Keyed-Data-Pages.html#t1-7">27 的 1.7</a>）。</li>
+    <li>如果 Data Page 还有参数，参数和键可以一起填：参数选实例，键选页。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：Refer 还是 Copy（待实例核实）</b>
+    页属性的 Data access 有 Refer to a data page / Copy data from a data page 两种（CSA 路线 50 号截图见过这三个单选：Manual / Refer / Copy）。原文只说"指向 D_PositionList"，没说选哪个。只为显示职位描述、不改数据，<b>Refer</b> 更合适：页属性始终反映 Data Page 的最新内容，Case 上不存副本。原来就是 Refer 的，保持不变，只换 Data Page 和键。
+  </div>
+
+  <h3 id="t2-4">2.4 保存</h3>
+  <ol>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 键的值来自哪个属性？</summary>
+    <div class="ans">.PositionAppliedFor：下拉选中的职位 ID。</div></details>
+  <details class="quiz"><summary>Q2. Position 是什么类型的属性？</summary>
+    <div class="ans">页属性（Single Page），装一整条职位记录。</div></details>
+  <details class="quiz"><summary>Q3. 为什么要先点 Convert to advanced configuration？</summary>
+    <div class="ans">App Studio 建的属性在 Dev Studio 默认是简化表单，转换后才能配 Data access 的 Data Page 和键。</div></details>
+  <details class="quiz"><summary>Q4. 键填字面值会怎样？</summary>
+    <div class="ans">永远取那一个固定职位，不随下拉选择变化。</div></details>
+  <details class="quiz"><summary>Q5. 只读显示的场景，Refer 和 Copy 哪个更合适？</summary>
+    <div class="ans">Refer：始终取 Data Page 当前数据，不在 Case 上存副本。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Add the position job description as a read-only field <span class="en">只读显示职位描述</span></h2>
+  <div class="meta">对应 Detailed Tasks 3 + Confirm your work
+    <a href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 Job Description 标为 relevant record</h3>
+  <ol>
+    <li>打开 Candidate Case Type 的 <b>Position › Job Description</b> 属性（在职位数据类里）。</li>
+    <li>标记为 <b>relevant record</b>。</li>
+  </ol>
+  <ul>
+    <li>标了才会出现在 App Studio 的字段列表里，3.2 才能在 Position 下面找到它（<a href="26.Validating-data-against-a-pattern-Challenge.html#t2-4">26 的 2.4</a> 同理）。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 加进 Collect Personal Details View</h3>
+  <ol>
+    <li>App Studio › Case Types › <b>Candidate</b>。</li>
+    <li><b>Collect Personal Details</b> Step › <b>Configure User Action</b>。</li>
+    <li>添加字段：先选 <b>Position</b>，再展开选 <b>Job Description</b>。</li>
+    <li>把 Job Description 配成 <b>Read-only</b>（字段 Configure 对话框的 Edit mode / Read-only 设置）。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ 为什么必须只读</h3>
+  <ul>
+    <li><b>数据来源是只读 Data Page</b>：键控访问要求 Data Page 只读（1.4），Position 引用它，Job Description 是职位库里的描述，不是应聘者填的。让它可编辑，用户改了也写不回职位库，反而误导。</li>
+    <li><b>职责清楚</b>：应聘者只选职位，描述是给他看的参考信息。</li>
+    <li>对照 CSA 的 Data reference：选一条记录后显示它的其他字段，那些字段也是只读展示。</li>
+  </ul>
+
+  <h3 id="t3-4">3.4 排列、保存、验证</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>按原页面图片排列字段。</li>
+    <li>保存 Case Type。</li>
+    <li>Candidate Case Type 上点 <b>Save and Run</b>，建一个 Candidate Case。</li>
+    <li>在 <b>Position applied for</b> 下拉里选一个职位。</li>
+    <li>确认 <b>Job description</b> 显示出来；换一个职位，描述随之变化。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：字段顺序（待截图核实）</b>
+    图抓不到。按常理把 Job Description 紧放在 Position applied for 下面，选完立刻看到描述。顺序不影响验证。
+  </div>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>可能原因</th></tr>
+    <tr><td>字段列表里找不到 Job Description</td><td>没标 relevant record，或没先展开 Position</td></tr>
+    <tr><td>选了职位，描述空白</td><td>Position 的键没填 .PositionAppliedFor；或 D_PositionList 的键不是 .ID</td></tr>
+    <tr><td>描述不随选择变化</td><td>键填成了字面值</td></tr>
+    <tr><td>描述能编辑</td><td>没设 Read-only</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么要把 Job Description 标成 relevant record？</summary>
+    <div class="ans">让它出现在 App Studio 的字段列表里，才能加进 View。</div></details>
+  <details class="quiz"><summary>Q2. 加字段时为什么要"先选 Position 再展开"？</summary>
+    <div class="ans">Job Description 在 Position 页属性（职位数据类）下面，不是 Candidate 的直接属性。</div></details>
+  <details class="quiz"><summary>Q3. Job Description 为什么设成只读？</summary>
+    <div class="ans">它来自只读的职位 Data Page，是参考信息，改了也写不回职位库。</div></details>
+  <details class="quiz"><summary>Q4. 选了职位但描述空白，最先查哪两处？</summary>
+    <div class="ans">Position 属性的键是否是 .PositionAppliedFor；D_PositionList 的键是否是 .ID。</div></details>
+  <details class="quiz"><summary>Q5. 验证时用哪个按钮建 Case？</summary>
+    <div class="ans">Candidate Case Type 上的 Save and Run。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>D_PositionList</td><td>职位列表 Data Page</td><td>开键控访问的那个</td></tr>
+    <tr><td>Keyed page access</td><td>键控页访问</td><td>Data Page Definition 标签的一个区</td></tr>
+    <tr><td>Page list keys</td><td>列表键</td><td>.ID</td></tr>
+    <tr><td>Position</td><td>职位（页属性）</td><td>由键控 Data Page 填充</td></tr>
+    <tr><td>PositionAppliedFor</td><td>申请的职位</td><td>下拉选中的 ID，作键值</td></tr>
+    <tr><td>Job Description</td><td>职位描述</td><td>只读显示</td></tr>
+    <tr><td>Read-only</td><td>只读</td><td>字段编辑模式</td></tr>
+    <tr><td>Save and Run</td><td>保存并运行</td><td>建测试 Case</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>PositionAppliedFor vs Position</h4><p>前者存一个 ID（键值），后者装整条职位记录（被填充）。</p></div>
+    <div class="card"><h4>下拉框 vs 页属性</h4><p>同一个 D_PositionList：下拉不传键拿全部，页属性传键拿一条。</p></div>
+    <div class="card"><h4>键 .ID vs 键值 .PositionAppliedFor</h4><p>前者在 Data Page 上定义"按哪个字段找"；后者在属性上指定"拿什么值找"。</p></div>
+    <div class="card"><h4>Refer vs Copy</h4><p>只读展示用 Refer；要在 Case 上改、保留快照才用 Copy。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>5. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ D_PositionList：Access pages with user defined keys ☑，Page list keys = .ID，已保存</li>
+    <li>☐ Position 属性：已转成完整表单，Data Page = D_PositionList，键 = .PositionAppliedFor，已保存</li>
+    <li>☐ Position › Job Description 已标 relevant record</li>
+    <li>☐ Collect Personal Details View 里有 Position › Job Description，Read-only</li>
+    <li>☐ 已保存 Candidate Case Type</li>
+    <li>☐ Save and Run：选职位后显示描述，换职位描述跟着变</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="29.Exchanging-data-with-other-applications.html">29. Module "Exchanging data with other applications"</a>（连接器与服务；Data Page 的数据源换成外部系统）。</li>
+    <li><b>配套 Module</b>：<a href="27.Keyed-Data-Pages.html">27 Keyed Data Pages</a>。</li>
+    <li><b>同一实例的前几题</b>：<a href="26.Validating-data-against-a-pattern-Challenge.html">26</a>（同一个 Collect Personal Details 表单加 Aadhaar ID）、<a href="20.Configuring-Flow-Action-post-processing.html">20</a>。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html">48 Accessing sourced data in a Case</a>、<a href="../system-architect-v8/11.Creating-a-data-relationship.html">11 Creating a data relationship</a>。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="46.Assessing-application-performance.html">46 Assessing application performance</a>（Collect Personal Details 屏加载慢：用 PAL 量 D_PositionList 改 Scope 前后的开销）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Sourcing a page property with a keyed Data Page」Challenge (v9) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

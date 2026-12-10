@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exporting an application</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Exporting an application</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="11.Exporting-an-application.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create the product Rule</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：リストに何が要るか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ログインし、Application Packaging wizard を開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 手順 1：アプリケーションと Product target</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 手順 2：Constellation を外す</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 手順 3 から 12 と Finish</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Modify the product Rule</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Modify で product ルールを開く</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Custom/Production Rulesets にチェック</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 初期値を残し、任意で個別のインスタンスを消す</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Allow unlocked Ruleset versions?</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ プレビュー、アーカイブの作成とトラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Exporting an application</h1>
+  <div class="cn">アプリケーションのエクスポート：QA のために委任のルールセットを含むアーカイブを作る —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">System Administration</span>
+    <span class="tag">Installation and Deployment</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：HRAppsV2 / TGB</span>
+  </div>
+
+  <p>これは <a href="10.Application-migration.ja.html">10 Application migration</a> とセットの練習です：Application Packaging wizard で移行のリスト（product ルール）を作り、それを<b>ロックしないままにしておかなければならない</b>委任のルールセットも含められるように変え、最後にアーカイブファイルを作ります。Task 1 はウィザードを進め、Task 2 は product ルールのフォームを変えます。すべて <b>Dev Studio</b> で行います。</p>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>HRApps のアプリケーションの開発が終わり、テストのシステムに移行します。QA のテスト担当者は、HRApps の<b>アプリケーションのアーカイブファイル</b>を用意するようあなたに求めています。テストのシステムでインポートしてから、引き渡しの前にテストするためです。アプリケーションには<b>本番の環境でルールを委任するためのルールセット</b>があり、それは<b>ロックしないまま</b>にしておかなければなりません。</p>
+  <p>求められていること：</p>
+  <ul>
+    <li>Application Packaging wizard で HRApps の<b>いまのバージョン</b>の product ルールを作り、product ルールは<b>ロックされていない</b>アプリケーションのルールセットに置く。</li>
+    <li>product ルールには <b>HRAppsV2、Payroll、Assets、Employee</b> の 4 つのアプリケーションの、関連づけられたすべてのデータタイプとデータインスタンスを含める（<b>Constellation のアプリケーションは含めない</b>）。</li>
+    <li>ルールの <b>History</b> タブに書かれたすべての開発者向けの記録を含める。</li>
+    <li>product ルールを変えて、委任用の Production ルールセットがアーカイブに入るようにする。アーカイブを作る前に中身がそろっているかを確かめ、最後に product ルールでアーカイブを作って手元のマシンに保存する。</li>
+  </ul>
+  <div class="flow">
+    <div class="st">Package wizard<br><small>product ルールを作る</small></div><div class="arrow">→</div>
+    <div class="st process">Modify<br><small>Custom/Production Rulesets にチェック</small></div><div class="arrow">→</div>
+    <div class="st process">File details<br><small>Allow unlocked… にチェック</small></div><div class="arrow">→</div>
+    <div class="st alt">Preview<br><small>中身を確かめる</small></div><div class="arrow">→</div>
+    <div class="st res">Create product file<br><small>QA に渡す .zip</small></div>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>役割</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意：アプリケーション名は HRAppsV2</b>
+    Scenario は "HRApps" と書き、Detailed Tasks と含めるアプリケーションの一覧は <b>HRAppsV2</b> と書いています。操作するときは Detailed Tasks を正とし、インスタンスで HRAppsV2 を選びます。<a href="04.Application-Rulesets.ja.html#t1-2">04 の 1.2</a> の例の図でもアプリケーションは HRAppsV2 という名前で、03、05 のインスタンスでは HRApps という名前でした：Challenge のインスタンスは毎回新しく開くので、あらかじめ用意された中身がちがうことがあります。また、この Challenge には<b>デモの動画がなく</b>、まず Challenge のページで <span class="kbd">Log In</span> をクリックしてインスタンスを起動する必要があります（最大 5 分）。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>Application Packaging wizard でアプリケーションの product ルールを作り、いらないビルトオンアプリケーションを除外する。</li>
+    <li>product ルールに Production ルールセットを加え、ロックされていないルールセットのバージョンを許可する。</li>
+    <li>product ルールの中身をプレビューし、アーカイブファイルを作る。</li>
+  </ol>
+
+  <h3>どの手順をどこで設定するか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:26%">やること</th><th style="width:32%">どこで</th><th>10 のどこに対応するか</th></tr>
+    <tr><td>1</td><td>product ルールを作る</td><td>Dev Studio › Configure › Application › Distribution › Package</td><td><a href="10.Application-migration.ja.html#t1-4">1.4</a></td></tr>
+    <tr><td>2</td><td>委任のルールセットを含め、ロックされていないものを許可する</td><td>ウィザードの終わりのページ › Modify › Product ルールのフォームの Contents タブ</td><td><a href="10.Application-migration.ja.html#t1-5">1.5</a></td></tr>
+    <tr><td>3</td><td>確かめて、アーカイブを作る</td><td>同じフォーム › Preview product file / Create product file</td><td><a href="10.Application-migration.ja.html#t1-3">1.3</a></td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. 概要、1、2</td><td><a href="https://academy.pega.com/challenge/exporting-application/v10/in/92306/92331" target="_blank">Challenge: Exporting an application (v10)</a></td><td>10 min</td></tr>
+    <tr><td>1.2 から 1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-no-data-creating.html" target="_blank">Docs: Creating a product Rule … by using the Application Packaging wizard</a></td><td>—</td></tr>
+    <tr><td>2.2 から 2.4</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-content-specifying.html" target="_blank">Docs: Specifying the content of a product Rule</a></td><td>—</td></tr>
+    <tr><td>2.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-archive-file-creating.html" target="_blank">Docs: Previewing and creating the archive file for a product Rule</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Challenge のページには Journey map の "technical documentation" のリンクがありません。3 本のドキュメントは 10 のモジュールのために検索で追加取得したもので、2 つのページで共用しています。</p>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <p>原ページには Acceptance criteria の表がないので、Scenario と Detailed Tasks にそって整理しました：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">対象 / 場所</th><th style="width:34%">あるべき値</th><th>出どころ</th></tr>
+    <tr><td>product ルールの置き場所</td><td>HRAppsV2 の<b>いちばん高い、ロックされていない</b>ルールセットのバージョン</td><td>Task 1 の手順 1</td></tr>
+    <tr><td>含めるアプリケーション</td><td>HRAppsV2 のいちばん高いバージョン + そのビルトオンアプリケーション。Constellation 01.01 は<b>含めない</b>（Common、CEBase もそれにつれて自動で外れる）</td><td>Task 1 の手順 2</td></tr>
+    <tr><td>HRAppsV2 の行</td><td><b>Custom/Production Rulesets</b> ☑</td><td>Task 2</td></tr>
+    <tr><td>同じ行のほかのチェックボックス</td><td>Include associated data、Include Rule history、Include data types は初期値のチェックのまま</td><td>Task 2</td></tr>
+    <tr><td>File details</td><td><b>Allow unlocked Ruleset versions?</b> ☑</td><td>Task 2</td></tr>
+    <tr><td>product ルール</td><td>保存ずみ</td><td>Task 2</td></tr>
+    <tr><td>アーカイブファイル</td><td>プレビューで確かめてから作り、手元のマシンに保存</td><td>Scenario（Detailed Tasks は Save までしか書いていない）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表はこのページで整理したもので、原ページの表ではありません。</p>
+
+  <div class="box tip">
+    <b>10 のモジュールとのつながり（このページの読み方）</b>
+    Task 1 は <a href="10.Application-migration.ja.html#t1-4">10 の 1.4</a> のウィザードの実践です。Task 2 で変える 3 か所は、どれも <a href="10.Application-migration.ja.html#t1-5">1.5</a> の Contents タブの表にあります。2.5 は <a href="10.Application-migration.ja.html#t1-3">1.3</a> のアーカイブの作成です。「なぜ委任のルールセットはロックしないのか」は <a href="04.Application-Rulesets.ja.html#t1-3">04 の 1.3</a> に戻ってください。★ の付いた 1.1、1.3、1.4、2.2、2.4、2.5 が理解と採点の要です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は Detailed Tasks と上の 3 本の公式ドキュメントにもとづいています。紫の補足の枠は 3 か所で、どれもインスタンスのスクリーンショットでの確認待ちです：補足 1（1.5）ウィザードの手順 3 から 12 がそれぞれ何か（原文は「変えない」としか言っていない）。補足 2（2.2）委任のルールセットの名前（05 と同じ HRDelegatedRules と推測）。補足 3（2.4）委任のルールセットのほかに、product ルールを置いたロックされていないバージョンも、チェックが必要な理由になっているかどうか。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create the product Rule <span class="en">ウィザードで product ルールを作る</span></h2>
+  <div class="meta">Task 1 に対応 · 約 5 分 · 原ページの小見出し：Scenario / Detailed Tasks 1 · 関係するモジュール 10 の 1.4
+    <a href="https://academy.pega.com/challenge/exporting-application/v10/in/92306/92331" target="_blank">原ページ ↗</a></div>
+
+  <p>Detailed Tasks は全部で 6 手順です：ログイン → ウィザードを開く → 手順 1 でアプリケーションとルールセットを選ぶ → 手順 2 で Constellation を外す → 手順 3 から 12 は変えない → Finish。</p>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：リストに何が要るか</h3>
+  <p>Scenario の求めを、product ルールの設定にあてはめます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">Scenario の求め</th><th style="width:30%">どの設定にあたるか</th><th>どこでするか</th></tr>
+    <tr><td>HRApps のいまのバージョン</td><td>ウィザードの手順 1 の Application：いちばん高いバージョンを選ぶ</td><td>1.3</td></tr>
+    <tr><td>product ルールはロックされていないアプリケーションのルールセットに置く</td><td>ウィザードの手順 1 の Product target</td><td>1.3</td></tr>
+    <tr><td>4 つのアプリケーションのデータタイプとデータインスタンス。Constellation は含めない</td><td>ウィザードの手順 2 のビルトオンのチェック + Include associated data / Include data types</td><td>1.4、2.3</td></tr>
+    <tr><td>History タブにある開発者向けの記録</td><td>Include Rule history</td><td>2.3（初期値でチェックずみ）</td></tr>
+    <tr><td>委任用の Production ルールセットをアーカイブに入れる</td><td>Custom/Production Rulesets</td><td>2.2</td></tr>
+    <tr><td>委任のルールセットはロックしないままで、アーカイブを作ってもエラーにならない</td><td>Allow unlocked Ruleset versions?</td><td>2.4</td></tr>
+    <tr><td>先に確かめてからアーカイブを作り、手元のマシンに保存</td><td>Preview product file / Create product file</td><td>2.5</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    ウィザードは「<b>どのアプリケーションを持っていくか</b>」、Modify は「<b>それぞれのアプリケーションをどこまで細かく持っていくか</b>」を受けもち、Create product file でようやく「<b>本当にトラックに積む</b>」のです。
+  </div>
+
+  <h3 id="t1-2">1.2 ログインし、Application Packaging wizard を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge の Pega インスタンスで、User name に <code>SSA@TGB</code>、Password に <code>pega123!</code> を入れます。</li>
+    <li>Dev Studio の <span class="kbd">Configure</span> メニュー › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Package</span> で、Application Packaging wizard を開きます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>同じ Distribution のメニューには <b>Export</b>（Export wizard、10 の 2.2）もあります。Package はリストを作り、Export はパッケージします。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 手順 1：アプリケーションと Product target</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Application の手順で、<b>HRAppsV2</b> のアプリケーションの<b>いちばん高いバージョン</b>を選びます。</li>
+    <li>HRAppsV2 のルールセットの<b>いちばん高い、ロックされていないバージョン</b>を選びます（ドキュメントでは Product target の区画と呼ぶ：product ルールを置くルールセットの名前とバージョン）。</li>
+    <li><span class="kbd">Next</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>2 つの選択は別のものです：<b>アプリケーションのバージョン</b>は「どのアプリケーションをパッケージするか」を決め、<b>ルールセットのバージョン</b>は「リストそのものをどこに置くか」を決めます。</li>
+    <li>product ルールもルールなので、<b>ロックされていない</b>ルールセットのバージョンに保存する必要があり、ロックされたものには保存できません。</li>
+    <li>ドキュメントの Note：選んだルールセットのバージョンがパッケージするアプリケーションの中にある（この問題はまさに HRAppsV2 自身のルールセット）なら、<b>product ルールそのものもパッケージに入ります</b>。QA の側でインポートしたあとも、このリストが見られます。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 手順 2：Constellation を外す</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>手順 2 で、<b>"Constellation 01.01" のチェックを外し</b>、標準の Cosmos のアプリケーションをアーカイブから除外します。</li>
+    <li>システムが自動で <b>Common</b> と <b>CEBase</b> の 2 つのアプリケーションのチェックを外すので、あらためて選ぶ必要はありません。</li>
+    <li><span class="kbd">Next</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>この手順に並ぶのは HRAppsV2 の<b>ビルトオンアプリケーションのスタック</b>です。Scenario が持っていくよう求めているのは HRAppsV2、Payroll、Assets、Employee なので、この 3 つのビルトオンはチェックを残し、Constellation だけを外します。</li>
+    <li>なぜ Constellation を持っていかないのか：それは Pega の<b>標準</b>のアプリケーションで、どの Pega のシステムにもあるからです。<a href="10.Application-migration.ja.html#t1-2">10 の 1.2</a> で言った「新しい家にもともとある戸棚や水道管」と同じです。Common、CEBase はその下の層なので、いっしょに外れます。</li>
+    <li>逆に、Payroll、Assets、Employee は TGB 自身のアプリケーションで、テストのシステムにはありません。ドキュメントの Tip：移行先のシステムに依存するアプリケーションがないとインポートは失敗するので、これらはかならず持っていきます。</li>
+    <li>原文は Constellation 01.01 を "standard Cosmos application" と呼んでいますが、2 つの名前は同じものを指しています（Cosmos は古い名前）。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 手順 3 から 12 と Finish</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>手順 3 から 12 は<b>何も変えず</b>、<span class="kbd">Next</span> で進みます。</li>
+    <li><span class="kbd">Finish</span> をクリックすると、確認の結果のページ（verification landing page）が出ます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>結果のページには 4 つのボタンがあります（ドキュメント）：<b>Preview</b>、<b>Modify</b>、<b>Export</b>、<b>Migrate</b>（<a href="10.Application-migration.ja.html#t1-4">10 の 1.4</a> の表）。Task 2 では Modify を使います。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：手順 3 から 12 は何か（スクリーンショットでの確認待ち）</b>
+    原文はこれらの手順を変えないとしか言っておらず、ドキュメントも「残りの画面を終え、含めるか除外する項目を指定する」としか書いていません。<a href="10.Application-migration.ja.html#t1-4">10 の補足 1</a> にそうと、これらの手順はウィザードが見つけた中身を種類ごとに並べていく（ルールセット、組織、アクセスグループ、オペレーター、データベースとテーブルのマッピング、データタイプのデータ、スキーマなどの各種のデータインスタンス）もので、どの画面も初期値でアプリケーションのルールセットに関連づけられた項目にチェックが入っていると考えられます。この問題ではすべて初期値のままにし、これが Scenario の「関連づけられたすべてのデータタイプとデータインスタンス」を満たせる理由でもあります。Next をクリックするとき、ついでに各画面のタイトルを見てメモしておくと、照らし合わせに使えます。
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Application Packaging wizard の入口はどこですか？</summary>
+    <div class="ans">Dev Studio の <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Package</span> です。</div></details>
+  <details class="quiz"><summary>Q2. 手順 1 ではどの 2 つを選びますか？それぞれ何を決めますか？</summary>
+    <div class="ans">HRAppsV2 の<b>いちばん高いアプリケーションのバージョン</b>（どのアプリケーションをパッケージするか）と、HRAppsV2 のルールセットの<b>いちばん高い、ロックされていないバージョン</b>（product ルールをどこに置くか）です。</div></details>
+  <details class="quiz"><summary>Q3. なぜ product ルールをロックされていないルールセットのバージョンに置くのですか？</summary>
+    <div class="ans">product ルールもルールなので、ロックされたルールセットのバージョンにはもうルールを保存できないからです。</div></details>
+  <details class="quiz"><summary>Q4. 手順 2 ではどのアプリケーションのチェックを外しますか？なぜですか？自動で外れるのはどの 2 つですか？</summary>
+    <div class="ans"><b>Constellation 01.01</b> を外します：標準のアプリケーションで、どの Pega のシステムにもあるので、持っていく必要がありません。<b>Common</b> と <b>CEBase</b> が自動で外れます。</div></details>
+  <details class="quiz"><summary>Q5. 手順 2 で Payroll のチェックも外してしまったら、どうなりますか？</summary>
+    <div class="ans">Payroll のデータタイプとデータインスタンスがパッケージに入らず、Scenario を満たしません。しかもテストのシステムには Payroll がなく、HRAppsV2 はその上に作られているので、<b>インポートが失敗します</b>。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Modify the product Rule <span class="en">product ルールを変える</span></h2>
+  <div class="meta">Task 2 に対応 · 約 5 分 · 原ページの小見出し：Detailed Tasks 2 · 関係するモジュール 10 の 1.5、1.3
+    <a href="https://academy.pega.com/challenge/exporting-application/v10/in/92306/92331" target="_blank">原ページ ↗</a></div>
+
+  <p>Detailed Tasks は全部で 6 手順です：Modify → Custom/Production Rulesets にチェック → ほかの初期値を残す → 任意で個別のインスタンスを消す → Allow unlocked Ruleset versions? にチェック → 保存。2.5 では、Scenario が求める「確かめてアーカイブを作る」を補います。</p>
+
+  <h3 id="t2-1">2.1 Modify で product ルールを開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ウィザードの結果のページで <span class="kbd">Modify</span> をクリックし、product ルールのフォームを開きます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>あとでまた変えたいときは、Records › SysAdmin › Product から開くこともできます（ドキュメント Editing a product Rule）。</li>
+    <li>変えるところはどれも <b>Contents</b> タブにあります（<a href="10.Application-migration.ja.html#t1-5">10 の 1.5</a>）。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ Custom/Production Rulesets にチェック</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Applications to include</b> の区画で <b>HRAppsV2</b> の行を見つけ、<b>Custom/Production Rulesets</b> にチェックを入れて、委任用のルールセットをアーカイブに加えます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>ドキュメント：Production ルールセットを含めるには、このボックスにチェックを入れます。<b>初期値はチェックなし</b>なので、ウィザードで作ったリストには委任のルールセットが入っていません。</li>
+    <li>なぜ初期値で持っていかないのか：Production ルールセットは、業務が<b>本番で</b>変えるためのもの（<a href="04.Application-Rulesets.ja.html#t1-3">04 の 1.3</a>）で、中身はふつう業務の側が管理し、開発のバージョンといっしょに上書きしないのが一般的です。この問題では QA に完全なテストの環境を渡すので、含めます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：委任のルールセットの名前（スクリーンショットでの確認待ち）</b>
+    原ページは名前を書かず、「本番の環境でルールを委任するためのルールセット」と言うだけです。<a href="05.Configuring-application-Rulesets.ja.html">05 Challenge</a> が同じ TGB の練習で作った <code>HRDelegatedRules:01-01</code> を参考にすると、おそらくそれだと考えられます。チェックボックスはアプリケーションごとの行にチェックを入れるもので、名前を入れる必要はありません。チェックしたあと、2.5 の Preview でそれが入っているかを探してみます。
+  </div>
+
+  <h3 id="t2-3">2.3 初期値を残し、任意で個別のインスタンスを消す</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ほかの初期値の設定は<b>変えません</b>：アプリケーションのルールセットに関連づけられたデータ、ルールの履歴のインスタンス、アプリケーションのデータタイプは、どれもアーカイブに入れる必要があります。</li>
+    <li>任意：あとのメンテナンスを減らすため、<b>Individual instances to include</b> の区画に 1 つずつ並んでいるデータインスタンスを消します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>初期値でチェックを残す 3 つのボックスは、それぞれ Scenario の 3 つの求めに対応します（<a href="10.Application-migration.ja.html#t1-5">10 の 1.5</a> の表）：
+      <ul>
+        <li><b>Include associated data</b>：ルールセットに関連づけられたデータインスタンス（<a href="10.Application-migration.ja.html#t1-6">10 の 1.6</a>）。</li>
+        <li><b>Include Rule history</b>：History タブにある開発者向けの記録。</li>
+        <li><b>Include data types</b>：アプリケーションに関連づけられたカスタムのデータタイプのインスタンスで、ルールセットに関連づけられているかどうかにかかわらない。</li>
+      </ul>
+    </li>
+    <li>なぜ個別のインスタンスを消すとメンテナンスが減るのか：1 つずつ並べたインスタンスは「決め打ち」で、次のリリースでは 1 つずつ確かめ直す必要があります。関連づけられたデータやデータタイプで持っていくインスタンスは、アプリケーションに合わせて自動で増えたり減ったりします。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ Allow unlocked Ruleset versions?</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>フォームの下の <b>File details</b> の区画で、<b>Allow unlocked Ruleset versions?</b> にチェックを入れます。</li>
+    <li><span class="kbd">Save</span> で product ルールを保存します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>ドキュメント：product ルールは<b>初期値ではロックずみのルールセットしか含めません</b>。委任のルールセットはロックしないままにしておく必要がある（本番で業務がそこにルールを保存する、<a href="04.Application-Rulesets.ja.html#t1-3">04 の 1.3</a>）ので、このボックスにチェックを入れないと、アーカイブを作るときにエラーになります。</li>
+    <li>これは <a href="02.Application-versioning.ja.html">02</a> の「リリースの前にバージョンをロックする」ベストプラクティスの<b>例外</b>です：ふつうのルールセットは移行の前にロックしますが、Production ルールセットはロックしません。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：ロックされていないバージョンがもう 1 つある（インスタンスでの確認待ち）</b>
+    原文が挙げる理由は委任のルールセットだけです。しかし 1.3 で product ルールを HRAppsV2 の<b>いちばん高い、ロックされていない</b>バージョンに置いており、ドキュメントはこのバージョンもパッケージに入ると言っています。「初期値ではロックずみのバージョンしか含めない」から推測すると、このバージョンも Allow unlocked がなければパッケージに入らないと考えられます。つまり、この問題でこのチェックボックスは、じつは 2 つのロックされていないバージョンを同時にカバーしています。実際のプロジェクトでは、アプリケーションのバージョンをロックしたあと、product ルール専用のバージョンかルールセットを別に作って、この問題を避けることが多いです。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ プレビュー、アーカイブの作成とトラブルシューティング</h3>
+  <p>Detailed Tasks は保存までしか書いていませんが、Scenario は「アーカイブを作る前に中身を確かめ、それから作って手元のマシンに保存する」ことを求めています。ドキュメント Previewing and creating the archive file for a product Rule にそって：</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Product ルールのフォームの <b>Contents</b> タブで <span class="kbd">Preview product file</span> をクリックし、確かめます：4 つのアプリケーションのルールセットがすべてある、委任のルールセットがある、Constellation / Common / CEBase がない。</li>
+    <li><span class="kbd">Create product file</span> をクリックし、Create Product File のダイアログでファイル名（.zip）を入れて <span class="kbd">OK</span>。</li>
+    <li>状態のダイアログで <b>Click here</b> をクリックして手元のマシンにダウンロードし、Archive created のダイアログを閉じます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>ファイル名のルール（<a href="10.Application-migration.ja.html#t2-1">10 の 2.1</a>）：空白と等号は使えません。たとえば <code>HRAppsV2_QA.zip</code>。</li>
+    <li>Export wizard の <b>By Product</b> のモードでも同じアーカイブを作れます（<a href="10.Application-migration.ja.html#t2-2">10 の 2.2</a>）。</li>
+  </ul>
+  <div class="box">
+    <b>よくあるまちがいの対照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">現象</th><th>原因と対処</th></tr>
+      <tr><td>Create product file でエラーになり、ロックされていないルールセットについて書かれている</td><td><b>Allow unlocked Ruleset versions?</b> にチェックを入れていない、またはチェックしたが保存していない（2.4）</td></tr>
+      <tr><td>Preview に委任のルールセットが見当たらない</td><td>HRAppsV2 の行で <b>Custom/Production Rulesets</b> にチェックを入れていない（2.2）</td></tr>
+      <tr><td>Preview に Constellation のものがある</td><td>ウィザードの手順 2 で Constellation 01.01 のチェックを外していない。ウィザードをやり直すか、Applications to include からその数行を消す</td></tr>
+      <tr><td>Product target のドロップダウンで HRAppsV2 のバージョンを選べない</td><td>選んだのがどれもロックされたバージョンか、ルールセットを表示するチェックボックスで絞られている。いちばん高い<b>ロックされていない</b>バージョンを選ぶ（1.3）</td></tr>
+      <tr><td>エラーにチェックアウトされたルールがいくつか並ぶ</td><td>チェックアウトされたルールがあり、チェックアウト中の変更はパッケージに入らない。先にチェックインする（<a href="10.Application-migration.ja.html#t2-1">10 の 2.1</a>）</td></tr>
+      <tr><td>ファイル名でエラーになる</td><td>名前に空白か等号がある</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Task 2 では product ルールをどこから開きますか？</summary>
+    <div class="ans">ウィザードの結果のページの <span class="kbd">Modify</span> のボタンからです。あとで Records › SysAdmin › Product から開くこともできます。</div></details>
+  <details class="quiz"><summary>Q2. 委任のルールセットをアーカイブに入れるには、どのボックスにチェックを入れますか？どの行ですか？</summary>
+    <div class="ans">Applications to include の区画の <b>HRAppsV2</b> の行にある <b>Custom/Production Rulesets</b> です。</div></details>
+  <details class="quiz"><summary>Q3. Scenario は History タブにある開発者向けの記録を含めるよう求めています。どのチェックボックスにあたりますか？変える必要はありますか？</summary>
+    <div class="ans"><b>Include Rule history</b> です。初期値でチェックが入っているので、そのままにしておけば大丈夫です。</div></details>
+  <details class="quiz"><summary>Q4. Allow unlocked Ruleset versions? にチェックを入れないと、どうなりますか？</summary>
+    <div class="ans">product ルールは初期値ではロックずみのバージョンしか含めず、委任のルールセットはロックされていないので、<b>アーカイブを作るときにエラーになります</b>。</div></details>
+  <details class="quiz"><summary>Q5. アーカイブを作る前に、どうやって中身を確かめますか？作ったあと、どうやってファイルを手に入れますか？</summary>
+    <div class="ans">Contents タブで <span class="kbd">Preview product file</span> をクリックして確かめます。<span class="kbd">Create product file</span> でファイル名を入れたあと、状態のダイアログで <b>Click here</b> をクリックして手元のマシンにダウンロードします。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Application Packaging wizard</td><td>アプリケーションのパッケージのウィザード</td><td>Configure › Application › Distribution › Package</td></tr>
+    <tr><td>Product target</td><td>リストの置き場所</td><td>product ルールをどのルールセットのバージョンに置くか（いちばん高い、ロックされていないものを選ぶ）</td></tr>
+    <tr><td>Built-on application</td><td>ビルトオンアプリケーション</td><td>HRAppsV2 がその上に作られている Payroll、Assets、Employee、Constellation など</td></tr>
+    <tr><td>Constellation 01.01（Cosmos）</td><td>標準の UI のアプリケーション</td><td>どのシステムにもあるので持っていかない。Common、CEBase もそれにつれて外れる</td></tr>
+    <tr><td>Verification landing page</td><td>確認の結果のページ</td><td>ウィザードで Finish したあとのページで、Preview / Modify / Export / Migrate がある</td></tr>
+    <tr><td>Applications to include</td><td>含めるアプリケーション</td><td>Contents タブの、アプリケーションごとに 1 行の区画</td></tr>
+    <tr><td>Custom/Production Rulesets</td><td>カスタム / 本番のルールセット</td><td>チェックを入れてはじめて Production ルールセットを持っていく</td></tr>
+    <tr><td>Include associated data / Rule history / data types</td><td>関連づけられたデータ / ルールの履歴 / データタイプ</td><td>初期値でチェックが入っており、この問題でもそのままにする 3 つのボックス</td></tr>
+    <tr><td>Individual instances to include</td><td>個別のインスタンス</td><td>任意で消して、メンテナンスを減らす</td></tr>
+    <tr><td>File details › Allow unlocked Ruleset versions?</td><td>ロックされていないバージョンを許可</td><td>この問題の 2 つめの採点のポイント</td></tr>
+    <tr><td>Preview product file / Create product file</td><td>プレビュー / アーカイブの作成</td><td>Contents タブの 2 つのボタン</td></tr>
+    <tr><td>Delegated (production) Ruleset</td><td>委任のルールセット</td><td>本番で業務が変えるためのルールセットで、ロックしないままにしておく必要がある</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>アプリケーションのバージョン vs Product target のバージョン</h4><p>前者は「どのアプリケーションをパッケージするか」（いちばん高いバージョン）、後者は「リストをどこに置くか」（HRAppsV2 のルールセットのいちばん高い、ロックされていないバージョン）です。</p></div>
+    <div class="card"><h4>Custom/Production Rulesets vs Allow unlocked</h4><p>前者は委任のルールセットを<b>持っていくかどうか</b>を決め、後者は<b>ロックされていない</b>ものがパッケージに入れるかどうかを決めます。委任のルールセットには両方が必要です。</p></div>
+    <div class="card"><h4>Save vs Create product file</h4><p>Save はリストを保存するだけで、Create product file ではじめて .zip ができます。Detailed Tasks は Save まで、Scenario はアーカイブの作成までを求めています。</p></div>
+    <div class="card"><h4>HRApps vs HRAppsV2</h4><p>Scenario は HRApps、Tasks は HRAppsV2 と書いています。この問題のインスタンスでは HRAppsV2 を正とします。03、05 のインスタンスは HRApps です。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>Task 1：ウィザード</h3>
+  <ul>
+    <li>☐ アプリケーションは <b>HRAppsV2 のいちばん高いバージョン</b>を選んだ</li>
+    <li>☐ product ルールは HRAppsV2 のルールセットの<b>いちばん高い、ロックされていない</b>バージョンにある</li>
+    <li>☐ 手順 2 で <b>Constellation 01.01</b> のチェックを外した（Common、CEBase は自動で外れる）。Payroll、Assets、Employee は残した</li>
+    <li>☐ 手順 3 から 12 は初期値のままで、Finish した</li>
+  </ul>
+  <h3>Task 2：product ルール</h3>
+  <ul>
+    <li>☐ HRAppsV2 の行で <b>Custom/Production Rulesets</b> にチェックを入れた</li>
+    <li>☐ Include associated data、Include Rule history、Include data types はチェックが入ったまま</li>
+    <li>☐ File details で <b>Allow unlocked Ruleset versions?</b> にチェックを入れた</li>
+    <li>☐ product ルールは保存ずみ</li>
+  </ul>
+  <h3>アーカイブ</h3>
+  <ul>
+    <li>☐ Preview に委任のルールセットがあり、Constellation がない</li>
+    <li>☐ Create product file が成功し、.zip を手元のマシンにダウンロードした。ファイル名に空白も等号もない</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりのわな</b>
+    アプリケーション名 <code>HRAppsV2</code>：V は大文字、2 はすぐ後ろに続き、空白はありません。チェックボックスの名前で Custom と Production のあいだは<b>スラッシュ</b>で、Allow unlocked Ruleset versions の最後には疑問符が付いています。探すときはこの字面どおりに照らし合わせます。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="10.Application-migration.ja.html">10. Module "Application migration"</a>（この問題のしくみ。要は 1.4、1.5、1.3）。</li>
+    <li><b>ルートの次の項目</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.ja.html">12. Application Development Intermediate Mission Exercise</a>（この Mission の総合練習で、新しい TCR のインスタンスで 03 / 05 / 07 とこの問題をもう一度やります。この問題の 2 つのチェックボックスは、その US-3103 の <a href="12.Application-Development-Intermediate-Mission-Exercise.ja.html#t3-4">3.4</a> そのものです）。その先は <a href="13.Extending-Service-Level-Agreement-configurations.ja.html">13. Module "Extending Service-Level Agreement configurations"</a>（2 Topics、25 min、SLA の開始の遅延と Urgency の計算）で、次の入れ子の Mission：Case Management Intermediate に入ります。</li>
+    <li><b>所属する Mission</b>：Application Development Intermediate v6。</li>
+    <li><b>このディレクトリにある関連ノート</b>：<a href="05.Configuring-application-Rulesets.ja.html">05 Configuring application Rulesets</a>（アプリケーションのレコードとアクセスグループへの委任のルールセットの登録。この問題ではそれをアーカイブに入れる）、<a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>（Production ルールセットはなぜロックしないのか）、<a href="03.Skimming-a-Ruleset.ja.html">03 Skimming a Ruleset</a>（skim してロックしたバージョンがパッケージするバージョン）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    終わったら、Application Development Intermediate という Mission の 01 から 11 を見直してみます：アプリケーションを作る（01）→ バージョン管理（02、03）→ ルールセットを整理する（04、05）→ 状況によって特殊化する（06 から 08）→ 実行時にどう選ぶか（09）→ パッケージして移行する（10、11）。これが、アプリケーションを作ってから引き渡すまでの、ひと回りの全体です。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Exporting an application」Challenge (v10) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

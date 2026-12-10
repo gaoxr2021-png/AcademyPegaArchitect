@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exploring the DX API</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Exploring the DX API</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="50.Exploring-the-DX-API.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 概览与验收</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. OAuth 2.0 Client Registration</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 为什么先注册：和 31 比</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 新建记录</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Password credentials 三件套</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 先下载凭据再保存</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. AllowedStartingFields Data Transform</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 为什么需要它</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 在 Incident 类里建</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 文档里的更多写法</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 自测</a></li>
+    <li><a href="#t3">3. 配置 Postman</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 下载集合、建工作区、导入</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ Variables 的八个变量</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Authorization 标签</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Get New Access Token → Use Token</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. 新建一个 Incident Case</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ 请求体的三个键</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ 读响应里的六个对象</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 复制 nextAssignmentInfo 的 ID</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 在 BO Portal 确认</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 自测</a></li>
+    <li><a href="#t5">5. 取 Assignment 详情</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 ★ Params：viewType = page</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 读响应、找 submit</a></li>
+    <li class="lvl2"><a href="#t5-q">5.3 自测</a></li>
+    <li><a href="#t6">6. 取 submit 动作详情</a></li>
+    <li class="lvl2"><a href="#t6-1">6.1 Params：actionID = DetermineCategory</a></li>
+    <li class="lvl2"><a href="#t6-2">6.2 ★ 从响应 Headers 复制 etag</a></li>
+    <li class="lvl2"><a href="#t6-q">6.3 自测</a></li>
+    <li><a href="#t7">7. 执行 Submit</a></li>
+    <li class="lvl2"><a href="#t7-1">7.1 Params：viewType = none</a></li>
+    <li class="lvl2"><a href="#t7-2">7.2 ★ Headers：if-match</a></li>
+    <li class="lvl2"><a href="#t7-3">7.3 Body：两个字段</a></li>
+    <li class="lvl2"><a href="#t7-4">7.4 ★ 服务器端的执行顺序</a></li>
+    <li class="lvl2"><a href="#t7-5">7.5 在 BO Portal 确认</a></li>
+    <li class="lvl2"><a href="#t7-q">7.6 自测</a></li>
+    <li class="group">收尾</li>
+    <li><a href="#review">8. 术语表与易混点</a></li>
+    <li><a href="#checklist">9. 完成后自查清单</a></li>
+    <li><a href="#next">10. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Exploring the DX API</h1>
+  <div class="cn">不经过 Portal，用 Postman 直接和 DX API 说话：注册 OAuth 客户端 → 换令牌 → 建 Case → 取 Assignment → 拿 eTag → 提交 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">7 Tasks</span>
+    <span class="tag">约 1 小时</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio + Postman</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：Sweet Life</span>
+    <span class="tag">SSA 路线最后一项</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>Pega Digital Experience（DX）API 是一组模型驱动的 REST API 端点，用来以编程方式查看、创建、更新 Case 和 Assignment。理解 Constellation 应用和 DX API 之间传递的消息，有助于排查开发中出现的问题。</p>
+  <p>你的任务：用 <b>Postman</b> 对 Sweet Life 的 <b>Incident</b> Case Type 发几次和 Case 相关的 DX API 调用，弄清 Constellation 应用和 DX API 的关系。原文 Note：Postman 是一个免费的 API 平台，用来构建和测试 API。本题<b>没有演示视频</b>，按 Detailed Tasks 做。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>System Architect（Dev Studio）</td><td><code>Author@SL</code></td><td><code>pega123!</code></td></tr>
+    <tr><td>API 调用用的服务账号（Postman 的 user 变量）</td><td><code>TellUsMore_Service</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <div class="box">
+    <b>先读：本题有两个下载和一个外部账号，都是你自己的动作</b>
+    Task 1 要从 Pega 实例<b>下载 OAuth 客户端凭据文件</b>（含 Client ID 和 Client Secret）；Task 3 要从 Academy <b>下载 DXAPIdefinition.postman_collection.zip</b>（72.08 KB），并<b>在 Postman 网站注册一个免费账号</b>。这三件事本页不代劳。几点提醒：
+    <ul>
+      <li>凭据文件里的 Client Secret 相当于密码：不要发到聊天、邮件里，不要提交进 git 仓库；练习结束后可以删掉。练习实例过期后它也就失效了。</li>
+      <li>在客户现场的公司电脑上，装 Postman 桌面版、在外部网站注册账号、把练习实例的凭据放进第三方的云端工作区，都可能违反 IT 政策。先确认；不行就用自己的电脑做这道题。</li>
+      <li>压缩包解压到一个单独的空文件夹里再导入。</li>
+    </ul>
+  </div>
+
+  <h3>这道题其实是三件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>阶段</th><th>Task</th><th>做什么</th><th>背后的模块概念</th></tr>
+    <tr><td>授权准备</td><td>1、3</td><td>在 Pega 注册 OAuth 2.0 客户端；Postman 里填变量、换访问令牌</td><td><a href="48.Extending-UI-options.html#t5-8">48 的 5.8</a>（DX API 永远用 OAuth 2.0）；<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t1">31 的 Task 1</a></td></tr>
+    <tr><td>服务器端准备</td><td>2</td><td>AllowedStartingFields：允许建 Case 时带 pyDescription</td><td><a href="48.Extending-UI-options.html#t5-6">48 的 5.6</a>（请求体 content）</td></tr>
+    <tr><td>调用链</td><td>4 – 7</td><td>POST 建 Case → GET Assignment → GET 动作（拿 etag）→ PATCH 提交</td><td><a href="48.Extending-UI-options.html#t5-4">48 的 5.4</a>（if-match / eTag）、<a href="48.Extending-UI-options.html#t5-5">5.5</a>（viewType）、<a href="48.Extending-UI-options.html#t5-7">5.7</a>（响应）</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>位置</th><th>要做的</th><th>验证</th></tr>
+    <tr><td>Records › Security › OAuth 2.0 Client Registration</td><td>Sweet Life DX API Test：Password credentials、Identity mapping = pyDefaultIdentityMappingForPasswordGrant、Enable refresh token</td><td>凭据文件已下载；记录已保存</td></tr>
+    <tr><td>SL-TellUsMore-Work-Incident › Data Model</td><td>Data Transform AllowedStartingFields：.pyDescription = ""</td><td>保存成功</td></tr>
+    <tr><td>Postman</td><td>导入集合；Variables 八项；Authorization 是 OAuth 2.0</td><td>Get New Access Token 成功，Use Token</td></tr>
+    <tr><td>Postman › Create new Incident - success</td><td>POST 建 Case</td><td>响应里有 Case ID 和 nextAssignmentInfo；BO Portal 的 Incidents 里有新 Case</td></tr>
+    <tr><td>Postman › Submit first assignment</td><td>带 if-match 提交 DetermineCategory</td><td>请求成功；BO Portal 里 Incident Type、SubType 有值</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，Confirm your work 一节说"已在 Detailed Tasks 的步骤里确认"；此表按 Detailed Tasks 整理。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">Challenge：Exploring the DX API (v3) ↗</a></td></tr>
+    <tr><td>1.1 – 1.4</td><td>Detailed Tasks · Task 1</td></tr>
+    <tr><td>2.1 – 2.3</td><td>Detailed Tasks · Task 2；<a href="https://docs.pega.com/bundle/dx-api/page/platform/dx-api/adding-case-creation-fields-v2.html" target="_blank">Adding fields while creating Cases in Constellation DX API ↗</a>（原文 Note 点名）</td></tr>
+    <tr><td>3.1 – 3.4</td><td>Detailed Tasks · Task 3</td></tr>
+    <tr><td>4.1 – 4.4</td><td>Detailed Tasks · Task 4</td></tr>
+    <tr><td>5.1 – 6.2</td><td>Detailed Tasks · Task 5、Task 6</td></tr>
+    <tr><td>7.1 – 7.5</td><td>Detailed Tasks · Task 7；<a href="https://docs.pega.com/bundle/dx-api/page/platform/dx-api/endpoint-patch-assignments-assignmentid-actions-actionid.html" target="_blank">PATCH /assignments/{assignmentID}/actions/{actionID} ↗</a>（docs 搜索补抓）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接；它练的是 <a href="48.Extending-UI-options.html">48 Extending UI options</a>（原文写 v3 和 v4）。DX API 的文档在 <code>bundle/dx-api</code> 下，不在 platform-25 里。搜索还看到 <i>Creating authorization for DX API tests</i>、<i>Accessing and testing Pega Constellation DX API</i> 两篇，只记了标题。</p>
+
+  <h3>先记住这一张图：一条 ID 链串起四次调用</h3>
+  <div class="flow">
+    <div class="st">Task 4 · POST /cases<br><small>拿到 Case ID + nextAssignmentInfo 的 Assignment ID</small></div><div class="arrow">→</div>
+    <div class="st">Task 5 · GET /assignments/{ID}<br><small>viewType=page，看这一屏有什么</small></div><div class="arrow">→</div>
+    <div class="st process">Task 6 · GET …/actions/DetermineCategory<br><small>响应 Header 里拿 etag</small></div><div class="arrow">→</div>
+    <div class="st alt">Task 7 · PATCH …/actions/DetermineCategory<br><small>if-match = etag，viewType=none</small></div>
+  </div>
+  <p>每一步都用上一步响应里的东西：Assignment ID 从 Task 4 一直用到 Task 7，etag 从 Task 6 传给 Task 7。这就是 <a href="48.Extending-UI-options.html#t5-2">48 的 5.2</a> 说的 HATEOAS：下一步做什么、拿什么去做，都由上一次响应告诉你。开箱的 Constellation Portal 在浏览器里做的正是这一串调用，你在 Postman 里手工重放一遍。</p>
+
+  <div class="box tip">
+    <b>和前几页的衔接</b>
+    OAuth 2.0 Client Registration 在 <a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">31</a> 用 Client credentials 做过一次，本题换成 Password credentials（1.1 对比）。DX API 的四部分请求、四个顶层响应属性、if-match / eTag 都在 <a href="48.Extending-UI-options.html#t5">48 第 5 节</a>。if-match 背后的乐观锁在 <a href="18.Configuring-Case-locking.html#t1-6">18 的 1.6</a>。Incident Case Type 和它的 Determine Incident Type 步骤是 <a href="47.Debugging-Constellation-applications.html#t6-2">47 的 6.2</a> 用过的同一个；<a href="47.Debugging-Constellation-applications.html#t4-3">47 的 4.3</a> 在 Tracer 里跟踪过 DX API 的 Service REST，做本题时可以开着 Tracer 看服务器端发生了什么。
+  </div>
+
+  <div class="box">
+    <b>原文的几处编号和名称不一致</b>
+    <ul>
+      <li>Task 5 说 Assignment ID 是"Task 5, step 5 复制的"，实际是 <b>Task 4</b> 的 nextAssignmentInfo；Task 6 说"Task 6, step 5 的 submit 对象"，实际是 <b>Task 5</b>；Task 7 说 submit 对象来自"Task 5, step 5"（Task 5 只有 4 步）、etag 来自"Task 6, step 6"（实际是 Task 6 最后一步）。本页按实际来源写。</li>
+      <li>Task 5 写 "nextAssignment object"，Task 4 写 nextAssignmentInfo，是同一个对象。</li>
+      <li>凭据文件名写了三种："Sweet Life DX API TEst_Client Credentials"、"Sweet Life DX API Test_ClientCredentials.txt"、缩写 SLDXAPI_CC，都是 Task 1 下载的那一个。</li>
+      <li>Task 7 写 "if match row"，指 <b>if-match</b> Header。</li>
+    </ul>
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤全部来自 Detailed Tasks（原文）；AllowedStartingFields 的写法和 PATCH 端点的执行顺序来自两篇官方文档。原文的截图（凭据窗口、Postman 界面、令牌窗口）抓不到。补充框 4 处，待实操核对：补充一（1.3）Identity mapping 在 Password 授权里做什么；补充二（3.2）server 和 baseUrl 为什么要从凭据文件里截；补充三（5.2）"submit 对象"是什么；补充四（6.1）DetermineCategory 和 CREATEFORM 的关系。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure OAuth 2.0 client registrations <span class="en">注册 OAuth 2.0 客户端</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 1
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 为什么先注册：和 31 比</h3>
+  <p>原文 Note：DX API V2 的测试需要授权凭据。要得到端点调用的示例响应，需要一条 <b>OAuth 2.0 Client Registration</b> 数据实例。Postman 就是那个"外部客户端"。</p>
+  <div class="two">
+    <div class="card"><h4>31：Client credentials</h4><p>系统对系统，没有人在场。客户端凭 id + secret 换令牌，令牌代表"这个客户端"，权限来自注册时指定的 Access group（<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t1-3">31 的 1.3</a>）。</p></div>
+    <div class="card"><h4>50：Password credentials</h4><p>客户端除了 id + secret，还要带一个<b>真实操作员</b>的用户名和密码（这里是 TellUsMore_Service）。令牌代表这个操作员，权限就是他的权限。DX API 处理的是 Case 和 Assignment，要有一个"谁在做这件事"的身份。</p></div>
+  </div>
+  <div class="box">
+    <b>Password 授权类型在官方文档里正被替换</b>
+    docs 搜索结果里有一篇 <i>Migrating from password credentials to modern OAuth 2.0 grant types</i>（Security 分类，'24.2 起各版都有；只看到标题，没有抓正文）。练习里用 Password credentials 是为了方便在 Postman 里测试；正式项目选授权类型时先读这篇。
+  </div>
+
+  <h3 id="t1-2">1.2 新建记录</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>用 <code>Author@SL</code> / <code>pega123!</code> 登录 Dev Studio。</li>
+    <li>导航栏点 <b>Records › Security › OAuth 2.0 Client Registration</b>。</li>
+    <li>列表右上角点 <b>Create</b>。</li>
+    <li><b>Short description</b> 和 <b>Client name</b> 两个字段都填 <code>Sweet Life DX API Test</code>。</li>
+    <li>点 <b>Create and open</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>和 <a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t1-2">31 的 1.2</a> 同一个入口。它在 Records › <b>Security</b> 下，是一条数据实例而不是 Rule，所以新建时不用选 Ruleset。</p>
+
+  <h3 id="t1-3">1.3 ★ Password credentials 三件套</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Supported grant types</b> 区：<b>取消勾选 Client credentials</b>，<b>勾选 Password credentials</b>。</li>
+    <li>在 <b>Identity mapping</b> 字段输入或选择 <code>pyDefaultIdentityMappingForPasswordGrant</code>。</li>
+    <li>勾选 <b>Enable refresh token</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Grant type</b>（授权类型）决定客户端怎样拿到访问令牌（<a href="48.Extending-UI-options.html#t2-6">48 的 2.6</a>）。新记录默认勾的是 Client credentials，所以要先取消。</li>
+    <li><b>Refresh token</b>：访问令牌有有效期；开了刷新令牌，过期后可以用它换一个新的，不必重新提交用户名密码。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：Identity mapping 做什么（推断）</b>
+    Password 授权时，客户端送来的是一个用户名和密码；Pega 要把它对应到一个 Operator 记录上才能确定"这是谁、有什么权限"。Identity mapping 就是这条映射规则；<code>py</code> 开头的默认那条，推断是"用户名直接等于 Operator ID，按 Pega 自己的密码校验"。所以 Task 3 填的 <code>TellUsMore_Service</code> 必须是实例里真实存在的 Operator。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 先下载凭据再保存</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Client Credentials</b> 区点 <b>View &amp; download</b>。</li>
+    <li>在弹出的窗口点 <b>Download credentials</b>，确认电脑上有了凭据文件。</li>
+    <li>关闭 View &amp; download 窗口。</li>
+    <li>在记录页头点 <b>Save</b>。</li>
+  </ol>
+  <p>原文 Note：<b>保存记录之后，下载凭据的选项就不能用了。</b></p>
+  <h4>涉及的概念</h4>
+  <p>Client Secret 只在保存前显示、下载一次，之后 Pega 不再给出明文（<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t1-4">31 的 1.4</a> 同样的规矩）。错过了怎么办原文没说，推断只能重新生成 secret 或重建记录。文件里至少有 Client ID、Client Secret、Access token endpoint，Task 3 要用。</p>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么 DX API 测试要先建 OAuth 2.0 Client Registration？</summary>
+    <div class="ans">DX API 永远用 OAuth 2.0 认证；外部客户端（Postman）要先注册，拿到 Client ID / Secret 才能换访问令牌。</div></details>
+  <details class="quiz"><summary>Q2. Supported grant types 怎么设？和 31 有什么不同？</summary>
+    <div class="ans">取消 Client credentials、勾 Password credentials。31 用 Client credentials（令牌代表客户端，权限来自 Access group）；这里令牌代表一个真实操作员。</div></details>
+  <details class="quiz"><summary>Q3. Identity mapping 填什么？</summary>
+    <div class="ans">pyDefaultIdentityMappingForPasswordGrant。</div></details>
+  <details class="quiz"><summary>Q4. 为什么要在 Save 之前下载凭据？</summary>
+    <div class="ans">保存后下载选项变为不可用，Client Secret 不再以明文给出。</div></details>
+  <details class="quiz"><summary>Q5. Enable refresh token 有什么用？</summary>
+    <div class="ans">访问令牌过期后可以用刷新令牌换新的，不必重新提交用户名密码。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create the AllowedStartingFields Data Transform <span class="en">允许建 Case 时带哪些字段</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 2；原文 Note 点名文档：Adding fields while creating Cases in Constellation DX API
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 为什么需要它</h3>
+  <p>Task 4 建 Case 时，请求体的 <code>content</code> 里带了 <code>"pyDescription": "Description"</code>。Constellation DX API 不会接受请求里随便写的字段：<b>建 Case 时能写哪些字段，由 Case Type 类上的 AllowedStartingFields Data Transform 决定</b>。文档讲的就是"怎样把字段加进这个 Data Transform，让它们能在 POST /cases 时被设置"，适用于 8.6.1 及以后。</p>
+  <div class="two">
+    <div class="card"><h4>建 Case 时（Task 4）</h4><p>能写的字段 = AllowedStartingFields 里列出的字段。</p></div>
+    <div class="card"><h4>提交 Assignment 时（Task 7）</h4><p>能写的字段 = 这个 Flow Action 的 View 里有的字段（PATCH 端点文档，见 7.4）。</p></div>
+  </div>
+  <p>两条规则的用意一样：不让外部客户端借 API 改它本不该改的属性。</p>
+
+  <h3 id="t2-2">2.2 在 Incident 类里建</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>App Explorer</b> 的 <code>SL-TellUsMore-Work-Incident</code> 类下，右键 <b>Data Model</b>，选 <b>Create › Data Transform</b>。</li>
+    <li><b>Label</b> 填 <code>AllowedStartingFields</code>。</li>
+    <li>点 <b>Create and open</b>。</li>
+    <li>在 Data Transform 里把 <b>.pyDescription</b> 这个目标设为 <code>""</code>（Set .pyDescription equal to ""）。</li>
+    <li>点 <b>Save</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>名字必须一字不差，系统按名字找它；建在 Incident 的类上，只对 Incident 生效。</li>
+    <li>这里的 <code>""</code> 不是"把描述清空"：这个 Data Transform 是一张<b>白名单</b>，每一行"Set 某属性"表示"允许这个属性"，赋的值只是占位。</li>
+    <li>Data Transform 的基本写法在 CSA <a href="../system-architect-v8/47.Using-Data-Transforms.html">47 Using Data Transforms</a>。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 文档里的更多写法</h3>
+  <p>原文 Note：可以往 AllowedStartingFields 里加更多字段。文档的做法（本题不用做，了解即可）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段类型</th><th>Data Transform 里怎么写</th><th>POST /cases 里放在哪</th></tr>
+    <tr><td>标量（Scalar）</td><td>Set <code>.pyDescription = ""</code>、<code>.pyLabel = ""</code></td><td><code>content</code></td></tr>
+    <tr><td>嵌入页（Embedded page）</td><td>Update Page <code>.AccountDetails</code>，内含 Set <code>.ID</code>、<code>.Startdate</code></td><td><code>content</code> 或 <code>pageInstructions</code></td></tr>
+    <tr><td>Page List</td><td>Append and Map to <code>.Transactions</code>，内含 <code>.Amount</code>、<code>.ToAccount</code></td><td><code>pageInstructions</code></td></tr>
+    <tr><td>Page Group（不推荐）</td><td>如 <code>.LocationDetails(HOME)</code></td><td><code>pageInstructions</code></td></tr>
+    <tr><td>附件</td><td>Update Page <code>.Itinerary</code>，去掉子行</td><td><code>attachments</code>（附件 ID 先用 /attachments/upload 上传拿到）</td></tr>
+  </table>
+  </div>
+  <p>文档的两点限制：新建 Data Transform 时<b>不勾 Call superclass data transform</b>；Page List 和 Page Group 在建 Case 时<b>只支持一条</b>（第一个下标）。</p>
+  <div class="box tip">
+    <b>和 48 的呼应</b>
+    这张表就是 <a href="48.Extending-UI-options.html#t5-6">48 的 5.6</a> 那五个请求体元素在实际中的用法：content 放标量，pageInstructions 放页和列表，attachments 放附件。
+  </div>
+
+  <h3 id="t2-q">2.4 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么 Task 4 之前要先建 AllowedStartingFields？</summary>
+    <div class="ans">Constellation DX API 建 Case 时只接受 AllowedStartingFields 里列出的字段；不加 .pyDescription，请求里的 pyDescription 就不会被写入。</div></details>
+  <details class="quiz"><summary>Q2. 它建在哪个类上？名字能改吗？</summary>
+    <div class="ans">SL-TellUsMore-Work-Incident；名字必须是 AllowedStartingFields，系统按名字找。</div></details>
+  <details class="quiz"><summary>Q3. .pyDescription = "" 是把描述清空吗？</summary>
+    <div class="ans">不是；它表示允许 pyDescription 在建 Case 时被设置，值只是占位。</div></details>
+  <details class="quiz"><summary>Q4. 建 Case 时想带一条 Page List 数据，文档怎么说？</summary>
+    <div class="ans">在 AllowedStartingFields 里用 Append and Map to 那个 Page List；请求里放 pageInstructions；建 Case 时只支持一条（第一个下标）。</div></details>
+  <details class="quiz"><summary>Q5. 提交 Assignment 时能写哪些字段？</summary>
+    <div class="ans">只能写该 Flow Action 的 View 里有的字段。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Configure the Postman environment <span class="en">配置 Postman</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 3
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 下载集合、建工作区、导入</h3>
+  <h4>操作步骤（下载和注册都由你自己做）</h4>
+  <ol>
+    <li>从 Challenge 页下载 <b>DXAPIdefinition.postman_collection.zip</b>（72.08 KB），解压，把 <b>DXAPIdefinition.postman_collection.json</b> 存到电脑上。</li>
+    <li>打开 Postman 网站，没有账号就注册一个免费账号。</li>
+    <li>建一个名为 <b>Sweet Life DX API Test</b> 的 Postman 工作区（workspace）。</li>
+    <li>在工作区点 <b>Import</b>，导入那个 json 文件；选中文件后导入会自动开始。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>Postman <b>集合（collection）</b>是一组预先写好的请求，按文件夹组织（cases、assignments › {assignmentID} › actions › {actionID} …），文件夹名就是 DX API 的路径。导入后不用自己拼 URL，只要填变量和参数。</p>
+
+  <h3 id="t3-2">3.2 ★ Variables 的八个变量</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>DX API definition</b> 上点 <b>Variables</b> 标签。</li>
+    <li>打开 Task 1 下载的凭据文件（原文缩写 SLDXAPI_CC）。</li>
+    <li>按下表改 <b>Current value</b> 列，然后点 <b>Save</b>：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>变量</th><th>Current value</th><th>来源</th></tr>
+    <tr><td><code>server</code></td><td>凭据文件里那个 URL 从 https 截到 prweb 的部分，如 <code>https://*******.pegaacademy.net/prweb</code></td><td>凭据文件（截取）</td></tr>
+    <tr><td><code>baseUrl</code></td><td>同上，再接上 <code>/api/application/v2</code>，如 <code>https://*******.pegaacademy.net/prweb/api/application/v2</code></td><td>凭据文件（截取 + 拼接）</td></tr>
+    <tr><td><code>AccessTokenURL</code></td><td>凭据文件的 Access token endpoint</td><td>凭据文件</td></tr>
+    <tr><td><code>ClientID</code></td><td>凭据文件的 Client ID</td><td>凭据文件</td></tr>
+    <tr><td><code>ClientSecret</code></td><td>凭据文件的 Client Secret</td><td>凭据文件</td></tr>
+    <tr><td><code>user</code></td><td><code>TellUsMore_Service</code></td><td>原文给定</td></tr>
+    <tr><td><code>password</code></td><td><code>pega123!</code></td><td>原文给定</td></tr>
+    <tr><td><code>OriginChannel</code></td><td><code>Web</code></td><td>原文给定</td></tr>
+  </table>
+  </div>
+  <p>星号是各自实例的服务器地址，以你的凭据文件为准。</p>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><code>/api/application/v2</code> 就是 Constellation DX API（V2）的根路径；集合里每个请求的 URL 都是 <code>{{baseUrl}}/cases</code>、<code>{{baseUrl}}/assignments/…</code> 这样拼出来的。</li>
+    <li><code>OriginChannel = Web</code> 会作为 <b>x-origin-channel</b> Header 发出去（<a href="48.Extending-UI-options.html#t5-4">48 的 5.4</a>）。</li>
+    <li>user / password 是 Password 授权要的那个操作员身份（1.1）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：server 和 baseUrl 为什么要截（推断）</b>
+    凭据文件里的 URL 是 OAuth 用的端点（令牌端点、授权端点），形如 <code>…/prweb/PRRestService/oauth2/v1/token</code>。它们和 DX API 共用 <code>…/prweb</code> 这个应用根，所以从里面截出前半段，再接上 DX API 自己的路径。
+  </div>
+
+  <h3 id="t3-3">3.3 ★ Authorization 标签</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 <b>Authorization</b> 标签，检查：
+      <ul>
+        <li><b>Auth Type</b> 是 <b>OAuth 2.0</b>；</li>
+        <li><b>Token</b> 下拉是 <b>Available tokens</b>；</li>
+        <li><b>Configure New Token</b> 区的 <b>Password</b> 字段是 <code>{{password}}</code>。</li>
+      </ul>
+    </li>
+    <li>有改动就点 <b>Save</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p><code>{{password}}</code> 是 Postman 的变量引用写法：真正的值取自 3.2 填的 password 变量。集合已经把 Grant type、令牌 URL、Client ID / Secret 都接到了变量上，你只是核对。</p>
+
+  <h3 id="t3-4">3.4 Get New Access Token → Use Token</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Authorization 标签点 <b>Get New Access Token</b>，验证认证配置是否成功。</li>
+    <li>Postman 授权成功后显示新的访问令牌。</li>
+    <li>点 <b>Use Token</b>，把新令牌存进授权配置；Postman 更新这个授权配置关联的令牌。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>这一步就是 OAuth 2.0 的"换令牌"：Postman 把 Client ID、Client Secret、用户名、密码送到 AccessTokenURL，Pega 验证后发回访问令牌。之后集合里的每个请求都在 Header 里带上这个令牌。失败时多半是 3.2 的某个值填错（常见：server 多截或少截了一段、Client Secret 复制不全）。</p>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. baseUrl 怎么拼？</summary>
+    <div class="ans">凭据文件里的 URL 从 https 截到 prweb，再接上 /api/application/v2。</div></details>
+  <details class="quiz"><summary>Q2. 哪三个变量直接取自凭据文件、不用改？</summary>
+    <div class="ans">AccessTokenURL（Access token endpoint）、ClientID、ClientSecret。</div></details>
+  <details class="quiz"><summary>Q3. user 和 password 填什么？为什么需要？</summary>
+    <div class="ans">TellUsMore_Service / pega123!；Password 授权类型要一个真实操作员的身份。</div></details>
+  <details class="quiz"><summary>Q4. Authorization 标签要核对哪三项？</summary>
+    <div class="ans">Auth Type 为 OAuth 2.0；Token 为 Available tokens；Configure New Token 的 Password 为 {{password}}。</div></details>
+  <details class="quiz"><summary>Q5. 拿到令牌后还要做什么？</summary>
+    <div class="ans">点 Use Token，把令牌存进授权配置。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Create a new Incident Case <span class="en">新建一个 Incident Case</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 4
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 ★ 请求体的三个键</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Postman 导航栏展开 <b>cases</b> 文件夹，点 <b>Create new Incident - success</b>。</li>
+    <li>点 <b>Body</b> 标签，输入：
+<pre><code>{
+    "content": {
+         "pyDescription": "Description"
+    },
+    "caseTypeID": "SL-TellUsMore-Work-Incident",
+    "parentCaseID": ""
+}</code></pre>
+    </li>
+    <li>点 <b>Send</b> 发出请求。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>键</th><th>本题的值</th><th>含义（<a href="48.Extending-UI-options.html#t5-6">48 的 5.6</a>）</th></tr>
+    <tr><td><code>caseTypeID</code></td><td>SL-TellUsMore-Work-Incident</td><td>建哪个 Case Type；只在建 Case 时需要</td></tr>
+    <tr><td><code>parentCaseID</code></td><td>空</td><td>空 = 顶层 Case，不是谁的子 Case</td></tr>
+    <tr><td><code>content</code></td><td>pyDescription = Description</td><td>初始字段值；必须在 AllowedStartingFields 里（Task 2）</td></tr>
+  </table>
+  </div>
+  <p>这个请求是 <b>POST /cases</b>，和 <a href="31.Accessing-a-Pega-application-using-the-Pega-API.html#t2-3">31 的 2.3</a> 在 Pega API 页面里调的是同一类端点，那次在 Swagger 页面里，这次在 Postman 里。</p>
+
+  <h3 id="t4-2">4.2 ★ 读响应里的六个对象</h3>
+  <p>在请求页下方分析 DX API 返回的 JSON：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>看什么（原文说明）</th></tr>
+    <tr><td><code>caseInfo</code></td><td>记下 <b>Case ID</b></td></tr>
+    <tr><td><code>relatedCaseTypes</code></td><td>相关的 Case Type</td></tr>
+    <tr><td><code>assignments</code></td><td>作为这个 Case 一部分创建的 Assignment：可能有 Assignment ID、处理人、完成期限、关联的数据或附件</td></tr>
+    <tr><td><code>availableChildCaseTypes</code></td><td>能从这个 Case 建哪些子 Case</td></tr>
+    <tr><td><code>availableActions</code></td><td>用户能对这个工作对象执行的操作列表；在 Case Type 里定义，如提交、存草稿、取消</td></tr>
+    <tr><td><code>stages</code></td><td>新 Case 当前所在的 Stage：名称、ID、状态等；用来跟踪进度、判断进入下一 Stage 前还有哪些任务</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>对上 48 的四个顶层属性</b>
+    这六个对象都是 Case 详情，属于 <a href="48.Extending-UI-options.html#t5-7">48 的 5.7</a> 说的 <code>data</code>；availableActions 就是 HATEOAS 的"可用操作引用"。Stage 是 CSA 生命周期的老朋友，这里只是换成了 JSON 的样子。
+  </div>
+
+  <h3 id="t4-3">4.3 ★ 复制 nextAssignmentInfo 的 ID</h3>
+  <h4>操作步骤</h4>
+  <p>在 <b>nextAssignmentInfo</b> 对象里，复制 DX API 返回的 Assignment ID，下一个 Task 要用。例：</p>
+  <pre><code>ASSIGN-WORKLIST SL-TELLUSMORE-WORK I-1!CREATEFORM_DEFAULT</code></pre>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>片段</th><th>含义</th></tr>
+    <tr><td><code>ASSIGN-WORKLIST</code></td><td>Assignment 的类：在某人的工作列表（worklist）里，而不是工作队列</td></tr>
+    <tr><td><code>SL-TELLUSMORE-WORK I-1</code></td><td>它所属 Case 的 handle：类组 + Case ID（I- 是 Incident 的前缀）</td></tr>
+    <tr><td><code>!CREATEFORM_DEFAULT</code></td><td>Flow 和流程里的位置：建 Case 时的第一个表单</td></tr>
+  </table>
+  </div>
+  <p>nextAssignmentInfo 只在"后面还有一个 Assignment"时才出现（<a href="48.Extending-UI-options.html#t5-7">48 的 5.7</a>）。新 Case 的第一屏就是一个 Assignment，所以这里一定有。</p>
+
+  <h3 id="t4-4">4.4 在 BO Portal 确认</h3>
+  <ol>
+    <li>回到 App Studio，预览应用，打开 <b>TellUsMore - BO Portal</b>。</li>
+    <li>点 <b>Incidents</b>，确认刚建的 Case 出现在 Landing page 上。</li>
+  </ol>
+  <p>用 API 建的 Case 和在 Portal 里点 Create 建的没有区别，都写进同一张表。</p>
+
+  <h3 id="t4-q">4.5 自测</h3>
+  <details class="quiz"><summary>Q1. 建 Incident 的请求体有哪三个键？</summary>
+    <div class="ans">content（pyDescription）、caseTypeID（SL-TellUsMore-Work-Incident）、parentCaseID（空）。</div></details>
+  <details class="quiz"><summary>Q2. parentCaseID 为空意味着什么？</summary>
+    <div class="ans">这是顶层 Case，不是子 Case。</div></details>
+  <details class="quiz"><summary>Q3. availableActions 是什么？</summary>
+    <div class="ans">用户能对新建工作对象执行的操作列表，在 Case Type 里定义，如提交、存草稿、取消。</div></details>
+  <details class="quiz"><summary>Q4. 下一步要用的 Assignment ID 从哪个对象复制？</summary>
+    <div class="ans">nextAssignmentInfo。</div></details>
+  <details class="quiz"><summary>Q5. 在哪里确认 Case 真的建出来了？</summary>
+    <div class="ans">App Studio 预览，TellUsMore - BO Portal 的 Incidents Landing page。</div></details>
+</section>
+
+<!-- ================= Task 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Get Assignment details <span class="en">取 Assignment 详情</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 5
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t5-1">5.1 ★ Params：viewType = page</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Postman 导航栏展开 <b>assignments › {assignmentsID}</b>，打开 <b>Get first assignment details</b>。</li>
+    <li>在中间工作区点 <b>Params</b> 标签，改 Query 参数：
+      <div class="table-wrap">
+      <table>
+        <tr><th>行</th><th>填</th></tr>
+        <tr><td>viewType</td><td><code>page</code></td></tr>
+        <tr><td>pageName</td><td>留空</td></tr>
+        <tr><td>assignmentID</td><td>Task 4 从 nextAssignmentInfo 复制的 ID</td></tr>
+      </table>
+      </div>
+    </li>
+    <li>点 <b>Save</b>，再点 <b>Send</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>这是 <b>GET /assignments/{assignmentID}</b>：assignmentID 其实是 Path 参数，Postman 的 Params 标签把 Path 变量和 Query 参数列在一起。</li>
+    <li><code>viewType=page</code>：要整个页面的 UI 元数据，含所有 Widget（<a href="48.Extending-UI-options.html#t5-5">48 的 5.5</a>）。这是 Portal 打开一个 Assignment 时要的东西。</li>
+    <li>pageName 留空：用默认的顶层页 pyDetails。</li>
+  </ul>
+
+  <h3 id="t5-2">5.2 读响应、找 submit</h3>
+  <p>查看 JSON 响应，复制 <b>submit</b> 对象的内容，下一个 Task 要用（原文例子仍是 <code>ASSIGN-WORKLIST SL-TELLUSMORE-WORK I-1!CREATEFORM_DEFAULT</code>）。</p>
+  <div class="box extra">
+    <b>补充三："submit 对象"是什么（推断，待实操核对）</b>
+    原文例子给的仍是 Assignment ID 本身，说明 Task 6、7 用的就是同一个 Assignment ID。推断响应里有一段描述"提交这个 Assignment"的链接或动作（HATEOAS 风格，含方法、路径），路径里带着这个 Assignment ID，原文管它叫 submit 对象。你在响应里多半还能看到 <code>uiResources</code>，因为请求的是 viewType=page，这里能看到 Assignment 那一屏的 View 元数据。
+  </div>
+
+  <h3 id="t5-q">5.3 自测</h3>
+  <details class="quiz"><summary>Q1. Get first assignment details 用的是哪个端点？</summary>
+    <div class="ans">GET /assignments/{assignmentID}。</div></details>
+  <details class="quiz"><summary>Q2. viewType 填 page 意味着什么？</summary>
+    <div class="ans">返回整个页面的 UI 元数据，含所有 Widget。</div></details>
+  <details class="quiz"><summary>Q3. pageName 为什么留空？</summary>
+    <div class="ans">用默认的顶层页面 pyDetails。</div></details>
+  <details class="quiz"><summary>Q4. assignmentID 从哪里来？原文写的来源对吗？</summary>
+    <div class="ans">来自 Task 4 的 nextAssignmentInfo；原文写"Task 5, step 5"是笔误。</div></details>
+  <details class="quiz"><summary>Q5. 本 Task 结束要带走什么给 Task 6？</summary>
+    <div class="ans">submit 对象里的 Assignment ID（与 Task 4 的是同一个）。</div></details>
+</section>
+
+<!-- ================= Task 6 ================= -->
+<section class="topic" id="t6">
+  <h2>6. Use the assignments DX API endpoint to Get submit action details <span class="en">取 submit 动作详情</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 6
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t6-1">6.1 Params：actionID = DetermineCategory</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Postman 导航栏展开 <b>assignments › {assignmentID} › actions › {actionID}</b>，打开 <b>Get submit action details</b>。</li>
+    <li>在 <b>Params</b> 标签改参数：
+      <div class="table-wrap">
+      <table>
+        <tr><th>行</th><th>填</th></tr>
+        <tr><td>viewType</td><td>留空</td></tr>
+        <tr><td>excludeAdditionalActions</td><td><code>true</code></td></tr>
+        <tr><td>assignmentID</td><td>Task 5 带过来的 ID</td></tr>
+        <tr><td>actionID</td><td><code>DetermineCategory</code></td></tr>
+      </table>
+      </div>
+    </li>
+    <li>点 <b>Save</b>，再点 <b>Send</b>，查看 JSON 响应。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>这是 <b>GET /assignments/{assignmentID}/actions/{actionID}</b>，<a href="48.Extending-UI-options.html#t5-3">48 的 5.3</a> 拿来举例的那个端点：返回某个 Assignment 上某个 Flow Action 的详情，包括 View 相关的信息。</li>
+    <li><code>actionID</code> = Flow Action 的 ID。</li>
+    <li><code>excludeAdditionalActions=true</code>：按名字理解，不要返回这个 Assignment 上其他可用的操作，只要这一个。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充四：DetermineCategory 和 CREATEFORM 的关系（推断）</b>
+    Assignment 在 CREATEFORM_DEFAULT（建 Case 的第一屏），而要执行的 Flow Action 叫 DetermineCategory，Task 7 提交的字段是 IncidentType、IncidentSubType。推断 Incident 的第一个 Assignment 用的 Flow Action 就是 DetermineCategory，对应 <a href="47.Debugging-Constellation-applications.html#t6-2">47 的 6.2</a> 看到的 <b>Determine Incident Type</b> 步骤：那一屏让用户选事件类型和子类型。
+  </div>
+
+  <h3 id="t6-2">6.2 ★ 从响应 Headers 复制 etag</h3>
+  <h4>操作步骤</h4>
+  <p>在响应区点 <b>Headers</b> 标签，复制 <b>etag</b> 的值，下一个 Task 要用。</p>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>eTag 在<b>响应 Header</b> 里，不在 JSON 正文里，所以要切到 Headers 标签。</li>
+    <li>它的值是 Case 当前的 <b>pxSaveDateTime</b>（<a href="48.Extending-UI-options.html#t5-4">48 的 5.4</a>）。</li>
+    <li>补抓的 PATCH 端点文档写明：if-match 要等于"对这个 Assignment 做 GET 的响应里的 eTag"。这就是 Task 6 存在的理由：<b>先读、拿到版本号，再写</b>。</li>
+  </ul>
+
+  <h3 id="t6-q">6.3 自测</h3>
+  <details class="quiz"><summary>Q1. Get submit action details 用的是哪个端点？</summary>
+    <div class="ans">GET /assignments/{assignmentID}/actions/{actionID}。</div></details>
+  <details class="quiz"><summary>Q2. actionID 填什么？它代表什么？</summary>
+    <div class="ans">DetermineCategory；要在这个 Assignment 上执行的 Flow Action 的 ID。</div></details>
+  <details class="quiz"><summary>Q3. etag 在响应的哪里？</summary>
+    <div class="ans">响应的 Headers 标签里，不在 JSON 正文里。</div></details>
+  <details class="quiz"><summary>Q4. etag 的值代表什么？</summary>
+    <div class="ans">Case 当前的 pxSaveDateTime（最后保存时间）。</div></details>
+  <details class="quiz"><summary>Q5. 为什么提交前要先做这一次 GET？</summary>
+    <div class="ans">要拿到 eTag，提交时作为 if-match 回传；if-match 是所有更新的必填 Header。</div></details>
+</section>
+
+<!-- ================= Task 7 ================= -->
+<section class="topic" id="t7">
+  <h2>7. Perform a Submit Action <span class="en">执行 Submit</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 7；补抓文档：PATCH /assignments/{assignmentID}/actions/{actionID}
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t7-1">7.1 Params：viewType = none</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Postman 导航栏展开 <b>assignments › {assignmentID} › actions › {actionID}</b>，打开 <b>Submit first assignment</b>。</li>
+    <li>在 <b>Params</b> 标签改参数：
+      <div class="table-wrap">
+      <table>
+        <tr><th>行</th><th>填</th></tr>
+        <tr><td>viewType</td><td><code>none</code></td></tr>
+        <tr><td>assignmentID</td><td>同一个 Assignment ID</td></tr>
+        <tr><td>actionID</td><td><code>DetermineCategory</code></td></tr>
+      </table>
+      </div>
+    </li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>这是 <b>PATCH /assignments/{assignmentID}/actions/{actionID}</b>：路径和 Task 6 一样，方法从 GET 换成 PATCH，意思就从"看这个动作"变成"执行这个动作"。<code>viewType=none</code>：只要 Case 数据，不要 UI 元数据（文档：none 时不返回 uiResources）。</p>
+
+  <h3 id="t7-2">7.2 ★ Headers：if-match</h3>
+  <h4>操作步骤</h4>
+  <p>点 <b>Headers</b> 标签，在 <b>if-match</b> 一行填入 Task 6 复制的 etag。</p>
+  <h4>涉及的概念（补抓文档）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Header</th><th>类型</th><th>文档说明</th></tr>
+    <tr><td><code>if-match</code></td><td>string，<b>必填</b></td><td>eTag 值，即 Case 最近一次的 pxSaveDateTime；等于最近一次更新这个 Case 的请求的响应 eTag，也等于对这个 Assignment 做 GET 的响应 eTag</td></tr>
+    <tr><td><code>x-origin-channel</code></td><td>string，可选</td><td>服务来源，如 Web、Mobile、WebChat；默认 Web</td></tr>
+  </table>
+  </div>
+  <p>etag 填错或过期（中间有人改过 Case）会得到 <b>409 Conflict</b>（<a href="48.Extending-UI-options.html#t5-4">48 的 5.4</a>）。想亲眼看一次：在 BO Portal 里先改一下这个 Case 再发请求。</p>
+
+  <h3 id="t7-3">7.3 Body：两个字段</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 <b>Body</b> 标签，输入：
+<pre><code>{
+    "content": {
+        "IncidentType": "Product faulty or unsafe",
+        "IncidentSubType": "Product not as described"
+    }
+}</code></pre>
+    </li>
+    <li>点 <b>Save</b>，再点 <b>Send</b>。</li>
+    <li>查看 JSON 响应，确认请求成功。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>提交时不需要 caseTypeID、parentCaseID（只在建 Case 时要）。content 里的 IncidentType、IncidentSubType 必须是 DetermineCategory 这个 Flow Action 的 View 里有的字段（2.1 的第二条规则）。</p>
+
+  <h3 id="t7-4">7.4 ★ 服务器端的执行顺序</h3>
+  <p>补抓的 PATCH 文档写了服务器收到这个请求后做什么：</p>
+  <ol>
+    <li>从数据库打开 Case；</li>
+    <li>开始 Flow Action 的<b>前处理</b>（Data Transform 和 Activity 都跑）；</li>
+    <li>把请求体和 page instructions 合并进 Case；</li>
+    <li>在提交的 Assignment 上执行这个动作；</li>
+    <li>检查校验错误，运行<b>后处理</b>。</li>
+  </ol>
+  <p>文档的另外几条要点：</p>
+  <ul>
+    <li>Case Type 用<b>悲观锁</b>时，只有 Assignment 没被锁住才能拿到它。</li>
+    <li>前处理在 refresh 和 submit 时会<b>再跑一次</b>，并且在合并请求体<b>之前</b>；所以前处理只应给字段设默认值，用户在表单里设的值会覆盖前处理 Data Transform 设的值。</li>
+    <li>提交的是 Assignment 上定义的<b>本地动作（local action）</b>时，API 停在原 Assignment；是<b>连接器动作（connector action）</b>时，API 离开这个 Assignment，去找新的 Assignment：找到就在响应里返回它的信息，找不到就返回一条成功的 <b>confirmation note</b>。</li>
+    <li>提交表单时总是跳过前处理里的机器人自动化（robotic automation）；后处理的机器人自动化失败时，会显示 Skip automation 和 Submit 按钮。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 19、20、CSA 30 的衔接</b>
+    前处理 / 后处理就是 <a href="19.Flow-Action-processing.html">19 Flow Action processing</a> 和 <a href="20.Configuring-Flow-Action-post-processing.html">20 Configuring Flow Action post-processing</a> 讲的那一套；本地动作 / 连接器动作在 CSA <a href="../system-architect-v8/30.Automating-workflow-decisions.html#t1-7">30 的 1.7</a>。DX API 没有发明新规则，只是把 Portal 里点 Submit 的那一串事情原样暴露成一个 PATCH。
+  </div>
+
+  <h3 id="t7-5">7.5 在 BO Portal 确认</h3>
+  <ol>
+    <li>回到 App Studio，预览应用，打开 <b>TellUsMore - BO Portal</b>。</li>
+    <li>确认 Incidents Landing page 上这个 Case 的 <b>Incident Type</b> 和 <b>Incident SubType</b> 有值。</li>
+  </ol>
+  <p>原文 Note：所有创建和已解决的工作项都可以在 <b>Work metrics</b> 仪表板里看到。Confirm your work 一节说，你的工作已经在这些步骤里确认过了。</p>
+
+  <h3 id="t7-q">7.6 自测</h3>
+  <details class="quiz"><summary>Q1. Submit first assignment 用的是哪个端点和方法？与 Task 6 有什么不同？</summary>
+    <div class="ans">PATCH /assignments/{assignmentID}/actions/{actionID}；路径相同，方法从 GET（查看）换成 PATCH（执行）。</div></details>
+  <details class="quiz"><summary>Q2. if-match 填什么？填错会怎样？</summary>
+    <div class="ans">Task 6 响应 Header 里的 etag；不一致返回 409 Conflict。</div></details>
+  <details class="quiz"><summary>Q3. 为什么 viewType 填 none？</summary>
+    <div class="ans">只要 Case 数据，不要 UI 元数据（不返回 uiResources），省流量。</div></details>
+  <details class="quiz"><summary>Q4. 服务器先跑前处理还是先合并请求体？这说明什么？</summary>
+    <div class="ans">先跑前处理，再合并请求体；所以前处理只应设默认值，请求里的值会覆盖它。</div></details>
+  <details class="quiz"><summary>Q5. 提交后，如果后面没有新的 Assignment，响应会返回什么？</summary>
+    <div class="ans">一条表示成功执行的 confirmation note（连接器动作的情况）。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>8. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>OAuth 2.0 Client Registration</td><td>OAuth 客户端注册</td><td>外部客户端在 Pega 登记，拿 Client ID / Secret</td></tr>
+    <tr><td>Password credentials</td><td>密码授权</td><td>客户端带一个真实操作员的用户名密码换令牌</td></tr>
+    <tr><td>Identity mapping</td><td>身份映射</td><td>把送来的用户名对应到 Operator</td></tr>
+    <tr><td>Refresh token</td><td>刷新令牌</td><td>访问令牌过期后换新的</td></tr>
+    <tr><td>AllowedStartingFields</td><td>允许的初始字段</td><td>建 Case 时能写哪些字段的白名单 Data Transform</td></tr>
+    <tr><td>Postman collection / workspace</td><td>请求集合 / 工作区</td><td>预先写好的请求 / 放它们的地方</td></tr>
+    <tr><td>Variables / {{password}}</td><td>变量 / 变量引用</td><td>server、baseUrl、ClientID 等</td></tr>
+    <tr><td>Access token</td><td>访问令牌</td><td>每个请求都带着它</td></tr>
+    <tr><td>caseInfo / availableActions / stages</td><td>Case 信息 / 可用操作 / 阶段</td><td>建 Case 响应里的对象</td></tr>
+    <tr><td>nextAssignmentInfo</td><td>下一个 Assignment</td><td>建 Case 后第一屏的 Assignment ID 从这里拿</td></tr>
+    <tr><td>actionID</td><td>动作 ID</td><td>Flow Action 的 ID（DetermineCategory）</td></tr>
+    <tr><td>excludeAdditionalActions</td><td>排除其他动作</td><td>只返回这一个动作的详情</td></tr>
+    <tr><td>etag / if-match</td><td>版本标签 / 条件匹配</td><td>GET 响应 Header 里拿，PATCH 请求 Header 里回传</td></tr>
+    <tr><td>Local action / Connector action</td><td>本地动作 / 连接器动作</td><td>提交后停在原 Assignment / 往下走</td></tr>
+    <tr><td>Work metrics</td><td>工作指标仪表板</td><td>看所有创建和已解决的工作项</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Client credentials（31）vs Password credentials（50）</h4><p>前者令牌代表客户端，权限来自 Access group；后者令牌代表一个操作员，权限就是他的。</p></div>
+    <div class="card"><h4>AllowedStartingFields vs Flow Action 的 View</h4><p>前者管建 Case 时能写什么；后者管提交 Assignment 时能写什么。</p></div>
+    <div class="card"><h4>Task 6 GET vs Task 7 PATCH</h4><p>同一条路径：GET 是看动作、拿 etag；PATCH 是执行动作、回传 if-match。</p></div>
+    <div class="card"><h4>viewType=page vs none</h4><p>page：要整屏元数据，用来画界面；none：只要数据，提交时用。</p></div>
+    <div class="card"><h4>caseInfo 的 Case ID vs Assignment ID</h4><p>I-1 是 Case；ASSIGN-WORKLIST … I-1!CREATEFORM_DEFAULT 是这个 Case 上的一个待办。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>9. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ OAuth 2.0 Client Registration "Sweet Life DX API Test"：Password credentials（Client credentials 已取消）、pyDefaultIdentityMappingForPasswordGrant、Enable refresh token</li>
+    <li>☐ 保存前已下载凭据文件，并妥善保管（不外传、不进 git）</li>
+    <li>☐ SL-TellUsMore-Work-Incident 上有 AllowedStartingFields，.pyDescription = ""</li>
+    <li>☐ Postman 工作区 Sweet Life DX API Test 已导入集合，Variables 八项已填并保存</li>
+    <li>☐ Authorization：OAuth 2.0、Available tokens、Password = {{password}}；Get New Access Token 成功并 Use Token</li>
+    <li>☐ Create new Incident - success 成功；记下 Case ID，复制了 nextAssignmentInfo 的 Assignment ID；BO Portal 的 Incidents 里看到新 Case</li>
+    <li>☐ Get first assignment details（viewType=page）成功</li>
+    <li>☐ Get submit action details（actionID=DetermineCategory，excludeAdditionalActions=true）成功，复制了响应 Header 的 etag</li>
+    <li>☐ Submit first assignment（viewType=none，if-match=etag，两个字段）成功；BO Portal 里 Incident Type、SubType 有值</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>10. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>SSA 路线到此结束</b>：这是 50 项中的最后一项。回到 <a href="index.html">本路线进度表</a> 看还有哪些项没生成或没做。</li>
+    <li><b>本题练的 Module</b>：<a href="48.Extending-UI-options.html">48 Extending UI options</a>（第 5 节 The Constellation DX API）。</li>
+    <li><b>路线上的上一项</b>：<a href="49.Blending-Traditional-UI-and-Constellation.html">49 Blending Traditional UI and Constellation</a>（同一个 Sweet Life 实例）。</li>
+    <li><b>本目录相关</b>：<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">31 Accessing a Pega application using the Pega API</a>（Client credentials 版本的 OAuth 注册和 POST /cases）、<a href="18.Configuring-Case-locking.html">18 Configuring Case locking</a>（if-match 背后的乐观锁）、<a href="19.Flow-Action-processing.html">19</a> / <a href="20.Configuring-Flow-Action-post-processing.html">20</a>（PATCH 执行顺序里的前后处理）、<a href="47.Debugging-Constellation-applications.html">47 Debugging Constellation applications</a>（同一个 Incident，在 Tracer 里看 DX API）、<a href="01.Creating-a-Pega-Platform-application.html">01</a>（第一次提到 DX API 支撑两种前端）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/47.Using-Data-Transforms.html">47 Using Data Transforms</a>（AllowedStartingFields 的写法）、<a href="../system-architect-v8/61.Debugging-application-errors.html#t3">61 第 3 节</a>（浏览器里看 DX API 请求）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Exploring the DX API」Challenge (v3) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

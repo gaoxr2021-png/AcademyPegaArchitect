@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring parallel processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring parallel processing</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="16.Configuring-parallel-processing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create an Interviews Embedded Data field</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：一个面试官变成一张表</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并打开 Candidate 的 Data Model</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 建 Interviews：Embedded data · List of records</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 核对</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Update the Schedule Interviews Step</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 打开 View、清掉旧字段</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Interviews 显示成可编辑表格</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 三列与顺序</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 保存，以及 Scenario 里的改名建议</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. Add a Split for Each shape</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ 读懂：为什么要换掉 Conduct Interview</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 从 App Studio 进 Dev Studio 的流程图</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 配置 Split For Each</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 替换旧的子流程 shape</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 ★ 每份 ConductInterview 在哪一页上跑</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 自测</a></li>
+    <li><a href="#t4">4. Update the AssessmentRating Declare Expression</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ 读懂：从"取一个值"到"求平均"</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 打开 AssessmentRating</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ Average of</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ 验证与排错</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#checklist">6. 完成后自查清单</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring parallel processing</h1>
+  <div class="cn">配置并行处理：让一个候选人同时被多位面试官面试 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">4 Tasks</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio + Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRApps / TGB</span>
+  </div>
+
+  <p>这是 <a href="15.Parallel-processing.html">15 Parallel processing</a> 的配套练习，动手的是它的 <a href="15.Parallel-processing.html#t1-4">1.4</a> 和第 2 节：<b>Split For Each</b>。为了让"每个面试官一份面试"成立，前后还要配三样东西：一个能装多条面试安排的列表字段、一张能增删行的表格、一个能对列表求平均的 Declare Expression。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>在 TGB，一个职位的候选人要被多位团队成员面试。但 HRApps 现有的面试流程只支持<b>一位</b>面试官。HR 部门要求改成支持多位面试官。Scenario 给的推荐任务：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>推荐任务（Scenario）</th><th>本页在哪</th></tr>
+    <tr><td>1</td><td>新建一个 Embedded Data 字段，存面试列表</td><td>Task 1</td></tr>
+    <tr><td>2</td><td>改 ScheduleInterview View，加一张以 Interviews 为来源的表，可增删面试</td><td>Task 2</td></tr>
+    <tr><td>3</td><td>把 ConductInterview 子流程换成 Split For Each，为每位面试官调用 ConductInterview</td><td>Task 3</td></tr>
+    <tr><td>4</td><td>把 ScheduleInterview 的 Assignment 和 Flow Action 改名，体现"多个面试"</td><td>Detailed Tasks 没有单列；Step 名已是 Schedule Interviews（2.4）</td></tr>
+    <tr><td>5</td><td>改 Assess Candidate View，显示平均评分</td><td>Detailed Tasks 改的是 Declare Expression（Task 4），View 不用动（4.1）</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有演示视频；要先在 Challenge 页点 Initialize Pega instance 启动实例（最多 5 分钟）。</p>
+
+  <h3>做完后你应该能够</h3>
+  <ul>
+    <li>为"数量运行时才知道"的并行工作准备一个 Embedded data 列表，并说出为什么不能用 Data Page 引用。</li>
+    <li>在 Dev Studio 流程图里用 Split For Each 替换一个子流程 shape。</li>
+    <li>用 Declare Expression 的 Average of 对列表求平均。</li>
+  </ul>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>做完后应该是</th></tr>
+    <tr><td>Candidate 的数据模型</td><td>有 Embedded data 字段 <b>Interviews</b>，List of records，来源 Data object <code>TGB-FW-HR-Data-Interview</code></td></tr>
+    <tr><td>Schedule Interviews Step 的 View</td><td>只有 Interviews 一个字段，Display as <b>Table</b>，Add/edit records 为 <b>Table rows</b>；列依次是 <b>Interviewer</b>、<b>Location</b>、<b>Start time</b></td></tr>
+    <tr><td>Interview Candidate 流程</td><td>原 Conduct Interview 子流程 shape 被 <b>Split For Each</b> 取代：Page property <code>.Interviews</code>，子流程 <b>ConductInterview</b></td></tr>
+    <tr><td>AssessmentRating Declare Expression</td><td>用 <b>Average of</b> 求所有面试评分的平均；using entries in which 留空</td></tr>
+    <tr><td>运行时</td><td>两位面试官 → 两个 Interview candidate Assignment；都完成后 Assess Candidate 显示两者评分的平均</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，上表按 Detailed Tasks 和 "Confirm your work" 整理。</p>
+
+  <h3>4 个 Task → 其实是三件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>三件事</th><th>Task</th><th>做什么</th><th>背后的模块概念</th></tr>
+    <tr><td rowspan="2">数据：从一个变成一张表</td><td>1</td><td>建 Interviews 列表字段</td><td><a href="15.Parallel-processing.html#t2-4">15 的 2.4</a>（Page list 要用嵌入数据）、CSA <a href="../system-architect-v8/12.Designing-the-Data-Model.html#t1-7">12 的 1.7</a></td></tr>
+    <tr><td>2</td><td>表单上能增删多行面试安排</td><td>CSA <a href="../system-architect-v8/14.Creating-Views.html">14 Creating Views</a></td></tr>
+    <tr><td>流程：一份变多份</td><td>3</td><td>Split For Each 为每行跑一份 ConductInterview</td><td><a href="15.Parallel-processing.html#t1-4">15 的 1.4</a>、<a href="15.Parallel-processing.html#t2-3">2.3</a></td></tr>
+    <tr><td>结果：多份汇成一个</td><td>4</td><td>Average of 求平均评分</td><td>CSA <a href="../system-architect-v8/33.Using-Decision-tables-and-Decision-trees.html#t1-4">33 的 1.4</a>（Declare Expression）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">依赖顺序：Task 1 必须最先（后面三个都用 .Interviews）；Task 2 和 Task 3 可以对调；Task 4 放最后，因为它要求 Task 3 已经让评分落在每一行上（3.5）。</p>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>建 Interviews 字段</td><td>App Studio › Candidate › <b>Data Model</b> 标签</td><td>字段在 App Studio 建会自动成为 relevant record，后面 View 里直接能选</td></tr>
+    <tr><td>2</td><td>改 Schedule Interviews 的 View</td><td>App Studio › Candidate › Schedule Interviews Step › Configure User Action</td><td>Constellation View 在 App Studio 配</td></tr>
+    <tr><td>3</td><td>加 Split For Each</td><td>App Studio 的 Configure Process › <b>Open process in Dev Studio</b></td><td>Detailed Tasks 走 Dev Studio 的流程图；15 的 2.2 说 App Studio 的 Process Modeler 也能加，两条路都通</td></tr>
+    <tr><td>4</td><td>改 AssessmentRating</td><td><b>Dev Studio</b> › Declare Expression Rule 表单</td><td>Declare Expression 是 Dev Studio 记录，App Studio 的计算字段没有 Average of 这种列表聚合</td></tr>
+    <tr><td>5</td><td>验证</td><td><b>Web Portal</b></td><td>Confirm your work 指定；要看到两个 Interview candidate Assignment</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/configuring-parallel-processing/v9/in/92306/92316" target="_blank">Challenge：Configuring parallel processing (v9) ↗</a> Scenario</td><td>全部 20 min</td></tr>
+    <tr><td>1–4</td><td>同页 Detailed Tasks 1–4 + Confirm your work</td><td>—</td></tr>
+    <tr><td>3.3 依据</td><td>15 号抓过：<a href="https://academy.pega.com/topic/running-multiple-instances-same-subprocess-split-each-shape/v6/in/92306/92316/74541" target="_blank">Topic：Split for Each（转载官方文档）</a>；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/running-multiple-instances-same-subprocess-split-for-each-shape.html" target="_blank">Docs: Running multiple instances of the same subprocess with a Split for Each shape</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 页没有 Journey map 的 technical documentation 链接；Task 1、2 的 Detailed Tasks 已写到按钮级，Task 3 的配置在一张截图里（抓不到），用 15 号的文档补。</p>
+
+  <h3>先记住这一张图：做完之后的 Candidate</h3>
+  <div class="hier">
+    <div class="lvl top">Candidate Case · .Interviews（Embedded data · List of records · TGB-FW-HR-Data-Interview）</div>
+    <div class="lvl stage">Interviews Stage › Schedule Interviews：一张可增删行的表（Interviewer / Location / Start time）</div>
+    <div class="lvl process">Interview Candidate 流程：Split For Each（.Interviews，Join All）→ 每行一份 ConductInterview</div>
+    <div class="lvl step">每份 ConductInterview 在自己那一行上记 Rating</div>
+    <div class="lvl alt">AssessmentRating = Average of 各行的 Rating → Assess Candidate 审批时显示</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 15 模块的衔接（本页的阅读方式）</b>
+    Task 3 的每个配置项都能在 <a href="15.Parallel-processing.html#t2-3">15 的 2.3</a>（Join）和 <a href="15.Parallel-processing.html#t2-4">2.4</a>（Page property、Filter flow by、Flow name）里找到说明；Task 1 为什么必须是 Embedded data，答案是 2.4 那条"不要用 Refer to a data page"的禁忌。15 的 1.6 还提醒了锁定策略，本题两位面试官同时提交时会碰到，留给 <a href="17.Managing-concurrent-Case-access.html#t1-3">17</a> / <a href="18.Configuring-Case-locking.html">18</a>（18 用的正是本题做出来的两个面试 Assignment）。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Task 1、2、4 的 Detailed Tasks 写到按钮级（Task 4 还有 Tip），Task 3 的 Split For Each 配置只有截图。紫色补充框 3 处，都待实例截图核实：补充一（3.3）Split For Each 对话框里 Join 和 Filter flow by 选什么；补充二（3.5）ConductInterview 在每一行上运行、Assignment 交给谁、Rating 存在哪；补充三（4.3）Declare Expression 表单上 Average of 那一行的具体写法。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create an Interviews Embedded Data field <span class="en">建面试列表字段</span></h2>
+  <div class="meta">对应 Task 1 · 约 4 分钟 · 原页面小节：Detailed Tasks 1 · 涉及 15 的 2.4、CSA 12 的 1.7
+    <a href="https://academy.pega.com/challenge/configuring-parallel-processing/v9/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：一个面试官变成一张表</h3>
+  <ul>
+    <li>原来的设计：Case 上存<b>一组</b>面试安排（一个面试官、一个地点、一个时间），流程里一个 Conduct Interview 子流程。</li>
+    <li>新需求：面试官个数不定。数据上要变成<b>列表</b>（每位面试官一行），流程上要变成"每一行各跑一份面试"。</li>
+    <li>Split For Each 的 Page property 必须是 Page list / Page group（<a href="15.Parallel-processing.html#t2-4">15 的 2.4</a>），所以第一步就是建一个 List of records 的字段。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 登录并打开 Candidate 的 Data Model</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>启动实例，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>App Studio › Case Types › <b>Candidate</b>，切到 <b>Data Model</b> 标签。</li>
+  </ol>
+
+  <h3 id="t1-3">1.3 ★ 建 Interviews：Embedded data · List of records</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>新建字段，名字 <b>Interviews</b>。</li>
+    <li>类型选 <b>Embedded data</b>，选项选 <b>List of records</b>。</li>
+    <li>Data object 选已有的 <code>TGB-FW-HR-Data-Interview</code>。</li>
+    <li>提交。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>为什么是 Embedded data，不是 Data reference</b>：面试安排是这个 Case 自己的数据，要随 Case 存、可以逐行编辑；而且 Split For Each 的 Page list <b>不支持</b> Refer to a data page（<a href="15.Parallel-processing.html#t2-4">15 的 2.4</a> 黄框）。Embedded data 和 Data reference 的区别见 CSA <a href="../system-architect-v8/12.Designing-the-Data-Model.html#t1-7">12 的 1.7</a> / <a href="../system-architect-v8/12.Designing-the-Data-Model.html#t1-6">1.6</a>。</li>
+    <li><b>List of records</b> 在 Dev Studio 里就是 Page List 属性 <code>.Interviews</code>，每一页的类是 TGB-FW-HR-Data-Interview。</li>
+    <li>类名 <code>TGB-FW-HR-Data-Interview</code>：<b>TGB</b> 组织层、<b>FW</b>（framework，框架层）、<b>HR</b> 业务领域、<b>Data</b> 数据类。它不在 HRApps 应用层而在框架层，说明"面试"这个数据对象是给多个 HR 应用复用的（<a href="01.Creating-a-Pega-Platform-application.html">01</a> 讲的分层类结构）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 核对</h3>
+  <ul>
+    <li>Data Model 标签里 Interviews 显示为 Embedded data、List、来源 Interview。</li>
+    <li>展开它能看到 Interview 数据对象上已有的字段，至少有 Interviewer、Location、Start time（Task 2 要用）和评分字段（Task 4 要用）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么第一步要建 List of records 字段？</summary>
+    <div class="ans">面试官个数不定，数据要变成每人一行的列表；Split For Each 也要求 Page list / Page group 作为拆分依据。</div></details>
+  <details class="quiz"><summary>Q2. Interviews 为什么不能做成 Data reference（引用 Data Page）？</summary>
+    <div class="ans">面试安排是 Case 自己要存、要编辑的数据；而且 Split For Each 的 Page list 不支持 Refer to a data page，会导致 Save for later 失败。</div></details>
+  <details class="quiz"><summary>Q3. Interviews 在 Dev Studio 里是什么类型的属性？</summary>
+    <div class="ans">Page List，页的类是 TGB-FW-HR-Data-Interview。</div></details>
+  <details class="quiz"><summary>Q4. 类名里的 FW 表示什么？</summary>
+    <div class="ans">Framework（框架层），说明这个数据对象供多个 HR 应用复用。</div></details>
+  <details class="quiz"><summary>Q5. 在 App Studio 建字段，后面 View 里还要标 relevant record 吗？</summary>
+    <div class="ans">不用。App Studio 建的字段自动成为 relevant record（和 14 的 Task 1 相反）。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Update the Schedule Interviews Step to add a table <span class="en">安排面试的表单改成表格</span></h2>
+  <div class="meta">对应 Task 2 · 约 5 分钟 · 原页面小节：Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/configuring-parallel-processing/v9/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 打开 View、清掉旧字段</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Candidate 的 Life cycle 里点 <b>Schedule Interviews</b> Step，点 <b>Configure User Action</b>。</li>
+    <li>删掉 View 里现有的字段（原来那一组单个面试官的字段）。</li>
+    <li>加 <b>Interviews</b> 这个 Embedded Data 字段。</li>
+  </ol>
+
+  <h3 id="t2-2">2.2 ★ Interviews 显示成可编辑表格</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 Interviews 字段打开它的设置。</li>
+    <li><b>Display as</b> 选 <b>Table</b>。</li>
+    <li><b>Add/edit records</b> 选 <b>Table rows</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Table rows = 直接在表格行里新增、编辑（每行就是一条面试安排），不用另弹表单。HR 一次能加几位面试官、各填地点和时间。</li>
+    <li>这里配的是 Embedded data 列表的表格；CSA 学过的 List View 列（数据来自 Data Page、只读展示）是另一回事。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 三列与顺序</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在列（columns）里删掉 <b>Primary fields</b>。</li>
+    <li>加 <b>Interviewer</b>、<b>Location</b>、<b>Start time</b> 三个字段。</li>
+    <li>调成这个顺序：Interviewer → Location → Start time。</li>
+    <li><span class="kbd">Submit</span> 保存 View。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Primary fields 是数据对象定义的"主要字段"组，默认整组放进来；删掉它、逐个加，才能精确控制列和顺序（CSA 的 List View 也是同样的 Primary fields 概念）。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 保存，以及 Scenario 里的改名建议</h3>
+  <ol>
+    <li>保存 Candidate Case Type（<span class="kbd">Save</span>）。</li>
+  </ol>
+  <p>Scenario 推荐把 ScheduleInterview 的 Assignment 和 Flow Action 改名以体现"多个面试"，但 Detailed Tasks 没有单列这一步；它称这个 Step 为 <b>Schedule Interviews</b>（复数）。实例里若仍叫 Schedule Interview，可以在 Life cycle 里把 Step 改成复数；底层 Flow Action 的标识（ScheduleInterview）通常不改，改了可能断掉其他引用。</p>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Interviews 的 Display as 和 Add/edit records 各选什么？</summary>
+    <div class="ans">Display as：Table；Add/edit records：Table rows。</div></details>
+  <details class="quiz"><summary>Q2. 为什么要删掉 Primary fields 再逐个加列？</summary>
+    <div class="ans">Primary fields 是整组放进来，删掉后逐个加才能精确控制有哪几列、什么顺序。</div></details>
+  <details class="quiz"><summary>Q3. 三列的顺序？</summary>
+    <div class="ans">Interviewer、Location、Start time。</div></details>
+  <details class="quiz"><summary>Q4. Table rows 对用户意味着什么？</summary>
+    <div class="ans">直接在表格行里增删、编辑面试安排，不用另弹表单。</div></details>
+  <details class="quiz"><summary>Q5. 改完 View 之后还要做什么才算保存？</summary>
+    <div class="ans">Submit 保存 View，再 Save 整个 Candidate Case Type。</div></details>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Edit the Interview Candidate flow to add a Split for Each shape <span class="en">用 Split For Each 替换面试子流程</span></h2>
+  <div class="meta">对应 Task 3 · 约 6 分钟 · 原页面小节：Detailed Tasks 3 · 涉及 15 的 1.4、2.2–2.4
+    <a href="https://academy.pega.com/challenge/configuring-parallel-processing/v9/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 ★ 读懂：为什么要换掉 Conduct Interview</h3>
+  <ul>
+    <li>原流程里的 <b>Conduct Interview</b> 是一个普通 Subprocess shape：调用一次 ConductInterview 流程，只有一个面试 Assignment。</li>
+    <li>换成 <b>Split For Each</b>：对 .Interviews 的每一行各启动一次 <b>同一个</b> ConductInterview（<a href="15.Parallel-processing.html#t1-4">15 的 1.4</a>）。两位面试官就是两份，五位就是五份，个数由 HR 在 Task 2 的表格里填了几行决定。</li>
+    <li>为什么不是 Split Join：Split Join 的子流程个数是设计时在 shape 里列死的（<a href="15.Parallel-processing.html#t1-6">15 的 1.6</a> 对照表），而面试官个数运行时才知道。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 从 App Studio 进 Dev Studio 的流程图</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Candidate 的 Life cycle 里，Interview Candidate Process 旁点 <b>Configure Process</b> 图标。</li>
+    <li>点 <b>Open process in Dev Studio</b>，打开这个 Flow Rule。</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px">15 的 2.2 说也可以在 App Studio 用 Edit with Process Modeler 加 Advanced Shapes › Split for Each；本题按 Detailed Tasks 走 Dev Studio。</p>
+
+  <h3 id="t3-3">3.3 ★ 配置 Split For Each</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在流程图里加一个 <b>Split for Each</b> 高级 shape。</li>
+    <li>打开它的属性窗口，按截图配置（原页面第 4 步），要点：Page property 填 <code>.Interviews</code>，子流程选 <b>ConductInterview</b>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：截图里其余各项大概是什么（待截图核实）</b>
+    按 15 的 2.3 / 2.4 和场景推断：<b>Join</b> 选 <b>All</b>，所有面试官都面完才进入 Assess Candidate（验证步骤也是"完成两个 Assignment 后"看平均分）；Page property 填 <code>.Interviews</code> 后，class 会自动填成 <code>TGB-FW-HR-Data-Interview</code>；<b>Filter flow by</b> 选 <b>Process flow</b>（面试是一个带 Assignment 的流程，不是 Screen Flow）；<b>Flow name</b> 选 ConductInterview；When 留空（每一行都要面试）。若 Flow name 下拉里找不到 ConductInterview，先核对 class 是否自动填对。
+  </div>
+
+  <h3 id="t3-4">3.4 替换旧的子流程 shape</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>把原来指向 Conduct Interview 子流程 shape 的连线改接到 Split For Each，把 Split For Each 的出口接到原来子流程后面的那个 shape。</li>
+    <li>删掉旧的 Conduct Interview 子流程 shape。</li>
+    <li>保存流程（<span class="kbd">Save</span>）。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Detailed Tasks 原话是"用 Split For Each smart shape 替换现有的 Conduct Interview subprocess shape"：位置不变，进出连线不变，换的只是中间这一块。</li>
+    <li>保存时 Flow Rule 要落在一个未锁定的 Ruleset 版本里；若提示锁定，用 Save as 存到 HRApps 未锁定的版本。</li>
+    <li>连线没接好时，Dev Studio 保存会报流程错误（有 shape 没有出口之类），按提示补线。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 ★ 每份 ConductInterview 在哪一页上跑</h3>
+  <p>文档说 Page property 填好后，系统自动填出嵌入页的类（<a href="15.Parallel-processing.html#t2-4">15 的 2.4</a>）。这背后的意思是：<b>每份子流程以一行 Interview 为自己的上下文运行</b>。</p>
+  <div class="box extra">
+    <b>补充二：Assignment 交给谁、Rating 存在哪（待截图核实）</b>
+    按 Split For Each 的标准行为推断：第 n 份 ConductInterview 运行在 <code>.Interviews(n)</code> 这一页上，所以它的面试表单读写的字段（评分等）落在那一行上，五行就有五个各自的评分。ConductInterview 流程预建在 Interview 数据类（或它能继承到的类）上；它的面试 Assignment 很可能按这一行的 <b>Interviewer</b> 路由给对应的面试官。Task 4 求平均，取的正是这几行上的评分。
+  </div>
+
+  <h3 id="t3-q">3.6 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么用 Split For Each 而不是 Split Join？</summary>
+    <div class="ans">面试官个数运行时才知道（表格里填几行），Split For Each 按列表动态生成；Split Join 的子流程个数是设计时固定的。</div></details>
+  <details class="quiz"><summary>Q2. Split For Each 的 Page property 和子流程分别是什么？</summary>
+    <div class="ans">.Interviews；ConductInterview。</div></details>
+  <details class="quiz"><summary>Q3. 本题 Join 最合理的选项是什么？为什么？</summary>
+    <div class="ans">All：所有面试官都面完才进入评估，平均分才完整。</div></details>
+  <details class="quiz"><summary>Q4. 从 App Studio 怎么进到这个 Flow Rule？</summary>
+    <div class="ans">Life cycle 里 Interview Candidate 旁的 Configure Process 图标 › Open process in Dev Studio。</div></details>
+  <details class="quiz"><summary>Q5. 每份 ConductInterview 的评分为什么能分别保存？</summary>
+    <div class="ans">每份子流程运行在 .Interviews 的某一行上，表单写的字段落在那一行。</div></details>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Update AssessmentRating Declare Expression <span class="en">评估分改为求平均</span></h2>
+  <div class="meta">对应 Task 4 · 约 5 分钟 · 原页面小节：Detailed Tasks 4（含 Tip）/ Confirm your work · 涉及 CSA 33 的 1.4
+    <a href="https://academy.pega.com/challenge/configuring-parallel-processing/v9/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 ★ 读懂：从"取一个值"到"求平均"</h3>
+  <ul>
+    <li><b>AssessmentRating</b> 是 Candidate 上的评估分，由一个 <b>Declare Expression</b> 算出，Assess Candidate 审批步骤显示它。</li>
+    <li>原来只有一位面试官，它大概就是取那一次面试的评分。现在有多行评分，要改成<b>所有行的平均</b>。</li>
+    <li>Scenario 推荐的"改 Assess Candidate View 显示平均评分"其实不用动 View：View 显示的还是 AssessmentRating，只是它的算法变了。Declare Expression 的好处正在这里，算法改一处，用到它的地方全部跟着变。</li>
+    <li>Declare Expression 是"目标属性 = 某种计算"，源属性一变就自动重算（CSA <a href="../system-architect-v8/33.Using-Decision-tables-and-Decision-trees.html#t1-4">33 的 1.4</a>）。每位面试官提交评分，平均分就自动更新。</li>
+  </ul>
+
+  <h3 id="t4-2">4.2 打开 AssessmentRating</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Dev Studio 搜 <b>AssessmentRating</b>，打开类型为 Declare Expression 的那条（也可以在 App Explorer 的 Candidate 类下 Decision › Declare Expression 找）。</li>
+    <li>如果它在锁定的版本里，先 Save as 到 HRApps 未锁定的版本，或签出后改。</li>
+  </ol>
+
+  <h3 id="t4-3">4.3 ★ Average of</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>把计算类型改成 <b>Average of</b>（原页面 Tip：用 Average of 计算 page list 里某个属性的平均值）。</li>
+    <li>指定要求平均的列表属性：.Interviews 里每行的评分。</li>
+    <li><b>using entries in which</b> 那一栏<b>留空</b>（Tip 原话）。</li>
+    <li>Save（签出过的再 Check in）。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：表单上那一行怎么填（待截图核实）</b>
+    按 Declare Expression 表单的标准行为，计算类型下拉里除了 Value of，还有对列表聚合的 Sum of、Count of、Average of、Minimum / Maximum of 等。选 Average of 后，要填的是"对哪个属性求平均"，形如 <code>.Interviews().Rating</code>（列表名 + 空括号 = 所有行，再加评分属性名，评分属性名以实例里 Interview 数据对象为准）；"using entries in which" 后面可以填一个条件，只对满足条件的行求平均，<b>留空就是所有行</b>。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>留空的含义：每一行都参与平均。如果以后只想算"已经完成的面试"，就在这里加条件，例如评分不为空的行。</li>
+    <li>没完成面试的行评分为空时会不会被算进去，取决于平台对空值的处理；本题验证是在两个 Assignment <b>都完成后</b>才看平均，避开了这个问题。</li>
+  </ul>
+
+  <h3 id="t4-4">4.4 ★ 验证与排错</h3>
+  <h4>操作步骤（Confirm your work）</h4>
+  <ol>
+    <li>打开 <b>Web Portal</b>，新建一个 Candidate Case，推进到 <b>Interviews</b> Stage。</li>
+    <li>在表格里加两位面试官，<span class="kbd">Submit</span>。</li>
+    <li>确认出现<b>两个</b> Assignment。</li>
+    <li>完成这两个 Interview candidate Assignment（给出不同的评分，便于核对平均）。</li>
+    <li>在 <b>Assess Candidate</b> 审批步骤，确认评估分是两位面试官评分的平均。</li>
+  </ol>
+  <h4>常见错误对照</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>原因与处理</th></tr>
+    <tr><td>Schedule Interviews 表单上不是表格</td><td>Interviews 的 Display as 不是 Table，或 Add/edit records 不是 Table rows（2.2）</td></tr>
+    <tr><td>提交后只出现一个 Assignment</td><td>流程里还是旧的 Conduct Interview 子流程；或 Split For Each 没接进流程（3.4）；或 Page property 不是 .Interviews</td></tr>
+    <tr><td>一个面完、另一个的 Assignment 就消失了</td><td>Join 选成了 Any（15 的 2.3：其余子流程被取消）。改成 All</td></tr>
+    <tr><td>Flow name 下拉里没有 ConductInterview</td><td>class 没自动填对，或 Filter flow by 选成了 Screen Flow</td></tr>
+    <tr><td>Save for later 失败、流程报错</td><td>Interviews 被做成了引用 Data Page 的列表（15 的 2.4 禁忌），改成 Embedded data</td></tr>
+    <tr><td>Assess Candidate 的分数等于最后一个人的分</td><td>Declare Expression 还是 Value of，没改成 Average of</td></tr>
+    <tr><td>两人同时提交时一人要刷新</td><td>正常现象，锁定策略问题（15 的 1.6），<a href="17.Managing-concurrent-Case-access.html">17</a> / <a href="18.Configuring-Case-locking.html">18</a> 讲</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-q">4.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么改 Declare Expression 就够了，不用改 Assess Candidate View？</summary>
+    <div class="ans">View 显示的仍是 AssessmentRating，只是算法变了；Declare Expression 改一处，用到它的地方都跟着变。</div></details>
+  <details class="quiz"><summary>Q2. 本题用的计算类型是什么？</summary>
+    <div class="ans">Average of，对 page list 里某个属性求平均。</div></details>
+  <details class="quiz"><summary>Q3. using entries in which 留空表示什么？</summary>
+    <div class="ans">列表里所有行都参与计算。</div></details>
+  <details class="quiz"><summary>Q4. 验证时为什么要在 Web Portal 里做？</summary>
+    <div class="ans">Confirm your work 指定 Web Portal；要看到两个 Interview candidate Assignment 并逐个完成。</div></details>
+  <details class="quiz"><summary>Q5. 一位面试官完成后，另一位的 Assignment 被取消了，最可能的原因？</summary>
+    <div class="ans">Split For Each 的 Join 选成了 Any。</div></details>
+</section>
+
+<!-- ================= 5. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Embedded data · List of records</td><td>嵌入数据 · 记录列表</td><td>.Interviews，Dev Studio 里是 Page List</td></tr>
+    <tr><td>TGB-FW-HR-Data-Interview</td><td>面试数据类</td><td>框架层的 Interview 数据对象</td></tr>
+    <tr><td>Display as Table</td><td>显示为表格</td><td>Interviews 字段的显示方式</td></tr>
+    <tr><td>Add/edit records: Table rows</td><td>在表格行里增删改</td><td>不另弹表单</td></tr>
+    <tr><td>Primary fields</td><td>主要字段组</td><td>数据对象默认放进表格的字段组，本题删掉</td></tr>
+    <tr><td>Split for Each</td><td>逐项分叉</td><td>为每行 Interview 跑一份 ConductInterview</td></tr>
+    <tr><td>ConductInterview</td><td>面试子流程</td><td>Split For Each 调用的 Flow</td></tr>
+    <tr><td>Open process in Dev Studio</td><td>在 Dev Studio 打开流程</td><td>App Studio Configure Process 里的入口</td></tr>
+    <tr><td>Declare Expression</td><td>声明式表达式</td><td>AssessmentRating 的计算规则</td></tr>
+    <tr><td>Average of</td><td>平均值</td><td>对 page list 某属性求平均的计算类型</td></tr>
+    <tr><td>using entries in which</td><td>只用满足条件的行</td><td>本题留空 = 所有行</td></tr>
+    <tr><td>Web Portal</td><td>工作门户</td><td>验证用的最终用户界面</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Split For Each vs Split Join（本题）</h4><p>面试官人数运行时才知道 → Split For Each；Split Join 要在设计时列出几个子流程。</p></div>
+    <div class="card"><h4>Embedded data vs Data reference</h4><p>面试安排是 Case 自己的、可编辑的数据 → Embedded；Split For Each 也不支持引用 Data Page 的列表。</p></div>
+    <div class="card"><h4>Value of vs Average of</h4><p>前者算一个表达式（原来取单个评分）；后者对列表每行的某属性求平均。</p></div>
+    <div class="card"><h4>Join All vs Any</h4><p>All：全部面完才评估（本题）；Any：一个面完就继续并取消其余。</p></div>
+    <div class="card"><h4>改 View vs 改 Declare Expression</h4><p>Scenario 建议改 View 显示平均分；Detailed Tasks 改算法，View 显示的属性不变。</p></div>
+  </div>
+</section>
+
+<!-- ================= 6. 自查 ================= -->
+<section class="topic" id="checklist">
+  <h2>6. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1</h3>
+  <ul>
+    <li>☐ Candidate 有 <b>Interviews</b>：Embedded data · List of records · TGB-FW-HR-Data-Interview</li>
+  </ul>
+  <h3>Task 2</h3>
+  <ul>
+    <li>☐ Schedule Interviews 的 View 只剩 Interviews 一个字段</li>
+    <li>☐ Display as <b>Table</b>，Add/edit records <b>Table rows</b></li>
+    <li>☐ 列：Interviewer → Location → Start time（Primary fields 已删）</li>
+    <li>☐ View 已 Submit，Candidate 已 Save</li>
+  </ul>
+  <h3>Task 3</h3>
+  <ul>
+    <li>☐ Interview Candidate 流程里的 Conduct Interview 子流程 shape 已被 <b>Split For Each</b> 取代，连线完整</li>
+    <li>☐ Page property <code>.Interviews</code>，Flow name <b>ConductInterview</b>（Join 按截图，推断 All）</li>
+    <li>☐ Flow Rule 已保存</li>
+  </ul>
+  <h3>Task 4</h3>
+  <ul>
+    <li>☐ AssessmentRating 改为 <b>Average of</b> 各行评分，using entries in which 留空，已保存</li>
+  </ul>
+  <h3>验证</h3>
+  <ul>
+    <li>☐ Web Portal：两位面试官 → 两个 Assignment → 都完成 → Assess Candidate 显示平均分</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<!-- ================= 7. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Module</b>：<a href="15.Parallel-processing.html">15 Parallel processing</a>（Split For Each 的 Join、Page property 等配置项见 2.3 / 2.4）。</li>
+    <li><b>路线上的下一项</b>：<a href="17.Managing-concurrent-Case-access.html">17. Module "Managing concurrent Case access"</a>（1 Topic，15 min）和 <a href="18.Configuring-Case-locking.html">18. Challenge "Configuring Case locking"</a>：本题两位面试官并行处理同一个 Candidate，正是锁定策略要解决的问题。</li>
+    <li><b>同一 Mission 的上一对</b>：<a href="13.Extending-Service-Level-Agreement-configurations.html">13</a> + <a href="14.Overriding-Case-Urgency.html">14</a>（Urgency）。</li>
+    <li><b>同一个 TGB 实例</b>：Candidate Case Type 在 <a href="07.Circumstancing-Rules-on-a-single-variable.html">07</a> 里出现过（Send Offer Letter Step）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/12.Designing-the-Data-Model.html">12 Designing the Data Model</a>（Embedded data）、<a href="../system-architect-v8/14.Creating-Views.html">14 Creating Views</a>（View 配置）、<a href="../system-architect-v8/33.Using-Decision-tables-and-Decision-trees.html">33 Using Decision tables and Decision trees</a>（Declare Expression）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Configuring parallel processing」Challenge (v9) 及 15 号抓过的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exploring the DX API</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Exploring the DX API</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="50.Exploring-the-DX-API.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. OAuth 2.0 Client Registration</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ まず登録する理由：31 との比較</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 レコードを新しく作る</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Password credentials の 3 点セット</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 保存の前に資格情報をダウンロード</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. AllowedStartingFields の Data Transform</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 必要な理由</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Incident クラスに作る</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ドキュメントにあるほかの書き方</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 確認テスト</a></li>
+    <li><a href="#t3">3. Postman を設定する</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 コレクションのダウンロード、ワークスペースの作成、インポート</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ Variables の 8 つの変数</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Authorization タブ</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Get New Access Token → Use Token</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. Incident のケースを新しく作る</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ リクエストボディの 3 つのキー</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ 応答の 6 つのオブジェクトを読む</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ nextAssignmentInfo の ID をコピー</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 BO Portal で確認</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 確認テスト</a></li>
+    <li><a href="#t5">5. アサインメントの詳細を取得する</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 ★ Params：viewType = page</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 応答を読み、submit を探す</a></li>
+    <li class="lvl2"><a href="#t5-q">5.3 確認テスト</a></li>
+    <li><a href="#t6">6. submit のアクションの詳細を取得する</a></li>
+    <li class="lvl2"><a href="#t6-1">6.1 Params：actionID = DetermineCategory</a></li>
+    <li class="lvl2"><a href="#t6-2">6.2 ★ 応答の Headers から etag をコピー</a></li>
+    <li class="lvl2"><a href="#t6-q">6.3 確認テスト</a></li>
+    <li><a href="#t7">7. Submit を実行する</a></li>
+    <li class="lvl2"><a href="#t7-1">7.1 Params：viewType = none</a></li>
+    <li class="lvl2"><a href="#t7-2">7.2 ★ Headers：if-match</a></li>
+    <li class="lvl2"><a href="#t7-3">7.3 Body：2 つのフィールド</a></li>
+    <li class="lvl2"><a href="#t7-4">7.4 ★ サーバー側の実行順序</a></li>
+    <li class="lvl2"><a href="#t7-5">7.5 BO Portal で確認</a></li>
+    <li class="lvl2"><a href="#t7-q">7.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">8. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">9. 完了後のセルフチェック</a></li>
+    <li><a href="#next">10. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Exploring the DX API</h1>
+  <div class="cn">Portal を通さず、Postman で DX API と直接やり取りする：OAuth のクライアントを登録 → トークンを取得 → ケースを作成 → アサインメントを取得 → eTag を取得 → 送信 —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">7 Tasks</span>
+    <span class="tag">約 1 時間</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio + Postman</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：Sweet Life</span>
+    <span class="tag">SSA ルートの最後の項目</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>Pega Digital Experience（DX）API は、モデル駆動の REST API のエンドポイントの集まりで、プログラムからケースとアサインメントを表示・作成・更新するために使います。Constellation のアプリケーションと DX API の間でやり取りされるメッセージを理解しておくと、開発中に起きる問題の調査に役立ちます。</p>
+  <p>あなたの課題：<b>Postman</b> を使って Sweet Life の <b>Incident</b> ケースタイプに対してケースに関する DX API の呼び出しを何度か行い、Constellation のアプリケーションと DX API の関係を理解します。原文の Note：Postman は API の構築とテストに使う無料の API プラットフォームです。この問題には<b>デモ動画がない</b>ので、Detailed Tasks に沿って進めます。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>System Architect（Dev Studio）</td><td><code>Author@SL</code></td><td><code>pega123!</code></td></tr>
+    <tr><td>API の呼び出しに使うサービスアカウント（Postman の user 変数）</td><td><code>TellUsMore_Service</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <div class="box">
+    <b>最初に読む：この問題には 2 つのダウンロードと 1 つの外部アカウントがあり、どれも自分で行う操作</b>
+    Task 1 では Pega のインスタンスから <b>OAuth のクライアントの資格情報のファイルをダウンロード</b>します（Client ID と Client Secret を含む）。Task 3 では Academy から <b>DXAPIdefinition.postman_collection.zip</b>（72.08 KB）を<b>ダウンロード</b>し、<b>Postman のサイトで無料のアカウントを登録</b>します。この 3 つはこのページでは代わりに行いません。注意点：
+    <ul>
+      <li>資格情報のファイルの Client Secret はパスワードに相当します。チャットやメールで送ったり、git のリポジトリにコミットしたりしないでください。練習が終わったら削除して構いません。練習のインスタンスの期限が切れれば、それも無効になります。</li>
+      <li>客先の会社の PC では、Postman のデスクトップ版のインストール、外部のサイトでのアカウント登録、練習のインスタンスの資格情報を第三者のクラウドのワークスペースに置くことは、いずれも IT のポリシーに反するおそれがあります。まず確認し、だめなら自分の PC でこの問題を行ってください。</li>
+      <li>圧縮ファイルは専用の空のフォルダーに展開してからインポートします。</li>
+    </ul>
+  </div>
+
+  <h3>この問題は実は 3 つのこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>段階</th><th>Task</th><th>やること</th><th>背景にあるモジュールの概念</th></tr>
+    <tr><td>認可の準備</td><td>1、3</td><td>Pega に OAuth 2.0 のクライアントを登録する。Postman で変数を入れ、アクセストークンを取得する</td><td><a href="48.Extending-UI-options.ja.html#t5-8">48 の 5.8</a>（DX API は常に OAuth 2.0）、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t1">31 の Task 1</a></td></tr>
+    <tr><td>サーバー側の準備</td><td>2</td><td>AllowedStartingFields：ケースの作成時に pyDescription を付けられるようにする</td><td><a href="48.Extending-UI-options.ja.html#t5-6">48 の 5.6</a>（リクエストボディの content）</td></tr>
+    <tr><td>呼び出しの連鎖</td><td>4 – 7</td><td>POST でケースを作成 → GET でアサインメント → GET でアクション（etag を取得）→ PATCH で送信</td><td><a href="48.Extending-UI-options.ja.html#t5-4">48 の 5.4</a>（if-match / eTag）、<a href="48.Extending-UI-options.ja.html#t5-5">5.5</a>（viewType）、<a href="48.Extending-UI-options.ja.html#t5-7">5.7</a>（応答）</td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>場所</th><th>やること</th><th>確認方法</th></tr>
+    <tr><td>Records › Security › OAuth 2.0 Client Registration</td><td>Sweet Life DX API Test：Password credentials、Identity mapping = pyDefaultIdentityMappingForPasswordGrant、Enable refresh token</td><td>資格情報のファイルをダウンロード済み。レコードを保存済み</td></tr>
+    <tr><td>SL-TellUsMore-Work-Incident › Data Model</td><td>Data Transform AllowedStartingFields：.pyDescription = ""</td><td>保存に成功</td></tr>
+    <tr><td>Postman</td><td>コレクションをインポート。Variables の 8 項目。Authorization は OAuth 2.0</td><td>Get New Access Token が成功し、Use Token</td></tr>
+    <tr><td>Postman › Create new Incident - success</td><td>POST でケースを作成</td><td>応答にケース ID と nextAssignmentInfo がある。BO Portal の Incidents に新しいケースがある</td></tr>
+    <tr><td>Postman › Submit first assignment</td><td>if-match を付けて DetermineCategory を送信</td><td>リクエストが成功。BO Portal で Incident Type、SubType に値が入っている</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がなく、Confirm your work の節には「Detailed Tasks の手順の中で確認済み」と書かれています。この表は Detailed Tasks から整理しました。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの節</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">Challenge：Exploring the DX API (v3) ↗</a></td></tr>
+    <tr><td>1.1 – 1.4</td><td>Detailed Tasks · Task 1</td></tr>
+    <tr><td>2.1 – 2.3</td><td>Detailed Tasks · Task 2、<a href="https://docs.pega.com/bundle/dx-api/page/platform/dx-api/adding-case-creation-fields-v2.html" target="_blank">Adding fields while creating Cases in Constellation DX API ↗</a>（原文の Note で名指し）</td></tr>
+    <tr><td>3.1 – 3.4</td><td>Detailed Tasks · Task 3</td></tr>
+    <tr><td>4.1 – 4.4</td><td>Detailed Tasks · Task 4</td></tr>
+    <tr><td>5.1 – 6.2</td><td>Detailed Tasks · Task 5、Task 6</td></tr>
+    <tr><td>7.1 – 7.5</td><td>Detailed Tasks · Task 7、<a href="https://docs.pega.com/bundle/dx-api/page/platform/dx-api/endpoint-patch-assignments-assignmentid-actions-actionid.html" target="_blank">PATCH /assignments/{assignmentID}/actions/{actionID} ↗</a>（docs の検索で追加取得）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがありません。練習するのは <a href="48.Extending-UI-options.ja.html">48 Extending UI options</a> です（原文は v3 と v4 と書いています）。DX API のドキュメントは <code>bundle/dx-api</code> の下にあり、platform-25 にはありません。検索では <i>Creating authorization for DX API tests</i>、<i>Accessing and testing Pega Constellation DX API</i> の 2 本も見つかりましたが、タイトルだけを記録しました。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：1 本の ID の連鎖が 4 回の呼び出しをつなぐ</h3>
+  <div class="flow">
+    <div class="st">Task 4 · POST /cases<br><small>ケース ID + nextAssignmentInfo のアサインメント ID を得る</small></div><div class="arrow">→</div>
+    <div class="st">Task 5 · GET /assignments/{ID}<br><small>viewType=page で、この画面に何があるかを見る</small></div><div class="arrow">→</div>
+    <div class="st process">Task 6 · GET …/actions/DetermineCategory<br><small>応答の Header から etag を得る</small></div><div class="arrow">→</div>
+    <div class="st alt">Task 7 · PATCH …/actions/DetermineCategory<br><small>if-match = etag、viewType=none</small></div>
+  </div>
+  <p>どのステップも前のステップの応答にあるものを使います。アサインメント ID は Task 4 から Task 7 までずっと使い、etag は Task 6 から Task 7 に渡します。これが <a href="48.Extending-UI-options.ja.html#t5-2">48 の 5.2</a> で言う HATEOAS です。次に何をするか、何を使ってするかは、すべて前回の応答が教えてくれます。標準の Constellation の Portal がブラウザーで行っているのはまさにこの一連の呼び出しで、それを Postman で手で再現します。</p>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    OAuth 2.0 Client Registration は <a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31</a> で Client credentials を使って一度行いました。この問題では Password credentials に替えます（1.1 で比較）。DX API の 4 つの部分からなるリクエスト、応答の 4 つの最上位のプロパティ、if-match / eTag はすべて <a href="48.Extending-UI-options.ja.html#t5">48 の第 5 節</a>にあります。if-match の背景にある楽観的ロックは <a href="18.Configuring-Case-locking.ja.html#t1-6">18 の 1.6</a> にあります。Incident ケースタイプとその Determine Incident Type のステップは、<a href="47.Debugging-Constellation-applications.ja.html#t6-2">47 の 6.2</a> で使ったのと同じものです。<a href="47.Debugging-Constellation-applications.ja.html#t4-3">47 の 4.3</a> では Tracer で DX API の Service REST をトレースしたので、この問題を行うときに Tracer を開いておけばサーバー側で何が起きているかが見られます。
+  </div>
+
+  <div class="box">
+    <b>原文の番号や名前のいくつかの不一致</b>
+    <ul>
+      <li>Task 5 はアサインメント ID を「Task 5, step 5 でコピーしたもの」と言っていますが、実際は <b>Task 4</b> の nextAssignmentInfo です。Task 6 は「Task 6, step 5 の submit オブジェクト」と言っていますが、実際は <b>Task 5</b> です。Task 7 は submit オブジェクトが「Task 5, step 5」から来る（Task 5 は 4 ステップしかない）、etag が「Task 6, step 6」から来る（実際は Task 6 の最後のステップ）と言っています。このページでは実際の出どころに従って書きました。</li>
+      <li>Task 5 は "nextAssignment object"、Task 4 は nextAssignmentInfo と書いていますが、同じオブジェクトです。</li>
+      <li>資格情報のファイル名は 3 通りに書かれています："Sweet Life DX API TEst_Client Credentials"、"Sweet Life DX API Test_ClientCredentials.txt"、略称の SLDXAPI_CC。どれも Task 1 でダウンロードしたものです。</li>
+      <li>Task 7 の "if match row" は <b>if-match</b> の Header を指しています。</li>
+    </ul>
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順はすべて Detailed Tasks（原文）から取り、AllowedStartingFields の書き方と PATCH のエンドポイントの実行順序は 2 本の公式ドキュメントから取っています。原文のスクリーンショット（資格情報のウィンドウ、Postman の画面、トークンのウィンドウ）は取得できません。補足の枠は 4 か所で、実際の操作での照合待ちです：補足 1（1.3）Password のグラントで Identity mapping が何をするか、補足 2（3.2）server と baseUrl を資格情報のファイルから切り出す理由、補足 3（5.2）「submit オブジェクト」とは何か、補足 4（6.1）DetermineCategory と CREATEFORM の関係。
+    <br>用語：grant type、Identity mapping、Postman の画面の項目名、HTTP ヘッダー名、JSON のキー名は英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure OAuth 2.0 client registrations <span class="en">OAuth 2.0 のクライアントを登録する</span></h2>
+  <div class="meta">Detailed Tasks · Task 1 に対応
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ まず登録する理由：31 との比較</h3>
+  <p>原文の Note：DX API V2 のテストには認可の資格情報が必要です。エンドポイントの呼び出しの応答の例を得るには、<b>OAuth 2.0 Client Registration</b> のデータインスタンスが 1 つ必要です。Postman がその「外部のクライアント」です。</p>
+  <div class="two">
+    <div class="card"><h4>31：Client credentials</h4><p>システム対システムで、人はいません。クライアントは id + secret でトークンを取得し、トークンは「このクライアント」を表し、権限は登録時に指定したアクセスグループから来ます（<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t1-3">31 の 1.3</a>）。</p></div>
+    <div class="card"><h4>50：Password credentials</h4><p>クライアントは id + secret のほかに、<b>実在するオペレーター</b>のユーザー名とパスワード（ここでは TellUsMore_Service）も送ります。トークンはこのオペレーターを表し、権限はそのオペレーターの権限です。DX API が扱うのはケースとアサインメントなので、「だれがこの作業をしているか」という身元が必要です。</p></div>
+  </div>
+  <div class="box">
+    <b>Password のグラントタイプは公式ドキュメントで置き換えが進んでいる</b>
+    docs の検索結果に <i>Migrating from password credentials to modern OAuth 2.0 grant types</i> というドキュメントがあります（Security の分類で、'24.2 以降の各版にある。タイトルだけを見て、本文は取得していません）。練習で Password credentials を使うのは Postman でテストしやすいからです。本番のプロジェクトでグラントタイプを選ぶときは、まずこれを読んでください。
+  </div>
+
+  <h3 id="t1-2">1.2 レコードを新しく作る</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><code>Author@SL</code> / <code>pega123!</code> で Dev Studio にログインします。</li>
+    <li>ナビゲーションで <b>Records › Security › OAuth 2.0 Client Registration</b> をクリックします。</li>
+    <li>一覧の右上の <b>Create</b> をクリックします。</li>
+    <li><b>Short description</b> と <b>Client name</b> の 2 つのフィールドに、どちらも <code>Sweet Life DX API Test</code> と入力します。</li>
+    <li><b>Create and open</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p><a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t1-2">31 の 1.2</a> と同じ入口です。Records › <b>Security</b> の下にあり、ルールではなくデータインスタンスなので、新しく作るときにルールセットを選ぶ必要はありません。</p>
+
+  <h3 id="t1-3">1.3 ★ Password credentials の 3 点セット</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Supported grant types</b> の領域で、<b>Client credentials のチェックを外し</b>、<b>Password credentials にチェックを入れ</b>ます。</li>
+    <li><b>Identity mapping</b> のフィールドに <code>pyDefaultIdentityMappingForPasswordGrant</code> を入力するか選びます。</li>
+    <li><b>Enable refresh token</b> にチェックを入れます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Grant type</b>（グラントタイプ）は、クライアントがどのようにアクセストークンを取得するかを決めます（<a href="48.Extending-UI-options.ja.html#t2-6">48 の 2.6</a>）。新しいレコードでは Client credentials に既定でチェックが入っているので、まず外します。</li>
+    <li><b>Refresh token</b>：アクセストークンには有効期限があります。リフレッシュトークンを有効にすると、期限切れの後にそれを使って新しいトークンを取得でき、ユーザー名とパスワードを再送する必要がありません。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：Identity mapping が何をするか（推定）</b>
+    Password のグラントでは、クライアントからユーザー名とパスワードが送られてきます。Pega は「これはだれで、どんな権限があるか」を決めるために、それをオペレーターのレコードに対応づける必要があります。Identity mapping はその対応づけのルールで、<code>py</code> で始まる既定のものは「ユーザー名がそのままオペレーター ID で、Pega 自身のパスワードで検証する」ものだと考えられます。そのため Task 3 で入れる <code>TellUsMore_Service</code> は、インスタンスに実在するオペレーターでなければなりません。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 保存の前に資格情報をダウンロード</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Client Credentials</b> の領域で <b>View &amp; download</b> をクリックします。</li>
+    <li>表示されたウィンドウで <b>Download credentials</b> をクリックし、PC に資格情報のファイルができたことを確認します。</li>
+    <li>View &amp; download のウィンドウを閉じます。</li>
+    <li>レコードのヘッダーで <b>Save</b> をクリックします。</li>
+  </ol>
+  <p>原文の Note：<b>レコードを保存した後は、資格情報をダウンロードする選択肢は使えなくなります。</b></p>
+  <h4>関連する概念</h4>
+  <p>Client Secret は保存の前にだけ表示され、1 回だけダウンロードでき、その後 Pega は平文では出しません（<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t1-4">31 の 1.4</a> と同じ決まり）。逃した場合どうするかは原文に書かれていませんが、secret を生成し直すかレコードを作り直すしかないと考えられます。ファイルには少なくとも Client ID、Client Secret、Access token endpoint が入っていて、Task 3 で使います。</p>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. DX API のテストでまず OAuth 2.0 Client Registration を作るのはなぜですか？</summary>
+    <div class="ans">DX API は常に OAuth 2.0 で認証するからです。外部のクライアント（Postman）はまず登録して Client ID / Secret を得ないと、アクセストークンを取得できません。</div></details>
+  <details class="quiz"><summary>Q2. Supported grant types はどう設定しますか？ 31 とは何が違いますか？</summary>
+    <div class="ans">Client credentials のチェックを外し、Password credentials にチェックを入れます。31 は Client credentials を使いました（トークンはクライアントを表し、権限はアクセスグループから来る）。ここではトークンは実在するオペレーターを表します。</div></details>
+  <details class="quiz"><summary>Q3. Identity mapping には何を入れますか？</summary>
+    <div class="ans">pyDefaultIdentityMappingForPasswordGrant です。</div></details>
+  <details class="quiz"><summary>Q4. Save の前に資格情報をダウンロードするのはなぜですか？</summary>
+    <div class="ans">保存の後はダウンロードの選択肢が使えなくなり、Client Secret が平文で出なくなるからです。</div></details>
+  <details class="quiz"><summary>Q5. Enable refresh token は何に役立ちますか？</summary>
+    <div class="ans">アクセストークンの期限が切れた後、リフレッシュトークンで新しいトークンを取得でき、ユーザー名とパスワードを再送する必要がありません。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create the AllowedStartingFields Data Transform <span class="en">ケースの作成時に付けられるフィールドを決める</span></h2>
+  <div class="meta">Detailed Tasks · Task 2 に対応。原文の Note で名指しされたドキュメント：Adding fields while creating Cases in Constellation DX API
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 必要な理由</h3>
+  <p>Task 4 でケースを作るとき、リクエストボディの <code>content</code> に <code>"pyDescription": "Description"</code> を付けます。Constellation DX API は、リクエストに勝手に書かれたフィールドを受け付けません。<b>ケースの作成時に書けるフィールドは、ケースタイプのクラスにある AllowedStartingFields の Data Transform で決まります</b>。ドキュメントが扱っているのはまさに「フィールドをこの Data Transform に加えて、POST /cases のときに設定できるようにする方法」で、8.6.1 以降に適用されます。</p>
+  <div class="two">
+    <div class="card"><h4>ケースの作成時（Task 4）</h4><p>書けるフィールド = AllowedStartingFields に挙げたフィールド。</p></div>
+    <div class="card"><h4>アサインメントの送信時（Task 7）</h4><p>書けるフィールド = このフローアクションの View にあるフィールド（PATCH のエンドポイントのドキュメント、7.4 を参照）。</p></div>
+  </div>
+  <p>2 つのルールの目的は同じで、外部のクライアントが API を使って本来変えるべきでないプロパティを変えられないようにすることです。</p>
+
+  <h3 id="t2-2">2.2 Incident クラスに作る</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>App Explorer</b> の <code>SL-TellUsMore-Work-Incident</code> クラスの下で <b>Data Model</b> を右クリックし、<b>Create › Data Transform</b> を選びます。</li>
+    <li><b>Label</b> に <code>AllowedStartingFields</code> と入力します。</li>
+    <li><b>Create and open</b> をクリックします。</li>
+    <li>Data Transform で、<b>.pyDescription</b> というターゲットを <code>""</code> に設定します（Set .pyDescription equal to ""）。</li>
+    <li><b>Save</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>名前は一字一句同じでなければなりません。システムが名前でこれを探すからです。Incident のクラスに作るので、Incident にだけ効きます。</li>
+    <li>ここでの <code>""</code> は「説明を空にする」ことではありません。この Data Transform は<b>ホワイトリスト</b>で、「Set あるプロパティ」の各行は「このプロパティを許可する」ことを表し、代入する値は仮の値にすぎません。</li>
+    <li>Data Transform の基本的な書き方は CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a> にあります。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ドキュメントにあるほかの書き方</h3>
+  <p>原文の Note：AllowedStartingFields にはさらにフィールドを加えられます。ドキュメントのやり方（この問題では行わなくてよく、知っておくだけで構いません）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールドの種類</th><th>Data Transform での書き方</th><th>POST /cases でどこに置くか</th></tr>
+    <tr><td>スカラー（Scalar）</td><td>Set <code>.pyDescription = ""</code>、<code>.pyLabel = ""</code></td><td><code>content</code></td></tr>
+    <tr><td>埋め込みのページ（Embedded page）</td><td>Update Page <code>.AccountDetails</code>、その中に Set <code>.ID</code>、<code>.Startdate</code></td><td><code>content</code> または <code>pageInstructions</code></td></tr>
+    <tr><td>Page List</td><td>Append and Map to <code>.Transactions</code>、その中に <code>.Amount</code>、<code>.ToAccount</code></td><td><code>pageInstructions</code></td></tr>
+    <tr><td>Page Group（非推奨）</td><td><code>.LocationDetails(HOME)</code> など</td><td><code>pageInstructions</code></td></tr>
+    <tr><td>添付ファイル</td><td>Update Page <code>.Itinerary</code>、子の行は除く</td><td><code>attachments</code>（添付ファイルの ID は先に /attachments/upload でアップロードして得る）</td></tr>
+  </table>
+  </div>
+  <p>ドキュメントにある 2 つの制限：Data Transform を新しく作るときは <b>Call superclass data transform にチェックを入れない</b>こと。Page List と Page Group は、ケースの作成時には<b> 1 件だけ</b>（最初の添字）しかサポートされないこと。</p>
+  <div class="box tip">
+    <b>48 との呼応</b>
+    この表は、<a href="48.Extending-UI-options.ja.html#t5-6">48 の 5.6</a> の 5 つのリクエストボディの要素を実際にどう使うかを示しています。content にはスカラーを、pageInstructions にはページとリストを、attachments には添付ファイルを入れます。
+  </div>
+
+  <h3 id="t2-q">2.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Task 4 の前に AllowedStartingFields を作るのはなぜですか？</summary>
+    <div class="ans">Constellation DX API はケースの作成時に AllowedStartingFields に挙げたフィールドしか受け付けないからです。.pyDescription を加えないと、リクエストの pyDescription は書き込まれません。</div></details>
+  <details class="quiz"><summary>Q2. どのクラスに作りますか？ 名前は変えられますか？</summary>
+    <div class="ans">SL-TellUsMore-Work-Incident です。名前は AllowedStartingFields でなければならず、システムは名前で探します。</div></details>
+  <details class="quiz"><summary>Q3. .pyDescription = "" は説明を空にすることですか？</summary>
+    <div class="ans">違います。ケースの作成時に pyDescription を設定してよいことを表し、値は仮の値にすぎません。</div></details>
+  <details class="quiz"><summary>Q4. ケースの作成時に Page List のデータを 1 件付けたい場合、ドキュメントはどう言っていますか？</summary>
+    <div class="ans">AllowedStartingFields でその Page List に Append and Map to を使います。リクエストでは pageInstructions に入れます。ケースの作成時には 1 件（最初の添字）しかサポートされません。</div></details>
+  <details class="quiz"><summary>Q5. アサインメントの送信時にはどのフィールドを書けますか？</summary>
+    <div class="ans">そのフローアクションの View にあるフィールドだけです。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Configure the Postman environment <span class="en">Postman を設定する</span></h2>
+  <div class="meta">Detailed Tasks · Task 3 に対応
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 コレクションのダウンロード、ワークスペースの作成、インポート</h3>
+  <h4>操作手順（ダウンロードと登録はどちらも自分で行う）</h4>
+  <ol>
+    <li>Challenge のページから <b>DXAPIdefinition.postman_collection.zip</b>（72.08 KB）をダウンロードして展開し、<b>DXAPIdefinition.postman_collection.json</b> を PC に保存します。</li>
+    <li>Postman のサイトを開き、アカウントがなければ無料のアカウントを登録します。</li>
+    <li><b>Sweet Life DX API Test</b> という名前の Postman のワークスペース（workspace）を作ります。</li>
+    <li>ワークスペースで <b>Import</b> をクリックし、その json ファイルをインポートします。ファイルを選ぶとインポートが自動で始まります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>Postman の<b>コレクション（collection）</b>は、あらかじめ書かれたリクエストの集まりで、フォルダーで整理されています（cases、assignments › {assignmentID} › actions › {actionID} …）。フォルダー名がそのまま DX API のパスです。インポートすれば URL を自分で組み立てる必要はなく、変数とパラメーターを入れるだけです。</p>
+
+  <h3 id="t3-2">3.2 ★ Variables の 8 つの変数</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>DX API definition</b> で <b>Variables</b> タブをクリックします。</li>
+    <li>Task 1 でダウンロードした資格情報のファイル（原文の略称 SLDXAPI_CC）を開きます。</li>
+    <li>次の表に従って <b>Current value</b> 列を変え、<b>Save</b> をクリックします：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>変数</th><th>Current value</th><th>出どころ</th></tr>
+    <tr><td><code>server</code></td><td>資格情報のファイルにある URL の https から prweb までの部分。例：<code>https://*******.pegaacademy.net/prweb</code></td><td>資格情報のファイル（切り出し）</td></tr>
+    <tr><td><code>baseUrl</code></td><td>上と同じものに <code>/api/application/v2</code> をつなげたもの。例：<code>https://*******.pegaacademy.net/prweb/api/application/v2</code></td><td>資格情報のファイル（切り出し + 連結）</td></tr>
+    <tr><td><code>AccessTokenURL</code></td><td>資格情報のファイルの Access token endpoint</td><td>資格情報のファイル</td></tr>
+    <tr><td><code>ClientID</code></td><td>資格情報のファイルの Client ID</td><td>資格情報のファイル</td></tr>
+    <tr><td><code>ClientSecret</code></td><td>資格情報のファイルの Client Secret</td><td>資格情報のファイル</td></tr>
+    <tr><td><code>user</code></td><td><code>TellUsMore_Service</code></td><td>原文で指定</td></tr>
+    <tr><td><code>password</code></td><td><code>pega123!</code></td><td>原文で指定</td></tr>
+    <tr><td><code>OriginChannel</code></td><td><code>Web</code></td><td>原文で指定</td></tr>
+  </table>
+  </div>
+  <p>アスタリスクの部分はインスタンスごとのサーバーのアドレスで、自分の資格情報のファイルに従います。</p>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><code>/api/application/v2</code> は Constellation DX API（V2）のルートのパスです。コレクションの各リクエストの URL は <code>{{baseUrl}}/cases</code>、<code>{{baseUrl}}/assignments/…</code> のように組み立てられます。</li>
+    <li><code>OriginChannel = Web</code> は <b>x-origin-channel</b> の Header として送られます（<a href="48.Extending-UI-options.ja.html#t5-4">48 の 5.4</a>）。</li>
+    <li>user / password は、Password のグラントが必要とするオペレーターの身元です（1.1）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：server と baseUrl を切り出す理由（推定）</b>
+    資格情報のファイルにある URL は OAuth 用のエンドポイント（トークンのエンドポイント、認可のエンドポイント）で、<code>…/prweb/PRRestService/oauth2/v1/token</code> のような形をしています。これらは DX API と <code>…/prweb</code> というアプリケーションのルートを共有しているので、そこから前半を切り出し、DX API 自身のパスをつなげると考えられます。
+  </div>
+
+  <h3 id="t3-3">3.3 ★ Authorization タブ</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Authorization</b> タブをクリックし、次を確認します：
+      <ul>
+        <li><b>Auth Type</b> が <b>OAuth 2.0</b> であること。</li>
+        <li><b>Token</b> のドロップダウンが <b>Available tokens</b> であること。</li>
+        <li><b>Configure New Token</b> の領域の <b>Password</b> フィールドが <code>{{password}}</code> であること。</li>
+      </ul>
+    </li>
+    <li>変更があれば <b>Save</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p><code>{{password}}</code> は Postman の変数参照の書き方で、実際の値は 3.2 で入れた password 変数から取られます。コレクションは Grant type、トークンの URL、Client ID / Secret をすでに変数につないであるので、ここでは確認するだけです。</p>
+
+  <h3 id="t3-4">3.4 Get New Access Token → Use Token</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Authorization タブで <b>Get New Access Token</b> をクリックし、認証の設定が成功するかを確かめます。</li>
+    <li>Postman は認可に成功すると、新しいアクセストークンを表示します。</li>
+    <li><b>Use Token</b> をクリックして新しいトークンを認可の設定に保存します。Postman はこの認可の設定に関連づけられたトークンを更新します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>このステップが OAuth 2.0 の「トークンの取得」です。Postman は Client ID、Client Secret、ユーザー名、パスワードを AccessTokenURL に送り、Pega は検証してアクセストークンを返します。以後、コレクションの各リクエストは Header にこのトークンを付けます。失敗するときは、たいてい 3.2 のどれかの値の入れ間違いです（よくあるのは、server の切り出しが長すぎる・短すぎる、Client Secret のコピーが不完全）。</p>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. baseUrl はどう組み立てますか？</summary>
+    <div class="ans">資格情報のファイルの URL を https から prweb まで切り出し、/api/application/v2 をつなげます。</div></details>
+  <details class="quiz"><summary>Q2. 資格情報のファイルからそのまま取り、手を加えない変数はどの 3 つですか？</summary>
+    <div class="ans">AccessTokenURL（Access token endpoint）、ClientID、ClientSecret です。</div></details>
+  <details class="quiz"><summary>Q3. user と password には何を入れますか？ なぜ必要ですか？</summary>
+    <div class="ans">TellUsMore_Service / pega123! です。Password のグラントタイプは実在するオペレーターの身元を必要とするからです。</div></details>
+  <details class="quiz"><summary>Q4. Authorization タブで確認する 3 項目は何ですか？</summary>
+    <div class="ans">Auth Type が OAuth 2.0、Token が Available tokens、Configure New Token の Password が {{password}} であることです。</div></details>
+  <details class="quiz"><summary>Q5. トークンを得た後に何をしますか？</summary>
+    <div class="ans">Use Token をクリックして、トークンを認可の設定に保存します。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Create a new Incident Case <span class="en">Incident のケースを新しく作る</span></h2>
+  <div class="meta">Detailed Tasks · Task 4 に対応
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 ★ リクエストボディの 3 つのキー</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Postman のナビゲーションで <b>cases</b> フォルダーを展開し、<b>Create new Incident - success</b> をクリックします。</li>
+    <li><b>Body</b> タブをクリックし、次を入力します：
+<pre><code>{
+    "content": {
+         "pyDescription": "Description"
+    },
+    "caseTypeID": "SL-TellUsMore-Work-Incident",
+    "parentCaseID": ""
+}</code></pre>
+    </li>
+    <li><b>Send</b> をクリックしてリクエストを送ります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>キー</th><th>この問題での値</th><th>意味（<a href="48.Extending-UI-options.ja.html#t5-6">48 の 5.6</a>）</th></tr>
+    <tr><td><code>caseTypeID</code></td><td>SL-TellUsMore-Work-Incident</td><td>どのケースタイプを作るか。ケースの作成時にだけ必要</td></tr>
+    <tr><td><code>parentCaseID</code></td><td>空</td><td>空 = 最上位のケースで、どれかの子ケースではない</td></tr>
+    <tr><td><code>content</code></td><td>pyDescription = Description</td><td>初期のフィールド値。AllowedStartingFields に入っていなければならない（Task 2）</td></tr>
+  </table>
+  </div>
+  <p>このリクエストは <b>POST /cases</b> で、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t2-3">31 の 2.3</a> で Pega API のページから呼んだのと同じ種類のエンドポイントです。あのときは Swagger のページで、今回は Postman で呼びます。</p>
+
+  <h3 id="t4-2">4.2 ★ 応答の 6 つのオブジェクトを読む</h3>
+  <p>リクエストのページの下で、DX API が返した JSON を分析します：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>オブジェクト</th><th>何を見るか（原文の説明）</th></tr>
+    <tr><td><code>caseInfo</code></td><td><b>ケース ID</b> を控える</td></tr>
+    <tr><td><code>relatedCaseTypes</code></td><td>関連するケースタイプ</td></tr>
+    <tr><td><code>assignments</code></td><td>このケースの一部として作られたアサインメント。アサインメント ID、担当者、完了期限、関連するデータや添付ファイルがあることがある</td></tr>
+    <tr><td><code>availableChildCaseTypes</code></td><td>このケースからどの子ケースを作れるか</td></tr>
+    <tr><td><code>availableActions</code></td><td>ユーザーがこの作業オブジェクトに対して実行できるアクションの一覧。ケースタイプで定義され、送信、下書きの保存、キャンセルなど</td></tr>
+    <tr><td><code>stages</code></td><td>新しいケースが今いるステージ：名前、ID、状態など。進捗の追跡や、次のステージに入る前に残っているタスクの判断に使う</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>48 の 4 つの最上位のプロパティとのつながり</b>
+    この 6 つのオブジェクトはどれもケースの詳細で、<a href="48.Extending-UI-options.ja.html#t5-7">48 の 5.7</a> で言う <code>data</code> に属します。availableActions は HATEOAS の「使えるアクションへの参照」です。ステージは CSA のライフサイクルでおなじみのもので、ここでは JSON の形になっているだけです。
+  </div>
+
+  <h3 id="t4-3">4.3 ★ nextAssignmentInfo の ID をコピー</h3>
+  <h4>操作手順</h4>
+  <p><b>nextAssignmentInfo</b> オブジェクトで、DX API が返したアサインメント ID をコピーします。次の Task で使います。例：</p>
+  <pre><code>ASSIGN-WORKLIST SL-TELLUSMORE-WORK I-1!CREATEFORM_DEFAULT</code></pre>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>部分</th><th>意味</th></tr>
+    <tr><td><code>ASSIGN-WORKLIST</code></td><td>アサインメントのクラス：ワークキューではなく、だれかのワークリスト（worklist）にある</td></tr>
+    <tr><td><code>SL-TELLUSMORE-WORK I-1</code></td><td>属しているケースの handle：クラスグループ + ケース ID（I- は Incident の接頭辞）</td></tr>
+    <tr><td><code>!CREATEFORM_DEFAULT</code></td><td>フローとフロー内の位置：ケースの作成時の最初のフォーム</td></tr>
+  </table>
+  </div>
+  <p>nextAssignmentInfo は「この後にアサインメントがある」ときにだけ現れます（<a href="48.Extending-UI-options.ja.html#t5-7">48 の 5.7</a>）。新しいケースの最初の画面はアサインメントなので、ここには必ずあります。</p>
+
+  <h3 id="t4-4">4.4 BO Portal で確認</h3>
+  <ol>
+    <li>App Studio に戻ってアプリケーションをプレビューし、<b>TellUsMore - BO Portal</b> を開きます。</li>
+    <li><b>Incidents</b> をクリックし、作ったばかりのケースが Landing page に出ていることを確認します。</li>
+  </ol>
+  <p>API で作ったケースと、Portal で Create をクリックして作ったケースに違いはなく、どちらも同じテーブルに書き込まれます。</p>
+
+  <h3 id="t4-q">4.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Incident を作るリクエストボディにはどの 3 つのキーがありますか？</summary>
+    <div class="ans">content（pyDescription）、caseTypeID（SL-TellUsMore-Work-Incident）、parentCaseID（空）です。</div></details>
+  <details class="quiz"><summary>Q2. parentCaseID が空とはどういう意味ですか？</summary>
+    <div class="ans">最上位のケースで、子ケースではないということです。</div></details>
+  <details class="quiz"><summary>Q3. availableActions とは何ですか？</summary>
+    <div class="ans">ユーザーが新しく作った作業オブジェクトに対して実行できるアクションの一覧で、ケースタイプで定義されます。送信、下書きの保存、キャンセルなどです。</div></details>
+  <details class="quiz"><summary>Q4. 次のステップで使うアサインメント ID はどのオブジェクトからコピーしますか？</summary>
+    <div class="ans">nextAssignmentInfo です。</div></details>
+  <details class="quiz"><summary>Q5. ケースが本当に作られたことはどこで確認しますか？</summary>
+    <div class="ans">App Studio のプレビューで、TellUsMore - BO Portal の Incidents の Landing page です。</div></details>
+</section>
+
+<!-- ================= Task 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Get Assignment details <span class="en">アサインメントの詳細を取得する</span></h2>
+  <div class="meta">Detailed Tasks · Task 5 に対応
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t5-1">5.1 ★ Params：viewType = page</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Postman のナビゲーションで <b>assignments › {assignmentsID}</b> を展開し、<b>Get first assignment details</b> を開きます。</li>
+    <li>中央のワークエリアで <b>Params</b> タブをクリックし、Query パラメーターを変えます：
+      <div class="table-wrap">
+      <table>
+        <tr><th>行</th><th>入れる値</th></tr>
+        <tr><td>viewType</td><td><code>page</code></td></tr>
+        <tr><td>pageName</td><td>空のまま</td></tr>
+        <tr><td>assignmentID</td><td>Task 4 で nextAssignmentInfo からコピーした ID</td></tr>
+      </table>
+      </div>
+    </li>
+    <li><b>Save</b> をクリックし、続けて <b>Send</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>これは <b>GET /assignments/{assignmentID}</b> です。assignmentID は実際には Path パラメーターですが、Postman の Params タブは Path 変数と Query パラメーターを一緒に並べます。</li>
+    <li><code>viewType=page</code>：すべての Widget を含む、ページ全体の UI メタデータを求めます（<a href="48.Extending-UI-options.ja.html#t5-5">48 の 5.5</a>）。Portal がアサインメントを開くときに求めるのがこれです。</li>
+    <li>pageName を空にする：既定の最上位のページ pyDetails を使います。</li>
+  </ul>
+
+  <h3 id="t5-2">5.2 応答を読み、submit を探す</h3>
+  <p>JSON の応答を見て、<b>submit</b> オブジェクトの内容をコピーします。次の Task で使います（原文の例はやはり <code>ASSIGN-WORKLIST SL-TELLUSMORE-WORK I-1!CREATEFORM_DEFAULT</code>）。</p>
+  <div class="box extra">
+    <b>補足 3：「submit オブジェクト」とは何か（推定、実際の操作での照合待ち）</b>
+    原文の例はやはりアサインメント ID そのものなので、Task 6、7 で使うのも同じアサインメント ID だとわかります。応答には「このアサインメントを送信する」ことを表すリンクまたはアクション（HATEOAS 風で、メソッドとパスを含む）があり、パスにこのアサインメント ID が入っていて、原文はそれを submit オブジェクトと呼んでいると考えられます。応答にはおそらく <code>uiResources</code> もあります。viewType=page で求めているので、そのアサインメントの画面の View のメタデータが見られます。
+  </div>
+
+  <h3 id="t5-q">5.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Get first assignment details はどのエンドポイントを使いますか？</summary>
+    <div class="ans">GET /assignments/{assignmentID} です。</div></details>
+  <details class="quiz"><summary>Q2. viewType に page を入れるとどういう意味になりますか？</summary>
+    <div class="ans">すべての Widget を含む、ページ全体の UI メタデータを返します。</div></details>
+  <details class="quiz"><summary>Q3. pageName を空のままにするのはなぜですか？</summary>
+    <div class="ans">既定の最上位のページ pyDetails を使うためです。</div></details>
+  <details class="quiz"><summary>Q4. assignmentID はどこから来ますか？ 原文に書かれた出どころは正しいですか？</summary>
+    <div class="ans">Task 4 の nextAssignmentInfo から来ます。原文の「Task 5, step 5」は誤記です。</div></details>
+  <details class="quiz"><summary>Q5. この Task の終わりに、Task 6 に何を持っていきますか？</summary>
+    <div class="ans">submit オブジェクトにあるアサインメント ID です（Task 4 のものと同じ）。</div></details>
+</section>
+
+<!-- ================= Task 6 ================= -->
+<section class="topic" id="t6">
+  <h2>6. Use the assignments DX API endpoint to Get submit action details <span class="en">submit のアクションの詳細を取得する</span></h2>
+  <div class="meta">Detailed Tasks · Task 6 に対応
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t6-1">6.1 Params：actionID = DetermineCategory</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Postman のナビゲーションで <b>assignments › {assignmentID} › actions › {actionID}</b> を展開し、<b>Get submit action details</b> を開きます。</li>
+    <li><b>Params</b> タブでパラメーターを変えます：
+      <div class="table-wrap">
+      <table>
+        <tr><th>行</th><th>入れる値</th></tr>
+        <tr><td>viewType</td><td>空のまま</td></tr>
+        <tr><td>excludeAdditionalActions</td><td><code>true</code></td></tr>
+        <tr><td>assignmentID</td><td>Task 5 から持ってきた ID</td></tr>
+        <tr><td>actionID</td><td><code>DetermineCategory</code></td></tr>
+      </table>
+      </div>
+    </li>
+    <li><b>Save</b> をクリックし、続けて <b>Send</b> をクリックして、JSON の応答を見ます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>これは <b>GET /assignments/{assignmentID}/actions/{actionID}</b> で、<a href="48.Extending-UI-options.ja.html#t5-3">48 の 5.3</a> で例に挙げたエンドポイントです。あるアサインメント上のあるフローアクションの詳細を、View に関する情報も含めて返します。</li>
+    <li><code>actionID</code> = フローアクションの ID です。</li>
+    <li><code>excludeAdditionalActions=true</code>：名前から読むと、このアサインメント上のほかの使えるアクションは返さず、この 1 つだけを求めるという意味です。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 4：DetermineCategory と CREATEFORM の関係（推定）</b>
+    アサインメントは CREATEFORM_DEFAULT（ケースの作成時の最初の画面）にあり、実行するフローアクションは DetermineCategory という名前で、Task 7 で送信するフィールドは IncidentType、IncidentSubType です。Incident の最初のアサインメントが使うフローアクションが DetermineCategory で、<a href="47.Debugging-Constellation-applications.ja.html#t6-2">47 の 6.2</a> で見た <b>Determine Incident Type</b> のステップ（ユーザーがインシデントのタイプとサブタイプを選ぶ画面）に当たると考えられます。
+  </div>
+
+  <h3 id="t6-2">6.2 ★ 応答の Headers から etag をコピー</h3>
+  <h4>操作手順</h4>
+  <p>応答の領域で <b>Headers</b> タブをクリックし、<b>etag</b> の値をコピーします。次の Task で使います。</p>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>eTag は JSON の本文ではなく<b>応答の Header</b> にあるので、Headers タブに切り替える必要があります。</li>
+    <li>その値はケースの現在の <b>pxSaveDateTime</b> です（<a href="48.Extending-UI-options.ja.html#t5-4">48 の 5.4</a>）。</li>
+    <li>追加で取得した PATCH のエンドポイントのドキュメントには、if-match は「このアサインメントに対する GET の応答にある eTag」と等しくなければならない、と明記されています。これが Task 6 がある理由です：<b>まず読んでバージョン番号を得て、それから書く</b>。</li>
+  </ul>
+
+  <h3 id="t6-q">6.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Get submit action details はどのエンドポイントを使いますか？</summary>
+    <div class="ans">GET /assignments/{assignmentID}/actions/{actionID} です。</div></details>
+  <details class="quiz"><summary>Q2. actionID には何を入れますか？ それは何を表しますか？</summary>
+    <div class="ans">DetermineCategory です。このアサインメント上で実行するフローアクションの ID です。</div></details>
+  <details class="quiz"><summary>Q3. etag は応答のどこにありますか？</summary>
+    <div class="ans">JSON の本文ではなく、応答の Headers タブにあります。</div></details>
+  <details class="quiz"><summary>Q4. etag の値は何を表しますか？</summary>
+    <div class="ans">ケースの現在の pxSaveDateTime（最後に保存された日時）です。</div></details>
+  <details class="quiz"><summary>Q5. 送信の前にこの GET をするのはなぜですか？</summary>
+    <div class="ans">eTag を得て、送信時に if-match として返すためです。if-match はすべての更新で必須の Header です。</div></details>
+</section>
+
+<!-- ================= Task 7 ================= -->
+<section class="topic" id="t7">
+  <h2>7. Perform a Submit Action <span class="en">Submit を実行する</span></h2>
+  <div class="meta">Detailed Tasks · Task 7 に対応。追加で取得したドキュメント：PATCH /assignments/{assignmentID}/actions/{actionID}
+    <a href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t7-1">7.1 Params：viewType = none</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Postman のナビゲーションで <b>assignments › {assignmentID} › actions › {actionID}</b> を展開し、<b>Submit first assignment</b> を開きます。</li>
+    <li><b>Params</b> タブでパラメーターを変えます：
+      <div class="table-wrap">
+      <table>
+        <tr><th>行</th><th>入れる値</th></tr>
+        <tr><td>viewType</td><td><code>none</code></td></tr>
+        <tr><td>assignmentID</td><td>同じアサインメント ID</td></tr>
+        <tr><td>actionID</td><td><code>DetermineCategory</code></td></tr>
+      </table>
+      </div>
+    </li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>これは <b>PATCH /assignments/{assignmentID}/actions/{actionID}</b> です。パスは Task 6 と同じで、メソッドが GET から PATCH に変わると、意味が「このアクションを見る」から「このアクションを実行する」に変わります。<code>viewType=none</code>：ケースのデータだけを求め、UI のメタデータは求めません（ドキュメント：none のときは uiResources を返さない）。</p>
+
+  <h3 id="t7-2">7.2 ★ Headers：if-match</h3>
+  <h4>操作手順</h4>
+  <p><b>Headers</b> タブをクリックし、<b>if-match</b> の行に Task 6 でコピーした etag を入れます。</p>
+  <h4>関連する概念（追加で取得したドキュメント）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Header</th><th>型</th><th>ドキュメントの説明</th></tr>
+    <tr><td><code>if-match</code></td><td>string、<b>必須</b></td><td>eTag の値で、ケースの最新の pxSaveDateTime。このケースを最後に更新したリクエストの応答の eTag と等しく、このアサインメントに対する GET の応答の eTag とも等しい</td></tr>
+    <tr><td><code>x-origin-channel</code></td><td>string、任意</td><td>サービスの出どころ。Web、Mobile、WebChat など。既定は Web</td></tr>
+  </table>
+  </div>
+  <p>etag を間違えたり古かったりすると（途中でだれかがケースを変えた）、<b>409 Conflict</b> になります（<a href="48.Extending-UI-options.ja.html#t5-4">48 の 5.4</a>）。実際に見てみたいなら、BO Portal でこのケースを一度変えてからリクエストを送ってください。</p>
+
+  <h3 id="t7-3">7.3 Body：2 つのフィールド</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Body</b> タブをクリックし、次を入力します：
+<pre><code>{
+    "content": {
+        "IncidentType": "Product faulty or unsafe",
+        "IncidentSubType": "Product not as described"
+    }
+}</code></pre>
+    </li>
+    <li><b>Save</b> をクリックし、続けて <b>Send</b> をクリックします。</li>
+    <li>JSON の応答を見て、リクエストが成功したことを確認します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>送信時には caseTypeID、parentCaseID は不要です（ケースの作成時にだけ必要）。content の IncidentType、IncidentSubType は、DetermineCategory というフローアクションの View にあるフィールドでなければなりません（2.1 の 2 つ目のルール）。</p>
+
+  <h3 id="t7-4">7.4 ★ サーバー側の実行順序</h3>
+  <p>追加で取得した PATCH のドキュメントには、サーバーがこのリクエストを受け取った後に何をするかが書かれています：</p>
+  <ol>
+    <li>データベースからケースを開く。</li>
+    <li>フローアクションの<b>前処理</b>を始める（Data Transform と Activity の両方を実行）。</li>
+    <li>リクエストボディと page instructions をケースにマージする。</li>
+    <li>送信されたアサインメントでこのアクションを実行する。</li>
+    <li>検証エラーを確認し、<b>後処理</b>を実行する。</li>
+  </ol>
+  <p>ドキュメントのほかの要点：</p>
+  <ul>
+    <li>ケースタイプが<b>悲観的ロック</b>を使う場合、アサインメントがロックされていないときにだけそれを取得できます。</li>
+    <li>前処理は refresh と submit のときに<b>もう一度実行</b>され、しかもリクエストボディをマージする<b>前</b>です。そのため前処理ではフィールドに既定値を設定するだけにすべきで、ユーザーがフォームで設定した値は前処理の Data Transform が設定した値を上書きします。</li>
+    <li>送信したのがアサインメントに定義された<b>ローカルアクション（local action）</b>の場合、API は元のアサインメントにとどまります。<b>コネクターアクション（connector action）</b>の場合、API はこのアサインメントを離れて新しいアサインメントを探し、見つかれば応答でその情報を返し、見つからなければ成功を表す <b>confirmation note</b> を返します。</li>
+    <li>フォームを送信するときは、前処理のロボティックオートメーション（robotic automation）は常にスキップされます。後処理のロボティックオートメーションが失敗すると、Skip automation と Submit のボタンが表示されます。</li>
+  </ul>
+  <div class="box tip">
+    <b>19、20、CSA 30 とのつながり</b>
+    前処理 / 後処理は <a href="19.Flow-Action-processing.ja.html">19 Flow Action processing</a> と <a href="20.Configuring-Flow-Action-post-processing.ja.html">20 Configuring Flow Action post-processing</a> で扱った仕組みそのものです。ローカルアクション / コネクターアクションは CSA <a href="../system-architect-v8/30.Automating-workflow-decisions.ja.html#t1-7">30 の 1.7</a> にあります。DX API は新しいルールを作ったわけではなく、Portal で Submit をクリックしたときに起きる一連の処理を、そのまま 1 つの PATCH として公開しているだけです。
+  </div>
+
+  <h3 id="t7-5">7.5 BO Portal で確認</h3>
+  <ol>
+    <li>App Studio に戻ってアプリケーションをプレビューし、<b>TellUsMore - BO Portal</b> を開きます。</li>
+    <li>Incidents の Landing page で、このケースの <b>Incident Type</b> と <b>Incident SubType</b> に値が入っていることを確認します。</li>
+  </ol>
+  <p>原文の Note：作成されたすべての作業項目と解決済みの作業項目は、<b>Work metrics</b> のダッシュボードで見られます。Confirm your work の節には、作業はこれらの手順の中で確認済みだと書かれています。</p>
+
+  <h3 id="t7-q">7.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Submit first assignment はどのエンドポイントとメソッドを使いますか？ Task 6 と何が違いますか？</summary>
+    <div class="ans">PATCH /assignments/{assignmentID}/actions/{actionID} です。パスは同じで、メソッドが GET（見る）から PATCH（実行する）に変わります。</div></details>
+  <details class="quiz"><summary>Q2. if-match には何を入れますか？ 間違えるとどうなりますか？</summary>
+    <div class="ans">Task 6 の応答の Header にある etag です。一致しないと 409 Conflict が返ります。</div></details>
+  <details class="quiz"><summary>Q3. viewType に none を入れるのはなぜですか？</summary>
+    <div class="ans">ケースのデータだけを求め、UI のメタデータは求めない（uiResources を返さない）ので、通信量を節約できるからです。</div></details>
+  <details class="quiz"><summary>Q4. サーバーは前処理とリクエストボディのマージのどちらを先に行いますか？ それは何を意味しますか？</summary>
+    <div class="ans">前処理が先で、その後にリクエストボディをマージします。そのため前処理では既定値を設定するだけにすべきで、リクエストの値がそれを上書きします。</div></details>
+  <details class="quiz"><summary>Q5. 送信の後、次のアサインメントがない場合、応答は何を返しますか？</summary>
+    <div class="ans">実行の成功を表す confirmation note です（コネクターアクションの場合）。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>8. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>OAuth 2.0 Client Registration</td><td>OAuth クライアントの登録</td><td>外部のクライアントを Pega に登録し、Client ID / Secret を得る</td></tr>
+    <tr><td>Password credentials</td><td>パスワードのグラント</td><td>クライアントが実在するオペレーターのユーザー名とパスワードを付けてトークンを取得する</td></tr>
+    <tr><td>Identity mapping</td><td>ID マッピング</td><td>送られてきたユーザー名をオペレーターに対応づける</td></tr>
+    <tr><td>Refresh token</td><td>リフレッシュトークン</td><td>アクセストークンの期限切れ後に新しいものを取得する</td></tr>
+    <tr><td>AllowedStartingFields</td><td>作成時に許可するフィールド</td><td>ケースの作成時に書けるフィールドのホワイトリストとなる Data Transform</td></tr>
+    <tr><td>Postman collection / workspace</td><td>リクエストのコレクション / ワークスペース</td><td>あらかじめ書かれたリクエスト / それを置く場所</td></tr>
+    <tr><td>Variables / {{password}}</td><td>変数 / 変数参照</td><td>server、baseUrl、ClientID など</td></tr>
+    <tr><td>Access token</td><td>アクセストークン</td><td>すべてのリクエストに付ける</td></tr>
+    <tr><td>caseInfo / availableActions / stages</td><td>ケース情報 / 使えるアクション / ステージ</td><td>ケース作成の応答にあるオブジェクト</td></tr>
+    <tr><td>nextAssignmentInfo</td><td>次のアサインメント</td><td>ケースの作成後、最初の画面のアサインメント ID をここから取る</td></tr>
+    <tr><td>actionID</td><td>アクション ID</td><td>フローアクションの ID（DetermineCategory）</td></tr>
+    <tr><td>excludeAdditionalActions</td><td>ほかのアクションを除外</td><td>このアクション 1 つの詳細だけを返す</td></tr>
+    <tr><td>etag / if-match</td><td>バージョンのタグ / 条件一致</td><td>GET の応答の Header から取り、PATCH のリクエストの Header で返す</td></tr>
+    <tr><td>Local action / Connector action</td><td>ローカルアクション / コネクターアクション</td><td>送信後に元のアサインメントにとどまる / 先に進む</td></tr>
+    <tr><td>Work metrics</td><td>作業指標のダッシュボード</td><td>作成されたすべての作業項目と解決済みの作業項目を見る</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Client credentials（31）vs Password credentials（50）</h4><p>前者のトークンはクライアントを表し、権限はアクセスグループから来ます。後者のトークンはオペレーターを表し、権限はそのオペレーターのものです。</p></div>
+    <div class="card"><h4>AllowedStartingFields vs フローアクションの View</h4><p>前者はケースの作成時に何を書けるかを決め、後者はアサインメントの送信時に何を書けるかを決めます。</p></div>
+    <div class="card"><h4>Task 6 の GET vs Task 7 の PATCH</h4><p>同じパスです。GET はアクションを見て etag を得るもので、PATCH はアクションを実行して if-match を返すものです。</p></div>
+    <div class="card"><h4>viewType=page vs none</h4><p>page：画面全体のメタデータを求め、画面を描くのに使います。none：データだけを求め、送信時に使います。</p></div>
+    <div class="card"><h4>caseInfo のケース ID vs アサインメント ID</h4><p>I-1 はケースです。ASSIGN-WORKLIST … I-1!CREATEFORM_DEFAULT はこのケース上の 1 つの作業です。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>9. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ OAuth 2.0 Client Registration「Sweet Life DX API Test」：Password credentials（Client credentials はチェックを外した）、pyDefaultIdentityMappingForPasswordGrant、Enable refresh token</li>
+    <li>☐ 保存の前に資格情報のファイルをダウンロードし、きちんと保管している（外に出さない、git に入れない）</li>
+    <li>☐ SL-TellUsMore-Work-Incident に AllowedStartingFields があり、.pyDescription = ""</li>
+    <li>☐ Postman のワークスペース Sweet Life DX API Test にコレクションをインポートし、Variables の 8 項目を入れて保存した</li>
+    <li>☐ Authorization：OAuth 2.0、Available tokens、Password = {{password}}。Get New Access Token が成功し、Use Token した</li>
+    <li>☐ Create new Incident - success が成功した。ケース ID を控え、nextAssignmentInfo のアサインメント ID をコピーした。BO Portal の Incidents に新しいケースが見える</li>
+    <li>☐ Get first assignment details（viewType=page）が成功した</li>
+    <li>☐ Get submit action details（actionID=DetermineCategory、excludeAdditionalActions=true）が成功し、応答の Header の etag をコピーした</li>
+    <li>☐ Submit first assignment（viewType=none、if-match=etag、2 つのフィールド）が成功した。BO Portal で Incident Type、SubType に値が入っている</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>10. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>SSA ルートはここで終わり</b>：50 項目の最後の項目です。<a href="index.ja.html">このルートの進捗表</a>に戻って、まだ生成していない、またはまだ行っていない項目を確認してください。</li>
+    <li><b>この問題で練習する Module</b>：<a href="48.Extending-UI-options.ja.html">48 Extending UI options</a>（第 5 節 The Constellation DX API）。</li>
+    <li><b>ルート上の前の項目</b>：<a href="49.Blending-Traditional-UI-and-Constellation.ja.html">49 Blending Traditional UI and Constellation</a>（同じ Sweet Life のインスタンス）。</li>
+    <li><b>このディレクトリの関連ノート</b>：<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31 Accessing a Pega application using the Pega API</a>（Client credentials 版の OAuth の登録と POST /cases）、<a href="18.Configuring-Case-locking.ja.html">18 Configuring Case locking</a>（if-match の背景にある楽観的ロック）、<a href="19.Flow-Action-processing.ja.html">19</a> / <a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a>（PATCH の実行順序の中の前処理と後処理）、<a href="47.Debugging-Constellation-applications.ja.html">47 Debugging Constellation applications</a>（同じ Incident で、Tracer で DX API を見る）、<a href="01.Creating-a-Pega-Platform-application.ja.html">01</a>（DX API が 2 種類のフロントエンドを支えることに初めて触れた）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a>（AllowedStartingFields の書き方）、<a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3">61 の第 3 節</a>（ブラウザーで DX API のリクエストを見る）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Exploring the DX API」Challenge (v3) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

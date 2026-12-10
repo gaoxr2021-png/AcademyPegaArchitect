@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data against a pattern</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data against a pattern</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="26.Validating-data-against-a-pattern-Challenge.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Edit Validate を作る：Validate Aadhaar ID</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 3 つの要件を正規表現にする</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Edit Validate ルールを新しく作る</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ この Java を読む</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 保存と、どこで動くか</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Aadhaar ID のプロパティを作る</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 なぜ TGB-FW-HR-Data-Candidate に作るか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 プロパティを作り、完全なフォームに変える</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Max length、Expected length、Use validate</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 保存して relevant record にする</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. フィールドを Collect Personal Details に加える</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Candidate の View を開く</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Aadhaar ID のフィールドを加える</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Required：Country by Code = IND</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Visibility：同じ条件</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 フィールドを並べて保存する</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ Confirm your work：4 つのまちがった値</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">5. 完了後のセルフチェック</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Validating data against a pattern</h1>
+  <div class="cn">インドの候補者に Aadhaar ID を加える：カスタムの Java の Edit Validate + プロパティの Use validate + 国によって表示し必須にする —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">3 Tasks</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>TGB はインドに支社を開きます。インドから来る候補者は、身分の証明として <b>Aadhaar ID</b>（インドの 12 桁の住民の身分番号）を示す必要があります。インドの候補者が入れる Aadhaar ID が次を満たすようにします：</p>
+  <ol>
+    <li>英字や特殊文字を含まない。</li>
+    <li>4 桁の数字の 3 つの組からなり、組と組のあいだは空白 1 つで区切る。</li>
+    <li>0 や 1 で始まらない。</li>
+  </ol>
+  <p>さらに <b>Collect personal details</b> のステップの Candidate の情報のレイアウトに Aadhaar ID のフィールドを加えます：<b>ユーザーが国にインド（IND）を選んだときだけ表示し、必須にします</b>。この Challenge にはデモ動画がないので、Detailed Tasks にそって進めます。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>名前（そのまま残す）</th><th>要件</th><th>Task</th></tr>
+    <tr><td>Edit Validate ルール</td><td><b>Validate Aadhaar ID</b>（ValidateAadhaarID）</td><td>Java の正規表現で 3 つの要件を検証</td><td>1</td></tr>
+    <tr><td>Property</td><td><b>Aadhaar ID</b>、クラス <code>TGB-FW-HR-Data-Candidate</code></td><td>Max length 14、Expected length 14、Use validate = ValidateAadhaarID、relevant record</td><td>2</td></tr>
+    <tr><td>View</td><td>Candidate の View（Collect Personal Details のステップ）</td><td>Aadhaar ID を加える。Required と Visibility はどちらも Country by Code = IND</td><td>3</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がなく、この表は Scenario と Detailed Tasks から整理したものです。</p>
+
+  <h3>どの手順をどの Studio で行うか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>やること</th><th>どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>Edit Validate を作り、Java を書く</td><td>Dev Studio</td><td>App Studio には Edit Validate というルールがなく、Java も書けない</td></tr>
+    <tr><td>2</td><td>プロパティを作り、長さと Use validate を設定する</td><td>Dev Studio</td><td>Use validate はプロパティの Advanced タブにあり、App Studio のフィールドの設定にはない</td></tr>
+    <tr><td>3</td><td>フィールドを加え、表示と必須の条件を設定する</td><td>App Studio</td><td>View と Condition Builder は Constellation の App Studio の設定</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank">Challenge：Validating data against a pattern (v8) ↗</a> Scenario</td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1。概念の根拠は <a href="25.Validating-data-against-a-pattern.ja.html">25</a> で取得した About Edit Validate rules など</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3 + Confirm your work。Required / Visibility の設定は CSA 44、40 でドキュメントにそって書いた手順と同じ</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがなく（リンクはフッターの共通のものだけ）、25 で追加取得したドキュメントを使います。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：終えた後</h3>
+  <div class="hier">
+    <div class="lvl top">Candidate のケース · Collect Personal Details のステップ · Candidate の View</div>
+    <div class="lvl stage">Aadhaar ID のフィールド · Visibility と Required = Country by Code is equal to IND</div>
+    <div class="lvl process">プロパティ .Aadhaar ID（TGB-FW-HR-Data-Candidate）· Max / Expected length 14 · Use validate</div>
+    <div class="lvl step">Edit Validate ValidateAadhaarID · Java の正規表現 ^[2-9][0-9]{3}\s[0-9]{4}\s[0-9]{4}$</div>
+  </div>
+
+  <div class="box tip">
+    <b>25 とこれまでのページとのつながり</b>
+    Task 1 は <a href="25.Validating-data-against-a-pattern.ja.html#t1-3">25 の 1.3</a> の「カスタムの Java」の列です。Task 2 は <a href="25.Validating-data-against-a-pattern.ja.html#t1-4">25 の 1.4</a> の 1 つめの付け先（プロパティの Use validate）です。Task 3 の条件付きの必須は CSA <a href="../system-architect-v8/44.Validating-data.ja.html#t1-3">44 の 1.3</a> の Required を Custom Condition にしたもので、条件付きの表示は CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html#t2-2">40 の 2.2</a> です。Collect Personal Details は <a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-2">20</a> で後処理を付けたフォームそのものです。国のコードで候補者を分けるのに、<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html#t1-4">07</a> はサーカムスタンスを使いました。
+  </div>
+
+  <div class="box">
+    <b>原文の 3 か所の書き方のずれ</b>
+    ① Task 1 の 3 つめの手順は「On the Create Property form」と書いていますが、このとき開いているのは Create Edit Validate のフォームで、原文の書きまちがいです。② 同じステップがシナリオでは Collect personal details、Task 3 の見出しでは Collect personal information、Task 3 の本文では Collect Personal Details と呼ばれ、インスタンスでの名前は <b>Collect Personal Details</b> です（<a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a> と同じインスタンス）。③ Task 3 の 4 つめの手順は Aadhar ID（a が 1 つ少ない）と書いていますが、プロパティの名前は Aadhaar ID です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）から、概念の根拠は 25 で取得した公式ドキュメントからです。補足の枠は 3 か所で、どれもインスタンスでの確認待ちです：補足 1（3.3）Condition Builder の Country by Code がどのプロパティにあたるか。補足 2（3.5）「図のとおりにフィールドを並べる」の図が取得できない。補足 3（3.6）インドでない候補者のフィールドが空のとき、Java の「空の値は false を返す」がまちがってエラーを出さないか。
+    <br>用語：Edit Validate、Use validate、relevant record、Required / Visibility、Custom Condition は設定名として英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create an Edit Validate Rule to test the Aadhaar ID pattern <span class="en">Edit Validate を作る</span></h2>
+  <div class="meta">Detailed Tasks 1 に対応（もとの 1–6 の手順）
+    <a href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 3 つの要件を正規表現にする</h3>
+  <p>Challenge は正規表現 <code>^[2-9]{1}[0-9]{3}\s[0-9]{4}\s[0-9]{4}$</code> をそのまま示しています。写せば通りますが、シナリオの 3 つの要件にどう対応するかを 1 つずつ見る価値があります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>部分</th><th>意味</th><th>どの要件にあたるか</th></tr>
+    <tr><td><code>^</code> … <code>$</code></td><td>最初から最後までマッチし、前後に余分な文字があってはいけない</td><td>1（前後に英字や記号がまぎれこむのを防ぐ）</td></tr>
+    <tr><td><code>[2-9]{1}</code></td><td>1 桁めは 2 から 9 のどれかの数字</td><td>3（0 や 1 で始まらない）</td></tr>
+    <tr><td><code>[0-9]{3}</code></td><td>さらに 3 桁の数字が続き、1 つめの 4 桁の組になる</td><td>1、2</td></tr>
+    <tr><td><code>\s</code></td><td>空白文字 1 つ（スペース）</td><td>2（組のあいだに空白 1 つ）</td></tr>
+    <tr><td><code>[0-9]{4}</code></td><td>2 つめの 4 桁の数字の組</td><td>1、2</td></tr>
+    <tr><td><code>\s[0-9]{4}</code></td><td>空白 + 3 つめの 4 桁の数字の組</td><td>1、2</td></tr>
+  </table>
+  </div>
+  <p>合わせると：全体の長さは 14 文字（12 桁の数字 + 2 つの空白）で、これが Task 2 で Max length を 14 にする理由です。<code>\s</code> は厳密にはどんな空白（Tab を含む）にもマッチしますが、このシナリオには十分です。スペースだけを認めたいなら、本当のスペースの文字を 1 つ書きます。</p>
+
+  <h3 id="t1-2">1.2 Edit Validate ルールを新しく作る</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>Dev Studio のヘッダーの <b>Create › Data Model › Edit Validate</b> で、Create Edit Validate のフォームを開きます（原文の 3 つめの手順は Create Property form と書きまちがえている）。</li>
+    <li><b>Label</b>：<code>Validate Aadhaar ID</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Edit Validate のただ 1 つのキーは <b>Identifier</b> で、正しい Java の識別子でなければならないので、Label の空白は取り除かれ、<code>ValidateAadhaarID</code> ができます。Task 2 で参照するのはこの名前です（<a href="25.Validating-data-against-a-pattern.ja.html#t1-5">25 の 1.5</a>）。</li>
+    <li>Create のフォームでクラスを選ぶ必要はありません：Edit Validate のルール解決はクラス階層を見ず、すべてのクラスで使えます。どのルールセットに入るか（既定はアプリケーションのメインのルールセット）には注意します。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ この Java を読む</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Validate Aadhaar ID のフォームの <b>Java Source</b> のフィールドに、原ページが示すコードを貼り付けます（下は 1 行ずつの説明で、別のコードではありません）。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>コードがすること</th><th>説明</th></tr>
+    <tr><td>文字列 <code>regex</code> を定義する</td><td>Java の文字列ではバックスラッシュを 2 回書く必要があるので、コードでは <code>\\s</code> で、正規表現のエンジンに渡ってはじめて <code>\s</code> になる。バックスラッシュを 1 つだけ書くとコンパイルエラーになる。</td></tr>
+    <tr><td><code>java.util.regex.Pattern.compile(regex)</code></td><td>正規表現を Pattern のオブジェクトにコンパイルする。完全修飾名で書くのは、Edit Validate のコードの本体には import 文がないから。</td></tr>
+    <tr><td><code>if (theValue == null || theValue.trim().equals("")) return false;</code></td><td>空の値か空白だけのときは、すぐに失敗と判定する。<code>theValue</code> はプラットフォームが渡すユーザーの入力。</td></tr>
+    <tr><td><code>p.matcher(theValue)</code> → <code>m.matches()</code></td><td><code>matches()</code> は<b>文字列全体</b>のマッチを求め（正規表現の ^ $ との二重の保証）、true / false を返す。</td></tr>
+    <tr><td><code>return m.matches();</code></td><td>true = 形式が正しい。false = プラットフォームが検証のエラーを出す。</td></tr>
+  </table>
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Edit Validate の Java は「theValue を受け取り、boolean を返す」メソッドの本体です（<a href="25.Validating-data-against-a-pattern.ja.html#t1-5">25 の補足 1</a>）。</li>
+    <li>このコードは文字列のマッチングだけをし、データベース、ファイル、ネットワークの操作はないので、カスタムの Java の中でいちばんリスクの低い書き方です（<a href="25.Validating-data-against-a-pattern.ja.html#t1-3">25 の 1.3</a> のセキュリティの注意）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 保存と、どこで動くか</h3>
+  <ol>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <ul>
+    <li>プラットフォームには実は定義済みの Aadhaar ID の Edit Validate があります（<a href="25.Validating-data-against-a-pattern.ja.html#t1-3">25 の 1.3</a> が名指ししている）。この問題で自分で 1 つ書くのは、カスタムの Java を練習するためです。</li>
+    <li>その結果：カスタムの Java は<b>サーバー側で、送信のときに</b>動き、フィールドを離れてすぐにエラーを出すわけではありません。これが 3.6 の「フィールドから出ても動かなければ Submit をクリックする」の理由です。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 正規表現のどの部分が「0 や 1 で始まらない」を保証しますか？</summary>
+    <div class="ans">[2-9]{1} です：1 桁めは 2 から 9 しか許されません。</div></details>
+  <details class="quiz"><summary>Q2. なぜ Java のコードでは \s ではなく \\s と書くのですか？</summary>
+    <div class="ans">Java の文字列リテラルではバックスラッシュをエスケープする必要があり、2 つのバックスラッシュで 1 つを表すからです。</div></details>
+  <details class="quiz"><summary>Q3. Label に Validate Aadhaar ID を入れると、できる Identifier は何ですか？なぜですか？</summary>
+    <div class="ans">ValidateAadhaarID です。Identifier は正しい Java の識別子でなければならず、空白を含められないからです。</div></details>
+  <details class="quiz"><summary>Q4. コードが false を返すのは何を意味しますか？</summary>
+    <div class="ans">入力の形式が正しくなく、プラットフォームがそのフィールドに検証のエラーを出すことです。</div></details>
+  <details class="quiz"><summary>Q5. このカスタムの Edit Validate はどこで、いつ動きますか？</summary>
+    <div class="ans">サーバー側で、ユーザーがフォームを送信するときです。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create the Aadhaar ID property <span class="en">Aadhaar ID のプロパティを作る</span></h2>
+  <div class="meta">Detailed Tasks 2 に対応（もとの 1–10 の手順）
+    <a href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 なぜ TGB-FW-HR-Data-Candidate に作るか</h3>
+  <ul>
+    <li>Collect Personal Details のフォームの名前や国などのフィールドは、どれも Candidate のケースの埋め込みのページ <b>Candidate</b> の中にあり、この埋め込みのページのクラスが <code>TGB-FW-HR-Data-Candidate</code> です（<a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-4">20</a> で関係者を加えるときに使ったのもこのクラス）。Aadhaar ID は候補者という人のプロパティなので、国のコードと同じデータのクラスに置き、そうしてはじめて Task 3 で Candidate の埋め込みのデータのフィールドの一覧に見つかります。</li>
+    <li>クラス名の FW（Framework）はフレームワークの層を表します：ここに作れば、あとでほかの HR のアプリケーションの候補者でも使えます。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 プロパティを作り、完全なフォームに変える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Create › Data Model › Property</b>。</li>
+    <li><b>Label</b>：<code>Aadhaar ID</code>、<b>Apply to</b>：<code>TGB-FW-HR-Data-Candidate</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li>プロパティのフォームで <b>Convert to advance configuration</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>'25 のプロパティのフォームは既定では簡易版で、Advanced タブは Convert to advance configuration をクリックしてはじめて出ます（CSA ルートの 50 でも出てきた）。これはふつう一方向の変換です。</li>
+    <li>プロパティの種類は既定の Text でちょうどよいのです：Aadhaar ID には空白があり、しかも数量ではなく識別番号なので、Integer を使うべきではありません（先頭の桁や空白が問題になる）。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Max length、Expected length、Use validate</h3>
+  <h4>操作手順（Advanced タブ）</h4>
+  <ol>
+    <li><b>Max length</b>：<code>14</code>。ユーザーは 14 文字を超えて入れられません。</li>
+    <li><b>Expected length</b>：<code>14</code>。</li>
+    <li><b>Use validate</b>：<code>ValidateAadhaarID</code> を入れるか選び、ユーザーがこのプロパティに値を入れるときに Task 1 の検証が適用されるようにします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>設定</th><th>はたらき</th><th>どんなまちがいを止めるか</th></tr>
+    <tr><td>Max length 14</td><td>入力欄は最大 14 文字まで受け付ける</td><td>長すぎるもの（数字を打ちすぎた）</td></tr>
+    <tr><td>Expected length 14</td><td>入力欄の幅を UI に伝える、表示のヒント</td><td>まちがいは止めない</td></tr>
+    <tr><td>Use validate</td><td>Edit Validate を付ける</td><td>短すぎる、空白がない、英字がある、0 / 1 で始まる</td></tr>
+  </table>
+  </div>
+  <p>Max length は「長すぎる」しか防げず、「短すぎる」と「形式がちがう」は Edit Validate に頼る必要があります。これが <a href="25.Validating-data-against-a-pattern.ja.html#t1-4">25 の 1.4</a> の 1 行めです：プロパティに付ければ、このプロパティを使うすべてのフォームに検証が自動で付き、フォームごとに 1 回ずつ設定する必要はありません。</p>
+
+  <h3 id="t2-4">2.4 保存して relevant record にする</h3>
+  <ol>
+    <li><span class="kbd">Save</span>。</li>
+    <li>プロパティを <b>relevant record</b> にします（プロパティのフォームの Actions メニューの Mark as relevant record）。</li>
+  </ol>
+  <ul>
+    <li>なぜか：Dev Studio で作ったプロパティは、既定では App Studio のフィールドの一覧に出てきません。relevant record にすると、Task 3 で View にフィールドを加えるときに見つかるようになります（CSA ルートの 47 で同じ理屈を説明した）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Aadhaar ID のプロパティはどのクラスに作りますか？なぜですか？</summary>
+    <div class="ans">TGB-FW-HR-Data-Candidate です：候補者の情報の埋め込みのデータのクラスで、フォームの国などのフィールドもここにあるからです。</div></details>
+  <details class="quiz"><summary>Q2. Max length はなぜ 14 ですか？</summary>
+    <div class="ans">12 桁の数字と 2 つの空白だからです。</div></details>
+  <details class="quiz"><summary>Q3. Max length で Edit Validate の代わりになりますか？</summary>
+    <div class="ans">なりません。長すぎるのを防ぐだけで、短すぎる、形式がちがうは Edit Validate に頼る必要があります。</div></details>
+  <details class="quiz"><summary>Q4. Use validate はプロパティのフォームのどこにありますか？見えるようにするには先に何をしますか？</summary>
+    <div class="ans">Advanced タブです。先に Convert to advance configuration をクリックします。</div></details>
+  <details class="quiz"><summary>Q5. なぜプロパティを relevant record にするのですか？</summary>
+    <div class="ans">App Studio のフィールドの一覧に出るようにし、Task 3 で View に加えられるようにするためです。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Add the Aadhaar ID field to the Collect personal information Step <span class="en">フォームに加えて条件を設定する</span></h2>
+  <div class="meta">Detailed Tasks 3 に対応（もとの 1–11 の手順）+ Confirm your work
+    <a href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 Candidate の View を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio › Case Types › <b>Candidate</b>。</li>
+    <li><b>Collect Personal Details</b> のステップで <b>Configure User Action</b>（または Configure View）をクリックします。</li>
+    <li>フォームの <b>Candidate</b> の埋め込みのデータのフィールドをクリックし、Candidate の View の編集に入ります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Candidate は Embedded data のフィールドで、自分の View を持っています。フォームで見えるその部分（名前、国……）が、この埋め込まれた View です。フィールドは外側のフォームではなく、この子の View に加えます。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 Aadhaar ID のフィールドを加える</h3>
+  <ol>
+    <li>Candidate の View のフィールドの一覧に <b>Aadhaar ID</b> を加えます（2.4 で relevant record にしてはじめて一覧に出る）。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ Required：Country by Code = IND</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Aadhaar ID の行で <b>Configure</b>（歯車）のアイコンをクリックします。</li>
+    <li><b>Required</b> のドロップダウンで <b>Custom Condition</b> を選び、<b>Configure Required Condition</b> をクリックします。</li>
+    <li>Condition Builder の 3 つの欄：Field = <b>Country by Code</b>、Conditional operator = <b>is equal to</b>、Value = <code>IND</code>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>CSA <a href="../system-architect-v8/44.Validating-data.ja.html#t1-3">44 の 1.3</a> では Required を Always にしました。ここは Custom Condition にして、インドの候補者だけ必須にします。Required の 3 つの選択肢（Never / Always / Custom Condition）は 44 で対照しました。</li>
+    <li>IND は ISO 3166 の 3 文字の国のコードで、<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07</a> の CAN、USA と同じ体系です。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：Country by Code はどのプロパティか（インスタンスでの確認待ち）</b>
+    Condition Builder に表示されるのはフィールドの表示名です。同じインスタンスの 07 の書き方（Candidate の <code>.Candidate.pyCountryCode</code>）から、Country by Code は pyCountryCode の表示名で、フォームの国のドロップダウンにあたると考えられます。一覧に「Country」で始まるフィールドがいくつもあるときは、フォームの国のドロップダウンと同じものを選びます。
+  </div>
+
+  <h3 id="t3-4">3.4 Visibility：同じ条件</h3>
+  <ol>
+    <li><b>Visibility</b> のドロップダウンで <b>Custom Condition</b> を選び、<b>Configure Visibility Condition</b> をクリックします。</li>
+    <li>3.3 の 3 つめの手順をくり返します：Country by Code is equal to IND。</li>
+    <li><span class="kbd">Save</span> をクリックし、Aadhaar ID の 2 つの条件を保存します。</li>
+  </ol>
+  <ul>
+    <li>2 つの条件をどちらも設定する理由：Visibility だけだと、インドの候補者には見えるが、入れなくてもよくなります。Required だけだと、インドでない候補者に自分と関係のない欄が見えます（しかも隠せない）。2 つを同じ条件にしてはじめて「インドの候補者だけに見え、見えたら必ず入れる」になります。</li>
+    <li>条件付きの表示のやり方は CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html#t2-2">40 の 2.2</a> と同じです。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 フィールドを並べて保存する</h3>
+  <ol>
+    <li>原ページの図のとおりにフィールドを並べます。</li>
+    <li>Candidate のケースタイプを保存します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：フィールドの順番（スクリーンショットでの確認待ち）</b>
+    原ページは図で並べ方を示していて、取得できません。ふつうに考えれば、Aadhaar ID を国のフィールドの下に置くと考えられます：ユーザーがまず国を選ぶと、すぐ下に Aadhaar ID が出るので、読む順番が自然です。順番は Confirm your work の 4 つのテストに影響しません。
+  </div>
+
+  <h3 id="t3-6">3.6 ★ Confirm your work：4 つのまちがった値</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Preview</b> をクリックし、Candidate のケースを作ります。</li>
+    <li>Collect personal information のフォームで国に India を選ぶと、Aadhaar ID のフィールドが出ます。</li>
+    <li>下の表の値を順に入れ、そのたびにフィールドの外をクリックして、どれもエラーになることを確かめます。<b>フィールドから出ても検証が動かなければ Submit をクリックします</b>（原文の Note。理由は 1.4）。</li>
+    <li><code>2234 4588 9012</code> を入れ、フィールドから出て、エラーがないことを確かめます。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>入力</th><th>原文が示す失敗の理由</th><th>正規表現のどの部分で止まるか</th></tr>
+    <tr><td><code>1234 5678 90</code></td><td>桁数が足りない</td><td>1 桁めの 1 がすでに [2-9] を満たさない。3 つめの組が 2 桁しかなく [0-9]{4} も満たさない</td></tr>
+    <tr><td><code>1234 4588 9012</code></td><td>1 で始まる</td><td>[2-9]{1}</td></tr>
+    <tr><td><code>223456789012</code></td><td>区切りがない</td><td>\s</td></tr>
+    <tr><td><code>2234 5678 90AB</code></td><td>英字がある</td><td>最後の組の [0-9]{4}</td></tr>
+    <tr><td><code>2234 4588 9012</code></td><td>（通るべき）</td><td>すべて満たす</td></tr>
+  </table>
+  </div>
+  <p>もう一度、国にほかを選んで試します：Aadhaar ID のフィールドは出ず、入力も求められないはずです。</p>
+  <div class="box extra">
+    <b>補足 3：インドでない候補者が送信するとき、まちがってエラーにならないか（インスタンスでの確認待ち）</b>
+    Java には「空の値は false を返す」と書かれています。フィールドが隠れていて空のとき、プラットフォームがそれでもこのプロパティに Edit Validate を動かすと、インドでない候補者の送信が止められてしまいます。プラットフォームのふつうの動きでは、空の値はふつう Edit Validate を起こさないと考えられ（必須かどうかは Required が扱う）、だから Challenge はふれていないのでしょう。確かめ方：国に USA を選んでそのまま Submit し、通れば問題ありません。止められたら、コードの空の値の行を <code>return true;</code> に変え、「必須かどうか」は 3.3 の Required の条件に完全にまかせます。
+  </div>
+
+  <h3 id="t3-q">3.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Aadhaar ID のフィールドはどの View に加えますか？</summary>
+    <div class="ans">Collect Personal Details のフォームの、Candidate の埋め込みのデータのフィールドの Candidate の View です。</div></details>
+  <details class="quiz"><summary>Q2. Required と Visibility にはそれぞれ何を選び、条件は何ですか？</summary>
+    <div class="ans">どちらも Custom Condition を選び、条件は Country by Code is equal to IND です。</div></details>
+  <details class="quiz"><summary>Q3. Visibility だけ設定して Required を設定しないとどうなりますか？</summary>
+    <div class="ans">インドの候補者に Aadhaar ID は見えますが、空のまま送信できてしまいます。</div></details>
+  <details class="quiz"><summary>Q4. 223456789012 はなぜ通らないのですか？</summary>
+    <div class="ans">組のあいだの空白がなく、正規表現の \s を満たさないからです。</div></details>
+  <details class="quiz"><summary>Q5. まちがえて入れたあとフィールドから出てもエラーにならないのは、設定がまちがっているということですか？</summary>
+    <div class="ans">そうとはかぎりません。カスタムの Java の Edit Validate はサーバー側で、送信のときに動くので、Submit をクリックしてから見ます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Aadhaar ID</td><td>インドの住民の身分番号</td><td>12 桁の数字で、4-4-4 を空白で区切り、0 / 1 で始まらない</td></tr>
+    <tr><td>Validate Aadhaar ID / ValidateAadhaarID</td><td>Edit Validate の Label / Identifier</td><td>Task 1</td></tr>
+    <tr><td>Java Source</td><td>Java のソース</td><td>Edit Validate のフォームでコードを書くフィールド</td></tr>
+    <tr><td>theValue</td><td>入力の値</td><td>コードでユーザーの入力を受け取る変数</td></tr>
+    <tr><td>Regex / Pattern / Matcher</td><td>正規表現 / コンパイルしたパターン / マッチャー</td><td>java.util.regex</td></tr>
+    <tr><td>Max length / Expected length</td><td>最大の長さ / 予想の長さ</td><td>14 / 14</td></tr>
+    <tr><td>Use validate</td><td>検証の使用</td><td>プロパティの Advanced タブで Edit Validate を参照する</td></tr>
+    <tr><td>Convert to advance configuration</td><td>完全な設定に変える</td><td>プロパティの Advanced タブを開く</td></tr>
+    <tr><td>Relevant record</td><td>関連レコード</td><td>Dev Studio で作ったプロパティを App Studio に出す</td></tr>
+    <tr><td>Custom Condition</td><td>カスタムの条件</td><td>Required / Visibility の選択肢</td></tr>
+    <tr><td>Country by Code / IND</td><td>国のコードのフィールド / インド</td><td>条件のフィールドと値</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Max length vs Edit Validate</h4><p>前者は長すぎるのを防ぐだけです。後者は形式をすべて確かめます。</p></div>
+    <div class="card"><h4>Required vs Visibility</h4><p>1 つは必ず入れるかを、1 つは見えるかを扱います。この問題では 2 つを同じ条件にします。</p></div>
+    <div class="card"><h4>定義済みの Aadhaar vs 自分で書く Java</h4><p>定義済みのものはクライアント側でフィールドを離れるとすぐ知らせます。この問題で自分で書くものはサーバー側で、送信してはじめて知らせます。</p></div>
+    <div class="card"><h4>プロパティに付ける vs フォームに付ける</h4><p>Use validate はプロパティに付け、すべてのフォームで共通です。条件付きの必須はこの View に付け、このフォームにだけ効きます。</p></div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>5. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Edit Validate <b>Validate Aadhaar ID</b>（ValidateAadhaarID）を作り、Java Source に原文のコードを貼って保存した</li>
+    <li>☐ プロパティ <b>Aadhaar ID</b> を <code>TGB-FW-HR-Data-Candidate</code> に作った</li>
+    <li>☐ Advanced タブ：Max length 14、Expected length 14、Use validate = ValidateAadhaarID</li>
+    <li>☐ プロパティを relevant record にした</li>
+    <li>☐ Candidate の View（Collect Personal Details）に Aadhaar ID を加えた</li>
+    <li>☐ Required = Custom Condition：Country by Code is equal to IND</li>
+    <li>☐ Visibility = Custom Condition：同じ条件</li>
+    <li>☐ Candidate のケースタイプを保存した</li>
+    <li>☐ プレビュー：4 つのまちがった値はどれもエラーになり、2234 4588 9012 は通る。インド以外の国ではこのフィールドが見えない</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="27.Keyed-Data-Pages.ja.html">27. Module "Keyed Data Pages"</a> と <a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html">28. Challenge "Sourcing a page property with a keyed Data Page"</a>。</li>
+    <li><b>対になるモジュール</b>：<a href="25.Validating-data-against-a-pattern.ja.html">25 Validating data against a pattern</a>（定義済み vs カスタム、2 つの付け先）。</li>
+    <li><b>前の項目</b>：<a href="24.Field-values.ja.html">24 Field values</a>（何を入れられるかを制限し、この問題の「形式を検証する」と補い合う）。</li>
+    <li><b>同じインスタンスの前の問題</b>：<a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a>（Collect Personal Details の後処理）、<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07</a>（国のコードによる特殊化）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/44.Validating-data.ja.html">44 Validating data</a>（App Studio の Required と検証の条件）、<a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.ja.html">43 Validating data in Dev Studio</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Validating data against a pattern」Challenge (v8) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Securing and auditing data</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Securing and auditing data</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="36.Securing-and-auditing-data.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. 数据加密</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 加密是什么、加密什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 密码算法与密钥</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 加密、解密三步</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 类级 vs 属性级</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 类级：加密 BLOB</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 属性级：PropertyEncrypt Policy</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. 字段级审计</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 平台默认记录的历史</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 字段级审计记什么</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 在 Case Type 的 Settings 里开启</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 官方文档的限制与后续步骤</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合练习</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Securing and auditing data</h1>
+  <div class="cn">用加密保护敏感数据，用字段级审计记录敏感字段的每一次修改 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Advanced</span>
+    <span class="tag">Security</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>说明数据加密的目的；</li>
+    <li>加密单个属性和 BLOB；</li>
+    <li>为 Case Type 实现字段级审计。</li>
+  </ul>
+  <p>平台会自动记录 Case 上做过的 Action（谁、什么时候处理过）。字段级审计在此基础上监控重要或敏感数据的变化；加密则把数据编码，防止越权访问。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/securing-and-auditing-data/v5/in/92306" target="_blank">Module：Securing and auditing data (v5) ↗</a></td><td>30 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/data-encryption/v4/in/92306/74906" target="_blank">Data encryption ↗</a></td><td>15 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/field-level-auditing/v6/in/92306/74906" target="_blank">Field-level auditing ↗</a></td><td>10 min</td></tr>
+    <tr><td>1.6 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy.html" target="_blank">Creating an access control policy ↗</a>（34 号抓过）</td><td>—</td></tr>
+    <tr><td>2.4 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/enabling-field-level-auditing.html" target="_blank">Enabling field-level auditing ↗</a>（为 37 抓的，docs 搜索补抓）</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：两件事各防什么</h3>
+  <div class="hier">
+    <div class="lvl top">敏感数据（TIN、信用卡号、银行账号……）</div>
+    <div class="lvl stage">加密：防"看到"——没有密钥就读不懂（双向，可解密）</div>
+    <div class="lvl process">类级：整个 BLOB 加密 ｜ 属性级：PropertyEncrypt Policy</div>
+    <div class="lvl step">字段级审计：防"改了没人知道"——旧值、新值、谁、何时</div>
+    <div class="lvl alt">密码：既不加密也不审计，用不可逆的哈希保存</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 33、34 的衔接</b>
+    属性级加密靠的是 ABAC 的 <b>PropertyEncrypt</b> Action（<a href="33.Access-control.html#t4-5">33 的 4.5</a>），和 <a href="34.Securing-an-application-using-attribute-based-access-control.html">34</a> 里做的 <b>PropertyRead</b> 掩码是同一种记录（Access Control Policy）的两种 Action：一个管"存成什么样"，一个管"谁看得见"。字段审计的 Field History 要放进 Case 视图的一个标签里，加标签的做法和 CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html#t2-4">40 的 2.4</a> 加 History 标签相同。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Topic 1 的三步加密图有编号文字说明，已按原文写；三张示意图（Class 表单、PropertyEncrypt Policy、字段审计对比图）抓不到。补充框 2 处，待 Academy 核对：补充一（1.5）Class 表单上 Encrypt BLOB 的位置；补充二（2.3）单个字段与嵌入数据字段审计的对比图。两个 Topic 的知识检查都没有文字题干，综合练习按正文自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data encryption <span class="en">数据加密</span></h2>
+  <div class="meta">对应 Topic：Data encryption · 15 min
+    <a href="https://academy.pega.com/topic/data-encryption/v4/in/92306/74906" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 加密是什么、加密什么</h3>
+  <p><b>数据加密（data encryption）</b>把数据安全地编码，防止组织内外的越权访问。例：替医疗理赔公司做支持的客服或外包商，不能看到客户的个人身份信息（PII）。</p>
+  <ul>
+    <li>加密是<b>双向</b>的：获授权的用户能解密。</li>
+    <li>常被加密的数据：社保号（SSN）或纳税人识别号（TIN）、信用卡号、账号。</li>
+    <li>原文 Note：用户密码存在 password 类型的属性里，默认用另一种<b>不可逆</b>的方法保护，叫<b>哈希（hashing）</b>。哈希只能比对、不能还原，和加密不同。</li>
+    <li>原文 Note：加密只是安全的一方面，完整实践见 Security Checklist（CSA <a href="../system-architect-v8/51.Application-security.html#t1-4">51 的 1.4</a>）。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 密码算法与密钥</h3>
+  <ul>
+    <li>加密用<b>密码算法（cipher）</b>把可读文本变成不可读格式，加密和解密都靠它。</li>
+    <li>算法用一个<b>密钥（key，一个字符串）</b>产生唯一的加密结果。每个组织用自己的密钥，所以大家用同一个算法也得到不同结果。</li>
+    <li>Pega 支持<b>对称</b>和<b>非对称</b>加密。</li>
+    <li>原文 Note：从 '25 起，客户自管的部署可以开启 <b>FIPS 140-3 合规模式</b>，只用 FIPS 认可的加密模块和算法，满足美国联邦安全要求。</li>
+  </ul>
+  <div class="two">
+    <div class="card"><h4>对称加密</h4><p>加密和解密用<b>同一把</b>主密钥（master key）。类比：一把钥匙开关同一把锁。</p></div>
+    <div class="card"><h4>非对称加密</h4><p>加密和解密用<b>不同</b>的密钥，私钥（private key）用来解密。类比：信箱投信口谁都能投，只有有钥匙的人能取。</p></div>
+  </div>
+
+  <h3 id="t1-3">1.3 加密、解密三步</h3>
+  <div class="flow">
+    <div class="st">① 密钥库 keystore：存主密钥（对称）或私钥（非对称）</div>
+    <div class="st process">② 加密：算法代入密钥，生成密文</div>
+    <div class="st alt">③ 解密：对称用同一主密钥，非对称用另一把密钥</div>
+  </div>
+  <ul>
+    <li>Pega 的 keystore 可以用 Amazon、Microsoft、Google、HashiCorp 创建和管理的密钥。配置加密时选加密类型。</li>
+    <li>数据被偷但没有对应密钥，就解不开。</li>
+    <li>和 <a href="32.Integration-errors.html#t3-4">32 的 3.4</a> 的区别：那里的 keystore Rule 存的是集成用的证书和私钥（身份认证）；这里的 keystore 存的是数据加密用的密钥。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 类级 vs 属性级</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>方式</th><th>好处</th><th>局限</th></tr>
+    <tr><td><b>类级</b>（Class-level）</td><td>高效：一次加密整个 Case 或数据记录，它们在数据库里存为一个二进制大对象（BLOB）</td><td>只加密 BLOB。暴露成报表列的属性、打开 Case 时在剪贴板上的数据、存在二级数据存储里的数据都<b>不加密</b></td></tr>
+    <tr><td><b>属性级</b>（Property-level）</td><td>数据库内外都加密：剪贴板、日志、搜索索引、报表。为报表优化的属性如果是 Text 类型也能加密</td><td>属性多时，逐个加密、解密很费事</td></tr>
+  </table>
+  </div>
+  <p>两者可以组合：整个 Case 用类级加密，再对最敏感的几个字段加属性级加密（下面报税的例子就是这样）。</p>
+
+  <h3 id="t1-5">1.5 类级：加密 BLOB</h3>
+  <ul>
+    <li>例：报税（Tax Return）Case Type 的类里全是敏感数据，整类加密。</li>
+    <li>Pega 把类实例<b>存进数据库时加密</b>，<b>取出打开时解密</b>。</li>
+    <li>加密的是数据库里这些类对应行的整个 BLOB 列。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：Encrypt BLOB 选项在哪（待 Academy 核对）</b>
+    原文配图是 Class 表单上勾选了 <b>Encrypt BLOB</b>。按平台标准界面，它在 Class 记录的 General 标签、数据库存储相关的设置附近。勾选前要先配好加密用的密钥（1.3 的 keystore）。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 属性级：PropertyEncrypt Policy</h3>
+  <p>报税例子里，除了整类加密，还要额外保护唯一标识客户的属性，比如银行账号 <code>BankAccountNumber</code> 和社保号 <code>SocialSecurityNumber</code>，让它们在数据库内外都加密。</p>
+  <ol>
+    <li>建一个 Action 为 <b>PropertyEncrypt</b> 的 Access Control Policy；</li>
+    <li>把要加密的属性列进去。</li>
+  </ol>
+  <div class="box">
+    <b>原文 Caution</b>
+    属性类型 <b>TextEncrypt</b> 已弃用，改用 PropertyEncrypt Access Control Policy 加密。
+  </div>
+  <h4>官方文档补充（Creating an access control policy）</h4>
+  <ul>
+    <li>PropertyEncrypt 里列的属性<b>无条件</b>加密，不使用 Policy Condition。想按看的人决定掩码，再另配 PropertyRead（<a href="34.Securing-an-application-using-attribute-based-access-control.html#t3-3">34 的 3.3</a>）。</li>
+    <li>没有 PropertyRead 遮挡时，UI 控件里显示解密后的值。在 UI 之外（如后台处理）要明文，用 <code>@decryptPW</code> 函数。</li>
+    <li>报表里加密属性可以显示，过滤条件只能用"等于""不等于"，不能排序、分组。</li>
+    <li>列宽要比最长明文大，避免截断：大多数情况下 64 个字符的明文，255 个字符的列够用。</li>
+    <li>嵌入属性要在页属性所在的类和叶子属性所在的类<b>各配一条</b>。</li>
+    <li>要配密钥管理系统才能真正加密（Key management system for data encryption）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 加密和哈希的区别？</summary>
+    <div class="ans">加密是双向的，有密钥能解密；哈希不可逆，用于保存密码。</div></details>
+  <details class="quiz"><summary>Q2. 对称和非对称加密的区别？</summary>
+    <div class="ans">对称加解密用同一把主密钥；非对称用不同的密钥（私钥解密）。</div></details>
+  <details class="quiz"><summary>Q3. 类级加密有什么局限？</summary>
+    <div class="ans">只加密 BLOB；报表列、剪贴板上的数据、二级存储里的数据不加密。</div></details>
+  <details class="quiz"><summary>Q4. 属性级加密用什么记录实现？</summary>
+    <div class="ans">Action 为 PropertyEncrypt 的 Access Control Policy；TextEncrypt 属性类型已弃用。</div></details>
+  <details class="quiz"><summary>Q5. PropertyEncrypt 会按用户决定是否加密吗？</summary>
+    <div class="ans">不会，无条件加密；按用户掩码要另配 PropertyRead。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Field-level auditing <span class="en">字段级审计</span></h2>
+  <div class="meta">对应 Topic：Field-level auditing · 10 min
+    <a href="https://academy.pega.com/topic/field-level-auditing/v6/in/92306/74906" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 平台默认记录的历史</h3>
+  <p>Pega 默认就为 Case（Work- 实例）保留一份 Action 历史：Case 状态变了、Case 被路由给某个操作员、SLA 到期，等等。但它不记录"某个字段从什么值改成了什么值"。</p>
+
+  <h3 id="t2-2">2.2 ★ 字段级审计记什么</h3>
+  <p><b>字段级审计（field-level auditing）</b>监控 Case 里重要数据值的变化。从安全角度看，涉及敏感数据时追踪修改很有用。例：想知道员工的薪资有没有被改过，因为它会影响下一个 Stage 的预扣税额。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>一条审计记录包含</th></tr>
+    <tr><td>旧值、新值、谁改的、什么时候改的</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>变化自动记录在 History 对话框的 <b>Field History</b> 标签里。</li>
+    <li>原文 Note：字段级的追踪，以及 Rule 实例上的修改，都存在 <code>History-</code> 类里。</li>
+    <li>数据字段（嵌入的数据对象）可能有<b>两条</b>审计记录：一条是修改初始值，一条是添加新值。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 在 Case Type 的 Settings 里开启</h3>
+  <ol>
+    <li>在 Case Type 的 <b>Settings</b> 标签开启字段审计；</li>
+    <li>选要审计的字段。</li>
+  </ol>
+  <ul>
+    <li>原文 Note：要审计数据字段里的子字段，点那个链接进入嵌入字段再选。</li>
+    <li>要审计继承类里的属性，勾 <b>System Fields</b>。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：单个字段 vs 数据字段的对比图（待 Academy 核对）</b>
+    原文配图对比了两种审计记录。按 2.2 的说明推断：单个字段（如 Salary）一次修改就是一行"旧值 → 新值"；数据字段（如嵌入的银行信息里的 Account number）可能显示成两行：先是原值被修改、再是新值被添加。看审计时别把两行误当成两次修改。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 官方文档的限制与后续步骤</h3>
+  <h4>操作步骤（Enabling field-level auditing）</h4>
+  <ol>
+    <li>App Studio 导航栏 <b>Case Types</b>，打开 Case Type。</li>
+    <li><b>Settings</b> 标签 › <b>Auditing</b>。</li>
+    <li>打开 <b>Enable field audit</b> 开关。</li>
+    <li>在 Fields 列勾选要审计的字段；嵌入数据字段点名字进去再勾。</li>
+    <li>Save。</li>
+  </ol>
+  <h4>限制</h4>
+  <ul>
+    <li>先要把需要审计的属性<b>标为 relevant</b>（Marking a record as relevant）。</li>
+    <li>Constellation 里只支持<b>简单字段</b>（如 Boolean、文本）。</li>
+    <li>不支持 Data reference、Page group、Value group、Value list 类型的字段。</li>
+    <li>嵌入数据字段的变化超过 66% 时，按"删除 + 添加"记录。</li>
+    <li>后台处理或自定义 activity 改 Case 时别用 <code>Obj-Save</code>，否则审计可能把修改记成"添加"；用 RecalculateAndSave 之类的平台 activity。</li>
+  </ul>
+  <h4>开启之后</h4>
+  <ul>
+    <li><b>传统 UI</b>：运行时在 Audit 标签里看到字段变化。</li>
+    <li><b>Constellation</b>：平台提供一个 <b>Field History</b> View，要<b>自己放进界面</b>才看得到。<a href="37.Auditing-changes-to-the-value-of-fields.html#t2-1">37 的 Task 2</a> 就是把它放进一个新标签。</li>
+    <li>审计依赖队列处理器 <code>pzStandardProcessor</code>，出问题在 Admin Studio 里查它。</li>
+    <li>部署到别的环境要打包相关 Rule 和数据，审计历史才能延续。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 平台默认的 Case 历史和字段级审计的区别？</summary>
+    <div class="ans">默认历史记 Action（状态变化、路由、SLA）；字段审计记某个字段的旧值、新值、谁、何时。</div></details>
+  <details class="quiz"><summary>Q2. 审计记录存在哪个类？</summary>
+    <div class="ans">History- 类。</div></details>
+  <details class="quiz"><summary>Q3. 在哪里开启字段审计？</summary>
+    <div class="ans">App Studio Case Type › Settings › Auditing › Enable field audit。</div></details>
+  <details class="quiz"><summary>Q4. 哪些字段类型不支持审计？</summary>
+    <div class="ans">Data reference、Page group、Value group、Value list；Constellation 里只支持简单字段。</div></details>
+  <details class="quiz"><summary>Q5. Constellation 应用开了审计却看不到历史，缺什么？</summary>
+    <div class="ans">要把 Field History View 放进界面（比如 Case 视图的一个标签）。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Data encryption</td><td>数据加密</td><td>双向，有密钥能解</td></tr>
+    <tr><td>Hashing</td><td>哈希</td><td>不可逆，存密码</td></tr>
+    <tr><td>Cipher / Key</td><td>密码算法 / 密钥</td><td>算法通用，密钥各组织自有</td></tr>
+    <tr><td>Symmetric / Asymmetric</td><td>对称 / 非对称</td><td>同一把主密钥 / 私钥解密</td></tr>
+    <tr><td>Keystore</td><td>密钥库</td><td>存主密钥或私钥</td></tr>
+    <tr><td>BLOB</td><td>二进制大对象</td><td>Case 在数据库里的整块存储</td></tr>
+    <tr><td>Encrypt BLOB</td><td>加密 BLOB</td><td>类级加密</td></tr>
+    <tr><td>PropertyEncrypt</td><td>属性加密</td><td>属性级加密的 Policy Action</td></tr>
+    <tr><td>TextEncrypt</td><td>（已弃用）加密文本类型</td><td>改用 PropertyEncrypt</td></tr>
+    <tr><td>Field-level auditing</td><td>字段级审计</td><td>旧值、新值、谁、何时</td></tr>
+    <tr><td>Field History</td><td>字段历史</td><td>Constellation 里要自己放进界面</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>类级 vs 属性级加密</h4><p>类级一次加密整块 BLOB 但外面的列、剪贴板不加密；属性级处处加密但要逐个配。</p></div>
+    <div class="card"><h4>PropertyEncrypt vs PropertyRead</h4><p>前者无条件加密存储；后者按条件掩码显示。可以叠加。</p></div>
+    <div class="card"><h4>加密 vs 审计</h4><p>加密防"被看到"；审计防"改了没人知道"。</p></div>
+    <div class="card"><h4>传统 UI vs Constellation 的审计显示</h4><p>传统 UI 自动出现在 Audit 标签；Constellation 要手动放 Field History View。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 用户密码为什么不用加密而用哈希？</summary>
+    <div class="ans">密码只需比对、不该能还原，哈希不可逆更安全。</div></details>
+  <details class="quiz"><summary>Q2. 报税 Case 整类要加密，还要让账号在报表和日志里也加密，怎么配？</summary>
+    <div class="ans">类上勾 Encrypt BLOB；再建 PropertyEncrypt Policy 列出账号属性。</div></details>
+  <details class="quiz"><summary>Q3. 新项目里看到属性类型 TextEncrypt，应该怎么处理？</summary>
+    <div class="ans">它已弃用，改用 PropertyEncrypt Access Control Policy。</div></details>
+  <details class="quiz"><summary>Q4. 审计员想知道谁改过员工的薪资、改前改后是多少，用什么？</summary>
+    <div class="ans">字段级审计：在 Case Type Settings › Auditing 勾选 Salary 字段。</div></details>
+  <details class="quiz"><summary>Q5. 想审计一个 Data reference 字段，能直接勾吗？</summary>
+    <div class="ans">不能，字段审计不支持 Data reference。</div></details>
+  <details class="quiz"><summary>Q6. 嵌入数据字段的一次修改为什么在历史里显示成两行？</summary>
+    <div class="ans">数据字段可能记两条：修改初始值一条、添加新值一条；变化超过 66% 时按删除 + 添加记录。</div></details>
+  <details class="quiz"><summary>Q7. 后台 activity 改 Case 后审计记录不对，可能原因？</summary>
+    <div class="ans">用了 Obj-Save；应改用 RecalculateAndSave 等平台 activity。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge（路线下一项）</b>：<a href="37.Auditing-changes-to-the-value-of-fields.html">37. Challenge "Auditing changes to the value of fields"</a>（Topic 2 的动手版：开审计 + 放 Field History 标签）。</li>
+    <li><b>相关</b>：<a href="33.Access-control.html">33 Access control</a>（ABAC 的六种 Action）、<a href="34.Securing-an-application-using-attribute-based-access-control.html">34</a>（PropertyRead 掩码）、<a href="32.Integration-errors.html">32 Integration errors</a>（集成用的证书和私钥）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/51.Application-security.html">51 Application security</a>。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="44.Reviewing-log-files.html#t1-2">44 的 1.2</a>（安全事件写进 PegaRULES-SecurityEvent 日志，与 ALERTSECURITY 区分）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Securing and auditing data」Module (v5) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

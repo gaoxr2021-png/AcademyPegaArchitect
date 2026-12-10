@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keyed Data Pages</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Keyed Data Pages</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="27.Keyed-Data-Pages.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Keyed Data Pages</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Data Page 多了也会拖慢系统</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 键控访问是什么</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 键要么全给、要么不给</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Allow multiple pages per key</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 汽车经销商的例子</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 什么时候用、什么时候不用</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 配置键控访问并在属性里引用</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合练习</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Keyed Data Pages</h1>
+  <div class="cn">键控 Data Page：一个列表 Data Page 兼当"查单条"，减少对数据源的往返 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Advanced</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <p>CSA 阶段学过 Data Page：把数据缓存在内存里，用的时候不必每次查数据库（CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t1-1">48 的 1.1</a>）。这个模块讲一种优化：列表型 Data Page 开启<b>键控访问</b>后，既能给出整张列表，也能按键直接取出其中一条，不用再为"查单条"另建一个 Data Page、另跑一次查询。</p>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>解释键控 Data Page 怎样提升性能。</li>
+    <li>说明在 Data Page 上使用键控访问的目的。</li>
+    <li>区分键控与非键控 Data Page。</li>
+    <li>识别键控 Data Page 的适用场景。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/keyed-data-pages/v7/in/92306/92336" target="_blank">Module：Keyed Data Pages (v7) ↗</a></td><td>15 min</td></tr>
+    <tr><td>1.1–1.5</td><td><a href="https://academy.pega.com/topic/keyed-data-pages/v6/in/92306/92336/74686" target="_blank">Topic：Keyed Data Pages (v6) ↗</a> 小节 Keyed Data Pages</td><td rowspan="2">10 min</td></tr>
+    <tr><td>1.6</td><td>同上，小节 Keyed Data Pages use cases</td></tr>
+    <tr><td>1.7 依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/configuring-keyed-access-data-page.html" target="_blank">Configuring keyed access in a Data Page ↗</a>（docs 搜索补抓）</td><td>—</td></tr>
+    <tr><td>3 综合练习</td><td>Module Quiz（按知识点自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl top">D_PositionList（列表型、只读、Thread / Requestor scope）</div>
+    <div class="lvl stage">不给键：返回整张列表 → 下拉框的选项</div>
+    <div class="lvl process">给键（.ID = 某值）：直接返回匹配的那一页 → 页属性 .Position</div>
+    <div class="lvl step">Allow multiple pages per key：一个键返回多页 → 只能给自动填充的 Page List</div>
+    <div class="lvl alt">参数决定加载哪个 Data Page 实例；键决定从实例里取哪一页</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 CSA 48、10 的衔接</b>
+    Data Page 的四要素（Structure、Object Type、Edit mode、Scope）见 CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t1-3">48 的 1.3–1.6</a>；本模块的两个前提"只读"和"Thread / Requestor scope"就是其中两项。参数见 <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t2-3">48 的 2.3</a>，刷新见 <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t3-2">3.2</a>。Data Page 解耦 Case 和数据源的思想在 CSA <a href="../system-architect-v8/10.The-Data-Model.html#t3-2">10 的 3.2</a>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    1.1–1.6 来自 Topic 正文（三张"按数字看图"的交互图，文字说明已抓到，本页按说明写成流程和表），1.7 按官方文档写。Check your knowledge 的答案由正文直接推出。补充框 1 处：补充一（1.6）键控 Data Page 什么时候重新从数据源加载，Topic 只说"源数据变了才需要"，具体靠刷新策略，待对照 CSA 48 核实。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Keyed Data Pages <span class="en">键控 Data Page</span></h2>
+  <div class="meta">对应 Topic「Keyed Data Pages」· 10 分钟 · 原页面小节：Keyed Data Pages / Keyed Data Pages use cases
+    <a href="https://academy.pega.com/topic/keyed-data-pages/v6/in/92306/92336/74686" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 Data Page 多了也会拖慢系统</h3>
+  <p>Data Page 本来就是性能手段：把信息缓存在内存里，不必每次去查数据库或调 Web 服务。Data Page 返回的通常是两种东西之一：<b>一张列表</b>，或<b>一条记录的详细信息</b>。</p>
+  <p>问题出在"大量使用"：如果每次换个条件都要重新加载，应用和数据源之间的往返会多到影响性能。Topic 的例子：汽车经销商让客户在网上浏览库存车辆、查看每辆车的详情。客户每换一种车型、颜色、年款、价格区间的组合，应用就去数据库查一次、更新一次 Data Page。一天几千次请求打到库存系统（SOR，System of Record，记录系统），网站访问变慢，潜在客户的体验受影响。</p>
+
+  <h3 id="t1-2">1.2 ★ 键控访问是什么</h3>
+  <p>对<b>列表结构</b>的 Data Page 开启 <b>keyed access（键控访问）</b>，并定义一个或多个键，就能"即时"取到列表里的某一项。</p>
+  <div class="two">
+    <div class="card"><h4>不用键控时</h4><p>要维护两个 Data Page：一个返回列表（下拉选项），一个按 ID 返回单条（详情）。查单条那个每换一个 ID 就要再去一次数据源。</p></div>
+    <div class="card"><h4>用键控时</h4><p>只要一个列表 Data Page。查单条时从已经在内存里的列表中按键取出，不再访问数据源。</p></div>
+  </div>
+  <p>两个前提（Topic 和文档都写了）：</p>
+  <ul>
+    <li><b>只读</b>（Edit mode = Read-only）的 Data Page；</li>
+    <li>Scope 是 <b>Thread</b> 或 <b>Requestor</b>。</li>
+  </ul>
+  <p>结论：用键控 Data Page 取数，减少了和记录系统的往返次数，处理更高效。这也是 Topic 的 Check your knowledge 答案：键控访问的好处是<b>减少与记录系统的交换来提升性能</b>。另外三个干扰项（一个 Data Page 引用多种对象、去掉生命周期里多余的 Step、减少剪贴板数据量）都不对；尤其最后一项：键控 Data Page 往往把整张列表放在内存里，剪贴板数据并不少。</p>
+
+  <h3 id="t1-3">1.3 ★ 键要么全给、要么不给</h3>
+  <p>一个 Data Page 定义了几个键，运行时就必须<b>全部传</b>或<b>一个都不传</b>。正是这条规则让一个 Data Page 能"一身两用"：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>运行时</th><th>返回</th><th>典型用途</th></tr>
+    <tr><td>不传键</td><td>Data Page 里的全部项</td><td>下拉框、列表</td></tr>
+    <tr><td>传全部键</td><td>只返回与键匹配的项</td><td>页属性取单条详情</td></tr>
+    <tr><td>只传一部分键</td><td>不允许</td><td>—</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 28 号 Challenge 的衔接</b>
+    <a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html">28 号</a>正是这种一身两用：Position applied for 下拉框列出全部职位（不传键），Position 页属性用选中的职位 ID 作键取出那一条，显示它的职位描述（传键）。
+  </div>
+
+  <h3 id="t1-4">1.4 Allow multiple pages per key</h3>
+  <ul>
+    <li>默认一个键值对应一页，结果填进一个<b>页属性（Page）</b>。</li>
+    <li>勾选 <b>Allow multiple pages per key</b> 后，一个键值可以从同一个 Data Page 实例里返回<b>多个嵌入页</b>，结果填进一个<b>自动填充的 Page List 属性</b>。例：按供应商取出它提供的全部产品。</li>
+    <li>这个选项<b>只能</b>配合自动填充（auto-populated）的 Page List 属性使用；不勾时才能填充页属性。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 汽车经销商的例子</h3>
+  <div class="flow">
+    <div class="st">当天客户第一次请求：从库存数据库加载到键控 Data Page</div>
+    <div class="st process">客户换车型、颜色、年款、价格：按键从已加载的 Data Page 取，不访问数据库</div>
+    <div class="st alt">源数据变了才需要再访问记录系统</div>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th>图中编号</th><th>含义</th></tr>
+    <tr><td>Browse vehicles</td><td>客户想看多少种组合都行，数据库事务数不随之增加</td></tr>
+    <tr><td>Change options</td><td>Case 里每一行是一次不同的选择，数据都来自键控 Data Page；没有键控时每次都要回数据库，拖慢所有用户</td></tr>
+    <tr><td>Keyed Data Page</td><td>第一次请求时拉入数据；因为有键，后续不必再去记录系统</td></tr>
+    <tr><td>Database</td><td>存车型、颜色、年款、价格的记录系统，可能是外部的遗留系统或厂商网站接口</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 什么时候用、什么时候不用</h3>
+  <p>判断标准只有一个：<b>在数据被认为过期之前，会有多少次请求</b>。请求多、数据稳定，键控划算；请求少，键控没有收益。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>用例 1：非键控（保险报价）</th><th>用例 2：键控（宴会定制）</th></tr>
+    <tr><td>场景</td><td>每个报价 Case 只关心一位客户，客户信息每个 Case 只取一次</td><td>客户分多个 Step 选菜单、开胃菜、主菜、桌型、椅子，每个 Case 反复取数</td></tr>
+    <tr><td>数据变化</td><td>报价期间客户信息基本不变</td><td>价格和库存最多一天一变</td></tr>
+    <tr><td>别的记录有用吗</td><td>其他客户的信息与本 Case 无关</td><td>整张选项表都要用</td></tr>
+    <tr><td>键控收益</td><td><b>没有</b>：本来就只访问一次</td><td><b>明显</b>：选项预加载后，每次选择都不用再访问数据库</td></tr>
+    <tr><td>写回</td><td>客户不存在时，由 Data Page 写一条新客户记录</td><td>客户定稿后，由 Data Page 写一条宴会选择记录</td></tr>
+  </table>
+  </div>
+  <p>Topic 还提醒：实际应用可能要多个数据库支撑一个 Case Type（场地、桌椅布草库存、员工排班各一个），减少每一个数据库的访问次数，性能提升会很显著。</p>
+  <div class="box extra">
+    <b>补充一：键控 Data Page 什么时候重新加载（待核实）</b>
+    Topic 说"除非源数据变了，否则不必再访问记录系统"，但 Data Page 自己并不知道源数据变了没有。决定何时重新加载的是 Data Page 的刷新策略（CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t3-2">48 的 3.2</a> 的三个选项）。像宴会例子"一天最多变一次"，可以配成按时间间隔（如每天）刷新；Requestor scope 下用户会话结束也会自然丢弃。
+  </div>
+
+  <h3 id="t1-7">1.7 配置键控访问并在属性里引用</h3>
+  <h4>操作步骤（Configuring keyed access in a Data Page）</h4>
+  <ol>
+    <li>Dev Studio 导航栏 <b>Records › Data Model › Data Page</b>，打开一个 Data Page。</li>
+    <li><b>Definition</b> 标签 › <b>Keyed page access</b> 区，勾选 <b>Access pages with user defined keys</b>。</li>
+    <li><b>Page list keys</b> 区点 <b>Add key</b>，用向下键从 Data Page 类的属性里选，例：<code>.SupplierID</code> 或 <code>.Industry</code>。</li>
+    <li>需要一个键返回多页时，勾选 <b>Allow multiple pages per key</b>（只配合自动填充的 Page List）。</li>
+    <li>打开要用数据的属性，在 <b>Data access</b> 区引用这个键控 Data Page，并指定键的值。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>参数和键可以同时用</b>，分工不同：参数决定加载、选中 Data Page 的<b>哪个实例</b>；键决定从这个实例里返回<b>哪个嵌入页</b>。</li>
+    <li>运行时：属性被引用时，把一个属性引用或字面值作为键传给 Data Page，系统自动用这个值加载（或从已加载的实例里取）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. 键控访问的主要好处是什么？</summary>
+    <div class="ans">减少与记录系统的往返，提升性能；并且一个列表 Data Page 兼当查单条，不用维护两个。</div></details>
+  <details class="quiz"><summary>Q2. 哪类 Data Page 能开启键控访问？</summary>
+    <div class="ans">列表结构、只读、Scope 为 Thread 或 Requestor 的 Data Page。</div></details>
+  <details class="quiz"><summary>Q3. 定义了两个键，运行时只传一个可以吗？</summary>
+    <div class="ans">不可以，必须全传或全不传。全不传返回全部项，全传返回匹配项。</div></details>
+  <details class="quiz"><summary>Q4. Allow multiple pages per key 的结果能填进页属性吗？</summary>
+    <div class="ans">不能，只能填进自动填充的 Page List 属性。</div></details>
+  <details class="quiz"><summary>Q5. 保险报价的客户信息为什么不需要键控？</summary>
+    <div class="ans">每个 Case 只取一次、只关心一位客户，键控没有减少任何访问。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>说明</th></tr>
+    <tr><td>Keyed access</td><td>键控访问</td><td>按键从列表 Data Page 里直接取页</td></tr>
+    <tr><td>Access pages with user defined keys</td><td>按自定义键访问页</td><td>Definition 标签 Keyed page access 区的开关</td></tr>
+    <tr><td>Page list keys</td><td>列表键</td><td>键用的属性，如 .ID</td></tr>
+    <tr><td>Allow multiple pages per key</td><td>一个键多页</td><td>结果给自动填充的 Page List</td></tr>
+    <tr><td>System of Record (SOR)</td><td>记录系统</td><td>数据的权威来源，数据库或外部系统</td></tr>
+    <tr><td>Thread / Requestor scope</td><td>线程 / 请求者范围</td><td>键控访问要求的 Scope</td></tr>
+    <tr><td>Auto-populated property</td><td>自动填充属性</td><td>通过 Data access 引用 Data Page 取值的属性</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>参数 vs 键</h4><p>参数选 Data Page 实例（不同参数 = 不同实例，各自加载）；键在一个实例里选页（不再加载）。</p></div>
+    <div class="card"><h4>键控 vs 非键控</h4><p>同一 Case 反复取、数据稳定用键控；一次取完、只关心一条用非键控。</p></div>
+    <div class="card"><h4>一键一页 vs 一键多页</h4><p>前者填页属性；后者填自动填充的 Page List。</p></div>
+    <div class="card"><h4>不传键 vs 传全部键</h4><p>前者返回整张列表；后者只返回匹配项；只传一部分不允许。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 下拉框要显示全部职位，详情区要显示选中职位的描述，最少需要几个 Data Page？</summary>
+    <div class="ans">一个：键控的职位列表 Data Page，下拉不传键，详情传职位 ID 作键。</div></details>
+  <details class="quiz"><summary>Q2. 一个 Node scope 的 Data Page 能开启键控访问吗？</summary>
+    <div class="ans">不能，键控访问只支持 Thread 或 Requestor scope 的只读 Data Page。</div></details>
+  <details class="quiz"><summary>Q3. 选择键控还是非键控，看哪个因素？</summary>
+    <div class="ans">数据被认为过期之前会有多少次请求：请求多且数据稳定才值得用键控。</div></details>
+  <details class="quiz"><summary>Q4. 参数和键能同时用在一个属性的 Data access 里吗？各管什么？</summary>
+    <div class="ans">能。参数决定加载哪个 Data Page 实例，键决定返回实例里的哪个嵌入页。</div></details>
+  <details class="quiz"><summary>Q5. 键控访问在 Data Page 表单哪里开？</summary>
+    <div class="ans">Definition 标签 › Keyed page access › Access pages with user defined keys，再在 Page list keys 加键。</div></details>
+  <details class="quiz"><summary>Q6. 按供应商列出它的全部产品，要勾哪个选项？结果放什么属性？</summary>
+    <div class="ans">Allow multiple pages per key；结果放自动填充的 Page List 属性。</div></details>
+  <details class="quiz"><summary>Q7. "键控访问能减少剪贴板上的数据量"对吗？</summary>
+    <div class="ans">不对。它减少的是对记录系统的访问次数；整张列表仍在内存里。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge</b>：<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html">28. Challenge "Sourcing a page property with a keyed Data Page"</a>：给 D_PositionList 开键控访问，Position 页属性按职位 ID 取单条（1.3、1.7 的完整练习）。</li>
+    <li><b>路线上再往后</b>：<a href="29.Exchanging-data-with-other-applications.html">29 Exchanging data with other applications</a>（Data Page 背后的数据源换成外部系统：连接器与服务）。</li>
+    <li><b>上一项</b>：<a href="26.Validating-data-against-a-pattern-Challenge.html">26 Validating data against a pattern（Challenge）</a>。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html">48 Accessing sourced data in a Case</a>（Data Page 四要素、参数、刷新）、<a href="../system-architect-v8/10.The-Data-Model.html#t3-1">10 的 3.1 Data Page 是什么</a>。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="46.Assessing-application-performance.html#t2-2">46 的 2.2</a>（同一个职位 Data Page 把 Scope 改成 Requestor 来提速）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Keyed Data Pages」Module (v7) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

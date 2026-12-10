@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Field values</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Field values</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="24.Field-values.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Field values</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ「許可される値のリスト」が必要か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 3 つの出どころをどう選ぶか</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Field Value の 3 つのキー</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ クラスのコンテキストで変える：pyStatusWork</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Field Value を 1 つ作る</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 プロパティに Field Value を使わせる</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Constellation での位置づけ</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Field values</h1>
+  <div class="cn">フィールドの値：プロパティの「許可される値のリスト」をプロパティから取り出して別に管理し、クラスのコンテキストごとに変える —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">Data and Integration Intermediate の 1 項目め</span>
+  </div>
+
+  <p>これは 3 つめの入れ子の Mission <b>Data and Integration Intermediate</b> の最初の項目です。CSA の段階で、Picklist を使ってユーザーにいくつかの選択肢から選ばせる方法はもう学びました（CSA <a href="../system-architect-v8/12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8</a>）。選択肢はフィールド自身に書かれていました。このモジュールは次の問いに答えます：選択肢が多く、よく変わり、しかもケースタイプごとにちがう選択肢が必要なとき、それでもフィールド自身に書くのが適切でしょうか？答えは <b>Field Value ルール</b>です。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>Field Value がプロパティの許可される値をどう定義するかを説明できる。</li>
+    <li>Field Value ルールを 1 つ設定できる。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/field-values/v9/in/92306/92336" target="_blank">Module：Field values (v9) ↗</a></td><td>15 min</td></tr>
+    <tr><td>1.1–1.4</td><td><a href="https://academy.pega.com/topic/field-values/v7/in/92306/92336/93696" target="_blank">Topic：Field values (v7) ↗</a></td><td>10 min</td></tr>
+    <tr><td>1.5、1.7 の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/field-values.html" target="_blank">Creating Field Values ↗</a>（docs の検索で追加取得）</td><td>—</td></tr>
+    <tr><td>1.3、1.6 の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reference/rules/property-form-general-tab-configuring-validation.html" target="_blank">Property form: General tab — Configuring validation ↗</a>（docs の検索で追加取得）</td><td>—</td></tr>
+    <tr><td>3 総合問題</td><td>Module Quiz（知識のポイントにそって自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl top">1 つのプロパティ（例 .pyStatusWork）· 許可される値はどこから来るか？</div>
+    <div class="lvl stage">Property local list：プロパティのレコードに書く · 少ない、ほとんど変わらない、どのサブクラスでも共通</div>
+    <div class="lvl process">Field values：独立したルールで、Apply to class + Field name で探す · やや多い、ときどき変わる、クラスごとに変えられる</div>
+    <div class="lvl step">Database table：データのテーブル / データページ · とても多い、よく変わる</div>
+    <div class="lvl alt">Field Value の 3 つのキー：Apply to class + Field name + Field value（値そのもの）</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    「クラスごとに変え、サブクラスが親クラスを上書きする」は、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a> のクラス階層の検索そのものです。Field Value はルールなので、ルールセットのバージョンにも従い、サーカムスタンスで特殊化することもできます（<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07</a>）。データのテーブルの段は CSA <a href="../system-architect-v8/10.The-Data-Model.ja.html#t2-2">10 の 2.2</a>「Data Record で選べる値を制限する」です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    1.1–1.4 は Topic の本文から、1.3、1.5–1.7 は 2 つの公式ドキュメントにそって書きました（原文の根拠として扱う）。原ページには「縦線をスライドして Candidate と Onboarding のカスタムのステータスの値を比べる」インタラクティブな図と、Check your knowledge のインタラクティブな部分があり、どちらも取得できません。補足の枠は 2 か所です：補足 1（1.4）インタラクティブな図で 2 つのケースタイプにそれぞれどんなステータスの値が加わっているか。補足 2（1.6）App Studio で Picklist のデータソースに Field Value を選ぶ画面。どちらもインスタンスでの確認待ちです。
+    <br>用語：Field Value、local list、Table type はルール名・設定名として英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Field values <span class="en">フィールドの値</span></h2>
+  <div class="meta">Topic「Field values」に対応 · 10 分 · 原ページの小見出し：Field values
+    <a href="https://academy.pega.com/topic/field-values/v7/in/92306/92336/93696" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜ「許可される値のリスト」が必要か</h3>
+  <p>多くのプロパティは、ユーザーに自由に入れさせるべきではありません：顧客の種類、住所の種類、国のコード、ケースのステータス……決まったいくつかの選択肢のどれかでなければなりません。値を制限する利点は 3 つあります：ユーザーは打つより選ぶほうが速い。つづりのばらばらな汚れたデータができない。あとの条件の判断やレポートのグループ分けで、安心して値で比べられる。</p>
+  <p>問題は<b>この選択肢の表をどこに置くか</b>です。選択肢が少なく、ほとんど変わらず、すべてのサブクラスで同じなら、プロパティのレコードの <b>local list</b>（ローカルリスト）に直接書くのがいちばん手軽です：プロパティと選択肢が 1 つのフォームにあり、ひと目で全体が見えます。しかし次の 3 つの場合、local list はだんだん扱いにくくなります：</p>
+  <ul>
+    <li><b>選択肢が多い</b>：何十、何百もの国のコードが 1 つのプロパティのフォームに詰め込まれ、保守しにくい。</li>
+    <li><b>よく変わる</b>：選択肢を 1 つ加えるたびにプロパティ自体を変える必要があり、プロパティは多くの場所から参照されるものなので、変えるリスクが大きい。</li>
+    <li><b>クラスごとに変える必要がある</b>：同じプロパティで、Candidate のケースには 1 組の選択肢、Onboarding のケースには別の 1 組が要る。local list はプロパティに固定で書かれ、プロパティは 1 つしかないので、それができない。</li>
+  </ul>
+  <p>そこで <b>Field Value（フィールドの値）</b>を使います：許可される値をプロパティから取り出し、1 つ 1 つ独立したルールとして管理します。プロパティは「私の許可される値は Field Value で探して」と言うだけで、具体的にどんな値があるか、どのクラスでどんな値があるかは Field Value 自身が決めます。</p>
+
+  <h3 id="t1-2">1.2 ★ 3 つの出どころをどう選ぶか</h3>
+  <p>Topic は比較の表を 1 つ示していて、これがこのモジュールでいちばん出題されそうな内容です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>Property local list<br>プロパティのローカルリスト</th><th>Field values<br>フィールドの値</th><th>Database tables<br>データベースのテーブル</th></tr>
+    <tr><td>リストの長さ</td><td>小さい</td><td>大きい</td><td>とても大きい</td></tr>
+    <tr><td>更新の頻度</td><td>まったくない / ほとんどない</td><td>あまりない / 中くらい</td><td>頻繁</td></tr>
+    <tr><td>共通性</td><td>継承するサブクラスのあいだで共通</td><td><b>クラスごとに変えられる</b></td><td>任意</td></tr>
+    <tr><td>例</td><td>Address type、Customer type</td><td>Country codes、Communication type</td><td>US postal address、Product selection</td></tr>
+  </table>
+  </div>
+  <p>覚え方：左から右へ、<b>だんだん多く、だんだんよく変わる</b>。まん中の段だけの売りは最後の行の「クラスごとに変えられる」で、これは local list もデータのテーブルも強調していない点です。</p>
+  <ul>
+    <li>アメリカの郵便の住所になぜデータベースのテーブルを使うか：何千万件もあり毎日変わるので、1 件ごとにルールを作ることはできません。</li>
+    <li>国のコードになぜ Field Value を使うか：200 ほどで、ときどき変わり（新しい国、名前の変更）、しかもあるサブクラスでは何か国かだけにしたいことがあるからです。</li>
+    <li>住所の種類になぜ local list を使うか：自宅 / 会社 / 郵送先のいくつかだけで、10 年たっても変わらないからです。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Field Value の 3 つのキー</h3>
+  <p>1 つの Field Value ルールは 3 つのキー（key part）で一意に決まります。これが「クラスごとに変える」を理解する鍵です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>キー</th><th>フォームでの名前</th><th>何か</th><th>例（公式ドキュメント）</th></tr>
+    <tr><td>1 つめ</td><td>Apply to（Context の区画）</td><td>この値がどのクラスで有効か</td><td><code>MyOrg-Healthcare-Work-Procedure</code></td></tr>
+    <tr><td>2 つめ</td><td>Field Name</td><td>どのプロパティの許可される値を定義するか（ふつうはそのクラスの Single Value のプロパティ）</td><td><code>MedicalProcedureCode</code></td></tr>
+    <tr><td>3 つめ</td><td>Field Value</td><td>許可される値そのもの</td><td>Appendix removal</td></tr>
+  </table>
+  </div>
+  <p>実行時、プロパティは「1 つめ + 2 つめ」で Field Value を探します：<b>同じクラス、同じフィールド名のすべての Field Value ルールの 3 つめを合わせたものが、許可される値のリストです</b>。1 つの値に 1 つのルールで、選択肢を 1 つ加える = ルールを 1 つ新しく作ることで、プロパティには触れません。</p>
+  <ul>
+    <li>Field Value には <b>Translated value</b> もあります：ユーザーがリストで見る文字です（最大 64 文字で、英字、数字、1 つの空白、ハイフンだけが使える）。プロパティに保存されるのはキーの値で、人に見せるのは Translated value なので、短いコードを保存し、わかりやすい名前を見せることができます。</li>
+    <li>ルールなので、ルールセットとバージョンがあります：Topic の原文は「ルールセットを使って、それぞれのコンテキストで各 Field Value のちがうバージョンを保守できる」と言っています。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ クラスのコンテキストで変える：pyStatusWork</h3>
+  <p>Topic の例は、どのケースにもあるステータスのプロパティ <code>.pyStatusWork</code>（New、Open、Pending-…、Resolved-Completed など）です。その許可される値は Field Value で定義されています：</p>
+  <div class="flow">
+    <div class="st">Work- クラス：プラットフォームの標準のステータスの値で、すべての Pega アプリケーションで共通</div>
+    <div class="st process">HRApps のアプリケーションの層（例 TGB-HRApps-Work）：カスタムのステータスをいくつか加え、すべてのケースタイプで使える</div>
+    <div class="st alt">あるケースタイプ（Candidate / Onboarding）：さらに自分だけのステータスを加える</div>
+  </div>
+  <p>実行時、Candidate のケースのステータスのドロップダウン = Work- の標準の値 + アプリケーションの層のカスタムの値 + Candidate 自身の値です。Onboarding には Candidate 専用のいくつかは見えません。<b>プロパティ .pyStatusWork は 1 つだけ</b>で、ケースタイプごとにプロパティをコピーしてはいません。これが Topic の言う「同じプロパティを再利用し、プロパティがあるコンテキストによって許可される値を変える」です。</p>
+  <div class="box extra">
+    <b>補足 1：インタラクティブな図で 2 つのケースタイプにそれぞれ何が加わっているか（インスタンスでの確認待ち）</b>
+    原ページは「縦線をスライドする」比較の図で、HRApps の Candidate と Onboarding のカスタムの Field Value を見せていますが、図の具体的な値は取得できません。プラットフォームの慣例では、カスタムのステータスはふつう <code>Pending-</code> / <code>Resolved-</code> の接頭辞を受け継ぐと考えられます（たとえば採用の側には Pending-Interview のようなステータスが、入社の側には Pending-Equipment のようなステータスがあるかもしれない）。これは例示にすぎず、図のもとの値ではありません。本当のリストを見るには：Dev Studio の App Explorer で Candidate のクラスを展開し、Field Value の分類の下の pyStatusWork のものを見るか、Records Explorer › Data Model › Field Value で Field Name で絞り込みます。
+  </div>
+  <div class="box tip">
+    <b>09 Rule resolution とのつながり</b>
+    「サブクラスは親クラスの値が見えるが、親クラスはサブクラスの値が見えない」は、<a href="09.Rule-resolution.ja.html">09</a> で説明したクラス階層の検索です。Field Value のちがう点は：ルール解決はふつう<b>1 つ</b>のいちばん合うルールだけを求めますが、選択肢のリストは継承のチェーンにそって見つかった<b>複数</b>の値を合わせて表示することです。
+  </div>
+
+  <h3 id="t1-5">1.5 Field Value を 1 つ作る</h3>
+  <h4>操作手順（Creating Field Values）</h4>
+  <ol>
+    <li>Dev Studio のヘッダーの <b>Create › Data Model › Field Value</b>。</li>
+    <li><b>Label</b>：説明で、例 Appendix removal。</li>
+    <li><b>Field Name</b>：許可される値を定義するプロパティの名前で、例 <code>MedicalProcedureCode</code>（Single Value のプロパティ）。</li>
+    <li><b>View additional configuration options</b> をクリックし、<b>Translated value</b> にユーザーが見る文字を入れます（64 文字以下、英字、数字、1 つの空白、ハイフンだけ）。</li>
+    <li><b>Context</b> の区画の <b>Apply to</b>：プロパティがあるのと同じクラスを選びます。例 <code>MyOrg-Healthcare-Work-Procedure</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li>ローカライズするときは、<b>Localized label</b> タブの <b>To</b> に訳を入れます（Translate from にはさきほどの Translated value が自動で表示される）。例：ドイツ語の Appendektomie。</li>
+    <li>任意：<b>Field Value Parameters</b> の区画でパラメーターを定義し、「Welcome {username}」のような実行時に置き換える文字を作ります。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Field Value には 2 つの用途があります：<b>プロパティの許可される値を制限する</b>（このモジュールの重点）と、<b>ローカライズ</b>（英語の語をほかの言語に置き換える）です。</li>
+    <li>Field Value は Live UI でも見つけられます（ポータル、レポート、フォームの文字の多くは Field Value です）。</li>
+  </ul>
+
+  <h3 id="t1-6">1.6 プロパティに Field Value を使わせる</h3>
+  <p>Field Value を作っても、プロパティが自動でそれを使うことはなく、プロパティで「私の許可される値は Field Value から来る」と宣言する必要があります。プロパティのフォームの General タブの <b>Table type</b>（テーブルによる検証の種類）が、許可される値がどこから来るかを決めます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Table type</th><th>向いているもの</th><th>何を入れるか</th><th>よく組み合わせるコントロール</th></tr>
+    <tr><td>Local List</td><td>少数、固定、1 つの言語</td><td>Table values の配列に値を 1 つずつ書く</td><td>PromptSelect、RadioButtons</td></tr>
+    <tr><td><b>Field Value</b></td><td>数百以上、またはよく変わる</td><td><b>Class</b>（1 つめのキー）+ <b>Field name</b>（2 つめのキー）</td><td>PromptFieldValue</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>注意：Class と Field name はいまのプロパティのクラスと名前と同じである<b>必要はありません</b>：ドキュメントの原文は「ここで指定するクラスは、このプロパティの Applies To と一致しなくてよい」「その名前は、定義しているプロパティと同じ名前でなくてよい」と言っています。つまり、複数のプロパティで同じ 1 組の Field Value を共有できます。</li>
+    <li>これは<b>検証</b>の一種です：入力された値が Field Value に見つからないと検証に失敗し、ページにエラーが 1 つ記録されます。エラーのメッセージを含むページは、ふつうデータベースに保存できません。比べるときは大文字・小文字を区別しませんが、大文字・小文字は表の書き方に直されます。</li>
+    <li>local list は Password、TrueFalse、Date、DateTime の種類のプロパティには使えません。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：App Studio でのやり方（インスタンスでの確認待ち）</b>
+    ドキュメントの「What to do next」は 2 つの手順を書いています：まずプロパティで Field Value をデータソースとして定義し（Specifying a data source directly in a property）、それからそのプロパティにもとづく Picklist のフィールドで Field Value をデータソースに選びます（Adding fields to your application）。この 2 つは取得していないので、App Studio の Picklist のフィールドのデータソースのドロップダウンで Field Value が具体的に何と呼ばれ、どの欄にあるかは、インスタンスでの表示を正とします。
+  </div>
+
+  <h3 id="t1-7">1.7 Constellation での位置づけ</h3>
+  <ul>
+    <li>公式ドキュメントの IMPORTANT：<b>Constellation のアプリケーションは Field Value によるローカライズをサポートしません</b>。Constellation のローカライズは翻訳パック（translation pack）などの別のしくみを使います。</li>
+    <li>ドキュメントはまた、Constellation では選択のリストを定義するのに local list やデータページも使えると言っています。</li>
+    <li>だから Constellation のアプリケーションでは、Field Value に主に残る用途は「許可される値を制限し、クラスごとに変える」で、まさに Topic が説明しているものです。.pyStatusWork のようなプラットフォームのプロパティは、いまもこれを使っています。</li>
+  </ul>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. どんなときにプロパティの local list ではなく Field Value を使いますか？</summary>
+    <div class="ans">許可される値がやや多いとき、変わると予想されるとき、またはクラスごとに変える必要があるときです。</div></details>
+  <details class="quiz"><summary>Q2. Field Value の 3 つのキーは何ですか？</summary>
+    <div class="ans">Apply to class、Field name、Field value（値そのもの）です。</div></details>
+  <details class="quiz"><summary>Q3. なぜ Candidate と Onboarding は同じ .pyStatusWork にちがうステータスの選択肢を持てるのですか？</summary>
+    <div class="ans">Field Value は Apply to class で定義され、各ケースタイプのクラスが自分の Field Value を加えられるからです。プロパティは 1 つだけで、コンテキストによって値を取ります。</div></details>
+  <details class="quiz"><summary>Q4. プロパティで Field Value を許可される値に使うには、Table type に何を選び、何を入れますか？</summary>
+    <div class="ans">Table type = Field Value にし、Class（1 つめのキー）と Field name（2 つめのキー）を入れます。</div></details>
+  <details class="quiz"><summary>Q5. アメリカの郵便の住所のようなリストにはどの出どころを使うべきですか？</summary>
+    <div class="ans">データベースのテーブルです：リストがとても大きく、頻繁に変わるからです。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Field Value Rule</td><td>フィールドの値</td><td>Rule-Obj-FieldValue。許可される値を 1 つ、またはローカライズの文字を 1 つ定義する</td></tr>
+    <tr><td>Local list</td><td>ローカルリスト</td><td>プロパティのレコードに書く許可される値</td></tr>
+    <tr><td>Table type</td><td>テーブルによる検証の種類</td><td>プロパティの General タブで許可される値の出どころを選ぶ</td></tr>
+    <tr><td>Field Name</td><td>フィールド名</td><td>Field Value の 2 つめのキー</td></tr>
+    <tr><td>Apply to class</td><td>適用するクラス</td><td>Field Value の 1 つめのキーで、どのクラスのコンテキストで有効かを決める</td></tr>
+    <tr><td>Translated value</td><td>表示する値</td><td>ユーザーがリストで見る文字</td></tr>
+    <tr><td>Localized label</td><td>ローカライズしたラベル</td><td>訳。Constellation ではこれでローカライズしない</td></tr>
+    <tr><td>.pyStatusWork</td><td>ケースのステータス</td><td>許可される値が Field Value で定義される典型的なプラットフォームのプロパティ</td></tr>
+    <tr><td>PromptFieldValue</td><td>Field Value のドロップダウンのコントロール</td><td>従来の UI で Field Value と組み合わせて使うコントロール</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Local list vs Field Value</h4><p>前者はプロパティに結びつき、すべてのサブクラスで共通です。後者は独立したルールで、クラスごとに変えられ、値を加えてもプロパティを変えません。</p></div>
+    <div class="card"><h4>Field Value vs データベースのテーブル</h4><p>Field Value は数十から数百で、ときどき変わるものに向きます。数千、数万で毎日変わるものはデータのテーブルかデータページを使います。</p></div>
+    <div class="card"><h4>キーの値 vs Translated value</h4><p>プロパティに保存されるのは Field Value のキーで、ユーザーが見るのは Translated value です。</p></div>
+    <div class="card"><h4>ルール解決は 1 つ取る vs リストは複数取る</h4><p>ふつうのルールはいちばん合う 1 つだけを取ります。Field Value のリストは、継承のチェーンにある複数の値を合わせます。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. Address type、Country codes、US postal address のうち、プロパティの local list にいちばん向いているのはどれですか？</summary>
+    <div class="ans">Address type です：少なく、ほとんど変わらず、どのサブクラスでも共通だからです。</div></details>
+  <details class="quiz"><summary>Q2. local list とくらべて Field Value だけの利点は何ですか？</summary>
+    <div class="ans">クラスごとに変えられることです：同じプロパティがクラスのコンテキストによってちがう許可される値を持ち、しかも値を加えてもプロパティを変えなくてよいことです。</div></details>
+  <details class="quiz"><summary>Q3. Field Value を使っているプロパティに新しい選択肢を 1 つ加えるには、何をしますか？</summary>
+    <div class="ans">Field Value ルールを 1 つ新しく作ります（同じ Apply to class と Field name で、新しい値）。プロパティは変えません。</div></details>
+  <details class="quiz"><summary>Q4. .pyStatusWork の標準の値はどのクラスで定義されていますか？</summary>
+    <div class="ans">Work- クラスで、すべての Pega アプリケーションで共通です。アプリケーションやケースタイプは、自分のクラスにカスタムの値を加えられます。</div></details>
+  <details class="quiz"><summary>Q5. プロパティの Table type に入れる Class は、プロパティ自身のクラスと同じである必要がありますか？</summary>
+    <div class="ans">必要ありません。Class と Field name は 1 組の Field Value の場所を示すためのものにすぎず、複数のプロパティで共有できます。</div></details>
+  <details class="quiz"><summary>Q6. ユーザーが Field Value にない値を入れるとどうなりますか？</summary>
+    <div class="ans">検証に失敗し、ページにエラーのメッセージが記録されます。エラーを含むページはふつう保存できません。</div></details>
+  <details class="quiz"><summary>Q7. Constellation のアプリケーションで Field Value を使ってローカライズできますか？</summary>
+    <div class="ans">できません。Constellation は翻訳パックなどのしくみでローカライズし、Field Value は主に許可される値の制限に使います。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="25.Validating-data-against-a-pattern.ja.html">25. Module "Validating data against a pattern"</a>（Edit Validate ルール：値を制限せず、形式だけを検証する）と、対になる <a href="26.Validating-data-against-a-pattern-Challenge.ja.html">26 Challenge</a>。Field Value は「どの値を入れられるか」に答え、Edit Validate は「値がどんな形か」に答えます。</li>
+    <li><b>このルートの関連</b>：<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（クラス階層の検索）、<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07 Circumstancing</a>（ルールの特殊化）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8 Picklist</a>（App Studio で選択肢を固定で書く）、<a href="../system-architect-v8/10.The-Data-Model.ja.html#t2-2">10 の 2.2 Data Record で選べる値を制限する</a>（データのテーブルの段）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Field values」モジュール (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

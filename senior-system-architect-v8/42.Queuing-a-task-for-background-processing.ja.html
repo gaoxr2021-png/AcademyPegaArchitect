@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queuing a task for background processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Queuing a task for background processing</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="42.Queuing-a-task-for-background-processing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">Task</li>
+    <li><a href="#t1">1. バックグラウンドのステップと確認のメール</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：なぜバックグラウンドに回すのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 設定の表を読む：4 つのフィールド</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Dev Studio でプロセスと Run in background のステップを加える</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Run in background の設定を入れる</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Send email のステップを加える</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 裏で何が起きているか</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ 確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Queuing a task for background processing</h1>
+  <div class="cn">Payroll Setup の Complete enrollment のステージにバックグラウンドのステップを加える：標準の Queue processor で UploadToPaymentProcessor を実行し、さらに確認のメールを 1 通送る —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>給与の処理のミスと苦情を減らすため、TGB の人事部門は従業員が給与の口座振込を登録できるようにしています：登録すると、会計部門が会社の給与を処理するときに、給与が自動で従業員の当座預金口座に振り込まれます。給与の処理を自動化しつつ、業務の繁忙時にケースの処理とシステムのパフォーマンスを遅くしないように、ケースのライフサイクルにステップを 1 つ加えます：従業員が Payroll Setup のケースを終えた後、「メールを作って送る」ことを<b>キューに入れて</b>処理します。原ページにはデモ動画がないので、Detailed Tasks に沿って進めます。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>場所</th><th>名前（原文のまま）</th><th>設定</th></tr>
+    <tr><td>Payroll Setup › <b>Complete enrollment</b> のステージ</td><td>新しいプロセス <b>Upload to payroll processor</b></td><td>—</td></tr>
+    <tr><td>そのプロセスの 1 つ目のステップ</td><td>Run in background のステップで、名前を <b>Upload payment information</b> に変える</td><td>Type of queue <b>Standard</b>、Activity name <b>UploadToPaymentProcessor</b>、Lock using <b>Primary page</b>、Audit note <b>Upload to payment processor and send confirmation email</b></td></tr>
+    <tr><td>そのプロセスの 2 つ目のステップ</td><td>Send email のステップ <b>Payroll information received</b></td><td>Send to <b>Field</b>、Send to recipient <b>.Employee</b>、Subject <b>Payroll information received</b>、Message <b>Custom</b>、Compose：<code>A confirmation email about case &lt;&lt;.pyID&gt;&gt; will be sent within 24 hours.</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がないので、この表は Detailed Tasks の 2 つの設定の表から整理しました。確かめるところは <a href="#t1-7">1.7</a> を見てください。</p>
+
+  <h3>この問題は実は 2 つのこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>こと</th><th>ステップ</th><th>同期か非同期か</th><th>背景にあるモジュールの概念</th></tr>
+    <tr><td>「アップロード + メールの送信」をバックグラウンドに任せる</td><td>Upload payment information（Run in background）</td><td><b>非同期</b>：キューに入れた後、ケースは先に進む</td><td><a href="41.Background-processing.ja.html#t1-4">41 の 1.4</a>（標準の Queue processor）、<a href="41.Background-processing.ja.html#t2-2">2.2</a>（トランザクションはキューが管理する）</td></tr>
+    <tr><td>すぐに従業員に「受け取りました」と伝える</td><td>Payroll information received（Send email）</td><td>同期：ケースがこのステップに来たら送る</td><td>CSA <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html">21 Sending emails</a>、<a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-4">29 の 1.4</a></td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/queuing-task-background-processing/v9/in/92306" target="_blank">Challenge：Queuing a task for background processing (v9) ↗</a></td></tr>
+    <tr><td>1.2 – 1.4</td><td>Detailed Tasks の手順 3–5、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/running-queued-background-process-case.html" target="_blank">Running a queued background process in a Case ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>1.5</td><td>Detailed Tasks の手順 6–8</td></tr>
+    <tr><td>1.6</td><td>41 の Topic 1、2（Module の原文）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/background-processing/queue-processor-create-rule.html" target="_blank">Creating a queue processor Rule ↗</a>（41 で取得）</td></tr>
+    <tr><td>1.7</td><td>Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：Complete enrollment のステージを終えた後</h3>
+  <div class="hier">
+    <div class="lvl top">Payroll Setup のケースタイプ</div>
+    <div class="lvl stage">Complete enrollment のステージ</div>
+    <div class="lvl process">もとからあるプロセス：Review selections（従業員が Submit）</div>
+    <div class="lvl process">新しいプロセス：Upload to payroll processor</div>
+    <div class="lvl step">① Upload payment information —— Run in background · Standard · UploadToPaymentProcessor · Lock Primary page</div>
+    <div class="lvl step">② Payroll information received —— Send email · .Employee に送る</div>
+    <div class="lvl alt">バックグラウンド：pzStandardProcessor がキューの項目を取り出す → ケースをロックする → activity を実行する（Call でメールを 1 通送る）→ Audit note を書く</div>
+  </div>
+
+  <div class="box tip">
+    <b>41 とこれまでのページとのつながり</b>
+    問題全体は <a href="41.Background-processing.ja.html">41 Background processing</a> を手を動かして行うものです：Topic 1 の標準の Queue processor（activity + ロックのオプション + 任意のアクセスグループを渡す）、Topic 4 の Admin Studio の Queue processors のタイル。Payroll Setup の Complete enrollment のステージと Review selections のステップは <a href="22.Updating-Assignment-routing.ja.html#t2-3">22 の 2.3</a> で回付を設定しました。同じケースタイプの銀行の情報のフォームは <a href="37.Auditing-changes-to-the-value-of-fields.ja.html">37</a>、<a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a> で変えました。Lock using の「ロック」は <a href="18.Configuring-Case-locking.ja.html">18</a> のケースのロックと同じ仕組みです。
+  </div>
+
+  <div class="box">
+    <b>Run in background は Dev Studio でしか加えられない</b>
+    公式ドキュメントの原文の意味：App Studio が既定の開発環境だが、バックグラウンドの処理のステップは Dev Studio でしか設定できない。これは CSA のルートで記録したインスタンスの事実と一致します：App Studio のフローのキャンバスの Automations のサブメニュー（'25.1.3、20 項目）には Run in background がありません。だから原文の最初の手順は「In Dev Studio」と書かれています。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）から、Run in background の各フィールドの意味は公式ドキュメントから取っています。原文の 3 か所の「次の図のように」のスクリーンショットは取得できません。補足の枠は 3 か所で、スクリーンショットでの確認待ちです：補足 1（1.3）新しいプロセスのステージでの位置、補足 2（1.5）Send to = Field、.Employee の意味、補足 3（1.6）UploadToPaymentProcessor のクラスと型。
+    <br>用語：Run in background、Send email、Audit note は画面の表記のまま英語で残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create Run in background and confirmation steps <span class="en">バックグラウンドのステップと確認のメール</span></h2>
+  <div class="meta">Detailed Tasks 1 + Confirm your work に対応
+    <a href="https://academy.pega.com/challenge/queuing-task-background-processing/v9/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：なぜバックグラウンドに回すのか</h3>
+  <div class="two">
+    <div class="card"><h4>バックグラウンドに回さない</h4><p>従業員が Review selections で Submit をクリックすると、システムはその場で支払いの情報を外部の処理会社にアップロードし、メールを作ります。従業員はくるくる回る表示を見つめて待ちます。繁忙時にみんなが一斉に送信すると、Web のノードが遅くなります。</p></div>
+    <div class="card"><h4>バックグラウンドに回す</h4><p>Submit の後、システムはキューに「やること」を 1 件置くだけで、ケースはすぐ先に進みます。バックグラウンドのノードの Queue processor が少し後で取り出して処理します。従業員は待たず、Web のノードも遅くなりません。</p></div>
+  </div>
+  <p><a href="41.Background-processing.ja.html#t1-1">41 の 1.1</a> に対応します：リソースを多く使うタスクはバックグラウンドに回し、ユーザーは作業を続けられ、システムのスケーラビリティとパフォーマンスもよくなります。</p>
+
+  <h3 id="t1-2">1.2 ★ 設定の表を読む：4 つのフィールド</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>この問題の値</th><th>意味（公式ドキュメント）</th></tr>
+    <tr><td>Type of queue</td><td>Standard</td><td>既定の標準の Queue processor を使い、activity の名前を渡すだけでよい。軽いバックグラウンドのタスク（受信者の計算、メッセージの内容の準備）は Standard、時間のかかる処理や遅らせる処理（外部システムから文書を取る、決まった時刻に実行する）は Dedicated で、Queue processor のフィールドで専用の Rule を選ぶ</td></tr>
+    <tr><td>Activity name</td><td>UploadToPaymentProcessor</td><td>標準のキューが実行する activity</td></tr>
+    <tr><td>Lock using</td><td>Primary page</td><td>今処理している最上位のページ（ケース）を開いてロックし、pzInsKey でそれを見つける。<b>バックグラウンドの処理でケースを更新するときはこれを選ぶ</b>。ほかの 2 つの選択肢：Key defined on property（あるプロパティが指定するページでロックする）、None（ロックしない、読み取りだけの処理で使う）</td></tr>
+    <tr><td>Audit note</td><td>Upload to payment processor and send confirmation email</td><td>ケースの履歴に書かれる説明で、確かめるときに Pulse › History で探す</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>原文の Tip：<b>activity は標準のキューを設定する前に存在していなければなりません</b>。UploadToPaymentProcessor はインスタンスに用意済みで、<b>Call</b> メソッドでメールを 1 通送ります（<a href="39.Activities-and-Automations.ja.html#t2-4">39 の 2.4</a>：Call は終わると呼び出し元に戻る）。</li>
+    <li>原文の Note：既定では、Queue processor は<b>この項目をキューに入れたユーザー</b>のアクセスグループで実行します。ドキュメントの補足：セキュリティのコンテキストを変えるには、<b>Authentication Option</b> で Alternate Access Group を選んで別のものを指定します。</li>
+  </ul>
+  <div class="box">
+    <b>ドキュメントにはあって、設定の表にはないフィールド</b>
+    ドキュメントにはほかに <b>Timeout to acquire lock</b>（ケースのロックが取れないときに最大どれだけ待つか、時間切れならバックグラウンドの処理は失敗）と Authentication Option があります。Challenge では求められていないので、既定のままでかまいません。実際のプロジェクトでは、外部の処理会社の応答が遅く量が多いときに、ロックを待つ時間を長くできます（ドキュメントの例は 30 分）。
+  </div>
+
+  <h3 id="t1-3">1.3 Dev Studio でプロセスと Run in background のステップを加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>Dev Studio のナビゲーションで <b>Cases</b>、<b>Payroll Setup</b> をクリックし、<b>Workflow</b> タブ › <b>Lifecycle</b> に入ります。</li>
+    <li><b>Complete enrollment</b> のステージに新しいプロセスを加え、<b>Upload to payroll processor</b> と名前を付けます。</li>
+    <li>このプロセスにマウスを合わせ、<b>Step › More › Automations › Load more › Run in background</b> をクリックし、<b>Select</b> をクリックします（経路は公式ドキュメントのとおり）。</li>
+    <li>ステップの名前を Run in background から <b>Upload payment information</b> に変えます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：新しいプロセスをどこに置くか（スクリーンショットでの確認待ち）</b>
+    原文の「as shown in the following image」の図は取得できません。Confirm your work の順番（まず Review selections で Submit をクリックし、それでケースが Resolved-Completed になり、その後メールが見える）から、新しいプロセスはもとからあるプロセス（Review selections を含む）の<b>後</b>に置くと考えられます：従業員が送信した後、2 つの自動のステップが順に実行され、ステージが終わり、ケースが解決します。前に置くと、従業員が選択を確認する前に支払いの情報がアップロードされてしまい、業務の理屈に合いません。
+  </div>
+
+  <h3 id="t1-4">1.4 Run in background の設定を入れる</h3>
+  <ol>
+    <li>このステップのコンテキストのプロパティのパネル（Step properties）で、<b>Type of queue</b> に <b>Standard</b> を選びます。</li>
+    <li><b>Activity name</b> に <b>UploadToPaymentProcessor</b> を入れます。</li>
+    <li><b>Lock using</b> に <b>Primary page</b> を選びます。</li>
+    <li><b>Audit note</b> に <b>Upload to payment processor and send confirmation email</b> を入れます。</li>
+  </ol>
+
+  <h3 id="t1-5">1.5 ★ Send email のステップを加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Upload payment information の後に <b>Send email</b> のステップを加え、<b>Payroll information received</b> と名前を付けます。</li>
+    <li>そのコンテキストのプロパティのパネルで、次の表のとおりに入れます：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>フィールド</th><th>値</th></tr>
+    <tr><td>Send to</td><td>Field</td></tr>
+    <tr><td>Send to recipient</td><td>.Employee</td></tr>
+    <tr><td>Subject</td><td>Payroll information received</td></tr>
+    <tr><td>Message</td><td>Custom</td></tr>
+    <tr><td>Compose</td><td>A confirmation email about case &lt;&lt;.pyID&gt;&gt; will be sent within 24 hours.</td></tr>
+  </table>
+  </div>
+  <ol start="3">
+    <li><b>Save</b>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><code>&lt;&lt;.pyID&gt;&gt;</code> はメールの本文のプロパティのプレースホルダーで、送るときにケース ID（PS-1001 など）に置き換わります。</li>
+    <li>Message で Custom を選ぶと、Compose で本文を自分で書けます。もう 1 つは既存の Correspondence の Rule を参照するやり方です（CSA <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html">21</a>）。</li>
+    <li>メールの内容「確認のメールは 24 時間以内に送られます」はシナリオに呼応しています：本当の確認のメールはバックグラウンドの activity が送り、この 1 通は「受け取りました」というその場の受領の知らせにすぎません。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：Send to = Field、.Employee とは何か（推定）</b>
+    Send to で <b>Field</b> を選ぶと、受信者は固定のメールアドレスや Participant ではなく、ケースのあるフィールドから取られます。<code>.Employee</code> は Payroll Setup で従業員の情報を置く埋め込みのページ（Collect employee information のフォームで入れ、メールアドレスを含む）と考えられます。だから確かめるとき、原文は「有効なメールアドレスで」このフォームを入れるよう強調しています。ドロップダウンでメールアドレスのプロパティそのもの（.Employee.Email など）しか選べないなら、それを選び、インスタンスを正とします。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 裏で何が起きているか</h3>
+  <div class="flow">
+    <div class="st">従業員が Review selections を Submit</div><div class="arrow">→</div>
+    <div class="st process">Upload payment information：キューに入れ、ケースは続く</div><div class="arrow">→</div>
+    <div class="st process">Payroll information received：すぐ受領の知らせを送る</div><div class="arrow">→</div>
+    <div class="st">ケースが Resolved-Completed</div>
+  </div>
+  <div class="flow">
+    <div class="st alt">バックグラウンドのノード：標準の Queue processor がキューの項目を取り出す</div><div class="arrow">→</div>
+    <div class="st alt">ケースをロックする（Primary page）</div><div class="arrow">→</div>
+    <div class="st alt">UploadToPaymentProcessor を実行する（Call でメールを送る）</div><div class="arrow">→</div>
+    <div class="st alt">自動でコミットし、Audit note を書き、ロックを放す</div>
+  </div>
+  <ul>
+    <li>2 つの流れは<b>並行</b>しています：フォアグラウンドのケースはバックグラウンドを待ちません。</li>
+    <li>バックグラウンドの流れは <a href="41.Background-processing.ja.html#t2-2">41 の 2.2</a> のルールに従います：Queue processor がトランザクションを自動で管理するので、UploadToPaymentProcessor の中で自分で Obj-Save / Commit を書く必要はなく、書くべきでもありません。</li>
+    <li>activity が解決できること：Payroll Setup のクラス（またはその親クラス）にあり、アプリケーションが System Runtime Context に含まれていること（<a href="41.Background-processing.ja.html#t1-6">41 の 1.6</a>）。HRApps はウィザードで作ったので、既定で Include in background processing にチェックが入っています。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：UploadToPaymentProcessor のクラスと型（推定）</b>
+    標準のキューの activity は、ロックされるオブジェクト（ここでは Payroll Setup のケース、<code>TGB-HRApps-Work-PayrollSetup</code> またはその親クラス）に定義されている必要があります。Activity type は Utility か Activity と考えられます（Asynchronous ではない：Asynchronous 型は Load-DataPage、Connect-Wait、Call-Async-Activity の 3 つのメソッドしか呼べないが、これはほかの activity を Call してメールを送るから）。標準の Queue processor のシステムでの名前は <code>pzStandardProcessor</code> で、Admin Studio の Queue processors の一覧で見つかります。
+  </div>
+
+  <h3 id="t1-7">1.7 ★ 確かめる・トラブルシューティング</h3>
+  <h4>操作手順（Confirm your work）</h4>
+  <ol>
+    <li>Dev Studio で <b>Web Portal</b> を開き、Payroll Setup のケースを 1 つ作ります。</li>
+    <li><b>Collect employee information</b> のフォームを<b>有効なメールアドレスで</b>入れ、Submit をクリックします。</li>
+    <li>ケースを <b>Complete enrollment</b> のステージまで進めます。</li>
+    <li><b>Review selections</b> の View で Submit をクリックすると、ケースは <b>Resolved-Completed</b> になります。</li>
+    <li>ケースに<b>確認のメール</b>があることを確かめます（原文は複数形）。</li>
+    <li><b>Pulse</b> › <b>History</b> タブをクリックし、Run in background のステップに入れた Audit note を見つけて、標準の Queue processor が動いたことを確かめます。</li>
+    <li><b>Admin Studio</b> を開き、<b>Queue processors</b> のタイルをクリックし、<b>Ready to process</b> の列が 0 であることから、キューの項目が処理済みであることを確かめます。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>確かめるところ</th><th>何を証明するか</th></tr>
+    <tr><td>ケースにメールが 2 通ある</td><td>1 通は Send email のステップ（受領の知らせ）から、1 通はバックグラウンドの activity が Call で送ったメールから。1 通しかないなら、たいていバックグラウンドの流れが動いていない</td></tr>
+    <tr><td>History に Audit note がある</td><td>Run in background のキューの項目が処理された</td></tr>
+    <tr><td>Ready to process = 0</td><td>滞っているキューの項目がない</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原文の Note：Processed in the last hour はあなたの分とは限らない</b>
+    この列は今実行した項目を表すかもしれませんが、システムでは同時にほかのバックグラウンドの処理も動いており（フィールドの監査、インデックスなどもすべて標準のキューを通る）、数字はもっと大きいことがあります。Audit note を正とします。
+  </div>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>考えられる原因</th></tr>
+    <tr><td>Lifecycle で Run in background が見つからない</td><td>App Studio で探した（Dev Studio でしかできない）。Load more をクリックしていない</td></tr>
+    <tr><td>History に Audit note がなく、メールが 1 通しかない</td><td>Activity name の綴り間違い。activity がケースのクラスの階層にない。アプリケーションが System Runtime Context に含まれていない。キューの項目がまだ Ready to process にある（少し待ってから見る）</td></tr>
+    <tr><td>キューの項目が Broken に入った</td><td>activity の実行の失敗、またはロックが取れない（ケースを別の人が開いている、ロックの時間切れ）。Admin Studio の Queue processors のページで broken の項目を見る。pzStandardProcessor を追跡するときは activity を指定する（<a href="41.Background-processing.ja.html#t4-4">41 の 4.4</a>）</td></tr>
+    <tr><td>受領の知らせのメールが送られない</td><td>Collect employee information のメールアドレスが無効。Send to recipient のフィールドの選び間違い</td></tr>
+    <tr><td>ケースが Resolved-Completed にならない</td><td>新しいプロセスの位置が間違っている、またはステージが終わった後の Resolution の設定が違う（22 の 2.3 で Review selections を設定した）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜこの問題では Dedicated ではなく Standard を選ぶのですか？</summary>
+    <div class="ans">タスクが簡単で、すぐ処理し、遅らせたりスケーリングをカスタマイズしたりする必要がないので、標準のキューに activity の名前を渡すだけで済むからです。</div></details>
+  <details class="quiz"><summary>Q2. Lock using はなぜ Primary page を選ぶのですか？</summary>
+    <div class="ans">バックグラウンドの処理で今のケースを更新する（Audit note を書くなど）ので、ケースという最上位のページをロックする必要があるからです。読み取りだけの処理なら None を選びます。</div></details>
+  <details class="quiz"><summary>Q3. バックグラウンドで activity を実行するとき、だれのアクセスグループを使いますか？</summary>
+    <div class="ans">既定ではこの項目をキューに入れたユーザーのアクセスグループを使います。Authentication Option で Alternate Access Group に変えられます。</div></details>
+  <details class="quiz"><summary>Q4. 標準の Queue processor が本当に動いたことを、どう証明しますか？</summary>
+    <div class="ans">Pulse › History で Run in background のステップの Audit note が見つかること、Admin Studio の Ready to process が 0 であることです。</div></details>
+  <details class="quiz"><summary>Q5. 確かめるとき、なぜケースにメールが 2 通あるのですか？</summary>
+    <div class="ans">1 通は Send email のステップの受領の知らせ、1 通はバックグラウンドの UploadToPaymentProcessor が Call で送ったメールだからです。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Complete enrollment</td><td>登録完了のステージ</td><td>新しいプロセスを加えるステージ</td></tr>
+    <tr><td>Upload to payroll processor</td><td>新しいプロセス</td><td>2 つの自動のステップを入れる</td></tr>
+    <tr><td>Run in background</td><td>バックグラウンドで実行のステップ</td><td>名前を Upload payment information に変える</td></tr>
+    <tr><td>Type of queue</td><td>キューの種類</td><td>Standard</td></tr>
+    <tr><td>UploadToPaymentProcessor</td><td>用意済みの activity</td><td>支払いの情報をアップロードし、Call でメールを送る</td></tr>
+    <tr><td>Lock using: Primary page</td><td>主ページをロックする</td><td>ケースをロックし、pzInsKey で見つける</td></tr>
+    <tr><td>Audit note</td><td>監査のメモ</td><td>Pulse › History にある証拠</td></tr>
+    <tr><td>Send email</td><td>メールを送るステップ</td><td>Payroll information received</td></tr>
+    <tr><td>&lt;&lt;.pyID&gt;&gt;</td><td>プロパティのプレースホルダー</td><td>メールの中でケース ID に置き換わる</td></tr>
+    <tr><td>Ready to process</td><td>処理待ちの数</td><td>Admin Studio の Queue processors のページの 1 列で、0 になるはず</td></tr>
+    <tr><td>pzStandardProcessor</td><td>標準のキューのプロセッサー</td><td>Type of queue = Standard のときに実際に仕事をするプロセッサー</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Run in background vs Send email</h4><p>前者は非同期で、キューに入れたらすぐ進みます。後者は同期で、そこに来たら送ります。この問題では一方が本当のアップロードを、もう一方がその場の受領の知らせを担います。</p></div>
+    <div class="card"><h4>Standard vs Dedicated</h4><p>Standard は activity の名前だけで済みます。Dedicated は先に Queue processor の Rule を作る必要があり、遅らせられ、スケーリングを調整できます（41 の 1.4）。</p></div>
+    <div class="card"><h4>Lock：Primary page / Key defined on property / None</h4><p>ケースを変えるなら Primary page、別のオブジェクトを変えるならプロパティで指定するキー、読み取りだけなら None。</p></div>
+    <div class="card"><h4>Audit note vs Processed in the last hour</h4><p>前者はあなたのこのケースだけのもの、後者はシステム全体の統計で、ほかのバックグラウンドのタスクが混ざっていることがあります。</p></div>
+    <div class="card"><h4>Dev Studio vs App Studio</h4><p>Run in background は Dev Studio の Lifecycle でしか加えられません。Send email はどちらにもあります。</p></div>
+    <div class="card"><h4>この問題 vs 40</h4><p>40 は「プロパティが変わったとき」に自動で実行し（Declare OnChange）、この問題は「フローがそこに来たとき」にバックグラウンドに回して実行します（Run in background）。どちらも Payroll Setup です。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Complete enrollment のステージに新しいプロセス <b>Upload to payroll processor</b> がある</li>
+    <li>☐ 1 つ目のステップは Run in background で、名前は <b>Upload payment information</b>：Standard / UploadToPaymentProcessor / Primary page / Audit note を入れた</li>
+    <li>☐ 2 つ目のステップは Send email で、名前は <b>Payroll information received</b>：Field / .Employee / 件名 / &lt;&lt;.pyID&gt;&gt; を含む Custom の本文</li>
+    <li>☐ ケースタイプを保存した</li>
+    <li>☐ Web Portal でケースを作り、メールアドレスは有効で、Review selections を送信した後ケースは Resolved-Completed</li>
+    <li>☐ ケースに確認のメールがあり、Pulse › History に Audit note があり、Admin Studio の Ready to process が 0</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="43.Measuring-system-performance.ja.html">43. Module "Measuring system performance"</a>（5 Topics、1 h 20 min）。</li>
+    <li><b>対になる Module</b>：<a href="41.Background-processing.ja.html">41 Background processing</a>（標準 / 専用の Queue processor、トランザクション、Admin Studio）。</li>
+    <li><b>同じ Payroll Setup</b>：<a href="22.Updating-Assignment-routing.ja.html">22 Updating Assignment routing</a>（Review selections）、<a href="37.Auditing-changes-to-the-value-of-fields.ja.html">37</a>、<a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a>（銀行の情報のフォーム）。</li>
+    <li><b>このディレクトリの関連</b>：<a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a>（Call メソッド、activity の型）、<a href="18.Configuring-Case-locking.ja.html">18 Configuring Case locking</a>（ロック）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html">21 Sending emails during Case processing</a>、<a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29 Automation shapes</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Queuing a task for background processing」Challenge (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a SOAP connector</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a SOAP connector</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="30.Creating-a-SOAP-connector.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 用向导建 SOAP 集成</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：邮编 → 经纬度</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Load WSDL：从 URL 上传</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Select Operations：只要 LatLonListZipCode</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Review：名字、父类、Ruleset</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. 用 Parse XML 解析响应</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 为什么还要一条 Parse XML</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Service 与 Request 标签</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Response 标签：Map to XML Parse Rule</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Mapping 标签：latLonList 节点</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 回连接器保存，看两条警告</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li><a href="#t3">3. 建 Application Settings</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ 为什么不把 URL 写死</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Service endpoint URL</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Response timeout 与 Authentication Profile</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 在连接器里引用设置值</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. 建 Data Page 调用连接器</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 建 LatLongLookup</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 数据源：SOAP + LatLonListZipCode</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 请求 Data Transform：LatLongRequest</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 参数 ZipCode 与 Load Management</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ 运行验证与排错</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#checklist">6. 完成后自查清单</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Creating a SOAP connector</h1>
+  <div class="cn">从 WSDL 生成 SOAP 连接器，用 Parse XML 取出经纬度，用 Application Settings 管端点，用 Data Page 调用 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">4 Tasks</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>HR 业务伙伴用一个遗留系统给员工找住处附近的折扣服务，这个系统要输入经纬度。为方便使用，HR 希望在 HR Apps 里加一个功能：给一个美国邮编（ZIP code），返回它的经纬度。四件事：</p>
+  <ol>
+    <li>建 SOAP 集成 Rule，连接邮编查询服务；</li>
+    <li>建 Parse XML Rule，从 SOAP 响应里取出经纬度；</li>
+    <li>建 Application Settings 存端点 URL、响应超时、Authentication Profile；</li>
+    <li>建 Data Page 调用 SOAP 连接器。</li>
+  </ol>
+  <p>服务是美国国家气象局（NWS）公开的 NDFD SOAP 服务，操作 <code>LatLonListZipCode</code>。本 Challenge 没有演示视频，按 Detailed Tasks 做。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>名字（原样保留）</th><th>要点</th><th>Task</th></tr>
+    <tr><td>SOAP 集成</td><td><b>LatLongLkp</b>（父类 <code>TGB-Int</code>，Ruleset <code>HRAppsV2Int</code> 新版本）</td><td>只选操作 LatLonListZipCode</td><td>1</td></tr>
+    <tr><td>Connect SOAP</td><td><b>LatLonListZipCode</b></td><td>Style and use = RPC/literal；响应 Map to XML Parse Rule</td><td>2</td></tr>
+    <tr><td>Parse XML</td><td><b>ParseLatLongResponseXML</b>，根元素 <code>dwml</code></td><td>子节点 latLonList → <code>.LatLonListZipCodeListLatLonOut</code></td><td>2</td></tr>
+    <tr><td>Application Settings</td><td>Service endpoint URL、Response timeout、Authentication Profile（Owning Ruleset HRAppsV2Int）</td><td>连接器三个字段改为引用设置值</td><td>3</td></tr>
+    <tr><td>Data Page</td><td><b>LatLongLookup</b>（D_LatLongLookup，类 <code>TGB-Int-LatLongLkp-ndfdXML</code>）</td><td>SOAP 数据源、请求 DT LatLongRequest、参数 ZipCode、Limit to a single Data Page</td><td>4</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Scenario 和 Detailed Tasks 整理。全部在 Dev Studio 里做。</p>
+
+  <h3>4 个 Task → 连接器八步的哪几步</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>做什么</th><th>对应 <a href="29.Exchanging-data-with-other-applications.html#t1-3">29 的 1.3</a></th></tr>
+    <tr><td>1</td><td>向导读 WSDL，生成类、属性、映射、连接器</td><td>④⑤⑥⑧ 的骨架（连接器内部）</td></tr>
+    <tr><td>2</td><td>Parse XML 把响应 XML 里的经纬度取到属性上</td><td>⑦ Map inbound data</td></tr>
+    <tr><td>3</td><td>端点、超时、认证改从 Application Settings 取</td><td>④ Initialize（连哪里、等多久）</td></tr>
+    <tr><td>4</td><td>Data Page + 请求 Data Transform 调连接器</td><td>① Map data to the integration、② Invoke</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">顺序依赖：Task 2、3 都改 Task 1 生成的连接器；Task 4 要用 Task 1 生成的类和属性。Task 2 和 3 可以对调。本题的 Data Page 和连接器在同一个类，所以没有第 ③ 步（映射回应用页），结果直接留在 Data Page 上。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">Challenge：Creating a SOAP connector (v9) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1；<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/creating-soap-integration.html" target="_blank">Creating a SOAP integration ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/selecting-operations-soap-integration.html" target="_blank">Selecting operations for SOAP integration ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2；<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/defining-mapping-parse-xml-rule.html" target="_blank">Defining the mapping for a Parse XML rule ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3；<a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/application-setting-creating.html" target="_blank">Creating an application setting ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>4</td><td>Detailed Tasks 4 + Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：做完之后</h3>
+  <div class="hier">
+    <div class="lvl top">D_LatLongLookup（参数 ZipCode）· 类 TGB-Int-LatLongLkp-ndfdXML</div>
+    <div class="lvl stage">请求 DT LatLongRequest：.LatLonListZipCodeZipCodeList = Param.ZipCode</div>
+    <div class="lvl process">Connect SOAP LatLonListZipCode · RPC/literal · 端点 / 超时 / 认证 = Application Settings</div>
+    <div class="lvl step">Parse XML ParseLatLongResponseXML（dwml › latLonList）→ .LatLonListZipCodeListLatLonOut</div>
+    <div class="lvl alt">NDFD SOAP 服务 graphical.weather.gov</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 29 及 CSA 的衔接</b>
+    整题是 <a href="29.Exchanging-data-with-other-applications.html#t1-2">29 的 1.2</a>"从 Data Page 调连接器取数"的手工版。Data Page 用连接器作数据源见 CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t2-1">48 的 2.1</a>，参数见 <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t2-3">2.3</a>；Data Transform 的 Set 和 Param 见 CSA <a href="../system-architect-v8/47.Using-Data-Transforms.html">47</a>。Task 4 的 Actions › Run 在 CSA <a href="../system-architect-v8/60.Testing-Pega-Platform-applications.html#t1-3">60 的 1.3</a> 用过，还能转成单元测试（<a href="32.Integration-errors.html#t3-2">32 的 3.2</a>）。
+  </div>
+
+  <div class="box">
+    <b>原文里两处值得留意</b>
+    ① Task 1 的端点是 <code>https://graphical.weather.gov/xml/SOAP_server/ndfdXMLserver.php</code>，Task 3 存进 Application Settings 的是带 <code>:443</code> 端口的同一地址；HTTPS 默认就是 443 端口，两者等价。② Task 2 第 18 步 Map to key 要填 <code>ParseLatLongResponseXML dwml</code>（中间一个空格），和第 6 步只填名字不同，见 2.5。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），向导、Parse XML、Application Settings 的说明来自三篇官方文档。补充框 4 处，都待实例核实：补充一（2.1）为什么这个服务要 Parse XML（响应是"XML 里套一段 XML 字符串"）；补充二（2.5）Map to key 为什么是"名字 + 空格 + 根元素"；补充三（3.3）超时单位和留空的 Authentication Profile；补充四（4.4）Limit to a single Data Page 的含义。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a SOAP Integration Rule <span class="en">用向导建 SOAP 集成</span></h2>
+  <div class="meta">对应 Detailed Tasks 1（原第 1–13 步）
+    <a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：邮编 → 经纬度</h3>
+  <div class="flow">
+    <div class="st">输入 ZipCode = 02142</div>
+    <div class="st process">D_LatLongLookup 调连接器</div>
+    <div class="st">NDFD 服务 LatLonListZipCode</div>
+    <div class="st process">返回 DWML 文档，里面有 &lt;latLonList&gt;42.3626,-71.0843&lt;/latLonList&gt;</div>
+    <div class="st alt">.LatLonListZipCodeListLatLonOut = "42.3626,-71.0843"</div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">示例经纬度只为说明格式，以实际运行结果为准。</p>
+  <p><b>Create SOAP Integration 向导</b>省掉了大部分手工活：它读 WSDL，自动生成使用这个数据源需要的记录，包括<b>类、属性、映射 Rule、Authentication Profile 和连接器</b>（Creating a SOAP integration 文档原话）。向导四步：Load WSDL → Select Operations → 生成记录（Review）→ 生成摘要。</p>
+
+  <h3 id="t1-2">1.2 Load WSDL：从 URL 上传</h3>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>Dev Studio 顶栏 <b>Configure › Integration › Connectors › Create SOAP Integration</b>。</li>
+    <li>点 <b>Upload WSDL from URL</b>，填 <code>https://graphical.weather.gov/xml/SOAP_server/ndfdXMLserver.php?wsdl</code>。</li>
+    <li><span class="kbd">Next</span> 进入 Select Operations。</li>
+  </ol>
+  <ul>
+    <li>URL 末尾的 <code>?wsdl</code> 是 SOAP 服务的惯例：在服务地址后加它，返回的是服务的描述文档（有哪些操作、每个操作的入参出参），而不是调用服务本身。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 Select Operations：只要 LatLonListZipCode</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>把 <b>Endpoint URL</b> 改为 <code>https://graphical.weather.gov/xml/SOAP_server/ndfdXMLserver.php</code>（点 URL 旁的 Edit）。</li>
+    <li>清掉所有已勾的操作，只勾 <b>LatLonListZipCode</b>。</li>
+    <li><span class="kbd">Next</span> 进入 Review。</li>
+  </ol>
+  <h4>涉及的概念（Selecting operations for SOAP integration）</h4>
+  <ul>
+    <li>系统分析 WSDL，自动填 Service Name、Port Name（只读）、Endpoint URL 和操作列表。<b>每勾一个操作就生成一个数据源</b>，所以只勾要用的。</li>
+    <li>文档 NOTE：建好后可以用 <b>Application Setting</b> 按环境设端点 URL，避免写死。这正是 Task 3 要做的。</li>
+    <li>这一页有 <b>Test</b> 按钮：配请求、试调用、看响应。<a href="32.Integration-errors.html#t3-1">32 的 3.1</a> 说"定义好端点、加载 WSDL 后就能开始功能测试"，指的就是这里。</li>
+    <li>Edit Authentication 可以给数据源配认证；本服务公开，不需要。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 Review：名字、父类、Ruleset</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Name</b>：<code>LatLongLkp</code>（作为类名和服务标识）。</li>
+    <li>确认 <b>Parent class</b> 是 <code>TGB-Int</code>，确认选的是 <b>HR Apps</b> 应用层。</li>
+    <li><b>Add to Ruleset</b> 区点 <b>Existing</b>，选 <code>HRAppsV2Int</code> 的 <b>New Version</b>。</li>
+    <li><span class="kbd">Create</span>，生成全部相关 Rule。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Int 类和 Int Ruleset</b>：集成相关的类放在组织的 Int 层（TGB-Int），Rule 放在应用的集成 Ruleset（HRAppsV2Int）。和业务 Rule 分开，便于复用和单独管理版本（SSA <a href="01.Creating-a-Pega-Platform-application.html">01</a> 讲过 Int 类层）。</li>
+    <li>生成的类叫 <code>TGB-Int-LatLongLkp-ndfdXML</code>（父类 + 名字 + 服务名），Task 4 的 Data Page 就建在它上面。</li>
+    <li>选 New Version 而不是已有版本：生成的一批 Rule 放进一个新开的版本，好识别也好回滚。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 向导会自动生成哪些记录？</summary>
+    <div class="ans">类、属性、映射 Rule、Authentication Profile 和连接器。</div></details>
+  <details class="quiz"><summary>Q2. 为什么只勾 LatLonListZipCode 一个操作？</summary>
+    <div class="ans">每勾一个操作生成一个数据源；只要用这一个。</div></details>
+  <details class="quiz"><summary>Q3. WSDL URL 末尾的 ?wsdl 是做什么的？</summary>
+    <div class="ans">让服务返回它的描述文档（操作和参数），而不是调用服务。</div></details>
+  <details class="quiz"><summary>Q4. 集成的类和 Rule 分别放在哪？</summary>
+    <div class="ans">类在组织集成层 TGB-Int 下；Rule 在集成 Ruleset HRAppsV2Int 的新版本里。</div></details>
+  <details class="quiz"><summary>Q5. 在哪一步可以先试调操作？</summary>
+    <div class="ans">Select Operations 页的 Test 按钮。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create an XML parse Rule <span class="en">用 Parse XML 解析响应</span></h2>
+  <div class="meta">对应 Detailed Tasks 2（原第 1–20 步）
+    <a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 为什么还要一条 Parse XML</h3>
+  <p>向导已经生成了映射，为什么还要手工建 Parse XML？因为这个服务的响应里，真正的数据是一整段 XML 文档（根元素 <code>dwml</code>，DWML = Digital Weather Markup Language），向导只把它当成一个字符串交给你。要拿到里面 <code>&lt;latLonList&gt;</code> 的值，得再解析一次。</p>
+  <div class="box extra">
+    <b>补充一：响应的结构（待实例核实）</b>
+    按 NDFD 服务的公开 WSDL，LatLonListZipCode 的出参 listLatLonOut 是一个字符串，内容是一段完整的 DWML 文档。所以默认映射只能把整段文字放进一个属性；Parse XML 以 dwml 为根、找 latLonList 子节点，才把经纬度单独取出来。这也是为什么 Task 2 第 3 步要把 Style and use 设成 RPC/literal：和服务 WSDL 声明的绑定方式一致，平台才能正确组装请求、拆开响应。
+  </div>
+
+  <h3 id="t2-2">2.2 Service 与 Request 标签</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Records Explorer › <b>Integration-Connectors › Connect SOAP</b>，按 Service Name 列过滤，打开新建的 <b>LatLonListZipCode</b>。</li>
+    <li><b>Service</b> 标签 › Service properties：<b>Style and use</b> = <b>RPC/literal</b>。</li>
+    <li><b>Request</b> 标签 › Request parameters：确认第一个参数的 Map from Key 是 <code>.LatLonListZipCodeZipCodeList</code>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Style and use</b> 是 SOAP 的两个维度：Style（RPC 还是 Document：报文按"调用一个方法"还是"发一份文档"组织）和 Use（literal 还是 encoded：按 Schema 原样写还是带类型编码）。要和服务端一致。</li>
+    <li>请求参数 Map from Key 指"从哪个属性取值放进请求"。<code>.LatLonListZipCodeZipCodeList</code> 是向导生成的属性（操作名 + 参数名），Task 4 的请求 Data Transform 就往这里放邮编。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 Response 标签：Map to XML Parse Rule</h3>
+  <ol>
+    <li><b>Response</b> 标签 › Response parameters：<b>Map to</b> 选 <b>XML Parse Rule</b>。</li>
+    <li><b>Map to key</b> 填 <code>ParseLatLongResponseXML</code>，点旁边的 Open 图标新建。</li>
+    <li><b>Root Element Name</b>：<code>dwml</code>。</li>
+    <li><b>Add to Ruleset</b>：<code>HRAppsV2Int</code> 最高版本。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+
+  <h3 id="t2-4">2.4 ★ Mapping 标签：latLonList 节点</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Mapping</b> 标签选中 <b>dwml</b>，点 <b>Add Element</b> 加一个子元素。</li>
+    <li>双击新出现的 <code>_new_</code> 节点，打开 <b>User Data</b> 对话框。</li>
+    <li><b>Node Name</b>：<code>latLonList</code>。</li>
+    <li><b>Property</b>：<code>.LatLonListZipCodeListLatLonOut</code>。</li>
+    <li>保存 Parse XML。</li>
+  </ol>
+  <h4>涉及的概念（Defining the mapping for a Parse XML rule）</h4>
+  <ul>
+    <li>Mapping 标签是一棵树：每个节点对应 XML 里的一个元素或属性，节点上指定"解析到的值放进哪个剪贴板属性"。</li>
+    <li>Node Name 是解析代码要找的元素名，<b>区分大小写</b>，必须和响应里一模一样（latLonList，L 大写两处）。也可以填 <code>_any_</code> 匹配这个位置的任意节点。</li>
+    <li>Node Type 指定是 Element 还是 Attribute；本题是元素。</li>
+    <li>原文 Tip：这条 Parse XML 现在能解析响应，取出 &lt;latLonList&gt; 和 &lt;/latLonList&gt; 之间的内容。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 回连接器保存，看两条警告</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>回到 LatLonListZipCode 连接器的标签页。</li>
+    <li>Response 标签的 <b>Map to key</b> 改为 <code>ParseLatLongResponseXML dwml</code>。</li>
+    <li><b>Check out</b> 并保存连接器。</li>
+    <li>警告区点 <b>Review/Edit</b>，看 guardrail 警告：有两条，Task 3 解决。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：Map to key 为什么是"名字 + 空格 + dwml"（待实例核实）</b>
+    Parse XML Rule 的键不止一个名字：它由 Applies To 类、Namespace（第 2.3 步填的名字）和 Element Name（根元素 dwml）共同确定。连接器的 Map to key 要能唯一找到这条 Rule，所以写成"Namespace 空格 Element"。只写名字时平台可能找不到或报错。
+  </div>
+  <ul>
+    <li>为什么要 Check out：生成的连接器在锁定或受保护的 Ruleset 版本里，改之前要签出到个人 Ruleset，保存后再签入（SSA <a href="02.Application-versioning.html">02</a> 的版本与签入）。</li>
+    <li>两条 guardrail 警告：按 Task 3 的内容推断，是端点 URL 和超时（或认证）写死在连接器里。Guardrail 提醒你把环境相关的值外置。</li>
+  </ul>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么向导生成后还要建 Parse XML？</summary>
+    <div class="ans">响应里真正的数据是一段 DWML XML，要再解析一次才能取出 latLonList 的值。</div></details>
+  <details class="quiz"><summary>Q2. Style and use 要设成什么？</summary>
+    <div class="ans">RPC/literal，和服务 WSDL 的绑定方式一致。</div></details>
+  <details class="quiz"><summary>Q3. Parse XML 的根元素和要加的子节点分别是什么？</summary>
+    <div class="ans">根 dwml；子节点 latLonList，映射到 .LatLonListZipCodeListLatLonOut。</div></details>
+  <details class="quiz"><summary>Q4. Node Name 写成 latlonlist 会怎样？</summary>
+    <div class="ans">XML 元素名区分大小写，找不到节点，属性取不到值。</div></details>
+  <details class="quiz"><summary>Q5. 保存连接器后的两条 guardrail 警告怎么解决？</summary>
+    <div class="ans">Task 3：把端点等环境相关的值放进 Application Settings，连接器改为引用。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Creating Application Settings <span class="en">建 Application Settings</span></h2>
+  <div class="meta">对应 Detailed Tasks 3（原第 1–14 步）
+    <a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 ★ 为什么不把 URL 写死</h3>
+  <p>开发、测试、预发、生产通常连的是同一个服务的不同实例（测试环境不能打生产服务）。端点写死在连接器里，每次部署都要改 Rule；Application Settings 把值按<b>生产级别（production level）</b>分开存，同一条连接器在不同环境自动取到对应的值。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Production level</th><th>环境</th><th>本题填的值</th></tr>
+    <tr><td>1</td><td>实验 / 沙箱</td><td>（原文没要求）</td></tr>
+    <tr><td>2</td><td>Development</td><td rowspan="4">都是 https://graphical.weather.gov:443/xml/SOAP_server/ndfdXMLserver.php</td></tr>
+    <tr><td>3</td><td>Quality assurance</td></tr>
+    <tr><td>4</td><td>Staging</td></tr>
+    <tr><td>5</td><td>Production</td></tr>
+  </table>
+  </div>
+  <p>练习里四个级别填同一个值（只有一个公开服务）；实际项目里各级别填各自环境的地址。原文 Note：环境的值不同时，可以改各级别的值。这和 <a href="29.Exchanging-data-with-other-applications.html#t2-3">29 的 2.3</a> 向导里"Dev、Stage、Prod 各一个 URL"是同一个思路。</p>
+
+  <h3 id="t3-2">3.2 Service endpoint URL</h3>
+  <h4>操作步骤（Creating an application setting）</h4>
+  <ol>
+    <li><b>Create › SysAdmin › Application Settings</b>。</li>
+    <li><b>Label</b>：<code>Service endpoint URL</code>。</li>
+    <li><b>Owning Ruleset</b>：<code>HRAppsV2Int</code>。</li>
+    <li><b>Add to Ruleset</b>：HRAppsV2Int 最高的未锁定版本。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li><b>Category</b>：按向下键选 <b>SOAP connector</b>。</li>
+    <li>2 – Development、3 – Quality assurance、4 – Staging、5 – Production 的 Value 都填上面的 URL。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Label 去掉空格和特殊字符就是默认的标识（Identifier）：Service endpoint URL → <b>ServiceEndpointURL</b>。3.4 引用时的 Purpose 就是它。</li>
+    <li>文档特别说明：<b>Owning Ruleset 名字叫 Ruleset，但不必真是 Ruleset 名，它起命名空间的作用</b>。本题恰好填了 Ruleset 名 HRAppsV2Int。</li>
+    <li>不填 Category，这条设置不会出现在 App Studio 的 Application settings 页面上。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 Response timeout 与 Authentication Profile</h3>
+  <p>重复 3.2 的第 2–8 步，再建两条：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Label</th><th>标识（Purpose）</th><th>Production 级别的值</th></tr>
+    <tr><td>Response timeout</td><td>ResponseTimeout</td><td><code>120000</code></td></tr>
+    <tr><td>Authentication Profile</td><td>AuthenticationProfile</td><td>（留空）</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充三：120000 是多久、留空表示什么（待实例核实）</b>
+    Connect SOAP 的 Response timeout 单位是毫秒，120000 = 120 秒。Authentication Profile 留空表示调用时不带认证，因为 NDFD 是公开服务。即便现在不需要也建这条设置，是为了日后服务要认证时只改设置值、不改连接器；guardrail 也要求这三项都外置。
+  </div>
+
+  <h3 id="t3-4">3.4 ★ 在连接器里引用设置值</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>回到 LatLonListZipCode 连接器，<b>Service</b> 标签 › <b>Connection</b> 区。</li>
+    <li><b>Service endpoint URL</b> 填：<br><code>=D_pxGetApplicationSettingValue[OwningRuleset:HRAppsV2Int, Purpose:ServiceEndpointURL].pySettingValue</code></li>
+    <li>Response timeout 填同样的写法，Purpose 换成 <code>ResponseTimeout</code>；Authentication Profile 换成 <code>AuthenticationProfile</code>。</li>
+    <li>保存连接器，确认警告消失。</li>
+  </ol>
+  <h4>涉及的概念：逐段读这个表达式</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>片段</th><th>意思</th></tr>
+    <tr><td><code>=</code></td><td>字段里写的是表达式，不是字面值</td></tr>
+    <tr><td><code>D_pxGetApplicationSettingValue</code></td><td>平台自带的 Data Page，按参数查一条 Application Setting 在当前生产级别下的值</td></tr>
+    <tr><td><code>[OwningRuleset:HRAppsV2Int, Purpose:ServiceEndpointURL]</code></td><td>两个参数：命名空间（3.2 的 Owning Ruleset）和设置的标识</td></tr>
+    <tr><td><code>.pySettingValue</code></td><td>Data Page 结果里存值的属性</td></tr>
+  </table>
+  </div>
+  <p>运行时平台查本系统的生产级别（系统设置），再取那一级别的值。部署到生产环境时，连接器一行不改就会连到生产地址。</p>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. Application Settings 解决什么问题？</summary>
+    <div class="ans">把端点等环境相关的值按生产级别外置，同一条 Rule 在不同环境取不同的值，不用改 Rule。</div></details>
+  <details class="quiz"><summary>Q2. Label 为 Service endpoint URL 的设置，引用时 Purpose 填什么？</summary>
+    <div class="ans">ServiceEndpointURL（Label 去掉空格和特殊字符）。</div></details>
+  <details class="quiz"><summary>Q3. Owning Ruleset 必须是真实的 Ruleset 名吗？</summary>
+    <div class="ans">不必，它起命名空间作用；本题恰好用了 HRAppsV2Int。</div></details>
+  <details class="quiz"><summary>Q4. 连接器里怎样引用设置值？</summary>
+    <div class="ans">=D_pxGetApplicationSettingValue[OwningRuleset:…, Purpose:…].pySettingValue。</div></details>
+  <details class="quiz"><summary>Q5. 不填 Category 会怎样？</summary>
+    <div class="ans">这条设置不会出现在 App Studio 的 Application settings 页面上。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Create and configure a Data Page to invoke the SOAP connector <span class="en">建 Data Page 调用连接器</span></h2>
+  <div class="meta">对应 Detailed Tasks 4（原第 1–21 步）+ Confirm your work
+    <a href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 建 LatLongLookup</h3>
+  <ol>
+    <li><b>Create › Data Model › Data Page</b>。</li>
+    <li><b>Label</b>：<code>LatLongLookup</code>（生成 D_LatLongLookup）。</li>
+    <li><b>Apply to</b>：<code>TGB-Int-LatLongLkp-ndfdXML</code>，和连接器同一个类。</li>
+    <li><b>Add to Ruleset</b>：HRAppsV2Int 最高版本。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+  </ol>
+  <ul>
+    <li>为什么和连接器同类：连接器的请求、响应属性都在这个类上，Data Page 页就是连接器的工作页，请求 DT 直接往上面放值，响应直接落在上面，不用"映射回应用页"（<a href="29.Exchanging-data-with-other-applications.html#t1-3">29 的 1.3</a> 的第 ③ 步）。</li>
+  </ul>
+
+  <h3 id="t4-2">4.2 数据源：SOAP + LatLonListZipCode</h3>
+  <ol>
+    <li><b>Definition</b> 标签 › <b>Data sources</b> 区：<b>Type</b> = <b>SOAP</b>。</li>
+    <li><b>Name</b>：<code>LatLonListZipCode</code>。</li>
+  </ol>
+
+  <h3 id="t4-3">4.3 ★ 请求 Data Transform：LatLongRequest</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Request Data Transform</b> 填 <code>LatLongRequest</code>，点 Open 图标新建，Create and open。</li>
+    <li>Definition 标签第 1 步：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Action</th><th>Target</th><th>Relationship</th><th>Source</th></tr>
+    <tr><td>Set</td><td><code>.LatLonListZipCodeZipCodeList</code></td><td>equal to</td><td><code>Param.ZipCode</code></td></tr>
+  </table>
+  </div>
+  <ol start="3">
+    <li>保存 Data Transform，回到 LatLongLookup。</li>
+    <li>Request Data Transform 下点 <b>Parameters</b>，勾 <b>Pass current parameter page</b>，Submit。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>请求 DT 就是八步里的 ①：把调用方给的值放到连接器要读的属性上。Target 是 2.2 确认过的请求参数来源。</li>
+    <li><b>Pass current parameter page</b>：把 Data Page 自己收到的参数（ZipCode）整页传给这个 DT，DT 里才能用 <code>Param.ZipCode</code> 读到。不勾时 DT 的参数页是空的，邮编传不进去。</li>
+  </ul>
+
+  <h3 id="t4-4">4.4 参数 ZipCode 与 Load Management</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Parameters</b> 标签加一个参数：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Name</th><th>Description</th><th>Data type</th><th>Required</th><th>In/Out</th></tr>
+    <tr><td><code>ZipCode</code></td><td>Please enter a zip code for which you want to fetch the latitude and longitude</td><td>String</td><td>Yes</td><td>In</td></tr>
+  </table>
+  </div>
+  <ol start="2">
+    <li><b>Load Management</b> 标签勾 <b>Limit to a single Data Page</b>。</li>
+    <li>保存 Data Page。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Data type 用 String 而不是 Integer：美国邮编可能以 0 开头（如 02142），存成数字会丢掉前导 0。</li>
+    <li>参数化 Data Page：不同参数值是不同的实例（CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t2-3">48 的 2.3</a>；<a href="27.Keyed-Data-Pages.html#t1-7">27 的 1.7</a> 参数与键的分工）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充四：Limit to a single Data Page（待实例核实）</b>
+    参数化 Data Page 默认会为每组参数值各留一个实例（查过 02142、10001 就各有一个）。勾这个选项后只保留最近一次的实例，换参数就替换旧的。查邮编这种"一次只关心一个结果"的场景，可以省内存。
+  </div>
+
+  <h3 id="t4-5">4.5 ★ 运行验证与排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>打开 <b>D_LatLongLookup</b>，<b>Actions › Run</b>。</li>
+    <li>Run 窗口 ZipCode 的 Value 填 <code>02142</code>（任何有效美国邮编都行），<span class="kbd">Run</span>。</li>
+    <li>确认 <code>LatLonListZipCodeListLatLonOut</code> 返回了这个邮编的经纬度。</li>
+  </ol>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>可能原因</th></tr>
+    <tr><td>报连接错误</td><td>端点设置值没填或填错；引用表达式里 Purpose 拼错；当前系统生产级别那一栏是空的</td></tr>
+    <tr><td>服务返回错误（SOAP Fault）</td><td>Style and use 不是 RPC/literal；邮编没传进去（没勾 Pass current parameter page）</td></tr>
+    <tr><td>调用成功但属性为空</td><td>Map to key 没改成 "ParseLatLongResponseXML dwml"；Node Name 大小写不对</td></tr>
+    <tr><td>02142 被当成 2142</td><td>参数类型不是 String</td></tr>
+  </table>
+  </div>
+  <p>连接器出错时平台怎样处理、怎样给用户友好提示，见 <a href="32.Integration-errors.html#t2-4">32 的 2.4、2.5</a>。</p>
+
+  <h3 id="t4-q">4.6 自测</h3>
+  <details class="quiz"><summary>Q1. Data Page 为什么建在 TGB-Int-LatLongLkp-ndfdXML？</summary>
+    <div class="ans">和连接器同类，请求、响应属性都在这个类上，不用映射回应用页。</div></details>
+  <details class="quiz"><summary>Q2. LatLongRequest 做了什么？</summary>
+    <div class="ans">Set .LatLonListZipCodeZipCodeList = Param.ZipCode，把邮编放到连接器的请求参数上。</div></details>
+  <details class="quiz"><summary>Q3. 不勾 Pass current parameter page 会怎样？</summary>
+    <div class="ans">DT 收不到 Data Page 的参数，Param.ZipCode 为空，请求里没有邮编。</div></details>
+  <details class="quiz"><summary>Q4. ZipCode 为什么是 String？</summary>
+    <div class="ans">邮编可能以 0 开头，数字类型会丢前导 0。</div></details>
+  <details class="quiz"><summary>Q5. 怎样验证整条链路？</summary>
+    <div class="ans">D_LatLongLookup › Actions › Run，ZipCode 填 02142，看 .LatLonListZipCodeListLatLonOut 有没有经纬度。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Create SOAP Integration</td><td>SOAP 集成向导</td><td>Configure › Integration › Connectors</td></tr>
+    <tr><td>WSDL</td><td>Web 服务描述语言</td><td>ndfdXMLserver.php?wsdl</td></tr>
+    <tr><td>Operation</td><td>操作</td><td>LatLonListZipCode</td></tr>
+    <tr><td>Connect SOAP</td><td>SOAP 连接器 Rule</td><td>LatLonListZipCode</td></tr>
+    <tr><td>Style and use</td><td>报文风格与编码</td><td>RPC/literal</td></tr>
+    <tr><td>Parse XML</td><td>XML 解析规则</td><td>ParseLatLongResponseXML，根 dwml</td></tr>
+    <tr><td>DWML</td><td>数字气象标记语言</td><td>服务返回的 XML 文档格式</td></tr>
+    <tr><td>Application Settings</td><td>应用设置</td><td>按生产级别存端点、超时、认证</td></tr>
+    <tr><td>Production level</td><td>生产级别</td><td>1–5，决定取哪一栏的值</td></tr>
+    <tr><td>D_pxGetApplicationSettingValue</td><td>取设置值的 Data Page</td><td>参数 OwningRuleset、Purpose</td></tr>
+    <tr><td>Request Data Transform</td><td>请求数据转换</td><td>LatLongRequest</td></tr>
+    <tr><td>Pass current parameter page</td><td>传递当前参数页</td><td>让 DT 读到 Param.ZipCode</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>向导映射 vs Parse XML</h4><p>向导映射 SOAP 报文的参数；参数里再套的 XML 文档要 Parse XML 拆开。</p></div>
+    <div class="card"><h4>写死 vs Application Settings</h4><p>写死每个环境都要改 Rule、还有 guardrail 警告；设置按生产级别自动取值。</p></div>
+    <div class="card"><h4>请求 DT vs 响应映射</h4><p>请求 DT 是八步的 ①（应用 → 连接器）；Parse XML 是 ⑦（服务响应 → 连接器页）。</p></div>
+    <div class="card"><h4>Map to key：只填名字 vs 名字 + dwml</h4><p>新建时填名字；最终引用要写 "Namespace 空格 根元素"，才能唯一找到 Parse XML。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>6. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ SOAP 集成 LatLongLkp：只选 LatLonListZipCode，父类 TGB-Int，HRAppsV2Int 新版本</li>
+    <li>☐ 连接器 Style and use = RPC/literal；请求参数 Map from Key = .LatLonListZipCodeZipCodeList</li>
+    <li>☐ Parse XML ParseLatLongResponseXML：根 dwml，子节点 latLonList → .LatLonListZipCodeListLatLonOut</li>
+    <li>☐ 连接器 Response Map to key = ParseLatLongResponseXML dwml，已签出保存</li>
+    <li>☐ 三条 Application Settings（Service endpoint URL / Response timeout 120000 / Authentication Profile 留空），Category SOAP connector</li>
+    <li>☐ 连接器三个字段改为 =D_pxGetApplicationSettingValue[…].pySettingValue，警告已清</li>
+    <li>☐ D_LatLongLookup：类 TGB-Int-LatLongLkp-ndfdXML，SOAP 数据源，请求 DT LatLongRequest（Pass current parameter page）</li>
+    <li>☐ 参数 ZipCode（String、Required、In），Limit to a single Data Page</li>
+    <li>☐ Actions › Run 02142 返回经纬度</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">31. Challenge "Accessing a Pega application using the Pega API"</a>（方向反过来：外部系统调用 Pega 的服务）。</li>
+    <li><b>配套 Module</b>：<a href="29.Exchanging-data-with-other-applications.html">29 Exchanging data with other applications</a>。</li>
+    <li><b>出错了怎么办</b>：<a href="32.Integration-errors.html">32 Integration errors</a>（响应 DT 里查错、错误处理流程、测试与安全）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html">48 Accessing sourced data in a Case</a>、<a href="../system-architect-v8/47.Using-Data-Transforms.html">47 Using Data Transforms</a>、<a href="../system-architect-v8/60.Testing-Pega-Platform-applications.html">60 Testing Pega Platform applications</a>。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="38.Define-run-time-settings.html">38 Define run-time settings</a>（Task 3 的 Application Settings 背后的模块：值类型、分类、按 Production level 定值）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="43.Measuring-system-performance.html#t2-4">43 的 2.4</a>（PAL 的 Connect Elapsed 衡量的就是 Connect Rule 等外部系统的时间）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating a SOAP connector」Challenge (v9) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

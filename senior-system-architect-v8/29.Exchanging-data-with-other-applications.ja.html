@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exchanging data with other applications</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Exchanging data with other applications</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="29.Exchanging-data-with-other-applications.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Connectors and services</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 1 つの接続 = コネクター + サービス</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ コネクター：要求を出し、応答を解析する</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ コネクターの 8 つの手順</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 サービス：要求を受け、応答を返す</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 サービスの 6 つの手順</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 サポートされるプロトコルの一覧</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. External data sources for data types</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 データタイプの 3 つのデータの出どころ</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 判断の問題：どれが外部の記録システムから来るか</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ データタイプに REST のデータソースをつなぐ</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 フィールドのマッピングの制限</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Exchanging data with other applications</h1>
+  <div class="cn">ほかのアプリケーションとデータをやりとりする：コネクター（送信）とサービス（受信）、そして外部のシステムをデータタイプのデータソースにつなぐ —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <p>企業には、それぞれの持ち場を管理する多くのシステムがあります：信用機関は信用のスコアを、運輸の役所は運転の記録を、在庫のシステムは商品を管理しています。Pega のアプリケーションが 1 つのケースを処理するとき、これらのシステムからデータを取ったり、結果を書き戻したりすることがよくあります。逆に、ほかのシステムが Pega のアプリケーションに仕事を頼むこともあります。このモジュールは、この 2 つの向きの基本のモデルを説明します：<b>コネクター（connector）</b>は「私がほかに聞きに行く」を、<b>サービス（service）</b>は「ほかが私に聞きに来る」を受け持ちます。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>コネクターがほかのシステムとどうデータをやりとりするかを説明できる。</li>
+    <li>使えるコネクターの種類を挙げられる。</li>
+    <li>サービスがほかのシステムからの要求をどう処理するかを説明できる。</li>
+    <li>使えるサービスの種類を挙げられる。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/exchanging-data-other-applications/v7/in/92306/92336" target="_blank">Module：Exchanging data with other applications (v7) ↗</a></td><td>30 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/connectors-and-services/v7/in/92306/92336/74706" target="_blank">Topic：Connectors and services (v7) ↗</a> 小見出し Connectors / Services</td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/external-data-sources-data-types/v5/in/92306/92336/74706" target="_blank">Topic：External data sources for data types (v5) ↗</a> 小見出し Application source data / Source data from an external system of record</td><td>15 min</td></tr>
+    <tr><td>4 総合問題</td><td>Module Quiz（知識のポイントにそって自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl top">Pega のアプリケーションと外部のシステムのあいだの 1 回のデータのやりとり</div>
+    <div class="lvl stage">送信：コネクター（Connector ルール）· 読むときはデータページから、書くときは Save Data Page のステップから呼ぶ</div>
+    <div class="lvl process">受信：サービス（Service ルール）· listener が要求を受けたあとに呼ぶ</div>
+    <div class="lvl step">プロトコル：SOAP、REST、JMS、MQ、SAP、SQL、File……</div>
+    <div class="lvl alt">近道：データタイプに外部のデータソース（REST）を加えると、コネクターとマッピングの Data Transform が自動でできる</div>
+  </div>
+
+  <div class="box">
+    <b>モジュールが勧める Challenge とルートの表は完全には一致しない</b>
+    モジュールのページは 2 つの Challenge を勧めています：Adding an external data source to a data type v9、Creating a SOAP connector v8。ルートの表には後者（v9）だけがあり、<a href="30.Creating-a-SOAP-connector.ja.html">30</a> として番号を付けました。前者は SSA ルートにないので、このディレクトリでは番号を付けていません。ルートの表の 31 <a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">Accessing a Pega application using the Pega API</a> は、このモジュールの「サービス」の向きを練習します。
+  </div>
+
+  <div class="box tip">
+    <b>CSA 10、48、49 とのつながり</b>
+    Integration Designer と「データページでケースとデータソースを切り離す」は CSA <a href="../system-architect-v8/10.The-Data-Model.ja.html#t4-1">10 の 4.1</a>、<a href="../system-architect-v8/10.The-Data-Model.ja.html#t3-2">3.2</a> にあります。データページの 9 つのデータソースの種類（その中に Connector がある）は CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t2-1">48 の 2.1</a> にあります。「外部のシステムに書き戻すには Save Data Page を使う」は CSA <a href="../system-architect-v8/49.Saving-data-to-a-system-of-record.ja.html">49</a> のテーマです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    2 つの Topic にはそれぞれ「番号で図を見る」インタラクティブな図がいくつかありますが、各番号の文字の説明はすべて取得できたので、このページではその説明を表とフローにし、別に補ってはいません。Check your knowledge の答えは本文から導きました（本文がはっきり書いているので、紫の枠には入れていない）。このページにはプラットフォームの動きから補った内容がないので、紫の補足の枠はありません。
+    <br>用語：connector は「コネクター」、service は「サービス」と書き、ルールの種類名（Connect SOAP、Service REST など）は英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Connectors and services <span class="en">コネクターとサービス</span></h2>
+  <div class="meta">Topic「Connectors and services」に対応 · 10 分 · 原ページの小見出し：Connectors / Services
+    <a href="https://academy.pega.com/topic/connectors-and-services/v7/in/92306/92336/74706" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 1 つの接続 = コネクター + サービス</h3>
+  <p>アプリケーションは、ユーザーが手元の仕事を終えられるように、外部のシステムとデータをやりとりする必要がよくあります。こうした接続は標準の枠組みで情報をやりとりします：どんな入力を渡し、応答がどんな形式かを取り決めます。例：自動車保険の見積もりをする Pega のアプリケーションが運転免許の番号を運輸の役所の外部のデータソースに送り、顧客の運転の記録を受け取って、リスクの評価と価格の決定に使います。</p>
+  <p>システムのあいだの 1 つの接続は、2 つの部分からなります：</p>
+  <div class="two">
+    <div class="card"><h4>コネクター（connector）</h4><p><b>要求を出す</b>側にあり、service connector と呼ばれることもあります。自分から電話をかける人です。</p></div>
+    <div class="card"><h4>サービス（service）</h4><p><b>要求に応える</b>側にあります。電話を受けて答えを返す人です。</p></div>
+  </div>
+  <p>同じ Pega のアプリケーションが両方を持つこともできます：信用機関に対してはコネクターの側で、下流の在庫のシステムに対してはサービスの側です。</p>
+
+  <h3 id="t1-2">1.2 ★ コネクター：要求を出し、応答を解析する</h3>
+  <ul>
+    <li>コネクターは、データソースが公開する<b>メタデータ</b>（SOAP の WSDL、REST のインターフェースの説明など）にもとづいて、<b>送信</b>の要求を定義します。</li>
+    <li>取り決めた枠組みでデータを渡します。たとえば <b>SOAP</b>（Simple Object Access Protocol）や <b>REST</b>（Representational State Transfer）です。</li>
+    <li>アプリケーションのデータを必須または任意の<b>パラメーター</b>で外部のデータソースに渡し、それから<b>応答を解析し</b>、元のデータをアプリケーション自身のデータの構造にマッピングします。</li>
+  </ul>
+  <p>Topic の例：顧客が Pega でローンを申し込むと、ローンのアプリケーションはコネクターで納税者の ID などの情報を信用機関のサービスに送ります。サービスは信用のスコアと、有効なものと終了したもののすべての信用の枠を並べた配列を返します。コネクターは一部だけをマッピングすることもできます：たとえば信用のスコアだけを 1 つのデータの要素にマッピングし、信用の履歴は使わずに捨てます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>やること</th><th>Pega のどこからコネクターを呼ぶか</th></tr>
+    <tr><td>データソース<b>から</b>情報を取る</td><td><b>データページ</b>（データソースの種類にコネクターを選ぶ）</td></tr>
+    <tr><td>データソース<b>へ</b>情報を送る（たとえば顧客が車を予約したあとに車の状態を更新する）</td><td><b>Save Data Page</b> のステップ</td></tr>
+  </table>
+  </div>
+  <p>Pega でコネクターを実装するのは <b>connector ルール</b>（Connect SOAP、Connect REST など）です。</p>
+
+  <h3 id="t1-3">1.3 ★ コネクターの 8 つの手順</h3>
+  <p>Topic のインタラクティブな図は、1 回のコネクターの呼び出しを 8 つの手順に分けています。「だれがしているか」で 2 つの層に分けると覚えやすくなります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>手順</th><th>何をしているか</th><th>層</th></tr>
+    <tr><td>1</td><td>Map data to the integration</td><td>必要なら Data Transform で、アプリケーションのクリップボードのページのデータを、コネクターが使うクリップボードのページにマッピングする</td><td rowspan="3">アプリケーションの側（あなたが設定する）</td></tr>
+    <tr><td>2</td><td>Invoke the connector</td><td>コネクターを実行し、要求を外部のデータソースに送る</td></tr>
+    <tr><td>3</td><td>Map response back to the application</td><td>必要なら Data Transform で、コネクターのページのデータをアプリケーションのページにマッピングし戻す</td></tr>
+    <tr><td>4</td><td>Initialize the connector</td><td>プラットフォームがコネクターを初期化し、送信の通信に使うサーバーのポートを開く</td><td rowspan="5">コネクターの内部（プラットフォームがする）</td></tr>
+    <tr><td>5</td><td>Map outbound data</td><td>コネクターのデータモデルをサービスのデータモデルにマッピングする。例：TaxpayerID → サービスが求める ID のパラメーター</td></tr>
+    <tr><td>6</td><td>Invoke the service</td><td>要求を外部のシステムのサービスに出し、応答を待つ</td></tr>
+    <tr><td>7</td><td>Map inbound data</td><td>サービスの応答をコネクターのデータモデルにマッピングする。例：信用のスコア、それぞれの信用の枠</td></tr>
+    <tr><td>8</td><td>Complete the connection</td><td>ポートの接続を閉じる</td></tr>
+  </table>
+  </div>
+  <p><b>2 回のマッピング</b>があることに注意します：1、3 の手順は「アプリケーションのページ ↔ コネクターのページ」、5、7 の手順は「コネクターのページ ↔ 外部のサービスのメッセージ」です。Topic はとくに、「データタイプに外部のデータソースを加える」方法で作ると、1、3 の手順のマッピングは<b>自動で管理される</b>と説明しています（2 節）。<a href="30.Creating-a-SOAP-connector.ja.html">30</a> の SOAP の練習は手作業の方法です：1 の手順は要求の Data Transform で、7 の手順は Parse XML です。</p>
+  <div class="flow">
+    <div class="st">アプリケーションのページ</div>
+    <div class="st process">① Data Transform → コネクターのページ</div>
+    <div class="st">④⑤⑥ 外部のサービスに要求を送る</div>
+    <div class="st process">⑦ 応答 → コネクターのページ</div>
+    <div class="st alt">③ Data Transform → アプリケーションのページ</div>
+  </div>
+  <p>Check your knowledge：「コネクターは外部のデータソースにデータを要求する」——<b>True</b>。</p>
+
+  <h3 id="t1-4">1.4 サービス：要求を受け、応答を返す</h3>
+  <ul>
+    <li>サービスは<b>受信</b>の要求を処理し、要求を出したシステムに応えます。</li>
+    <li>サービスは、データを渡すのに使うパラメーターと、応答の構造と形式を定義します。たとえば <b>XML</b>（eXtensible Markup Language）や <b>JSON</b>（JavaScript Object Notation）です。要求を出した側が、その応答を解析します。</li>
+    <li>Pega では <b>service ルール</b>でサービスを設定します。サービスはふつう <b>listener（リスナー）</b>に呼ばれます：リスナーはサーバーのバックグラウンドで動いて要求を待ち、要求が来ると、要求を分析し、対応するサービスを呼んで処理し、応答を返します。</li>
+  </ul>
+  <p>Topic の例：卸売業者の注文管理のアプリケーションが Pega で作られています。小売業者の在庫のシステムが、毎週しきい値を下回った商品と数量を卸売業者のサービスに送って注文します。サービスは注文の合計額、確認の番号、届く予定の時刻を返します。</p>
+
+  <h3 id="t1-5">1.5 サービスの 6 つの手順</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>手順</th><th>何をしているか</th></tr>
+    <tr><td>1</td><td>Inbound request received</td><td>リスナーが受信の要求を見つけ、対応するサービスに渡す。必要ならまず認証を行う</td></tr>
+    <tr><td>4</td><td>Map inbound data</td><td>サービスが受信のパラメーターをアプリケーションのデータモデルにマッピングする。例：受信の ItemID → アプリケーションのプロパティ SKU</td></tr>
+    <tr><td>5</td><td>Request processing</td><td>service activity が要求を処理する：設定によってケースを新しく作ったり、データのインスタンスを変えたりする。例：小売業者の注文のためにケースを 1 つ作る</td></tr>
+    <tr><td>6</td><td>Map outbound data</td><td>アプリケーションのデータを送信のパラメーターにマッピングして応答を作る。例：ケースの ID、注文の合計額、届く日 → OrderID、OrderTotal、DeliveryDate</td></tr>
+    <tr><td>2</td><td>Service processing</td><td>サービスが返す応答を作る</td></tr>
+    <tr><td>3</td><td>System returns a response</td><td>service activity が終わり、制御をサービスに返し、サービスが応答を要求した側に返す</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表は実行の順に並べ、番号はもとの図の番号のままにしています（もとの図の 2、3 は外側の輪、4–6 は内側の輪の詳しい部分）。</p>
+  <p>Check your knowledge：「サービスは受信の要求を処理し、それに応じたデータを返す」——<b>True</b>。<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31</a> はまさに外部のシステムの側に立ち、Pega に付属のサービス（DX API）を呼んでケースを 1 つ作るもので、5 の手順の「ケースを新しく作る」にあたります。</p>
+
+  <h3 id="t1-6">1.6 サポートされるプロトコルの一覧</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>Topic が挙げているもの</th></tr>
+    <tr><td>コネクター</td><td>Cassandra、CMIS、HBase、JMS、MQ、REST、SAP、SOAP、SQL</td></tr>
+    <tr><td>サービス</td><td>File、JMS、MQ、REST、SOAP</td></tr>
+  </table>
+  </div>
+  <p>両方にあるのは JMS、MQ、REST、SOAP（メッセージキューと Web サービス）です。コネクターにだけあるのはデータベース / コンテンツのリポジトリの類（Cassandra、HBase、CMIS、SQL）と SAP で、サービスにだけあるのは File（ファイルのディレクトリを監視する）です。</p>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. コネクターとサービスは、それぞれ要求のどちらの側にありますか？</summary>
+    <div class="ans">コネクターは要求を出す側（送信）にあり、サービスは要求に応える側（受信）にあります。</div></details>
+  <details class="quiz"><summary>Q2. 外部のシステムからデータを取るとき、外部のシステムにデータを書くとき、それぞれどこからコネクターを呼びますか？</summary>
+    <div class="ans">データを取るときはデータページ、データを書くときは Save Data Page のステップです。</div></details>
+  <details class="quiz"><summary>Q3. コネクターの 8 つの手順にはどんな 2 回のマッピングがありますか？</summary>
+    <div class="ans">アプリケーションのページ ↔ コネクターのページ（1、3 の手順、Data Transform を使う）と、コネクターのページ ↔ 外部のサービスのメッセージ（5、7 の手順）です。</div></details>
+  <details class="quiz"><summary>Q4. サービスはふつうだれに呼ばれますか？</summary>
+    <div class="ans">listener（リスナー）です。サーバーのバックグラウンドで要求を待ち、受け取ると分析して対応するサービスを呼びます。</div></details>
+  <details class="quiz"><summary>Q5. サービスは要求を処理するとき何をすることがありますか？</summary>
+    <div class="ans">service activity が処理し、設定によってケースを新しく作ったりデータのインスタンスを変えたりし、それから結果を応答にマッピングします。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. External data sources for data types <span class="en">データタイプの外部のデータソース</span></h2>
+  <div class="meta">Topic「External data sources for data types」に対応 · 15 分 · 原ページの小見出し：Application source data / Source data from an external system of record
+    <a href="https://academy.pega.com/topic/external-data-sources-data-types/v5/in/92306/92336/74706" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 データタイプの 3 つのデータの出どころ</h3>
+  <p>データタイプはアプリケーションに必要なデータを定義します。データは 3 つの場所から来ることができます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>出どころ</th><th>意味</th><th>Topic の例（New Candidate のアプリケーション）</th></tr>
+    <tr><td><b>Pega System of Record</b></td><td>Pega のローカルに保存する（CSA 10 の Records タブ）</td><td>面接に使う会議室のリスト、Conference Room のデータタイプ</td></tr>
+    <tr><td><b>No System of Record</b></td><td>処理の中で入れたり変換したりしたデータで、どの記録システムにも送らない</td><td>候補者の食事の制限で、昼食の手配のためだけのもの、Dietary Restrictions のデータタイプ</td></tr>
+    <tr><td><b>External System of Record</b></td><td>外部のデータベースやサービスに接続してデータを取る</td><td>Candidate のデータタイプで、ドロップダウンで候補者を選び、選んだ人だけをケースに加える</td></tr>
+  </table>
+  </div>
+  <p>元のデータは画面の選択肢としてよく使われます：入力欄は元のデータにある値だけを許し、まちがいを減らし、再利用や自動化をしやすくします。例：ドロップダウンに、外部のシステムから取ってきた店の支店を並べます。</p>
+
+  <h3 id="t2-2">2.2 判断の問題：どれが外部の記録システムから来るか</h3>
+  <p>Topic の Check your knowledge（2 つ選ぶ）の解説：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>場面</th><th>外部か</th><th>理由</th></tr>
+    <tr><td>小さな会社の採用のアプリケーションの Available positions（職位名、説明、資格）</td><td>✘</td><td>会社が自分で保守する職位の表なので、Pega のローカルに置けばよい</td></tr>
+    <tr><td>HR の採用のアプリケーションの Candidate で、<b>応募の追跡のシステム</b>から名前、住所、メール、電話を取る</td><td>✔</td><td>原文がほかのシステムから来るとはっきり言っている</td></tr>
+    <tr><td>自動車の修理店の Vehicle（メーカー、型式、年式）で、<b>第三者の車両の情報のシステム</b>から来る</td><td>✔</td><td>すべての車種をカバーするには第三者のデータを使うしかない</td></tr>
+    <tr><td>試験の申し込みの Accommodations（読み上げ、大きな文字の問題用紙、特別な席、時間の延長）</td><td>✘</td><td>決まった少数の選択肢なので、ローカルか Field Value（<a href="24.Field-values.ja.html">24</a>）でよい</td></tr>
+  </table>
+  </div>
+  <p>判断のポイント：データが<b>ほかのシステムで保守されているか</b>。自分で定義し、自分で変えるものはローカル。ほかが保守し、こちらは読むだけのものは外部です。</p>
+
+  <h3 id="t2-3">2.3 ★ データタイプに REST のデータソースをつなぐ</h3>
+  <p>外部の記録システムからデータタイプにデータを渡すにはサービスが必要です。Topic が説明しているのは <b>REST</b> のサービスで、GET か POST を使います。データタイプに外部のデータソースを加えることは、そのサービスにアクセスする<b>コネクターを加える</b>ことと同じで、同時に、データタイプと外部のサービスのデータモデルのあいだでマッピングする <b>Data Transform が自動でできます</b>（1.3 の 1、3 の手順）。SOAP、SAP、AWS などほかの外部のシステムのデータソースも管理できます。</p>
+  <p>Topic の例：HR が候補者を面接するとき、Candidate のアプリケーションは外部の業者のシステムにある名前、住所、メールを取る必要があります。入社のプロセスは Candidate ID で Candidate API の REST サービスを呼び、この 3 つを返してもらいます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>部分</th><th>説明</th></tr>
+    <tr><td>1</td><td>Service authentication</td><td>元のシステムが認証を求めるとき、basic、NTLM、OAuth を設定できる。例では basic 認証で Candidate の外部のシステムにアクセスする。ユーザー名とパスワードが必要なときは、Authentication Profile と OAuth 2.0 provider を設定できる</td></tr>
+    <tr><td>2</td><td>Application request</td><td>アプリケーションがパラメーターを要求に入れる。例：Candidate ID を Candidate_SOR の REST サービスに渡す</td></tr>
+    <tr><td>3</td><td>Connect a new Data Type to an external SOR</td><td><b>Data object wizard</b> を使う：外部のシステムに名前（Candidate_SOR）を付け、パラメーター付きの Endpoint URL を定義する</td></tr>
+    <tr><td>4</td><td>Configure the Data Type for production</td><td>ウィザードで環境ごとの URL（Dev、Stage、Prod）を設定し、開発、ステージング、本番にデプロイする</td></tr>
+    <tr><td>5</td><td>Map the response</td><td>プラットフォームが REST の応答を解析し、フィールドをデータタイプにマッピングする</td></tr>
+    <tr><td>6</td><td>Service response</td><td>記録システムがパラメーターにもとづいてデータを返す。REST の要素をパラメーター化して、同じ接続を再利用しやすくする</td></tr>
+  </table>
+  </div>
+  <p>Check your knowledge（3 つ選ぶ）：データタイプを外部の REST API につなぐときに設定できるのは <b>Response mapping、Endpoint URL、Authentication</b> です。Validate ルールと Field calculations はデータソースの設定には入りません。</p>
+  <div class="box tip">
+    <b>30 との対照</b>
+    4 つめの部分の「環境ごとに 1 組の URL」は、<a href="30.Creating-a-SOAP-connector.ja.html#t3-1">30 の Task 3</a> で Application Settings を使って手作業で実現します：本番のレベル（Production level）ごとにちがうエンドポイントの URL を保存します。ウィザードの方法と手作業の方法は同じ問題を解いています：エンドポイントの URL を固定で書かないことです。
+  </div>
+
+  <h3 id="t2-4">2.4 フィールドのマッピングの制限</h3>
+  <ul>
+    <li>Data Mapping のフォームでのフィールドのマッピングには制限があります：<b>フィールドは同じ階層でマッピングしなければなりません</b>。応答の中で入れ子になっているフィールドを、データタイプの最上位のフィールドにはマッピングできません。</li>
+    <li>実際の影響：外部の API が <code>{"address": {"city": ...}}</code> を返すとき、city はデータタイプで同じく 1 層入れ子にしたフィールドにしかマッピングできません。最上位に平らにしたいなら、自分で Data Transform を 1 つ加えて変換する必要があります。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. データタイプの 3 つのデータの出どころは何ですか？</summary>
+    <div class="ans">Pega のローカルの記録システム、記録システムなし（処理の中だけで使う）、外部の記録システムです。</div></details>
+  <details class="quiz"><summary>Q2. データが外部の記録システムから来るかを判断するポイントは？</summary>
+    <div class="ans">データがほかのシステムで保守され、こちらは読むだけかどうかです。</div></details>
+  <details class="quiz"><summary>Q3. データタイプに外部のデータソースを加えると、プラットフォームは何を自動で作りますか？</summary>
+    <div class="ans">そのサービスにアクセスするコネクターと、データタイプとサービスのデータモデルのあいだでマッピングする Data Transform です。</div></details>
+  <details class="quiz"><summary>Q4. 外部の REST API につなぐとき、設定できる 3 つは何ですか？</summary>
+    <div class="ans">Endpoint URL、Authentication、Response mapping です。</div></details>
+  <details class="quiz"><summary>Q5. 応答の中で入れ子になっているフィールドを、データタイプの最上位のフィールドに直接マッピングできますか？</summary>
+    <div class="ans">できません。同じ階層でマッピングしなければなりません。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Connector / Connector Rule</td><td>コネクター</td><td>送信の要求。Connect SOAP / REST など</td></tr>
+    <tr><td>Service / Service Rule</td><td>サービス</td><td>受信の要求。Service SOAP / REST など</td></tr>
+    <tr><td>Listener</td><td>リスナー</td><td>バックグラウンドで要求を待ち、サービスを呼ぶ</td></tr>
+    <tr><td>Service activity</td><td>サービスの activity</td><td>サービスが要求を処理するロジックの部分</td></tr>
+    <tr><td>SOAP / REST</td><td>2 つの Web サービスのスタイル</td><td>SOAP は WSDL で記述し XML のメッセージを使う。REST は HTTP の動詞を使い、JSON をよく使う</td></tr>
+    <tr><td>WSDL</td><td>Web サービス記述言語</td><td>SOAP のサービスのメタデータ</td></tr>
+    <tr><td>System of Record (SOR)</td><td>記録システム</td><td>データの正となる出どころ</td></tr>
+    <tr><td>Data object wizard</td><td>データオブジェクトのウィザード</td><td>データタイプに外部の REST のデータソースをつなぐ</td></tr>
+    <tr><td>Endpoint URL</td><td>エンドポイントのアドレス</td><td>サービスにアクセスするアドレス</td></tr>
+    <tr><td>Authentication Profile</td><td>認証の設定</td><td>basic / NTLM / OAuth など</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>コネクター vs サービス</h4><p>私がほかに聞きに行く vs ほかが私に聞きに来る。コネクターのルールはデータページか Save Data Page から呼ばれ、サービスのルールは listener から呼ばれます。</p></div>
+    <div class="card"><h4>データページ vs Save Data Page</h4><p>前者はコネクターで読みます。後者はコネクターで書きます。</p></div>
+    <div class="card"><h4>ウィザードでデータソースをつなぐ vs 手作業でコネクターを作る</h4><p>ウィザードはマッピングの Data Transform と環境ごとの URL を自動で作ります。手作業の方法（30）では、要求の DT、解析のルール、Application Settings を自分で書く必要があります。</p></div>
+    <div class="card"><h4>ローカル vs 外部の記録システム</h4><p>自分で保守するものはローカルに置き、ほかのシステムが保守して読むだけのものは外部から取ります。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. ローンのアプリケーションが信用機関に信用のスコアを問い合わせるとき、Pega の側で使うのはコネクターですか、サービスですか？</summary>
+    <div class="ans">コネクターです：Pega が要求を出す側だからです。</div></details>
+  <details class="quiz"><summary>Q2. 小売業者のシステムが卸売業者の Pega のアプリケーションに注文するとき、Pega の側では何を使いますか？</summary>
+    <div class="ans">サービスです：Pega が要求に応える側で、listener が受け取ってから service ルールを呼びます。</div></details>
+  <details class="quiz"><summary>Q3. REST、SQL、JMS、SOAP のうち、コネクターにだけあってサービスにないのはどれですか？</summary>
+    <div class="ans">SQL です。REST、JMS、SOAP は両方にあります。</div></details>
+  <details class="quiz"><summary>Q4. 顧客が車を予約したあと、外部のシステムの車の状態を更新するには、何でコネクターを呼びますか？</summary>
+    <div class="ans">Save Data Page のステップです。</div></details>
+  <details class="quiz"><summary>Q5. コネクターが応答のうち信用のスコアだけを取り、信用の履歴は要らないとき、そうできますか？</summary>
+    <div class="ans">できます。マッピングするときに必要な部分だけをマッピングし、残りは捨てます。</div></details>
+  <details class="quiz"><summary>Q6. Data object wizard で外部の REST のデータソースをつなぐとき、開発と本番でちがう URL を使うにはどうしますか？</summary>
+    <div class="ans">ウィザードで環境ごとの URL（Dev、Stage、Prod）を設定します。</div></details>
+  <details class="quiz"><summary>Q7. サービスの応答の形式でよくある 2 つは何ですか？</summary>
+    <div class="ans">XML と JSON です。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対になる Challenge</b>：<a href="30.Creating-a-SOAP-connector.ja.html">30. Challenge "Creating a SOAP connector"</a>（コネクターの向き：1.3 の 8 つの手順を手作業でひととおり行う）、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31. Challenge "Accessing a Pega application using the Pega API"</a>（サービスの向き：外部のシステムが Pega を呼んでケースを作る）。</li>
+    <li><b>ルートのさらに先</b>：<a href="32.Integration-errors.ja.html">32 Integration errors</a>（コネクターでエラーが起きたらどうするか）。</li>
+    <li><b>前の項目</b>：<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html">28</a>（データページのもう 1 つの最適化：キーによるアクセス）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/10.The-Data-Model.ja.html#t4-1">10 の 4.1 Integration Designer</a>、<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html">48 Accessing sourced data in a Case</a>、<a href="../system-architect-v8/49.Saving-data-to-a-system-of-record.ja.html">49 Saving data to a system of record</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Exchanging data with other applications」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

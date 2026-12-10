@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring Case locking</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring Case locking</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="18.Configuring-Case-locking.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Task</li>
+    <li><a href="#t1">1. Modify the Case Type to allow multiple stakeholders</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：要件の 1 文がどの選択肢にあたるか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ログインして Settings › Locking を開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Allow multiple users を選んで保存する</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 確かめる 1：面接のアサインメントが 2 つあるケースを作る</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 確かめる 2：2 つのアカウント、2 つのブラウザーのセッション</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 表示を読み解く、そして Allow one user ならどうなるか</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring Case locking</h1>
+  <div class="cn">ケースのロックを設定する：何人もの面接官と HR がいつでも候補者のケースを開けるようにする —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：HRApps / TGB</span>
+  </div>
+
+  <p><a href="17.Managing-concurrent-Case-access.ja.html">17 Managing concurrent Case access</a> のセットの練習です。設定はラジオボタン 1 つだけで、本当の手間は確かめることにあります：2 つのアカウント、2 つの独立したブラウザーのセッションで「2 人が同時に 1 つのケースを変える」状況を 1 回作り、Allow multiple users の表示を自分の目で見ます。</p>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>TGB では、応募者を 3 人から 6 人の社員が面接し、各面接官は<b>並行のフロー</b>の中で別々に評価します（まさに <a href="16.Configuring-parallel-processing.ja.html">16</a> で作った Split For Each です）。HR 部門の考えでは、何人もの面接官とすべての HR の担当者が<b>いつでも</b>候補者のケースにアクセスし、更新するかもしれません。HR の要求：ほかの人がすでに変更を送信していたら、アプリケーションはユーザーにケースを<b>読みこみ直す</b>か<b>保存せずに閉じる</b>かを表示すること。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th><th>この問題での用途</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td><td>設定を変え、確かめるためのケースを作る</td></tr>
+    <tr><td>Recruiter</td><td><code>Recruiter@TGB</code></td><td><code>pega123!</code></td><td>ブラウザーのウィンドウ A：先に保存する</td></tr>
+    <tr><td>Employee</td><td><code>Employee@TGB</code></td><td><code>pega123!</code></td><td>ブラウザーのウィンドウ B：あとに保存し、表示を見る</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge にはデモ動画がありません。まず Challenge のページで Initialize Pega instance をクリックしてインスタンスを起動します（最大 5 分）。</p>
+
+  <h3>終えた後にできるようになること</h3>
+  <ul>
+    <li>App Studio で、あるケースタイプのロックの方針を Allow multiple users に変える。</li>
+    <li>2 つのセッションで同時の送信のときの表示を確かめ、なぜそれが出るかをはっきり説明する。</li>
+  </ul>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>終えた後の状態</th></tr>
+    <tr><td>Candidate ケースタイプ › Settings › Locking</td><td><b>Allow multiple users</b> を選び、保存済み</td></tr>
+    <tr><td>確かめるための Candidate ケース</td><td>Interviews ステージで面接官を 2 人加え、アサインメントが 2 つ出ている</td></tr>
+    <tr><td>Recruiter@TGB が先に Save for later</td><td>保存が成功する</td></tr>
+    <tr><td>Employee@TGB があとに Save for later</td><td>「ケースがすでにほかの人に変えられた。読みこみ直すか閉じてください」という種類の表示が出る（原ページはスクリーンショット）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がありません。上の表は Detailed Tasks と "Confirm your work" にもとづいて整理しました。</p>
+
+  <h3>どの手順をどこで行うか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>やること</th><th>どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>ロックの方針を変える</td><td>App Studio › Candidate › <b>Settings</b> › <b>Locking</b></td><td>ケースタイプのレベルの設定。Dev Studio の Case Type ルール › Advanced でも変えられる（17 の 1.4）が、この問題は App Studio を使う</td></tr>
+    <tr><td>2</td><td>ケースを作り、面接官を 2 人加える</td><td>App Studio › Preview → <b>Web Portal</b>（SSA@TGB）</td><td>並行のアサインメントが 2 つあるケースが必要</td></tr>
+    <tr><td>3</td><td>1 人めが開いて保存する</td><td>ブラウザーのウィンドウ A、Web Portal（Recruiter@TGB）</td><td>Tasks からそのケースを開く</td></tr>
+    <tr><td>4</td><td>2 人めが開いて保存する</td><td>ブラウザーのウィンドウ B（別のプロファイル / ゲスト / シークレット）、Web Portal（Employee@TGB）</td><td>同じブラウザーのふつうのウィンドウはログインのセッションを共有するので、2 つのアカウントで同時にログインできない</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/configuring-case-locking/v7/in/92306/92316" target="_blank">Challenge：Configuring Case locking (v7) ↗</a> Scenario</td><td>全体で 10 min</td></tr>
+    <tr><td>1.2–1.6</td><td>同じページの Detailed Tasks 1 + Confirm your work（14 ステップ）</td><td>—</td></tr>
+    <tr><td>1.3 の根拠</td><td>17 で取得済み（docs の検索で追加取得）：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/managing-concurrent-access-case.html" target="_blank">Managing concurrent access to a Case</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge のページには Journey map の technical documentation へのリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：確かめるときに何が起こるか</h3>
+  <div class="flow">
+    <div class="st">SSA：Candidate を Interviews まで進め、面接官を 2 人加える → Interview candidate のアサインメントが 2 つ</div>
+    <div class="st">ウィンドウ A · Recruiter がケースを開く（ロックしない）</div>
+    <div class="st">ウィンドウ B · Employee も同じケースを開く（止められない）</div>
+    <div class="st process">A が先に Save for later → 送信が成功</div>
+    <div class="st alt">B があとに Save for later → ケースが古くなった → 読みこみ直す / 保存せずに閉じる を表示</div>
+  </div>
+
+  <div class="box tip">
+    <b>17 モジュールとのつながり</b>
+    上のこの流れは、<a href="17.Managing-concurrent-Case-access.ja.html#t1-3">17 の 1.3</a> の原ページの 4 ステップの図を実際にやる版です：Recruiter が図の User 2（先に保存）、Employee が User 1（あとに保存し、表示を受ける）です。なぜ one user ではなく multiple を選ぶか、判断の根拠は <a href="17.Managing-concurrent-Case-access.ja.html#t1-7">17 の 1.7</a> の選び方の表の、「並行のフローで、何人もが同時に処理する」の行です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    設定の手順は原ページがボタンのレベルまで書いていて、設定項目の名前は公式ドキュメントと照らし合わせ済みです。紫の補足の枠は 2 か所で、どちらもスクリーンショットでの確認待ちです：補足 1（1.4）原ページの「下の画像の 2 人の面接官を加える」の画像が取得できず、Recruiter と Employee の 2 つのアカウントだと推定しました。補足 2（1.6）最後の表示のメッセージはスクリーンショットで、17 の原文にそってその意味を説明するだけにし、原文の文言はつくっていません。
+    <br>用語：Allow multiple users、stakeholder、Save for later は英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Modify the Case Type to allow multiple stakeholders <span class="en">何人もの関係者が同時にケースを処理できるようにする</span></h2>
+  <div class="meta">Task 1 に対応 · 約 10 分 · 原ページの小見出し：Detailed Tasks 1 / Confirm your work · 関係：17 の 1.3、1.4
+    <a href="https://academy.pega.com/challenge/configuring-case-locking/v7/in/92306/92316" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：要件の 1 文がどの選択肢にあたるか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Scenario の言葉</th><th>何を意味するか</th><th>あたるもの</th></tr>
+    <tr><td>3 人から 6 人の面接官が並行のフローの中で別々に評価する</td><td>同じケースで同時に複数のアサインメントが処理されている</td><td>初期設定の Allow one user では 2 人めがケースを開けない</td></tr>
+    <tr><td>面接官とすべての HR の担当者が<b>いつでも</b>アクセスし、更新するかもしれない</td><td>だれかがケースをロックして人を止めてはいけない</td><td>開くときにロックしない → Allow multiple users</td></tr>
+    <tr><td>ほかの人がすでに変更を送信していたら、読みこみ直すか保存せずに閉じるかを表示する</td><td>保存のときに古くなっていないかを確かめ、先に保存した人が勝つ</td><td>Allow multiple users の保存の動き（17 の 1.3 の ④ のステップ）</td></tr>
+  </table>
+  </div>
+  <p>3 つの文が同じ選択肢を指しています。Task の題名が言うのは "allow multiple <b>stakeholders</b>" で、設定項目の名前は Allow multiple <b>users</b> ですが、同じことです。</p>
+  <p>大事な理解：<b>ロックの単位はケースで、アサインメントではありません</b>。16 では面接官ごとに自分の Interview candidate のアサインメントがあり、たがいに関係ないように見えますが、それらは同じ Candidate ケースに付いています。初期設定の Allow one user では、1 人の面接官がフォームを開くと、ケース全体がその人にロックされます。</p>
+
+  <h3 id="t1-2">1.2 ログインして Settings › Locking を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>インスタンスを起動し、User name に <code>SSA@TGB</code>、Password に <code>pega123!</code> を入れます。</li>
+    <li>App Studio で <b>Candidate</b> ケースタイプを選びます。</li>
+    <li><b>Settings</b> タブをクリックし、さらに <b>Locking</b> をクリックして、同時のアクセスを管理する設定に入ります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Settings タブはケースタイプのレベルの設定の集まりです（Locking、Participants などがここにある）。ロックはケースタイプの属性で、あるステージやステップのものではありません。</li>
+    <li>Candidate は最上位のケースタイプなのでロックを設定できます。子のケースタイプは親の方針を継承します（17 の 1.6）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Allow multiple users を選んで保存する</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Access strategy to open and work on a Case</b> の区画で <b>Allow multiple users</b> を選びます。原ページのそれについての説明：最初のユーザーにケースを送信させ、このケースを処理しているほかのすべてのユーザーに、新しい更新を送信する前に変更を見直すよう通知する。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Allow multiple users を選ぶと、<b>Time out value</b> はもう当てはまりません：タイムアウトは Allow one user のロックのためのもので、複数ユーザーの方針はそもそもロックをかけないからです（17 の 1.4）。</li>
+    <li>方針は<b>新しいケースにもすでにあるケースにも</b>はたらきます（ドキュメント）。なので、変えたあとでインスタンスの古いケースを心配する必要はありません。</li>
+    <li>Candidate の下に子のケースタイプがあれば、それらは Allow multiple users を継承し、しかも別にロックを設定できなくなります（17 の 1.6）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 確かめる 1：面接のアサインメントが 2 つあるケースを作る</h3>
+  <h4>操作手順（Confirm your work の 1–4 ステップ）</h4>
+  <ol>
+    <li>App Studio で <b>Preview</b> をクリックし、Web Portal を開きます。</li>
+    <li>Candidate のケースを新しく作り、<b>Interviews</b> ステージまで進めます。</li>
+    <li>原ページの画像のとおりに面接官を 2 人加え、<span class="kbd">Submit</span>。</li>
+    <li>アサインメントが 2 つ出たことを確かめ、<b>ケースの番号をメモ</b>します（あとで 2 つのアカウントがどちらもそれで同じケースを見つける）。</li>
+    <li>App Studio からログアウトします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：画像の 2 人の面接官はだれか（スクリーンショットでの確認待ち）</b>
+    このあと Recruiter@TGB と Employee@TGB でそれぞれ Tasks からこのケースを開き、Interview candidate のフォームに入るので、2 人の面接官はこの 2 つのアカウントにあたるオペレーターで、それぞれ Interview candidate のアサインメントを 1 つずつ受け取ると考えられます（16 の補足 2 の推定：Split For Each は各行の Interviewer でルーティングする）。Interviews の表の列は Interviewer / Location / Start time（16 の 2.3）で、Location と Start time は何を入れてもかまいません。
+  </div>
+
+  <h3 id="t1-5">1.5 ★ 確かめる 2：2 つのアカウント、2 つのブラウザーのセッション</h3>
+  <h4>操作手順（Confirm your work の 5–12 ステップ）</h4>
+  <ol>
+    <li><code>Recruiter@TGB</code> / <code>pega123!</code> でインスタンスにログインします。</li>
+    <li>Web Portal のホームの <b>Tasks</b> で、さっきメモしたケースを開き、<b>Interview candidate</b> のフォームに入ります。</li>
+    <li>ブラウザーのアドレスバーからインスタンスの URL をコピーします。</li>
+    <li><b>独立した</b>ブラウザーのセッションを開きます：別のブラウザーのプロファイルでログインする、ゲストモードを使う、またはシークレットウィンドウを開く。</li>
+    <li>このウィンドウでコピーした URL を開き、<code>Employee@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>同じく Tasks でこのケースを開き、Interview candidate のフォームに入ります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>なぜ独立したセッションが必要か</b>：同じブラウザーのプロファイルのすべてのウィンドウは Cookie を共有し、つまり同じ Pega のログインのセッションを共有します。新しいタブで Employee にログインすると Recruiter が押し出され、「2 人」を再現できません。Edge の InPrivate ウィンドウか別のプロファイルなら使えます。</li>
+    <li>この手順そのものが 1 つの確認です：Allow multiple users なら、Employee は Recruiter が開いているケースを開<b>けます</b>。まだ初期設定の Allow one user なら、ここで止められます（1.6）。</li>
+    <li>2 人が入るのはどちらも Interview candidate のフォームですが、それぞれ別のアサインメントです。ロックも古くなったかの確認もケースで数えるので、次の手順でもやはり衝突します。</li>
+  </ul>
+
+  <h3 id="t1-6">1.6 ★ 表示を読み解く、そして Allow one user ならどうなるか</h3>
+  <h4>操作手順（Confirm your work の 13–14 ステップ）</h4>
+  <ol>
+    <li>Recruiter のウィンドウに戻り、面接の評価を入れ終えて、<span class="kbd">Save for later</span> をクリックします。</li>
+    <li>Employee のウィンドウに戻り、面接の評価を入れ終えて、<span class="kbd">Save for later</span> をクリックします。</li>
+    <li>原ページのスクリーンショットの表示のメッセージが出ることを確かめ、Allow multiple users の方針がはたらいていることを確認します。</li>
+    <li>Challenge のページに戻って Mark as Complete をクリックします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：表示のメッセージは何を言っているか（スクリーンショットでの確認待ち）</b>
+    原ページのメッセージはスクリーンショットです。17 の 1.3 によると：Employee がケースを開いたあと、Recruiter がすでに変更を送信したので、Employee の手元のバージョンは古くなり（stale）、アプリケーションはこの保存をことわって、2 つから選ばせると考えられます：ケースを読みこみ直す（Recruiter の変更を見てから評価をもう一度入れる）か、保存せずにそのまま閉じるか。画面の文言はインスタンスを正とします。
+  </div>
+  <h4>なぜ Submit ではなく Save for later なのか</h4>
+  <ul>
+    <li>Save for later はフォームのデータをケースに書きこむだけでアサインメントを終えないので、「変更を送信する」のにいちばん軽いやり方で、2 人とも何度でも試せます。</li>
+    <li>順番が大事です：<b>先に保存した人が勝ち</b>です。Employee が先に保存すれば、表示を受けるのは Recruiter です。</li>
+  </ul>
+  <h4>対照：変えずに Allow one user のままなら</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ステップ</th><th>Allow multiple users（この問題）</th><th>Allow one user（初期設定）</th></tr>
+    <tr><td>Recruiter がケースを開く</td><td>ロックしない</td><td>独占のロックをかける</td></tr>
+    <tr><td>Employee が同じケースを開く</td><td>開けて、編集できる</td><td>編集できず、ケースがロックされていると表示される（Recruiter が保存 / 閉じるか、30 分のタイムアウトまで）</td></tr>
+    <tr><td>Recruiter が保存する</td><td>成功</td><td>成功し、ロックが解除される</td></tr>
+    <tr><td>Employee が保存する</td><td>読みこみ直す / 保存せずに閉じる を表示される</td><td>ロックが解除されたあとに開き直さないと入れられない</td></tr>
+  </table>
+  </div>
+  <h4>よくあるまちがいの対照</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>原因と対処</th></tr>
+    <tr><td>Employee がケースを開くとロックされていると言われる</td><td>Locking を Allow multiple users に変えていないか、変えたのに Save していない</td></tr>
+    <tr><td>Employee にログインしたら Recruiter のウィンドウが切れた</td><td>2 つのウィンドウがセッションを共有している。シークレット / ゲスト / 別のプロファイルに変える</td></tr>
+    <tr><td>Employee の保存も成功し、表示が出ない</td><td>Recruiter がまだ保存していない。または 2 人が開いたのが同じケースの番号でない</td></tr>
+    <tr><td>Tasks にケースが見つからない</td><td>面接官をこの 2 つのアカウントにしていない（補足 1）ので、アサインメントがほかの人にルーティングされた</td></tr>
+    <tr><td>アサインメントが 1 つしかない</td><td>16 の Split For Each がきちんと設定されていない。<a href="16.Configuring-parallel-processing.ja.html#t4-4">16 の 4.4</a> を見る</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Scenario のどの文がいちばん直接に Allow multiple users を指していますか？</summary>
+    <div class="ans">「ほかの人がすでに変更を送信していたら、ユーザーにケースを読みこみ直すか保存せずに閉じるかを表示する」です：これがまさに Allow multiple users の保存のときの動きです。「いつでもアクセスできる」も、開くとロックする Allow one user を除外します。</div></details>
+  <details class="quiz"><summary>Q2. 2 人の面接官が処理するのはそれぞれのアサインメントなのに、なぜ衝突するのですか？</summary>
+    <div class="ans">ロックと古くなったかの確認の単位はケースで、アサインメントではないからです。2 つのアサインメントは同じ Candidate ケースに付いています。</div></details>
+  <details class="quiz"><summary>Q3. 2 つめのアカウントをシークレットウィンドウか別のブラウザーのプロファイルでログインするのはなぜですか？</summary>
+    <div class="ans">同じプロファイルのウィンドウは Cookie とログインのセッションを共有するので、2 つめのアカウントでログインすると 1 つめが押し出され、2 人が同時にオンラインの状態を再現できないからです。</div></details>
+  <details class="quiz"><summary>Q4. Recruiter が先に Save for later、Employee があとに Save for later すると、だれが表示を見ますか？</summary>
+    <div class="ans">Employee です：先に保存した人が勝ち、あとから保存した人の手元のバージョンは古くなっているからです。</div></details>
+  <details class="quiz"><summary>Q5. Locking がまだ初期設定のままなら、確かめる手順はどのステップで止まりますか？</summary>
+    <div class="ans">Employee がケースを開くときです：Recruiter がすでに独占のロックを持っているので、Employee は編集できず、ロックの解除かタイムアウトを待つ必要があります。</div></details>
+</section>
+
+<!-- ================= 2. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Locking</td><td>ロックの設定</td><td>Candidate › Settings の項目の 1 つ</td></tr>
+    <tr><td>Access strategy to open and work on a Case</td><td>ケースを開いて作業するアクセスの方針</td><td>Locking のラジオボタンの区画</td></tr>
+    <tr><td>Allow multiple users</td><td>複数のユーザーを許す</td><td>この問題で選ぶ方針</td></tr>
+    <tr><td>Allow one user</td><td>1 人のユーザーだけを許す</td><td>初期設定の方針で、この問題で変えるもの</td></tr>
+    <tr><td>Stakeholder</td><td>関係者</td><td>Task の題名の言葉。ここでは面接官と HR を広く指す</td></tr>
+    <tr><td>Save for later</td><td>あとで続けるために保存</td><td>フォームのデータを書きこむが、アサインメントは終えない</td></tr>
+    <tr><td>Interview candidate</td><td>候補者の面接のフォーム</td><td>各面接官のアサインメント</td></tr>
+    <tr><td>Preview / Web Portal</td><td>プレビュー / ワークポータル</td><td>確かめるのに使うエンドユーザーの画面</td></tr>
+    <tr><td>Incognito / guest / profile</td><td>シークレット / ゲスト / プロファイル</td><td>2 つめの独立したセッションを開く 3 つの方法</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>ケースをロック vs アサインメントをロック</h4><p>2 人の面接官はそれぞれアサインメントを持ちますが、どちらも同じケースにあるので衝突します。</p></div>
+    <div class="card"><h4>開くときに止める vs 保存のときに止める</h4><p>初期設定の方針は Employee が開くときに止めます。この問題の方針は中に入れ、保存のときに表示します。</p></div>
+    <div class="card"><h4>Save for later vs Submit</h4><p>前者はデータを書くだけでアサインメントは残ります。後者はアサインメントを終え、フローが先に進みます。確かめるのには前者を使います。</p></div>
+    <div class="card"><h4>stakeholders vs users</h4><p>Task の題名は multiple stakeholders、画面の選択肢は Allow multiple users ですが、同じことです。</p></div>
+  </div>
+</section>
+
+<!-- ================= 3. セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>Task 1</h3>
+  <ul>
+    <li>☐ Candidate › Settings › Locking で <b>Allow multiple users</b> を選んだ</li>
+    <li>☐ ケースタイプを Save した</li>
+  </ul>
+  <h3>確かめる</h3>
+  <ul>
+    <li>☐ Web Portal で Candidate を新しく作り、Interviews まで進め、面接官を 2 人加え、アサインメントが 2 つ出て、ケースの番号をメモした</li>
+    <li>☐ Recruiter@TGB がウィンドウ A でそのケースの Interview candidate のフォームを開いた</li>
+    <li>☐ Employee@TGB が独立したセッション（シークレット / ゲスト / 別のプロファイル）で同じケースのフォームを開き、止められなかった</li>
+    <li>☐ Recruiter が先に Save for later、Employee があとに Save for later し、Employee が表示を見た</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<!-- ================= 4. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>セットの Module</b>：<a href="17.Managing-concurrent-Case-access.ja.html">17 Managing concurrent Case access</a>（2 つの方針、親子のケースのロック、自動化されたアクションのロック）。</li>
+    <li><b>ルートの次の項目</b>：<a href="19.Flow-Action-processing.ja.html">19. Module "Flow Action processing"</a>（2 Topics、20 min）と、セットの Challenge <a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a>：同じ Candidate ケースタイプで、Flow Action に後処理を加えます。</li>
+    <li><b>同じ Candidate ケース</b>：<a href="16.Configuring-parallel-processing.ja.html">16 Configuring parallel processing</a>（この問題で確かめるのに使う 2 つの面接のアサインメントは、それで作ったもの）、<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07</a>（Send Offer Letter）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/16.Routing-Assignments-to-users.ja.html">16 Routing Assignments to users</a>（アサインメントをだれに渡し、Tasks に出すか）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="23.Case-Management-Intermediate-Mission-Exercise.ja.html#t4">23 Mission Exercise の US-3204</a>（方向が逆：Rental Reservation を Allow one user、タイムアウト 20 分にする）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="42.Queuing-a-task-for-background-processing.ja.html#t1-2">42 の 1.2</a>（Run in background の Lock using：裏の処理もケースのロックを取る必要がある）、<a href="41.Background-processing.ja.html#t2-4">41 の 2.4</a>（ロックが取れないことは裏の処理の失敗のよくある原因）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="48.Extending-UI-options.ja.html#t5-4">48 の 5.4</a>（DX API のレベル：楽観的ロックで if-match が古いと 409、悲観的ロックでロックされていると 423 を返す）、<a href="50.Exploring-the-DX-API.ja.html#t7-2">50 の 7.2</a>（if-match を付けてアサインメントを送信する）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Configuring Case locking」Challenge (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

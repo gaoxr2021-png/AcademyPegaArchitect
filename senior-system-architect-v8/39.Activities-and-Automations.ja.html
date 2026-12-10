@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activities and Automations</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Activities and Automations</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="39.Activities-and-Automations.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. activity とは</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 activity：順に実行されるステップ</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 activity が向いている場面</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ まず標準の activity を探す</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ activity vs Data Transform</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 オートメーションと activity</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. activity の構造</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ステップ、メソッド、Step page</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 1 行のステップの 4 つの部分</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Label、Loop、When、Jump</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Call と Branch</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 パラメーター</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ★ Security タブ：アクセスを制限する</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 ★ Activity type</a></li>
+    <li class="lvl2"><a href="#t2-8">2.8 ベストプラクティス</a></li>
+    <li class="lvl2"><a href="#t2-q">2.9 確認テスト</a></li>
+    <li><a href="#t3">3. Declare OnChange</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Declare OnChange とは</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ どのプロパティを監視するか</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 条件</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ アクション 1：Call activity</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 アクション 2：Suspend work object</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ いつ発火するか、パフォーマンスとデバッグ</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">5. モジュール総合問題</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Activities and Automations</h1>
+  <div class="cn">いつ activity を書くべきか、activity は何でできているか、Declare OnChange でプロパティが変わったときに activity を自動で実行するにはどうするか —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics</span>
+    <span class="tag">約 35 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>ケースの処理における activity の役割を説明できる。</li>
+    <li>オートメーションと activity を区別できる。</li>
+    <li>activity の構成要素を見分け、基本的な activity を設定できる。</li>
+    <li>Declare OnChange の Rule の役割を説明し、プロパティの値が変わったときに自動でアクションを実行するよう設定できる。</li>
+  </ul>
+  <p>モジュール全体を貫くひとこと：<b>activity は何でもできるので、いちばん保守しにくい</b>。Data Transform、オートメーション、宣言型の Rule で解決できるものは先にそれらを使います。どうしても無理なときにだけ activity を書き、書くなら短く、型を正しく設定し、権限をしっかり絞ります。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/activities-and-automations/v7/in/92306" target="_blank">Module：Activities and Automations (v7) ↗</a></td><td>35 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/activities/v6/in/92306/74931" target="_blank">Activities ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/activity-structure/v5/in/92306/74931" target="_blank">Activity structure ↗</a></td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/declare-onchange-rules/v5/in/92306/74931" target="_blank">Declare OnChange Rules ↗</a></td><td>10 min</td></tr>
+    <tr><td>2.6 / 2.7 補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/activity-security-tab.html" target="_blank">Security tab on the Activity form ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-steps-activity.html" target="_blank">Configuring steps in an activity ↗</a>（40 のために取得、docs の検索）</td><td>—</td></tr>
+    <tr><td>3 補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/declare-onchange-properties-tab.html" target="_blank">Declare OnChange form - Completing the OnChange Properties tab ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/more-about-declare-onchange.html" target="_blank">More about Declare OnChange Rules ↗</a>（Topic 3 の Note が名前を挙げている、docs の検索）</td><td>—</td></tr>
+    <tr><td>5 総合問題</td><td>Module Quiz（5 min、問題は非公開のため本文をもとに自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：自動化の選び方の順番</h3>
+  <div class="hier">
+    <div class="lvl top">システムに 1 つのことを自動でさせたい</div>
+    <div class="lvl stage">① 既存のオートメーション / 標準の activity があるか？→ そのまま使う（Case Designer のステップ、またはフローの Utility）</div>
+    <div class="lvl process">② 値を設定する、マッピングする、コピーするだけ？→ Data Transform</div>
+    <div class="lvl step">③ ある値が変わったら計算し直す？→ Declare Expression。計算し直すのが合わず「アクションを実行する」必要がある → Declare OnChange + OnChange 型の activity</div>
+    <div class="lvl alt">④ どれもだめ（バックグラウンドの処理、複雑なループ、サービス……）→ 短く、1 つの責任だけを持ち、型と権限を正しく設定した activity を書く</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    activity はこのルートですでに 2 回出てきました：<a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-3">20 の 1.3</a> では Flow Action の後処理で標準の activity <code>addWorkObjectParty</code> を実行し、<a href="19.Flow-Action-processing.ja.html#t1-5">19 の 1.5</a> では前処理・後処理の 3 種類のアクション（Data Transform / activity / データページの保存）を説明しました。オートメーションの全体は CSA <a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a>、Data Transform は CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47</a>、Declare Expression は CSA <a href="../system-architect-v8/33.Using-Decision-tables-and-Decision-trees.ja.html">33</a> を見てください。対になる Challenge は <a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a> で、Topic 3 の要件はそこでひとつひとつ具体的なチェックボックスやドロップダウンに落ちます。
+  </div>
+
+  <div class="box">
+    <b>すすめられる Challenge のバージョン番号</b>
+    Module のページには「Automating actions when a property value changes v7」とありますが、ルートのページがリンクしているのは v8 です。ルート表の番号は <a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a> で、内容は v8 を正とします。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    3 つの Topic の図にはどれも番号付きの説明文があるので、原文どおりに書きました。activity vs Data Transform の対照表は原文が表なので、1 行ずつ整理しました。補足の枠は 2 か所で、Academy での照合待ちです：補足 1（2.2）activity のフォームの全体のレイアウト（Steps / Parameters / Pages &amp; Classes / Security の各タブ）、補足 2（3.4）Declare OnChange と Flow Action の更新の条件の役割分担（40 のための推定）。3 つの Topic の理解度チェックはどれもインタラクティブな問題で文字の問題文がないので、確認テストと総合問題は本文をもとに自作しています。
+    <br>用語：activity、Data Transform、Declare OnChange、Step page、Privilege は Pega の英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Activities <span class="en">activity とは</span></h2>
+  <div class="meta">Topic「Activities」に対応 · 10 分 · 原ページの小見出し：Activities / Activities versus Data Transforms / Automations and activities
+    <a href="https://academy.pega.com/topic/activities/v6/in/92306/74931" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 activity：順に実行されるステップ</h3>
+  <p><b>activity</b> は自動で処理するための Rule です：中には一連の<b>ステップ（step）</b>があり、指定した順に実行されます。複雑なプロセスや複雑な計算を支えるため、あるいはある Rule そのものが動くのに activity を必要とする場合（たとえば Declare OnChange は必ず activity を呼ぶ）に使います。activity が終わると、制御はそれを呼んだ Rule に戻ります。</p>
+  <p>原文はベストプラクティスを最初の段落に置いています：<b>まず既存の OOTB のプロセスがないかを見る</b>。独自の activity はアプリケーションを保守しにくくします。</p>
+
+  <h3 id="t1-2">1.2 activity が向いている場面</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>場面</th><th>なぜよく activity を使うか</th><th>このルート / 後でどこに出てくるか</th></tr>
+    <tr><td>Background processing バックグラウンドの処理</td><td>Queue processor も Job scheduler も「キューの項目に何をするか」を決める activity を必要とする</td><td><a href="41.Background-processing.ja.html#t1-6">41 の 1.6</a>、<a href="42.Queuing-a-task-for-background-processing.ja.html">42</a></td></tr>
+    <tr><td>Complex loops 複雑なループ</td><td>activity の Loop は Page List をたどり、子のステップを持てる</td><td>このページの 2.3</td></tr>
+    <tr><td>Declare OnChange</td><td>activity を呼ぶ（またはワークオブジェクトを保留する）ことしかできない</td><td>このページの 3 節、<a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a></td></tr>
+    <tr><td>Parallel processing 並列処理</td><td>非同期の呼び出し、待ち合わせ</td><td>—</td></tr>
+    <tr><td>Recurring scheduled events 定期的なイベント</td><td>Job scheduler が決まった時刻に activity を起こす</td><td><a href="41.Background-processing.ja.html#t1-5">41 の 1.5</a></td></tr>
+    <tr><td>Services サービス</td><td>サービスの Rule が要求を受けた後、activity が処理する</td><td><a href="29.Exchanging-data-with-other-applications.ja.html#t1-5">29 の 1.5</a></td></tr>
+  </table>
+  </div>
+  <p>原文の 2 つの例：Declare OnChange は指定したプロパティが変わったときに activity で処理を実行するか、作業を保留します。保険会社が保険金の請求を車両管理局（DMV）にアップロードする必要があり、人手を介さず混雑していない時間帯に自動でアップロードするよう予定するのにも activity を使います。</p>
+
+  <h3 id="t1-3">1.3 ★ まず標準の activity を探す</h3>
+  <ul>
+    <li>原文の Note：どうしても activity が必要なときは、<b>まず Pega に備わっている標準の activity を使います</b>。複雑な要件でどうしても書かなければならないときだけ独自のものを書きます。</li>
+    <li>標準の activity は 4 つのクラスに定義されています：<b>@baseclass、Work-、Assign-、History-</b>。ケースのクラスは Work- を継承しているので、これらはすべてそのまま使えます。</li>
+    <li>例：<a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-3">20</a> で使った <code>addWorkObjectParty</code> は Work- の標準の activity です。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ activity vs Data Transform</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>activity</th><th>Data Transform</th></tr>
+    <tr><td>汎用で「何でもできる」</td><td>データの変換専用の Rule</td></tr>
+    <tr><td>GOTO のようなジャンプ（Jump）ができる</td><td>ロジックはブロックで構成する</td></tr>
+    <tr><td>各ステップのコンテキストは Step page 1 つだけ</td><td>Target と Source の 2 つのコンテキストの考え方がある</td></tr>
+    <tr><td>いろいろなアクションを 1 つのごった煮にできてしまう</td><td>Update page、Append and Map to のような便利なマッピングの道具がある</td></tr>
+    <tr><td>いろいろな低レベルの技術的な操作が手軽にできる</td><td>開発者にロジックを分けるよう促す</td></tr>
+    <tr><td>保守とアップグレードにリスクをもたらす</td><td>開発者に専用の Rule を使うよう促す（接続とレポートはデータページ、豊富な OOTB の Function など）</td></tr>
+    <tr><td>—</td><td>関心の分離の原則に合う</td></tr>
+    <tr><td>—</td><td>Pega で唯一、親クラスの同じ名前の Rule をシームレスに呼べる（super class call）Rule</td></tr>
+  </table>
+  </div>
+  <p>結論の原文の意味：activity は柔軟だが、保守の問題が多い。Data Transform やほかの専用の Rule を使えるならそれを使い、代わりがないときにだけ activity を考える。</p>
+  <div class="box tip">
+    <b>CSA 47 とのつながり</b>
+    「Pushes developer to split the logic」は CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47</a> ですでに表れていました：Data Transform は「ターゲット = ソース」のマッピングだけを行い、複雑な判断は When と Decision に任せます。super class call は Data Transform の定義にある「Call superclass data transform」のチェックボックスのことです：子のクラスの同じ名前の Data Transform は、まず親クラスの版を実行してから自分の分を足せます。
+  </div>
+
+  <h3 id="t1-5">1.5 オートメーションと activity</h3>
+  <ul>
+    <li><b>オートメーション（Automation）</b>は OOTB の Rule で、Case Designer のステップとして、またはフローの中の道具として使い、特定のタスクを行います。たとえばケースを次のステージに進める、ケースの添付ファイルを文書のリポジトリに保存する、などです。</li>
+    <li>オートメーションの中には標準の activity を含めることができます。オートメーションの Rule を開くと、その入力と出力が見えます。</li>
+    <li>逆に、activity の中でも <b>Call-Automation</b> のメソッドでオートメーションを呼べます。</li>
+  </ul>
+  <div class="two">
+    <div class="card"><h4>オートメーション</h4><p>既製品で、入力と出力がはっきりしており、ローコードで設定できます。ケースのライフサイクルでの第一の選択肢です。</p></div>
+    <div class="card"><h4>activity</h4><p>自分で書き、ステップは自由で、何でもできます。最後の手段です。必要なら activity の中でオートメーションを呼んで再利用できます。</p></div>
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. activity が終わった後、制御はどこに行きますか？</summary>
+    <div class="ans">それを呼んだ Rule に戻ります。</div></details>
+  <details class="quiz"><summary>Q2. 標準の activity は 4 つのどのクラスに定義されていますか？</summary>
+    <div class="ans">@baseclass、Work-、Assign-、History- です。</div></details>
+  <details class="quiz"><summary>Q3. いくつかのプロパティに値を設定するだけなら、activity と Data Transform のどちらを使いますか？</summary>
+    <div class="ans">Data Transform です。値の設定とマッピングのために作られており、関心の分離に合います。</div></details>
+  <details class="quiz"><summary>Q4. 親クラスの同じ名前の版をシームレスに呼べるのはどの Rule ですか？</summary>
+    <div class="ans">Data Transform（super class call）です。</div></details>
+  <details class="quiz"><summary>Q5. activity の中でオートメーションを再利用するには？</summary>
+    <div class="ans">Call-Automation のメソッドを使います。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Activity structure <span class="en">activity の構造</span></h2>
+  <div class="meta">Topic「Activity structure」に対応 · 10 分 · 原ページの小見出し：Action activities / Methods to call other activities / Parameters / Security / Activity best practices
+    <a href="https://academy.pega.com/topic/activity-structure/v5/in/92306/74931" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ステップ、メソッド、Step page</h3>
+  <ul>
+    <li>activity は 1 つ以上の<b>順に並んだステップ</b>でできており、どのステップにも、システムがそのステップで何をするかを示す<b>メソッド（method）</b>を 1 つ指定しなければなりません。</li>
+    <li><b>Step page</b> は、メソッドがメモリ上で作用するクリップボードのページです。既定では activity はそれを呼んだコンテキストで動きます：たとえばフローの Utility のシェイプが呼ぶ activity は、ケースのページ <b>pyWorkPage</b> 上で動きます。</li>
+    <li>Step page を入れたら、activity のフォーム（Pages &amp; Classes タブ）でそのページとクラスを宣言します。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 1 行のステップの 4 つの部分</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>部分</th><th>原文の説明と例</th></tr>
+    <tr><td>1</td><td>Method Parameters メソッドのパラメーター</td><td>どのメソッドも 1 つ以上のパラメーターを受け取ります。たとえばプロパティ名と設定する値です。例：ケースの緊急度を調整するプロパティ <code>.pyUrgencyWorkAdjust</code> で、Flow Action の UrgencyAdjust が参照しています</td></tr>
+    <tr><td>2</td><td>Method メソッド</td><td><b>Property-Set</b> は指定したプロパティに値を設定します。<b>Page-Remove</b> は不要になったクリップボードのページを削除します</td></tr>
+    <tr><td>3</td><td>Step page</td><td>このステップのコンテキストを変えます。例：メモリ上の過去の注文の一覧から 1 件をコピーしたいなら、Step page を結果の Page List の該当するページに設定します</td></tr>
+    <tr><td>4</td><td>Description 説明</td><td>メソッドを選ぶと説明が自動で入り、ほかの開発者にこのステップが何をするかを伝えます</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 1：activity のフォームの全体のレイアウト（Academy での照合待ち）</b>
+    公式ドキュメント Configuring steps in an activity と Security タブのドキュメントから組み立てた姿：Dev Studio で activity を開くと（Records › Technical › Activity）、主なタブは <b>Steps</b>（1 行 1 ステップ：Label、Loop、When、Method、Step page、Description、Jump。Expand をクリックすると Method Parameters が開く）、<b>Parameters</b>（入力・出力のパラメーター、2.5）、<b>Pages &amp; Classes</b>（Step page のクラスを宣言する）、<b>Security</b>（2.6、2.7）と考えられます。ドキュメントは、1 つの activity は 25 ステップ以内、できれば 15 ステップ以内にして、1 つのことだけをするようすすめています。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ Label、Loop、When、Jump</h3>
+  <p>ステップは既定では番号の順に実行されます。あるステップを繰り返したり、実行の順を変えたりするには、次の 4 つを使います：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>列</th><th>役割</th><th>ポイント</th></tr>
+    <tr><td>Label</td><td>ステップの識別子で、When / Jump から参照され、用途も示す</td><td><code>//</code> を入れるとそのステップをコメントアウトし、テストの実行時にスキップする（ドキュメント：コメントアウトした Loop のステップは子のステップごとスキップされる）</td></tr>
+    <tr><td>Loop</td><td>1 つのステップを何回か繰り返す</td><td>value list、value group、page group をたどる。よくある使い方は Page List をたどって各ページのプロパティを変えること。入れ子の子のステップも作れる：ステップ番号を右クリック › <b>Add child</b></td></tr>
+    <tr><td>When（前処理）</td><td>ステップを実行する<b>前</b>に条件を評価する</td><td>結果に応じてこのステップを実行するかスキップする</td></tr>
+    <tr><td>Jump（後処理）</td><td>ステップを実行した<b>後</b>に条件を評価する</td><td>結果に応じて別のステップ（Label で指定）に飛ぶか、activity を終える</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-4">2.4 ★ Call と Branch</h3>
+  <p>activity は別の activity を呼べるので、モジュール化や標準の activity の再利用がしやすくなります。2 つのメソッド：</p>
+  <div class="flow">
+    <div class="st">呼び出し元 → A</div><div class="arrow">→</div>
+    <div class="st process">A が B を <b>Call</b></div><div class="arrow">→</div>
+    <div class="st">B が終わる</div><div class="arrow">→</div>
+    <div class="st process">A に戻って続ける</div>
+  </div>
+  <div class="flow">
+    <div class="st">呼び出し元 → C</div><div class="arrow">→</div>
+    <div class="st alt">C が D に <b>Branch</b></div><div class="arrow">→</div>
+    <div class="st">D が終わる</div><div class="arrow">→</div>
+    <div class="st alt">C もいっしょに終わり、C を呼んだ Rule に戻る</div>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Call</h4><p>関数の呼び出しのように：B が終わると A の次のステップに戻ります。</p></div>
+    <div class="card"><h4>Branch</h4><p>「引き継ぎ」のように：D が引き継いだ後 C はもう続かず、D が終わると最初に C を呼んだところに直接戻ります。</p></div>
+  </div>
+
+  <h3 id="t2-5">2.5 パラメーター</h3>
+  <ul>
+    <li>パラメーターは activity に渡す、または activity から返す変数を定義し、activity が開発時に値を固定で書くのではなく、呼ばれたときに値を受け取れるようにして、再利用しやすくします。</li>
+    <li>activity のフォームの <b>Parameters</b> の区画で定義します。</li>
+    <li>参照の書き方は <code>param.&lt;パラメーター名&gt;</code>。</li>
+    <li>パラメーターの名前と値は特別なクリップボードのページ（parameter page）に置かれ、<b>クリップボードのツールでは見えません</b>。</li>
+  </ul>
+
+  <h3 id="t2-6">2.6 ★ Security タブ：アクセスを制限する</h3>
+  <p>Security タブは 2 つのことをします：activity の型を設定すること（2.7）、だれがどのように実行できるかを制限することです。<b>Restrict access</b> の区画：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>設定</th><th>チェックを入れた意味</th><th>すすめ</th></tr>
+    <tr><td>Allow invocation from browser</td><td>ユーザーがフォームの送信（Submit ボタン）や URL の <code>pyActivity=</code> で直接起動できるようにする</td><td><b>ほとんどの activity では入れない</b>。ほかの activity から Call / Branch で呼ぶだけなら不要。ドキュメント：入れていないときにユーザーの入力が起動しようとすると、activity は実行されず Fail:Security を返す。サービスの activity や、フォームの AJAX の呼び出しで使うものだけ入れる</td></tr>
+    <tr><td>Require authentication to run</td><td>認証済みのリクエスターだけが実行できる</td><td>新しく作ると<b>既定で入っている</b>ので、ふつうは変えない。外すとゲストも実行できる（ほかのアクセスの条件も満たす必要がある）</td></tr>
+    <tr><td>Privilege の一覧</td><td>1 つ以上の Privilege（Privilege Class + Privilege Name）を入れる</td><td>ユーザーのアクセスグループに該当する Privilege が 1 つもないと実行は失敗する。複数並べたときはどれか 1 つに当たればよい</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>33、35 とのつながり</b>
+    ここでの Privilege は <a href="33.Access-control.ja.html">33</a> で説明した RBAC の 7 種類のレコードのうちの Privilege と同じレコードで、<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35</a> では CanViewLPDashboard を作りました。activity に Privilege を並べるのは、「このコードを実行できるか」もアクセスロール → ARO → Privilege という鎖を通すということです。
+  </div>
+
+  <h3 id="t2-7">2.7 ★ Activity type</h3>
+  <p>型は、この activity がほかの Rule から<b>参照できるか、どのような形で</b>参照されるかを決めます。例：Route を選ぶと、フローでアサインメントを回付するためにしか使えません。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>型</th><th>いつ選ぶか</th></tr>
+    <tr><td>Activity</td><td>より具体的な型が当てはまらないとき。この型は<b>フローの Rule から直接参照できない</b></td></tr>
+    <tr><td>Assembler</td><td>非推奨、使わない</td></tr>
+    <tr><td>Assign</td><td>フローのアサインメントのシェイプから参照され、アサインメントを作るのに使う</td></tr>
+    <tr><td>Asynchronous</td><td>バックグラウンドのスレッドで非同期に動く。呼べるのは Load-DataPage、Connect-Wait、Call-Async-Activity だけ</td></tr>
+    <tr><td>Load Data Page</td><td>データページに値を読み込み、データページの Definition タブで参照する</td></tr>
+    <tr><td>Locate</td><td>非推奨で、locatable pages を使う古い activity のためだけに残っている</td></tr>
+    <tr><td>Notify</td><td>未処理のアサインメントがあることをユーザーに通知する</td></tr>
+    <tr><td><b>Onchange</b></td><td><b>Declare OnChange</b> が自動で実行する（3 節、40）</td></tr>
+    <tr><td>Route</td><td>フローでアサインメントを回付する</td></tr>
+    <tr><td>Rule Connect</td><td>コネクターを呼んで外部システムとやり取りする</td></tr>
+    <tr><td>Trigger</td><td>Declare Trigger が自動で実行する</td></tr>
+    <tr><td>Utility</td><td>フローの Utility のシェイプから呼ばれる</td></tr>
+    <tr><td>Validate</td><td>非推奨、使わない</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-8">2.8 ベストプラクティス</h3>
+  <div class="two">
+    <div class="card"><h4>全体</h4><p>ほかの種類の Rule を使えるなら activity を使わない（値の設定なら Data Transform）。再利用できる値（URL、クラス名）をプロパティに固定で書かず、データページ、Decision table、map value を使う（URL などは <a href="38.Define-run-time-settings.ja.html">38</a> 参照）。activity は 25 ステップ以内にして 1 つのことだけをさせる。再利用できる activity を書く。ステップごとに Description を書く。Security タブで型を正しく設定して警告を消す。</p></div>
+    <div class="card"><h4>ステップ</h4><p>繰り返しのループを減らす。マージの前にコメントアウトした行を消す（理解の助けになるものを除く）。非推奨のメソッドを使わない。Java はなるべく書かず、標準の Rule、ライブラリーの関数、activity のメソッドがあるなら Java のステップを使わない。</p></div>
+    <div class="card"><h4>Java のステップの警告</h4><p>原文の Caution：独自の Java はベストプラクティスにひどく反するやり方で、保守の問題をもたらします。<b>Access Control Check</b> のランディングページで、直すべき activity の呼び出しを見つけます。</p></div>
+    <div class="card"><h4>パラメーター</h4><p>入力と出力をはっきり定義する。activity が 1 つの値しか必要としないなら、ページ全体の参照ではなくスカラーのパラメーターを渡す。</p></div>
+  </div>
+
+  <h3 id="t2-q">2.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. フローの Utility のシェイプが呼ぶ activity は、既定でどのページ上で動きますか？</summary>
+    <div class="ans">pyWorkPage（ケースのページ）です。</div></details>
+  <details class="quiz"><summary>Q2. テストのときにあるステップを一時的にスキップしたい。どうしますか？</summary>
+    <div class="ans">そのステップの Label に <code>//</code> を入れます。</div></details>
+  <details class="quiz"><summary>Q3. A が B を Call し、C が D に Branch したとき、B と D が終わった後、制御はそれぞれどこに行きますか？</summary>
+    <div class="ans">B が終わると A に戻ります。D が終わると最初に C を呼んだ Rule に戻り、C はもう続きません。</div></details>
+  <details class="quiz"><summary>Q4. ほかの activity からしか呼ばれない activity で、Allow invocation from browser にチェックを入れるべきですか？</summary>
+    <div class="ans">入れません。入れるとユーザーが URL やフォームの送信で直接起動できるようになり、チェックをすり抜けるおそれがあります。</div></details>
+  <details class="quiz"><summary>Q5. Declare OnChange が自動で実行する activity は、どの型に設定すべきですか？</summary>
+    <div class="ans">Onchange です。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Declare OnChange Rules <span class="en">プロパティが変わったときに自動で実行する</span></h2>
+  <div class="meta">Topic「Declare OnChange Rules」に対応 · 10 分 · 原ページの小見出し：Performance / OnChange properties and Conditions / Actions for changing property values
+    <a href="https://academy.pega.com/topic/declare-onchange-rules/v5/in/92306/74931" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 Declare OnChange とは</h3>
+  <ul>
+    <li>指定したプロパティの値が変わると、<b>Declare OnChange</b> の Rule が自動で activity を実行するか、今のワークオブジェクト（work object、つまりケース）を保留します。</li>
+    <li>例：チームが入力した作業項目の平均金額をリアルタイムで計算する。または、調査や再確認の間、ある作業項目のすべての処理を強制的に保留する。作業を保留するために使うとき、その When の条件を<b>業務上の例外（business exception）</b>と呼びます。</li>
+    <li><b>どの Rule も明示的にこれを参照しません</b>。宣言型で、プラットフォームが自分でプロパティを見張ります。Dev Studio で <b>Create › Decision › Declare OnChange</b> から新しく作ります。</li>
+    <li>When の条件で 1 つ以上のプロパティの値をテストし、真と偽でそれぞれ別の activity を実行するように設定できます。条件はプロパティの値が変わったその時点で評価されます。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 ★ どのプロパティを監視するか</h3>
+  <p><b>Properties to Watch</b>：最上位のページのプロパティ、または Pages &amp; Classes タブの <b>Page Context</b> のフィールドで指定したページのプロパティを入れます。制限：</p>
+  <ul>
+    <li>複数のプロパティを並べるとき、それらは<b>同じページ</b>になければなりません（すべて最上位のページか、すべて同じ埋め込みのページ）。</li>
+    <li>複数のプロパティを並べたとき、2 つ以上が同時に変わっても（たとえば activity の同じステップで）、OnChange の activity は<b>1 回だけ実行されます</b>。</li>
+    <li>プロパティの参照はどれもドットで始めます。Applies To のクラスに対応するページや Page Context のページ以外のページのプロパティは参照できません。</li>
+    <li>ドキュメントの補足：順番は関係ありません。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 条件</h3>
+  <p>3 つの書き方：</p>
+  <ul>
+    <li><b>Always</b>：プロパティが変わればすぐ実行する。</li>
+    <li><b>When</b> の Rule を参照し、プロパティが変わったときに評価する。</li>
+    <li>簡単なブール式を直接書く。形式は 2 つ：<code>property = "constant value"</code>、<code>property1 &gt; property2</code>。</li>
+  </ul>
+  <p>原文の Caution：パフォーマンスに影響しないよう、OnChange Properties タブの条件に複雑な Java の式を書かないでください（ドキュメント：Function を呼ぶ式も書かない）。</p>
+
+  <h3 id="t3-4">3.4 ★ アクション 1：Call activity</h3>
+  <p>プロパティが変わったときに activity を実行します。原文の典型的な用途は<b>監査の強化</b>です：プロパティが変わるたびに、そのときの状況（時刻、だれが変えたか、ほかの関連するプロパティの値）といっしょに記録します。</p>
+  <p>満たすべき条件：</p>
+  <ol>
+    <li>activity の型は必ず <b>OnChange</b> にします（activity の Security タブで設定、2.7）。</li>
+    <li>この activity がさらに Branch したり呼んだりするほかの activity も、OnChange 型でなければなりません。</li>
+    <li>1 つの activity だけを実行するなら、条件には標準の <b>Always</b> の When の Rule を入れます。</li>
+  </ol>
+  <p>ドキュメントが補うフォームの項目：Choose Action で <b>Call Activity</b> を選ぶと、<b>When True Run</b> に条件が真のときに実行する activity を入れ（パラメーターがあれば Params をクリックして定数を入れる）、<b>When False Run</b> は任意です。</p>
+  <div class="box">
+    <b>原文の Caution：計算には Declare Expression を優先する</b>
+    Declare Expression が合わないときにだけ、Declare OnChange で計算します。値を計算し直すのは Declare Expression の本来の役目で、OnChange は「変わったときにアクションを実行する」のに向いています。
+  </div>
+  <div class="box extra">
+    <b>補足 2：OnChange と Flow Action の更新の役割分担（推定、40 参照）</b>
+    <a href="40.Automating-actions-when-a-property-value-changes.ja.html">40</a> では 2 つを同時に設定します：Flow Action のフォームの更新の条件（ルーティング番号が変わったら Data Transform を実行）と、Declare OnChange（ルーティング番号が変わったら activity を実行し、activity が同じ Data Transform を実行）です。次のように理解できると考えられます：フォームの更新は<b>ユーザーがこのフォームを入力している</b>ときだけ効き、画面ですぐ銀行名が見えるようにする役目です。Declare OnChange が見張るのは<b>プロパティそのもの</b>で、ルーティング番号がどのフォーム、どの activity、どの API の呼び出しで変えられても、銀行名を補います。前者は「見える」こと、後者は「データが必ず正しい」ことを担います。
+  </div>
+
+  <h3 id="t3-5">3.5 アクション 2：Suspend work object</h3>
+  <ul>
+    <li>思いがけない業務上の例外、たとえば不正が見つかった、入力されたデータがコンプライアンス違反になる、といったときには、ワークオブジェクトを保留できます：Declare OnChange でプロパティの変化を見張り、<b>Suspend work object</b> を選ぶと、条件を満たしたときにその作業項目のすべての処理を強制的に保留します。</li>
+    <li>ドキュメントの補足：保留した後は再確認のために <b>Policy Override Flow</b> を実行し、Error message を 1 つ与えます。</li>
+  </ul>
+  <div class="box">
+    <b>原文の Caution：宣言型の Rule で無限ループを起こさない</b>
+    OnChange の activity の中で<b>それを発火させたプロパティを更新しないでください</b>。さもないと、1 回変えるたびにまた発火します。ほかのプロパティを更新するのは問題ありません。40 では activity が変えるのは Bank name で、見張っているのは Routing number なので、ループにはなりません。
+  </div>
+
+  <h3 id="t3-6">3.6 ★ いつ発火するか、パフォーマンスとデバッグ</h3>
+  <p>以下は Topic の Note が名前を挙げている More about Declare OnChange Rules からです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>問い</th><th>ドキュメントの答え</th></tr>
+    <tr><td>いつ変化を調べるか？</td><td>activity の各ステップの後、Declare Expression と Constraints の前向き連鎖（forward chaining）が終わった後。ユーザーが HTTP のフォームを送信して見張っているプロパティを変えたときも検知される</td></tr>
+    <tr><td>どのプロパティを見張るか？</td><td>Properties to Watch にあるもの、When の条件の Rule が使うもの、When が参照する決定の Rule が使うもの</td></tr>
+    <tr><td>activity はどれが変わったかをどう知るか？</td><td><code>pyDeclarativeContext</code> のページの Value List <code>pyChangedProperties</code> を見る（クラスは Code-Pega-DeclarativeContext、activity の実行中だけ存在する）</td></tr>
+    <tr><td>Primary page はどれか？</td><td>OnChange の activity に渡される Primary page は最上位のページ。実行中はこのページが Primary になり、終わると呼び出し元の Primary に戻る</td></tr>
+    <tr><td>OnChange の activity の実行中</td><td>Declare Expression と Constraints は<b>計算されない</b>。OnChange の activity の中で Declare Expression のターゲットのプロパティに直接値を設定しない</td></tr>
+    <tr><td>パフォーマンス</td><td>プロパティは頻繁に変わることがあるので（開発中やフォームのプレビュー中にも発火する）、activity は速くなければならない。原文：プロパティが頻繁に変わるなら When の条件を加え、activity を決めたパフォーマンスのしきい値内で終わらせる。値はよく変わるのにオブジェクトはめったに保存されないなら、Declare Trigger（保存時だけ計算する）を考えてもよい</td></tr>
+    <tr><td>どうデバッグするか？</td><td>Tracer › Settings › Event Types to Trace で <b>Declare OnChange</b> にチェックを入れ、その Rule のあるルールセットにもチェックを入れる。Performance のツールの Tracked Property Changes の統計。Actions › View Java で生成されたコードを見る</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>CSA 61 とのつながり</b>
+    Tracer の Settings のウィンドウの 5 つの区画は CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t2-3">61 の 2.3</a> にあります。Event Types to Trace はその 1 つです。
+  </div>
+
+  <h3 id="t3-q">3.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Declare OnChange が実行できる 2 つのアクションは？</summary>
+    <div class="ans">Call activity と Suspend work object です。</div></details>
+  <details class="quiz"><summary>Q2. Properties to Watch に 3 つのプロパティを並べた。どんな条件を満たす必要がありますか？</summary>
+    <div class="ans">同じページにあり（すべて最上位のページか、同じ埋め込みのページ）、どれもドットで始まっていることです。</div></details>
+  <details class="quiz"><summary>Q3. OnChange から呼ばれた activity がさらに別の activity を Call する。後者はどの型にしますか？</summary>
+    <div class="ans">同じく OnChange 型でなければなりません。</div></details>
+  <details class="quiz"><summary>Q4. OnChange の activity の中で、それを発火させたプロパティを変えてもよいですか？</summary>
+    <div class="ans">いけません。無限ループになります。ほかのプロパティなら変えてかまいません。</div></details>
+  <details class="quiz"><summary>Q5. Quantity か Price が変わったときに Total を計算し直すだけなら、何を優先しますか？</summary>
+    <div class="ans">Declare Expression です。それが合わないときにだけ Declare OnChange を使います。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Activity</td><td>アクティビティ</td><td>ステップを順に実行する自動化の Rule で、いちばん柔軟でいちばん保守しにくい</td></tr>
+    <tr><td>Step / Method</td><td>ステップ / メソッド</td><td>ステップごとに 1 つのメソッドを呼ぶ。Property-Set、Page-Remove、Apply-DataTransform など</td></tr>
+    <tr><td>Step page</td><td>ステップのページ</td><td>このステップが作用するクリップボードのページで、既定は呼び出し元のコンテキスト（pyWorkPage など）</td></tr>
+    <tr><td>Loop / When / Jump</td><td>ループ / 前の条件 / ジャンプ</td><td>ステップの実行の順を変える 3 つの列</td></tr>
+    <tr><td>Call / Branch</td><td>呼び出し / 引き継ぎ</td><td>Call は終わると戻る。Branch は終わると最初の呼び出し元に戻る</td></tr>
+    <tr><td>Parameter page</td><td>パラメーターのページ</td><td><code>param.X</code> が置かれるページで、クリップボードのツールでは見えない</td></tr>
+    <tr><td>Allow invocation from browser</td><td>ブラウザーからの呼び出しを許す</td><td>既定では入れない</td></tr>
+    <tr><td>Require authentication to run</td><td>実行に認証が必要</td><td>既定で入っている</td></tr>
+    <tr><td>Activity type</td><td>activity の型</td><td>どの種類の Rule から参照できるかを決める：Utility、Onchange、Route……</td></tr>
+    <tr><td>Automation</td><td>オートメーション</td><td>OOTB の設定できる Rule で、ステップやフローの道具として使う</td></tr>
+    <tr><td>Call-Automation</td><td>—</td><td>activity の中でオートメーションを呼ぶメソッド</td></tr>
+    <tr><td>Declare OnChange</td><td>変化時の宣言</td><td>プロパティが変わったときに activity を実行するか、ワークオブジェクトを保留する</td></tr>
+    <tr><td>Business exception</td><td>業務上の例外</td><td>作業を保留するときに使う When の条件</td></tr>
+    <tr><td>Suspend work object</td><td>ワークオブジェクトを保留する</td><td>ケースのすべてのフローを強制的に止め、Policy Override Flow で再確認に回す</td></tr>
+    <tr><td>pyChangedProperties</td><td>—</td><td>OnChange の activity で「どれが変わったか」を見るリスト</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>activity vs Data Transform</h4><p>activity は何でもでき、GOTO があり、コンテキストは 1 つ。Data Transform はマッピングだけで、ブロックで組み、Source / Target があり、super call ができる。値の設定には後者が第一の選択肢です。</p></div>
+    <div class="card"><h4>オートメーション vs activity</h4><p>オートメーションは既製品で、ローコードで、入力と出力があります。activity は自分で書くものです。activity の中でオートメーションを呼べます。</p></div>
+    <div class="card"><h4>Declare Expression vs Declare OnChange</h4><p>前者は「変わったら値を計算し直す」、後者は「変わったらアクションを実行する」。計算は Expression を優先します。</p></div>
+    <div class="card"><h4>Declare OnChange vs Declare Trigger</h4><p>OnChange はプロパティが変わったその時点（各ステップの後）に実行し、Trigger はオブジェクトの保存などデータベースのイベントのときに実行します。変化は多いのに保存が少ないなら Trigger のほうが軽くすみます。</p></div>
+    <div class="card"><h4>When の列 vs Jump の列</h4><p>When はステップの前に「実行するか」を判断し、Jump はステップの後に「どのステップに行くか」を判断します。</p></div>
+    <div class="card"><h4>activity の型：Activity vs Utility</h4><p>Activity 型はフローから直接参照できません。フローの Utility のシェイプから呼ばれるものは Utility に設定します。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. 毎晩、混雑していない時間帯に保険金の請求を外部システムへ自動でアップロードする必要がある。activity が向いている場面のどれに当たりますか？</summary>
+    <div class="ans">定期的なイベント / バックグラウンドの処理です：Job scheduler が決まった時刻に activity を実行します。</div></details>
+  <details class="quiz"><summary>Q2. ある開発者が、ケースのプロパティに値を入れるために、40 ステップで Java を 2 か所含む activity を書いた。ベストプラクティスに沿うとどう直しますか？</summary>
+    <div class="ans">値の設定は Data Transform に変えます。どうしても残す activity は 1 つの責任だけを持つ小さな activity（25 ステップ以内）に分け、Java のステップをなくし、標準のメソッドやライブラリーの関数に置き換えます。</div></details>
+  <details class="quiz"><summary>Q3. ある activity で注文の一覧の各ページをたどり、状態を Shipped に変えたい。どの列を使いますか？</summary>
+    <div class="ans">Loop（For each embedded page で Page List をたどる）で、Step page は一覧の pxResults に設定します。</div></details>
+  <details class="quiz"><summary>Q4. ある Privilege を持つユーザーだけが activity を実行できるようにしたい。どこで設定しますか？</summary>
+    <div class="ans">activity の Security タブ、Restrict access の区画の Privilege の一覧です。</div></details>
+  <details class="quiz"><summary>Q5. Declare OnChange から呼ばれる activity の中で、見張っているどのプロパティが変わったかを知るには？</summary>
+    <div class="ans">pyDeclarativeContext のページの pyChangedProperties を読みます。</div></details>
+  <details class="quiz"><summary>Q6. 不正の疑いを検知したら、ただちにケースのすべての処理を止めて担当者の再確認に回したい。どう設定しますか？</summary>
+    <div class="ans">Declare OnChange で関連するプロパティを見張り、When に業務上の例外の条件を書き、Choose Action で Suspend Work Object を選び、Policy Override Flow と Error message を指定します。</div></details>
+  <details class="quiz"><summary>Q7. Declare OnChange を設定したのに一度も発火しない。activity の型は Utility。問題はどこですか？</summary>
+    <div class="ans">OnChange から呼ばれる activity は Onchange 型でなければなりません。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対になる Challenge（ルートの次の項目）</b>：<a href="40.Automating-actions-when-a-property-value-changes.ja.html">40 Automating actions when a property value changes</a>（Flow Action の更新 + Declare OnChange + OnChange の activity + 読み取り専用の条件）。</li>
+    <li><b>ルートの前の項目</b>：<a href="38.Define-run-time-settings.ja.html">38 Define run-time settings</a>。</li>
+    <li><b>その後</b>：<a href="41.Background-processing.ja.html">41 Background processing</a>（Queue processor も Job scheduler も、やることを activity で決める。このページの 1.2 の最初の場面）。</li>
+    <li><b>このディレクトリの関連</b>：<a href="19.Flow-Action-processing.ja.html">19 Flow Action processing</a>（前処理・後処理の 3 種類のアクション）、<a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a>（後処理で標準の activity addWorkObjectParty を実行）、<a href="33.Access-control.ja.html">33 Access control</a>（Privilege）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29 Automation shapes</a>、<a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a>、<a href="../system-architect-v8/33.Using-Decision-tables-and-Decision-trees.ja.html">33</a>（Declare Expression）、<a href="../system-architect-v8/61.Debugging-application-errors.ja.html">61 Debugging application errors</a>（Tracer）。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="43.Measuring-system-performance.ja.html#t4">43 の 4 節</a>（Performance Profiler が activity、When、Data Transform をステップごとに追跡する）、<a href="44.Reviewing-log-files.ja.html#t1-7">44 の 1.7</a>（Log-Message の InfoForced でログを強制的に書く）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Activities and Automations」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exchanging data with other applications</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Exchanging data with other applications</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="29.Exchanging-data-with-other-applications.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Connectors and services</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 一次连接 = 连接器 + 服务</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 连接器：发出请求、解析响应</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 连接器的八步</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 服务：接收请求、返回响应</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 服务的六步</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 支持的协议一览</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. External data sources for data types</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Data Type 的三种数据来源</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 判断题：哪些来自外部记录系统</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 给 Data Type 接一个 REST 数据源</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 字段映射的限制</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合练习</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Exchanging data with other applications</h1>
+  <div class="cn">和其他应用交换数据：连接器（出站）与服务（入站），以及把外部系统接成 Data Type 的数据源 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <p>企业里有很多系统各管一摊：信贷机构管信用分，车管所管驾驶记录，库存系统管货。Pega 应用办一个 Case 常常要从这些系统取数据，或者把结果写回去；反过来，别的系统也会请 Pega 应用替它办事。这个模块讲这两个方向的基本模型：<b>连接器（connector）</b>负责"我去问别人"，<b>服务（service）</b>负责"别人来问我"。</p>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>解释连接器怎样与其他系统交换数据。</li>
+    <li>列出可用的连接器类型。</li>
+    <li>解释服务怎样处理来自其他系统的请求。</li>
+    <li>列出可用的服务类型。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/exchanging-data-other-applications/v7/in/92306/92336" target="_blank">Module：Exchanging data with other applications (v7) ↗</a></td><td>30 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/connectors-and-services/v7/in/92306/92336/74706" target="_blank">Topic：Connectors and services (v7) ↗</a> 小节 Connectors / Services</td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/external-data-sources-data-types/v5/in/92306/92336/74706" target="_blank">Topic：External data sources for data types (v5) ↗</a> 小节 Application source data / Source data from an external system of record</td><td>15 min</td></tr>
+    <tr><td>4 综合练习</td><td>Module Quiz（按知识点自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl top">Pega 应用和外部系统之间的一次数据交换</div>
+    <div class="lvl stage">出站：连接器（Connector Rule）· 读用 Data Page 调，写用 Save Data Page Step 调</div>
+    <div class="lvl process">入站：服务（Service Rule）· 由 listener 接收请求后调用</div>
+    <div class="lvl step">协议：SOAP、REST、JMS、MQ、SAP、SQL、File……</div>
+    <div class="lvl alt">捷径：给 Data Type 加外部数据源（REST），连接器和映射 Data Transform 自动生成</div>
+  </div>
+
+  <div class="box">
+    <b>Module 推荐的 Challenge 和路线表不完全一致</b>
+    Module 页推荐两个 Challenge：Adding an external data source to a data type v9、Creating a SOAP connector v8。路线表里只有后者（v9），编为 <a href="30.Creating-a-SOAP-connector.html">30 号</a>；前者不在 SSA 路线里，本目录不编号。路线表 31 号 <a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">Accessing a Pega application using the Pega API</a> 练的是本模块的"服务"方向。
+  </div>
+
+  <div class="box tip">
+    <b>和 CSA 10、48、49 的衔接</b>
+    Integration Designer 和"Data Page 把 Case 和数据源解耦"在 CSA <a href="../system-architect-v8/10.The-Data-Model.html#t4-1">10 的 4.1</a>、<a href="../system-architect-v8/10.The-Data-Model.html#t3-2">3.2</a>；Data Page 的九种数据源类型（其中就有 Connector）在 CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html#t2-1">48 的 2.1</a>；"写回外部系统用 Save Data Page"是 CSA <a href="../system-architect-v8/49.Saving-data-to-a-system-of-record.html">49</a> 的主题。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    两个 Topic 各有几张"按数字看图"的交互图，每个编号的文字说明都抓到了，本页按说明写成表和流程，没有另外补写。Check your knowledge 的答案按正文推出（正文写得很明确，不放紫框）。本页没有按平台行为补写的内容，所以没有紫色补充框。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Connectors and services <span class="en">连接器与服务</span></h2>
+  <div class="meta">对应 Topic「Connectors and services」· 10 分钟 · 原页面小节：Connectors / Services
+    <a href="https://academy.pega.com/topic/connectors-and-services/v7/in/92306/92336/74706" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 一次连接 = 连接器 + 服务</h3>
+  <p>应用常常需要和外部系统交换数据，用户才能完成手里的任务。这些连接用标准框架交换信息：约定要传什么输入、响应是什么格式。例：做车险报价的 Pega 应用把驾照号发给车管所的外部数据源，拿回客户的驾驶记录，用来评估风险、定价。</p>
+  <p>一次系统间连接由两部分组成：</p>
+  <div class="two">
+    <div class="card"><h4>连接器（connector）</h4><p>在<b>发起请求</b>的一方，有时也叫 service connector。主动打电话的人。</p></div>
+    <div class="card"><h4>服务（service）</h4><p>在<b>响应请求</b>的一方。接电话、给答复的人。</p></div>
+  </div>
+  <p>同一个 Pega 应用可以两者都有：对信贷机构它是连接器一方，对下游的库存系统它又是服务一方。</p>
+
+  <h3 id="t1-2">1.2 ★ 连接器：发出请求、解析响应</h3>
+  <ul>
+    <li>连接器根据数据源发布的<b>元数据</b>（如 SOAP 的 WSDL、REST 的接口说明）定义一个<b>出站</b>请求。</li>
+    <li>用约定好的框架传数据，如 <b>SOAP</b>（Simple Object Access Protocol）或 <b>REST</b>（Representational State Transfer）。</li>
+    <li>把应用数据通过必填或可选<b>参数</b>传给外部数据源，再<b>解析响应</b>，把源数据映射到应用自己的数据结构。</li>
+  </ul>
+  <p>Topic 的例子：客户在 Pega 里申请贷款，贷款应用用连接器把纳税人 ID 等信息发给信贷机构的服务。服务返回信用分和一个列出所有活跃、已关闭信用额度的数组。连接器可以只映射一部分：比如只把信用分映射到一个数据元素，信用历史忽略不要。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>要做的事</th><th>在 Pega 里从哪调连接器</th></tr>
+    <tr><td><b>从</b>数据源取信息</td><td><b>Data Page</b>（数据源类型选连接器）</td></tr>
+    <tr><td><b>向</b>数据源发信息（如客户订车后更新车辆状态）</td><td><b>Save Data Page</b> Step</td></tr>
+  </table>
+  </div>
+  <p>在 Pega 里实现连接器的是一条 <b>connector Rule</b>（如 Connect SOAP、Connect REST）。</p>
+
+  <h3 id="t1-3">1.3 ★ 连接器的八步</h3>
+  <p>Topic 的交互图把一次连接器调用拆成八步。按"谁在做"分成两层更好记：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>步骤</th><th>在做什么</th><th>层</th></tr>
+    <tr><td>1</td><td>Map data to the integration</td><td>需要时用 Data Transform 把应用的剪贴板页数据映射到连接器用的剪贴板页</td><td rowspan="3">应用侧（你配的）</td></tr>
+    <tr><td>2</td><td>Invoke the connector</td><td>运行连接器，把请求发给外部数据源</td></tr>
+    <tr><td>3</td><td>Map response back to the application</td><td>需要时用 Data Transform 把连接器页的数据映射回应用的页</td></tr>
+    <tr><td>4</td><td>Initialize the connector</td><td>平台初始化连接器，打开出站通信用的服务器端口</td><td rowspan="5">连接器内部（平台做的）</td></tr>
+    <tr><td>5</td><td>Map outbound data</td><td>把连接器数据模型映射到服务的数据模型，如 TaxpayerID → 服务要的 ID 参数</td></tr>
+    <tr><td>6</td><td>Invoke the service</td><td>把请求提交给外部系统的服务，等待响应</td></tr>
+    <tr><td>7</td><td>Map inbound data</td><td>把服务响应映射到连接器的数据模型，如信用分、每条信用额度</td></tr>
+    <tr><td>8</td><td>Complete the connection</td><td>关闭端口连接</td></tr>
+  </table>
+  </div>
+  <p>注意有<b>两次映射</b>：第 1、3 步是"应用页 ↔ 连接器页"，第 5、7 步是"连接器页 ↔ 外部服务的报文"。Topic 特别说明：用"给 Data Type 加外部数据源"的方式创建时，第 1、3 步的映射是<b>自动管理</b>的（第 2 节）。<a href="30.Creating-a-SOAP-connector.html">30 号</a>的 SOAP 练习是手工方式：第 1 步是请求 Data Transform，第 7 步是 Parse XML。</p>
+  <div class="flow">
+    <div class="st">应用页</div>
+    <div class="st process">① Data Transform → 连接器页</div>
+    <div class="st">④⑤⑥ 发请求给外部服务</div>
+    <div class="st process">⑦ 响应 → 连接器页</div>
+    <div class="st alt">③ Data Transform → 应用页</div>
+  </div>
+  <p>Check your knowledge："连接器向外部数据源请求数据"——<b>True</b>。</p>
+
+  <h3 id="t1-4">1.4 服务：接收请求、返回响应</h3>
+  <ul>
+    <li>服务处理一个<b>入站</b>请求，并回应发起请求的系统。</li>
+    <li>服务定义传数据用的参数，以及响应的结构和格式，如 <b>XML</b>（eXtensible Markup Language）或 <b>JSON</b>（JavaScript Object Notation）。发请求的一方再解析响应。</li>
+    <li>在 Pega 里用 <b>service Rule</b> 配置服务。服务通常由 <b>listener（监听器）</b>调用：监听器在服务器后台运行、等请求；请求到了，分析请求、调用对应服务处理并返回响应。</li>
+  </ul>
+  <p>Topic 的例子：批发商的订单管理应用建在 Pega 上。零售商的库存系统每周把低于阈值的商品和数量发给批发商的服务下单；服务返回订单总额、确认号、预计送达时间。</p>
+
+  <h3 id="t1-5">1.5 服务的六步</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>步骤</th><th>在做什么</th></tr>
+    <tr><td>1</td><td>Inbound request received</td><td>监听器发现入站请求，交给对应服务；需要时先做身份验证</td></tr>
+    <tr><td>4</td><td>Map inbound data</td><td>服务把入站参数映射到应用的数据模型，如入站 ItemID → 应用属性 SKU</td></tr>
+    <tr><td>5</td><td>Request processing</td><td>service activity 处理请求：按配置可能新建 Case 或修改数据实例，如为零售商的订单建一个 Case</td></tr>
+    <tr><td>6</td><td>Map outbound data</td><td>把应用数据映射到出站参数生成响应，如 Case ID、订单总额、送达日期 → OrderID、OrderTotal、DeliveryDate</td></tr>
+    <tr><td>2</td><td>Service processing</td><td>服务生成要返回的响应</td></tr>
+    <tr><td>3</td><td>System returns a response</td><td>service activity 完成，把控制交还服务，服务把响应返回给请求方</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表按执行先后排列，编号保留原图的编号（原图 2、3 是外圈，4–6 是内圈细节）。</p>
+  <p>Check your knowledge："服务处理入站请求并返回相应数据"——<b>True</b>。<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">31 号</a>就是站在外部系统一方，调 Pega 自带的服务（DX API）建一个 Case，对应第 5 步的"新建 Case"。</p>
+
+  <h3 id="t1-6">1.6 支持的协议一览</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>Topic 列出的</th></tr>
+    <tr><td>连接器</td><td>Cassandra、CMIS、HBase、JMS、MQ、REST、SAP、SOAP、SQL</td></tr>
+    <tr><td>服务</td><td>File、JMS、MQ、REST、SOAP</td></tr>
+  </table>
+  </div>
+  <p>两边都有的是 JMS、MQ、REST、SOAP（消息队列和 Web 服务）。连接器多出来的是数据库 / 内容库类（Cassandra、HBase、CMIS、SQL）和 SAP；服务多出来的是 File（监听文件目录）。</p>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 连接器和服务各在请求的哪一方？</summary>
+    <div class="ans">连接器在发起请求的一方（出站）；服务在响应请求的一方（入站）。</div></details>
+  <details class="quiz"><summary>Q2. 从外部系统取数据、向外部系统写数据，分别从哪里调连接器？</summary>
+    <div class="ans">取数据用 Data Page；写数据用 Save Data Page Step。</div></details>
+  <details class="quiz"><summary>Q3. 连接器八步里有哪两次映射？</summary>
+    <div class="ans">应用页 ↔ 连接器页（第 1、3 步，用 Data Transform）；连接器页 ↔ 外部服务报文（第 5、7 步）。</div></details>
+  <details class="quiz"><summary>Q4. 服务通常由谁调用？</summary>
+    <div class="ans">listener（监听器），在服务器后台等请求，收到后分析并调用对应服务。</div></details>
+  <details class="quiz"><summary>Q5. 服务处理请求时可能做什么？</summary>
+    <div class="ans">由 service activity 处理，按配置新建 Case 或修改数据实例，再把结果映射成响应。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. External data sources for data types <span class="en">Data Type 的外部数据源</span></h2>
+  <div class="meta">对应 Topic「External data sources for data types」· 15 分钟 · 原页面小节：Application source data / Source data from an external system of record
+    <a href="https://academy.pega.com/topic/external-data-sources-data-types/v5/in/92306/92336/74706" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 Data Type 的三种数据来源</h3>
+  <p>Data Type 定义应用需要的数据。数据可以来自三个地方：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>来源</th><th>含义</th><th>Topic 的例子（New Candidate 应用）</th></tr>
+    <tr><td><b>Pega System of Record</b></td><td>在 Pega 本地存储（CSA 10 的 Records 标签）</td><td>面试用的会议室列表，Conference Room Data Type</td></tr>
+    <tr><td><b>No System of Record</b></td><td>处理中录入或转换出来的数据，不推送到任何记录系统</td><td>候选人的饮食限制，只为安排午餐，Dietary Restrictions Data Type</td></tr>
+    <tr><td><b>External System of Record</b></td><td>连接外部数据库或服务取数</td><td>Candidate Data Type，下拉选候选人，只把选中的那个加进 Case</td></tr>
+  </table>
+  </div>
+  <p>源数据常用在界面上作选项：输入框只允许源数据里的值，减少错误、便于复用和自动化。例：下拉框列出从外部系统取回的门店分支。</p>
+
+  <h3 id="t2-2">2.2 判断题：哪些来自外部记录系统</h3>
+  <p>Topic 的 Check your knowledge（选两项）解析：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>场景</th><th>外部？</th><th>理由</th></tr>
+    <tr><td>小公司招聘应用的 Available positions（职位名、描述、资格）</td><td>✘</td><td>公司自己维护的职位表，放 Pega 本地即可</td></tr>
+    <tr><td>HR 招聘应用的 Candidate，从<b>应聘跟踪系统</b>取姓名、地址、邮箱、电话</td><td>✔</td><td>原文明说来自另一个系统</td></tr>
+    <tr><td>汽修店的 Vehicle（品牌、型号、年份），来自<b>第三方车辆信息系统</b></td><td>✔</td><td>要覆盖所有车型，只能用第三方数据</td></tr>
+    <tr><td>考试报名的 Accommodations（读屏、大字卷、特殊座位、延时）</td><td>✘</td><td>固定的少量选项，本地或 Field Value（<a href="24.Field-values.html">24</a>）即可</td></tr>
+  </table>
+  </div>
+  <p>判断要点：数据是否<b>由别的系统维护</b>。自己定义、自己改的就是本地；别人维护、我们只读的就是外部。</p>
+
+  <h3 id="t2-3">2.3 ★ 给 Data Type 接一个 REST 数据源</h3>
+  <p>用外部记录系统给 Data Type 供数需要一个服务。Topic 讲的是 <b>REST</b> 服务，用 GET 或 POST。给 Data Type 加外部数据源，等于给它<b>加了一个访问该服务的连接器</b>，同时<b>自动生成 Data Transform</b>，在 Data Type 和外部服务的数据模型之间做映射（1.3 的第 1、3 步）。也能管理 SOAP、SAP、AWS 等其他外部系统的数据源。</p>
+  <p>Topic 例子：HR 面试候选人时，Candidate 应用要取外部供应商系统里的姓名、地址、邮箱。入职流程拿 Candidate ID 调 Candidate API REST 服务，返回这三项。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>环节</th><th>说明</th></tr>
+    <tr><td>1</td><td>Service authentication</td><td>源系统要验证时，可配 basic、NTLM 或 OAuth。例子用 basic 认证访问 Candidate 外部系统；需要用户名密码时可配 Authentication Profile 和 OAuth 2.0 provider</td></tr>
+    <tr><td>2</td><td>Application request</td><td>应用把参数放进请求，例：Candidate ID 传给 Candidate_SOR REST 服务</td></tr>
+    <tr><td>3</td><td>Connect a new Data Type to an external SOR</td><td>用 <b>Data object wizard</b>：给外部系统起名（Candidate_SOR），定义带参数的 Endpoint URL</td></tr>
+    <tr><td>4</td><td>Configure the Data Type for production</td><td>在向导里配各环境的 URL（Dev、Stage、Prod），部署到开发、预发、生产</td></tr>
+    <tr><td>5</td><td>Map the response</td><td>平台解析 REST 响应，把字段映射到 Data Type</td></tr>
+    <tr><td>6</td><td>Service response</td><td>记录系统按参数返回数据；REST 元素参数化，便于复用同一连接</td></tr>
+  </table>
+  </div>
+  <p>Check your knowledge（选三项）：把 Data Type 接到外部 REST API 时能配置的是 <b>Response mapping、Endpoint URL、Authentication</b>；Validate Rules 和 Field calculations 不属于数据源配置。</p>
+  <div class="box tip">
+    <b>和 30 号的对照</b>
+    第 4 环节"每个环境一套 URL"，在 <a href="30.Creating-a-SOAP-connector.html#t3-1">30 号 Task 3</a> 用 Application Settings 手工实现：按生产级别（Production level）存不同的端点 URL。向导方式和手工方式解决的是同一个问题：别把端点 URL 写死。
+  </div>
+
+  <h3 id="t2-4">2.4 字段映射的限制</h3>
+  <ul>
+    <li>Data Mapping 表单里映射字段有限制：<b>字段必须在同一层级映射</b>。响应里嵌套的字段，不能映射到 Data Type 的顶层字段。</li>
+    <li>实际影响：外部 API 返回 <code>{"address": {"city": ...}}</code> 时，city 只能映射到 Data Type 里同样嵌套一层的字段；要平铺到顶层，得自己加一个 Data Transform 转换。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Data Type 的三种数据来源是什么？</summary>
+    <div class="ans">Pega 本地记录系统、无记录系统（只在处理中用）、外部记录系统。</div></details>
+  <details class="quiz"><summary>Q2. 判断数据是否来自外部记录系统的要点？</summary>
+    <div class="ans">数据是不是由别的系统维护、我们只读取。</div></details>
+  <details class="quiz"><summary>Q3. 给 Data Type 加外部数据源，平台自动生成什么？</summary>
+    <div class="ans">访问该服务的连接器，以及在 Data Type 和服务数据模型之间映射的 Data Transform。</div></details>
+  <details class="quiz"><summary>Q4. 接外部 REST API 时能配哪三样？</summary>
+    <div class="ans">Endpoint URL、Authentication、Response mapping。</div></details>
+  <details class="quiz"><summary>Q5. 响应里嵌套的字段能直接映射到 Data Type 顶层字段吗？</summary>
+    <div class="ans">不能，必须同层级映射。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>说明</th></tr>
+    <tr><td>Connector / Connector Rule</td><td>连接器</td><td>出站请求，Connect SOAP / REST 等</td></tr>
+    <tr><td>Service / Service Rule</td><td>服务</td><td>入站请求，Service SOAP / REST 等</td></tr>
+    <tr><td>Listener</td><td>监听器</td><td>后台等请求、调用服务</td></tr>
+    <tr><td>Service activity</td><td>服务活动</td><td>服务处理请求的那段逻辑</td></tr>
+    <tr><td>SOAP / REST</td><td>两种 Web 服务风格</td><td>SOAP 用 WSDL 描述、XML 报文；REST 用 HTTP 动词、常用 JSON</td></tr>
+    <tr><td>WSDL</td><td>Web 服务描述语言</td><td>SOAP 服务的元数据</td></tr>
+    <tr><td>System of Record (SOR)</td><td>记录系统</td><td>数据的权威来源</td></tr>
+    <tr><td>Data object wizard</td><td>数据对象向导</td><td>给 Data Type 接外部 REST 数据源</td></tr>
+    <tr><td>Endpoint URL</td><td>端点地址</td><td>服务的访问地址</td></tr>
+    <tr><td>Authentication Profile</td><td>认证配置</td><td>basic / NTLM / OAuth 等</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>连接器 vs 服务</h4><p>我去问别人 vs 别人来问我；连接器 Rule 由 Data Page 或 Save Data Page 调，服务 Rule 由 listener 调。</p></div>
+    <div class="card"><h4>Data Page vs Save Data Page</h4><p>前者用连接器读；后者用连接器写。</p></div>
+    <div class="card"><h4>向导接数据源 vs 手工建连接器</h4><p>向导自动生成映射 Data Transform 和多环境 URL；手工方式（30 号）要自己写请求 DT、解析规则、Application Settings。</p></div>
+    <div class="card"><h4>本地 vs 外部记录系统</h4><p>自己维护的放本地；别的系统维护、只读的从外部取。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 贷款应用向信贷机构查信用分，Pega 这边用的是连接器还是服务？</summary>
+    <div class="ans">连接器：Pega 是发起请求的一方。</div></details>
+  <details class="quiz"><summary>Q2. 零售商系统向批发商的 Pega 应用下单，Pega 这边用什么？</summary>
+    <div class="ans">服务：Pega 是响应请求的一方，由 listener 接收后调用 service Rule。</div></details>
+  <details class="quiz"><summary>Q3. 下面哪个只有连接器、没有服务：REST、SQL、JMS、SOAP？</summary>
+    <div class="ans">SQL。REST、JMS、SOAP 两边都有。</div></details>
+  <details class="quiz"><summary>Q4. 客户订车后要更新外部系统里的车辆状态，用什么调连接器？</summary>
+    <div class="ans">Save Data Page Step。</div></details>
+  <details class="quiz"><summary>Q5. 连接器只想要响应里的信用分、不要信用历史，可以吗？</summary>
+    <div class="ans">可以，映射时只映射需要的部分，其余忽略。</div></details>
+  <details class="quiz"><summary>Q6. 用 Data object wizard 接外部 REST 数据源时，怎样让开发和生产用不同的 URL？</summary>
+    <div class="ans">在向导里配各环境的 URL（Dev、Stage、Prod）。</div></details>
+  <details class="quiz"><summary>Q7. 服务的响应格式常见有哪两种？</summary>
+    <div class="ans">XML 和 JSON。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge</b>：<a href="30.Creating-a-SOAP-connector.html">30. Challenge "Creating a SOAP connector"</a>（连接器方向：手工走一遍 1.3 的八步）、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">31. Challenge "Accessing a Pega application using the Pega API"</a>（服务方向：外部系统调 Pega 建 Case）。</li>
+    <li><b>路线上再往后</b>：<a href="32.Integration-errors.html">32 Integration errors</a>（连接器出错了怎么办）。</li>
+    <li><b>上一项</b>：<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html">28</a>（Data Page 的另一种优化：键控访问）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/10.The-Data-Model.html#t4-1">10 的 4.1 Integration Designer</a>、<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.html">48 Accessing sourced data in a Case</a>、<a href="../system-architect-v8/49.Saving-data-to-a-system-of-record.html">49 Saving data to a system of record</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Exchanging data with other applications」Module (v7) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

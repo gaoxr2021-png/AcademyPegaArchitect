@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Securing and auditing data</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Securing and auditing data</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="36.Securing-and-auditing-data.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. データの暗号化</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 暗号化とは何か、何を暗号化するか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 暗号のアルゴリズムと鍵</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 暗号化と復号の 3 つの手順</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ クラス単位 vs プロパティ単位</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 クラス単位：BLOB を暗号化する</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ プロパティ単位：PropertyEncrypt の Policy</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. フィールド単位の監査</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 プラットフォームが既定で記録する履歴</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ フィールド単位の監査は何を記録するか</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ケースタイプの Settings で有効にする</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 公式ドキュメントの制限とその後の手順</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Securing and auditing data</h1>
+  <div class="cn">暗号化で慎重に扱うべきデータを守り、フィールド単位の監査で慎重に扱うべきフィールドの変更を 1 回ずつ記録する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Advanced</span>
+    <span class="tag">Security</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>データの暗号化の目的を説明できる。</li>
+    <li>1 つのプロパティと BLOB を暗号化できる。</li>
+    <li>ケースタイプにフィールド単位の監査を実装できる。</li>
+  </ul>
+  <p>プラットフォームは、ケースで行われた Action（だれが、いつ処理したか）を自動で記録します。フィールド単位の監査はその上で、重要なデータや慎重に扱うべきデータの変化を見張ります。暗号化はデータを符号化して、権限のないアクセスを防ぎます。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/securing-and-auditing-data/v5/in/92306" target="_blank">Module：Securing and auditing data (v5) ↗</a></td><td>30 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/data-encryption/v4/in/92306/74906" target="_blank">Data encryption ↗</a></td><td>15 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/field-level-auditing/v6/in/92306/74906" target="_blank">Field-level auditing ↗</a></td><td>10 min</td></tr>
+    <tr><td>1.6 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy.html" target="_blank">Creating an access control policy ↗</a>（34 で取得済み）</td><td>—</td></tr>
+    <tr><td>2.4 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/enabling-field-level-auditing.html" target="_blank">Enabling field-level auditing ↗</a>（37 のために取得。docs の検索で追加取得）</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：2 つのことがそれぞれ何を防ぐか</h3>
+  <div class="hier">
+    <div class="lvl top">慎重に扱うべきデータ（TIN、クレジットカードの番号、銀行の口座番号……）</div>
+    <div class="lvl stage">暗号化：「見られる」のを防ぐ —— 鍵がなければ読めない（双方向で、復号できる）</div>
+    <div class="lvl process">クラス単位：BLOB 全体を暗号化 ｜ プロパティ単位：PropertyEncrypt の Policy</div>
+    <div class="lvl step">フィールド単位の監査：「変えられてもだれも気づかない」のを防ぐ —— 古い値、新しい値、だれが、いつ</div>
+    <div class="lvl alt">パスワード：暗号化も監査もせず、元に戻せないハッシュで保存する</div>
+  </div>
+
+  <div class="box tip">
+    <b>33、34 とのつながり</b>
+    プロパティ単位の暗号化は ABAC の <b>PropertyEncrypt</b> の Action を使います（<a href="33.Access-control.ja.html#t4-5">33 の 4.5</a>）。<a href="34.Securing-an-application-using-attribute-based-access-control.ja.html">34</a> で行った <b>PropertyRead</b> のマスクとは、同じ種類のレコード（Access Control Policy）の 2 つの Action です：一方は「どんな形で保存するか」を、もう一方は「だれに見えるか」を受け持ちます。フィールドの監査の Field History はケースのビューのタブに置く必要があり、タブを加えるやり方は CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.ja.html#t2-4">40 の 2.4</a> で History のタブを加えたのと同じです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Topic 1 の暗号化の 3 つの手順の図には番号付きの説明文があるので、原文にそって書きました。3 枚の説明図（Class のフォーム、PropertyEncrypt の Policy、フィールドの監査の比較図）は取得できません。補足の枠は 2 つで、Academy での照合待ちです：補足 1（1.5）Class のフォームで Encrypt BLOB がある位置、補足 2（2.3）1 つのフィールドと埋め込みのデータのフィールドの監査の比較図。2 つの Topic の Check your knowledge はどちらも文字の問題文がないので、総合問題は本文にもとづいて自作しました。
+    <br>用語：BLOB、keystore、PropertyEncrypt、Field History は英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data encryption <span class="en">データの暗号化</span></h2>
+  <div class="meta">Topic「Data encryption」に対応 · 15 分
+    <a href="https://academy.pega.com/topic/data-encryption/v4/in/92306/74906" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 暗号化とは何か、何を暗号化するか</h3>
+  <p><b>データの暗号化（data encryption）</b>はデータを安全に符号化し、組織の内外からの権限のないアクセスを防ぎます。例：医療の保険金請求の会社を支えるカスタマーサービスや委託先は、顧客の個人を識別できる情報（PII）を見てはいけません。</p>
+  <ul>
+    <li>暗号化は<b>双方向</b>です：権限のあるユーザーは復号できます。</li>
+    <li>よく暗号化されるデータ：社会保障番号（SSN）や納税者番号（TIN）、クレジットカードの番号、口座番号。</li>
+    <li>原文の Note：ユーザーのパスワードは password の型のプロパティに保存され、既定では別の<b>元に戻せない</b>方法で守られます。これを<b>ハッシュ（hashing）</b>と呼びます。ハッシュは照合しかできず元に戻せないので、暗号化とはちがいます。</li>
+    <li>原文の Note：暗号化はセキュリティの一面にすぎず、実践の全体は Security Checklist を見てください（CSA <a href="../system-architect-v8/51.Application-security.ja.html#t1-4">51 の 1.4</a>）。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 暗号のアルゴリズムと鍵</h3>
+  <ul>
+    <li>暗号化は<b>暗号のアルゴリズム（cipher）</b>を使って読めるテキストを読めない形式に変えます。暗号化も復号もこれに頼ります。</li>
+    <li>アルゴリズムは<b>鍵（key。1 つの文字列）</b>を使って、一意の暗号化の結果を作ります。組織ごとに自分の鍵を使うので、同じアルゴリズムを使っても結果はちがいます。</li>
+    <li>Pega は<b>対称</b>と<b>非対称</b>の暗号化をサポートしています。</li>
+    <li>原文の Note：'25 からは、顧客が自分で管理するデプロイで <b>FIPS 140-3 準拠モード</b>を有効にでき、FIPS で認められた暗号のモジュールとアルゴリズムだけを使って、アメリカ連邦のセキュリティの要件を満たせます。</li>
+  </ul>
+  <div class="two">
+    <div class="card"><h4>対称の暗号化</h4><p>暗号化と復号に<b>同じ 1 本の</b>マスターキー（master key）を使います。たとえ：1 本の鍵で同じ錠を開け閉めする。</p></div>
+    <div class="card"><h4>非対称の暗号化</h4><p>暗号化と復号に<b>ちがう</b>鍵を使い、秘密鍵（private key）で復号します。たとえ：郵便受けの投入口にはだれでも手紙を入れられるが、取り出せるのは鍵を持つ人だけ。</p></div>
+  </div>
+
+  <h3 id="t1-3">1.3 暗号化と復号の 3 つの手順</h3>
+  <div class="flow">
+    <div class="st">① 鍵の保管庫 keystore：マスターキー（対称）か秘密鍵（非対称）を保存する</div>
+    <div class="st process">② 暗号化：アルゴリズムに鍵を入れて暗号文を作る</div>
+    <div class="st alt">③ 復号：対称なら同じマスターキーを、非対称なら別の鍵を使う</div>
+  </div>
+  <ul>
+    <li>Pega の keystore は、Amazon、Microsoft、Google、HashiCorp が作って管理する鍵を使えます。暗号化を設定するときに暗号化の種類を選びます。</li>
+    <li>データが盗まれても、対応する鍵がなければ解けません。</li>
+    <li><a href="32.Integration-errors.ja.html#t3-4">32 の 3.4</a> とのちがい：あちらの keystore のルールが保存するのは連携用の証明書と秘密鍵（身元の認証）で、こちらの keystore が保存するのはデータの暗号化に使う鍵です。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ クラス単位 vs プロパティ単位</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>やり方</th><th>よいところ</th><th>限界</th></tr>
+    <tr><td><b>クラス単位</b>（Class-level）</td><td>効率がよい：ケースやデータのレコード全体を一度に暗号化する。これらはデータベースで 1 つのバイナリーの大きなオブジェクト（BLOB）として保存される</td><td>暗号化するのは BLOB だけ。レポートの列として公開されているプロパティ、ケースを開いたときにクリップボードにあるデータ、二次のデータの保存先にあるデータは<b>暗号化されない</b></td></tr>
+    <tr><td><b>プロパティ単位</b>（Property-level）</td><td>データベースの内でも外でも暗号化される：クリップボード、ログ、検索のインデックス、レポート。レポートのために最適化されたプロパティも、Text の型なら暗号化できる</td><td>プロパティが多いと、1 つずつ暗号化・復号するのは手間がかかる</td></tr>
+  </table>
+  </div>
+  <p>2 つは組み合わせられます：ケース全体をクラス単位で暗号化し、さらにいちばん慎重に扱うべきいくつかのフィールドにプロパティ単位の暗号化を加えます（下の税の申告の例がそうです）。</p>
+
+  <h3 id="t1-5">1.5 クラス単位：BLOB を暗号化する</h3>
+  <ul>
+    <li>例：税の申告（Tax Return）のケースタイプのクラスは慎重に扱うべきデータばかりなので、クラス全体を暗号化します。</li>
+    <li>Pega はクラスのインスタンスを<b>データベースに保存するときに暗号化し</b>、<b>取り出して開くときに復号します</b>。</li>
+    <li>暗号化されるのは、データベースでこれらのクラスにあたる行の BLOB の列全体です。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：Encrypt BLOB のオプションはどこにあるか（Academy での照合待ち）</b>
+    原文の図は、Class のフォームで <b>Encrypt BLOB</b> にチェックが入っているものです。プラットフォームの標準の画面から考えると、Class のレコードの General タブの、データベースの保存に関わる設定の近くにあると考えられます。チェックを入れる前に、暗号化に使う鍵（1.3 の keystore）を設定しておく必要があります。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ プロパティ単位：PropertyEncrypt の Policy</h3>
+  <p>税の申告の例では、クラス全体の暗号化に加えて、銀行の口座番号 <code>BankAccountNumber</code> や社会保障番号 <code>SocialSecurityNumber</code> のような顧客を一意に識別するプロパティをさらに守り、データベースの内でも外でも暗号化されるようにします。</p>
+  <ol>
+    <li>Action が <b>PropertyEncrypt</b> の Access Control Policy を 1 つ作る。</li>
+    <li>暗号化するプロパティをそこに並べる。</li>
+  </ol>
+  <div class="box">
+    <b>原文の Caution</b>
+    プロパティの型 <b>TextEncrypt</b> は非推奨になったので、代わりに PropertyEncrypt の Access Control Policy で暗号化します。
+  </div>
+  <h4>公式ドキュメントからの補い（Creating an access control policy）</h4>
+  <ul>
+    <li>PropertyEncrypt に並べたプロパティは<b>条件なしで</b>暗号化され、Policy Condition は使いません。見る人によってマスクしたいときは、別に PropertyRead を設定します（<a href="34.Securing-an-application-using-attribute-based-access-control.ja.html#t3-3">34 の 3.3</a>）。</li>
+    <li>PropertyRead で隠していなければ、UI のコントロールには復号した値が表示されます。UI の外（バックグラウンドの処理など）で平文が必要なときは、<code>@decryptPW</code> の関数を使います。</li>
+    <li>レポートでは暗号化したプロパティを表示できますが、絞り込みの条件には「等しい」「等しくない」しか使えず、並べ替えやグループ化はできません。</li>
+    <li>切り捨てを避けるため、列の幅はいちばん長い平文より大きくします：ほとんどの場合、64 文字の平文なら 255 文字の列で足ります。</li>
+    <li>埋め込みのプロパティは、ページのプロパティがあるクラスと、葉のプロパティがあるクラスに<b>それぞれ 1 つずつ</b>設定します。</li>
+    <li>本当に暗号化するには、鍵の管理のシステムを設定する必要があります（Key management system for data encryption）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 暗号化とハッシュのちがいは？</summary>
+    <div class="ans">暗号化は双方向で、鍵があれば復号できます。ハッシュは元に戻せず、パスワードの保存に使います。</div></details>
+  <details class="quiz"><summary>Q2. 対称と非対称の暗号化のちがいは？</summary>
+    <div class="ans">対称は暗号化と復号に同じ 1 本のマスターキーを使い、非対称はちがう鍵を使います（秘密鍵で復号する）。</div></details>
+  <details class="quiz"><summary>Q3. クラス単位の暗号化にはどんな限界がありますか？</summary>
+    <div class="ans">暗号化するのは BLOB だけで、レポートの列、クリップボードのデータ、二次の保存先のデータは暗号化されません。</div></details>
+  <details class="quiz"><summary>Q4. プロパティ単位の暗号化はどんなレコードで実現しますか？</summary>
+    <div class="ans">Action が PropertyEncrypt の Access Control Policy です。TextEncrypt のプロパティの型は非推奨です。</div></details>
+  <details class="quiz"><summary>Q5. PropertyEncrypt はユーザーによって暗号化するかどうかを決めますか？</summary>
+    <div class="ans">決めません。条件なしで暗号化します。ユーザーによってマスクするには、別に PropertyRead を設定します。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Field-level auditing <span class="en">フィールド単位の監査</span></h2>
+  <div class="meta">Topic「Field-level auditing」に対応 · 10 分
+    <a href="https://academy.pega.com/topic/field-level-auditing/v6/in/92306/74906" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 プラットフォームが既定で記録する履歴</h3>
+  <p>Pega は既定で、ケース（Work- のインスタンス）について Action の履歴を残しています：ケースの状態が変わった、ケースがあるオペレーターに回された、SLA の期限が来た、などです。しかし「あるフィールドがどの値からどの値に変わったか」は記録しません。</p>
+
+  <h3 id="t2-2">2.2 ★ フィールド単位の監査は何を記録するか</h3>
+  <p><b>フィールド単位の監査（field-level auditing）</b>は、ケースの重要なデータの値の変化を見張ります。セキュリティの面から見ると、慎重に扱うべきデータが関わるときは、変更を追うことが役に立ちます。例：従業員の給与が変えられたかどうかを知りたい。次のステージの源泉徴収の額に影響するからです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>1 件の監査の記録に含まれるもの</th></tr>
+    <tr><td>古い値、新しい値、だれが変えたか、いつ変えたか</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>変化は History のダイアログの <b>Field History</b> タブに自動で記録されます。</li>
+    <li>原文の Note：フィールド単位の追跡も、ルールのインスタンスでの変更も、<code>History-</code> のクラスに保存されます。</li>
+    <li>データのフィールド（埋め込みのデータのオブジェクト）は、監査の記録が<b>2 件</b>になることがあります：1 件は最初の値の変更、もう 1 件は新しい値の追加です。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ケースタイプの Settings で有効にする</h3>
+  <ol>
+    <li>ケースタイプの <b>Settings</b> タブでフィールドの監査を有効にする。</li>
+    <li>監査するフィールドを選ぶ。</li>
+  </ol>
+  <ul>
+    <li>原文の Note：データのフィールドの中の子のフィールドを監査するには、そのリンクをクリックして埋め込みのフィールドに入ってから選びます。</li>
+    <li>継承したクラスのプロパティを監査するには、<b>System Fields</b> にチェックを入れます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：1 つのフィールド vs データのフィールドの比較図（Academy での照合待ち）</b>
+    原文の図は 2 種類の監査の記録を比べています。2.2 の説明から考えると：1 つのフィールド（Salary など）は 1 回の変更が「古い値 → 新しい値」の 1 行になり、データのフィールド（埋め込みの銀行の情報の Account number など）は 2 行で表示されることがある、つまりまず元の値が変更され、次に新しい値が追加される、と考えられます。監査を見るときに、2 行を 2 回の変更と取りちがえないようにしてください。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 公式ドキュメントの制限とその後の手順</h3>
+  <h4>操作手順（Enabling field-level auditing）</h4>
+  <ol>
+    <li>App Studio のナビゲーションの <b>Case Types</b> で、ケースタイプを開きます。</li>
+    <li><b>Settings</b> タブ › <b>Auditing</b>。</li>
+    <li><b>Enable field audit</b> のスイッチを入れます。</li>
+    <li>Fields の列で監査するフィールドにチェックを入れます。埋め込みのデータのフィールドは名前をクリックして中に入ってからチェックします。</li>
+    <li>Save。</li>
+  </ol>
+  <h4>制限</h4>
+  <ul>
+    <li>まず、監査するプロパティを <b>relevant に指定する</b>必要があります（Marking a record as relevant）。</li>
+    <li>Constellation では<b>単純なフィールド</b>（Boolean、テキストなど）しかサポートされません。</li>
+    <li>Data reference、Page group、Value group、Value list の型のフィールドはサポートされません。</li>
+    <li>埋め込みのデータのフィールドの変化が 66% を超えると、「削除 + 追加」として記録されます。</li>
+    <li>バックグラウンドの処理やカスタムの activity でケースを変えるときは <code>Obj-Save</code> を使わないでください。監査が変更を「追加」として記録することがあります。RecalculateAndSave のようなプラットフォームの activity を使います。</li>
+  </ul>
+  <h4>有効にした後</h4>
+  <ul>
+    <li><b>従来の UI</b>：実行時に Audit タブでフィールドの変化が見えます。</li>
+    <li><b>Constellation</b>：プラットフォームが <b>Field History</b> の View を用意しているので、<b>自分で画面に置かないと</b>見えません。<a href="37.Auditing-changes-to-the-value-of-fields.ja.html#t2-1">37 の Task 2</a> は、まさにそれを新しいタブに置くものです。</li>
+    <li>監査はキュープロセッサー <code>pzStandardProcessor</code> に頼っているので、問題が起きたら Admin Studio でそれを調べます。</li>
+    <li>ほかの環境にデプロイするときは、関係するルールとデータをパッケージに入れてはじめて、監査の履歴が引き継がれます。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. プラットフォームの既定のケースの履歴と、フィールド単位の監査のちがいは？</summary>
+    <div class="ans">既定の履歴は Action（状態の変化、回付、SLA）を記録し、フィールドの監査はあるフィールドの古い値、新しい値、だれが、いつを記録します。</div></details>
+  <details class="quiz"><summary>Q2. 監査の記録はどのクラスに保存されますか？</summary>
+    <div class="ans">History- のクラスです。</div></details>
+  <details class="quiz"><summary>Q3. フィールドの監査はどこで有効にしますか？</summary>
+    <div class="ans">App Studio のケースタイプ › Settings › Auditing › Enable field audit です。</div></details>
+  <details class="quiz"><summary>Q4. 監査をサポートしないフィールドの型はどれですか？</summary>
+    <div class="ans">Data reference、Page group、Value group、Value list です。Constellation では単純なフィールドしかサポートされません。</div></details>
+  <details class="quiz"><summary>Q5. Constellation のアプリケーションで監査を有効にしたのに履歴が見えないとき、何が足りないのですか？</summary>
+    <div class="ans">Field History の View を画面（ケースのビューのタブなど）に置く必要があります。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Data encryption</td><td>データの暗号化</td><td>双方向で、鍵があれば解ける</td></tr>
+    <tr><td>Hashing</td><td>ハッシュ</td><td>元に戻せず、パスワードを保存する</td></tr>
+    <tr><td>Cipher / Key</td><td>暗号のアルゴリズム / 鍵</td><td>アルゴリズムは共通、鍵は組織ごと</td></tr>
+    <tr><td>Symmetric / Asymmetric</td><td>対称 / 非対称</td><td>同じマスターキー / 秘密鍵で復号</td></tr>
+    <tr><td>Keystore</td><td>鍵の保管庫</td><td>マスターキーか秘密鍵を保存する</td></tr>
+    <tr><td>BLOB</td><td>バイナリーの大きなオブジェクト</td><td>ケースをデータベースにまとめて保存したもの</td></tr>
+    <tr><td>Encrypt BLOB</td><td>BLOB の暗号化</td><td>クラス単位の暗号化</td></tr>
+    <tr><td>PropertyEncrypt</td><td>プロパティの暗号化</td><td>プロパティ単位の暗号化の Policy の Action</td></tr>
+    <tr><td>TextEncrypt</td><td>（非推奨）暗号化テキストの型</td><td>代わりに PropertyEncrypt を使う</td></tr>
+    <tr><td>Field-level auditing</td><td>フィールド単位の監査</td><td>古い値、新しい値、だれが、いつ</td></tr>
+    <tr><td>Field History</td><td>フィールドの履歴</td><td>Constellation では自分で画面に置く必要がある</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>クラス単位 vs プロパティ単位の暗号化</h4><p>クラス単位は BLOB を一度に暗号化しますが、外の列やクリップボードは暗号化しません。プロパティ単位はどこでも暗号化しますが、1 つずつ設定する必要があります。</p></div>
+    <div class="card"><h4>PropertyEncrypt vs PropertyRead</h4><p>前者は条件なしで暗号化して保存し、後者は条件によってマスクして表示します。重ねて使えます。</p></div>
+    <div class="card"><h4>暗号化 vs 監査</h4><p>暗号化は「見られる」のを防ぎ、監査は「変えられてもだれも気づかない」のを防ぎます。</p></div>
+    <div class="card"><h4>従来の UI vs Constellation の監査の表示</h4><p>従来の UI では Audit タブに自動で出ます。Constellation では Field History の View を手で置く必要があります。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. ユーザーのパスワードはなぜ暗号化ではなくハッシュにするのですか？</summary>
+    <div class="ans">パスワードは照合さえできればよく、元に戻せるべきではないので、元に戻せないハッシュのほうが安全だからです。</div></details>
+  <details class="quiz"><summary>Q2. 税の申告のケースのクラス全体を暗号化し、さらに口座番号をレポートとログでも暗号化するには、どう設定しますか？</summary>
+    <div class="ans">クラスで Encrypt BLOB にチェックを入れ、さらに PropertyEncrypt の Policy を作って口座番号のプロパティを並べます。</div></details>
+  <details class="quiz"><summary>Q3. 新しいプロジェクトでプロパティの型 TextEncrypt を見かけたら、どう扱いますか？</summary>
+    <div class="ans">非推奨なので、代わりに PropertyEncrypt の Access Control Policy を使います。</div></details>
+  <details class="quiz"><summary>Q4. 監査の担当者が、だれが従業員の給与を変えたか、変更の前後はいくらかを知りたいとき、何を使いますか？</summary>
+    <div class="ans">フィールド単位の監査です：ケースタイプの Settings › Auditing で Salary のフィールドにチェックを入れます。</div></details>
+  <details class="quiz"><summary>Q5. Data reference のフィールドを監査したいとき、そのままチェックを入れられますか？</summary>
+    <div class="ans">入れられません。フィールドの監査は Data reference をサポートしていません。</div></details>
+  <details class="quiz"><summary>Q6. 埋め込みのデータのフィールドの 1 回の変更が、履歴でなぜ 2 行になるのですか？</summary>
+    <div class="ans">データのフィールドは、最初の値の変更で 1 件、新しい値の追加で 1 件の 2 件が記録されることがあるからです。変化が 66% を超えると、削除 + 追加として記録されます。</div></details>
+  <details class="quiz"><summary>Q7. バックグラウンドの activity でケースを変えた後、監査の記録がおかしいとき、考えられる原因は？</summary>
+    <div class="ans">Obj-Save を使ったことです。RecalculateAndSave などのプラットフォームの activity に変えます。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>対になる Challenge（ルートの次の項目）</b>：<a href="37.Auditing-changes-to-the-value-of-fields.ja.html">37. Challenge "Auditing changes to the value of fields"</a>（Topic 2 を手を動かして行う版：監査を有効にする + Field History のタブを置く）。</li>
+    <li><b>関連</b>：<a href="33.Access-control.ja.html">33 Access control</a>（ABAC の 6 つの Action）、<a href="34.Securing-an-application-using-attribute-based-access-control.ja.html">34</a>（PropertyRead のマスク）、<a href="32.Integration-errors.ja.html">32 Integration errors</a>（連携用の証明書と秘密鍵）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/51.Application-security.ja.html">51 Application security</a>。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="44.Reviewing-log-files.ja.html#t1-2">44 の 1.2</a>（セキュリティのイベントは PegaRULES-SecurityEvent のログに書かれ、ALERTSECURITY とは区別される）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Securing and auditing data」モジュール (v5) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

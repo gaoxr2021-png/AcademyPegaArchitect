@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blending Traditional UI and Constellation</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Blending Traditional UI and Constellation</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="49.Blending-Traditional-UI-and-Constellation.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create Product を Tell Us More に加える</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：2 つの方向</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ProConfig を built-on にする</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Cases &amp; data に CreateProduct を加える</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ pyEnableTraditionalUICoexistence を別名で保存</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Expression を true にする</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Traditional UI in Constellation のアセットを生成する</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ウィザードを開く</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ ウィザードの 4 項目</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 生成に失敗したら CosmosSkin に替える</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 確認テスト</a></li>
+    <li><a href="#t3">3. ルーティングテーブルを更新する</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Generate routing table</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ 更新が必要な理由</a></li>
+    <li class="lvl2"><a href="#t3-q">3.3 確認テスト</a></li>
+    <li><a href="#t4">4. Create Product を Portal に置く</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 Channels › Portal › Main navigation</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Create menu に Create Product を加える</a></li>
+    <li class="lvl2"><a href="#t4-q">4.3 確認テスト</a></li>
+    <li><a href="#t5">5. 従来のアプリケーション TrackIT で Constellation のケースを使う</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 ★ Author@SL に TrackIT:Authors を加える</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 TrackIT に切り替え、Shipment を確認</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 ★ Ship → ShipParcel を加える</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 Refresh Case Types</a></li>
+    <li class="lvl2"><a href="#t5-5">5.5 ★ Confirm：2 回のプレビューと 1 回のデータ確認</a></li>
+    <li class="lvl2"><a href="#t5-q">5.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">6. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">7. 完了後のセルフチェック</a></li>
+    <li><a href="#next">8. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Blending Traditional UI and Constellation</h1>
+  <div class="cn">Sweet Life には Constellation のアプリケーションが 2 つ、従来の UI のアプリケーションが 2 つある：Constellation の Tell Us More で従来の Create Product を使えるようにし、従来の TrackIT で Constellation の Ship Parcel を使えるようにする —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">5 Tasks</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：Sweet Life</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>Tell Us More のアプリケーションとその Incident ケースタイプは、Sweet Life にとって最初の Pega のプロジェクトではありません。経営陣は、既存のいくつかの Pega のアプリケーションの作業を統合し、従業員の効率を上げたいと考えています。既存のアプリケーションの構成は次のとおりです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>アプリケーション</th><th>UI のアーキテクチャ</th><th>用途</th><th>この問題での役割</th></tr>
+    <tr><td><b>Tell Us More</b></td><td>Constellation</td><td>顧客の要望とインシデント（Incident）の管理</td><td>ホスト：ProConfig の Create Product を使えるようにする</td></tr>
+    <tr><td>ProConfig</td><td>Traditional UI</td><td>新製品の構成</td><td>Create Product（従来の UI のケース）を提供する</td></tr>
+    <tr><td><b>TrackIT</b></td><td>Traditional UI</td><td>配送の手配とエスカレーション</td><td>ホスト：Shipment の Ship Parcel を使えるようにする</td></tr>
+    <tr><td>Shipment</td><td>Constellation</td><td>配送の手配と処理</td><td>Ship Parcel（Constellation のケース）を提供する</td></tr>
+  </table>
+  </div>
+  <p>原文には 4:58 の Challenge Walkthrough の動画があります。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>System Architect</td><td><code>Author@SL</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>この問題は実は「2 つの方向」</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>方向</th><th>ホストのアプリケーション（Portal）</th><th>取り込むケース</th><th>Task</th><th>重要なスイッチ</th></tr>
+    <tr><td>① Constellation の中で従来のものを使う</td><td>Tell Us More（Constellation の Portal）</td><td>Create Product（ProConfig、従来の UI）</td><td>1 – 4</td><td>When ルール <code>pyEnableTraditionalUICoexistence</code> = true。App Studio の Traditional UI in Constellation のアセット</td></tr>
+    <tr><td>② 従来のものの中で Constellation を使う</td><td>TrackIT（従来の UI の User Portal、Theme Cosmos）</td><td>Ship Parcel（Shipment、Constellation）</td><td>5</td><td>built-on + ケースタイプの追加だけ（この問題の環境）</td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>場所</th><th>やること</th><th>確認方法</th></tr>
+    <tr><td>Tell Us More の Application Definition</td><td>ProConfig 01.01.01 が built-on。Cases &amp; data に CreateProduct（C-、SL-ProConfig-Work-CreateProduct）がある。Advanced の領域でルーティングテーブルを生成済み</td><td>保存に成功</td></tr>
+    <tr><td>When ルール pyEnableTraditionalUICoexistence</td><td>SL Ent · @baseclass · Ent 01-01-02 に別名で保存し、Expression は true</td><td>保存に成功</td></tr>
+    <tr><td>App Studio › Settings › Traditional UI in Constellation</td><td>ProConfig 01.01.01 の Create Product のアセットを生成する</td><td>ウィザードが完了し、Done をクリック</td></tr>
+    <tr><td>App Studio › Channels › Portal</td><td>Create menu に Create Product がある</td><td>保存に成功</td></tr>
+    <tr><td>TrackIT の Application Definition</td><td>Shipment が built-on。Cases &amp; data に Ship（S-、SL-Shipment-Work-ShipParcel）がある</td><td>Refresh Case Types の後に Ship Parcel が出る</td></tr>
+    <tr><td>Preview（TrackIT）</td><td>Ship Parcel のケースを 1 件作る</td><td>Schedule deliver のタスクで止まり、従来の Portal の中に Constellation のケースが入っている</td></tr>
+    <tr><td>Preview（Tell Us More）</td><td>Create Product のケースを 1 件作り、Create → Approve</td><td>Constellation の Portal の中に従来のケースが入っている。Data › Product › Records に新しい製品がある</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がないので、この表は Detailed Tasks と Confirm your work から整理しました。</p>
+
+  <h3>どの手順をどの Studio で行うか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Studio</th><th>やること</th></tr>
+    <tr><td>Dev Studio</td><td>Task 1（built-on、ケースタイプ、When ルール）、Task 3（ルーティングテーブル）、Task 5 の前半（オペレーター、アプリケーションの切り替え、TrackIT のケースタイプ）</td></tr>
+    <tr><td>App Studio</td><td>Task 2（Traditional UI in Constellation のウィザード）、Task 4（Portal の Create menu）、Confirm（Preview、Data › Product）</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの節</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">Challenge：Blending Traditional UI and Constellation (v3) ↗</a>（Scenario、3 枚の比較の図）</td></tr>
+    <tr><td>1.1 – 1.5</td><td>Detailed Tasks · Task 1</td></tr>
+    <tr><td>2.1 – 2.3</td><td>Detailed Tasks · Task 2</td></tr>
+    <tr><td>3.1 – 3.2</td><td>Detailed Tasks · Task 3</td></tr>
+    <tr><td>4.1 – 4.2</td><td>Detailed Tasks · Task 4</td></tr>
+    <tr><td>5.1 – 5.4</td><td>Detailed Tasks · Task 5、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/creating-constellation-case-traditional.html" target="_blank">Creating a Constellation Case Type in a traditional UI application ↗</a>（docs の検索で追加取得）</td></tr>
+    <tr><td>5.5</td><td>Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがありません。練習するのは <a href="48.Extending-UI-options.ja.html">48 Extending UI options</a> です。方向①（Constellation の中で従来のケースを使う）の公式ドキュメントは '25 の <i>Constellation in traditional UI</i> のまとまりにありますが、検索ではタイトルしか得られず、本文は取得していません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：2 つの方向でそれぞれ何ステップか</h3>
+  <div class="hier">
+    <div class="lvl top">Sweet Life：Constellation（Tell Us More、Shipment）+ 従来の UI（ProConfig、TrackIT）</div>
+    <div class="lvl stage">方向① Task 1：Tell Us More が ProConfig を built-on にする → CreateProduct を加える → 共存のスイッチ pyEnableTraditionalUICoexistence をオンにする</div>
+    <div class="lvl process">方向① Task 2–4：Traditional UI in Constellation のアセットを生成 → ルーティングテーブルを更新 → Create menu に Create Product を加える</div>
+    <div class="lvl alt">方向② Task 5：Author@SL が TrackIT:Authors を得る → TrackIT が Shipment を built-on にする → Ship（ShipParcel）を加える → Refresh Case Types</div>
+    <div class="lvl step">Confirm：2 回の Preview で Portal とケースの組み合わせを見る。Data › Product › Records でデータが本当に書き込まれたかを見る</div>
+  </div>
+  <p>方向①のステップが多いのは、Constellation の Portal はもともと従来の UI の Section を描画しないので、スイッチ + アセット + ルーティングが必要になるからです。方向②は、この問題の環境ではケースタイプをつなぎ込むだけで済みます。</p>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    built-on のアプリケーションは <a href="01.Creating-a-Pega-Platform-application.ja.html#t3-5">01 の 3.5</a>、<a href="04.Application-Rulesets.ja.html#t1-2">04 の 1.2</a> にあります。ルールを <code>@baseclass</code> と企業層のルールセットに別名で保存するのは、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a> のルールにもとづいています。オペレーターにアクセスグループを加えてからアプリケーションを切り替えるのは <a href="33.Access-control.ja.html#t1-4">33 の 1.4</a>（ログイン時に Pega がどうアプリケーションとポータルを選ぶか）にあります。Constellation と従来の UI の違いは <a href="01.Creating-a-Pega-Platform-application.ja.html#t1-4">01 の 1.4</a>、Portal の Main navigation は CSA <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t2-6">55 の 2.6</a>、<a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html#t1-7">56 の 1.7</a> にあります。Tell Us More / Incident は <a href="47.Debugging-Constellation-applications.ja.html">47</a> で使ったのと同じ Sweet Life のインスタンスです。
+  </div>
+
+  <div class="box">
+    <b>3 枚の比較の図は図だけで、文字がない</b>
+    Scenario で Senior System Architect が渡す復習の資料は 3 枚の図表です。① ナビゲーションバー：従来の UI では展開時に Create メニューがバーに埋め込まれ、折りたたむと別の見た目になり、Constellation の Create メニューはポップアップで出る。② 従来の UI と Constellation の Portal を見た目でどう見分けるか。③ 2 つのアーキテクチャでケースの Status の矢印のバー（chevron）の Widget の見た目が違う。図は取得できないので、このページでは 3 枚の図が何を比べているかだけを記録しました。Confirm で原文が「chevron とナビゲーションバーの見た目に注目する」よう求めているのは、この 3 枚の図と照らし合わせることです。
+  </div>
+
+  <div class="box">
+    <b>Task 5 のタイトル "Add a Constellation application to Theme Cosmos"</b>
+    Theme Cosmos は従来の UI のデザインシステム / テーマの 1 つ（UI Kit と並ぶもの）で、ここでは<b>Theme Cosmos を使っている従来のアプリケーション TrackIT</b> を指します。Theme Cosmos という名前のものを設定せよという意味ではありません。追加で取得したドキュメントもこの言葉を同じように使っています：「既存の Constellation のケースを UI Kit と Theme Cosmos の両方のアプリケーションに加えられる」。また、厳密には加えるのは Shipment のアプリケーションの中の Constellation の<b>ケースタイプ</b>ですが、タイトルでは "application" と言っています。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順はすべて Detailed Tasks（原文）から取り、方向②の前提条件と制限は追加で取得した '25 のドキュメント 1 本から取っています。動画と 3 枚の比較の図は取得できません。補足の枠は 4 か所で、動画または実際のインスタンスでの確認待ちです：補足 1（1.4）@baseclass に別名で保存する理由、補足 2（2.2）「アセット」とはおおよそ何か、補足 3（3.2）ルーティングテーブルの役割、補足 4（5.3）方向②でスイッチを設定しない理由。
+    <br>用語：built-on、skin、Theme Cosmos、UI Kit、ルーティングテーブルの項目名は Pega の英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Add the Create Product Case Type to the Tell Us More application <span class="en">Create Product を Tell Us More に加える</span></h2>
+  <div class="meta">Detailed Tasks · Task 1 に対応
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：2 つの方向</h3>
+  <div class="two">
+    <div class="card"><h4>方向①：Constellation の Portal の中に従来のケース</h4><p>ユーザーが Tell Us More の Constellation の Portal で Create をクリックすると、開くのは ProConfig の、従来の UI（Section、Harness）で描かれた Create Product です。Task 1 から 4 です。</p></div>
+    <div class="card"><h4>方向②：従来の Portal の中に Constellation のケース</h4><p>ユーザーが TrackIT の従来の User Portal で Create をクリックすると、開くのは Shipment の、Constellation の View で描かれた Ship Parcel です。Task 5 です。</p></div>
+  </div>
+  <p>混在させる理由：統合は段階的に進みます。従来のアプリケーションを一晩で Constellation に書き直すことはできないので、まず 2 つのアーキテクチャのケースが同じ Portal で動くようにすれば、従業員はいくつものアプリケーションを行き来しなくて済みます。</p>
+  <div class="box tip">
+    <b>48 との呼応</b>
+    <a href="48.Extending-UI-options.ja.html#t5-2">48 の 5.2</a> では、Constellation DX API は従来の UI のアプリケーションとの統合に「いくつか制限がある」ので、まったく新しいアプリケーションに最も向いていると述べていました。この問題は、その制限の範囲内で両者を共存させる公式の方法です。
+  </div>
+
+  <h3 id="t1-2">1.2 ProConfig を built-on にする</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><code>Author@SL</code> / <code>pega123!</code> でログインし、<b>Dev Studio</b> に切り替えます。</li>
+    <li>ヘッダーで <b>Application: Tell Us More › Definition</b> をクリックします。</li>
+    <li><b>Definition</b> タブで <b>Add application</b> をクリックし、<b>ProConfig 01.01.01</b> を built-on のアプリケーションとして加えます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>built-on にすると、Tell Us More から ProConfig のすべてのルールとクラスが「見える」ようになります。<code>SL-ProConfig-Work-CreateProduct</code> というケースタイプのクラスもその 1 つです（<a href="01.Creating-a-Pega-Platform-application.ja.html#t3-5">01 の 3.5</a>）。このステップでは何もコピーせず、ProConfig のルールセットを Tell Us More のルールセットのリストにつなげるだけです（<a href="04.Application-Rulesets.ja.html#t3-3">04 の 3.3</a>）。</p>
+
+  <h3 id="t1-3">1.3 ★ Cases &amp; data に CreateProduct を加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Cases &amp; data</b> タブをクリックします。</li>
+    <li><b>Case Types</b> の領域で <b>Add item</b> をクリックし、1 行加えます：
+      <div class="table-wrap">
+      <table>
+        <tr><th>列</th><th>入力</th></tr>
+        <tr><td>（行頭のチェックボックス）</td><td>チェックを入れる</td></tr>
+        <tr><td>Name</td><td><code>CreateProduct</code></td></tr>
+        <tr><td>Work ID prefix</td><td><code>C-</code></td></tr>
+        <tr><td>Implementation</td><td><code>SL-ProConfig-Work-CreateProduct</code></td></tr>
+      </table>
+      </div>
+    </li>
+    <li><b>Save</b> をクリックします。</li>
+  </ol>
+  <p>原文の Note：加えたばかりの ProConfig が Implementation のクラスのドロップダウンに出てこないときは、<b>ログアウトしてからもう一度ログイン</b>します。</p>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Cases &amp; data タブに並ぶのは「このアプリケーションが認めるケースタイプ」です。Implementation は ProConfig の中のクラスを指していて、Tell Us More は新しいクラスを作らず、他のアプリケーションのものをそのまま使います。</li>
+    <li>Work ID prefix の <code>C-</code> は、Tell Us More で作られる Create Product のケースの ID の接頭辞（C-1 など）を決めます。</li>
+    <li>「ログアウトしてからもう一度ログイン」が必要なのは、ルールセットのリストがログイン時に組み立てられ、セッションに置かれるからです（<a href="04.Application-Rulesets.ja.html#t3-3">04 の 3.3</a>）。built-on を変えたら、もう一度ログインしないと反映されません。この Note はこの問題に 3 回出てきます。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ pyEnableTraditionalUICoexistence を別名で保存</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>検索ボックスで When ルール <b>pyEnableTraditionalUICoexistence</b> を検索します。</li>
+    <li><b>Save As</b> をクリックし、Context の領域に次のように入力します：
+      <div class="table-wrap">
+      <table>
+        <tr><th>項目</th><th>入力</th></tr>
+        <tr><td>（Context の領域の最初の項目。原文は Select とだけ書いている）</td><td><b>SL Ent</b></td></tr>
+        <tr><td>Apply to</td><td><code>@baseclass</code></td></tr>
+        <tr><td>Add to Ruleset</td><td><b>Ent</b></td></tr>
+        <tr><td>Ruleset Version</td><td><b>01-01-02</b></td></tr>
+      </table>
+      </div>
+    </li>
+    <li><b>Create and open</b> をクリックします。</li>
+  </ol>
+  <p>原文の Note：検索ボックスで見つからないときは、まず<b>ログアウトしてからもう一度ログイン</b>します。それでも見つからなければ、App Explorer に <code>@baseclass</code> と入力し、<b>Decision › When › Show all results</b> から選びます。Dev Studio の <b>Record Explorer</b> で探すこともできます。</p>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>名前の <b>Traditional UI Coexistence</b> は「従来の UI との共存」の意味です。これはスイッチで、true のときにはじめて、Constellation のアプリケーションに従来の UI のケースが出てくることが許されます。</li>
+    <li><code>py</code> で始まるのは、Pega が提供し、顧客が上書きしてよいルールであることを示しています。上書きの方法は、自分のルールセットに Save As してから変更することです（<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>：同じ名前で同じクラスなら、ルールセットのリストで先にあるものが勝つ）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：@baseclass と Ent に別名で保存する理由（推定）</b>
+    元のルールは <code>@baseclass</code> に定義されているので、別名で保存するときも同じクラスのままにしてはじめて「上書き」になり、「別のクラスに同じ名前のルールを新しく作る」ことにはならないと考えられます。企業層の <b>Ent</b> ルールセットに入れるのは、Tell Us More も ProConfig も Sweet Life という企業の下にあり、企業層の設定はこの会社のすべてのアプリケーションに効くからだと考えられます（<a href="01.Creating-a-Pega-Platform-application.ja.html#t1-3">01 の 1.3</a> の 5 層）。「SL Ent」は原文では Context の領域の最初の項目で、企業層のアプリケーションのコンテキストを選ぶものと考えられます。
+  </div>
+
+  <h3 id="t1-5">1.5 Expression を true にする</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Advanced</b> タブで <b>Expression</b> を変更または確認し、<b>true</b> と評価されるようにします。</li>
+    <li><b>Save</b> をクリックし、<b>App Studio</b> に切り替えます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>When ルールの Advanced タブには、ブール式を直接書けます。<code>true</code> と書けば「常に成り立つ」ということです。原文が "modify or confirm" と言っているのは、練習環境ではすでに true になっていることがあるので、確認するだけでよいという意味です。</p>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題の 2 つの方向はそれぞれ何ですか？ それぞれどの Task ですか？</summary>
+    <div class="ans">① Constellation の Tell Us More で従来の UI の Create Product を使う（Task 1–4）。② 従来の UI の TrackIT で Constellation の Ship Parcel を使う（Task 5）です。</div></details>
+  <details class="quiz"><summary>Q2. まず ProConfig を built-on にするのはなぜですか？</summary>
+    <div class="ans">Tell Us More から ProConfig のルールとクラスが見えるようにして、Cases &amp; data の Implementation が SL-ProConfig-Work-CreateProduct を指せるようにするためです。</div></details>
+  <details class="quiz"><summary>Q3. Implementation のドロップダウンに ProConfig のクラスが出てこないときはどうしますか？ それはなぜですか？</summary>
+    <div class="ans">ログアウトしてもう一度ログインします。ルールセットのリストはログイン時に組み立てられるので、built-on を変えたらもう一度ログインしないと反映されません。</div></details>
+  <details class="quiz"><summary>Q4. pyEnableTraditionalUICoexistence はどこに別名で保存しますか？</summary>
+    <div class="ans">SL Ent、Apply to @baseclass、ルールセット Ent、バージョン 01-01-02 です。Advanced タブの Expression は true と評価されるようにします。</div></details>
+  <details class="quiz"><summary>Q5. 検索ボックスでこの When ルールが見つからないとき、原文はどんな方法を挙げていますか？</summary>
+    <div class="ans">ログアウトしてもう一度ログインする。App Explorer に @baseclass と入力し、Decision › When › Show all results から選ぶ。または Dev Studio の Record Explorer を使う、です。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Generate the Traditional UI in Constellation assets <span class="en">「Constellation の中の従来の UI」のアセットを生成する</span></h2>
+  <div class="meta">Detailed Tasks · Task 2 に対応
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ウィザードを開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio のナビゲーションで <b>Settings › Traditional UI in Constellation</b> をクリックします。</li>
+    <li><b>Generate assets</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>この設定のページは、Task 1 の共存のスイッチをオンにしてはじめて意味を持ちます。「Constellation の中で表示する従来のケース」のための材料を用意するものです。</p>
+
+  <h3 id="t2-2">2.2 ★ ウィザードの 4 項目</h3>
+  <h4>操作手順</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ウィザードの項目</th><th>選択</th></tr>
+    <tr><td>Application</td><td><b>ProConfig</b></td></tr>
+    <tr><td>Application version</td><td><b>01.01.01</b></td></tr>
+    <tr><td>Application skin</td><td><b>ProConfig</b></td></tr>
+    <tr><td>Case Types</td><td><b>Add › Create Product</b> をクリック</td></tr>
+  </table>
+  </div>
+  <p><b>Save</b> をクリックし、ウィザードの設定が完了したことを確認してから <b>Done</b> をクリックします。</p>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>4 つの項目が答えているのは、「どの従来のアプリケーションのどのバージョンの、どの外観（skin）を使い、どのケースタイプを Constellation に移すか」です。</li>
+    <li><b>Skin</b> は従来の UI のスタイルのルールです（Constellation が使うのはテーマ / design token で、<a href="48.Extending-UI-options.ja.html#t2-5">48 の 2.5</a> を参照）。ProConfig の skin を選べば、Create Product は Tell Us More の中でも ProConfig の中と同じ見た目になります。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：「アセット」とはおおよそ何か（推定）</b>
+    原文はウィザードが何を生成するかを説明していません。機能から考えると、Constellation の Portal 自体は Section と Skin を描画しないので、ウィザードは選んだケースタイプのために、Constellation の Portal が読み込める従来の UI の材料（スタイルシート、従来の画面を載せるコンテナーの設定など）を用意すると考えられます。検索で <i>Generating coexistence assets for blended UI</i> という名前のドキュメントが見つかりましたが、Smart Claims Engine の製品ドキュメント（Platform そのものではない）に属しているので本文は取得しておらず、手がかりとしてだけ挙げます。
+  </div>
+
+  <h3 id="t2-3">2.3 生成に失敗したら CosmosSkin に替える</h3>
+  <p>原文の Note：アセットの生成に失敗したら、ウィザードをやり直し、<b>Application skin</b> に <b>CosmosSkin</b> を選びます。ほかはそのままです。</p>
+  <h4>関連する概念</h4>
+  <p>名前から見て、CosmosSkin は Theme Cosmos の標準の skin です。アプリケーション自身の skin（ProConfig）に何かカスタマイズがあって生成に失敗する場合、標準の skin に戻すのが最後の手段です。代わりに、Create Product の見た目は標準の Cosmos のスタイルになります。</p>
+
+  <h3 id="t2-q">2.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Traditional UI in Constellation は App Studio のどこにありますか？</summary>
+    <div class="ans">ナビゲーションの Settings › Traditional UI in Constellation で、Generate assets をクリックします。</div></details>
+  <details class="quiz"><summary>Q2. ウィザードの 4 つの項目には、それぞれ何を入れますか？</summary>
+    <div class="ans">Application：ProConfig、Application version：01.01.01、Application skin：ProConfig、Case Types：Add › Create Product です。</div></details>
+  <details class="quiz"><summary>Q3. アセットの生成に失敗したらどうしますか？</summary>
+    <div class="ans">ウィザードをやり直し、Application skin に CosmosSkin を選び直します。ほかはそのままです。</div></details>
+  <details class="quiz"><summary>Q4. skin に ProConfig を選ぶのはなぜですか？</summary>
+    <div class="ans">skin は従来の UI のスタイルです。ProConfig 自身の skin を使えば、Create Product は Tell Us More の中でも ProConfig の中と同じ見た目になります。</div></details>
+  <details class="quiz"><summary>Q5. このウィザードは Dev Studio と App Studio のどちらにありますか？</summary>
+    <div class="ans">App Studio です。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Refresh the routing table in Dev Studio <span class="en">ルーティングテーブルを更新する</span></h2>
+  <div class="meta">Detailed Tasks · Task 3 に対応
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 Generate routing table</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Dev Studio</b> に切り替え、<b>Tell Us More</b> の Application Definition を開きます。</li>
+    <li><b>Definition</b> タブを下へスクロールして <b>Advanced</b> の領域に行き、<b>Generate routing table</b> をクリックします。</li>
+    <li><b>Save</b> をクリックします。</li>
+  </ol>
+
+  <h3 id="t3-2">3.2 ★ 更新が必要な理由</h3>
+  <p>原文は手順だけを示しています。順序としては Task 2 のすぐ後で、アセットを生成したら、さらに Tell Us More にそれらをどこで探すかを「知らせる」必要があります。</p>
+  <div class="box extra">
+    <b>補足 3：ルーティングテーブルの役割（推定、動画での確認待ち）</b>
+    ルーティングテーブルは、Constellation のアプリケーションの中の「ケースタイプ → どの UI で開くか」の対応表だと考えられます。Constellation のケースは DX API と View を通り、従来の UI と印を付けられたケース（ここでは Create Product）は従来の Harness を通ります。Task 1 でケースタイプを加え、Task 2 でアセットを生成したので、この表は生成し直してはじめて Create Product を含むようになります。更新しないと、Portal はそれを Constellation の方法で開こうとして失敗する可能性があります。アプリケーションのレコードに保存されることから、アプリケーションレベルの設定だと考えられます。
+  </div>
+
+  <h3 id="t3-q">3.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Generate routing table のボタンはどこにありますか？</summary>
+    <div class="ans">Dev Studio の、Tell Us More の Application Definition › Definition タブ › Advanced の領域です。</div></details>
+  <details class="quiz"><summary>Q2. Task 3 が Task 2 の後に来るのはなぜですか？</summary>
+    <div class="ans">先にケースタイプと生成済みのアセットがあってはじめて、ルーティングテーブルを生成し直すときに Create Product を含められるからです。</div></details>
+  <details class="quiz"><summary>Q3. ルーティングテーブルを生成した後、さらに何をしますか？</summary>
+    <div class="ans">Save をクリックしてアプリケーションのレコードを保存します。</div></details>
+  <details class="quiz"><summary>Q4. ルーティングテーブルは Tell Us More と ProConfig のどちらのために生成しますか？</summary>
+    <div class="ans">Tell Us More です。ホストのアプリケーションが、取り込んだ従来のケースをどう開くかを知る必要があるからです。</div></details>
+  <details class="quiz"><summary>Q5. Task 1 から Task 3 のうち、Dev Studio で行うのはどれですか？</summary>
+    <div class="ans">Task 1（built-on、ケースタイプ、When ルール）と Task 3（ルーティングテーブル）です。Task 2 は App Studio です。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Add Create Product Case Type to the Portal <span class="en">Create Product を Portal に置く</span></h2>
+  <div class="meta">Detailed Tasks · Task 4 に対応
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 Channels › Portal › Main navigation</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>App Studio</b> に切り替え、ナビゲーションで <b>Channels</b> をクリックします。</li>
+    <li><b>Current Channel interfaces</b> の領域で <b>Portal</b> のチャネルを開きます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>Channels のページと Portal のチャネルは CSA <a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t1-3">55 の 1.3</a> にあります。Main navigation は Portal のメニューのことです（<a href="../system-architect-v8/55.Configuring-Portal-content.ja.html#t2-6">55 の 2.6</a>）。</p>
+
+  <h3 id="t4-2">4.2 ★ Create menu に Create Product を加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Main navigation</b> のウィンドウの <b>Create menu</b> の領域に、<b>Create Product</b> のケースタイプを加えます。</li>
+    <li><b>Save</b> をクリックします。</li>
+  </ol>
+  <p>原文の Note：Create Menu の領域の Add Case Type に Create Product がないときは、<b>ログアウトしてからもう一度ログイン</b>します。</p>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Create menu は、ユーザーが Portal から直接新しく作れるケースを決めます。ここに加えなければ、ケースタイプがアプリケーションにすでにあっても、ユーザーには Portal での入口がありません。</li>
+    <li>CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html#t1-7">56 の 1.7</a> では逆のこと、つまり Auditor の Portal の Create menu を空にすることを行いました。</li>
+  </ul>
+
+  <h3 id="t4-q">4.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Create Product はどこで Create メニューに加えますか？</summary>
+    <div class="ans">App Studio › Channels › Current Channel interfaces › Portal › Main navigation › Create menu です。</div></details>
+  <details class="quiz"><summary>Q2. Add Case Type に Create Product が見当たらないとき、原文は何と言っていますか？</summary>
+    <div class="ans">ログアウトしてからもう一度ログインします。</div></details>
+  <details class="quiz"><summary>Q3. Task 4 を行わないとどうなりますか？</summary>
+    <div class="ans">ケースタイプはアプリケーションにありますが、Portal の Create メニューに入口がなく、ユーザーは Portal から直接 Create Product を作れません。</div></details>
+  <details class="quiz"><summary>Q4. Constellation の Portal の Create メニューと従来の UI のものは、見た目にどんな違いがありますか（Scenario の比較の図による）？</summary>
+    <div class="ans">Constellation の Create メニューはナビゲーションバーからポップアップで出ます。従来の UI ではナビゲーションバーを展開したとき Create メニューがバーに埋め込まれています。</div></details>
+  <details class="quiz"><summary>Q5. Task 1 から 4 を合わせると、どちらの方向が完成しますか？</summary>
+    <div class="ans">方向①です。Constellation の Tell Us More の Portal で、従来の UI の Create Product を新しく作って処理できるようになります。</div></details>
+</section>
+
+<!-- ================= Task 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Add a Constellation application to Theme Cosmos <span class="en">従来のアプリケーション TrackIT で Constellation のケースを使う</span></h2>
+  <div class="meta">Detailed Tasks · Task 5 に対応。追加で取得したドキュメント：Creating a Constellation Case Type in a traditional UI application
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t5-1">5.1 ★ Author@SL に TrackIT:Authors を加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Dev Studio</b> に切り替え、<b>Configure › Org &amp; Security › Organization › Operators</b> をクリックします。</li>
+    <li><b>Author@SL</b> のオペレーターの情報を開きます。</li>
+    <li><b>Application Access</b> の領域にアクセスグループ <b>TrackIT:Authors</b> を加えます。</li>
+    <li><b>Save</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>オペレーターがどのアプリケーションに入れるかは、そのアクセスグループのリストで決まり、ログイン後にそれらのアプリケーションの間で切り替えられます（<a href="33.Access-control.ja.html#t1-4">33 の 1.4</a>）。これを加えないと、次のステップの Switch Application に TrackIT が出てきません。</p>
+
+  <h3 id="t5-2">5.2 TrackIT に切り替え、Shipment を確認</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio のヘッダーで <b>Application: Tell Us More › Switch Application › TrackIT</b> をクリックします。</li>
+    <li>Dev Studio で <b>TrackIT</b> の Application Definition を開きます。</li>
+    <li><b>Shipment</b> が built-on のアプリケーションとして並んでいることを確認します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>1.2 と同じことですが、今回は練習環境ですでに設定されているので、確認するだけです。TrackIT が Shipment を built-on にしているので、<code>SL-Shipment-Work-ShipParcel</code> が見えます。</p>
+
+  <h3 id="t5-3">5.3 ★ Ship → ShipParcel を加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Cases &amp; data</b> タブをクリックします。</li>
+    <li><b>Case Types</b> の領域で <b>Add item</b> をクリックし、1 行加えます：
+      <div class="table-wrap">
+      <table>
+        <tr><th>列</th><th>入力</th></tr>
+        <tr><td>（行頭のチェックボックス）</td><td>チェックを入れる</td></tr>
+        <tr><td>Name</td><td><code>Ship</code></td></tr>
+        <tr><td>Work ID prefix</td><td><code>S-</code></td></tr>
+        <tr><td>Implementation</td><td><code>SL-Shipment-Work-ShipParcel</code></td></tr>
+      </table>
+      </div>
+    </li>
+    <li><b>Save</b> をクリックします。</li>
+  </ol>
+  <h4>関連する概念（追加で取得したドキュメント）</h4>
+  <p>'25 のドキュメント <i>Creating a Constellation Case Type in a traditional UI application</i> が扱っているのはまさに方向②です。</p>
+  <ul>
+    <li>従来の UI のアーキテクチャを使うアプリケーションに Constellation のケースを含め、2 つのアーキテクチャを混在させて、アプリケーションの連続性を保ちながら既存の製品に Constellation を導入できます。</li>
+    <li>始める前に：アプリケーションが Constellation のコンポーネントをサポートしていることを確認し、混在のアーキテクチャの制限を理解しておきます（ドキュメント <i>Limitations when using Constellation with traditional UI</i>）。</li>
+    <li>ベストプラクティスは<b>新しいアプリケーションを Constellation で作る</b>ことです。既存の、UI Kit で作った従来のアプリケーションでそれができない場合は、そこに Constellation のケースタイプを加えられます。その場合、When ルール <b>pyEnableCoexistence</b> を True にしないと、関連する選択肢が出てきません。</li>
+    <li>Constellation のアプリケーションは新しく作るときに <b>PegaAPI</b> のロールが自動でロールのリストに加わりますが、<b>Constellation のケースを使う従来のアプリケーションでは PegaAPI のロールを手で加える</b>必要があります。そうしないと mashup などの機能が正しく動きません。</li>
+    <li>ドキュメントには関連するものがさらに 2 本あります。既存の Constellation のケースタイプを UI Kit と Theme Cosmos のアプリケーションで再利用するもの（この問題がこれにあたる）と、従来のアプリケーションの中の Constellation のケースに <b>Constellation のテーマをインポート</b>して、ネイティブの従来のケースと見た目をそろえるものです。</li>
+  </ul>
+  <div class="box">
+    <b>名前の似た 2 つのスイッチ</b>
+    Task 1 で使うのは <code>pyEnableTraditionalUICoexistence</code>（Constellation のアプリケーションに従来のケースを置く）です。ドキュメントで方向②に必要なのは <code>pyEnableCoexistence</code>（従来のアプリケーションに Constellation のケースを置く）です。1 つのものと混同しないようにしてください。
+  </div>
+  <div class="box extra">
+    <b>補足 4：方向②でこの問題ではスイッチを設定しない理由（推定）</b>
+    Task 5 の手順には pyEnableCoexistence も PegaAPI のロールもありません。練習環境ですでに設定されている（TrackIT はもともと Constellation との共存のために準備されていた）か、Shipment のケースが既存の Constellation のケースタイプをそのまま再利用するもので、ドキュメントの "Reusing a Constellation Case Type from an existing application" の経路をたどっていて、前提が環境で満たされているのだと考えられます。自分のプロジェクトで方向②を行うときは、ドキュメントに従ってこの 2 点を確認してください。
+  </div>
+
+  <h3 id="t5-4">5.4 Refresh Case Types</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Case Types</b> のナビゲーションメニューで <b>Refresh Case Types</b> をクリックし、リストに <b>Ship Parcel</b> が出ることを確認します。</li>
+    <li><b>App Studio</b> に切り替えます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>Name には Ship と入力したのにリストには Ship Parcel と表示されるのは、表示名が Shipment の中のそのケースタイプ自身の名前から取られているからだと考えられます。Refresh で、Dev Studio のケースタイプのブラウザーがアプリケーションのレコードを読み直します。</p>
+
+  <h3 id="t5-5">5.5 ★ Confirm：2 回のプレビューと 1 回のデータ確認</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>（現在は TrackIT）App Studio で <b>Preview</b> をクリックします。</li>
+    <li><b>Create</b> メニューから <b>Ship Parcel</b> のケースを開きます。</li>
+    <li>Ship Parcel のケースが <b>Schedule deliver</b> のタスクで止まっていることを確認します。TrackIT の User Portal の<b>従来の UI</b> の中に、Ship Parcel のケースの <b>Constellation の UI</b> が入っています。Case Status の chevron の Widget の動作とスタイル、ナビゲーションバーの見た目に注目します。</li>
+    <li><b>Exit Preview</b> をクリックして App Studio に戻ります。</li>
+    <li>App Studio で <b>Tell Us More</b> のアプリケーションに切り替え、<b>Preview</b> をクリックします。</li>
+    <li>アプリケーションのナビゲーションバーから <b>Create Product</b> のケースを新しく作ります。</li>
+    <li>新しい製品を作ります。Tell Us More の User Portal の <b>Constellation の UI</b> の中に、Create Product のケースの<b>従来の UI</b> が入っています。chevron の Widget と外側の UI の要素のスタイルと動作が変わっていることに注目します。</li>
+    <li><b>Create</b> をクリックし、続けて <b>Approve</b> をクリックして、新しい製品を送信・承認します。</li>
+    <li><b>Exit Preview</b> をクリックします。</li>
+    <li>App Studio のナビゲーションで <b>Data › Product › Records</b> をクリックし、新しい製品が入っていることを確認します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="two">
+    <div class="card"><h4>TrackIT のプレビュー：外が従来、中が Constellation</h4><p>ナビゲーションバーとヘッダーは従来の Portal のもの、ケースの領域の chevron とフォームは Constellation のものです。</p></div>
+    <div class="card"><h4>Tell Us More のプレビュー：外が Constellation、中が従来</h4><p>ナビゲーションバー（ポップアップ式の Create メニュー）は Constellation のもの、ケースの領域は ProConfig の Section と skin です。</p></div>
+  </div>
+  <p>最後のステップで Data › Product › Records を確認するのは、従来のケースが Constellation の Portal の中で「表示される」だけでなく、本当にフローを最後まで実行してデータを書き込んだことを証明するためです。</p>
+
+  <h3 id="t5-q">5.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. まず Author@SL に TrackIT:Authors を加えるのはなぜですか？</summary>
+    <div class="ans">オペレーターがどのアプリケーションに入れるかはアクセスグループで決まり、加えないと TrackIT に Switch Application できないからです。</div></details>
+  <details class="quiz"><summary>Q2. TrackIT に加えるケースタイプには何を入力しますか？</summary>
+    <div class="ans">Name：Ship、Work ID prefix：S-、Implementation：SL-Shipment-Work-ShipParcel です。保存後に Refresh Case Types で Ship Parcel が見えます。</div></details>
+  <details class="quiz"><summary>Q3. ドキュメントによると、従来のアプリケーションで Constellation のケースを使うには、どの When ルールを設定する必要がありますか？ ほかに手で加えるものは何ですか？</summary>
+    <div class="ans">pyEnableCoexistence を True にします。PegaAPI のロールを手で加えます（Constellation のアプリケーションは新規作成時に自動で付きますが、従来のアプリケーションには付きません）。</div></details>
+  <details class="quiz"><summary>Q4. Ship Parcel をプレビューしたとき、ケースはどのタスクで止まりますか？ どんな組み合わせが見えますか？</summary>
+    <div class="ans">Schedule deliver です。TrackIT の従来の User Portal の中に Constellation の Ship Parcel のケースが入っています。</div></details>
+  <details class="quiz"><summary>Q5. Create Product が本当に処理されたことは、どう確認しますか？</summary>
+    <div class="ans">Create → Approve の後、App Studio の Data › Product › Records で新しい製品が見えることを確認します。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>6. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>Traditional UI</td><td>従来の UI</td><td>Section + Harness + Skin の UI のアーキテクチャ（UI Kit、Theme Cosmos）</td></tr>
+    <tr><td>Theme Cosmos</td><td>Cosmos のテーマ</td><td>従来の UI のデザインシステムの 1 つで、TrackIT が使っているもの</td></tr>
+    <tr><td>Coexistence</td><td>共存</td><td>2 つの UI のアーキテクチャのケースが同じアプリケーションで動く</td></tr>
+    <tr><td>pyEnableTraditionalUICoexistence</td><td>従来の UI との共存のスイッチ</td><td>Constellation のアプリケーションに従来のケースを置く</td></tr>
+    <tr><td>pyEnableCoexistence</td><td>共存のスイッチ（ドキュメント）</td><td>従来のアプリケーションに Constellation のケースを置く</td></tr>
+    <tr><td>Traditional UI in Constellation</td><td>Constellation の中の従来の UI</td><td>App Studio の設定のページで、アセットを生成する</td></tr>
+    <tr><td>Generate assets</td><td>アセットの生成</td><td>選んだ従来のケースタイプのための材料を用意する</td></tr>
+    <tr><td>Application skin / CosmosSkin</td><td>アプリケーションの外観 / Cosmos の標準の外観</td><td>従来の UI のスタイル。失敗したら CosmosSkin に戻す</td></tr>
+    <tr><td>Generate routing table</td><td>ルーティングテーブルの生成</td><td>Application Definition › Advanced の領域</td></tr>
+    <tr><td>Create menu</td><td>新規作成のメニュー</td><td>Portal の Main navigation にあり、Portal から作れるケースを決める</td></tr>
+    <tr><td>Refresh Case Types</td><td>ケースタイプのリストの更新</td><td>Dev Studio の Case Types のナビゲーションメニュー</td></tr>
+    <tr><td>Case Status chevron</td><td>ケースの状態の矢印のバー</td><td>2 つのアーキテクチャで見た目が違い、見分けるのに使う</td></tr>
+    <tr><td>PegaAPI role</td><td>PegaAPI のロール</td><td>従来のアプリケーションで Constellation のケースを使うとき手で加える</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>方向① vs 方向②</h4><p>① Constellation の Portal の中に従来のケース：スイッチ + アセット + ルーティングテーブル + Create menu。② 従来の Portal の中に Constellation のケース：built-on + ケースタイプ（この問題の環境）。</p></div>
+    <div class="card"><h4>2 つのスイッチ</h4><p>pyEnableTraditionalUICoexistence：ホストが Constellation。pyEnableCoexistence：ホストが従来のアプリケーション。</p></div>
+    <div class="card"><h4>built-on vs Cases &amp; data</h4><p>built-on はアプリケーションから他のアプリケーションのクラスを見えるようにし、Cases &amp; data は「このクラスをケースタイプとして使う」と宣言します。両方とも必要です。</p></div>
+    <div class="card"><h4>Skin vs テーマ</h4><p>Skin は従来の UI のスタイルを扱い、Constellation はテーマと design token を使います。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>7. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Tell Us More の built-on に ProConfig 01.01.01 がある</li>
+    <li>☐ Tell Us More の Cases &amp; data に CreateProduct（C-、SL-ProConfig-Work-CreateProduct）がある</li>
+    <li>☐ pyEnableTraditionalUICoexistence を SL Ent · @baseclass · Ent 01-01-02 に別名で保存し、Expression は true</li>
+    <li>☐ Traditional UI in Constellation のウィザードで ProConfig 01.01.01 の Create Product のアセットを生成した（失敗したら CosmosSkin を使う）</li>
+    <li>☐ Tell Us More の Application Definition で Generate routing table をクリックして保存した</li>
+    <li>☐ Portal の Create menu に Create Product がある</li>
+    <li>☐ Author@SL に TrackIT:Authors がある。TrackIT の built-on に Shipment がある</li>
+    <li>☐ TrackIT の Cases &amp; data に Ship（S-、SL-Shipment-Work-ShipParcel）があり、Refresh の後に Ship Parcel が見える</li>
+    <li>☐ TrackIT のプレビュー：Ship Parcel が Schedule deliver で止まる</li>
+    <li>☐ Tell Us More のプレビュー：Create Product で Create → Approve を最後まで行い、Data › Product › Records に新しい製品がある</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>8. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="50.Exploring-the-DX-API.ja.html">50 Exploring the DX API</a>（同じ Sweet Life のインスタンスで、Postman を使って Incident の DX API を呼び出す。ルートの最後の項目）。</li>
+    <li><b>この問題で練習するモジュール</b>：<a href="48.Extending-UI-options.ja.html">48 Extending UI options</a>（5.2 で、Constellation DX API は従来のアプリケーションとの統合に制限があると述べている）。</li>
+    <li><b>このディレクトリの関連ノート</b>：<a href="01.Creating-a-Pega-Platform-application.ja.html#t3-5">01 の 3.5</a>（built-on のアプリケーション）、<a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>（ルールセットのリストはログイン時に組み立てられるので、もう一度ログインが必要）、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（Save As で py ルールを上書きする）、<a href="33.Access-control.ja.html#t1-4">33 の 1.4</a>（アクセスグループが入れるアプリケーションを決める）、<a href="47.Debugging-Constellation-applications.ja.html">47</a>（同じ Tell Us More のアプリケーション）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/55.Configuring-Portal-content.ja.html">55 Configuring Portal content</a>（チャネル、Portal、Main navigation）、<a href="../system-architect-v8/56.Creating-a-Constellation-Portal.ja.html">56 Creating a Constellation Portal</a>（Create menu）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Blending Traditional UI and Constellation」Challenge (v3) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blending Traditional UI and Constellation</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Blending Traditional UI and Constellation</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="49.Blending-Traditional-UI-and-Constellation.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 概览与验收</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. 把 Create Product 加进 Tell Us More</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：两个方向</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ProConfig 设为 built-on</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Cases &amp; data 加 CreateProduct</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 另存 pyEnableTraditionalUICoexistence</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Expression 设为 true</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. 生成 Traditional UI in Constellation 资产</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 打开向导</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 向导的四项</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 生成失败时换 CosmosSkin</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 自测</a></li>
+    <li><a href="#t3">3. 刷新路由表</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Generate routing table</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ 为什么要刷新</a></li>
+    <li class="lvl2"><a href="#t3-q">3.3 自测</a></li>
+    <li><a href="#t4">4. 把 Create Product 放进 Portal</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 Channels › Portal › Main navigation</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Create menu 加 Create Product</a></li>
+    <li class="lvl2"><a href="#t4-q">4.3 自测</a></li>
+    <li><a href="#t5">5. 传统应用 TrackIT 用上 Constellation Case</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 ★ 给 Author@SL 加 TrackIT:Authors</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 切到 TrackIT、确认 Shipment</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 ★ 加 Ship → ShipParcel</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 Refresh Case Types</a></li>
+    <li class="lvl2"><a href="#t5-5">5.5 ★ Confirm：两次预览、一次查数据</a></li>
+    <li class="lvl2"><a href="#t5-q">5.6 自测</a></li>
+    <li class="group">收尾</li>
+    <li><a href="#review">6. 术语表与易混点</a></li>
+    <li><a href="#checklist">7. 完成后自查清单</a></li>
+    <li><a href="#next">8. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Blending Traditional UI and Constellation</h1>
+  <div class="cn">Sweet Life 有两个 Constellation 应用、两个传统 UI 应用：让 Constellation 的 Tell Us More 用上传统的 Create Product，让传统的 TrackIT 用上 Constellation 的 Ship Parcel —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">5 Tasks</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：Sweet Life</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>Tell Us More 应用和它的 Incident Case Type 不是 Sweet Life 第一个 Pega 项目。管理层想把现有几个 Pega 应用的工作整合起来，提高员工效率。现有的应用组合如下：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>应用</th><th>UI 架构</th><th>用途</th><th>本题里的角色</th></tr>
+    <tr><td><b>Tell Us More</b></td><td>Constellation</td><td>客户需求和事件（Incident）管理</td><td>宿主：要用上 ProConfig 的 Create Product</td></tr>
+    <tr><td>ProConfig</td><td>Traditional UI</td><td>新产品配置</td><td>提供 Create Product（传统 UI 的 Case）</td></tr>
+    <tr><td><b>TrackIT</b></td><td>Traditional UI</td><td>安排和升级配送</td><td>宿主：要用上 Shipment 的 Ship Parcel</td></tr>
+    <tr><td>Shipment</td><td>Constellation</td><td>安排和处理配送</td><td>提供 Ship Parcel（Constellation 的 Case）</td></tr>
+  </table>
+  </div>
+  <p>原文有一段 4:58 的 Challenge Walkthrough 视频。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>System Architect</td><td><code>Author@SL</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>这道题其实是"两个方向"</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>方向</th><th>宿主应用（Portal）</th><th>引入的 Case</th><th>Task</th><th>关键开关</th></tr>
+    <tr><td>① Constellation 里用传统</td><td>Tell Us More（Constellation Portal）</td><td>Create Product（ProConfig，传统 UI）</td><td>1 – 4</td><td>When Rule <code>pyEnableTraditionalUICoexistence</code> = true；App Studio 的 Traditional UI in Constellation 资产</td></tr>
+    <tr><td>② 传统里用 Constellation</td><td>TrackIT（传统 UI 的 User Portal，Theme Cosmos）</td><td>Ship Parcel（Shipment，Constellation）</td><td>5</td><td>只要 built-on + 加 Case Type（本题环境）</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>位置</th><th>要做的</th><th>验证</th></tr>
+    <tr><td>Tell Us More 的 Application Definition</td><td>ProConfig 01.01.01 是 built-on；Cases &amp; data 有 CreateProduct（C-，SL-ProConfig-Work-CreateProduct）；Advanced 区生成过路由表</td><td>保存成功</td></tr>
+    <tr><td>When Rule pyEnableTraditionalUICoexistence</td><td>另存到 SL Ent · @baseclass · Ent 01-01-02，Expression 为 true</td><td>保存成功</td></tr>
+    <tr><td>App Studio › Settings › Traditional UI in Constellation</td><td>为 ProConfig 01.01.01 的 Create Product 生成资产</td><td>向导完成，点 Done</td></tr>
+    <tr><td>App Studio › Channels › Portal</td><td>Create menu 里有 Create Product</td><td>保存成功</td></tr>
+    <tr><td>TrackIT 的 Application Definition</td><td>Shipment 是 built-on；Cases &amp; data 有 Ship（S-，SL-Shipment-Work-ShipParcel）</td><td>Refresh Case Types 后出现 Ship Parcel</td></tr>
+    <tr><td>Preview（TrackIT）</td><td>建一个 Ship Parcel Case</td><td>停在 Schedule deliver 任务，传统 Portal 套着 Constellation Case</td></tr>
+    <tr><td>Preview（Tell Us More）</td><td>建一个 Create Product Case，Create → Approve</td><td>Constellation Portal 套着传统 Case；Data › Product › Records 里有新产品</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Detailed Tasks 和 Confirm your work 整理。</p>
+
+  <h3>哪一步在哪个 Studio</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Studio</th><th>做什么</th></tr>
+    <tr><td>Dev Studio</td><td>Task 1（built-on、Case Type、When Rule）、Task 3（路由表）、Task 5 前半（Operator、切应用、TrackIT 的 Case Type）</td></tr>
+    <tr><td>App Studio</td><td>Task 2（Traditional UI in Constellation 向导）、Task 4（Portal 的 Create menu）、Confirm（Preview、Data › Product）</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">Challenge：Blending Traditional UI and Constellation (v3) ↗</a>（Scenario、三张对比图）</td></tr>
+    <tr><td>1.1 – 1.5</td><td>Detailed Tasks · Task 1</td></tr>
+    <tr><td>2.1 – 2.3</td><td>Detailed Tasks · Task 2</td></tr>
+    <tr><td>3.1 – 3.2</td><td>Detailed Tasks · Task 3</td></tr>
+    <tr><td>4.1 – 4.2</td><td>Detailed Tasks · Task 4</td></tr>
+    <tr><td>5.1 – 5.4</td><td>Detailed Tasks · Task 5；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/creating-constellation-case-traditional.html" target="_blank">Creating a Constellation Case Type in a traditional UI application ↗</a>（docs 搜索补抓）</td></tr>
+    <tr><td>5.5</td><td>Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接；它练的是 <a href="48.Extending-UI-options.html">48 Extending UI options</a>。方向①（Constellation 里用传统 Case）的官方文档在 '25 的 <i>Constellation in traditional UI</i> 一组里，搜索只拿到标题，没有抓正文。</p>
+
+  <h3>先记住这一张图：两个方向各要几步</h3>
+  <div class="hier">
+    <div class="lvl top">Sweet Life：Constellation（Tell Us More、Shipment）+ 传统 UI（ProConfig、TrackIT）</div>
+    <div class="lvl stage">方向① Task 1：Tell Us More 以 ProConfig 为 built-on → 加 CreateProduct → 打开共存开关 pyEnableTraditionalUICoexistence</div>
+    <div class="lvl process">方向① Task 2–4：生成 Traditional UI in Constellation 资产 → 刷新路由表 → Create menu 加 Create Product</div>
+    <div class="lvl alt">方向② Task 5：Author@SL 拿到 TrackIT:Authors → TrackIT 以 Shipment 为 built-on → 加 Ship（ShipParcel）→ Refresh Case Types</div>
+    <div class="lvl step">Confirm：两次 Preview 看 Portal 与 Case 的混搭；Data › Product › Records 看数据真的写进去了</div>
+  </div>
+  <p>方向①步骤多，是因为 Constellation Portal 原本不会画传统 UI 的 Section，需要开关 + 资产 + 路由；方向②在本题环境里只要把 Case Type 接进来。</p>
+
+  <div class="box tip">
+    <b>和前几页的衔接</b>
+    Built-on 应用在 <a href="01.Creating-a-Pega-Platform-application.html#t3-5">01 的 3.5</a>、<a href="04.Application-Rulesets.html#t1-2">04 的 1.2</a>；把一个 Rule 另存到 <code>@baseclass</code> 和企业层 Ruleset，用的是 <a href="09.Rule-resolution.html">09 Rule resolution</a> 的规则；给 Operator 加 Access Group 再切应用，在 <a href="33.Access-control.html#t1-4">33 的 1.4</a>（登录时 Pega 怎样选应用和门户）。Constellation 与传统 UI 的差别在 <a href="01.Creating-a-Pega-Platform-application.html#t1-4">01 的 1.4</a>；Portal 的 Main navigation 在 CSA <a href="../system-architect-v8/55.Configuring-Portal-content.html#t2-6">55 的 2.6</a>、<a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html#t1-7">56 的 1.7</a>。Tell Us More / Incident 是 <a href="47.Debugging-Constellation-applications.html">47</a> 用过的同一个 Sweet Life 实例。
+  </div>
+
+  <div class="box">
+    <b>三张对比图只有图，没有文字</b>
+    Scenario 里 Senior System Architect 给的复习材料是三张图表：① 导航栏：传统 UI 展开时 Create 菜单嵌在栏里、收起时是另一种样子，Constellation 的 Create 菜单是弹出的；② 怎样从外观认出传统 UI 与 Constellation 的 Portal；③ 两种架构的 Case Status 箭头条（chevron）Widget 长得不同。图抓不到，本页只记下了这三张图在比什么。Confirm 时原文要你"注意 chevron 和导航栏的样子"，就是拿这三张图去对。
+  </div>
+
+  <div class="box">
+    <b>Task 5 的标题"Add a Constellation application to Theme Cosmos"</b>
+    Theme Cosmos 是传统 UI 的一套设计系统 / 主题（与 UI Kit 并列），这里指<b>用 Theme Cosmos 的传统应用 TrackIT</b>，不是要你配置一个叫 Theme Cosmos 的东西。补抓的文档也是这么用这个词的："可以把现有的 Constellation Case 加进 UI Kit 和 Theme Cosmos 两种应用"。另外严格说加进去的是 Shipment 应用里的一个 Constellation <b>Case Type</b>，标题说成"application"。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤全部来自 Detailed Tasks（原文）；方向②的前提条件和限制来自补抓的一篇 '25 文档。视频和三张对比图抓不到。补充框 4 处，待视频或实例核实：补充一（1.4）为什么另存到 @baseclass；补充二（2.2）"资产"大概是什么；补充三（3.2）路由表做什么用；补充四（5.3）为什么方向②没有设开关。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Add the Create Product Case Type to the Tell Us More application <span class="en">把 Create Product 加进 Tell Us More</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 1
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：两个方向</h3>
+  <div class="two">
+    <div class="card"><h4>方向①：Constellation Portal 套传统 Case</h4><p>用户在 Tell Us More 的 Constellation Portal 里点 Create，打开的却是 ProConfig 那个用传统 UI（Section、Harness）画的 Create Product。Task 1 到 4。</p></div>
+    <div class="card"><h4>方向②：传统 Portal 套 Constellation Case</h4><p>用户在 TrackIT 的传统 User Portal 里点 Create，打开的是 Shipment 那个用 Constellation View 画的 Ship Parcel。Task 5。</p></div>
+  </div>
+  <p>为什么要混用：整合是逐步进行的。传统应用不可能一夜之间重写成 Constellation，先让两种架构的 Case 能在同一个 Portal 里工作，员工就不用在几个应用之间来回切换。</p>
+  <div class="box tip">
+    <b>和 48 的呼应</b>
+    <a href="48.Extending-UI-options.html#t5-2">48 的 5.2</a> 说 Constellation DX API 与传统 UI 应用集成"有一些限制"，最适合全新应用。本题就是官方给出的、在限制之内让两者共存的办法。
+  </div>
+
+  <h3 id="t1-2">1.2 ProConfig 设为 built-on</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>用 <code>Author@SL</code> / <code>pega123!</code> 登录，切到 <b>Dev Studio</b>。</li>
+    <li>页头点 <b>Application: Tell Us More › Definition</b>。</li>
+    <li>在 <b>Definition</b> 标签点 <b>Add application</b>，把 <b>ProConfig 01.01.01</b> 加为 built-on 应用。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>Built-on 让 Tell Us More 能"看见"ProConfig 的全部 Rule 和类，包括 <code>SL-ProConfig-Work-CreateProduct</code> 这个 Case Type 类（<a href="01.Creating-a-Pega-Platform-application.html#t3-5">01 的 3.5</a>）。这一步不复制任何东西，只是把 ProConfig 的 Ruleset 拼进 Tell Us More 的 Ruleset 列表（<a href="04.Application-Rulesets.html#t3-3">04 的 3.3</a>）。</p>
+
+  <h3 id="t1-3">1.3 ★ Cases &amp; data 加 CreateProduct</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 <b>Cases &amp; data</b> 标签。</li>
+    <li>在 <b>Case Types</b> 区点 <b>Add item</b>，加一行：
+      <div class="table-wrap">
+      <table>
+        <tr><th>列</th><th>填</th></tr>
+        <tr><td>（行首复选框）</td><td>勾上</td></tr>
+        <tr><td>Name</td><td><code>CreateProduct</code></td></tr>
+        <tr><td>Work ID prefix</td><td><code>C-</code></td></tr>
+        <tr><td>Implementation</td><td><code>SL-ProConfig-Work-CreateProduct</code></td></tr>
+      </table>
+      </div>
+    </li>
+    <li>点 <b>Save</b>。</li>
+  </ol>
+  <p>原文 Note：刚加的 ProConfig 在 Implementation 类下拉里没出现时，<b>登出再登录</b>。</p>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Cases &amp; data 标签列的是"这个应用认哪些 Case Type"。Implementation 指向 ProConfig 里的类，Tell Us More 不建新类，直接用别人的。</li>
+    <li>Work ID prefix <code>C-</code> 决定在 Tell Us More 里建出来的 Create Product Case 的 ID 前缀（如 C-1）。</li>
+    <li>"登出再登录"是因为 Ruleset 列表在登录时拼好、放在会话里（<a href="04.Application-Rulesets.html#t3-3">04 的 3.3</a>），改了 built-on 要重新登录才生效。这个 Note 在本题出现了三次。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 另存 pyEnableTraditionalUICoexistence</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在搜索框搜 When Rule <b>pyEnableTraditionalUICoexistence</b>。</li>
+    <li>点 <b>Save As</b>，Context 区填：
+      <div class="table-wrap">
+      <table>
+        <tr><th>项</th><th>填</th></tr>
+        <tr><td>（Context 区第一项，原文只写 Select）</td><td><b>SL Ent</b></td></tr>
+        <tr><td>Apply to</td><td><code>@baseclass</code></td></tr>
+        <tr><td>Add to Ruleset</td><td><b>Ent</b></td></tr>
+        <tr><td>Ruleset Version</td><td><b>01-01-02</b></td></tr>
+      </table>
+      </div>
+    </li>
+    <li>点 <b>Create and open</b>。</li>
+  </ol>
+  <p>原文 Note：搜索框里找不到时先<b>登出再登录</b>；还找不到，在 App Explorer 输入 <code>@baseclass</code>，走 <b>Decision › When › Show all results</b> 选它；也可以在 Dev Studio 的 <b>Record Explorer</b> 里找。</p>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>名字里的 <b>Traditional UI Coexistence</b> = "传统 UI 共存"。它是一个开关：为 true 时，Constellation 应用才允许出现传统 UI 的 Case。</li>
+    <li><code>py</code> 开头说明它是 Pega 提供、允许客户覆盖的 Rule；覆盖的方法就是 Save As 到自己的 Ruleset，然后改（<a href="09.Rule-resolution.html">09 Rule resolution</a>：同名同类时，Ruleset 列表里排在前面的赢）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：为什么另存到 @baseclass 和 Ent（推断）</b>
+    原 Rule 定义在 <code>@baseclass</code>，另存时保持同一个类，才是"覆盖"而不是"新建一个别的类上的同名 Rule"。放进企业层的 <b>Ent</b> Ruleset，是因为 Tell Us More 和 ProConfig 都在 Sweet Life 企业下，企业层的设置对这家公司的所有应用都生效（<a href="01.Creating-a-Pega-Platform-application.html#t1-3">01 的 1.3</a> 的五层）。"SL Ent"在原文里是 Context 区的第一项，推断是选择企业层的应用上下文。
+  </div>
+
+  <h3 id="t1-5">1.5 Expression 设为 true</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Advanced</b> 标签，修改或确认 <b>Expression</b>，让它求值为 <b>true</b>。</li>
+    <li>点 <b>Save</b>，然后切到 <b>App Studio</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>When Rule 的 Advanced 标签可以直接写一个布尔表达式；写 <code>true</code> 就是"永远成立"。原文说"modify or confirm"，即练习环境里可能已经是 true，确认一下即可。</p>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 本题的两个方向分别是什么？各在哪几个 Task？</summary>
+    <div class="ans">① Constellation 的 Tell Us More 用传统 UI 的 Create Product（Task 1–4）；② 传统 UI 的 TrackIT 用 Constellation 的 Ship Parcel（Task 5）。</div></details>
+  <details class="quiz"><summary>Q2. 为什么要先把 ProConfig 设为 built-on？</summary>
+    <div class="ans">让 Tell Us More 能看见 ProConfig 的 Rule 和类，Cases &amp; data 的 Implementation 才能指向 SL-ProConfig-Work-CreateProduct。</div></details>
+  <details class="quiz"><summary>Q3. Implementation 下拉里看不到 ProConfig 的类，怎么办？为什么？</summary>
+    <div class="ans">登出再登录；Ruleset 列表在登录时拼好，改了 built-on 要重新登录才生效。</div></details>
+  <details class="quiz"><summary>Q4. pyEnableTraditionalUICoexistence 另存到哪里？</summary>
+    <div class="ans">SL Ent，Apply to @baseclass，Ruleset Ent，版本 01-01-02；Advanced 标签的 Expression 求值为 true。</div></details>
+  <details class="quiz"><summary>Q5. 搜索框里找不到这个 When Rule，原文给了哪几个办法？</summary>
+    <div class="ans">登出再登录；App Explorer 输入 @baseclass，走 Decision › When › Show all results；或者用 Dev Studio 的 Record Explorer。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Generate the Traditional UI in Constellation assets <span class="en">生成"Constellation 里的传统 UI"资产</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 2
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 打开向导</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 App Studio 导航栏点 <b>Settings › Traditional UI in Constellation</b>。</li>
+    <li>点 <b>Generate assets</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>这个设置页只有在 Task 1 的共存开关打开后才有意义：它为"要在 Constellation 里显示的传统 Case"准备材料。</p>
+
+  <h3 id="t2-2">2.2 ★ 向导的四项</h3>
+  <h4>操作步骤</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>向导项</th><th>选</th></tr>
+    <tr><td>Application</td><td><b>ProConfig</b></td></tr>
+    <tr><td>Application version</td><td><b>01.01.01</b></td></tr>
+    <tr><td>Application skin</td><td><b>ProConfig</b></td></tr>
+    <tr><td>Case Types</td><td>点 <b>Add › Create Product</b></td></tr>
+  </table>
+  </div>
+  <p>点 <b>Save</b>，确认向导已经完成配置，再点 <b>Done</b>。</p>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>四项回答的是："哪个传统应用的哪个版本、用它的哪套外观（skin）、哪些 Case Type 要搬进 Constellation"。</li>
+    <li><b>Skin</b> 是传统 UI 的样式 Rule（Constellation 用的是主题 / design token，见 <a href="48.Extending-UI-options.html#t2-5">48 的 2.5</a>）。选 ProConfig 的 skin，Create Product 在 Tell Us More 里看起来就和在 ProConfig 里一样。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二："资产"大概是什么（推断）</b>
+    原文没说向导生成了什么。按功能推断，Constellation Portal 本身不会渲染 Section 和 Skin，向导要为选中的 Case Type 准备一套能被 Constellation Portal 加载的传统 UI 材料（样式表、承载传统界面的容器配置之类）。搜索时看到一篇名为 <i>Generating coexistence assets for blended UI</i> 的文档，但它属于 Smart Claims Engine 产品文档（不是 Platform 本身），没有抓正文，仅作线索。
+  </div>
+
+  <h3 id="t2-3">2.3 生成失败时换 CosmosSkin</h3>
+  <p>原文 Note：生成资产失败时，重做向导，但 <b>Application skin</b> 选 <b>CosmosSkin</b>，其他保持不变。</p>
+  <h4>涉及的概念</h4>
+  <p>按名字看，CosmosSkin 是 Theme Cosmos 的标准 skin。应用自己的 skin（ProConfig）若有某些自定义导致生成失败，退回到标准 skin 是保底办法；代价是 Create Product 的外观会变成标准 Cosmos 样式。</p>
+
+  <h3 id="t2-q">2.4 自测</h3>
+  <details class="quiz"><summary>Q1. Traditional UI in Constellation 在 App Studio 的哪里？</summary>
+    <div class="ans">导航栏 Settings › Traditional UI in Constellation，点 Generate assets。</div></details>
+  <details class="quiz"><summary>Q2. 向导的四项分别填什么？</summary>
+    <div class="ans">Application：ProConfig；Application version：01.01.01；Application skin：ProConfig；Case Types：Add › Create Product。</div></details>
+  <details class="quiz"><summary>Q3. 生成资产失败怎么办？</summary>
+    <div class="ans">重做向导，Application skin 改选 CosmosSkin，其他不变。</div></details>
+  <details class="quiz"><summary>Q4. 为什么 skin 要选 ProConfig？</summary>
+    <div class="ans">Skin 是传统 UI 的样式；用 ProConfig 自己的 skin，Create Product 在 Tell Us More 里和在 ProConfig 里外观一致。</div></details>
+  <details class="quiz"><summary>Q5. 这个向导是在 Dev Studio 还是 App Studio 里？</summary>
+    <div class="ans">App Studio。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Refresh the routing table in Dev Studio <span class="en">刷新路由表</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 3
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 Generate routing table</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>切到 <b>Dev Studio</b>，打开 <b>Tell Us More</b> 的 Application Definition。</li>
+    <li>在 <b>Definition</b> 标签往下滚到 <b>Advanced</b> 区，点 <b>Generate routing table</b>。</li>
+    <li>点 <b>Save</b>。</li>
+  </ol>
+
+  <h3 id="t3-2">3.2 ★ 为什么要刷新</h3>
+  <p>原文只给了步骤。顺序上它紧跟在 Task 2 之后：资产生成了，还要让 Tell Us More "知道"去哪里找它们。</p>
+  <div class="box extra">
+    <b>补充三：路由表做什么用（推断，待视频核实）</b>
+    推断路由表是 Constellation 应用里的一张"Case Type → 用哪种 UI 打开"的对照：Constellation 的 Case 走 DX API 和 View，被标成传统 UI 的 Case（这里的 Create Product）走传统的 Harness。Task 1 加了 Case Type、Task 2 生成了资产，这张表要重新生成才包含 Create Product；不刷新的话，Portal 可能仍按 Constellation 的方式去打开它而失败。保存在应用记录上，说明它是应用级的设置。
+  </div>
+
+  <h3 id="t3-q">3.3 自测</h3>
+  <details class="quiz"><summary>Q1. Generate routing table 按钮在哪里？</summary>
+    <div class="ans">Dev Studio，Tell Us More 的 Application Definition › Definition 标签 › Advanced 区。</div></details>
+  <details class="quiz"><summary>Q2. Task 3 为什么排在 Task 2 之后？</summary>
+    <div class="ans">要先有 Case Type 和生成好的资产，路由表重新生成时才能把 Create Product 包括进去。</div></details>
+  <details class="quiz"><summary>Q3. 生成路由表后还要做什么？</summary>
+    <div class="ans">点 Save 保存应用记录。</div></details>
+  <details class="quiz"><summary>Q4. 路由表是为 Tell Us More 还是为 ProConfig 生成？</summary>
+    <div class="ans">Tell Us More：宿主应用要知道怎样打开引入的传统 Case。</div></details>
+  <details class="quiz"><summary>Q5. Task 1 到 Task 3 里，哪几步在 Dev Studio？</summary>
+    <div class="ans">Task 1（built-on、Case Type、When Rule）和 Task 3（路由表）；Task 2 在 App Studio。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Add Create Product Case Type to the Portal <span class="en">把 Create Product 放进 Portal</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 4
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 Channels › Portal › Main navigation</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>切到 <b>App Studio</b>，导航栏点 <b>Channels</b>。</li>
+    <li>在 <b>Current Channel interfaces</b> 区打开 <b>Portal</b> Channel。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>Channels 页面和 Portal Channel 在 CSA <a href="../system-architect-v8/55.Configuring-Portal-content.html#t1-3">55 的 1.3</a>；Main navigation 就是 Portal 的菜单（<a href="../system-architect-v8/55.Configuring-Portal-content.html#t2-6">55 的 2.6</a>）。</p>
+
+  <h3 id="t4-2">4.2 ★ Create menu 加 Create Product</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Main navigation</b> 窗口的 <b>Create menu</b> 区，加上 <b>Create Product</b> Case Type。</li>
+    <li>点 <b>Save</b>。</li>
+  </ol>
+  <p>原文 Note：Create Menu 区的 Add Case Type 里没有 Create Product 时，<b>登出再登录</b>。</p>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Create menu 决定用户能从 Portal 直接新建哪些 Case。没加进去，用户在 Portal 里就没有入口，即使 Case Type 已经在应用里。</li>
+    <li>CSA <a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html#t1-7">56 的 1.7</a> 做过相反的事：把 Auditor Portal 的 Create menu 清空。</li>
+  </ul>
+
+  <h3 id="t4-q">4.3 自测</h3>
+  <details class="quiz"><summary>Q1. 在哪里把 Create Product 加进 Create 菜单？</summary>
+    <div class="ans">App Studio › Channels › Current Channel interfaces › Portal › Main navigation › Create menu。</div></details>
+  <details class="quiz"><summary>Q2. Add Case Type 里看不到 Create Product，原文怎么说？</summary>
+    <div class="ans">登出再登录。</div></details>
+  <details class="quiz"><summary>Q3. 不做 Task 4 会怎样？</summary>
+    <div class="ans">Case Type 已在应用里，但 Portal 的 Create 菜单没有入口，用户无法从 Portal 直接新建 Create Product。</div></details>
+  <details class="quiz"><summary>Q4. Constellation Portal 的 Create 菜单和传统 UI 的有什么外观差别（按 Scenario 的对比图）？</summary>
+    <div class="ans">Constellation 的 Create 菜单从导航栏弹出；传统 UI 展开导航栏时 Create 菜单嵌在栏里。</div></details>
+  <details class="quiz"><summary>Q5. Task 1 到 4 合起来，完成了哪个方向？</summary>
+    <div class="ans">方向①：Constellation 的 Tell Us More Portal 里能新建并处理传统 UI 的 Create Product。</div></details>
+</section>
+
+<!-- ================= Task 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Add a Constellation application to Theme Cosmos <span class="en">传统应用 TrackIT 用上 Constellation Case</span></h2>
+  <div class="meta">对应 Detailed Tasks · Task 5；补抓文档：Creating a Constellation Case Type in a traditional UI application
+    <a href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t5-1">5.1 ★ 给 Author@SL 加 TrackIT:Authors</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>切到 <b>Dev Studio</b>，点 <b>Configure › Org &amp; Security › Organization › Operators</b>。</li>
+    <li>打开 <b>Author@SL</b> 的 Operator 资料。</li>
+    <li>在 <b>Application Access</b> 区加上 Access Group <b>TrackIT:Authors</b>。</li>
+    <li>点 <b>Save</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>Operator 能进哪些应用，由它的 Access Group 列表决定；登录后可以在这些应用之间切换（<a href="33.Access-control.html#t1-4">33 的 1.4</a>）。不加这一项，下一步的 Switch Application 里就没有 TrackIT。</p>
+
+  <h3 id="t5-2">5.2 切到 TrackIT、确认 Shipment</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Dev Studio 页头点 <b>Application: Tell Us More › Switch Application › TrackIT</b>。</li>
+    <li>在 Dev Studio 打开 <b>TrackIT</b> 的 Application Definition。</li>
+    <li>确认 <b>Shipment</b> 已列为 built-on 应用。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>和 1.2 是同一件事，只是这次练习环境已经配好了，你只需确认。TrackIT 以 Shipment 为 built-on，才能看见 <code>SL-Shipment-Work-ShipParcel</code>。</p>
+
+  <h3 id="t5-3">5.3 ★ 加 Ship → ShipParcel</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 <b>Cases &amp; data</b> 标签。</li>
+    <li>在 <b>Case Types</b> 区点 <b>Add item</b>，加一行：
+      <div class="table-wrap">
+      <table>
+        <tr><th>列</th><th>填</th></tr>
+        <tr><td>（行首复选框）</td><td>勾上</td></tr>
+        <tr><td>Name</td><td><code>Ship</code></td></tr>
+        <tr><td>Work ID prefix</td><td><code>S-</code></td></tr>
+        <tr><td>Implementation</td><td><code>SL-Shipment-Work-ShipParcel</code></td></tr>
+      </table>
+      </div>
+    </li>
+    <li>点 <b>Save</b>。</li>
+  </ol>
+  <h4>涉及的概念（补抓文档）</h4>
+  <p>'25 文档 <i>Creating a Constellation Case Type in a traditional UI application</i> 讲的正是方向②：</p>
+  <ul>
+    <li>可以在用传统 UI 架构的应用里包含 Constellation Case，把两种架构混用，在保持应用连续性的同时把 Constellation 引进现有产品。</li>
+    <li>开始前：确认应用支持 Constellation 组件，并了解混合架构的限制（文档 <i>Limitations when using Constellation with traditional UI</i>）。</li>
+    <li>最佳实践是<b>新应用用 Constellation 编写</b>；现有的、用 UI Kit 编写的传统应用做不到这一点时，可以往里加 Constellation Case Type，此时必须把 When Rule <b>pyEnableCoexistence</b> 设为 True，相关选项才会出现。</li>
+    <li>Constellation 应用新建时会自动把 <b>PegaAPI</b> 角色加进角色列表；<b>用 Constellation Case 的传统应用要手工加 PegaAPI 角色</b>，否则 mashup 之类的功能不能正常工作。</li>
+    <li>文档还有两篇相关：把现有 Constellation Case Type 复用进 UI Kit 和 Theme Cosmos 应用（本题就是这种）；给传统应用里的 Constellation Case <b>导入 Constellation 主题</b>，让它和原生传统 Case 外观一致。</li>
+  </ul>
+  <div class="box">
+    <b>两个名字相近的开关</b>
+    Task 1 用的是 <code>pyEnableTraditionalUICoexistence</code>（Constellation 应用里放传统 Case）；文档里方向②要的是 <code>pyEnableCoexistence</code>（传统应用里放 Constellation Case）。不要混成一个。
+  </div>
+  <div class="box extra">
+    <b>补充四：为什么方向②在本题没有设开关（推断）</b>
+    Task 5 的步骤里没有 pyEnableCoexistence，也没有 PegaAPI 角色。推断练习环境已经预先配好（TrackIT 本来就为 Constellation 共存准备过）；或者 Shipment 的 Case 是直接复用的现成 Constellation Case Type，走的是文档"Reusing a Constellation Case Type from an existing application"那条路径，前提已由环境满足。在自己的项目里做方向②时，按文档检查这两项。
+  </div>
+
+  <h3 id="t5-4">5.4 Refresh Case Types</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Case Types</b> 导航菜单点 <b>Refresh Case Types</b>，确认列表里出现 <b>Ship Parcel</b>。</li>
+    <li>切到 <b>App Studio</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>Name 填的是 Ship，列表里显示的却是 Ship Parcel，推断显示名取自 Shipment 里那个 Case Type 本身的名称。Refresh 让 Dev Studio 的 Case Type 浏览器重新读一遍应用记录。</p>
+
+  <h3 id="t5-5">5.5 ★ Confirm：两次预览、一次查数据</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>（当前是 TrackIT）在 App Studio 点 <b>Preview</b>。</li>
+    <li>在 <b>Create</b> 菜单打开 <b>Ship Parcel</b> Case。</li>
+    <li>确认 Ship Parcel Case 停在 <b>Schedule deliver</b> 任务上：TrackIT User Portal 的<b>传统 UI</b> 套着 Ship Parcel Case 的 <b>Constellation UI</b>。注意 Case Status chevron Widget 的行为和样式，以及导航栏的样子。</li>
+    <li>点 <b>Exit Preview</b> 回到 App Studio。</li>
+    <li>在 App Studio 切到 <b>Tell Us More</b> 应用，点 <b>Preview</b>。</li>
+    <li>在应用的导航栏新建一个 <b>Create Product</b> Case。</li>
+    <li>建一个新产品：Tell Us More User Portal 的 <b>Constellation UI</b> 套着 Create Product Case 的<b>传统 UI</b>。注意 chevron Widget 和外层 UI 元素的样式、行为都变了。</li>
+    <li>点 <b>Create</b>，再点 <b>Approve</b>，提交并批准新产品。</li>
+    <li>点 <b>Exit Preview</b>。</li>
+    <li>在 App Studio 导航栏点 <b>Data › Product › Records</b>，确认新产品在里面。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="two">
+    <div class="card"><h4>TrackIT 预览：外传统、内 Constellation</h4><p>导航栏、页头是传统 Portal 的；Case 区域的 chevron、表单是 Constellation 的。</p></div>
+    <div class="card"><h4>Tell Us More 预览：外 Constellation、内传统</h4><p>导航栏（弹出式 Create 菜单）是 Constellation 的；Case 区域是 ProConfig 的 Section 和 skin。</p></div>
+  </div>
+  <p>最后一步查 Data › Product › Records，证明传统 Case 在 Constellation Portal 里不只是"显示出来"，而是真的跑完了流程、写入了数据。</p>
+
+  <h3 id="t5-q">5.6 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么要先给 Author@SL 加 TrackIT:Authors？</summary>
+    <div class="ans">Operator 能进哪些应用由 Access Group 决定；不加就无法 Switch Application 到 TrackIT。</div></details>
+  <details class="quiz"><summary>Q2. TrackIT 里加的 Case Type 填什么？</summary>
+    <div class="ans">Name：Ship；Work ID prefix：S-；Implementation：SL-Shipment-Work-ShipParcel；保存后 Refresh Case Types，看到 Ship Parcel。</div></details>
+  <details class="quiz"><summary>Q3. 文档说传统应用要用 Constellation Case，必须设哪个 When Rule？还要手工加什么？</summary>
+    <div class="ans">pyEnableCoexistence 设为 True；手工加 PegaAPI 角色（Constellation 应用新建时自动有，传统应用没有）。</div></details>
+  <details class="quiz"><summary>Q4. 预览 Ship Parcel 时 Case 停在哪个任务？看到的是什么组合？</summary>
+    <div class="ans">Schedule deliver；TrackIT 传统 User Portal 套 Constellation 的 Ship Parcel Case。</div></details>
+  <details class="quiz"><summary>Q5. 怎样确认 Create Product 真的处理完了？</summary>
+    <div class="ans">Create → Approve 后，在 App Studio 的 Data › Product › Records 里看到新产品。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>6. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Traditional UI</td><td>传统 UI</td><td>Section + Harness + Skin 的 UI 架构（UI Kit、Theme Cosmos）</td></tr>
+    <tr><td>Theme Cosmos</td><td>Cosmos 主题</td><td>传统 UI 的一套设计系统，TrackIT 用的就是它</td></tr>
+    <tr><td>Coexistence</td><td>共存</td><td>两种 UI 架构的 Case 在同一个应用里工作</td></tr>
+    <tr><td>pyEnableTraditionalUICoexistence</td><td>传统 UI 共存开关</td><td>Constellation 应用里放传统 Case</td></tr>
+    <tr><td>pyEnableCoexistence</td><td>共存开关（文档）</td><td>传统应用里放 Constellation Case</td></tr>
+    <tr><td>Traditional UI in Constellation</td><td>Constellation 里的传统 UI</td><td>App Studio 的设置页，生成资产</td></tr>
+    <tr><td>Generate assets</td><td>生成资产</td><td>为选中的传统 Case Type 准备材料</td></tr>
+    <tr><td>Application skin / CosmosSkin</td><td>应用外观 / Cosmos 标准外观</td><td>传统 UI 的样式；失败时退回 CosmosSkin</td></tr>
+    <tr><td>Generate routing table</td><td>生成路由表</td><td>Application Definition › Advanced 区</td></tr>
+    <tr><td>Create menu</td><td>新建菜单</td><td>Portal 的 Main navigation 里，决定能从 Portal 建哪些 Case</td></tr>
+    <tr><td>Refresh Case Types</td><td>刷新 Case Type 列表</td><td>Dev Studio 的 Case Types 导航菜单</td></tr>
+    <tr><td>Case Status chevron</td><td>Case 状态箭头条</td><td>两种架构外观不同，用来辨认</td></tr>
+    <tr><td>PegaAPI role</td><td>PegaAPI 角色</td><td>传统应用用 Constellation Case 时要手工加</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>方向① vs 方向②</h4><p>①Constellation Portal 套传统 Case：开关 + 资产 + 路由表 + Create menu；②传统 Portal 套 Constellation Case：built-on + Case Type（本题环境）。</p></div>
+    <div class="card"><h4>两个开关</h4><p>pyEnableTraditionalUICoexistence：宿主是 Constellation；pyEnableCoexistence：宿主是传统应用。</p></div>
+    <div class="card"><h4>Built-on vs Cases &amp; data</h4><p>Built-on 让应用看得见别人的类；Cases &amp; data 声明"我要用这个类当 Case Type"。两步都要。</p></div>
+    <div class="card"><h4>Skin vs 主题</h4><p>Skin 管传统 UI 的样式；Constellation 用主题和 design token。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>7. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Tell Us More 的 built-on 里有 ProConfig 01.01.01</li>
+    <li>☐ Tell Us More 的 Cases &amp; data 有 CreateProduct（C-，SL-ProConfig-Work-CreateProduct）</li>
+    <li>☐ pyEnableTraditionalUICoexistence 已另存到 SL Ent · @baseclass · Ent 01-01-02，Expression 为 true</li>
+    <li>☐ Traditional UI in Constellation 向导为 ProConfig 01.01.01 的 Create Product 生成了资产（失败时用 CosmosSkin）</li>
+    <li>☐ Tell Us More 的 Application Definition 点过 Generate routing table 并保存</li>
+    <li>☐ Portal 的 Create menu 里有 Create Product</li>
+    <li>☐ Author@SL 有 TrackIT:Authors；TrackIT 的 built-on 有 Shipment</li>
+    <li>☐ TrackIT 的 Cases &amp; data 有 Ship（S-，SL-Shipment-Work-ShipParcel），Refresh 后看到 Ship Parcel</li>
+    <li>☐ TrackIT 预览：Ship Parcel 停在 Schedule deliver</li>
+    <li>☐ Tell Us More 预览：Create Product 走完 Create → Approve，Data › Product › Records 里有新产品</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>8. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线下一项</b>：<a href="50.Exploring-the-DX-API.html">50 Exploring the DX API</a>（同一个 Sweet Life 实例，用 Postman 调 Incident 的 DX API；路线最后一项）。</li>
+    <li><b>本题练的 Module</b>：<a href="48.Extending-UI-options.html">48 Extending UI options</a>（5.2 说 Constellation DX API 与传统应用集成有限制）。</li>
+    <li><b>本目录相关</b>：<a href="01.Creating-a-Pega-Platform-application.html#t3-5">01 的 3.5</a>（built-on 应用）、<a href="04.Application-Rulesets.html">04 Application Rulesets</a>（Ruleset 列表在登录时拼好，所以要重新登录）、<a href="09.Rule-resolution.html">09 Rule resolution</a>（Save As 覆盖 py Rule）、<a href="33.Access-control.html#t1-4">33 的 1.4</a>（Access Group 决定能进哪些应用）、<a href="47.Debugging-Constellation-applications.html">47</a>（同一个 Tell Us More 应用）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/55.Configuring-Portal-content.html">55 Configuring Portal content</a>（Channel、Portal、Main navigation）、<a href="../system-architect-v8/56.Creating-a-Constellation-Portal.html">56 Creating a Constellation Portal</a>（Create menu）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Blending Traditional UI and Constellation」Challenge (v3) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

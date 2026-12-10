@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Updating Assignment routing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Updating Assignment routing</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="22.Updating-Assignment-routing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create the Work Group and Work Queue</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂两张表：谁指向谁</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 建 Work Group：Payroll@TGB</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 建 Work Queue：TGBPayrollWB</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 组织字段从哪来</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Update the Assignment to route to the new Work Queue</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 读懂：路由和 Case 状态两件事</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 打开 Payroll Setup 的 Life Cycle</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 配置 Review selections Step</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 验证与排错</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Updating Assignment routing</h1>
+  <div class="cn">更新 Assignment 路由：为 Payroll 建团队和队列，并把审核步骤送进去 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRApps / TGB</span>
+  </div>
+
+  <p><a href="21.Organization-records.html">21 Organization records</a> 的配套练习：按 <a href="21.Organization-records.html#t2-2">21 的 2.2</a>、<a href="21.Organization-records.html#t2-3">2.3</a> 在 Dev Studio 建一个 Work Group 和一个 Work Queue，再把一个 Step 的路由改到新队列。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>HR 部门要能把新员工加进公司薪资系统，PegaHR 应用里已有做这件事的 Case Type（<b>Payroll Setup</b>）。Business Architect 认为现有业务流程暂时够用，但流程用的 Work Queue 和 TGB 新的组织结构对不上。HR 要求：新建一个 Work Queue 和一个 Work Group，匹配新的组织结构。Scenario 还说：改动要做在当前 <b>Complete enrollment</b> Process 的一个副本里。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有演示视频；要先在 Challenge 页点 Initialize Pega instance 启动实例（最多 5 分钟）。</p>
+
+  <h3>做完后你应该能够</h3>
+  <ul>
+    <li>在 Dev Studio 里建 Work Group 和 Work Queue，并说清两者为什么互相引用。</li>
+    <li>把一个 Assignment 路由到指定的 Work Queue，并在 Case history 里核实。</li>
+  </ul>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>做完后应该是</th></tr>
+    <tr><td>Work Group</td><td>Short description <b>TGB Payroll</b>；Work Group name <b>Payroll@TGB</b>；Manager <b>Manager@TGB</b>；Default Work Queue <b>default@TGB</b></td></tr>
+    <tr><td>Work Queue</td><td>Short description <b>TGB Payroll Work Queue</b>；Work Queue <b>TGBPayrollWB</b>；Name <b>TGB</b>；Division <b>Finance</b>；Unit <b>Accounting</b>；Work Group <b>Payroll@TGB</b></td></tr>
+    <tr><td>Payroll Setup › Review selections Step</td><td>Route to <b>Work Queue</b>；Work Queue name <b>TGBPayrollWB</b>；Set Case Status <b>Pending-Fulfillment</b></td></tr>
+    <tr><td>运行时</td><td>Case 推进到 Complete enrollment Stage 后，Case history 显示 Assignment 进了这个 Work Queue</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，上表按 Detailed Tasks 的三张值表和 "Confirm your work" 整理。</p>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>建 Work Group</td><td>Dev Studio 页头 <b>Create</b> › <b>Organization</b> › <b>Work Group</b></td><td>组织记录在 Dev Studio 的 Create 菜单里建（21 的 2.2）</td></tr>
+    <tr><td>2</td><td>建 Work Queue</td><td>Dev Studio 页头 <b>Create</b> › <b>Organization</b> › <b>Work Queue</b></td><td>要逐项指定 Division / Unit / Work Group，App Studio 的 Create Work Queue 做不到（21 的 2.4）</td></tr>
+    <tr><td>3</td><td>改 Review selections 的路由</td><td>Dev Studio 打开 <b>Payroll Setup</b> Case Type → Case Life Cycle → Step 的属性面板</td><td>Detailed Tasks 指定 Dev Studio；Case Life Cycle 和 App Studio 是同一个设计器</td></tr>
+    <tr><td>4</td><td>验证</td><td><b>Web Portal</b> → Case 的 history</td><td>Confirm your work 指定</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/updating-assignment-routing/v9/in/92306/92316" target="_blank">Challenge：Updating Assignment routing (v9) ↗</a> Scenario</td><td>全部 10 min</td></tr>
+    <tr><td>1、2</td><td>同页 Detailed Tasks 1、2 + Confirm your work</td><td>—</td></tr>
+    <tr><td>1.2、1.3 依据</td><td>21 号抓过：Academy Topic 转载的 Creating Work Groups / Creating a Work Queue；docs <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-work-groups.html" target="_blank">creating-work-groups</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-work-queue.html" target="_blank">creating-work-queue</a></td><td>—</td></tr>
+    <tr><td>2.3 依据</td><td>21 号抓过：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/assigning-tasks-users.html" target="_blank">Assigning tasks to users</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 页没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：做完之后谁指向谁</h3>
+  <div class="hier">
+    <div class="lvl top">TGB（Organization）› Finance（Division）› Accounting（Unit）</div>
+    <div class="lvl stage">Work Queue TGBPayrollWB：属于 Accounting Unit，默认 Work Group = Payroll@TGB</div>
+    <div class="lvl process">Work Group Payroll@TGB：manager = Manager@TGB，默认 Work Queue = default@TGB</div>
+    <div class="lvl step">Payroll Setup › Review selections Step：Route to Work Queue TGBPayrollWB，Case 状态 Pending-Fulfillment</div>
+  </div>
+
+  <div class="box">
+    <b>Scenario 说"做在副本里"，Detailed Tasks 没有这一步</b>
+    Scenario 最后一句要求在当前 Complete enrollment Process 的<b>副本</b>里改。但 Detailed Tasks 直接在 Payroll Setup 的 Case Life Cycle 里改 Review selections Step，没有任何"复制 Process"的步骤，Confirm your work 也只看路由结果。按 Detailed Tasks 做即可。如果你要照 Scenario 做：在 Dev Studio 打开 Complete enrollment 的 Flow Rule，Save as 到可写的 Ruleset 版本（同名同类，Rule resolution 会取更高版本），再在副本里改。这和 <a href="20.Configuring-Flow-Action-post-processing.html#t2-3">20 的 2.3</a> 讲的"不要改锁定版本里的 Rule"是同一个道理。
+  </div>
+
+  <div class="box tip">
+    <b>和 21 模块、CSA 16 的衔接</b>
+    Task 1 的两张表逐字段对应 <a href="21.Organization-records.html#t2-2">21 的 2.2</a>（Work Group）和 <a href="21.Organization-records.html#t2-3">2.3</a>（Work Queue）；为什么 Work Group 的默认队列填的是 default@TGB 而不是新队列，答案在 <a href="21.Organization-records.html#t2-1">21 的 2.1</a>（互相依赖）和 <a href="21.Organization-records.html#t1-4">1.4</a>（多对多）。Task 2 的 Route to Work Queue 见 CSA <a href="../system-architect-v8/16.Routing-Assignments-to-users.html#t1-5">16 的 1.5</a>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    三张值表是原文，配置步骤以 21 号抓过的官方文档为依据。原页面有两张"配置完的样子"截图抓不到，紫色补充框 2 处，都待截图核实：补充一（1.3）Work Queue 表单上表里没写的字段（Type 等）；补充二（2.3）Review selections 的属性面板里 Route to / Work Queue name / Set Case Status 三项的位置。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create the Work Group and Work Queue <span class="en">建 Work Group 和 Work Queue</span></h2>
+  <div class="meta">对应 Task 1 · 约 5 分钟 · 原页面小节：Detailed Tasks 1 · 涉及 21 的 2.1–2.3
+    <a href="https://academy.pega.com/challenge/updating-assignment-routing/v9/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂两张表：谁指向谁</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>值</th><th>指向</th><th>注意</th></tr>
+    <tr><td>Work Group › Default Work Queue</td><td>default@TGB</td><td>组织的兜底队列</td><td><b>不是</b>新建的 TGBPayrollWB</td></tr>
+    <tr><td>Work Group › Manager</td><td>Manager@TGB</td><td>已有 operator</td><td>实例里预置</td></tr>
+    <tr><td>Work Queue › Work Group</td><td>Payroll@TGB</td><td>刚建的 Work Group</td><td>所以必须先建 Work Group</td></tr>
+    <tr><td>Work Queue › Name / Division / Unit</td><td>TGB / Finance / Accounting</td><td>组织结构里已有的三层</td><td>队列挂在 Accounting 这个 Unit 上</td></tr>
+  </table>
+  </div>
+  <p>为什么 Work Group 的默认队列是 default@TGB：建 Work Group 时新队列还不存在，只能先填已有的（<a href="21.Organization-records.html#t2-1">21 的 2.1</a>）。Challenge 没要求回头改成 TGBPayrollWB，这也说得通：Work Group 和 Work Queue 是多对多（<a href="21.Organization-records.html#t1-4">21 的 1.4</a>），TGBPayrollWB 属于 Payroll@TGB 并不要求它是 Payroll@TGB 的<b>默认</b>队列。Assignment 去哪个队列由 Step 的路由决定（Task 2），不靠 Work Group 的默认队列。</p>
+
+  <h3 id="t1-2">1.2 建 Work Group：Payroll@TGB</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>启动实例，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>Dev Studio 页头 <b>Create</b> › <b>Organization</b> › <b>Work Group</b>（原页面 Tip）。</li>
+    <li><b>Short description</b>：<code>TGB Payroll</code>；<b>Work Group name</b>：<code>Payroll@TGB</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li>Settings 区：<b>Manager</b>：<code>Manager@TGB</code>；<b>Default Work Queue</b>：<code>default@TGB</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>名字 Payroll@TGB 符合"名字 + @ + 组织名"的最佳实践（21 的 2.2）。</li>
+    <li>Manager@TGB 是这个团队的汇报经理：组员错过期限时，系统靠 Work Group 找到他发通知。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 建 Work Queue：TGBPayrollWB</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Dev Studio 页头 <b>Create</b> › <b>Organization</b> › <b>Work Queue</b>（原页面 Tip）。</li>
+    <li><b>Short description</b>：<code>TGB Payroll Work Queue</code>；<b>Work Queue</b>：<code>TGBPayrollWB</code>。</li>
+    <li><span class="kbd">Create and open</span>。</li>
+    <li>Organization 区：<b>Name</b> <code>TGB</code>，<b>Division</b> <code>Finance</code>，<b>Unit</b> <code>Accounting</code>，<b>Work Group</b> <code>Payroll@TGB</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：表里没写的字段（待截图核实）</b>
+    按 21 的 2.3（文档），Work Queue 标签还有 General 区的 <b>Type</b>：本题队列给 HR / 财务人员处理，应为 <b>Standard</b>（默认值），不是 Robotic。Contacts（新工作通知谁）和 Roles（谁能处理）是可选项，表里没给就留空；留空 Roles 意味着能访问这个队列的人都能处理其中工作。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>名字以 <b>WB</b> 结尾：workbasket 是 Work Queue 的旧名（类名仍是 Data-Admin-WorkBasket）。文档现在建议用 WQ，但判分按表里的 <code>TGBPayrollWB</code>，原样照抄。</li>
+    <li>Confirm your work 的最后一句写的是 "TGBPayroll Work Queue"，指的就是这个 TGBPayrollWB，history 里显示的可能是 short description 或队列 ID，以实例为准。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 组织字段从哪来</h3>
+  <ul>
+    <li>Name / Division / Unit 三格要填组织结构里<b>已经存在</b>的记录：TGB 组织、Finance 部门、Accounting 单位。实例应已预置这三层（场景说的"新组织结构"）。</li>
+    <li>如果 Division 或 Unit 的下拉里找不到 Finance / Accounting，先去组织图看结构：Dev Studio 页头 Configure › Org &amp; Security › Organization › Organizational Chart（<a href="21.Organization-records.html#t3-4">21 的 3.4</a>）。</li>
+    <li>Work Queue 属于 Unit，所以这个队列在组织报表里算 Accounting 的；但谁能从里面拿活，看的是 Work Group 成员和 Roles。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么必须先建 Work Group 再建 Work Queue？</summary>
+    <div class="ans">Work Queue 的 Work Group 字段要填 Payroll@TGB，它得先存在；Work Group 的默认队列则先用已有的 default@TGB。</div></details>
+  <details class="quiz"><summary>Q2. Payroll@TGB 的默认 Work Queue 是什么？为什么不是新队列？</summary>
+    <div class="ans">default@TGB。建 Work Group 时新队列还不存在；而且两者多对多，TGBPayrollWB 属于这个组不要求它是默认队列。</div></details>
+  <details class="quiz"><summary>Q3. TGBPayrollWB 挂在组织结构的哪一层？</summary>
+    <div class="ans">TGB › Finance › Accounting，属于 Accounting 这个 Unit。</div></details>
+  <details class="quiz"><summary>Q4. 队列名为什么以 WB 结尾？</summary>
+    <div class="ans">workbasket 是 Work Queue 的旧名；文档现建议 WQ，但本题按表里的名字照填。</div></details>
+  <details class="quiz"><summary>Q5. 建 Work Group 和 Work Queue 的菜单路径？</summary>
+    <div class="ans">Dev Studio 页头 Create › Organization › Work Group / Work Queue。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Update the Assignment to route to the new Work Queue <span class="en">把审核步骤路由到新队列</span></h2>
+  <div class="meta">对应 Task 2 · 约 5 分钟 · 原页面小节：Detailed Tasks 2 / Confirm your work · 涉及 CSA 16 的 1.5
+    <a href="https://academy.pega.com/challenge/updating-assignment-routing/v9/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 读懂：路由和 Case 状态两件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>值</th><th>意思</th></tr>
+    <tr><td>Route to</td><td>Work Queue</td><td>不给某个人，给一个团队共享队列，谁有空谁拿（CSA <a href="../system-architect-v8/16.Routing-Assignments-to-users.html#t1-2">16 的 1.2</a> 四个选项之一）</td></tr>
+    <tr><td>Work Queue name</td><td>TGBPayrollWB</td><td>Task 1 建的队列</td></tr>
+    <tr><td>Set Case Status</td><td>Pending-Fulfillment</td><td>Case 走到这一步时，状态改成"等待履行"（Pending- 开头的状态表示在等某件事完成）</td></tr>
+  </table>
+  </div>
+  <p>两件事互相独立：路由决定<b>谁</b>来做这一步，Case 状态决定这一步期间 Case <b>处于什么阶段</b>（报表和条件里会用到）。</p>
+
+  <h3 id="t2-2">2.2 打开 Payroll Setup 的 Life Cycle</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Dev Studio 里打开 <b>Payroll Setup</b> Case Type，显示 Case Life Cycle。</li>
+    <li>选中 <b>Review selections</b> Step（它在 Complete enrollment Stage / Process 里，验证时要推进到这个 Stage）。</li>
+  </ol>
+
+  <h3 id="t2-3">2.3 ★ 配置 Review selections Step</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Step 的上下文属性面板（原文 contextual menu）里：<b>Route to</b> 选 <b>Work Queue</b>。</li>
+    <li><b>Work Queue name</b> 选或填 <code>TGBPayrollWB</code>。</li>
+    <li><b>Set Case Status</b> 填 <code>Pending-Fulfillment</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：属性面板长什么样（待截图核实）</b>
+    按 Assigning tasks to users（文档）：选中 Step 后右侧面板的 <b>Route to</b> 下拉有 Current user / Specific user / Work Queue / Custom / Use business logic；选 Work Queue 后出现队列名输入框，可以从列表选，也可以选 Create Work Queue 新建。<b>不要</b>用 Create Work Queue 现建，那样会建出另一条组织信息从应用复制的队列（21 的 2.4），要选 Task 1 建好的 TGBPayrollWB。Set Case Status 一般在同一面板的 General 区或"Advanced"区。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Step 的路由配置背后是 Assignment shape 的 Router（ToWorkbasket 一类的标准路由 activity）：Route to Work Queue 等于把 Assignment 放进那个 workbasket。</li>
+    <li>找不到合适去处时，标准路由会兜底到 default@TGB（21 的 2.4），所以 history 里看到 default@TGB 说明队列名没配对。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ 验证与排错</h3>
+  <h4>操作步骤（Confirm your work）</h4>
+  <ol>
+    <li>打开 Web Portal。</li>
+    <li>新建一个 <b>Payroll Setup</b> Case。</li>
+    <li>推进到 <b>Complete enrollment</b> Stage。</li>
+    <li>查看 Case history，确认 Case 被分配到 TGBPayroll Work Queue。</li>
+    <li>回到 Challenge 页点 Mark as Complete。</li>
+  </ol>
+  <h4>常见错误对照</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>原因与处理</th></tr>
+    <tr><td>history 里显示进了 default@TGB 或别的队列</td><td>Review selections 的 Work Queue name 没改成 TGBPayrollWB，或改了没 Save</td></tr>
+    <tr><td>history 里显示分给了某个人</td><td>Route to 还是 Current user / Specific user</td></tr>
+    <tr><td>Work Queue name 下拉里没有 TGBPayrollWB</td><td>Task 1 的队列没保存，或名字拼错</td></tr>
+    <tr><td>保存 Work Queue 时报 Work Group 不存在</td><td>先建 Payroll@TGB（1.2）</td></tr>
+    <tr><td>Division / Unit 填不进去</td><td>组织结构里没有 Finance / Accounting，去组织图核对（1.4）</td></tr>
+    <tr><td>Case 状态没变成 Pending-Fulfillment</td><td>Set Case Status 没填或拼写不对（大小写和连字符）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Review selections 的 Route to 选什么？队列名是什么？</summary>
+    <div class="ans">Work Queue；TGBPayrollWB。</div></details>
+  <details class="quiz"><summary>Q2. Set Case Status 和路由有什么区别？</summary>
+    <div class="ans">路由决定谁来做这一步；Case 状态表示这一步期间 Case 处于什么阶段（Pending-Fulfillment）。</div></details>
+  <details class="quiz"><summary>Q3. 为什么不在 Route to 里用 Create Work Queue 现建队列？</summary>
+    <div class="ans">那样会新建一条组织信息从应用复制、Work Group 用建者当前组的队列，不是 Task 1 按要求建的 TGBPayrollWB。</div></details>
+  <details class="quiz"><summary>Q4. 怎么确认路由生效？</summary>
+    <div class="ans">Web Portal 新建 Payroll Setup，推进到 Complete enrollment，看 Case history 里 Assignment 进了 TGBPayroll 队列。</div></details>
+  <details class="quiz"><summary>Q5. history 里看到 default@TGB，最可能的原因？</summary>
+    <div class="ans">队列名没配对，标准路由兜底到了组织的默认队列。</div></details>
+</section>
+
+<!-- ================= 3. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Work Group</td><td>工作组</td><td>Payroll@TGB</td></tr>
+    <tr><td>Work Queue（workbasket）</td><td>工作队列</td><td>TGBPayrollWB</td></tr>
+    <tr><td>Default Work Queue</td><td>默认工作队列</td><td>Work Group 上的字段，本题 default@TGB</td></tr>
+    <tr><td>Manager</td><td>经理</td><td>Manager@TGB</td></tr>
+    <tr><td>Division / Unit</td><td>部门 / 单位</td><td>Finance / Accounting</td></tr>
+    <tr><td>Payroll Setup</td><td>薪资设置 Case Type</td><td>本题改的 Case Type</td></tr>
+    <tr><td>Complete enrollment</td><td>完成登记</td><td>Review selections 所在的 Stage / Process</td></tr>
+    <tr><td>Review selections</td><td>审核选择</td><td>改路由的 Step</td></tr>
+    <tr><td>Route to</td><td>路由到</td><td>本题选 Work Queue</td></tr>
+    <tr><td>Set Case Status</td><td>设置 Case 状态</td><td>Pending-Fulfillment</td></tr>
+    <tr><td>Case history</td><td>Case 历史</td><td>验证路由去向的地方</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Work Group 的默认队列 vs Step 路由的队列</h4><p>前者是组的属性（default@TGB）；Assignment 实际去哪由 Step 的 Route to 决定（TGBPayrollWB）。</p></div>
+    <div class="card"><h4>Dev Studio 建队列 vs App Studio 现建</h4><p>Dev Studio 能逐项指定 Division / Unit / Work Group；App Studio 的 Create Work Queue 自动沿用应用和建者的设置。</p></div>
+    <div class="card"><h4>路由 vs Case 状态</h4><p>谁来做 vs Case 处于什么阶段，同一个面板里两个独立设置。</p></div>
+    <div class="card"><h4>Scenario vs Detailed Tasks</h4><p>Scenario 说在 Process 副本里改；Detailed Tasks 直接改 Step。判分按后者。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. 自查 ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1</h3>
+  <ul>
+    <li>☐ Work Group <b>Payroll@TGB</b>（TGB Payroll），Manager <b>Manager@TGB</b>，Default Work Queue <b>default@TGB</b>，已保存</li>
+    <li>☐ Work Queue <b>TGBPayrollWB</b>（TGB Payroll Work Queue），TGB / Finance / Accounting，Work Group <b>Payroll@TGB</b>，已保存</li>
+  </ul>
+  <h3>Task 2</h3>
+  <ul>
+    <li>☐ Payroll Setup › Review selections：Route to <b>Work Queue</b> = <b>TGBPayrollWB</b></li>
+    <li>☐ Set Case Status <b>Pending-Fulfillment</b></li>
+    <li>☐ Case Type 已保存</li>
+  </ul>
+  <h3>验证</h3>
+  <ul>
+    <li>☐ Web Portal 新建 Payroll Setup，推进到 Complete enrollment，Case history 显示进了 TGBPayroll 队列</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<!-- ================= 5. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Module</b>：<a href="21.Organization-records.html">21 Organization records</a>（三层结构、Work Group 与 Work Queue、operator 路由设置）。</li>
+    <li><b>路线上的下一项</b>：<a href="23.Case-Management-Intermediate-Mission-Exercise.html">23. Case Management Intermediate Mission Exercise</a>（本 Mission 的综合练习）。</li>
+    <li><b>本目录相关</b>：<a href="13.Extending-Service-Level-Agreement-configurations.html">13</a>（队列里的工作按 Urgency 排序取用）、<a href="20.Configuring-Flow-Action-post-processing.html">20</a>（不改锁定版本里的 Rule，对应本页 Scenario 黄框）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/16.Routing-Assignments-to-users.html">16 Routing Assignments to users</a>（Route to 四个选项）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="37.Auditing-changes-to-the-value-of-fields.html">37 Auditing changes to the value of fields</a>（同一个 Payroll Setup，审计银行信息三个字段）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="40.Automating-actions-when-a-property-value-changes.html">40</a>（Payroll Setup 的银行信息表单）、<a href="42.Queuing-a-task-for-background-processing.html">42</a>（在 Complete enrollment Stage、Review selections 之后加后台上传和确认邮件）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Updating Assignment routing」Challenge (v9) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

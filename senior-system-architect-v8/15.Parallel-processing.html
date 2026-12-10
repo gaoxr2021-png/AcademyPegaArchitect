@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parallel processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Parallel processing</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="15.Parallel-processing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Parallel processing in Pega applications</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Stage 里的并行 Process</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 主 Process 与子 Process</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Split Join：不同的子流程，再汇合</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Split For Each：同一个子流程，按列表跑多份</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Spinoff：分出去，不回来</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 四种做法对照与锁定提醒</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. Split for Each shape</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 场景：同一审批发给多人</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 把 shape 放进流程</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Join：All / Any / Iterate / Some</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Page property、Flow name、When</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Iterate / Some 的附加设置与导航</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li><a href="#t3">3. Split Join shape</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 场景：抵押贷款的两条线</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 放 shape 与 Join 条件</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 每个子流程的工作上下文</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 第二个、更多子流程与文档字段</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. Adding additional configuration to a subprocess</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 为什么要换子流程的上下文</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Define flow 三个选项</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ Spinoff flow 勾选框</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 导航链接三个勾选框</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#quiz">6. 模块综合练习</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Parallel processing</h1>
+  <div class="cn">并行处理：让一个 Case 里的几件事同时进行 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">约 35 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Case Management Intermediate</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>一个 Case 里经常有几件互不依赖的事：面试候选人的同时核查工作经历，向多家供应商同时询价，库存不足时另起一条补货线。如果一件做完才做下一件，Case 就被拖慢了，还会有人干等。这个模块讲 Pega 让工作<b>并行</b>的四种办法：Stage 里的并行 Process，以及流程图里的 <b>Split Join</b>、<b>Split For Each</b> 和子流程的 <b>Spinoff</b> 选项。</p>
+
+  <h3 style="margin-top:18px">学完你应该能够</h3>
+  <ul>
+    <li>说清什么是并行处理，以及四种做法各适合什么场景。</li>
+    <li>为 Case 配置并行处理（Split For Each 在配套 Challenge <a href="16.Configuring-parallel-processing.html">16 Configuring parallel processing</a> 里动手做）。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/parallel-processing/v7/in/92306/92316" target="_blank">Module：Parallel processing (v7) ↗</a></td><td>35 min</td></tr>
+    <tr><td>1 Parallel processing in Pega applications</td><td><a href="https://academy.pega.com/topic/parallel-processing-pega-applications/v5/in/92306/92316/74541" target="_blank">Topic (v5) ↗</a></td><td>15 min</td></tr>
+    <tr><td>2 Split for Each shape</td><td><a href="https://academy.pega.com/topic/running-multiple-instances-same-subprocess-split-each-shape/v6/in/92306/92316/74541" target="_blank">Topic：Running multiple instances of the same subprocess with a Split for Each shape (v6) ↗</a></td><td>5 min</td></tr>
+    <tr><td>3 Split Join shape</td><td><a href="https://academy.pega.com/topic/running-multiple-instances-different-subprocesses-split-join-shape/v6/in/92306/92316/74541" target="_blank">Topic：Running multiple instances of different subprocesses with a Split Join shape (v6) ↗</a></td><td>5 min</td></tr>
+    <tr><td>4 Additional configuration</td><td><a href="https://academy.pega.com/topic/adding-additional-configuration-subprocess/v6/in/92306/92316/74541" target="_blank">Topic：Adding additional configuration to a subprocess (v6) ↗</a></td><td>5 min</td></tr>
+    <tr><td>6 综合练习</td><td>Module Quiz（按知识点自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Topic 2 到 4 开头都注明：内容转载自官方文档，<b>不在配套 Challenge 里，但认证考试可能考</b>。本页按操作步骤逐条写出，算原文依据。文档里的 "Pega Infinity Studio" 就是 App Studio；"Edit with Process Modeler" 打开的是流程图编辑器。</p>
+
+  <h3>先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl top">并行处理的四种做法</div>
+    <div class="lvl stage">Stage 里放多个 Process：Case Life Cycle 层面，全部做完才进下一个 Stage（CSA 已学）</div>
+    <div class="lvl process">Split Join：主流程里分出<b>几个不同</b>的子流程，按 Join 条件汇合</div>
+    <div class="lvl process">Split For Each：对一个 Page List / Page Group 的<b>每一页</b>跑<b>同一个</b>子流程，按 Join 条件汇合</div>
+    <div class="lvl alt">Spinoff：子流程分出去异步跑，主流程不等它，它也不回来</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 CSA 路线的衔接</b>
+    Stage 里放多个 Process 是 CSA 生命周期的基本功（<a href="../system-architect-v8/02.Defining-a-Case-Lifecycle.html">CSA 02</a>）；子 Case（<a href="../system-architect-v8/38.Creating-a-child-Case.html">CSA 38</a>）是另一种"并行"：把工作拆成独立的 Case。本模块讲的三种 shape 都在<b>同一个 Case 内部</b>，用的是流程图里的高级 shape。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Topic 1 的每种 shape 都配了一张流程图截图和一张详细配置图，图抓不到；本页按正文描述用 <code>.flow</code> 画出示意，标为补充一（1.3、1.4、1.5 三张流程示意）。Topic 2 到 4 是文档原文，按步骤写出。补充二（1.6）对照表的"Stage 并行 Process"一列按 CSA 的生命周期知识整理。Check your knowledge 交互题抓不到，按知识点并入自测。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Parallel processing in Pega applications <span class="en">Pega 里的并行处理</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Split Join / Split For Each / Spinoff
+    <a href="https://academy.pega.com/topic/parallel-processing-pega-applications/v5/in/92306/92316/74541" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 Stage 里的并行 Process</h3>
+  <p>最简单的并行：一个 Stage 里放几个 Process，它们可以各自开始、各自完成。例：招聘 Stage 里一个 Process 面试候选人，另一个 Process 核查工作经历；两个都做完，Case 进下一个 Stage。</p>
+  <p>更复杂的并行需求（只等其中几个、按列表动态生成、分出去不等），就要用流程图里的三种工具：<b>Split Join shape</b>、<b>Split For Each shape</b>、Subprocess shape 的 <b>spinoff</b> 选项。</p>
+
+  <h3 id="t1-2">1.2 主 Process 与子 Process</h3>
+  <ul>
+    <li>放 shape 的那个流程叫<b>主 Process</b>（main Process）。</li>
+    <li>shape 调用的一个或多个流程叫<b>子 Process</b>（subprocess），它们并行推进。</li>
+    <li>Split Join / Split For Each 的子流程做完后<b>回到</b>主流程（rejoin）；Spinoff 的不回来。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Split Join：不同的子流程，再汇合</h3>
+  <p>用 Split Join 调用<b>几个互不相关</b>的流程，并行运行，之后汇合。例：抵押贷款申请里，一个人核查购房者的信用记录，同时另一个人做产权调查。两件事无关，各自在子流程里推进，都完成后主流程继续。</p>
+  <div class="flow">
+    <div class="st">Mortgage application</div><div class="arrow">→</div>
+    <div class="st process">Split Join<br><small>① Collect Credit History ② Title Search</small></div><div class="arrow">→</div>
+    <div class="st res">汇合后继续</div>
+  </div>
+  <ul>
+    <li>这和"Stage 里放并行 Process"很像，区别在 Split Join 可以设 <b>join 条件</b>：不一定要全部完成才继续。</li>
+    <li>join 条件可以按 When 条件或计数来判断。例：三个审批子流程，只要其中<b>两个</b>完成就继续主流程。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Split For Each：同一个子流程，按列表跑多份</h3>
+  <p>Split For Each 对 <b>Page List 或 Page Group</b> 里的每一条记录，各跑一次<b>同一个</b>子流程。列表处理完，主流程继续。例：遍历供应商列表，向每家发一份报价请求。</p>
+  <div class="flow">
+    <div class="st">主流程</div><div class="arrow">→</div>
+    <div class="st process">Split For Each：Quote Requests<br><small>.Vendors 每一页 → 同一个 Request Quote 子流程</small></div><div class="arrow">→</div>
+    <div class="st res">按 join 条件继续</div>
+  </div>
+  <ul>
+    <li>同样可以用 join 条件控制主流程什么时候恢复。</li>
+    <li>选 <b>iterate</b>（迭代）这种 join 时，系统<b>一个接一个</b>为列表的元素启动子流程，并可以设测试条件决定要不要继续下一个。</li>
+    <li>配套 Challenge 16 就用它：每个面试官一条 Interview 记录，Split For Each 为每条启动一份 ConductInterview。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 Spinoff：分出去，不回来</h3>
+  <p>Subprocess shape 的 <b>spinoff</b> 选项让子流程和主流程<b>并行</b>运行，但主流程<b>不等</b>它完成就往下走，子流程也<b>不汇合</b>回主流程。例：客户下单时某产品库存低，spinoff 一个向供应商补货的子流程；主流程照常继续，不受影响。</p>
+  <div class="flow">
+    <div class="st">Process order</div><div class="arrow">→</div>
+    <div class="st alt">Reorder from Supplier<br><small>Subprocess，Spinoff ☑</small></div><div class="arrow">→</div>
+    <div class="st res">主流程继续（不等）</div>
+  </div>
+  <p>spinoff 是 Subprocess shape 的高级选项，在流程图里打开 shape 设置（第 4 节 <a href="#t4-3">4.3</a>）。</p>
+  <div class="box extra">
+    <b>补充一：三张流程示意是怎么来的</b>
+    原页面每种 shape 配了两张图（流程总图、shape 配置细节），图里的形状和连线抓不到。上面三条 <code>.flow</code> 按正文的例子名画出（Collect Credit History / Title Search、Quote Requests、Reorder from Supplier），只表达"分出去、回不回来"的结构，实际形状和图标以 Academy 原图为准。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 四种做法对照与锁定提醒</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>做法</th><th>子流程</th><th>数量</th><th>主流程等不等</th><th>例子</th></tr>
+    <tr><td>Stage 里多个 Process</td><td>不同</td><td>设计时固定</td><td>Stage 里全部做完才进下一个 Stage</td><td>面试 + 核查经历</td></tr>
+    <tr><td>Split Join</td><td>不同</td><td>设计时固定（shape 里列出）</td><td>等，按 join 条件（All / Any / Some）</td><td>信用记录 + 产权调查</td></tr>
+    <tr><td>Split For Each</td><td><b>相同</b></td><td><b>运行时由列表决定</b></td><td>等，按 join 条件（All / Any / Iterate / Some）</td><td>每家供应商一份询价</td></tr>
+    <tr><td>Spinoff</td><td>一个</td><td>一个</td><td><b>不等</b>，也不汇合</td><td>库存低时补货</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充二：第一行是按 CSA 的知识整理的</b>
+    原页面只说 Split Join "类似 Case Life Cycle 里的并行 Process"，没把 Stage 并行 Process 列进对照。上表第一行按 CSA 生命周期的标准行为整理：Stage 里的 Process 是设计时画好的，Stage 等全部 Process 完成才前进，不能设"只等两个"。
+  </div>
+  <div class="box">
+    <b>锁定策略提醒</b>
+    原页面的 Note：并行子流程意味着可能有几个人同时在同一个 Case 上工作。要检查 Case 的锁定策略，考虑改成允许多用户的锁定方式；即使如此，一个人提交时若另一个人刚改过 Case，前者可能要刷新 Assignment。Case 锁定在本 Mission 后面的 <b>17 Managing concurrent Case access</b> 和 <b>18 Configuring Case locking</b> 里讲。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 放 shape 的流程、shape 调用的流程分别叫什么？</summary>
+    <div class="ans">主 Process（main Process）；子 Process（subprocess）。</div></details>
+  <details class="quiz"><summary>Q2. Split Join 比"Stage 里放并行 Process"多了什么能力？</summary>
+    <div class="ans">join 条件：可以按 When 或计数决定什么时候继续，不一定要全部完成（例：三个审批只要两个）。</div></details>
+  <details class="quiz"><summary>Q3. 向列表里的每家供应商各发一份询价，用哪种 shape？</summary>
+    <div class="ans">Split For Each，对 Page List / Page Group 的每一页跑同一个子流程。</div></details>
+  <details class="quiz"><summary>Q4. Spinoff 和 Split Join 最大的区别？</summary>
+    <div class="ans">Spinoff 的主流程不等子流程，子流程也不汇合；Split Join 的子流程会回到主流程，主流程按 join 条件等待。</div></details>
+  <details class="quiz"><summary>Q5. 使用并行子流程前，原页面提醒要检查什么？</summary>
+    <div class="ans">Case 的锁定策略，考虑改为多用户锁定；并发时用户可能要刷新 Assignment。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Running multiple instances of the same subprocess with a Split for Each shape <span class="en">用 Split for Each 跑多份同一个子流程</span></h2>
+  <div class="meta">对应 Topic 2 · 约 5 分钟 · 原页面形式：转载自官方文档的操作步骤（考试可能考）
+    <a href="https://academy.pega.com/topic/running-multiple-instances-same-subprocess-split-each-shape/v6/in/92306/92316/74541" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 场景：同一审批发给多人</h3>
+  <ul>
+    <li>目的：为同一个子流程建多份实例，让多个用户同时处理，之后汇合回父流程。用户并行工作，不会互相阻塞。</li>
+    <li>例：一个 Case 要多个用户审批，Split for Each 为每个满足条件的用户（例如所有有经理角色、能访问这个 Case 的人）启动同一个审批流程；可以规定需要多少个批准才往下走。</li>
+    <li>每个子流程<b>异步、并行</b>运行。前提同样是审查锁定策略（1.6）。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 把 shape 放进流程</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>App Studio 导航栏 <span class="kbd">Case Types</span>，打开 Case Type。</li>
+    <li><b>Workflow</b> 标签的 Lifecycle 区，在 Process 名旁点 <b>Edit with Process Modeler</b>。</li>
+    <li><b>Diagram</b> 标签点 Flow shapes 图标，选 <b>Advanced Shapes › Split for Each</b>。</li>
+    <li>拖动连线端点，把 shape 接到流程里的其他 shape 上。</li>
+    <li>双击 shape 打开对话框。可选：在 Split for Each 栏给它起个唯一的名字。</li>
+  </ol>
+
+  <h3 id="t2-3">2.3 ★ Join：All / Any / Iterate / Some</h3>
+  <p>对话框的 <b>Join</b> 列表决定父流程什么时候恢复：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Join</th><th>父流程何时恢复</th><th>其余子流程</th><th>还要填</th></tr>
+    <tr><td><b>All</b></td><td>全部子流程完成</td><td>—</td><td>—</td></tr>
+    <tr><td><b>Any</b></td><td>任意一个完成</td><td>其余<b>停止处理，系统取消</b>它们的未完成 Assignment</td><td>—</td></tr>
+    <tr><td><b>Iterate</b></td><td>逐页处理，对 When 条件为真的页开始</td><td>—</td><td>Exit iteration when：一个为真时恢复的 When（2.5）</td></tr>
+    <tr><td><b>Some</b></td><td>满足条件或达到数量</td><td>—</td><td>Exit iteration：On when（填 When）或 On count（Number of paths + Resulting with flow status）</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>On count 的 Number of paths 要<b>小于等于</b>列表里的页数；Resulting with flow status 例：<code>Resolved-Completed</code>。</li>
+    <li>"三个审批只要两个"就是 Some + On count：Number of paths = 2。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ Page property、Flow name、When</h3>
+  <h4>操作步骤（接 2.3）</h4>
+  <ol>
+    <li><b>Page property</b>：填拆分依据的 Page list 或 Page group 属性。例：发给多个审批人，就填存审批人信息的页属性。系统会<b>自动填出</b>它的嵌入页所属的类。</li>
+    <li><b>Filter flow by</b>：子流程类别，<b>Process flow</b>（一串动作）或 <b>Screen Flow</b>（一串表单）。</li>
+    <li><b>Flow name</b>：要运行的子流程名。</li>
+    <li>可选 <b>When</b>：控制对列表里哪些页启动。运行时对每一页算一次这个 When，为真的才启动子流程。</li>
+  </ol>
+  <div class="box">
+    <b>文档的一条禁忌</b>
+    基于 Page list 属性配 Split for Each 时，那个属性<b>不要用 Refer to a data page</b>（数据从 Data Page 引用）。流程处理时不支持这种配置，还会让 Save for later 失败。用 Embedded data（数据存在 Case 里）才行，这正是配套 Challenge 16 的 Task 1 建 Embedded Data 字段的原因。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>"系统自动填类"意味着：子流程是<b>在每一个嵌入页上</b>运行的。流程里的表单读写的字段（如面试评分）落在那一页上，而不是 Case 顶层。16 的 Task 4 求平均值时，就是去这些页上取值。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 Iterate / Some 的附加设置与导航</h3>
+  <ul>
+    <li>选了 <b>Iterate</b> 且要在某条件为真时恢复：在 <b>Exit iteration when</b> 填 When 名。</li>
+    <li>选了 <b>Some</b>：Exit iteration 选 On when（再填 When）或 On count（再填 Number of paths、Resulting with flow status）。</li>
+    <li>可选 <b>Audit note</b>：填一个保存审计说明的 Rule，在子流程的审计记录里显示。</li>
+    <li>可选 <b>Enable navigation link</b>：在面包屑导航里给子流程一个链接，再细分：<b>Only allow navigating back to this Step</b>（Case 前进后能回到这里）、<b>Perform post-processing when navigating away from Step</b>（从面包屑回退时做后处理或校验）、（Iterate 时）<b>Subprocess has navigation links</b>（让用户回到子流程的入口点）。</li>
+    <li>可选（Iterate 且基于 Page group）<b>Page group iteration settings</b>：<b>Subscript order</b> 填要和每页下标比较的文本（例：Pega），可勾 <b>Exact match</b>（例：@pega.com）；清掉 <b>Process remaining changes</b> 就忽略不匹配的页，否则匹配完再处理剩下的。</li>
+    <li>最后 <span class="kbd">Submit</span>，Case Type 右上角 <span class="kbd">Save</span>；可以 <b>Preview</b> 运行。文档特别提醒：<b>不要用 Save and run 测试</b>，频繁保存 Case Type 可能覆盖其他开发者的工作。</li>
+  </ul>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Split for Each 的 Join 有哪四个选项？</summary>
+    <div class="ans">All、Any、Iterate、Some。</div></details>
+  <details class="quiz"><summary>Q2. 选 Any 后，一个子流程完成时其余的怎么办？</summary>
+    <div class="ans">停止处理，系统取消它们未完成的 Assignment。</div></details>
+  <details class="quiz"><summary>Q3. Page property 可以填什么类型的属性？</summary>
+    <div class="ans">Page list 或 Page group。</div></details>
+  <details class="quiz"><summary>Q4. 为什么基于 Page list 的 Split for Each 不能让属性 Refer to a data page？</summary>
+    <div class="ans">流程处理时不支持，还会导致 Save for later 失败。要用存在 Case 里的嵌入数据。</div></details>
+  <details class="quiz"><summary>Q5. 只想为列表中"金额大于 1 万"的页启动子流程，填哪一栏？</summary>
+    <div class="ans">When：运行时对每页算一次，为真的才启动。</div></details>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Running multiple instances of different subprocesses with a Split Join shape <span class="en">用 Split Join 跑几个不同的子流程</span></h2>
+  <div class="meta">对应 Topic 3 · 约 5 分钟 · 原页面形式：转载自官方文档的操作步骤（考试可能考）
+    <a href="https://academy.pega.com/topic/running-multiple-instances-different-subprocesses-split-join-shape/v6/in/92306/92316/74541" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 场景：抵押贷款的两条线</h3>
+  <ul>
+    <li>目的：把独立的业务需求拆成多个流程，由父流程调用两个或更多子流程、之后汇合。应用更细粒度、更灵活，不必做又长又复杂的 Case Type。</li>
+    <li>例：抵押贷款申请里同时核验税务信息和做产权调查，不同用户处理各自子流程的 Assignment；一个或两个子流程返回时父流程继续。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 放 shape 与 Join 条件</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>打开 Case Type › Workflow › Process 旁 <b>Edit with Process Modeler</b>。</li>
+    <li>Diagram 标签 › Flow Shapes 图标 › <b>Advanced Shapes › Split Join</b>。连线，正常的连线是绿色。</li>
+    <li>双击打开对话框，可选改名。</li>
+    <li><b>Join</b>：All（全部完成）、Any（任意一个完成，其余停止并取消 Assignment）、Some（再选 On when 填 When，或 On count 填 Number of paths 和 Resulting with flow status）。</li>
+    <li>可选 Enable navigation link 及两个子选项（同 2.5）。</li>
+  </ol>
+  <p>和 Split for Each 比：Split Join 的 Join <b>没有 Iterate</b>。Iterate 是"逐页处理列表"，Split Join 没有列表；On count 的 Number of paths 要小于等于<b>子流程个数</b>（Split for Each 是页数）。</p>
+
+  <h3 id="t3-3">3.3 ★ 每个子流程的工作上下文</h3>
+  <p>展开 <b>Specify a flow Rule for this Subprocess</b> 区，Name 填一个清楚的描述，然后在 <b>Subprocess</b> 标签选子流程在<b>哪个对象上</b>工作：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>选项</th><th>子流程作用在</th><th>还要填</th></tr>
+    <tr><td><b>On current page</b></td><td>当前 Case</td><td>—</td></tr>
+    <tr><td><b>On specific work item</b></td><td>另一个指定的 Case</td><td>Work property（当前 Case 里存目标 Case 键值的属性）、class（目标 Case 的类）、可选 Page name（放目标 Case 的剪贴板页）</td></tr>
+    <tr><td><b>On embedded page</b></td><td>一个嵌入页</td><td>Page property（Page / Page list / Page group 类型）、class（嵌入页的类）</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>On specific work item 的两条 Note：目标 Case 已经作为页在剪贴板上时，Work property 可以不填；目标 Case 还没有页、又没给 Page name 时，系统建名为 <code>pyNextObj</code>、<code>pyNextObj_1</code>……的页。</li>
+    <li>然后选 <b>Filter by flow</b>（Process flow / Screen Flow），在 <b>Flow Rule</b> 栏按下箭头选子流程。</li>
+  </ul>
+
+  <h3 id="t3-4">3.4 第二个、更多子流程与文档字段</h3>
+  <ul>
+    <li>可选的文档字段：<b>Application</b>（把应用链接到子流程）、<b>Case/Supporting type</b>（在描述某 Case Type 的文档里放子流程图）、<b>Specification</b>（子流程的实现需求）。这些只影响应用文档。</li>
+    <li>可选 <b>Audit note</b>。</li>
+    <li>按同样步骤配第二个子流程；要更多就点 <b>Add a flow</b> 再配。</li>
+    <li>Submit、Save；Preview 测试，同样不要用 Save and run。</li>
+  </ul>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. Split Join 的 Join 有哪几个选项？比 Split for Each 少哪个？</summary>
+    <div class="ans">All、Any、Some；没有 Iterate。</div></details>
+  <details class="quiz"><summary>Q2. 子流程要处理另一个 Case，Subprocess 标签选什么？至少填什么？</summary>
+    <div class="ans">On specific work item；Work property（目标 Case 的键）和 class（目标 Case 的类）。</div></details>
+  <details class="quiz"><summary>Q3. 目标 Case 没有剪贴板页、也没填 Page name，系统怎么办？</summary>
+    <div class="ans">建名为 pyNextObj、pyNextObj_1 …… 的页。</div></details>
+  <details class="quiz"><summary>Q4. 要加第三个子流程点什么？</summary>
+    <div class="ans">Add a flow。</div></details>
+  <details class="quiz"><summary>Q5. 为什么测试时文档建议用 Preview 而不是 Save and run？</summary>
+    <div class="ans">频繁保存 Case Type 可能覆盖其他开发者的工作，即使你没改什么、只是想运行。</div></details>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Adding additional configuration to a subprocess <span class="en">给子流程加配置：上下文、Spinoff、导航</span></h2>
+  <div class="meta">对应 Topic 4 · 约 5 分钟 · 原页面形式：转载自官方文档的操作步骤（考试可能考）
+    <a href="https://academy.pega.com/topic/adding-additional-configuration-subprocess/v6/in/92306/92316/74541" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 为什么要换子流程的上下文</h3>
+  <p>改变 Case Type 里某个子流程的作用范围，让它能用到当前 Case Type 以外的资源（属性、Rule），保证用户即使需要另一个 Case 的数据也能把业务办完。例：CSR 处理一个酒店服务投诉，用到客户订房时填过的信息（在订房 Case 里）。</p>
+  <p>前提：Case Lifecycle 里已经有一个子流程。</p>
+
+  <h3 id="t4-2">4.2 Define flow 三个选项</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Case Type › Workflow › Process 旁 <b>Edit with Process Modeler</b>。</li>
+    <li>Diagram 标签双击 <b>Subprocess</b> shape。</li>
+    <li><b>Subprocess details</b> 区的 <b>Define flow</b>：On current page / On specific work item / On embedded page，各自要填的和 <a href="#t3-3">3.3</a> 完全一样。</li>
+    <li><b>Flow name</b>：系统默认填当前 Process 名，按需改。</li>
+    <li>可选 Audit note。</li>
+  </ol>
+  <p>酒店例子用 On specific work item：Work property 指向投诉 Case 里存订房 Case 键值的属性，class 填订房 Case 的类。</p>
+
+  <h3 id="t4-3">4.3 ★ Spinoff flow 勾选框</h3>
+  <ul>
+    <li>可选：勾 <b>Spinoff flow</b>，父流程不等这个子流程返回就继续。</li>
+    <li>结果：Case 到达这个子流程时，子流程<b>异步、独立</b>运行；主流程可以继续，不等它的结果。主流程和子流程可以作用在同一个 Case，也可以是不同的 Case。</li>
+    <li>这就是 1.5 讲的 spinoff，入口在 Subprocess shape 的这个勾选框。</li>
+  </ul>
+
+  <h3 id="t4-4">4.4 导航链接三个勾选框</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>勾选框（先勾 Enable navigation link）</th><th>作用</th></tr>
+    <tr><td>Only allow navigating back to this Step</td><td>Case 前进后，用户能从面包屑回到这个子流程</td></tr>
+    <tr><td>Perform post-processing when navigating away from Step</td><td>用户从面包屑离开时做后处理或校验</td></tr>
+    <tr><td>Subprocess has navigation links</td><td>用户能回到子流程里的<b>最后一个</b> Step</td></tr>
+  </table>
+  </div>
+  <p>文档 Note：Only allow navigating back to this Step 和 Subprocess has navigation links <b>都不勾</b>时，用户只能回到子流程的<b>第一个</b> Step。</p>
+
+  <h3 id="t4-q">4.5 自测</h3>
+  <details class="quiz"><summary>Q1. 酒店投诉要用订房 Case 的数据，子流程的 Define flow 选什么？</summary>
+    <div class="ans">On specific work item，并填 Work property（订房 Case 的键）和 class。</div></details>
+  <details class="quiz"><summary>Q2. Spinoff flow 勾上后，父流程会怎样？</summary>
+    <div class="ans">不等子流程返回就继续；子流程异步、独立运行。</div></details>
+  <details class="quiz"><summary>Q3. Spinoff 的子流程只能作用在当前 Case 吗？</summary>
+    <div class="ans">不是，主流程和子流程可以作用在同一个 Case，也可以是不同的 Case。</div></details>
+  <details class="quiz"><summary>Q4. 两个导航勾选框都不勾，用户从面包屑能回到子流程的哪一步？</summary>
+    <div class="ans">只能回到第一个 Step。</div></details>
+  <details class="quiz"><summary>Q5. Flow name 默认填什么？</summary>
+    <div class="ans">当前 Process 的名字。</div></details>
+</section>
+
+<!-- ================= 5. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Parallel processing</td><td>并行处理</td><td>一个 Case 里几件事同时进行</td></tr>
+    <tr><td>Main Process / Subprocess</td><td>主流程 / 子流程</td><td>放 shape 的流程 / shape 调用的流程</td></tr>
+    <tr><td>Split Join</td><td>分叉汇合</td><td>几个不同子流程并行，按 Join 汇合</td></tr>
+    <tr><td>Split For Each</td><td>逐项分叉</td><td>对 Page List / Group 每页跑同一子流程</td></tr>
+    <tr><td>Spinoff</td><td>分出</td><td>子流程异步跑，主流程不等，不汇合</td></tr>
+    <tr><td>Join condition</td><td>汇合条件</td><td>All / Any / Iterate / Some</td></tr>
+    <tr><td>Exit iteration</td><td>退出迭代</td><td>Some 时选 On when 或 On count</td></tr>
+    <tr><td>Number of paths</td><td>路径数</td><td>On count 时要达到的子流程个数</td></tr>
+    <tr><td>Resulting with flow status</td><td>流程状态</td><td>On count 时子流程要达到的状态，如 Resolved-Completed</td></tr>
+    <tr><td>On current page / specific work item / embedded page</td><td>子流程上下文</td><td>当前 Case / 另一个 Case / 一个嵌入页</td></tr>
+    <tr><td>pyNextObj</td><td>下一对象页</td><td>没给 Page name 时系统为目标 Case 建的页名</td></tr>
+    <tr><td>Enable navigation link</td><td>启用导航链接</td><td>面包屑里能回到子流程</td></tr>
+    <tr><td>Process Modeler</td><td>流程建模器</td><td>Edit with Process Modeler 打开的流程图编辑器</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Split Join vs Split For Each</h4><p>前者几个<b>不同</b>子流程、数量设计时定；后者<b>同一个</b>子流程、数量由列表在运行时定。后者多一个 Iterate。</p></div>
+    <div class="card"><h4>Split Join vs Spinoff</h4><p>前者子流程回来，主流程按 Join 等；后者主流程不等，子流程不回来。</p></div>
+    <div class="card"><h4>Any vs Some</h4><p>Any：一个完成就继续并取消其余；Some：按 When 或"达到几个、什么状态"决定。</p></div>
+    <div class="card"><h4>Stage 并行 Process vs Split Join</h4><p>Stage 层面必须全部完成才进下一个 Stage；Split Join 在流程内部，可以只等其中几个。</p></div>
+    <div class="card"><h4>On embedded page vs Split For Each</h4><p>前者让<b>一个</b>子流程作用在某个嵌入页上；后者自动对列表<b>每一页</b>各跑一份。</p></div>
+    <div class="card"><h4>Embedded data vs Refer to a data page</h4><p>Split for Each 的 Page list 要用存在 Case 里的嵌入数据；引用 Data Page 的不支持。</p></div>
+  </div>
+</section>
+
+<!-- ================= 6. 综合练习 ================= -->
+<section class="topic" id="quiz">
+  <h2>6. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 三个不同部门各审批一次，只要两个批准就继续。用哪种 shape、怎么设 Join？</summary>
+    <div class="ans">Split Join（三个不同子流程），Join 选 Some › On count，Number of paths = 2，状态如 Resolved-Completed。</div></details>
+  <details class="quiz"><summary>Q2. 候选人有几个面试官事先不知道，每个面试官做同样的面试评分。用哪种 shape？</summary>
+    <div class="ans">Split For Each，基于存面试安排的 Page list，每页跑同一个面试子流程（配套 Challenge 16）。</div></details>
+  <details class="quiz"><summary>Q3. 下单时库存低，另起补货流程，订单流程不用等。怎么配？</summary>
+    <div class="ans">Subprocess shape 勾 Spinoff flow。</div></details>
+  <details class="quiz"><summary>Q4. 多家供应商询价，只要第一家报价回来就继续、其余作废，Join 选什么？会发生什么？</summary>
+    <div class="ans">Any；第一个完成后其余子流程停止，系统取消它们未完成的 Assignment。</div></details>
+  <details class="quiz"><summary>Q5. Split For Each 的 Page list 属性配成了 Refer to a data page，可能出什么问题？</summary>
+    <div class="ans">流程处理不支持，Save for later 可能失败。应改用 Embedded data。</div></details>
+  <details class="quiz"><summary>Q6. 子流程要处理另一个 Case 的数据，而这个 Case 还没在剪贴板上，也没填 Page name，系统建什么页？</summary>
+    <div class="ans">pyNextObj（多个时 pyNextObj_1 ……）。</div></details>
+  <details class="quiz"><summary>Q7. 几个子流程并行时多人同时操作同一个 Case，要先检查什么？</summary>
+    <div class="ans">Case 的锁定策略，考虑多用户锁定（本 Mission 的 <a href="17.Managing-concurrent-Case-access.html#t1-3">17</a>、<a href="18.Configuring-Case-locking.html">18</a> 讲）。</div></details>
+</section>
+
+<!-- ================= 7. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge</b>：<a href="16.Configuring-parallel-processing.html">16. Challenge "Configuring parallel processing"</a>（4 Tasks，20 min）：在 HRApps 的 Candidate 里用 Split For Each 让多个面试官并行面试，再用 Declare Expression 求平均评分。对应本页 1.4、2.3、2.4。</li>
+    <li><div class="box" style="margin:6px 0"><b>推荐 Challenge 的版本以路线页为准</b>Module 页写的是 "Configuring parallel processing v8"，路线页链接的是 v9，本目录按 v9 生成。</div></li>
+    <li><b>路线上的下一项</b>：<a href="17.Managing-concurrent-Case-access.html">17. Module "Managing concurrent Case access"</a>（1 Topic，15 min）：并行处理带来的多人同时访问，就在那里讲锁定。</li>
+    <li><b>同一 Mission 的上一项</b>：<a href="13.Extending-Service-Level-Agreement-configurations.html">13 Extending Service-Level Agreement configurations</a>、<a href="14.Overriding-Case-Urgency.html">14 Overriding Case Urgency</a>。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/02.Defining-a-Case-Lifecycle.html">02 Defining a Case Lifecycle</a>（Stage 里的并行 Process）、<a href="../system-architect-v8/38.Creating-a-child-Case.html">38 Creating a child Case</a>（用子 Case 拆分工作）、<a href="../system-architect-v8/39.Pausing-and-resuming-Case-processing.html">39 Pausing and resuming Case processing</a>（父子 Case 之间的等待）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="23.Case-Management-Intermediate-Mission-Exercise.html#t3-3">23 Mission Exercise 的 US-3203</a>（Split for Each 选 Iterate 实现"一次一题"）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Parallel processing」Module (v7) 及其转载的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extending Service-Level Agreement configurations</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Extending Service-Level Agreement configurations</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="13.Extending-Service-Level-Agreement-configurations.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Delayed Service-Level Agreement processing</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ SLA を遅らせるのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 株式の評価の例：時間の流れ</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Assignment Ready の 3 つの選択肢</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 どこで設定するか：SLA ルールの Start of service level</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ アサインメントにだけはたらく</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Assignment Urgency</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Urgency とは：0 から 100</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 1 枚の図で計算の関係をつかむ</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 .pxUrgencyWork：ケースの Urgency</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 .pxUrgencyWorkClass：ケースタイプの初期値</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ .pyUrgencyWorkAdjust と UrgencyUpdate</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ★ .pxUrgencyAssignSLA：時間とともに上がる</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 .pyUrgencyAssignAdjust と ChangeAssignmentSLA</a></li>
+    <li class="lvl2"><a href="#t2-q">2.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Extending Service-Level Agreement configurations</h1>
+  <div class="cn">SLA の設定を広げる：SLA の計時の開始を遅らせることと、Urgency が何層にも積み上がって計算されるしくみ —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">約 25 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Case Management Intermediate（Mission の 1 項目め）</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>CSA のルートで、ケース、ステージ、ステップに Goal / Deadline を設定できるようになり、時間が過ぎると Urgency が上がることも知りました（<a href="../system-architect-v8/19.Completing-work-on-time.ja.html">CSA 19</a>、<a href="../system-architect-v8/20.Escalating-late-work.ja.html">20</a>）。このモジュールはさらに 2 歩深く進みます：① アサインメントの中には、作られた時点では<b>まだ取りかかれない</b>ものがあり、SLA の計時は「作られたとき」ではなく「取りかかれるようになったとき」から始めるべきです。② Urgency は 1 つの数ではなく、<b>いくつかのプロパティを足し合わせたもの</b>で、だれが変えられるか、変えるとどこに影響するかを区別する必要があります。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>SLA の処理を遅らせる利点を説明する。</li>
+    <li>SLA ルールを設定し、アサインメントの SLA の計時の開始を遅らせる。</li>
+    <li>アサインメントの Urgency に影響するプロパティを挙げる。</li>
+    <li>ケースタイプの初期値の Urgency を設定する。</li>
+    <li>あるケースの初期値の Urgency を上書きする（セットの Challenge <a href="14.Overriding-Case-Urgency.ja.html">14 Overriding Case Urgency</a> で実際にやる）。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/extending-service-level-agreement-configurations/v7/in/92306/92316" target="_blank">Module：Extending Service-Level Agreement configurations (v7) ↗</a></td><td>25 min</td></tr>
+    <tr><td>1 Delayed SLA processing</td><td><a href="https://academy.pega.com/topic/delayed-service-level-agreement-processing/v6/in/92306/92316/93216" target="_blank">Topic：Delayed Service-Level Agreement processing (v6) ↗</a></td><td>5 min</td></tr>
+    <tr><td>2 Assignment Urgency</td><td><a href="https://academy.pega.com/topic/assignment-urgency/v5/in/92306/92316/93216" target="_blank">Topic：Assignment Urgency (v5) ↗</a></td><td>15 min</td></tr>
+    <tr><td>4 総合問題</td><td>Module Quiz（知識点にそって自作）</td><td>5 min</td></tr>
+    <tr><td>1.4 の補足の根拠</td><td>Academy が名指し、検索で追加取得：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-delayed-sla-processing.html" target="_blank">Docs: Configuring delayed service-level processing</a></td><td>—</td></tr>
+    <tr><td>2.x の補足の根拠</td><td>Academy が名指し、検索で追加取得：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/urgency.html" target="_blank">Docs: Urgency</a>。検索で追加取得：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adjusting-initial-urgency-assignment.html" target="_blank">Docs: Adjusting initial Urgency for an Assignment</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：Urgency の足し算の木</h3>
+  <div class="hier">
+    <div class="lvl top">.pxUrgencyAssign（アサインメントの Urgency。GetNextWork はこれで順番を決める）</div>
+    <div class="lvl stage">= .pxUrgencyWork（ケースの Urgency。アサインメントを作ったその時点の値）＋ .pxUrgencyAssignSLA（アサインメントの SLA から来る分）＋ .pyUrgencyAssignAdjust（アサインメントを手で調整）</div>
+    <div class="lvl process">.pxUrgencyWork = .pxUrgencyWorkClass（ケースタイプの初期値、初期設定 10）＋ <b>.pyUrgencyWorkAdjust</b>（ケースを手で調整）＋ .pxUrgencyWorkSLA ＋ .pxUrgencyPartyTotal ＋ .pxUrgencyWorkStageSLA ＋ .pxUrgencyWorkStepSLA</div>
+    <div class="lvl step">px = システムが計算し、直接は変えられない。py = 画面から変えられる（2 つの Adjust がこの種類）</div>
+    <div class="lvl alt">上限は 100：100 を超える調整は無視される</div>
+  </div>
+
+  <div class="box tip">
+    <b>CSA 19 / 20 とのつながり</b>
+    SLA の 3 つの時点（Start / Goal / Deadline）と 5 つの付ける階層は <a href="../system-architect-v8/19.Completing-work-on-time.ja.html#t1-2">CSA 19 の 1.2</a>、<a href="../system-architect-v8/19.Completing-work-on-time.ja.html#t1-3">1.3</a> を見てください。Urgency を数で優先順位付けする入門の説明は <a href="../system-architect-v8/19.Completing-work-on-time.ja.html#t1-4">1.4</a>、passed deadline がくり返し起こること、Urgency が 100 で頭打ちになることは <a href="../system-architect-v8/20.Escalating-late-work.ja.html#t1-3">CSA 20 の 1.3</a>、<a href="../system-architect-v8/20.Escalating-late-work.ja.html#t1-5">1.5</a> を見てください。このモジュールの 1 節が変えるのは <b>Start</b> の時点で、2 節は CSA 19 での「1 つの数」を足し算の木に分解します。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    2 つの Topic にはそれぞれ「番号と画像が対応する」インタラクティブな図がありますが、原ページは各番号の説明文をすべて書いているので（Assignment Ready の 3 つの選択肢、Roadside の例の 3 段階、SLA の時間の流れの 5 段階）、このページはそれにもとづいて書いており、原文の根拠に数えます。ほかに Academy が名指しした 2 本のドキュメント（Configuring delayed service-level processing、Urgency）と、Adjusting initial Urgency の 1 本を取得しました。紫の補足の枠は 2 か所です：補足 1（2.4）ケースタイプの初期値の Urgency を画面のどこで変えるか（原ページもドキュメントも入口を書いておらず、スクリーンショットでの確認待ち）。補足 2（2.5）手での Adjust が「もう 1 回足す」のか「上書き」なのか（Challenge 14 の画面で出会う）。Check your knowledge のインタラクティブな問題は取得できないため、知識点にそって確認テストに組みこみました。
+    <br>用語：Urgency、Goal、Deadline、passed deadline は英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1. Delayed SLA ================= -->
+<section class="topic" id="t1">
+  <h2>1. Delayed Service-Level Agreement processing <span class="en">SLA の計時の開始を遅らせる</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 5 分 · 原ページの小見出し：Delayed SLA processing / Assignment Ready options
+    <a href="https://academy.pega.com/topic/delayed-service-level-agreement-processing/v6/in/92306/92316/93216" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜ SLA を遅らせるのか</h3>
+  <p>ケースがアサインメントに進むと、システムはすぐにアサインメントを作り、SLA も初期設定ではすぐに計時を始めます。しかし現実には、<b>作られても取りかかれない</b>仕事があります：品物が届くのを待つ、市場が閉まるのを待つ、お客さまのクーリングオフの期間が過ぎるのを待つ、などです。このときから Goal / Deadline を数え始めると、担当者が手をつける機会もないうちに「期限切れ」になり、Urgency もまちがって押し上げられます。</p>
+  <p>そこで SLA に、<b>アサインメントが本当に準備できた（ready）ときから数え始める</b>よう伝えられる必要があります。</p>
+
+  <h3 id="t1-2">1.2 株式の評価の例：時間の流れ</h3>
+  <p>証券会社では、お客さまの口座の資産の評価を 2 時間以内に行うと決めています。しかし評価できるのは、株式市場が 16:30 に閉まったあとだけです。ケースが午前中にこのアサインメントに進んでいても、準備ができるのは 16:30 で、Deadline は 18:30 です。</p>
+  <div class="flow">
+    <div class="st">午前 10:00<br><small>アサインメントが作られる</small></div><div class="arrow">→</div>
+    <div class="st alt">待ち<br><small>SLA を数えない</small></div><div class="arrow">→</div>
+    <div class="st process">16:30<br><small>アサインメントが ready、SLA が始まる</small></div><div class="arrow">→</div>
+    <div class="st res">18:30<br><small>Deadline（ready + 2 h）</small></div>
+  </div>
+  <p>ドキュメントには同じような例がもう 2 つあります：返品の審査の 2 日の期限は、毎日 15:00 に品物を受け取ったときから数える。購入の注文は 2 時間待つ必要がある。お客さまが注文後 2 時間以内なら取り消せるからです。</p>
+
+  <h3 id="t1-3">1.3 ★ Assignment Ready の 3 つの選択肢</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>選択肢</th><th>いつ ready になるか</th><th>ほかに何を入れるか</th><th>合う場面</th></tr>
+    <tr><td><b>Immediately</b>（初期設定）</td><td>作られるとすぐ ready で、すぐ取りかかれる</td><td>—</td><td>ほとんどのアサインメント</td></tr>
+    <tr><td><b>Dynamically defined on a property</b></td><td>ある DateTime のプロパティの値の時点</td><td>Get Date Time From：DateTime のプロパティ</td><td>ケースごとに開始の時刻がちがう。たとえば「品物を受け取った時刻」「約束した訪問の時刻」</td></tr>
+    <tr><td><b>Timed delay</b></td><td>作られてから一定の時間がたったあと</td><td>Days / Hours / Minutes</td><td>決まったクーリングオフの期間。たとえば「作られてから 7 日後に始める」「注文の 2 時間後」</td></tr>
+  </table>
+  </div>
+  <p>株式の例ではどれを使うか？毎日 16:30 と決まっているので、ケースに「今日の取引終了の時刻」という DateTime のプロパティを持たせ、<b>Dynamically defined on a property</b> を使うのがいちばん自然です。Timed delay は「作られてからどれだけたったか」しか書けず、「ある時刻まで」は計算できません。</p>
+
+  <h3 id="t1-4">1.4 どこで設定するか：SLA ルールの Start of service level</h3>
+  <h4>操作手順（ドキュメントによる）</h4>
+  <ol>
+    <li>前提：アサインメントにはすでに SLA が付いている（<a href="../system-architect-v8/19.Completing-work-on-time.ja.html#t2-2">CSA 19 の 2.2</a>）。</li>
+    <li>Dev Studio のナビゲーションで <span class="kbd">Cases</span> を開き、ケースタイプを開きます。</li>
+    <li>Case Lifecycle で、Goal と Deadline が設定されたステップをクリックします。</li>
+    <li>ステップのプロパティパネルの <b>Goal &amp; deadline</b> タブで、SLA ルール名の横のアイコンをクリックして SLA ルールを開きます。</li>
+    <li><b>Start of service level</b> の区画の <b>Assignment Ready</b> の一覧で選びます：Dynamically defined on a property（さらに Get Date Time From にプロパティを入れる）、または Timed delay（さらに Days / Hours / Minutes を入れる）。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>同じ Start of service level の区画には <b>Initial Urgency</b> もあります（2.6 で使う）。つまり「いつ始めるか」と「始めるときに Urgency をどれだけ足すか」が同じ区画にあります。</li>
+    <li>SLA ルールは再利用できるレコードです：それを変えると、それを参照するすべてのアサインメントが変わります。あるステップだけを遅らせたいなら、そのステップ専用の SLA ルールを用意します。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 ★ アサインメントにだけはたらく</h3>
+  <p>原ページの Caution：<b>Assignment Ready は、SLA ルールがアサインメントに付いているときだけはたらきます。</b>同じ SLA ルールをケース、ステージ、プロセスに付けたときは、このフィールドは無視されます。</p>
+  <ul>
+    <li>理由：「作られたがまだ取りかかれない」状態があるのはアサインメントだけで、ケース、ステージ、プロセスそのものには「準備ができた」という考え方がないからです。</li>
+    <li>これが、ドキュメントの手順が「ステップをクリックして」SLA を開かせる理由でもあります：入口がアサインメントの層にあるのです。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜ SLA の計時の開始を遅らせるのですか？</summary>
+    <div class="ans">アサインメントの中には、作られた時点ではまだ取りかかれないもの（品物待ち、取引終了待ち、クーリングオフ待ち）があるからです。作られたときから SLA を数えると、担当者が手をつける機会もないうちに期限切れになり、Urgency もまちがって押し上げられます。</div></details>
+  <details class="quiz"><summary>Q2. Assignment Ready にはどんな 3 つの選択肢がありますか？</summary>
+    <div class="ans">Immediately、Dynamically defined on a property、Timed delay です。</div></details>
+  <details class="quiz"><summary>Q3. 「ケースごとに開始の時刻がちがう」ときはどれを選びますか？ほかに何を入れますか？</summary>
+    <div class="ans">Dynamically defined on a property を選び、Get Date Time From に開始の時刻を持つ DateTime のプロパティを入れます。</div></details>
+  <details class="quiz"><summary>Q4. Assignment Ready のフィールドは SLA ルールのどの区画にありますか？</summary>
+    <div class="ans">Start of service level の区画です（同じ区画に Initial Urgency もある）。</div></details>
+  <details class="quiz"><summary>Q5. 同じ SLA ルールをステージに付け、Assignment Ready を Timed delay にしました。遅れますか？</summary>
+    <div class="ans">遅れません。Assignment Ready は、SLA ルールがアサインメントに付いているときだけはたらきます。</div></details>
+</section>
+
+<!-- ================= 2. Assignment Urgency ================= -->
+<section class="topic" id="t2">
+  <h2>2. Assignment Urgency <span class="en">Urgency はどのプロパティの足し算か</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 15 分 · 原ページの小見出し：Assignment Urgency / Assignment Urgency calculation
+    <a href="https://academy.pega.com/topic/assignment-urgency/v5/in/92306/92316/93216" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 Urgency とは：0 から 100</h3>
+  <ul>
+    <li><b>Urgency</b> は 0 から 100 の整数で、終わっていない仕事を「見える」ようにします。数が大きいほど先にやるべきものです。</li>
+    <li>2 種類あります：<b>ケースの Urgency</b> はケース全体の優先順位、<b>アサインメントの Urgency</b> はケースの中のある具体的な仕事の優先順位を表します。例：不正対策の部門の担当者の手元で Urgency がいちばん高いアサインメントが、いちばん急ぐ不正の仕事です。</li>
+    <li><b>GetNextWork</b>（「次の仕事」のボタンの裏にある選択のアルゴリズム）は、<b>アサインメントの Urgency</b> を使って、ユーザーが次にどれをやるべきかを決めます。</li>
+    <li>上限は 100 で、100 を超える調整は無視されます。初期値は 10 です。</li>
+    <li>実行時には、標準のプロパティの値が変わるか、ユーザーがケースを保存すると、システムが Urgency を計算し直します。2 つの最終的な値（.pxUrgencyWork、.pxUrgencyAssign）は、どちらも標準の <b>Declare Expression</b> で計算されます（ドキュメント）。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ 1 枚の図で計算の関係をつかむ</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>層</th><th>プロパティ</th><th>意味</th><th>だれが変えられるか</th></tr>
+    <tr><td rowspan="3">アサインメント<br>.pxUrgencyAssign</td><td>.pxUrgencyWork</td><td>ケースの Urgency（<b>アサインメントを作ったその時点</b>の値を取る）</td><td>システム</td></tr>
+    <tr><td>.pxUrgencyAssignSLA</td><td>アサインメントの SLA から来る分（時間とともに上がる）</td><td>システム（SLA ルールが決める）</td></tr>
+    <tr><td>.pyUrgencyAssignAdjust</td><td>アサインメントを手で調整</td><td>ユーザー（ChangeAssignmentSLA）</td></tr>
+    <tr><td rowspan="6">ケース<br>.pxUrgencyWork</td><td>.pxUrgencyWorkClass</td><td>ケースタイプの初期値の Urgency、初期設定 10</td><td>開発者</td></tr>
+    <tr><td>.pyUrgencyWorkAdjust</td><td>ケースを手で調整</td><td>ユーザー（UrgencyUpdate）</td></tr>
+    <tr><td>.pxUrgencyWorkSLA</td><td>ケースの層の SLA から来る分</td><td>システム（あまり使わない）</td></tr>
+    <tr><td>.pxUrgencyPartyTotal</td><td>各 work party の Urgency の合計</td><td>システム（あまり使わない）</td></tr>
+    <tr><td>.pxUrgencyWorkStageSLA</td><td>いまのステージの SLA から来る分</td><td>システム（あまり使わない）</td></tr>
+    <tr><td>.pxUrgencyWorkStepSLA</td><td>いまのステージのすべてのプロセスの SLA から来る分の合計</td><td>システム（あまり使わない）</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ px と py の接頭辞</b>
+    原ページはわざわざ注意しています：<code>.px</code> で始まるのは<b>システムが管理する</b>プロパティで、ユーザーは直接変えられません。<code>.py</code> で始まるものはユーザーの入力で変えられます。表で手で変えられるのは、ちょうど 2 つの py：<code>.pyUrgencyWorkAdjust</code> と <code>.pyUrgencyAssignAdjust</code> です。Urgency を変えたいときは、いつも py の欄を変え、システムに px を計算し直させます。
+  </div>
+
+  <h3 id="t2-3">2.3 .pxUrgencyWork：ケースの Urgency</h3>
+  <ul>
+    <li>ケースの Urgency を表します。ふつうはケースタイプの初期値の Urgency に、手での調整 <code>.pyUrgencyWorkAdjust</code> を足したものになります。</li>
+    <li>アサインメントを作るとき、システムは<b>その時点</b>の .pxUrgencyWork を取って .pxUrgencyAssign を計算します。</li>
+    <li>ほかの 4 つの構成要素（WorkSLA、PartyTotal、StageSLA、StepSLA）は開発者があまり使わないので、名前と意味を覚えておけば十分です。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 .pxUrgencyWorkClass：ケースタイプの初期値</h3>
+  <p>すべてのケースタイプの初期値の Urgency は、初期設定では 10 です。あるケースタイプの仕事を生まれつきもっと重要にしたいなら、その初期値を上げます。例：クレジットカードの異議申し立てをほかの業務より優先するなら、このケースタイプの Initial Urgency を 30 にすると、そのアサインメントは初期設定でほかのケースタイプより高くなります。</p>
+  <div class="box extra">
+    <b>補足 1：ケースタイプの初期値の Urgency はどこで変えるか（スクリーンショットでの確認待ち）</b>
+    原ページもドキュメントも「変えられる」と言うだけで、入口を書いていません。Pega の標準の動きから考えると、ケースタイプの層の設定はケースタイプの <b>Settings</b> タブ（App Studio か Dev Studio の Case Designer）にあり、ケースの層の SLA といっしょに置かれていると考えられます。ケース全体に SLA ルールを付け、その Initial Urgency で出発点を上げることもできます（その場合に足されるのは .pxUrgencyWorkSLA で、WorkClass ではない）。どちらのやり方も「この種類のケースは作られたときからより急ぐ」という効果ですが、採点や試験ではプロパティ名のちがいに注意します。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ .pyUrgencyWorkAdjust と UrgencyUpdate</h3>
+  <ul>
+    <li><code>.pyUrgencyWorkAdjust</code> で、ケースの Urgency を上げたり下げたりできます（負の数を入れれば下げる）。</li>
+    <li><b>UrgencyUpdate</b> は、このプロパティを参照する標準の <b>local Action</b>（Flow Action、クラス Work-）です：システムは入力された整数を、ケースのいまの Urgency に足します。</li>
+    <li><b>★ タイミングが大事</b>（原ページの Caution + ドキュメントの Note）：.pxUrgencyAssign に反映されるのは、<b>アサインメントを作る前</b>に行ったケースの Urgency の調整だけです。アサインメントができたあとでケースを調整しても、<b>すでにある</b>アサインメントは変わらず、このあと新しく作られるアサインメントにだけ影響します。</li>
+  </ul>
+  <p>原ページの Roadside の例（番号と画像が対応する 3 段階）：</p>
+  <div class="flow">
+    <div class="st">① ケースを作る<br><small>WorkClass 10 → pxUrgencyWork 10</small></div><div class="arrow">→</div>
+    <div class="st process">② Assign service provider が自動で作られる<br><small>pxUrgencyAssign 10</small></div><div class="arrow">→</div>
+    <div class="st alt">③ CSR が UrgencyUpdate で 30 足す<br><small>pxUrgencyWork 40</small></div><div class="arrow">→</div>
+    <div class="st res">すでにあるアサインメント<br><small>pxUrgencyAssign は 10 のまま</small></div>
+  </div>
+  <div class="box extra">
+    <b>補足 2：手での Adjust は「もう 1 回足す」のか「上書き」なのか（インスタンスでの確認待ち）</b>
+    .pyUrgencyWorkAdjust は .pxUrgencyWork の足し算の 1 項で、システムは計算し直すたびに「初期値 + Adjust + ……」とします。なので、ある画面がユーザーに .pyUrgencyWorkAdjust を<b>直接</b>編集させる（Challenge 14 がそうする）なら、2 回めに 25 を入れるとこの項が 25 に変わる（10 + 25 = 35）のであって、30 の上にさらに 25 を足すわけではないと考えられます。ドキュメントは、標準の UrgencyUpdate は「入力した整数をいまの Urgency に足す」と言っており、効果は積み上げです。どちらのやり方も 1 回めは 10 + 20 = 30 になり、ちがいは 2 回めだけです。
+  </div>
+  <div class="box tip">
+    <b>セットの Challenge</b>
+    <a href="14.Overriding-Case-Urgency.ja.html">14 Overriding Case Urgency</a> はこの節の実践版です：まず .pyUrgencyWorkAdjust を relevant record にし、それから App Studio でケース全体の任意のアクション Update Case Urgency を作り、実行時に 10 を 30 に調整します。
+  </div>
+
+  <h3 id="t2-6">2.6 ★ .pxUrgencyAssignSLA：時間とともに上がる</h3>
+  <p>.pxUrgencyAssignSLA = アサインメントの SLA の <b>Initial Urgency</b> + Goal、Deadline、passed deadline を過ぎたときのそれぞれの増分です。アサインメントが長引くほど、この項は高くなります。原ページの 5 段階の時間の流れ（ケースの Urgency はずっと 10、SLA の 4 つの数は 10 / 15 / 20 / 25 とする）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>時点</th><th>.pxUrgencyAssignSLA</th><th>+ .pxUrgencyWork</th><th>= .pxUrgencyAssign</th></tr>
+    <tr><td>① アサインメントが作られる</td><td>—</td><td>10</td><td>10</td></tr>
+    <tr><td>② アサインメントが ready（Initial Urgency 10）</td><td>10</td><td>10</td><td><b>20</b></td></tr>
+    <tr><td>③ Goal を過ぎる（+15）</td><td>25</td><td>10</td><td><b>35</b></td></tr>
+    <tr><td>④ Deadline を過ぎる（+20）</td><td>45</td><td>10</td><td><b>55</b></td></tr>
+    <tr><td>⑤ passed deadline を過ぎる（+25）</td><td>70</td><td>10</td><td><b>80</b></td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>② が「作られる」ではなく「Assignment ready」と書かれていることに注意してください：1.3 で遅らせる設定をしていれば、Initial Urgency も ready になるまで足されません。2 つの Topic はここでつながります。</li>
+    <li>ドキュメント Adjusting initial Urgency for an Assignment：SLA ルールの Start of service level の区画に Initial Urgency（0 から 99 の整数）を入れると、システムはそれを初期設定の 10 に足すので、10 を入れれば 20 になります。上の表の ② の行と一致します。</li>
+    <li>passed deadline はくり返し起こり、100 で頭打ちになるまで上がり続けます（<a href="../system-architect-v8/20.Escalating-late-work.ja.html#t1-3">CSA 20 の 1.3</a>）。</li>
+  </ul>
+
+  <h3 id="t2-7">2.7 .pyUrgencyAssignAdjust と ChangeAssignmentSLA</h3>
+  <ul>
+    <li><code>.pyUrgencyAssignAdjust</code> で、<b>ある 1 つのアサインメント</b>の Urgency を上げたり下げたりします。</li>
+    <li>標準の local Action <b>ChangeAssignmentSLA</b> がこれを参照し、同じく入力した整数をいまのアサインメントの Urgency に足します。</li>
+    <li>例：お客さまがクレジットカードの盗難を報告したら、CSR は ChangeAssignmentSLA でこのアサインメントを上げ、ほかの仕事より先に片づけられやすくします。</li>
+    <li>2.5 とくらべると：<b>すでにある</b>アサインメントを急ぐものにしたいとき、ケースを調整しても効きません（このあとのアサインメントにしか影響しない）。アサインメントそのものを調整します。</li>
+  </ul>
+
+  <h3 id="t2-q">2.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. GetNextWork はどのプロパティで次の仕事を決めますか？</summary>
+    <div class="ans">.pxUrgencyAssign（アサインメントの Urgency）です。</div></details>
+  <details class="quiz"><summary>Q2. .pxUrgencyAssign はどの 3 つのプロパティでできていますか？</summary>
+    <div class="ans">.pxUrgencyWork、.pxUrgencyAssignSLA、.pyUrgencyAssignAdjust です。</div></details>
+  <details class="quiz"><summary>Q3. あるケースの Urgency を手で上げたいとき、どのプロパティを変えますか？どの標準の local Action を使いますか？</summary>
+    <div class="ans">.pyUrgencyWorkAdjust を変え、UrgencyUpdate を使います。</div></details>
+  <details class="quiz"><summary>Q4. ケースに開いているアサインメントが 1 つあり（Urgency 10）、このときケースの Urgency を 30 上げると、このアサインメントの Urgency はいくつになりますか？</summary>
+    <div class="ans">10 のままです。ケースの調整はこのあと新しく作られるアサインメントにしか影響しません。すでにあるものを調整するには、ChangeAssignmentSLA で .pyUrgencyAssignAdjust を変えます。</div></details>
+  <details class="quiz"><summary>Q5. ケースの Urgency が 10、アサインメントの SLA の 4 つの数が 10 / 15 / 20 / 25 のとき、Deadline を過ぎたときのアサインメントの Urgency はいくつですか？</summary>
+    <div class="ans">10 + (10 + 15 + 20) = 55 です。</div></details>
+</section>
+
+<!-- ================= 3. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Assignment Ready</td><td>アサインメントの準備完了の時点</td><td>SLA をいつから数えるか。Immediately / Dynamically defined on a property / Timed delay</td></tr>
+    <tr><td>Start of service level</td><td>サービスレベルの開始の区画</td><td>SLA ルールで Assignment Ready と Initial Urgency を置く区画</td></tr>
+    <tr><td>Timed delay</td><td>時間による遅延</td><td>作られてから Days / Hours / Minutes たって ready になる</td></tr>
+    <tr><td>Urgency</td><td>緊急度</td><td>0–100 の整数。初期値 10、上限 100</td></tr>
+    <tr><td>Case Urgency（.pxUrgencyWork）</td><td>ケースの緊急度</td><td>ケース全体の優先順位</td></tr>
+    <tr><td>Assignment Urgency（.pxUrgencyAssign）</td><td>アサインメントの緊急度</td><td>ある 1 つのアサインメントの優先順位で、GetNextWork がこれを使う</td></tr>
+    <tr><td>.pxUrgencyWorkClass</td><td>ケースタイプの初期の緊急度</td><td>初期設定 10</td></tr>
+    <tr><td>.pyUrgencyWorkAdjust</td><td>ケースの緊急度の手での調整</td><td>UrgencyUpdate が参照する</td></tr>
+    <tr><td>.pxUrgencyAssignSLA</td><td>アサインメントの SLA の緊急度</td><td>Initial + Goal + Deadline + passed deadline の増分</td></tr>
+    <tr><td>.pyUrgencyAssignAdjust</td><td>アサインメントの緊急度の手での調整</td><td>ChangeAssignmentSLA が参照する</td></tr>
+    <tr><td>Local Action</td><td>ローカルアクション</td><td>アサインメントで任意に実行でき、フローを進めない Flow Action</td></tr>
+    <tr><td>GetNextWork</td><td>次の仕事を取る</td><td>アサインメントの Urgency などでユーザーの次の仕事を選ぶアルゴリズム</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>ケースの Urgency vs アサインメントの Urgency</h4><p>前者はケース全体の優先順位（.pxUrgencyWork）。後者は 1 つの仕事の優先順位（.pxUrgencyAssign）で、前者の作られた時点の値に SLA と手での調整を足したものです。GetNextWork は後者を見ます。</p></div>
+    <div class="card"><h4>UrgencyUpdate vs ChangeAssignmentSLA</h4><p>前者はケースを調整し（.pyUrgencyWorkAdjust）、このあとのアサインメントにしか影響しません。後者はいまのこのアサインメントを調整します（.pyUrgencyAssignAdjust）。</p></div>
+    <div class="card"><h4>Dynamically defined vs Timed delay</h4><p>前者は DateTime のプロパティの値による（ケースごとにちがってよく、ある時刻でもよい）。後者は作られてから決まった時間がたったあと。</p></div>
+    <div class="card"><h4>px vs py</h4><p>px はシステムが計算し、直接は変えられません。py はユーザーの入力で変えられます。Urgency を変えるには、2 つの py の Adjust を変えます。</p></div>
+    <div class="card"><h4>Assignment Ready vs Initial Urgency</h4><p>どちらも Start of service level の区画にあり、一方は「いつ始めるか」、もう一方は「始めるときに Urgency をどれだけ足すか」を受けもちます。</p></div>
+    <div class="card"><h4>WorkClass vs ケースの層の SLA</h4><p>どちらもある種類のケースを生まれつきより急ぐものにできます：前者はケースタイプの初期値を変え、後者は SLA ルールの Initial Urgency で .pxUrgencyWorkSLA に足します。</p></div>
+  </div>
+</section>
+
+<!-- ================= 4. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. 返品の審査の 2 日の期限を、毎日 15:00 に品物を受け取ったときから数えたいとき、Assignment Ready はどれを選びますか？</summary>
+    <div class="ans">Dynamically defined on a property で、「受け取りの時刻」を持つ DateTime のプロパティを使います。Timed delay は「作られてからどれだけたったか」しか書けません。</div></details>
+  <details class="quiz"><summary>Q2. お客さまは注文後 2 時間以内なら取り消せるので、審査のアサインメントは 2 時間後から SLA を数えるべきです。どれを選びますか？</summary>
+    <div class="ans">Timed delay で、Hours に 2 を入れます。</div></details>
+  <details class="quiz"><summary>Q3. Assignment Ready をケースの層の SLA に設定しても効果がないのはなぜですか？</summary>
+    <div class="ans">Assignment Ready は、SLA ルールがアサインメントに付いているときだけはたらくからです。</div></details>
+  <details class="quiz"><summary>Q4. 次のうち、ユーザーが画面から変えられるプロパティはどれですか？.pxUrgencyWork、.pyUrgencyWorkAdjust、.pxUrgencyAssignSLA、.pyUrgencyAssignAdjust</summary>
+    <div class="ans">.pyUrgencyWorkAdjust と .pyUrgencyAssignAdjust（py の接頭辞）です。</div></details>
+  <details class="quiz"><summary>Q5. あるケースタイプの初期値の Urgency が 30 で、ユーザーがケースを作ったあとすぐに UrgencyUpdate で 20 足し、それからシステムが最初のアサインメント（SLA なし）を作りました。このアサインメントの Urgency はいくつですか？</summary>
+    <div class="ans">50 です。調整はアサインメントを作る前に行われたので、取りこまれます：30 + 20 = 50。</div></details>
+  <details class="quiz"><summary>Q6. アサインメントの SLA の Initial Urgency に 10 を入れ、ケースの Urgency が 10 のとき、アサインメントが ready になったばかりの Urgency はいくつですか？</summary>
+    <div class="ans">20 です（ドキュメント：10 を入れると最初から 20）。</div></details>
+  <details class="quiz"><summary>Q7. あるアサインメントがすでに 90 で、もう 1 回 passed deadline を過ぎた（+25）とき、Urgency はいくつですか？</summary>
+    <div class="ans">100 です。Urgency の上限は 100 で、超えた分は無視されます。</div></details>
+</section>
+
+<!-- ================= 5. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>セットの Challenge</b>：<a href="14.Overriding-Case-Urgency.ja.html">14. Challenge "Overriding Case Urgency"</a>（2 Tasks、10 min）：.pyUrgencyWorkAdjust を relevant record にし、Onboarding にケース全体の任意のアクション Update Case Urgency を加え、10 を 30 に調整します。このページの 2.5 に対応します。</li>
+    <li><b>ルートの次の項目</b>：<a href="15.Parallel-processing.ja.html">15. Module "Parallel processing"</a>。同じく Case Management Intermediate に属します。</li>
+    <li><b>前の Mission のしめくくり</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.ja.html">12 Application Development Intermediate Mission Exercise</a>。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/19.Completing-work-on-time.ja.html">19 Completing work on time</a>（SLA の 3 つの時点と 5 つの階層、Urgency の入門）、<a href="../system-architect-v8/20.Escalating-late-work.ja.html">20 Escalating late work</a>（passed deadline、Urgency の頭打ち）、<a href="../system-architect-v8/16.Routing-Assignments-to-users.ja.html">16 Routing Assignments to users</a>（ワークキューで Urgency の順に仕事を取る）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="23.Case-Management-Intermediate-Mission-Exercise.ja.html#t1">23 Mission Exercise の US-3201</a>（計算した返却の時刻から SLA を始める。35 → 45 → 85 はまさにこのページの 2.2 の式）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Extending Service-Level Agreement configurations」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

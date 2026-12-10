@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Integration errors</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Integration errors</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="32.Integration-errors.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. コネクターのエラーの分類</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ連携のエラーを専用に処理するのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 一時的なエラー vs 恒久的なエラー</a></li>
+    <li class="lvl2"><a href="#t1-q">1.3 確認テスト</a></li>
+    <li><a href="#t2">2. エラーの検出の設定</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 データソースのエラーの 3 つの種類</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ベストプラクティスと pxErrorHandlingTemplate</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 エラー処理のロジック：3 つの場合</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 応答の Data Transform でエラーを調べる</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ エラー処理のフロー ConnectionProblem</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 エラー処理の Data Transform の関数</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 ユーザーがコネクターを再試行できるようにする</a></li>
+    <li class="lvl2"><a href="#t2-8">2.8 すぐに応答が要るとき：通知 + ログ</a></li>
+    <li class="lvl2"><a href="#t2-q">2.9 確認テスト</a></li>
+    <li><a href="#t3">3. 連携のテストとセキュリティ</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 機能テスト：REST と SOAP</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ ユニットテストに変える</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 連携のセキュリティ：プラットフォームは外部のデータを守ってくれない</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 証明書と秘密鍵</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">5. モジュール総合問題</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Integration errors</h1>
+  <div class="cn">連携でエラーが起きたときにどう分類し、データページで検出し、エラー処理のフローに渡すか、そして連携をどうテストし守るか —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data and Integration</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>一時的なエラーと恒久的なエラーを区別し、それぞれどんな方針で扱うかを説明できる。</li>
+    <li>データページがコネクターを呼ぶときのエラーの検出のベストプラクティス（応答の Data Transform + When 条件 + エラー処理の Data Transform）を挙げられる。</li>
+    <li>エラー処理のフロー（ConnectionProblem / FlowProblems）がいつ動き、いつ動かないかを理解する。</li>
+    <li>pxErrorHandlingTemplate のいくつかの関数を使い、「エラーが起きたら再試行できる」リフレッシュの方針を設定できる。</li>
+    <li>REST / SOAP の連携の機能テストとユニットテストのやり方、連携のセキュリティのいくつかの設定を知っている。</li>
+  </ul>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/integration-errors/v7/in/92306/92336" target="_blank">Module：Integration errors (v7) ↗</a></td><td>30 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/error-handling-connectors/v5/in/92306/92336/74761" target="_blank">Error handling in connectors ↗</a></td><td>5 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/error-detection-configuration/v6/in/92306/92336/74761" target="_blank">Error detection configuration ↗</a></td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/integration-testing-and-security/v4/in/92306/92336/74761" target="_blank">Integration testing and security ↗</a></td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：コネクターの呼び出しでエラーが起きた後</h3>
+  <div class="hier">
+    <div class="lvl top">データページがコネクターを呼ぶ → エラー（タイムアウト / 無効な要求 / システムのエラー）</div>
+    <div class="lvl stage">① 応答の Data Transform：When 条件でエラーのメッセージを見つける → エラー処理の DT を呼ぶ（ユーザーに知らせる、ログに書く、メールを送る）</div>
+    <div class="lvl process">② ① で処理されなかったエラー → プラットフォームが自動でエラー処理のフローを動かす（既定は ConnectionProblem）</div>
+    <div class="lvl step">一時的なエラー → 再試行。それでもだめなら → FlowProblems：問題のワークキューに入れるか、オペレーターに知らせる</div>
+    <div class="lvl alt">オペレーター：再試行 / 再試行せずに続ける / 元のフローを最初からやり直す / 取り消す</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページと CSA とのつながり</b>
+    エラーが起きるのは <a href="29.Exchanging-data-with-other-applications.ja.html#t1-3">29 の 1.3</a> の 8 つの手順のうち ⑤ の Invoke です。応答の Data Transform は、⑧ の手順の後でアプリケーションのページに戻る層です。Topic 3 の例は、まさに <a href="30.Creating-a-SOAP-connector.ja.html">30</a> の郵便番号から緯度経度を調べるコネクターです。データページのリフレッシュの方針は CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html">48</a>、Actions › Run と Convert to test は CSA <a href="../system-architect-v8/60.Testing-Pega-Platform-applications.ja.html#t1-3">60 の 1.3</a> にあります。
+  </div>
+
+  <div class="box">
+    <b>勧められている Challenge はこのルートにない</b>
+    Module のページが勧める練習は Challenge "Configuring error handling for Data Pages"（v8）ですが、SSA ルートの mission-order にはこの項目がありません。手を動かしたいときは Academy で個別に検索してください。このルートの次の練習は別のテーマです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    3 つの Topic はどれも文章と表で、インタラクティブな図はないので、本文はすべて原文にそって説明し直しています。補足の枠は 2 つで、どちらも実際のインスタンスでの確認待ちです：補足 1（2.5）FlowProblems のフロー図は原文では画像で、ノードは文章の説明からしか再現できないこと、補足 2（2.7）「Do not reload when」の条件をなぜ「エラーがないときに真」と書くのか。
+    <br>用語：Transient error は「一時的なエラー」、Permanent error は「恒久的なエラー」と書いています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Error handling in connectors <span class="en">コネクターのエラーの分類</span></h2>
+  <div class="meta">Topic「Error handling in connectors」に対応 · 5 分
+    <a href="https://academy.pega.com/topic/error-handling-connectors/v5/in/92306/92336/74761" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜ連携のエラーを専用に処理するのか</h3>
+  <p>アプリケーションの中のルールのエラーは、ふつう自分で直せるバグです。連携のエラーは、たいてい自分の手の届かないところにあります：相手のシステムが再起動している、ネットワークが切れた、相手がインターフェースを変えた、などです。コネクターはいつかはエラーに出会うので、設計のときに「エラーが起きたら、ユーザーに何を見せ、システムは何をし、だれが直すか」を決めておく必要があります。</p>
+  <p>まずエラーがどの種類かを見分けます。種類によって処理の方針はまったくちがいます。</p>
+
+  <h3 id="t1-2">1.2 ★ 一時的なエラー vs 恒久的なエラー</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>種類</th><th>特徴</th><th>例</th><th>処理の方針</th></tr>
+    <tr><td><b>一時的なエラー</b>（Transient）</td><td>一時的なもので、しばらくするとたいてい自然に直る</td><td>相手のアプリケーションが再起動中で、しばらくつながらない</td><td>ユーザーにメッセージを出す：連携に失敗したので、しばらくしてからもう一度試してください。すぐに応答が要らないなら、システムに<b>自動で再試行</b>させてもよい</td></tr>
+    <tr><td><b>恒久的なエラー</b>（Permanent）</td><td>たいてい設定のまちがいか、相手のアプリケーションのロジックのまちがい</td><td>SOAP のサービスに形式のまちがった要求を送ると、要求を直さないかぎりずっとエラーになる</td><td>詳しい内容を<b>ログに書いて</b>調べられるようにする。さらに調査と修正を追う<b>プロセスを作る</b>こともできる</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>一時的：少し待てば直る</h4><p>再試行に意味があります。ユーザーに再試行してもらうか、自動で再試行します。</p></div>
+    <div class="card"><h4>恒久的：直さないかぎりずっとエラー</h4><p>再試行には意味がなく、むしろ資源のむだです。証拠（ログ）を残し、だれかが直す（プロセス）必要があります。</p></div>
+  </div>
+  <p>原文の Check your knowledge：恒久的なエラーを処理するには「エラーの詳しい内容をログに書く」と「エラーを調べて直すプロセスを実装する」を選びます。「ユーザーにしばらくしてから再試行してもらう」は一時的なエラーのやり方で、「Pega を再起動する」はどちらにもあてはまりません。</p>
+
+  <h3 id="t1-q">1.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 相手のシステムが再起動していてつながらないのは、どの種類のエラーですか？</summary>
+    <div class="ans">一時的なエラーです。</div></details>
+  <details class="quiz"><summary>Q2. 一時的なエラーの 2 つの処理のしかたは？</summary>
+    <div class="ans">ユーザーにしばらくしてから再試行するよう知らせることと、すぐに応答が要らないときに自動で再試行することです。</div></details>
+  <details class="quiz"><summary>Q3. 恒久的なエラーはふつう何が原因で起きますか？</summary>
+    <div class="ans">設定のまちがいか、相手のアプリケーションのロジックのまちがいです。</div></details>
+  <details class="quiz"><summary>Q4. 恒久的なエラーを処理する 2 つのやり方は？</summary>
+    <div class="ans">詳しい内容をログに書くことと、調べて直すプロセスを実装することです。</div></details>
+  <details class="quiz"><summary>Q5. 恒久的なエラーに自動の再試行が意味をなさないのはなぜですか？</summary>
+    <div class="ans">原因を取り除かないかぎりずっとエラーになり、再試行は資源のむだにしかならないからです。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Error detection configuration <span class="en">エラーの検出の設定</span></h2>
+  <div class="meta">Topic「Error detection configuration」に対応 · 10 分
+    <a href="https://academy.pega.com/topic/error-detection-configuration/v6/in/92306/92336/74761" target="_blank">原ページ ↗</a></div>
+
+  <p>コネクターはふつうデータページから呼ばれ、外部から顧客、保険の契約などのデータを読みます。コネクターがデータページから呼ばれるときは、エラーの検出が連携のエラーを見つけて処理します。さらに、それぞれのコネクターにはエラー処理のフローが 1 つ付いています。</p>
+
+  <h3 id="t2-1">2.1 データソースのエラーの 3 つの種類</h3>
+  <p>データページは必要なときに読み込まれ、データソースからデータを取るときにエラーが起きることがあります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>エラー</th><th>よくある原因</th></tr>
+    <tr><td>Time out（タイムアウト）</td><td>元のシステムやデータベースが止まっている</td></tr>
+    <tr><td>Invalid request（無効な要求）</td><td>認証が無効か、要求したデータがまちがっている</td></tr>
+    <tr><td>System error（システムのエラー）</td><td>読み込みの途中か、外部のシステムの内部でエラーが起きた</td></tr>
+  </table>
+  </div>
+  <p>データページがどの種類のデータソースを使うかで、エラーの見つけ方と処理のしかたが決まります。<b>データソースのエラーは、データページの読み込みの仕組みの一部として処理します</b>。</p>
+
+  <h3 id="t2-2">2.2 ベストプラクティスと pxErrorHandlingTemplate</h3>
+  <p>データページがコネクターを呼ぶときの 2 つのベストプラクティス：</p>
+  <ol>
+    <li><b>すべての</b>データページにエラーの検出を加える。</li>
+    <li><b>再利用できるエラー処理の Data Transform</b> を呼んで、エラーを見分けて処理する。</li>
+  </ol>
+  <ul>
+    <li>プラットフォームはテンプレート <code>pxErrorHandlingTemplate</code> を用意していて、<b>ベースクラス（base class、@baseclass）</b>にあります。これをコピーして自分のエラー処理の DT に変え、すべてのデータページで共有します。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 エラー処理のロジック：3 つの場合</h3>
+  <p>業務の必要とエラーの種類に合わせて処理のロジックを設計します。考えるべき場合は 3 つです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>場合</th><th>処理の考え方</th></tr>
+    <tr><td>ユーザーが直せるエラー</td><td>どう直せばよいかを説明するエラーのメッセージを出す</td></tr>
+    <tr><td>ユーザーには直せないが、フローは続けられる（このデータがプロセスに必須ではない、など）</td><td>知らせた後、ケースをいつもどおり先に進める</td></tr>
+    <tr><td>ユーザーには直せず、ケースの処理を止めなければならない</td><td>代わりのフローに移し、ユーザーをその場で立ち往生させない</td></tr>
+  </table>
+  </div>
+  <h4>できるだけ早く見つける</h4>
+  <p>ユーザー体験のために、プロセスの中で<b>できるだけ早く</b>エラーを見つけ、何が起きたか、次に何をすればよいかをはっきりしたメッセージで伝えます。ケースが先に進めないときは、できるだけ代わりのフローを用意します。たとえばチャットを開いて助けを求められるようにしたり、このエラーを処理するケースを作ったことをメールでユーザーに知らせたりします。</p>
+
+  <h3 id="t2-4">2.4 ★ 応答の Data Transform でエラーを調べる</h3>
+  <p>データページのデータソースに <b>Connector</b>、<b>Report definition</b>、<b>Lookup</b> を選ぶときは、<b>応答の Data Transform</b> が必須です。ベストプラクティスは、ここで直接エラーを調べることです：</p>
+  <div class="flow">
+    <div class="st">コネクターが返る</div>
+    <div class="st process">応答の DT：When 条件で、データページにエラーのメッセージがあるかを調べる</div>
+    <div class="st">エラーあり → 別のエラー処理の Data Transform を呼ぶ</div>
+    <div class="st alt">エラーなし → いつもどおりデータをマッピングする</div>
+  </div>
+  <ul>
+    <li><b>エラーのメッセージ</b>：問題が起きると、エラーのメッセージがクリップボード（データページ）に出ます。ユーザーが直せるエラーなら、直し方を伝えるメッセージに書き換えて表示します。</li>
+    <li>なぜこの 3 つのデータソースには応答の DT が要るのか：返ってくる構造がデータページのクラスと一致するとはかぎらず、もともと 1 段のマッピングが必要だからです。エラーを調べるのもこの段に置くのがいちばん自然です。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ エラー処理のフロー ConnectionProblem</h3>
+  <p><b>Error handler flow</b> は、<b>データページや Data Transform で見つからなかった</b>エラーを処理します。ほかに処理する仕組みがないとき、プラットフォームが自動で呼びます。この機能は<b>いつも有効</b>で、エラー処理のためのプロセスを作れるようにしています。典型的な使い方は、<b>コネクターの応答をすぐには必要としない</b>場面で、たとえば古いシステムを更新するときです。</p>
+  <div class="box">
+    <b>注意（原文の Note）</b>
+    エラーがすでに応答の Data Transform で見つかっているときは、エラー処理のフローは<b>動きません</b>。2 つの仕組みは補い合うもので、重ねがけするものではありません。
+  </div>
+  <h4>設定と流れ</h4>
+  <ul>
+    <li>コネクターの <b>Service タブ</b>で設定します。既定では標準のフロー <code>ConnectionProblem</code> を使い、コピーしてカスタマイズすることも、別に作ることもできます。</li>
+    <li>エラーが起きると、元のフローは<b>一時停止</b>し、制御がエラー処理のフローに渡ります。</li>
+    <li>資源が一時的に応答しない（一時的なエラー）ときは、コネクターが再試行され、処理は <code>FlowProblems</code> のフローに移ります。</li>
+    <li><code>FlowProblems</code> は作業項目を問題のフローのワークキュー（problem flow workbasket）に送るか、1 人のオペレーターに知らせます。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th>オペレーターができること</th><th>意味</th></tr>
+    <tr><td>Retry the connector</td><td>コネクターをもう一度呼ぶ</td></tr>
+    <tr><td>Resume the flow</td><td>コネクターを再試行せず、元のフローを続ける</td></tr>
+    <tr><td>Restart the initial flow</td><td>元のフローを最初からやり直す</td></tr>
+    <tr><td>Cancel</td><td>エラー処理のフローを取り消す</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 1：FlowProblems のフロー図（実際のインスタンスでの確認待ち）</b>
+    原文ではここが 1 枚のフロー図の画像で、取得できません。文章の説明から考えると、「ワークキューに回すかオペレーターに知らせるかを判断する → オペレーターが 4 つの操作のどれかを選ぶのを待つ」というフローと考えられます。実際のノードを見るには、Dev Studio で Work- クラスの FlowProblems のフローを開いてください。
+  </div>
+  <p>原文のベストプラクティス：エラーをユーザーに伝え、代わりのプロセスに移せるなら移し、ユーザーを画面の前でただ待たせないようにします。</p>
+
+  <h3 id="t2-6">2.6 エラー処理の Data Transform の関数</h3>
+  <p>エラー処理の DT のテンプレートには、標準のユーティリティ関数を呼ぶ例が入っていて、必要に応じてカスタマイズできます。たとえば、もっとわかりやすいエラーのメッセージを出すようにできます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>関数</th><th>働き</th><th>ページ名を省いたとき</th></tr>
+    <tr><td><code>pxGetPageMessages()</code></td><td>指定したデータページとそのプロパティにあるすべてのメッセージを取る</td><td>プライマリページ（Primary Page）のものを取る</td></tr>
+    <tr><td><code>pxClearMessages()</code></td><td>指定したページとその入れ子のプロパティにあるすべてのメッセージを消す</td><td>プライマリページのものを消す</td></tr>
+    <tr><td><code>pxAddMessageToPage()</code></td><td>指定したページにメッセージを 1 つ加え、そのページを無効（invalid）にする</td><td>プライマリページに加える</td></tr>
+    <tr><td><code>pxLogMessage()</code></td><td>指定したレベルでエラーを PEGA のログに書く</td><td>レベルを省くと ERROR で書く</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><code>SendEmailMessage()</code>：エラーを見つけたとき、指定したクリップボードのページのデータを使ってメールを送ります。テンプレートでこれを呼ぶステップの前には、メールのデータを入れるデータページを決めるステップがもう 1 つあります。メールの内容とヘッダーの渡し方は、この関数のルールの History タブにある使い方の説明を見てください。</li>
+    <li>典型的な組み合わせ：pxGetPageMessages で技術的なメッセージを取り出す → pxLogMessage でログに書く → pxClearMessages で消す → pxAddMessageToPage でユーザーにわかるメッセージを 1 つ加える。</li>
+  </ul>
+
+  <h3 id="t2-7">2.7 ユーザーがコネクターを再試行できるようにする</h3>
+  <p>エラーが一時的なものなら、ユーザーに再試行の機会を与えます。やり方は、データページのリフレッシュの方針を設定することです：</p>
+  <ol>
+    <li>When 条件を 1 つ作る：<b>エラーのメッセージがないときに true を返す</b>。</li>
+    <li>データページの <b>Do not reload when</b> でこれを使い、エラーがないときは読み込み直さないようにする。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：なぜ条件が「エラーがないときに真」なのか（実際のインスタンスでの確認待ち）</b>
+    「Do not reload when の条件が真」は「条件が偽のときに読み込み直す」と同じです。条件を「エラーがない」と書くと、結果はこうなると考えられます：前回の読み込みが成功していればキャッシュをそのまま使い、前回エラーになっていれば（ページにエラーのメッセージがある）、次にこのデータページを参照したときにコネクターを呼び直します。これが「再試行」です。ユーザーが画面でもう一度クリックしたり、領域をリフレッシュしたりすると、再試行が起きます。<a href="27.Keyed-Data-Pages.ja.html">27</a> で扱ったリフレッシュの方針と同じ一組の設定です。
+  </div>
+  <p>原文の Note：2 つ以上のシステムに書き込む場合や、何段階かで永続化する場合は、エラー処理を慎重に計画する必要があります：どのトランザクションでもエラーは起こりうること、すでに終わったトランザクションに補償の操作（ロールバックの API など）があるか、ケースは続けられるか、どう続けるか。</p>
+
+  <h3 id="t2-8">2.8 すぐに応答が要るとき：通知 + ログ</h3>
+  <p>業務が呼んだサービスの応答を<b>すぐに必要とする</b>（ユーザーが画面の前で待っている）ときは、ユーザーにエラーのメッセージを出すだけでなく、<b>エラーをログに書く</b>必要もあります。ログは調査に役立ち、たとえばある種のエラーの傾向を分析できます。原因を突き止められるように、ログにはコネクターの要求の詳しい内容を入れます。</p>
+  <p>ログに書くほかに、メールでエラーの詳しい内容をシステムの管理者や関係者に知らせることも考えられます（注意：送る相手は管理者で、技術的な詳細をエンドユーザーに送るのではありません）。</p>
+  <p>原文の Check your knowledge：すぐに応答を返す必要があるときは、「エラーのメッセージを表示し、エラーをログに書く」を選びます。</p>
+
+  <h3 id="t2-q">2.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. データソースのエラーの 3 つの種類は？</summary>
+    <div class="ans">タイムアウト、無効な要求、システムのエラーです。</div></details>
+  <details class="quiz"><summary>Q2. プラットフォームが用意している再利用できるエラー処理の DT のテンプレートは何という名前で、どのクラスにありますか？</summary>
+    <div class="ans">pxErrorHandlingTemplate で、ベースクラス（@baseclass）にあります。</div></details>
+  <details class="quiz"><summary>Q3. 応答の Data Transform が必須なのは、どの 3 つのデータソースですか？</summary>
+    <div class="ans">Connector、Report definition、Lookup です。</div></details>
+  <details class="quiz"><summary>Q4. エラーがすでに応答の DT で見つかっているとき、ConnectionProblem は動きますか？</summary>
+    <div class="ans">動きません。エラー処理のフローは、データページ / DT で見つからなかったエラーだけを処理します。</div></details>
+  <details class="quiz"><summary>Q5. 「エラーの後に再試行できる」ようにするにはどう設定しますか？</summary>
+    <div class="ans">「エラーのメッセージがないときに真」の When 条件を作り、データページの Do not reload when で使います。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Integration testing and security <span class="en">連携のテストとセキュリティ</span></h2>
+  <div class="meta">Topic「Integration testing and security」に対応 · 10 分
+    <a href="https://academy.pega.com/topic/integration-testing-and-security/v4/in/92306/92336/74761" target="_blank">原ページ ↗</a></div>
+
+  <p>連携のテストは、アプリケーションに入ってくるデータが正確で安全であり、回帰の問題を持ち込まないことを確かめるためのものです。たとえばコネクターがデータベースから人の情報を取るとき：だれかがデータベースのデータを変え、システムが更新後のデータを取り戻しても、ほかの機能がそれでエラーになってはいけません。ベストプラクティスとして、<b>すべてのコネクターにエラー処理を付ける</b>ことも求められます（Topic 2）。</p>
+
+  <h3 id="t3-1">3.1 機能テスト：REST と SOAP</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>連携</th><th>機能テストのやり方</th></tr>
+    <tr><td>REST</td><td>データページを開き、まずシステムが REST の要求を送るのに使うデータを照らし合わせ、それからデータページを実行して何が返るかを見る。手作業で実行しても、ユニットテストを使ってもよい。</td></tr>
+    <tr><td>SOAP</td><td>WSDL を含むエンドポイントの URL を定義した時点からテストを始められる：システムが WSDL を読み込んで使える操作を並べるので、操作を 1 つ選んで <b>Test</b> をクリックし、要求と応答のノード名と値が期待どおりかを確かめる。データページを設定した後は、<b>Actions › Run</b> で郵便番号を入れてテストする。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>原文の SOAP の例は 30 そのもの</b>
+    原文が挙げている「郵便番号から緯度経度を取る」SOAP のコネクターは、まさに <a href="30.Creating-a-SOAP-connector.ja.html">30</a> で作ったものです：ウィザードの Select Operations のページの Test は <a href="30.Creating-a-SOAP-connector.ja.html#t1-3">30 の 1.3</a>、Actions › Run は <a href="30.Creating-a-SOAP-connector.ja.html#t4-5">30 の 4.5</a> にあります。そのため「連携がまだできていなくても先に機能をテストできる」は正しいです：ウィザードで WSDL を読み込めば Test できます。
+  </div>
+
+  <h3 id="t3-2">3.2 ★ ユニットテストに変える</h3>
+  <ul>
+    <li>連携にあたるデータページで実行した後、<b>Convert to test</b> をクリックすると、この機能テストをユニットテストに変えられます。</li>
+    <li>期待する結果の<b>アサーション（assertion）</b>を加えます。たとえば実行時間の上限です。</li>
+    <li>ユニットテストにすれば何度でも自動で実行でき、インターフェースやデータの変化による回帰をすぐに見つけられます（CSA <a href="../system-architect-v8/60.Testing-Pega-Platform-applications.ja.html#t1-3">60 の 1.3</a> でデータページのユニットテストを扱いました）。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 連携のセキュリティ：プラットフォームは外部のデータを守ってくれない</h3>
+  <p>データを連携するとき、<b>Pega Platform は Pega 以外のシステムのセキュリティを代わりに守ってはくれません</b>。取り込んだデータが安全かどうかは自分の責任です：データを適切に守り、きれいにして、悪意のあるコードを実行したり SQL インジェクションのような攻撃に使われたりしないようにします。プラットフォームが用意している設定：</p>
+  <ul>
+    <li>外部への要求に<b>必要なセキュリティの証明書をインストールする</b>。</li>
+    <li>各クラウドの環境のエンドポイントの URL をシステムの<b>許可リスト（allowlist）</b>に加え、権限と承認済みのエンドポイントについてシステムの管理者と調整する。</li>
+  </ul>
+  <ul>
+    <li>原文の Note：SOAP のコネクターは今では OAuth2 の <b>Client Credentials</b> の付与をサポートしていて、アプリケーションは特定のユーザーに頼らずにアクセストークンを取得できます（<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html#t1-1">31 の 1.1</a> と同じ付与で、向きが逆です：31 は外部が Pega を呼び、ここは Pega が外部を呼びます）。</li>
+  </ul>
+  <h4>データソースの認証</h4>
+  <p>外部のシステムは、要求に認証を付けることをよく求めます。はじめて連携を設定するとき、<b>Authentication Profile</b> は新しく作ることも、既存のものを使うこともできます（「既存のものを使わなければならない」のではありません）。<b>Test Data Source</b> のダイアログの Authentication タブで設定します。<a href="30.Creating-a-SOAP-connector.ja.html#t3-3">30 の 3.3</a> では Authentication Profile を Application Settings に入れました。</p>
+
+  <h3 id="t3-4">3.4 証明書と秘密鍵</h3>
+  <p>HTTPS を使う Web のアプリケーションはよく認証を必要とし、データを安全に受け取るには、クライアントとサーバーの両方が信頼できることが求められる場合があります。クライアントは暗号化と認証のために、自分のために発行された<b>秘密鍵</b>を持つことがよくあり、Pega はさらに<b>認証局（CA）</b>が発行した<b>証明書</b>を保存することがよくあります。</p>
+  <ul>
+    <li><b>デジタル証明書</b>：身元の資格情報を含むデータのファイルで、システムやユーザーが身元を証明するのに役立ちます。</li>
+    <li><b>CA</b>：外部の信頼できる機関で、自分の秘密鍵を使って、Web のサーバーやサービスの身元と所属を保証します。</li>
+  </ul>
+  <div class="flow">
+    <div class="st">① システムが CA の証明書をインストールし、秘密鍵を保存する</div>
+    <div class="st process">② 証明書と秘密鍵を持って、保護されたサービスに要求を送る</div>
+    <div class="st">③ サービスは認証済みの要求元だけを受け付ける</div>
+    <div class="st process">④ サービスが証明書と秘密鍵を調べる</div>
+    <div class="st alt">⑤ 検証に通ると、保護されたデータを返す</div>
+  </div>
+  <ul>
+    <li>Pega は <b>keystore のルール</b> <code>Data-Admin-Security-Keystore</code> で、クライアントのために発行された証明書と秘密鍵を保存します。</li>
+  </ul>
+  <p>原文の Check your knowledge（2 つ選ぶ）：<b>データページに頼る連携では、機能テストをユニットテストに変えられる</b>、<b>連携をアプリケーションにまだ作っていなくても、その機能をテストできる</b>。「既存の Authentication Profile を使わなければならない」はまちがい（新しく作れる）、「プラットフォームが外部のデータソースを自動で守る」もまちがいです（3.3）。</p>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. REST の連携の機能テストはどうしますか？</summary>
+    <div class="ans">データページを開いて要求のデータを照らし合わせ、データページを実行して返った結果を見ます（手作業かユニットテスト）。</div></details>
+  <details class="quiz"><summary>Q2. SOAP の連携は、いちばん早くていつからテストを始められますか？</summary>
+    <div class="ans">WSDL を含むエンドポイントの URL を定義し、システムが操作を並べた後、操作を選んで Test をクリックできます。</div></details>
+  <details class="quiz"><summary>Q3. 機能テストを何度でも実行できるテストにするにはどうしますか？</summary>
+    <div class="ans">データページで Convert to test をクリックし、アサーション（実行時間の上限など）を加えます。</div></details>
+  <details class="quiz"><summary>Q4. 安全な連携のためにプラットフォームが用意している 2 つの設定は？</summary>
+    <div class="ans">外部への要求にセキュリティの証明書をインストールすることと、エンドポイントの URL を許可リストに加えることです。</div></details>
+  <details class="quiz"><summary>Q5. 証明書と秘密鍵はどの種類のルールに保存しますか？</summary>
+    <div class="ans">keystore のルール Data-Admin-Security-Keystore です。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Transient error</td><td>一時的なエラー</td><td>自然に直るので、再試行できる</td></tr>
+    <tr><td>Permanent error</td><td>恒久的なエラー</td><td>直さないかぎりずっとエラー。ログ + 修正のプロセス</td></tr>
+    <tr><td>Response Data Transform</td><td>応答の Data Transform</td><td>Connector / Report definition / Lookup で必須。ここでエラーを調べる</td></tr>
+    <tr><td>pxErrorHandlingTemplate</td><td>エラー処理の DT のテンプレート</td><td>@baseclass にあり、コピーして再利用する</td></tr>
+    <tr><td>Error handler flow</td><td>エラー処理のフロー</td><td>既定は ConnectionProblem。コネクターの Service タブで設定</td></tr>
+    <tr><td>FlowProblems</td><td>フローの問題を扱うフロー</td><td>問題のワークキューに入れるか、オペレーターに知らせる</td></tr>
+    <tr><td>Do not reload when</td><td>満たすときは読み込み直さない</td><td>「エラーがないときに真」を設定して再試行を実現する</td></tr>
+    <tr><td>Convert to test</td><td>テストに変える</td><td>機能テスト → ユニットテスト</td></tr>
+    <tr><td>Assertion</td><td>アサーション</td><td>ユニットテストの期待する結果</td></tr>
+    <tr><td>Allowlist</td><td>許可リスト</td><td>承認済みの外部のエンドポイント</td></tr>
+    <tr><td>Authentication Profile</td><td>認証の設定</td><td>新しく作ることも再利用することもできる</td></tr>
+    <tr><td>Data-Admin-Security-Keystore</td><td>keystore のルール</td><td>証明書と秘密鍵を保存する</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>応答の DT でエラーを調べる vs エラー処理のフロー</h4><p>前者が第一の選択で、データページを読み込むときに処理します。後者は前者が見つけなかったエラーだけを受け止めます。前者で見つかれば、後者は動きません。</p></div>
+    <div class="card"><h4>すぐに応答が要る vs 急がない</h4><p>すぐに要る：ユーザーに知らせる + ログに書く。急がない（古いシステムの更新など）：エラー処理のフローに任せ、自動で再試行したり、ワークキューに入れたりできます。</p></div>
+    <div class="card"><h4>Resume vs Retry vs Restart</h4><p>Retry はコネクターをもう一度呼びます。Resume はコネクターを呼ばずに元のフローを続けます。Restart は元のフローを最初からやり直します。</p></div>
+    <div class="card"><h4>機能テスト vs ユニットテスト</h4><p>機能テストは手作業で 1 回実行して結果を見るもの。ユニットテストはアサーションを持ち、何度でも自動で実行して回帰を防ぎます。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. コネクターが SOAP のサービスに形式のまちがった要求を送り、ずっと失敗しています。どう処理すべきですか？</summary>
+    <div class="ans">これは恒久的なエラーです：詳しい内容をログに書き、調べて直すプロセスを作ります。再試行には意味がありません。</div></details>
+  <details class="quiz"><summary>Q2. Connector のデータソースを使うデータページでは、ベストプラクティスとしてどこでエラーを検出しますか？</summary>
+    <div class="ans">応答の Data Transform で、When 条件を使ってデータページのエラーのメッセージを調べ、エラーがあればエラー処理の DT を呼びます。</div></details>
+  <details class="quiz"><summary>Q3. コネクターのエラー処理のフローの既定はどれで、どこで変えますか？</summary>
+    <div class="ans">ConnectionProblem で、コネクターの Service タブで変えます。</div></details>
+  <details class="quiz"><summary>Q4. FlowProblems でオペレーターができる 4 つのことは？</summary>
+    <div class="ans">コネクターを再試行する、再試行せずに元のフローを続ける、元のフローを最初からやり直す、エラー処理のフローを取り消す、の 4 つです。</div></details>
+  <details class="quiz"><summary>Q5. 技術的なエラーをユーザーにわかるメッセージに置き換えたいとき、どの関数を使いますか？</summary>
+    <div class="ans">pxGetPageMessages で取り出し、pxClearMessages で消し、pxAddMessageToPage で新しいメッセージを加えます。元のエラーは pxLogMessage でログに書きます。</div></details>
+  <details class="quiz"><summary>Q6. 次のうちまちがっているのはどれですか：A. 連携を作る前にその機能をテストできる、B. プラットフォームはコネクターから入ってくる外部のデータを自動で守る、C. データページに頼る連携では機能テストをユニットテストに変えられる。</summary>
+    <div class="ans">B がまちがいです。プラットフォームは Pega 以外のシステムのセキュリティを代わりに守ってはくれないので、データは自分で守り、きれいにする必要があります。</div></details>
+  <details class="quiz"><summary>Q7. 1 つの業務で 2 つの外部のシステムに順に書き込み、2 つめが失敗しました。エラー処理を計画するときに何を考える必要がありますか？</summary>
+    <div class="ans">1 つめの終わったトランザクションに補償の操作（ロールバックの API など）があるか、ケースが続けられるか、どう続けるかです。どのトランザクションでもエラーは起こりえます。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="33.Access-control.ja.html">33. Module "Access control"</a>。ここからルートに直接属する項目に入ります。このモジュールは入れ子の Mission「Data and Integration Intermediate」の最後の項目です。</li>
+    <li><b>勧められている Challenge</b>：Configuring error handling for Data Pages（v8）。このルートにはありません。概要の黄色い枠を見てください。</li>
+    <li><b>同じ Mission</b>：<a href="29.Exchanging-data-with-other-applications.ja.html">29 Exchanging data with other applications</a>（コネクターの 8 つの手順。このモジュールが扱うのは ⑤ の手順でのエラー）、<a href="30.Creating-a-SOAP-connector.ja.html">30 Creating a SOAP connector</a>（Topic 3 の例）、<a href="31.Accessing-a-Pega-application-using-the-Pega-API.ja.html">31 Accessing a Pega application using the Pega API</a>（OAuth の Client Credentials）。</li>
+    <li><b>関連するノート</b>：<a href="27.Keyed-Data-Pages.ja.html">27 Keyed Data Pages</a>（データページのリフレッシュの方針）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html">48 Accessing sourced data in a Case</a>、<a href="../system-architect-v8/60.Testing-Pega-Platform-applications.ja.html">60 Testing Pega Platform applications</a>。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="44.Reviewing-log-files.ja.html">44 Reviewing log files</a>（連携のエラーを書き込んだ PEGA のログをどう調べ、どう絞り込むか）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Integration errors」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

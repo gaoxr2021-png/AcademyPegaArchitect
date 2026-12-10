@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring Case locking</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring Case locking</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="18.Configuring-Case-locking.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Task</li>
+    <li><a href="#t1">1. Modify the Case Type to allow multiple stakeholders</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：一句需求对应哪个选项</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并打开 Settings › Locking</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 选 Allow multiple users 并保存</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 验证一：造一个有两个面试 Assignment 的 Case</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 验证二：两个账号、两个浏览器会话</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 读懂提示，以及换成 Allow one user 会怎样</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring Case locking</h1>
+  <div class="cn">配置 Case 锁定：让多位面试官和 HR 随时都能打开候选人 Case —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRApps / TGB</span>
+  </div>
+
+  <p><a href="17.Managing-concurrent-Case-access.html">17 Managing concurrent Case access</a> 的配套练习。配置只有一个单选，真正的功夫在验证：要用两个账号、两个独立的浏览器会话，制造一次"两人同时改一个 Case"，亲眼看到 Allow multiple users 的提示。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>在 TGB，应聘者要被 3 到 6 位员工面试，每位面试官在<b>并行的流程</b>里独立评分（就是 <a href="16.Configuring-parallel-processing.html">16</a> 做出来的 Split For Each）。HR 部门认为：多位面试官和所有 HR 人员需要<b>随时</b>访问、并可能更新候选人 Case。HR 要求：如果别人已经提交了改动，应用要提示用户<b>重新加载</b>或<b>不保存关闭</b> Case。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th><th>本题用来</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td><td>改配置、建验证用的 Case</td></tr>
+    <tr><td>Recruiter</td><td><code>Recruiter@TGB</code></td><td><code>pega123!</code></td><td>浏览器窗口 A：第一个保存</td></tr>
+    <tr><td>Employee</td><td><code>Employee@TGB</code></td><td><code>pega123!</code></td><td>浏览器窗口 B：第二个保存，看到提示</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有演示视频；要先在 Challenge 页点 Initialize Pega instance 启动实例（最多 5 分钟）。</p>
+
+  <h3>做完后你应该能够</h3>
+  <ul>
+    <li>在 App Studio 把一个 Case Type 的锁定策略改为 Allow multiple users。</li>
+    <li>用两个会话验证并发提交时的提示，并说清它为什么出现。</li>
+  </ul>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>做完后应该是</th></tr>
+    <tr><td>Candidate Case Type › Settings › Locking</td><td>选中 <b>Allow multiple users</b>，已保存</td></tr>
+    <tr><td>验证用的 Candidate Case</td><td>在 Interviews Stage 加了两位面试官，出现两个 Assignment</td></tr>
+    <tr><td>Recruiter@TGB 先 Save for later</td><td>保存成功</td></tr>
+    <tr><td>Employee@TGB 后 Save for later</td><td>显示"Case 已被别人改过、请重新加载或关闭"一类的提示（原页面是截图）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，上表按 Detailed Tasks 和 "Confirm your work" 整理。</p>
+
+  <h3>哪一步在哪里做</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>改锁定策略</td><td>App Studio › Candidate › <b>Settings</b> › <b>Locking</b></td><td>Case Type 级设置；Dev Studio 的 Case Type Rule › Advanced 也能改（17 的 1.4），本题走 App Studio</td></tr>
+    <tr><td>2</td><td>建 Case、加两位面试官</td><td>App Studio › Preview → <b>Web Portal</b>（SSA@TGB）</td><td>需要一个有两个并行 Assignment 的 Case</td></tr>
+    <tr><td>3</td><td>第一个人打开并保存</td><td>浏览器窗口 A，Web Portal（Recruiter@TGB）</td><td>Tasks 里打开那个 Case</td></tr>
+    <tr><td>4</td><td>第二个人打开并保存</td><td>浏览器窗口 B（另一个配置文件 / 访客 / 无痕），Web Portal（Employee@TGB）</td><td>同一浏览器的普通窗口共享登录会话，不能同时登两个账号</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/configuring-case-locking/v7/in/92306/92316" target="_blank">Challenge：Configuring Case locking (v7) ↗</a> Scenario</td><td>全部 10 min</td></tr>
+    <tr><td>1.2–1.6</td><td>同页 Detailed Tasks 1 + Confirm your work（14 步）</td><td>—</td></tr>
+    <tr><td>1.3 依据</td><td>17 号抓过（docs 搜索补抓）：<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/managing-concurrent-access-case.html" target="_blank">Managing concurrent access to a Case</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 页没有 Journey map 的 technical documentation 链接。</p>
+
+  <h3>先记住这一张图：验证时发生了什么</h3>
+  <div class="flow">
+    <div class="st">SSA：Candidate 推到 Interviews，加两位面试官 → 两个 Interview candidate Assignment</div>
+    <div class="st">窗口 A · Recruiter 打开 Case（不加锁）</div>
+    <div class="st">窗口 B · Employee 也打开同一个 Case（不被挡）</div>
+    <div class="st process">A 先 Save for later → 提交成功</div>
+    <div class="st alt">B 再 Save for later → Case 已过期 → 提示重新加载 / 不保存关闭</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 17 模块的衔接</b>
+    上面这条流程就是 <a href="17.Managing-concurrent-Case-access.html#t1-3">17 的 1.3</a> 原页面四步图的实操版：Recruiter 是图里的 User 2（先保存），Employee 是 User 1（后保存、被提示）。为什么选 multiple 而不是 one user，判断依据在 <a href="17.Managing-concurrent-Case-access.html#t1-7">17 的 1.7</a> 的选择表里，"并行流程、多人同时处理"那一行。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    配置步骤原页面写到按钮级，配置项名称已按官方文档核对。紫色补充框 2 处，都待截图核实：补充一（1.4）原页面"添加下图中两位面试官"的图片抓不到，推断为 Recruiter 和 Employee 这两个账号；补充二（1.6）最终提示消息是截图，只按 17 的原文描述它的含义，不编造原句。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Modify the Case Type to allow multiple stakeholders <span class="en">让多位相关人员能同时处理 Case</span></h2>
+  <div class="meta">对应 Task 1 · 约 10 分钟 · 原页面小节：Detailed Tasks 1 / Confirm your work · 涉及 17 的 1.3、1.4
+    <a href="https://academy.pega.com/challenge/configuring-case-locking/v7/in/92306/92316" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：一句需求对应哪个选项</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Scenario 里的话</th><th>说明什么</th><th>对应</th></tr>
+    <tr><td>3 到 6 位面试官在并行流程里独立评分</td><td>同一个 Case 上同时有多个 Assignment 在被处理</td><td>默认 Allow one user 会让第二个人打不开 Case</td></tr>
+    <tr><td>面试官和所有 HR 人员<b>随时</b>需要访问、可能更新</td><td>不能让谁把 Case 锁住挡人</td><td>打开时不加锁 → Allow multiple users</td></tr>
+    <tr><td>别人已提交改动时，提示重新加载或不保存关闭</td><td>保存时检查过期、先保存的赢</td><td>Allow multiple users 的保存行为（17 的 1.3 第 ④ 步）</td></tr>
+  </table>
+  </div>
+  <p>三句话指向同一个选项。注意 Task 标题说的是 "allow multiple <b>stakeholders</b>"，配置项的名字是 Allow multiple <b>users</b>，是同一件事。</p>
+  <p>关键认识：<b>锁的单位是 Case，不是 Assignment</b>。16 让每位面试官各有自己的 Interview candidate Assignment，看起来互不相干，但它们挂在同一个 Candidate Case 上；在默认的 Allow one user 下，一位面试官打开表单，整个 Case 就被他锁住了。</p>
+
+  <h3 id="t1-2">1.2 登录并打开 Settings › Locking</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>启动实例，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>App Studio 里选 <b>Candidate</b> Case Type。</li>
+    <li>点 <b>Settings</b> 标签，再点 <b>Locking</b>，进入管理并发访问的设置。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Settings 标签是 Case Type 级的配置集合（Locking、Participants 等都在这里）；锁定是 Case Type 的属性，不是某个 Stage 或 Step 的。</li>
+    <li>Candidate 是顶层 Case Type，可以设锁定；子 Case Type 继承父的策略（17 的 1.6）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 选 Allow multiple users 并保存</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Access strategy to open and work on a Case</b> 区选 <b>Allow multiple users</b>。原页面对它的说明：允许第一个用户提交 Case，并通知其他所有正在处理这个 Case 的用户，要先审阅改动才能提交新的更新。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>选了 Allow multiple users 后，<b>Time out value</b> 不再适用：超时是给 Allow one user 的锁用的，多用户策略根本不加锁（17 的 1.4）。</li>
+    <li>策略对<b>新建和已有</b>的 Case 都生效（文档），所以改完不必担心实例里的旧 Case。</li>
+    <li>Candidate 下面若有子 Case Type，它们会继承 Allow multiple users，而且不能再单独配锁定（17 的 1.6）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 验证一：造一个有两个面试 Assignment 的 Case</h3>
+  <h4>操作步骤（Confirm your work 第 1–4 步）</h4>
+  <ol>
+    <li>App Studio 里点 <b>Preview</b>，打开 Web Portal。</li>
+    <li>新建一个 Candidate Case，推进到 <b>Interviews</b> Stage。</li>
+    <li>按原页面图片加两位面试官，<span class="kbd">Submit</span>。</li>
+    <li>确认出现两个 Assignment，<b>记下 Case 编号</b>（后面两个账号都要靠它找到同一个 Case）。</li>
+    <li>退出 App Studio。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：图片里的两位面试官是谁（待截图核实）</b>
+    后面要分别用 Recruiter@TGB 和 Employee@TGB 去 Tasks 里打开这个 Case 并进入 Interview candidate 表单，所以两位面试官应当就是这两个账号对应的操作员，各自收到一个 Interview candidate Assignment（16 的补充二推断：Split For Each 按每行的 Interviewer 路由）。Interviews 表格的列是 Interviewer / Location / Start time（16 的 2.3），Location 和 Start time 随便填。
+  </div>
+
+  <h3 id="t1-5">1.5 ★ 验证二：两个账号、两个浏览器会话</h3>
+  <h4>操作步骤（Confirm your work 第 5–12 步）</h4>
+  <ol>
+    <li>用 <code>Recruiter@TGB</code> / <code>pega123!</code> 登录实例。</li>
+    <li>Web Portal 首页的 <b>Tasks</b> 里打开刚才记下的 Case，进入 <b>Interview candidate</b> 表单。</li>
+    <li>从浏览器地址栏复制实例 URL。</li>
+    <li>开一个<b>独立的</b>浏览器会话：换一个浏览器配置文件登录、用访客模式，或开无痕窗口。</li>
+    <li>在这个窗口打开复制的 URL，用 <code>Employee@TGB</code> / <code>pega123!</code> 登录。</li>
+    <li>同样在 Tasks 里打开这个 Case，进入 Interview candidate 表单。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>为什么要独立会话</b>：同一浏览器配置文件的所有窗口共享 Cookie，也就共享同一个 Pega 登录会话；在新标签页登 Employee 会把 Recruiter 挤掉，就模拟不出"两个人"。Edge 的 InPrivate 窗口或另一个配置文件都可以。</li>
+    <li>这一步本身就是一次验证：在 Allow multiple users 下，Employee <b>能</b>打开 Recruiter 正开着的 Case。若还是默认的 Allow one user，这里就会被挡（1.6）。</li>
+    <li>两人进的都是 Interview candidate 表单，但各是各的 Assignment；锁和过期检查都按 Case 算，所以下一步仍会冲突。</li>
+  </ul>
+
+  <h3 id="t1-6">1.6 ★ 读懂提示，以及换成 Allow one user 会怎样</h3>
+  <h4>操作步骤（Confirm your work 第 13–14 步）</h4>
+  <ol>
+    <li>回到 Recruiter 的窗口，填完面试评分，点 <span class="kbd">Save for later</span>。</li>
+    <li>回到 Employee 的窗口，填完面试评分，点 <span class="kbd">Save for later</span>。</li>
+    <li>确认出现原页面截图里的提示消息，证明 Allow multiple users 策略生效。</li>
+    <li>回到 Challenge 页点 Mark as Complete。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：提示消息说的是什么（待截图核实）</b>
+    原页面的消息是截图。按 17 的 1.3：Employee 打开 Case 之后，Recruiter 已经提交了改动，Employee 手上的版本过期（stale），应用拒绝这次保存，并让他二选一：重新加载 Case（看到 Recruiter 的改动后再填一次评分）或不保存直接关闭。界面上的原句以实例为准。
+  </div>
+  <h4>为什么是 Save for later 而不是 Submit</h4>
+  <ul>
+    <li>Save for later 只把表单数据写进 Case、不完成 Assignment，正好是"提交改动"最轻的方式，两人都能反复试。</li>
+    <li>先后顺序是关键：<b>先保存的赢</b>。若换成 Employee 先保存，被提示的就是 Recruiter。</li>
+  </ul>
+  <h4>对照：如果没改、仍是 Allow one user</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>步骤</th><th>Allow multiple users（本题）</th><th>Allow one user（默认）</th></tr>
+    <tr><td>Recruiter 打开 Case</td><td>不加锁</td><td>加独占锁</td></tr>
+    <tr><td>Employee 打开同一 Case</td><td>能打开、能编辑</td><td>不能编辑，提示 Case 被锁（直到 Recruiter 保存 / 关闭，或 30 分钟超时）</td></tr>
+    <tr><td>Recruiter 保存</td><td>成功</td><td>成功，锁释放</td></tr>
+    <tr><td>Employee 保存</td><td>被提示重新加载 / 不保存关闭</td><td>要等锁释放后重新打开才能填</td></tr>
+  </table>
+  </div>
+  <h4>常见错误对照</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>原因与处理</th></tr>
+    <tr><td>Employee 打开 Case 时说被锁</td><td>Locking 没改成 Allow multiple users，或改了没 Save</td></tr>
+    <tr><td>登 Employee 后 Recruiter 的窗口掉线</td><td>两个窗口共享会话；改用无痕 / 访客 / 另一个配置文件</td></tr>
+    <tr><td>Employee 保存也成功，没看到提示</td><td>Recruiter 还没保存；或两人打开的不是同一个 Case 编号</td></tr>
+    <tr><td>Tasks 里找不到 Case</td><td>面试官没加成这两个账号（补充一），Assignment 路由给了别人</td></tr>
+    <tr><td>只有一个 Assignment</td><td>16 的 Split For Each 没配好，见 <a href="16.Configuring-parallel-processing.html#t4-4">16 的 4.4</a></td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. Scenario 里哪一句最直接地指向 Allow multiple users？</summary>
+    <div class="ans">"别人已提交改动时，提示用户重新加载或不保存关闭 Case"：这正是 Allow multiple users 保存时的行为。"随时都能访问"也排除了打开即锁的 Allow one user。</div></details>
+  <details class="quiz"><summary>Q2. 两位面试官处理的是各自的 Assignment，为什么还会冲突？</summary>
+    <div class="ans">锁和过期检查的单位是 Case，不是 Assignment；两个 Assignment 挂在同一个 Candidate Case 上。</div></details>
+  <details class="quiz"><summary>Q3. 为什么第二个账号要在无痕窗口或另一个浏览器配置文件里登录？</summary>
+    <div class="ans">同一配置文件的窗口共享 Cookie 和登录会话，登第二个账号会把第一个挤掉，模拟不出两人同时在线。</div></details>
+  <details class="quiz"><summary>Q4. Recruiter 先 Save for later、Employee 后 Save for later，谁看到提示？</summary>
+    <div class="ans">Employee：先保存的人赢，后保存的人手上的版本已过期。</div></details>
+  <details class="quiz"><summary>Q5. 如果 Locking 还是默认值，验证会卡在哪一步？</summary>
+    <div class="ans">Employee 打开 Case 时：Recruiter 已持有独占锁，Employee 不能编辑，要等锁释放或超时。</div></details>
+</section>
+
+<!-- ================= 2. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Locking</td><td>锁定设置</td><td>Candidate › Settings 里的一项</td></tr>
+    <tr><td>Access strategy to open and work on a Case</td><td>打开和处理 Case 的访问策略</td><td>Locking 里的单选区</td></tr>
+    <tr><td>Allow multiple users</td><td>允许多个用户</td><td>本题选的策略</td></tr>
+    <tr><td>Allow one user</td><td>只允许一个用户</td><td>默认策略，本题改掉的</td></tr>
+    <tr><td>Stakeholder</td><td>相关人员 / 干系人</td><td>Task 标题用语；这里泛指面试官和 HR</td></tr>
+    <tr><td>Save for later</td><td>稍后保存</td><td>写入表单数据但不完成 Assignment</td></tr>
+    <tr><td>Interview candidate</td><td>面试候选人表单</td><td>每位面试官的 Assignment</td></tr>
+    <tr><td>Preview / Web Portal</td><td>预览 / 工作门户</td><td>验证用的最终用户界面</td></tr>
+    <tr><td>Incognito / guest / profile</td><td>无痕 / 访客 / 配置文件</td><td>开第二个独立会话的三种方法</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>锁 Case vs 锁 Assignment</h4><p>两位面试官各有 Assignment，但都在同一个 Case 上，所以会冲突。</p></div>
+    <div class="card"><h4>打开时挡 vs 保存时挡</h4><p>默认策略在 Employee 打开时就挡住；本题策略放他进来，到保存时才提示。</p></div>
+    <div class="card"><h4>Save for later vs Submit</h4><p>前者只写数据、Assignment 还在；后者完成 Assignment、流程往下走。验证用前者。</p></div>
+    <div class="card"><h4>stakeholders vs users</h4><p>Task 标题说 multiple stakeholders，界面选项叫 Allow multiple users，同一件事。</p></div>
+  </div>
+</section>
+
+<!-- ================= 3. 自查 ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1</h3>
+  <ul>
+    <li>☐ Candidate › Settings › Locking 选中 <b>Allow multiple users</b></li>
+    <li>☐ Case Type 已 Save</li>
+  </ul>
+  <h3>验证</h3>
+  <ul>
+    <li>☐ Web Portal 新建 Candidate，推到 Interviews，加两位面试官，出现两个 Assignment，记下 Case 编号</li>
+    <li>☐ Recruiter@TGB 在窗口 A 打开该 Case 的 Interview candidate 表单</li>
+    <li>☐ Employee@TGB 在独立会话（无痕 / 访客 / 另一配置文件）打开同一 Case 的表单，没有被挡</li>
+    <li>☐ Recruiter 先 Save for later，Employee 后 Save for later，Employee 看到提示</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<!-- ================= 4. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Module</b>：<a href="17.Managing-concurrent-Case-access.html">17 Managing concurrent Case access</a>（两种策略、父子 Case 的锁、自动化动作的锁）。</li>
+    <li><b>路线上的下一项</b>：<a href="19.Flow-Action-processing.html">19. Module "Flow Action processing"</a>（2 Topics，20 min）和配套 Challenge <a href="20.Configuring-Flow-Action-post-processing.html">20</a>：同一个 Candidate Case Type，给 Flow Action 加后处理。</li>
+    <li><b>同一个 Candidate Case</b>：<a href="16.Configuring-parallel-processing.html">16 Configuring parallel processing</a>（本题验证用的两个面试 Assignment 就是它做出来的）、<a href="07.Circumstancing-Rules-on-a-single-variable.html">07</a>（Send Offer Letter）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/16.Routing-Assignments-to-users.html">16 Routing Assignments to users</a>（Assignment 分给谁、在 Tasks 里出现）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="23.Case-Management-Intermediate-Mission-Exercise.html#t4">23 Mission Exercise 的 US-3204</a>（方向相反：Rental Reservation 改成 Allow one user、超时 20 分钟）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="42.Queuing-a-task-for-background-processing.html#t1-2">42 的 1.2</a>（Run in background 的 Lock using：后台处理也要拿 Case 锁）、<a href="41.Background-processing.html#t2-4">41 的 2.4</a>（拿不到锁是后台处理失败的常见原因）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="48.Extending-UI-options.html#t5-4">48 的 5.4</a>（DX API 层面：乐观锁下 if-match 过期返回 409，悲观锁下被锁返回 423）、<a href="50.Exploring-the-DX-API.html#t7-2">50 的 7.2</a>（带 if-match 提交 Assignment）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Configuring Case locking」Challenge (v7) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data against a pattern</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data against a pattern</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="25.Validating-data-against-a-pattern.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Data validation against a pattern</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要按模式校验</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 限定值 vs 校验格式</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 预定义 vs 自定义：客户端还是服务器端</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 两个挂载点、两种触发时机</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Edit Validate Rule 本身</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Check your knowledge 解析</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合练习</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Validating data against a pattern</h1>
+  <div class="cn">按字符模式校验数据：用 Edit Validate Rule 检查邮编、证件号这类"长得对不对"的输入 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+    <span class="tag">Data and Integration Intermediate 第 2 项</span>
+  </div>
+
+  <p>邮政编码、身份证号、社保号这类数据，类型是文本，值也没有固定列表，但<b>格式</b>有规矩：几位数字、哪里有空格或连字符、不能以什么开头。Field Value（<a href="24.Field-values.html">24</a>）管不了这种需求，因为合法值有上亿个。这个模块讲专门干这件事的 <b>Edit Validate Rule</b>。CSA <a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.html#t1-3">43 的 1.3</a> 已经介绍过它，SSA 版多讲了一件重要的事：预定义的和自定义的运行位置不同。</p>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>说清 Edit Validate Rule 在数据校验里的角色。</li>
+    <li>配置一条 Edit Validate Rule，按模式校验数据。</li>
+    <li>在 Case 处理中应用 Edit Validate Rule。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/validating-data-against-pattern/v6/in/92306/92336" target="_blank">Module：Validating data against a pattern (v6) ↗</a></td><td>10 min</td></tr>
+    <tr><td>1.1–1.4、1.6</td><td><a href="https://academy.pega.com/topic/data-validation-against-pattern/v4/in/92306/92336/74666" target="_blank">Topic：Data validation against a pattern (v4) ↗</a></td><td>5 min</td></tr>
+    <tr><td>1.5 依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reference/rules/about-edit-validate-rules.html" target="_blank">About Edit Validate rules ↗</a>（Topic Note 点名，搜索补抓）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/reference/rules/edit-validate-rules-completing-new-save-form.html" target="_blank">Completing the New or Save As form ↗</a></td><td>—</td></tr>
+    <tr><td>1.4 依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-character-patterns.html" target="_blank">Validating character patterns ↗</a>（搜索补抓）</td><td>—</td></tr>
+    <tr><td>3 综合练习</td><td>Module Quiz（按知识点自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Topic Note 还点名了 Restricting user input in a field，docs 搜索没有找到同名文档，未抓。Module 页推荐的 Challenge 是 v7，路线页链接 v8，按 v8 写成 <a href="26.Validating-data-against-a-pattern-Challenge.html">26</a>。</p>
+
+  <h3>先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl top">用户在字段里输入一个值</div>
+    <div class="lvl stage">限定"能填什么"：属性类型（Date、Integer）、下拉 / Field Value</div>
+    <div class="lvl process">校验"长什么样"：Edit Validate Rule（Java 判断真假），挂在属性的 Use validate 上</div>
+    <div class="lvl step">预定义（SSN、TIN、Aadhaar…）：客户端，Tab 离开字段就校验</div>
+    <div class="lvl alt">自定义 Java：服务器端，提交表单时校验 · 有安全风险</div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">另一条路：Validate Rule 里用 invokeValidate 调 Edit Validate，校验推迟到提交时（1.4）。</p>
+
+  <div class="box tip">
+    <b>和 CSA 43 的衔接</b>
+    CSA <a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.html#t1-2">43 的 1.2</a> 讲 Validate Rule（挂在 Flow Action 上、提交时跑），<a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.html#t1-3">1.3</a> 讲 Edit Validate（挂在属性上），<a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.html#t1-4">1.4</a> 是从 Validate Rule 调 Edit Validate 校验 ZIP Code。本页 1.4 把这两个挂载点放进一张表对照。App Studio 里能做的校验（Required、校验条件）见 CSA <a href="../system-architect-v8/42.Validating-data-against-business-logic.html">42</a>、<a href="../system-architect-v8/44.Validating-data.html">44</a>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    正文来自 Topic 和三篇官方文档。Topic 有一张"输错 SSN 后字段下方出现错误消息"的截图，文字说明已讲清，不另补。Check your knowledge 只有选项、答案要点击，1.6 按正文推出答案（正文写得很明确，不放紫框）。补充框 1 处：补充一（1.5）自定义 Java 里的变量 theValue 与返回值约定，依据是 26 号 Challenge 给的代码，待查官方 Java 说明。另：本页 1.3 的结论修正了 CSA 43 的 1.3"Edit Validate 用于客户端校验"的笼统说法，已在 43 原处加黄框。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Data validation against a pattern <span class="en">按模式校验数据</span></h2>
+  <div class="meta">对应 Topic「Data validation against a pattern」· 5 分钟
+    <a href="https://academy.pega.com/topic/data-validation-against-pattern/v4/in/92306/92336/74666" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要按模式校验</h3>
+  <p>校验（validation）的目的是在用户提交错误数据时尽量减少出错。Topic 的例子：Case 处理中用户要输入美国社保号（SSN），格式是九位数字、用连字符分成 3-2-4 三段。用户输成 8 位、或者忘了连字符，后面的处理（比如拿 SSN 去调外部系统）就会失败。与其等出错，不如在输入时就挡住。</p>
+  <p>做这件事的是 <b>Edit Validate Rule</b>：一种专门校验<b>字符模式</b>的 Rule 类型。用户输错格式、点到别处时，字段下方显示错误消息。</p>
+
+  <h3 id="t1-2">1.2 ★ 限定值 vs 校验格式</h3>
+  <p>平台里有好几种"让数据靠谱"的机制，Topic 把它们分成两类：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>机制</th><th>做什么</th><th>例子</th><th>属于哪类</th></tr>
+    <tr><td>属性类型</td><td>只接受某种类型的值</td><td>Date/Time 属性保证是合法日期</td><td>限定能填什么</td></tr>
+    <tr><td>下拉列表 / Field Value</td><td>只能从预定义选项里选</td><td>国家代码（<a href="24.Field-values.html">24</a>）</td><td>限定能填什么</td></tr>
+    <tr><td><b>Edit Validate Rule</b></td><td>不限定值，检查值的<b>格式</b></td><td>SSN 是不是 3-2-4 九位数字</td><td>校验长什么样</td></tr>
+  </table>
+  </div>
+  <p>关键句：<b>Edit Validate 不限制用户输入什么</b>，用户照样可以敲任何字符；它定义在属性上，检查输进来的值格式对不对。所以 Topic 的判断题里"Edit Validate 主要用来强制 Integer、Date 这类数据类型"是错的，那是属性类型的事。</p>
+
+  <h3 id="t1-3">1.3 ★ 预定义 vs 自定义：客户端还是服务器端</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>预定义 Edit Validate</th><th>自定义 Edit Validate</th></tr>
+    <tr><td>来源</td><td>平台自带，覆盖常见模式：SSN、TIN（纳税人识别号）、Aadhaar ID 等</td><td>你自己用 <b>Java</b> 写</td></tr>
+    <tr><td>在哪跑</td><td><b>客户端</b>（浏览器）</td><td><b>服务器端</b></td></tr>
+    <tr><td>什么时候跑</td><td>用户离开字段时（比如按 Tab）</td><td>用户<b>提交表单</b>时</td></tr>
+    <tr><td>风险</td><td>—</td><td>往应用里引入自定义 Java，是<b>潜在安全风险</b></td></tr>
+  </table>
+  </div>
+  <p>这张表解释了 <a href="26.Validating-data-against-a-pattern-Challenge.html#t3-6">26 号 Challenge</a> 最后那句提示：自己写的 Aadhaar 校验，点出字段可能不报错，要点 Submit 才看得到。</p>
+  <p>为什么自定义 Java 是安全风险：Java 代码在服务器上以平台权限运行，能做的事远不止"比对字符"。代码来源不明、写法不当（比如拼接 SQL、读文件），就可能成为漏洞；而且平台的 Guardrail 很难替你检查自定义 Java。能用预定义的就别自己写，要写就只做纯粹的字符串匹配。</p>
+  <div class="box">
+    <b>2026-12-06 补记：CSA 43 的说法要加一个限定</b>
+    CSA <a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.html#t1-3">43 的 1.3</a> 写"Edit Validate Rule 用于客户端校验……在用户修改字段值的时候"。按本 Topic（Pega '25 / '26 版），这只对<b>预定义</b>的 Edit Validate 成立；<b>自定义 Java</b> 的在服务器端、提交时运行。43 原处已加黄框指回这里。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 两个挂载点、两种触发时机</h3>
+  <p>一条 Edit Validate Rule 可以从两个地方被调用，触发时机不同：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>挂载点</th><th>怎么配</th><th>什么时候校验</th></tr>
+    <tr><td><b>属性</b></td><td>属性表单 <b>Advanced</b> 标签的 <b>Use validate</b> 字段填 Edit Validate 的名字</td><td>用户改字段值时（预定义的离开字段就跑；自定义的提交时跑）</td></tr>
+    <tr><td><b>Validate Rule</b></td><td>Validate Rule 的条件里加一行 <code>invokeValidate</code>，选字段和 Edit Validate</td><td>Validate Rule 运行时，即提交表单时</td></tr>
+  </table>
+  </div>
+  <p>Topic 的说法：Edit Validate 本来设计成在输入时校验格式；但如果你让一条 Validate Rule 去调用它，就把字段级校验<b>推迟到提交时</b>。它校验的内容不变，变的只是时机，取决于校验逻辑是从哪里调用的。</p>
+  <h4>从 Validate Rule 调用（Validating character patterns）</h4>
+  <ol>
+    <li>前提：已有一条 Validate Rule。</li>
+    <li>Dev Studio 导航栏 <b>Records › Process › Validate</b>，打开它。</li>
+    <li><b>Conditions</b> 区点某个 Validation set 的 <b>Edit</b>。</li>
+    <li>Validation Conditions 窗口 <b>Add a row</b>。</li>
+    <li><b>Select a function</b> 选 <code>invokeValidate</code>；<b>Validation of</b> 选要检查的字段；<b>using</b> 选一条 Edit Validate。例：<code>.ZIPCode</code> + <code>USZipCode</code>。</li>
+    <li><span class="kbd">Submit</span>，<span class="kbd">Save</span>。</li>
+  </ol>
+  <p>文档补充：平台自带很多现成的 Edit Validate，都带默认错误消息。</p>
+
+  <h3 id="t1-5">1.5 Edit Validate Rule 本身</h3>
+  <ul>
+    <li>类：<code>Rule-Edit-Validate</code>，属于 <b>Data Model</b> 分类。新建：Dev Studio <b>Create › Data Model › Edit Validate</b>。</li>
+    <li>键只有一段：<b>Identifier</b>，必须是合法的 Java 标识符，不超过 64 字符（所以 Label "Validate Aadhaar ID" 会生成 ValidateAadhaarID，去掉空格）。</li>
+    <li><b>Rule resolution 不看类层级</b>：只按 Ruleset 列表、circumstance、时间限定找。这和大多数 Rule 不同（对照 <a href="09.Rule-resolution.html">09</a>），意味着一条 Edit Validate 对所有类都可用，不用担心建在哪个类。</li>
+    <li>表单上写的是一段 Java 例程，测试输入值是否有效。处理用户输入的 activity 调 <b>Property-Validate</b> 方法时执行它；值通常来自 HTML 表单，也可能来自外部系统接口。</li>
+    <li>引用位置：Single Value / Value List / Value Group 属性的 Advanced 标签；Property-Validate 方法的 Validate As 参数；Validate Rule。</li>
+    <li>校验失败时，输入被拒绝，字段旁出现错误标记和消息，用户改了再提交。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：Java 里怎么拿到输入值、返回什么（待查官方说明）</b>
+    Topic 和抓到的文档都没写代码约定。<a href="26.Validating-data-against-a-pattern-Challenge.html#t1-3">26 号 Challenge</a> 给的代码用变量 <code>theValue</code> 取用户输入，最后 <code>return m.matches();</code> 返回布尔值：true = 格式正确，false = 校验失败。由此推断 Edit Validate 的 Java 体就是一个"输入 theValue、返回 boolean"的方法体，不用写类和方法声明。
+  </div>
+
+  <h3 id="t1-6">1.6 Check your knowledge 解析</h3>
+  <p>原题：关于 Edit Validate Rule，哪两项正确？</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>选项</th><th>对错</th><th>依据</th></tr>
+    <tr><td>可以用 Java 实现自定义 Edit Validate</td><td>✔</td><td>1.3：自定义的用 Java 写</td></tr>
+    <tr><td>把 Edit Validate 关联到属性，校验用户输入的格式</td><td>✔</td><td>1.2：定义在属性上、校验格式</td></tr>
+    <tr><td>预定义 Edit Validate 总是在提交时做服务器端校验</td><td>✘</td><td>预定义的在客户端、离开字段时跑；服务器端是自定义的</td></tr>
+    <tr><td>Edit Validate 主要用来强制 Integer、Date 等数据类型</td><td>✘</td><td>那是属性类型的事；Edit Validate 不限定值</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. Edit Validate Rule 和下拉列表的根本区别？</summary>
+    <div class="ans">下拉限定能填哪些值；Edit Validate 不限定值，只检查格式。</div></details>
+  <details class="quiz"><summary>Q2. 预定义和自定义 Edit Validate 分别在哪里、什么时候运行？</summary>
+    <div class="ans">预定义：客户端，用户离开字段时；自定义 Java：服务器端，提交表单时。</div></details>
+  <details class="quiz"><summary>Q3. 为什么自定义 Edit Validate 被视为安全风险？</summary>
+    <div class="ans">它往应用里引入自定义 Java 代码，在服务器上运行。</div></details>
+  <details class="quiz"><summary>Q4. 把 Edit Validate 挂到属性上要填哪里？</summary>
+    <div class="ans">属性表单 Advanced 标签的 Use validate 字段。</div></details>
+  <details class="quiz"><summary>Q5. 从 Validate Rule 调用 Edit Validate 会改变什么？</summary>
+    <div class="ans">校验时机推迟到提交表单（Validate Rule 运行）时；校验内容不变。用的函数是 invokeValidate。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>说明</th></tr>
+    <tr><td>Edit Validate Rule</td><td>编辑校验规则</td><td>Rule-Edit-Validate；Java 判断输入格式</td></tr>
+    <tr><td>Validate Rule</td><td>校验规则</td><td>Rule-Obj-Validate；挂在 Flow Action 等处，提交时跑</td></tr>
+    <tr><td>Use validate</td><td>使用校验</td><td>属性 Advanced 标签上引用 Edit Validate 的字段</td></tr>
+    <tr><td>invokeValidate</td><td>调用校验</td><td>Validate Rule 里调用 Edit Validate 的函数</td></tr>
+    <tr><td>Property-Validate</td><td>属性校验方法</td><td>activity 里执行 Edit Validate 的方法</td></tr>
+    <tr><td>Client-side / Server-side</td><td>客户端 / 服务器端</td><td>预定义在浏览器跑；自定义 Java 在服务器跑</td></tr>
+    <tr><td>Identifier</td><td>标识符</td><td>Edit Validate 唯一的键，合法 Java 标识符，≤64 字符</td></tr>
+    <tr><td>SSN / TIN / Aadhaar ID</td><td>美国社保号 / 纳税人识别号 / 印度身份号</td><td>有预定义 Edit Validate 的常见模式</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Edit Validate vs Validate</h4><p>前者挂属性、查一个值的格式；后者挂流程动作、查多个字段的业务规则，可以调用前者。</p></div>
+    <div class="card"><h4>预定义 vs 自定义</h4><p>客户端离开字段即报 vs 服务器端提交才报；后者有安全风险。</p></div>
+    <div class="card"><h4>限定值 vs 校验格式</h4><p>属性类型、下拉、Field Value 限定能填什么；Edit Validate 只看长什么样。</p></div>
+    <div class="card"><h4>挂属性 vs 挂 Validate Rule</h4><p>同一条 Edit Validate，挂属性在输入时跑，被 Validate Rule 调用就推迟到提交。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 要保证用户输入的是合法日期，最合适的机制是？</summary>
+    <div class="ans">Date/Time 属性类型，不是 Edit Validate。</div></details>
+  <details class="quiz"><summary>Q2. 要保证邮编是五位数字，用什么？</summary>
+    <div class="ans">Edit Validate Rule（平台有现成的 USZipCode）。</div></details>
+  <details class="quiz"><summary>Q3. Edit Validate 的 Rule resolution 有什么特别？</summary>
+    <div class="ans">不看类层级，只按 Ruleset 列表、circumstance、时间限定查找。</div></details>
+  <details class="quiz"><summary>Q4. 一条自定义 Edit Validate 挂在属性上，用户输错后按 Tab 没报错，为什么？</summary>
+    <div class="ans">自定义 Java 在服务器端、提交表单时才运行。</div></details>
+  <details class="quiz"><summary>Q5. 想让某个字段的格式校验只在提交时做，怎么配？</summary>
+    <div class="ans">在 Validate Rule 里用 invokeValidate 调这条 Edit Validate，而不是（或不只是）挂在属性上。</div></details>
+  <details class="quiz"><summary>Q6. 新建 Edit Validate 在 Dev Studio 哪个菜单？</summary>
+    <div class="ans">Create › Data Model › Edit Validate。</div></details>
+  <details class="quiz"><summary>Q7. "Edit Validate 会阻止用户输入不合规的字符"对吗？</summary>
+    <div class="ans">不对。它不限制输入，只在校验时判定格式不对并报错。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>配套 Challenge</b>：<a href="26.Validating-data-against-a-pattern-Challenge.html">26. Challenge "Validating data against a pattern"</a>：给印度候选人加 Aadhaar ID，自己写一条 Java 的 Edit Validate（1.3 的自定义那一列），挂到属性上（1.4 的第一行）。</li>
+    <li><b>上一项</b>：<a href="24.Field-values.html">24 Field values</a>（限定能填什么）。</li>
+    <li><b>路线上再往后</b>：<a href="27.Keyed-Data-Pages.html">27. Module "Keyed Data Pages"</a>（Data Page 的键访问）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/43.Validating-data-in-Dev-Studio.html">43 Validating data in Dev Studio</a>（Validate 与 Edit Validate 的入门）、<a href="../system-architect-v8/42.Validating-data-against-business-logic.html">42 Validating data against business logic</a>（App Studio 校验条件）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Validating data against a pattern」Module (v6) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

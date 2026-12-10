@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sourcing a page property with a keyed Data Page</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Sourcing a page property with a keyed Data Page</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. D_PositionList でキーによるアクセスを有効にする</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：1 つのデータページの 2 つの使い方</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 D_PositionList を開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Access pages with user defined keys + .ID</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 保存と前提の条件</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Position のプロパティでキー付きデータページを参照する</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 2 つのプロパティ：PositionAppliedFor と Position</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 完全なフォームに変える</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Data Page = D_PositionList、キー = PositionAppliedFor</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 保存</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. 職位の説明をフォームに置く（読み取り専用）</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Job Description を relevant record にする</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Collect Personal Details の View に加える</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ なぜ読み取り専用でなければならないか</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 並べる、保存する、確かめる</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">5. 完了後のセルフチェック</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Sourcing a page property with a keyed Data Page</h1>
+  <div class="cn">職位を選んだら職位の説明を表示する：職位のリストのデータページでキーによるアクセスを有効にし、Position のページのプロパティが ID で 1 件を取る —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">3 Tasks</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>応募者が <b>Submission</b> のステージで正しい職位を選べるように、採用の担当者は、応募者がある空きの職位を選んだらすぐにその職位の説明がフォームに表示されるようにしたいと考えています。やり方：<code>D_PositionList</code> をキー付きデータページにし、それで選んだ職位の説明を表示します。原ページが勧める 3 つの手順：</p>
+  <ol>
+    <li>D_PositionList の設定を変え、職位の識別子で 1 つの職位の情報にアクセスできるようにする。</li>
+    <li>Position のプロパティが D_PositionList を参照し、PositionAppliedFor のプロパティをキーの値にする。</li>
+    <li>Job Description のプロパティを relevant record にし、CollectPersonalDetails の View に加える。</li>
+  </ol>
+  <p>この Challenge にはデモ動画がないので、Detailed Tasks にそって進めます。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>対象</th><th>名前（そのまま残す）</th><th>要件</th><th>Task</th></tr>
+    <tr><td>Data Page</td><td><code>D_PositionList</code></td><td>Access pages with user defined keys ☑、Page list keys = <code>.ID</code></td><td>1</td></tr>
+    <tr><td>Property</td><td>Candidate の <b>Position</b></td><td>Data Page = D_PositionList、キー = <code>PositionAppliedFor</code></td><td>2</td></tr>
+    <tr><td>Property</td><td>Position › <b>Job Description</b></td><td>relevant record</td><td>3</td></tr>
+    <tr><td>View</td><td>Collect Personal Details</td><td>Position › Job Description を加え、<b>Read-only</b></td><td>3</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がなく、この表は Scenario と Detailed Tasks から整理したものです。</p>
+
+  <h3>どの手順をどの Studio で行うか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>やること</th><th>どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>キーによるアクセスを有効にする</td><td>Dev Studio（Data Explorer）</td><td>Keyed page access はデータページのフォームの Definition タブにあり、App Studio のデータオブジェクトの画面にはない</td></tr>
+    <tr><td>2</td><td>Position の Data access を変える</td><td>Dev Studio</td><td>ページのプロパティのデータページの参照とキーは、プロパティの完全なフォームにある</td></tr>
+    <tr><td>3a</td><td>Job Description を relevant record にする</td><td>Dev Studio</td><td>印を付ける入口はルールのフォームにある</td></tr>
+    <tr><td>3b</td><td>View に加え、読み取り専用にし、プレビューする</td><td>App Studio</td><td>Constellation の View は App Studio で設定する</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank">Challenge：Sourcing a page property with a keyed Data Page (v9) ↗</a></td></tr>
+    <tr><td>1、2</td><td>Detailed Tasks 1、2。根拠は <a href="27.Keyed-Data-Pages.ja.html#t1-7">27</a> で取得した Configuring keyed access in a Data Page</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3 + Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation のリンクがありません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：終えた後</h3>
+  <div class="hier">
+    <div class="lvl top">Candidate のケース · Collect Personal Details の View</div>
+    <div class="lvl stage">Position applied for（ドロップダウン）→ .PositionAppliedFor = 選んだ職位の ID</div>
+    <div class="lvl process">.Position（ページのプロパティ）が D_PositionList[キー .ID = .PositionAppliedFor] を参照する</div>
+    <div class="lvl step">Position › Job Description（読み取り専用で表示）</div>
+    <div class="lvl alt">D_PositionList：リスト、読み取り専用、キー付き（.ID）で、同じデータをドロップダウンと詳しい情報に渡す</div>
+  </div>
+
+  <div class="box tip">
+    <b>27 とのつながり</b>
+    Task 1 = <a href="27.Keyed-Data-Pages.ja.html#t1-7">27 の 1.7</a> の最初の 3 つの手順、Task 2 = 1.7 の最後の手順「プロパティで参照する」です。問題全体が示しているのは <a href="27.Keyed-Data-Pages.ja.html#t1-3">27 の 1.3</a> の「1 つのデータページで 2 役」です。Collect Personal Details は、同じインスタンスで <a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-2">20</a>、<a href="26.Validating-data-against-a-pattern-Challenge.ja.html#t3-1">26</a> が変えたあのフォームです。CSA の Data reference のフィールド（1 件のレコードを選ぶと、そのレコード全体が手に入る）は CSA <a href="../system-architect-v8/11.Creating-a-data-relationship.ja.html">11</a> を見てください。この問題はそれを Dev Studio のレベルで見たものです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）から、概念の根拠は 27 の Topic と公式ドキュメントからです。補足の枠は 3 か所で、どれもインスタンスでの確認待ちです：補足 1（2.1）ドロップダウンの選択肢はどこから来るか。補足 2（2.3）Position の Data access は Refer か Copy か。補足 3（3.4）「図のとおりにフィールドを並べる」の図が取得できない。
+    <br>用語：relevant record、Read-only、Refer / Copy は設定名として英語のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure keyed data access for the Data Page <span class="en">データページでキーによるアクセスを有効にする</span></h2>
+  <div class="meta">Detailed Tasks 1 に対応
+    <a href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：1 つのデータページの 2 つの使い方</h3>
+  <p>フォームにはすでに Position applied for のドロップダウンがあり、すべての空きの職位を並べています。新しい要求は、選んだあとに説明を表示することです。直感的なやり方は「ID で 1 つの職位を調べる」データページをもう 1 つ作ることですが、この問題のやり方は新しく作らず、すでにあるリストのデータページでキーを有効にすることです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>用途</th><th>キーを渡すか</th><th>D_PositionList が返すもの</th></tr>
+    <tr><td>ドロップダウンの選択肢</td><td>渡さない</td><td>すべての職位</td></tr>
+    <tr><td>Position のページのプロパティ</td><td>.ID = 選んだ ID を渡す</td><td>その 1 つの職位（Job Description を含む）</td></tr>
+  </table>
+  </div>
+  <p>リストはドロップダウンを最初に表示するときにすでにメモリに読み込まれていて、Position が 1 件を取るときはそこから直接取り、データソースにはもうアクセスしません（<a href="27.Keyed-Data-Pages.ja.html#t1-2">27 の 1.2</a>）。</p>
+
+  <h3 id="t1-2">1.2 D_PositionList を開く</h3>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>Dev Studio の左側の <b>Data Explorer</b> で、<code>D_PositionList</code> を見つけて開きます。（Records › Data Model › Data Page からでもよい。）</li>
+  </ol>
+
+  <h3 id="t1-3">1.3 ★ Access pages with user defined keys + .ID</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Keyed page access</b> の区画で <b>Access pages with user defined keys</b> にチェックを入れます。</li>
+    <li><b>Page list keys</b> に <code>.ID</code> を選びます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>キーはデータページがあるクラス（職位のデータのクラス）のプロパティです。<code>.ID</code> は各職位の一意の識別子で、それで調べれば必ず 1 件だけに当たるので、Allow multiple pages per key にはチェックを入れず（<a href="27.Keyed-Data-Pages.ja.html#t1-4">27 の 1.4</a>）、結果をページのプロパティに入れられます。</li>
+    <li>キーを 1 つだけ定義しているので、実行時に .ID を渡せば「すべて渡す」、渡さなければ「1 つも渡さない」になり、<a href="27.Keyed-Data-Pages.ja.html#t1-3">27 の 1.3</a> のきまりを満たします。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 保存と前提の条件</h3>
+  <ol>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <ul>
+    <li>キーによるアクセスは、読み取り専用で、Thread / Requestor scope のリストのデータページでしか有効にできません。D_PositionList でチェックを入れられるなら、それを満たしています。チェックを入れられないときは、まずその Edit mode と Scope を見ます。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題ではなぜ「ID で職位を調べる」データページを新しく作らないのですか？</summary>
+    <div class="ans">キーによるアクセスで、リストのデータページが 1 件の検索も兼ねるので、保守するデータページが 1 つ減り、データソースへのアクセスも 1 回減るからです。</div></details>
+  <details class="quiz"><summary>Q2. キーにはどのプロパティを選びますか？なぜですか？</summary>
+    <div class="ans">.ID です：職位の一意の識別子で、調べると 1 件しか出ないからです。</div></details>
+  <details class="quiz"><summary>Q3. なぜ Allow multiple pages per key にチェックを入れないのですか？</summary>
+    <div class="ans">1 つの ID は 1 つの職位にしか対応せず、結果をページのプロパティ Position に入れる必要があるからです。チェックを入れると Page List にしか入れられません。</div></details>
+  <details class="quiz"><summary>Q4. ドロップダウンはいまもすべての職位を正しく並べられますか？</summary>
+    <div class="ans">並べられます。キーを渡さないとすべての項目を返します。</div></details>
+  <details class="quiz"><summary>Q5. Access pages with user defined keys にチェックを入れられないとき、まず何を調べますか？</summary>
+    <div class="ans">データページがリストの構造か、読み取り専用か、Scope が Thread か Requestor かです。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Refer to the keyed Data Page <span class="en">プロパティでキー付きデータページを参照する</span></h2>
+  <div class="meta">Detailed Tasks 2 に対応
+    <a href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 2 つのプロパティ：PositionAppliedFor と Position</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>プロパティ</th><th>種類</th><th>何を保存するか</th><th>この問題での役割</th></tr>
+    <tr><td><code>.PositionAppliedFor</code></td><td>単一の値（テキスト）</td><td>ドロップダウンで選んだ職位の ID</td><td>キーの<b>値</b></td></tr>
+    <tr><td><code>.Position</code></td><td>ページのプロパティ（Single Page、職位のデータのクラス）</td><td>職位のレコード全体：名前、説明……</td><td>キー付きデータページで<b>中身が入る</b>プロパティ</td></tr>
+  </table>
+  </div>
+  <p>ユーザーがドロップダウンで職位を 1 つ選ぶ → PositionAppliedFor に値が入る → Position が参照されるとき、この値をキーにして D_PositionList からその 1 件を取る → Position.JobDescription に値が入る。</p>
+  <div class="box extra">
+    <b>補足 1：ドロップダウンの選択肢はどこから来るか（インスタンスでの確認待ち）</b>
+    原文は Position applied for のドロップダウンのデータソースを書いていません。シナリオの「1 つのデータページで 2 役」からすると、いちばんありそうなのは D_PositionList そのもの（キーを渡さない → すべての職位）で、職位の名前を表示し、職位の ID を保存していると考えられます。インスタンスでドロップダウンが別のデータページを使っていても、この問題はそのまま成り立ち、「1 つで 2 役」が「リストの半分は使われていない」になるだけです。Collect Personal Details の View でこのフィールドの設定をクリックすれば見られます。
+  </div>
+
+  <h3 id="t2-2">2.2 完全なフォームに変える</h3>
+  <ol>
+    <li>Candidate のケースタイプの <b>Position</b> のプロパティを開きます。</li>
+    <li><b>Convert to advanced configuration</b> をクリックします。</li>
+  </ol>
+  <ul>
+    <li>このプロパティは App Studio で作られたもので、Dev Studio で開くと簡易なフォームです。変換してはじめて Data access の区画が出て、データページとキーを指定できます（ふつうは一方向の変換で、CSA ルートの 50 でも同じことがあった）。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Data Page = D_PositionList、キー = PositionAppliedFor</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Data Page</b> のフィールドを <code>D_PositionList</code> に変えます。</li>
+    <li>キーの値に <code>.PositionAppliedFor</code> を指定します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>キー付きデータページを選ぶと、フォームはデータページで定義したキー（.ID）にそって入れるべき値を並べます。ここにはプロパティの参照 .PositionAppliedFor を入れ、実行時にはそのいまの値で調べます。リテラルの値を入れることもできますが、そうするとある 1 つの職位に固定されます（<a href="27.Keyed-Data-Pages.ja.html#t1-7">27 の 1.7</a>）。</li>
+    <li>データページにパラメーターもあれば、パラメーターとキーをいっしょに入れられます：パラメーターでインスタンスを選び、キーでページを選びます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：Refer か Copy か（インスタンスでの確認待ち）</b>
+    ページのプロパティの Data access には Refer to a data page / Copy data from a data page の 2 つがあります（CSA ルートの 50 のスクリーンショットで、この 3 つのラジオボタンを見た：Manual / Refer / Copy）。原文は「D_PositionList を指す」と言うだけで、どれを選ぶかは書いていません。職位の説明を表示するだけでデータを変えないなら、<b>Refer</b> がより適していると考えられます：ページのプロパティはいつもデータページの最新の中身を反映し、ケースにはコピーを保存しません。もともと Refer なら、そのままにしてデータページとキーだけを変えます。
+  </div>
+
+  <h3 id="t2-4">2.4 保存</h3>
+  <ol>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. キーの値はどのプロパティから来ますか？</summary>
+    <div class="ans">.PositionAppliedFor です：ドロップダウンで選んだ職位の ID です。</div></details>
+  <details class="quiz"><summary>Q2. Position はどんな種類のプロパティですか？</summary>
+    <div class="ans">ページのプロパティ（Single Page）で、職位のレコード 1 件をまるごと入れます。</div></details>
+  <details class="quiz"><summary>Q3. なぜ先に Convert to advanced configuration をクリックするのですか？</summary>
+    <div class="ans">App Studio で作ったプロパティは、Dev Studio では既定で簡易なフォームで、変換してはじめて Data access のデータページとキーを設定できるからです。</div></details>
+  <details class="quiz"><summary>Q4. キーにリテラルの値を入れるとどうなりますか？</summary>
+    <div class="ans">いつもその固定の 1 つの職位を取り、ドロップダウンの選択によって変わりません。</div></details>
+  <details class="quiz"><summary>Q5. 読み取り専用で表示する場面では、Refer と Copy のどちらが適していますか？</summary>
+    <div class="ans">Refer です：いつもデータページのいまのデータを取り、ケースにコピーを保存しないからです。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Add the position job description as a read-only field <span class="en">職位の説明を読み取り専用で表示する</span></h2>
+  <div class="meta">Detailed Tasks 3 + Confirm your work に対応
+    <a href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 Job Description を relevant record にする</h3>
+  <ol>
+    <li>Candidate のケースタイプの <b>Position › Job Description</b> のプロパティを開きます（職位のデータのクラスにある）。</li>
+    <li><b>relevant record</b> にします。</li>
+  </ol>
+  <ul>
+    <li>印を付けてはじめて App Studio のフィールドの一覧に出て、3.2 で Position の下に見つけられます（<a href="26.Validating-data-against-a-pattern-Challenge.ja.html#t2-4">26 の 2.4</a> と同じ理屈）。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 Collect Personal Details の View に加える</h3>
+  <ol>
+    <li>App Studio › Case Types › <b>Candidate</b>。</li>
+    <li><b>Collect Personal Details</b> のステップ › <b>Configure User Action</b>。</li>
+    <li>フィールドを加えます：まず <b>Position</b> を選び、展開して <b>Job Description</b> を選びます。</li>
+    <li>Job Description を <b>Read-only</b> にします（フィールドの Configure のダイアログの Edit mode / Read-only の設定）。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ なぜ読み取り専用でなければならないか</h3>
+  <ul>
+    <li><b>データの出どころが読み取り専用のデータページ</b>：キーによるアクセスはデータページが読み取り専用であることを求め（1.4）、Position はそれを参照し、Job Description は職位のデータベースの説明で、応募者が入れるものではありません。編集できるようにしても、ユーザーが変えた内容は職位のデータベースに書き戻せず、かえって誤解を招きます。</li>
+    <li><b>役割がはっきりする</b>：応募者は職位を選ぶだけで、説明は応募者に見せる参考の情報です。</li>
+    <li>CSA の Data reference と対照：1 件のレコードを選んだあとにそのほかのフィールドを表示するとき、それらのフィールドも読み取り専用の表示です。</li>
+  </ul>
+
+  <h3 id="t3-4">3.4 並べる、保存する、確かめる</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>原ページの図のとおりにフィールドを並べます。</li>
+    <li>ケースタイプを保存します。</li>
+    <li>Candidate のケースタイプで <b>Save and Run</b> をクリックし、Candidate のケースを 1 つ作ります。</li>
+    <li><b>Position applied for</b> のドロップダウンで職位を 1 つ選びます。</li>
+    <li><b>Job description</b> が表示されることを確かめます。別の職位に変えると、説明もそれにつれて変わります。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：フィールドの順番（スクリーンショットでの確認待ち）</b>
+    図は取得できません。ふつうに考えれば、Job Description を Position applied for のすぐ下に置き、選んだらすぐに説明が見えるようにすると考えられます。順番は確認に影響しません。
+  </div>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>現象</th><th>考えられる原因</th></tr>
+    <tr><td>フィールドの一覧に Job Description が見つからない</td><td>relevant record にしていない、または先に Position を展開していない</td></tr>
+    <tr><td>職位を選んでも説明が空</td><td>Position のキーに .PositionAppliedFor を入れていない、または D_PositionList のキーが .ID ではない</td></tr>
+    <tr><td>説明が選択によって変わらない</td><td>キーにリテラルの値を入れた</td></tr>
+    <tr><td>説明を編集できる</td><td>Read-only にしていない</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜ Job Description を relevant record にするのですか？</summary>
+    <div class="ans">App Studio のフィールドの一覧に出るようにし、View に加えられるようにするためです。</div></details>
+  <details class="quiz"><summary>Q2. フィールドを加えるとき、なぜ「先に Position を選んでから展開する」のですか？</summary>
+    <div class="ans">Job Description は Position のページのプロパティ（職位のデータのクラス）の下にあり、Candidate の直接のプロパティではないからです。</div></details>
+  <details class="quiz"><summary>Q3. Job Description はなぜ読み取り専用にするのですか？</summary>
+    <div class="ans">読み取り専用の職位のデータページから来る参考の情報で、変えても職位のデータベースに書き戻せないからです。</div></details>
+  <details class="quiz"><summary>Q4. 職位を選んでも説明が空のとき、まずどの 2 か所を調べますか？</summary>
+    <div class="ans">Position のプロパティのキーが .PositionAppliedFor か、D_PositionList のキーが .ID かです。</div></details>
+  <details class="quiz"><summary>Q5. 確かめるとき、どのボタンでケースを作りますか？</summary>
+    <div class="ans">Candidate のケースタイプの Save and Run です。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この問題で指すもの</th></tr>
+    <tr><td>D_PositionList</td><td>職位のリストのデータページ</td><td>キーによるアクセスを有効にするもの</td></tr>
+    <tr><td>Keyed page access</td><td>キーによるページへのアクセス</td><td>データページの Definition タブの区画の 1 つ</td></tr>
+    <tr><td>Page list keys</td><td>リストのキー</td><td>.ID</td></tr>
+    <tr><td>Position</td><td>職位（ページのプロパティ）</td><td>キー付きデータページで中身が入る</td></tr>
+    <tr><td>PositionAppliedFor</td><td>応募する職位</td><td>ドロップダウンで選んだ ID で、キーの値にする</td></tr>
+    <tr><td>Job Description</td><td>職位の説明</td><td>読み取り専用で表示する</td></tr>
+    <tr><td>Read-only</td><td>読み取り専用</td><td>フィールドの編集のモード</td></tr>
+    <tr><td>Save and Run</td><td>保存して実行</td><td>テストのケースを作る</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>PositionAppliedFor vs Position</h4><p>前者は ID を 1 つ保存し（キーの値）、後者は職位のレコード全体を入れます（中身が入る）。</p></div>
+    <div class="card"><h4>ドロップダウン vs ページのプロパティ</h4><p>同じ D_PositionList で、ドロップダウンはキーを渡さずにすべてを、ページのプロパティはキーを渡して 1 件を取ります。</p></div>
+    <div class="card"><h4>キー .ID vs キーの値 .PositionAppliedFor</h4><p>前者はデータページで「どのフィールドで探すか」を定義し、後者はプロパティで「どんな値で探すか」を指定します。</p></div>
+    <div class="card"><h4>Refer vs Copy</h4><p>読み取り専用の表示には Refer を使います。ケースで変えたり、スナップショットを残したりするときだけ Copy を使います。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>5. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ D_PositionList：Access pages with user defined keys ☑、Page list keys = .ID、保存済み</li>
+    <li>☐ Position のプロパティ：完全なフォームに変え、Data Page = D_PositionList、キー = .PositionAppliedFor、保存済み</li>
+    <li>☐ Position › Job Description を relevant record にした</li>
+    <li>☐ Collect Personal Details の View に Position › Job Description があり、Read-only</li>
+    <li>☐ Candidate のケースタイプを保存した</li>
+    <li>☐ Save and Run：職位を選ぶと説明が表示され、職位を変えると説明もいっしょに変わる</li>
+    <li>☐ Challenge のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="29.Exchanging-data-with-other-applications.ja.html">29. Module "Exchanging data with other applications"</a>（コネクターとサービス。データページのデータソースを外部のシステムに替える）。</li>
+    <li><b>対になるモジュール</b>：<a href="27.Keyed-Data-Pages.ja.html">27 Keyed Data Pages</a>。</li>
+    <li><b>同じインスタンスの前の問題</b>：<a href="26.Validating-data-against-a-pattern-Challenge.ja.html">26</a>（同じ Collect Personal Details のフォームに Aadhaar ID を加える）、<a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a>。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html">48 Accessing sourced data in a Case</a>、<a href="../system-architect-v8/11.Creating-a-data-relationship.ja.html">11 Creating a data relationship</a>。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="46.Assessing-application-performance.ja.html">46 Assessing application performance</a>（Collect Personal Details の画面の読み込みが遅い：PAL で D_PositionList の Scope を変える前後のコストを測る）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Sourcing a page property with a keyed Data Page」Challenge (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

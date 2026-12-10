@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case Management Intermediate — Mission Exercise</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Case Management Intermediate · Mission Exercise</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="23.Case-Management-Intermediate-Mission-Exercise.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 練習の概要</a></li>
+    <li class="group">User Stories</li>
+    <li><a href="#t1">1. US-3201 Delay SLA processing</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ ストーリーを読む：35 → 45 → 85 はどこから来るか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Vehicle Rental の初期の Urgency 20</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ SLA ルール ReturnVehicle</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Declare Expression ReturnDueDateTime</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 テスト</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. US-3202 Extend vehicle rentals</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ ストーリーを読む：3 つの輪の鎖</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Return ステージのオプションアクション</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Data Transform Extendrentalperiod</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 後処理として付ける</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ アサインメントの期限をいっしょに変える</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li><a href="#t3">3. US-3203 Survey customers</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ ストーリーを読む：4 つの部品</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Survey プロセスと開始の条件を加える</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Split for Each：Survey questions</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ コネクターの LoadSurveyQuestions</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 確認</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 確認テスト</a></li>
+    <li><a href="#t4">4. US-3204 Exclusive lock</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ ストーリーを読む：18 とちょうど逆</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Allow one user + 20 分</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 2 つのセッションで確かめる</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">6. 完了後のセルフチェック</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Case Management Intermediate — Mission Exercise</h1>
+  <div class="cn">入れ子の Mission の総合練習：TCR のレンタカーのインスタンスで、SLA の遅延、Urgency、Flow Action の後処理、Split for Each、ケースのロックを 1 回のリリースとしてつなげる —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Mission Exercise</span>
+    <span class="tag">4 User Stories</span>
+    <span class="tag">約 1 時間</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio + Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：Tourist Car Rentals（TCR）</span>
+  </div>
+
+  <p>これは Case Management Intermediate という入れ子の Mission のしめくくりの練習です。<a href="12.Application-Development-Intermediate-Mission-Exercise.ja.html">12</a> と同じく <b>TCR</b> のレンタカーのインスタンスにもどり、Detailed Tasks はなく、User Story の説明と確認項目、それに 1 つずつの動画があるだけです。4 つのストーリーはそれぞれこの Mission の 13–20 に対応し、やり方はそれらのページで公式ドキュメントにそって書いた手順を参照します。</p>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>TCR は島のリゾートに来た客に車を貸す小さな会社です。前のバージョン（MLP）で、顧客はログインまたは登録し、レンタルの期間と受け取りの場所を選び、車を選び、予約を確定でき、システムが確認のメールを送れるようになりました。次の増分のバージョンでは、組織構造とケース管理の機能を広げます：</p>
+  <ul>
+    <li>SLA で車が期限どおりに返されるようにする。</li>
+    <li>Urgency でケースタイプとアサインメントに優先順位を付ける。</li>
+    <li>1 つのレンタル予約のケースには同時に 1 人のサポート担当（CSR）だけがアクセスできるようにし、衝突を避ける。</li>
+    <li>CSR が顧客のレンタル期間を延ばせるようにする。</li>
+    <li>車を返すときに、電気自動車についてのアンケートに顧客が答えるようにする。</li>
+  </ul>
+  <p>チームはスクラムを使い、あなたは User Story ごとにこれらの機能を実装します。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>author@tourist</code></td><td><code>pega123!</code></td></tr>
+    <tr><td>テスト用の顧客（原ページの Tip）</td><td><code>janed@example.com</code></td><td><code>12345678</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページの Tip：こまめにテストし、確認項目で動きを確かめる。Rental Reservation のケースを動かすときは上の顧客のアカウントを使うと時間が省ける。Constellation では、アプリケーションは App Studio の中でだけ実行するのがよい。まず練習のページで Initialize Pega instance をクリックしてインスタンスを起動します（最大 5 分）。このページを開くには Academy へのログインが必要です。</p>
+
+  <h3>4 つのストーリー → 実はどの以前の問題か</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ストーリー</th><th>何をするか</th><th>どの以前の問題にあたるか</th><th>今回どこがちがうか</th></tr>
+    <tr><td>US-3201</td><td>ケースの初期の Urgency 20。SLA は返却の時刻から始まる。Declare Expression で返却の時刻を計算する</td><td><a href="13.Extending-Service-Level-Agreement-configurations.ja.html">13</a>（SLA の遅延 + Urgency）、<a href="16.Configuring-parallel-processing.ja.html#t4-1">16 の Task 4</a>（Declare Expression）</td><td>SLA の開始の時刻が<b>計算された</b>プロパティから来る。数字を自分で 35 / 45 / 85 に合わせる</td></tr>
+    <tr><td>US-3202</td><td>Return ステージにレンタル期間を延ばすオプションアクションを加え、Data Transform を後処理にする</td><td><a href="14.Overriding-Case-Urgency.ja.html#t2-2">14 の Task 2</a>（オプションアクション + View）、<a href="19.Flow-Action-processing.ja.html#t2-3">19</a> / <a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-3">20</a>（後処理）</td><td>後処理は Data Transform（20 は activity）。Case-wide ではなく Stage-only。変えたあと SLA もいっしょに変える必要がある</td></tr>
+    <tr><td>US-3203</td><td>Return ステージに条件付きの Survey プロセスを加え、Split for Each で 1 問ずつ聞く</td><td><a href="16.Configuring-parallel-processing.ja.html#t3-3">16 の Task 3</a>（Split for Each）、CSA <a href="../system-architect-v8/34.Skipping-a-Process-or-a-Stage.ja.html#t1-2">34 の 1.2</a>（プロセスの条件）</td><td>リストはコネクターの Data Transform で動的に読み込む。「1 回に 1 問」なので Join は All にできない</td></tr>
+    <tr><td>US-3204</td><td>Rental Reservation を Allow one user にし、20 分ロックする</td><td><a href="18.Configuring-Case-locking.ja.html">18</a>（ロック）</td><td>向きが逆：18 は multiple に変え、ここは one user で、さらにタイムアウトを変える</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">依存の順番：US-3201 は US-3202 より先にやります。レンタル期間を延ばすと変わる TotalRentalDays は、ちょうど 3201 の Declare Expression の入力で、2 つのストーリーを合わせてはじめて「延長 → 返却の時刻の再計算 → SLA がいっしょに変わる」になるからです。US-3203、US-3204 は前の 2 つと関係がなく、どの順番でもかまいません。21、22 の組織のレコードは今回どのストーリーでも使いません。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ / 根拠</th><th>動画</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">Mission Exercise：Case Management Intermediate (v7) ↗</a> Scenario（ログインが必要）</td><td>—</td></tr>
+    <tr><td>1 US-3201</td><td>同じページの Story 1。手順の根拠は 13 で取得した Configuring delayed SLA processing、Academy 13 の Urgency の Topic</td><td>2:47</td></tr>
+    <tr><td>2 US-3202</td><td>同じページの Story 2。手順の根拠は 19 で取得した Configuring post-processing for a Flow Action</td><td>2:34</td></tr>
+    <tr><td>3 US-3203</td><td>同じページの Story 3。手順の根拠は 15 で取得した Running multiple instances … Split for Each shape</td><td>3:24</td></tr>
+    <tr><td>4 US-3204</td><td>同じページの Story 4。手順の根拠は 17 で取得した Managing concurrent access to a Case</td><td>1:30</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Mission Exercise には Detailed Tasks も technical documentation のリンクもありません。動画は見られないので、動画にしか出ない値は紫の枠に入れています。原ページの Tip が名指しする pyAdjustAssignmentSLA は docs で検索しても見つかりません。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：Vehicle Rental を終えた後</h3>
+  <div class="hier">
+    <div class="lvl top">Vehicle Rental のケースタイプ · 初期の Urgency 20</div>
+    <div class="lvl stage">Return ステージ</div>
+    <div class="lvl process">Return Vehicle のアサインメント · SLA ReturnVehicle：.ReturnDueDateTime から始まり、初期 +15、開始時 +10、2 時間後 +40</div>
+    <div class="lvl step">オプションアクション Extend Rental Period · 後処理 Data Transform Extendrentalperiod：TotalRentalDays に延長の日数を足す</div>
+    <div class="lvl step">Survey プロセス（.Survey が true のときだけ始まる）· コネクター LoadSurveyQuestions → Split for Each Survey questions（1 問ずつ Survey フローを呼ぶ）</div>
+    <div class="lvl alt">.ReturnDueDateTime = DepartureDateTime + TotalRentalDays（Declare Expression、延長のあと自動で再計算）</div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">もう 1 つのケースタイプ：Rental Reservation · Locking = Allow one user、Time out 20 分（US-3204）。</p>
+
+  <div class="box tip">
+    <b>この Mission の各ページとのつながり</b>
+    US-3201 の 3 つの数字は <a href="13.Extending-Service-Level-Agreement-configurations.ja.html#t2-2">13 の 2.2</a> の公式の練習問題です。プロパティから SLA を始めるのは <a href="13.Extending-Service-Level-Agreement-configurations.ja.html#t1-3">13 の 1.3</a> の Dynamically defined on a property です。US-3202 は <a href="19.Flow-Action-processing.ja.html#t1-4">19 の 1.4</a> で説明した後処理の Data Transform の典型的な使い方です。US-3203 の Join の選び方は <a href="15.Parallel-processing.ja.html#t2-3">15 の 2.3</a> にもどります。US-3204 は <a href="17.Managing-concurrent-Case-access.ja.html#t1-4">17 の 1.4</a> の Allow one user にタイムアウトの値を加えたものです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    ストーリーの説明と確認項目は原文で、各手順は 13、15、17、19 で取得した公式ドキュメントを参照しています（原文の根拠として扱う）。動画にしか出ない設定の値は紫の補足の枠に入れ、全部で 5 か所、どれも動画かスクリーンショットでの確認待ちです：補足 1（1.4）日付に日数を足す式の書き方。補足 2（2.3）延長の日数のフィールドのプロパティ名。補足 3（2.5）pyAdjustAssignmentSLA とは何か。補足 4（3.3）「1 回に 1 問」になぜ Iterate を選ぶか。補足 5（3.4）コネクターに Data Transform を付ける場所。
+    <br>用語：Declare Expression、Data Transform、Flow Action、Split for Each、Case-wide / Stage-only は英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. US-3201: Delay Service-Level Agreement processing <span class="en">SLA の開始を遅らせる</span></h2>
+  <div class="meta">User Story 1 に対応 · 動画 2:47 · 関係：13 の 1.3、2.2–2.6、16 の Task 4
+    <a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">原ページ ↗</a></div>
+  <p><b>ストーリー</b>：CSR として、レンタルに優先順位を付け、顧客が車を受け取る、返す、延長するのを効率よく手伝いたい。</p>
+
+  <h3 id="t1-1">1.1 ★ ストーリーを読む：35 → 45 → 85 はどこから来るか</h3>
+  <p>説明には 4 つの数（20、15、10、40）が、確認項目には 3 つの数（35、45、85）があります。<a href="13.Extending-Service-Level-Agreement-configurations.ja.html#t2-2">13 の 2.2</a> によると：アサインメントの Urgency = ケースの Urgency + アサインメントの SLA の Urgency（+ 調整値）です。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>時点</th><th>ケースの Urgency</th><th>アサインメントの SLA の Urgency</th><th>アサインメントの Urgency</th><th>確認項目の原文</th></tr>
+    <tr><td>Return Vehicle ができたばかり（SLA はまだ始まっていない）</td><td>20（ケースタイプの初期値）</td><td>15（SLA の初期値）</td><td><b>35</b></td><td>initial Urgency is 35</td></tr>
+    <tr><td>返却の時刻になった（SLA が始まる）</td><td>20</td><td>15 + 10 = 25</td><td><b>45</b></td><td>reaches 45 when the SLA begins</td></tr>
+    <tr><td>返却の時刻の 2 時間後（Deadline）</td><td>20</td><td>25 + 40 = 65</td><td><b>85</b></td><td>85 when the deadline is reached</td></tr>
+  </table>
+  </div>
+  <div class="flow">
+    <div class="st">Return Vehicle ができる：35</div>
+    <div class="st process">.ReturnDueDateTime に達し、SLA が始まる（Goal はすぐに達成）：45</div>
+    <div class="st alt">さらに 2 時間たち、Deadline：85</div>
+  </div>
+  <p>説明の「返却の時刻に 10 を足す」は SLA の <b>Goal</b> に、「返却の時刻の 2 時間後に 40 を足す」は <b>Deadline</b> にあたります。SLA は返却の時刻になってはじめて計測を始めるので、Goal の間隔は 0 です：始まったとたんに Goal に達します。</p>
+
+  <h3 id="t1-2">1.2 Vehicle Rental の初期の Urgency 20</h3>
+  <ul>
+    <li>確認項目の 1 つめ：すべての Vehicle Rental のケースの初期の Urgency は 20。これはケースタイプのレベルの初期値（<code>.pxUrgencyWorkClass</code>）で、既定は 10 なので 20 に変えます（どこで設定するかは <a href="13.Extending-Service-Level-Agreement-configurations.ja.html#t2-4">13 の 2.4</a> と補足 1 を見る）。</li>
+    <li>目的：Vehicle Rental の仕事を Rental Reservation より前に並べること。Get Next Work は Urgency にしたがって仕事を取ります（<a href="21.Organization-records.ja.html#t3-2">21 の 3.2</a>）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ SLA ルール ReturnVehicle</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Vehicle Rental のケースタイプで SLA ルール <b>ReturnVehicle</b> を新しく作ります（Dev Studio：Create › Process › Service Level Agreement、クラスは Vehicle Rental）。</li>
+    <li><b>Start of service level</b> の区画（<a href="13.Extending-Service-Level-Agreement-configurations.ja.html#t1-4">13 の 1.4</a>）：
+      <ul>
+        <li>Assignment Ready に <b>Dynamically defined on a property</b> を選び、プロパティは <code>.ReturnDueDateTime</code>（<a href="13.Extending-Service-Level-Agreement-configurations.ja.html#t1-3">13 の 1.3</a>）。</li>
+        <li><b>Initial Urgency</b>：15。</li>
+      </ul></li>
+    <li><b>Goal</b>：間隔 0（返却の時刻で達成）、Increase urgency by <b>10</b>。</li>
+    <li><b>Deadline</b>：2 時間、Increase urgency by <b>40</b>。</li>
+    <li>保存し、この SLA を <b>Return Vehicle</b> のアサインメントに付けます（ステップの SLA の設定で ReturnVehicle を選ぶ）。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Assignment Ready の遅延は<b>アサインメントに付けた SLA にだけ効きます</b>（<a href="13.Extending-Service-Level-Agreement-configurations.ja.html#t1-5">13 の 1.5</a>）。だから Return Vehicle に付ける必要があり、ステージやケースに付けても効きません。</li>
+    <li>確認項目の 2：Return Vehicle は返却の期限になってはじめて「始まる」とは、SLA の計測が始まることを指します。アサインメント自体はふつうに作られ、SLA がそのときまで ready にならないだけです。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Declare Expression ReturnDueDateTime</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio で Vehicle Rental のクラスに Declare Expression を新しく作り、ターゲットのプロパティは <code>.ReturnDueDateTime</code>。</li>
+    <li>式：<code>.RentalInfo.DepartureDateTime</code> に <code>.RentalInfo.TotalRentalDays</code> 日を足す。</li>
+    <li>保存します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：日付に日数を足す書き方（動画での確認待ち）</b>
+    ストーリーは "DepartureDateTime + TotalRentalDays" と書いていますが、DateTime と整数は + でそのまま足せません。プラットフォームの標準の関数では、よくある書き方は <code>@addToDate(.RentalInfo.DepartureDateTime, .RentalInfo.TotalRentalDays, 0, 0, 0)</code>（引数は順に日付、日、時、分、秒）で、式ビルダーの関数の一覧から addToDate を選ぶこともできると考えられます。ケースタイプの初期の Urgency の場所：Dev Studio のケースタイプのルールか、App Studio のケースタイプの設定で、13 の 2.4 の補足の枠を見てください。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>1 回だけの計算ではなく Declare Expression を使う理由：DepartureDateTime か TotalRentalDays が変わると、返却の時刻が自動で再計算されます。US-3202 のレンタル期間の延長はまさにこれに頼っています（2.1）。<a href="16.Configuring-parallel-processing.ja.html#t4-1">16 の 4.1</a>、<a href="19.Flow-Action-processing.ja.html#t1-2">19 の 1.2</a> と同じ原則です。</li>
+    <li>プロパティのパス <code>.RentalInfo.DepartureDateTime</code>：RentalInfo はケースの埋め込みのページ（Embedded data）で、ドットで 1 層ずつ下へたどります。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 テスト</h3>
+  <ul>
+    <li>原ページの Tip：テストのときは<b>過去</b>の返却の日時を選ぶと、SLA はすぐに始まり Deadline もすでに過ぎているかもしれないので、Urgency が 45 と 85 になるのがすぐ見られ、2 時間本当に待つ必要はありません。</li>
+    <li>Return Vehicle のアサインメントで Urgency を見て（ケースのアサインメントの情報か、ワークリストの Urgency の列）、35 / 45 / 85 を確かめます。</li>
+    <li>Urgency が合わないときは 1.1 の表から逆算します：10 ちがうならケースの初期値が変わっていない。15 ちがうなら SLA の初期値が入っていない。35 で止まっているなら SLA が始まっていない（ReturnDueDateTime に値がないか、未来になっている）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Return Vehicle の初期の Urgency 35 はどこから来ますか？</summary>
+    <div class="ans">ケースの初期の Urgency 20 + SLA の初期の Urgency 15 です。</div></details>
+  <details class="quiz"><summary>Q2. SLA の開始の時刻はどう設定しますか？</summary>
+    <div class="ans">Start of service level の Assignment Ready に Dynamically defined on a property を選び、プロパティは .ReturnDueDateTime です。</div></details>
+  <details class="quiz"><summary>Q3. なぜ ReturnVehicle はアサインメントに付ける必要があるのですか？</summary>
+    <div class="ans">Assignment Ready の遅延は、アサインメントに付けた SLA にだけ効くからです。</div></details>
+  <details class="quiz"><summary>Q4. ReturnDueDateTime になぜ Declare Expression を使うのですか？</summary>
+    <div class="ans">元のプロパティ（出発の時刻、合計のレンタルの日数）が変わると自動で再計算され、レンタル期間を延ばしたあと返却の時刻がいっしょに更新されるからです。</div></details>
+  <details class="quiz"><summary>Q5. テストで Urgency が 35 で止まって動かないとき、いちばんありそうな原因は？</summary>
+    <div class="ans">SLA がまだ始まっていないことです：ReturnDueDateTime が空か未来になっています。過去の日付でテストします。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. US-3202: Extend vehicle rentals <span class="en">レンタル期間を延ばす</span></h2>
+  <div class="meta">User Story 2 に対応 · 動画 2:34 · 関係：14 の Task 2、19 の 2.3、13 の 2.7
+    <a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">原ページ ↗</a></div>
+  <p><b>ストーリー</b>：CSR として、レンタル期間を延ばせるようにし、顧客がもう何日か滞在できるようにしたい。</p>
+
+  <h3 id="t2-1">2.1 ★ ストーリーを読む：3 つの輪の鎖</h3>
+  <div class="flow">
+    <div class="st">CSR が Return ステージで Extend Rental Period をクリックし、延長の日数を入れる</div>
+    <div class="st process">後処理の Data Transform：TotalRentalDays += 延長の日数</div>
+    <div class="st">Declare Expression（US-3201）：ReturnDueDateTime が自動で再計算される</div>
+    <div class="st alt">アサインメントの期限が更新される（確認項目の 2。SLA のリセットが必要かもしれない。2.5 を見る）</div>
+  </div>
+  <p>確認項目：① CSR が Return ステージで顧客のレンタル期間を延ばせる。② 延ばしたあと、アサインメントの返却の期限がそれにつれて更新される。② は鎖全体の終点なので、実は US-3201 の Declare Expression も同時に確かめています。</p>
+
+  <h3 id="t2-2">2.2 Return ステージのオプションアクション</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio › Vehicle Rental › Life cycle で、<b>Return</b> ステージの Optional Actions にアクションを 1 つ加え、名前は <b>Extend Rental Period</b>（種類は Collect information で、<a href="14.Overriding-Case-Urgency.ja.html#t2-2">14 の 2.2</a> と同じ種類）。</li>
+    <li>その View を設定します：すでにあるフィールド <b>Number of days to extend rental period</b> を置き、CSR が何日延ばすかを入れられるようにします。</li>
+    <li>保存します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Case-wide ではなくステージに加える理由：Return ステージに来てはじめて延長できるようにするためです（CSA <a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.ja.html#t1-3">35 の 1.3</a> Case-wide vs Stage-only）。14 で加えたのは Case-wide で、ここは Stage-only です。</li>
+    <li>App Studio でオプションアクションを作ると、プラットフォームは Flow Action を 1 つ自動で作り（20 の CollectPersonalDetails_0 と同じく番号の接尾辞が付く）、後処理はそれに付けます。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Data Transform Extendrentalperiod</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio で Vehicle Rental のクラスに Data Transform <b>Extendrentalperiod</b> を新しく作ります。</li>
+    <li>Set を 1 行：Target <code>.RentalInfo.TotalRentalDays</code>、Source <code>.RentalInfo.TotalRentalDays + .</code>（延長の日数のフィールド）。</li>
+    <li>保存します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：延長の日数のフィールドのプロパティ名（動画での確認待ち）</b>
+    表示名は Number of days to extend rental period で、プロパティの ID はインスタンスでの表示を正とします（App Studio の Data model か、Dev Studio でフィールドを開いて ID を見る）。ケースに直接あるかもしれず、RentalInfo の中にあるかもしれません。Set は「ターゲット = ソース」なので、向きを逆にしないようにします（CSA <a href="../system-architect-v8/47.Using-Data-Transforms.ja.html#t1-6">47 の 1.6</a>）。CSR が入れずに送信したときに空の値が足されるのを防ぐには、View でこのフィールドを Required にするとよいと考えられます。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 後処理として付ける</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio で Extend Rental Period にあたる Flow Action を開きます（App Explorer の Vehicle Rental › Process › Flow Action、またはケースタイプのオプションアクションから開く）。</li>
+    <li><b>Action</b> タブ › <b>Post-processing</b> の区画 › <b>Apply Data Transform</b> に <code>Extendrentalperiod</code> を入れます（<a href="19.Flow-Action-processing.ja.html#t2-3">19 の 2.3</a>）。</li>
+    <li>保存します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>後処理である理由：Data Transform は CSR が入れたばかりの延長の日数を使い、それは送信したあとにしか値がありません（<a href="19.Flow-Action-processing.ja.html#t1-1">19 の 1.1</a>）。前処理にするとフォームが表示される前に足すことになり、足すのは空の値です。</li>
+    <li><a href="20.Configuring-Flow-Action-post-processing.ja.html#t1-3">20 の 1.3</a> との比較：20 は Run activity を使います（関係者を加えるにはページを作り、ロールを登録する必要がある）。ここは数字を 1 つ変えるだけなので、Apply Data Transform で足ります（19 の補足 2）。</li>
+    <li>後処理は送信のたびに実行されます（<a href="19.Flow-Action-processing.ja.html#t1-4">19 の 1.4</a>）：CSR が 2 回延長すれば 2 回足され、まさに望むとおりです。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ アサインメントの期限をいっしょに変える</h3>
+  <ul>
+    <li>Declare Expression は .ReturnDueDateTime を新しい値に変えますが、Return Vehicle の SLA はアサインメントが作られたときに古い値で開始の時刻を計算済みで、プロパティを変えてもすでに動いている SLA が再計算されるとはかぎりません。</li>
+    <li>原ページの Tip：レンタル期間を延ばすとき、<b>pyAdjustAssignmentSLA</b> というオプションアクションで SLA をリセットできます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：pyAdjustAssignmentSLA とは何か（動画での確認待ち）</b>
+    docs で検索してもそのドキュメントは見つかりません。名前と <a href="13.Extending-Service-Level-Agreement-configurations.ja.html#t2-7">13 の 2.7</a>（ChangeAssignmentSLA でアサインメントの SLA と Urgency を調整する）から、プラットフォームが提供する標準の Flow Action で（py で始まる = アプリケーションで使え、オーバーライドできる）、いまのアサインメントに SLA をもう一度適用し、Goal / Deadline を新しい返却の時刻で再計算させるはたらきをすると考えられます。やり方は、これも Return ステージの Optional Actions に加え、延長のあとにもう一度実行することかもしれませんし、動画では別のつなぎ方かもしれないので、動画を正とします。
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Extend Rental Period はどこに加えますか？なぜ Case-wide ではないのですか？</summary>
+    <div class="ans">Return ステージの Optional Actions（Stage-only）です。返却の段階に来てはじめて延長を許すからです。</div></details>
+  <details class="quiz"><summary>Q2. Extendrentalperiod は何をしますか？</summary>
+    <div class="ans">.RentalInfo.TotalRentalDays に、CSR が入れた延長の日数を足します。</div></details>
+  <details class="quiz"><summary>Q3. なぜ前処理ではなく後処理である必要があるのですか？</summary>
+    <div class="ans">CSR が送信したばかりの延長の日数を使うからです。前処理はフォームが表示される前に実行され、そのときはまだ値がありません。</div></details>
+  <details class="quiz"><summary>Q4. 日数を延ばしたあと、返却の時刻はどうやって更新されますか？</summary>
+    <div class="ans">TotalRentalDays が変わり、US-3201 の Declare Expression が .ReturnDueDateTime を自動で再計算します。</div></details>
+  <details class="quiz"><summary>Q5. 原ページの Tip は、アサインメントの SLA を新しい時刻で再計算させるのに何を使いますか？</summary>
+    <div class="ans">pyAdjustAssignmentSLA というオプションアクションで、SLA をリセットします。</div></details>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. US-3203: Survey customers for vehicle preferences <span class="en">返却時に電気自動車のアンケートをとる</span></h2>
+  <div class="meta">User Story 3 に対応 · 動画 3:24 · 関係：15 の 2.3、2.4、16 の Task 3、CSA 34
+    <a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">原ページ ↗</a></div>
+  <p><b>ストーリー</b>：車両の管理者として、電気自動車についての顧客の考えを調べ、どの車をいちばん提供すべきかを決めたい。</p>
+
+  <h3 id="t3-1">3.1 ★ ストーリーを読む：4 つの部品</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>部品</th><th>名前</th><th>はたらき</th><th>対応する以前のページ</th></tr>
+    <tr><td>プロセス + 開始の条件</td><td>Survey、<code>.Survey</code> が true のときだけ始まる</td><td>顧客がアンケートに答えると選んだときだけ聞く</td><td>CSA <a href="../system-architect-v8/34.Skipping-a-Process-or-a-Stage.ja.html#t1-2">34 の 1.2</a></td></tr>
+    <tr><td>コネクターの Data Transform</td><td>LoadSurveyQuestions</td><td>Survey のデータタイプから問題を読み込み、ケースの <code>.SurveyQuestions</code> のリストに入れる</td><td><a href="19.Flow-Action-processing.ja.html#t1-3">19 の 1.3</a>（データの準備）</td></tr>
+    <tr><td>Split for Each</td><td>Survey questions</td><td>.SurveyQuestions の各問について Survey フローを 1 回ずつ動かす</td><td><a href="16.Configuring-parallel-processing.ja.html#t3-3">16 の 3.3</a></td></tr>
+    <tr><td>サブフロー</td><td>Survey（<code>Tour-CarRentals-Data-Survey</code> のクラス）</td><td>1 問を聞く</td><td><a href="15.Parallel-processing.ja.html#t2-4">15 の 2.4</a></td></tr>
+  </table>
+  </div>
+  <p>確認項目：① 顧客がアンケートに答えると選んだときだけ、Survey プロセスが始まる。② Survey プロセスでは、問題が<b>1 回に 1 問ずつ</b>出る。② が Split for Each の Join の選択肢を決めます（3.3）。</p>
+
+  <h3 id="t3-2">3.2 Survey プロセスと開始の条件を加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>App Studio › Vehicle Rental › Life cycle で、<b>Return</b> ステージに新しいプロセスを加え、名前は <b>Survey</b>。</li>
+    <li>プロセスの開始の条件を <code>.Survey</code> = true（ブール型のフィールド）にします。既定はいつも実行なので、条件によるものに変えます（CSA <a href="../system-architect-v8/34.Skipping-a-Process-or-a-Stage.ja.html#t1-2">34 の 1.2</a>、やり方は CSA <a href="../system-architect-v8/36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2</a>）。</li>
+    <li>保存します。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ Split for Each：Survey questions</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Survey プロセス › Configure Process › <b>Open process in Dev Studio</b>（<a href="16.Configuring-parallel-processing.ja.html#t3-2">16 の 3.2</a>）。</li>
+    <li>フローの Assignment のシェイプを <b>Split for Each</b> に置き換え、シェイプの名前は <b>Survey questions</b>。</li>
+    <li>Page property：<code>.SurveyQuestions</code>（Page List）。class は自動で <code>Tour-CarRentals-Data-Survey</code> が入る。Filter flow by は Process flow。Flow name：<b>Survey</b>（<a href="15.Parallel-processing.ja.html#t2-4">15 の 2.4</a>）。</li>
+    <li>Join：補足 4 を見てください。</li>
+    <li>保存します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 4：「1 回に 1 問」になぜ Iterate を選ぶか（動画での確認待ち）</b>
+    16 では All を選びました：何人かの面接官が同時に面接するので、すべてのサブフローが<b>いっしょに</b>始まります。しかしここの確認項目は「1 回に 1 問」を求めています：All を選ぶと N 個のアンケートのアサインメントが一度にでき、顧客はすべての問題を同時に見ます。<a href="15.Parallel-processing.ja.html#t2-3">15 の 2.3</a> の <b>Iterate</b>（Split for Each にだけある）は、リストの順にサブフローを<b>1 つずつ</b>動かします：1 つ終わってから次を始めるので、ちょうど 1 問ずつになります。だから Join は Iterate と考えられます。Iterate には並べ替えや終了の条件などの追加の設定もありますが（<a href="15.Parallel-processing.ja.html#t2-5">15 の 2.5</a>）、この問題ではリストのもとの順番ですべて行えば足ります。
+  </div>
+
+  <h3 id="t3-4">3.4 ★ コネクターの LoadSurveyQuestions</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Survey のフロー図で、Start から Survey questions に向かうコネクターをダブルクリックし、コネクターのプロパティを開きます。</li>
+    <li>Data Transform <b>LoadSurveyQuestions</b> を呼ぶよう設定します：Survey のデータタイプから問題を動的に Vehicle Rental の <code>.SurveyQuestions</code> の Page List に入れます。</li>
+    <li>保存します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 5：コネクターのどこに Data Transform を付けるか（動画での確認待ち）</b>
+    Dev Studio のフロー図の標準の動きでは、コネクターのプロパティのダイアログに <b>Set properties</b> の区画があり、Data Transform（Apply Data Transform）を選ぶか、プロパティの値を 1 つずつ設定でき、フローがこのコネクターを通るときに実行されると考えられます。Split for Each に<b>入る</b>コネクターに付ける理由：Split for Each は始まるときに .SurveyQuestions を読むので、リストが先に入っていないと、サブフローが 1 つも動きません。これは <a href="19.Flow-Action-processing.ja.html#t1-3">19 の 1.3</a> の前処理の「使う前にデータを準備する」と同じ考え方で、付ける先が Flow Action ではなくコネクターであるだけです。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>問題は<b>データタイプ</b>（Survey Data Type）から来るので、問題を変えるのにフローを変える必要はなく、問題を加えるならデータのレコードを加えるだけです。</li>
+    <li>16 との比較：16 の .Interviews は HR がフォームで手で入れます。ここの .SurveyQuestions はシステムが Data Transform で自動で入れます。Split for Each はリストがどこから来るかを気にせず、実行時に行があればよいのです。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 確認</h3>
+  <ul>
+    <li>顧客がアンケートに答えると選んだ（.Survey = true）Vehicle Rental を動かします：Return ステージに来たあと Survey プロセスが始まり、問題が 1 問ずつ出ます。</li>
+    <li>次に、アンケートを選ばなかったものを動かします：Survey プロセスは始まりません。</li>
+    <li>問題が一度に全部出る：Join が Iterate ではない。問題が 1 つも出ない：LoadSurveyQuestions が付いていないか、Split for Each のあとのコネクターに付いている。</li>
+  </ul>
+
+  <h3 id="t3-q">3.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Survey プロセスはいつ始まりますか？</summary>
+    <div class="ans">ブール型のプロパティ .Survey が true のとき、つまり顧客がアンケートに答えると選んだときです。</div></details>
+  <details class="quiz"><summary>Q2. .SurveyQuestions の内容はどこから来ますか？</summary>
+    <div class="ans">コネクターの Data Transform LoadSurveyQuestions が、Survey のデータタイプから動的に読み込みます。</div></details>
+  <details class="quiz"><summary>Q3. Split for Each のサブフローは何ですか？どのクラスにありますか？</summary>
+    <div class="ans">Survey フローで、Tour-CarRentals-Data-Survey のクラスにあります。</div></details>
+  <details class="quiz"><summary>Q4. 「1 回に 1 問」にするには Join に何を選びますか？なぜ All ではないのですか？</summary>
+    <div class="ans">Iterate です：サブフローを 1 つずつ動かします。All はすべてのサブフローを同時に始め、顧客は一度にすべての問題を見ます。</div></details>
+  <details class="quiz"><summary>Q5. なぜ LoadSurveyQuestions を Split for Each に入るコネクターに付けるのですか？</summary>
+    <div class="ans">Split for Each は始まるときにリストを読むので、リストが先に入っている必要があるからです。</div></details>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. US-3204: Apply an exclusive lock to Rental Reservation Cases <span class="en">レンタル予約を排他ロックにする</span></h2>
+  <div class="meta">User Story 4 に対応 · 動画 1:30 · 関係：17 の 1.2、1.4、18 の 1.5
+    <a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">原ページ ↗</a></div>
+  <p><b>ストーリー</b>：CSR として、Rental Reservation のケースを処理するときに排他ロックをとり、同僚のデータと衝突しないようにしたい。</p>
+
+  <h3 id="t4-1">4.1 ★ ストーリーを読む：18 とちょうど逆</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>18（TGB Candidate）</th><th>この問題（TCR Rental Reservation）</th></tr>
+    <tr><td>方針</td><td>Allow multiple users</td><td><b>Allow one user</b></td></tr>
+    <tr><td>理由</td><td>何人かの面接官と HR がいつでもアクセスする必要がある</td><td>1 人の CSR が予約を変えているとき、ほかの人が変えると衝突する</td></tr>
+    <tr><td>タイムアウト</td><td>あてはまらない</td><td><b>20 分</b>（既定は 30）</td></tr>
+    <tr><td>2 人めはどうなるか</td><td>開けるが、保存のときに知らされる</td><td>開いた時点で編集できない</td></tr>
+  </table>
+  </div>
+  <p>確認項目：① 1 つの Rental Reservation のケースには同時に 1 人の CSR だけがアクセスできる。② ロックは 20 分保たれる。</p>
+
+  <h3 id="t4-2">4.2 Allow one user + 20 分</h3>
+  <h4>操作手順（<a href="17.Managing-concurrent-Case-access.ja.html#t1-4">17 の 1.4</a>）</h4>
+  <ol>
+    <li>App Studio › Case Types › <b>Rental Reservation</b> › <b>Settings</b> › <b>Locking</b>。</li>
+    <li>Access strategy to open and work on a Case に <b>Allow one user</b> を選びます。</li>
+    <li><b>Time out value</b> を <code>20</code> 分に変えます。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Allow one user はもともと新しいケースタイプの既定値です。インスタンスではこのケースタイプがおそらく multiple に変えられていて、だから戻す必要があると考えられます（インスタンスでの表示を正とする）。</li>
+    <li>タイムアウトを短くする意味：CSR がケースを開いたまま閉じ忘れても、ほかの人は長くても 20 分待てばロックが自動で解けます（17 の 1.2）。</li>
+  </ul>
+
+  <h3 id="t4-3">4.3 2 つのセッションで確かめる</h3>
+  <ul>
+    <li>原ページの Tip：シークレットウィンドウ、ゲストモード、または別のブラウザーのプロファイルを使い、2 人のユーザーが同時に同じインスタンスにアクセスできるようにします（<a href="18.Configuring-Case-locking.ja.html#t1-5">18 の 1.5</a>）。</li>
+    <li>ユーザー A が Rental Reservation のケースを開き、ユーザー B が同じケースを開きます：ロックされていて編集できないと知らされるはずです。</li>
+    <li>A が送信するか閉じたあとで、B ははじめて編集できます。A が閉じなければ 20 分後に自動で解けます。</li>
+  </ul>
+
+  <h3 id="t4-q">4.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Rental Reservation のロックの方針とタイムアウトの値は？</summary>
+    <div class="ans">Allow one user、Time out value 20 分です。</div></details>
+  <details class="quiz"><summary>Q2. 18 の設定とどこが逆ですか？</summary>
+    <div class="ans">18 は Allow multiple users を選びます（2 人めは開けて、保存のときに知らされる）。この問題は Allow one user を選び（2 人めは開いた時点で編集できない）、さらにタイムアウトを変えます。</div></details>
+  <details class="quiz"><summary>Q3. タイムアウトを短くするとどんな利点がありますか？</summary>
+    <div class="ans">ロックを持つ人がケースを閉じ忘れたとき、ほかの人の待ち時間が短くなり、長くても 20 分でロックが自動で解けます。</div></details>
+  <details class="quiz"><summary>Q4. 確かめるときになぜシークレットウィンドウや別のブラウザーのプロファイルを使うのですか？</summary>
+    <div class="ans">同じプロファイルのウィンドウはログインのセッションを共有するので、2 人のユーザーで同時にログインできないからです。</div></details>
+  <details class="quiz"><summary>Q5. Allow one user では、ロックはいつ解けますか？</summary>
+    <div class="ans">ユーザーがケースを送信するか閉じたとき、またはタイムアウト（この問題では 20 分）のあと自動で解けます。</div></details>
+</section>
+
+<!-- ================= 5. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>この練習で指すもの</th></tr>
+    <tr><td>Vehicle Rental / Rental Reservation</td><td>レンタカー / レンタル予約</td><td>2 つのケースタイプ</td></tr>
+    <tr><td>Return Stage / Return Vehicle</td><td>返却のステージ / 返却のタスク</td><td>3201–3203 はどれもここを変える</td></tr>
+    <tr><td>ReturnVehicle（SLA）</td><td>返却の SLA</td><td>.ReturnDueDateTime から始まる</td></tr>
+    <tr><td>Dynamically defined on a property</td><td>プロパティで動的に決める</td><td>Assignment Ready の選択肢の 1 つ</td></tr>
+    <tr><td>.ReturnDueDateTime</td><td>返却の期限</td><td>Declare Expression で計算する</td></tr>
+    <tr><td>.RentalInfo.TotalRentalDays</td><td>合計のレンタルの日数</td><td>延長のときに足される</td></tr>
+    <tr><td>Extend Rental Period</td><td>レンタル期間の延長</td><td>Stage-only のオプションアクション</td></tr>
+    <tr><td>Extendrentalperiod</td><td>延長の Data Transform</td><td>後処理</td></tr>
+    <tr><td>pyAdjustAssignmentSLA</td><td>アサインメントの SLA の調整</td><td>延長のあと SLA をリセットする標準のオプションアクション</td></tr>
+    <tr><td>Survey / .Survey</td><td>アンケートのプロセス / アンケートに答えるかどうか</td><td>開始の条件</td></tr>
+    <tr><td>LoadSurveyQuestions</td><td>問題の読み込み</td><td>コネクターの Data Transform</td></tr>
+    <tr><td>Survey questions</td><td>アンケートの問題（シェイプ）</td><td>Split for Each の名前</td></tr>
+    <tr><td>Tour-CarRentals-Data-Survey</td><td>アンケートのデータのクラス</td><td>Survey のサブフローがあるクラス</td></tr>
+    <tr><td>Iterate</td><td>1 つずつ実行</td><td>Split for Each の Join の選択肢で、1 問ずつ</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Join All（16）vs Iterate（この練習）</h4><p>All はすべてのサブフローを同時に始めます。Iterate は 1 つ終えてから次を始めます。</p></div>
+    <div class="card"><h4>Allow multiple（18）vs Allow one user（この練習）</h4><p>前者は保存のときにはじめて止めます。後者は開いた時点で止め、タイムアウトを設定します。</p></div>
+    <div class="card"><h4>後処理の activity（20）vs 後処理の Data Transform（この練習）</h4><p>関係者を加えるにはページを作りロールを登録するので activity を使います。数字を 1 つ変えるなら Data Transform を使います。</p></div>
+    <div class="card"><h4>リストを手で入れる（16）vs リストを自動で読み込む（この練習）</h4><p>.Interviews はフォームで入れます。.SurveyQuestions はコネクターの Data Transform が入れます。</p></div>
+    <div class="card"><h4>Case-wide（14）vs Stage-only（この練習）</h4><p>14 の Urgency の調整はいつでも使えます。延長は Return ステージでだけ使えます。</p></div>
+    <div class="card"><h4>プロパティが変わる vs SLA が再計算される</h4><p>Declare Expression で返却の時刻は自動で更新されますが、すでに動いている SLA は pyAdjustAssignmentSLA でリセットする必要があります。</p></div>
+  </div>
+</section>
+
+<!-- ================= 6. セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>6. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>US-3201</h3>
+  <ul>
+    <li>☐ Vehicle Rental のケースタイプの初期の Urgency = 20</li>
+    <li>☐ SLA ルール <b>ReturnVehicle</b>：Assignment Ready = Dynamically defined on a property（.ReturnDueDateTime）、Initial Urgency 15、Goal +10、Deadline 2 時間 +40</li>
+    <li>☐ ReturnVehicle を <b>Return Vehicle</b> のアサインメントに付けた</li>
+    <li>☐ Declare Expression：.ReturnDueDateTime = .RentalInfo.DepartureDateTime + .RentalInfo.TotalRentalDays 日</li>
+    <li>☐ 過去の返却の時刻でテスト：35 → 45 → 85</li>
+  </ul>
+  <h3>US-3202</h3>
+  <ul>
+    <li>☐ Return ステージにオプションアクション <b>Extend Rental Period</b> があり、View に Number of days to extend rental period がある</li>
+    <li>☐ Data Transform <b>Extendrentalperiod</b>：TotalRentalDays に延長の日数を足す</li>
+    <li>☐ その Flow Action の Post-processing › Apply Data Transform = Extendrentalperiod</li>
+    <li>☐ 延長のあとアサインメントの返却の期限が更新される（必要なら pyAdjustAssignmentSLA を使う）</li>
+  </ul>
+  <h3>US-3203</h3>
+  <ul>
+    <li>☐ Return ステージにプロセス <b>Survey</b> があり、.Survey が true のときだけ始まる</li>
+    <li>☐ Assignment のシェイプを Split for Each <b>Survey questions</b> に置き換えた：.SurveyQuestions、Survey フロー（Tour-CarRentals-Data-Survey）</li>
+    <li>☐ Split for Each に入るコネクターが <b>LoadSurveyQuestions</b> を呼ぶ</li>
+    <li>☐ 実行時に問題が 1 回に 1 問ずつ出る</li>
+  </ul>
+  <h3>US-3204</h3>
+  <ul>
+    <li>☐ Rental Reservation › Settings › Locking = <b>Allow one user</b>、Time out value <b>20</b></li>
+    <li>☐ 2 つのセッションで確認：2 人めのユーザーは編集できない</li>
+  </ul>
+  <ul>
+    <li>☐ 練習のページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<!-- ================= 7. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="24.Field-values.ja.html">24. Module "Field values"</a>（1 Topic、15 min）で、3 つめの入れ子の Mission：Data and Integration Intermediate に入ります。その Mission の Mission Exercise はログインしても開けないので、取り決めどおりとばします。</li>
+    <li><b>この Mission の各ページ</b>：<a href="13.Extending-Service-Level-Agreement-configurations.ja.html">13</a> + <a href="14.Overriding-Case-Urgency.ja.html">14</a>（SLA、Urgency）、<a href="15.Parallel-processing.ja.html">15</a> + <a href="16.Configuring-parallel-processing.ja.html">16</a>（並行処理）、<a href="17.Managing-concurrent-Case-access.ja.html">17</a> + <a href="18.Configuring-Case-locking.ja.html">18</a>（ロック）、<a href="19.Flow-Action-processing.ja.html">19</a> + <a href="20.Configuring-Flow-Action-post-processing.ja.html">20</a>（Flow Action の前処理 / 後処理）、<a href="21.Organization-records.ja.html">21</a> + <a href="22.Updating-Assignment-routing.ja.html">22</a>（組織のレコード）。</li>
+    <li><b>前の Mission Exercise</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.ja.html">12</a>（同じ TCR のインスタンスで、ルールセットの skim、特殊化、パッケージ）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/34.Skipping-a-Process-or-a-Stage.ja.html">34 Skipping a Process or a Stage</a>（プロセスの条件）、<a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.ja.html">35 Adding optional Actions</a>、<a href="../system-architect-v8/47.Using-Data-Transforms.ja.html">47 Using Data Transforms</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Case Management Intermediate」Mission Exercise (v7) と、このルートで取得済みの公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

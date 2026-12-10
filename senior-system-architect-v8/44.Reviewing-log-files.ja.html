@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reviewing log files</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Reviewing log files</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="44.Reviewing-log-files.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. ログファイル</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 だれがログを見るか、まず何を準備するか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Appender とよくある 8 種類のログ</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Pega Cloud のログ</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Log utilities：見る・ダウンロードする</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ PEGA ログを読む：6 つのレベル</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 2 つのログのツール：PLA と LogViewer</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ ログのレベルを上書きする：Log category</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 ★ DebugPegaAPI</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 確認テスト</a></li>
+    <li><a href="#t2">2. アラート</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 アラートとは</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 アラートと PDC</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ パフォーマンスのアラートとセキュリティのアラート</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 アラートの形式</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ PEGA0001</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 SECU0005</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Reviewing log files</h1>
+  <div class="cn">Pega はエラー、警告、パフォーマンスのアラート、セキュリティのイベントを種類ごとにログに書く：探せる、読める、レベルを調整できれば、開発から本番までトラブルシューティングに使える —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">約 25 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Performance</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>問題を見つけるうえで Pega のアラートとログファイルがなぜ大事かを説明できる。</li>
+    <li>ログファイルにアクセスし、見て、ダウンロードして、アプリケーションの問題をトラブルシューティングできる。</li>
+    <li>システムのイベントとパフォーマンスのイベントなど、イベントの種類を区別できる。</li>
+  </ul>
+  <p>モジュールの導入：ログはアプリケーションのエラー、パフォーマンスの問題、セキュリティの問題などのシステムのイベントを記録し、開発から本番までのリリースのサイクル全体で、問題を見つけてトラブルシューティングするのに欠かせません。このモジュールには対になる Challenge がありません。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/reviewing-log-files/v7/in/92306" target="_blank">Module：Reviewing log files (v7) ↗</a></td><td>25 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/log-files/v7/in/92306/94956" target="_blank">Log files ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/alerts/v4/in/92306/94956" target="_blank">Alerts ↗</a></td><td>10 min</td></tr>
+    <tr><td>4 総合問題</td><td>Module Quiz（5 min、問題は非公開のため本文をもとに自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：1 つのイベントの行き先</h3>
+  <div class="hier">
+    <div class="lvl top">実行時に何かが起きる（エラー、遅い操作、怪しい要求、ログインの失敗……）</div>
+    <div class="lvl stage">Appender がどのログに書くかを決める：PEGA / ALERT / ALERTSECURITY / SecurityEvent / CLUSTER / DATAFLOW ……</div>
+    <div class="lvl process">レベルで絞り込む：FATAL › ERROR › ALERT › WARN › INFO › DEBUG（Log category または prlog4j2.xml でしきい値を決める）</div>
+    <div class="lvl step">どう見るか：Log utilities（見る / ダウンロード）、My Alerts（Issues のアイコン）、PLA、Pega-LogViewer、Kibana</div>
+    <div class="lvl alt">同時に PDC へ送る：まとめて分析し、ダッシュボードを出し、通知を送る</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    <a href="41.Background-processing.ja.html#t4-2">41 の 4.2</a> で挙げた Admin Studio の 10 の管理項目には <b>Log categories</b>（カテゴリーにログのレベルを関連付ける）があり、このページの 1.7 では、これが古い prlog4j2.xml を変えるやり方に代わったことを説明します。<a href="32.Integration-errors.ja.html#t2-8">32 の 2.8</a> で説明した連携のエラーの「ログに書く」の書き先が、1.2 の PEGA ログです。<a href="43.Measuring-system-performance.ja.html#t5">43 の 5 節</a>で説明した PDC が使うアラートは、このページの 2 節の ALERT です。<b>DebugPegaAPI</b> は CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t3-4">61 の 3.4</a> で見ており、<a href="45.Debugging-system-performance.ja.html#t4-3">45 の 4.3</a> でもう一度説明します。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    2 つの Topic の番号付きの図には説明文があるので、原文どおりに書きました。補足の枠は 3 か所で、Academy での照合待ちです：補足 1（1.3）ローカルのログの名前と Pega Cloud のログの名前の対応、補足 2（2.4）アラートの形式の図の + 印の中身は取得できないので文字の説明だけで書いた、補足 3（2.5）PEGA0001 の既定のしきい値。2 つの Topic の理解度チェックには文字の問題文がないので、総合問題は本文をもとに自作しています。
+    <br>用語：Appender、Log category、ログのレベル名（FATAL / ERROR など）、ログの名前は Pega の英語表記のまま残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Log files <span class="en">ログファイル</span></h2>
+  <div class="meta">Topic「Log files」に対応 · 10 分 · 原ページの小見出し：Log files for application issues / Log utilities / Log tools / Override log level settings / The DebugPegaAPI dynamic system setting
+    <a href="https://academy.pega.com/topic/log-files/v7/in/92306/94956" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 だれがログを見るか、まず何を準備するか</h3>
+  <p>Pega はエラー、警告、その他の情報を一連のログファイルに書き、デバッグとアプリケーションの健康の維持を助けます。</p>
+  <div class="two">
+    <div class="card"><h4>Solution Builder（開発者）</h4><p>開発の段階でログを見てアプリケーションの問題をトラブルシューティングし、品質を高めます。</p></div>
+    <div class="card"><h4>システム管理者</h4><p>本番の環境でログを監視し、アプリケーションやシステムの潜在的な問題を見つけます。</p></div>
+  </div>
+  <p>原文の Tip（Topic に 3 回出てくる）：問題を調べる前に、<b>おおよその時刻</b>と<b>影響を受けたオペレーター ID</b> を手に入れます。この 2 つで探す範囲を絞れ、複数のログの関連するイベントを突き合わせやすくなります。</p>
+
+  <h3 id="t1-2">1.2 ★ Appender とよくある 8 種類のログ</h3>
+  <p>ログが記録するイベントは、決まりきった状態の情報から、アプリケーションを予期せず終了させる重大なエラーまでさまざまです。各ログは 1 つの <b>appender</b>（アペンダー）が管理し、どの種類のイベントをそのファイルに書くかを決めます。システムにどのログがあるかは、システムの設定でどの appender を設定したかで決まります。よくある 8 種類：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ログ</th><th>中身</th></tr>
+    <tr><td><b>PEGA</b></td><td>警告、エラー、内部の操作の情報。console log、system log とも呼ばれ、<b>アプリケーションのデバッグでは主にこれを見る</b></td></tr>
+    <tr><td><b>ALERT</b></td><td>操作がパフォーマンスのしきい値を超えたときに出る<b>パフォーマンスのアラート</b></td></tr>
+    <tr><td><b>ALERTSECURITY</b></td><td>接頭辞が <b>SECU</b> のアラート：Internet Application Composer の設定が不適切、または URL を改ざんしてセキュリティの仕組みをすり抜けようとした人がいる</td></tr>
+    <tr><td>BIX</td><td>Business Intelligence Exchange の抽出の記録。BIX は任意の追加製品で、Pega のデータベースのトランザクションのデータを、レポート用のデータウェアハウスや ODS など下流に書き出しやすい形式に抽出する</td></tr>
+    <tr><td>CLUSTER</td><td>クラスターの設定と実行時の振る舞い</td></tr>
+    <tr><td>DATAFLOW</td><td>データフローのイベント。動いている、新しく作られた、止まったスレッドの数など</td></tr>
+    <tr><td>MOBILE</td><td>モバイルアプリケーションの動き。ユーザーごとにログを取り、どれだけの情報を含めるかを指定できる</td></tr>
+    <tr><td><b>PegaRULES-SecurityEvent</b></td><td>セキュリティに関わるイベント。<b>ログインの失敗、パスワードの変更</b>など</td></tr>
+  </table>
+  </div>
+  <p>原文の Note：ログは設定した appender で決まります。たとえばサービス（service）のパフォーマンスのデータを記録するには、ノードの <code>prlog4j2.xml</code> に <b>SERVICES-PAL</b> を加えます。</p>
+  <div class="box tip">
+    <b>36 とのつながり</b>
+    PegaRULES-SecurityEvent は、<a href="36.Securing-and-auditing-data.ja.html">36 Securing and auditing data</a> で説明したセキュリティのイベントの監査が書かれる場所です。ALERTSECURITY が記録するのは「だれかがセキュリティをすり抜けようとしている」ことで、2 つを混同しないでください：一方は「どんなセキュリティのイベントが起きたか」、もう一方は「セキュリティにリスクがある」ことです。
+  </div>
+
+  <h3 id="t1-3">1.3 Pega Cloud のログ</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ログ</th><th>中身</th></tr>
+    <tr><td>PegaRULES</td><td>システムのエラー、例外、デバッグの文、アラートではないメッセージ</td></tr>
+    <tr><td>PegaCLUSTER</td><td>Pega の環境の下にあるインフラの設定と実行時の振る舞い</td></tr>
+    <tr><td>PegaRULES-ALERT</td><td>失敗したシステムのイベントとパフォーマンスのしきい値を超えたシステムのイベントの診断メッセージ</td></tr>
+    <tr><td>PegaRULES-ALERTSECURITY</td><td>Pega の Web のノードのセキュリティにリスクがあるときに出るアラート</td></tr>
+    <tr><td>PegaRULES-SecurityEvent</td><td>Pega の Web のノードが出したセキュリティのイベント</td></tr>
+    <tr><td>PegaDATAFLOW</td><td>データフローの実行と <b>Queue processor</b> に影響するイベント（Queue processor は内部でデータフローの実行を始めている）</td></tr>
+    <tr><td>PegaUSAGE</td><td>リクエスターごとのパフォーマンスの明細で、<b>1 時間に 1 回、ログアウトのときに 1 回</b></td></tr>
+    <tr><td>localhost_access</td><td>要求ごとの記録で、HTTP の要求の各種のパラメーターを含む</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 1：ローカルの名前とクラウドの名前の対応（推定）</b>
+    2 つの表はほぼ 1 対 1 で対応していると考えられます：PEGA ↔ PegaRULES、ALERT ↔ PegaRULES-ALERT、ALERTSECURITY ↔ PegaRULES-ALERTSECURITY、CLUSTER ↔ PegaCLUSTER、DATAFLOW ↔ PegaDATAFLOW。クラウドには PegaUSAGE と localhost_access が加わっています。PegaDATAFLOW が Queue processor のイベントを記録するのは、<a href="41.Background-processing.ja.html#t4-4">41 の 4.4</a> の「Queue processor の裏は 1 つの Data flow」と合っています。
+  </div>
+  <div class="box">
+    <b>原文の小さな誤り</b>
+    クラウドのログの表で「locahost_access」と書いていますが、正しくは localhost_access です。1.7 の Note の「Log Category I」は I が 1 つ余分です。1.8 の「set ... Rule equal to to true」は to が 1 つ余分です。このページでは正しい書き方にしています。
+  </div>
+
+  <h3 id="t1-4">1.4 Log utilities：見る・ダウンロードする</h3>
+  <ul>
+    <li><b>Log utilities</b> の区画には appender の一覧と外部のログビューアーがあります。<b>Log files</b> をクリックするとシステムで活動中の appender が表示され、appender ごとにリンクがあって、プレーンテキストまたは ZIP として見たりダウンロードしたりできます。</li>
+    <li>ログをダウンロードするには、<b>Pega をホストしているアプリケーションサーバーの管理者の資格情報</b>が必要です。</li>
+    <li><b>Kibana</b> などの外部のログビューアーでも見られます（公式ドキュメント Viewing log files in an external log viewer）。</li>
+    <li>Pega Cloud：<b>My Cloud</b> のポータルで指定したログをダウンロードするか、Pega Cloud と協力してログを指定したリポジトリにストリーミングします。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 ★ PEGA ログを読む：6 つのレベル</h3>
+  <p>原文が番号を付けた PEGA ログの画面の要素：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>要素</th><th>説明</th></tr>
+    <tr><td>Log file order</td><td>時刻の順で、<b>古いものから新しいものへ</b></td></tr>
+    <tr><td>Logging level</td><td>重大度。下の表を参照</td></tr>
+    <tr><td>Exception error and trace</td><td>システムのエラーで例外が出たとき、ログは例外の呼び出しのスタックを記録する</td></tr>
+    <tr><td>Issue description</td><td>各行のレベルの右の説明（使えるメモリの変化、メールの送信の失敗など）</td></tr>
+    <tr><td>Entry pages</td><td>項目が複数のページにまたがるときにページ番号でめくる</td></tr>
+    <tr><td>Display options</td><td>返すページの数、1 ページの行数、ユーザーでの絞り込みを変える。<b>既定では今のユーザーのオペレーター ID のイベントだけを表示する</b>。<b>Filter by</b> を空にするとすべて表示される</td></tr>
+    <tr><td>Back button</td><td>appender の一覧に戻ってほかのログを見る</td></tr>
+  </table>
+  </div>
+  <p>既定のログのレベル（重大なものから順に）：</p>
+  <div class="flow">
+    <div class="st alt">FATAL：アプリケーションを止めるかもしれない重大なエラー</div>
+    <div class="st alt">ERROR：重大だが、アプリケーションはまだ動くかもしれない</div>
+    <div class="st">ALERT：パフォーマンスに関わる。しきい値を超えたなど</div>
+    <div class="st">WARN：よくない結果につながるかもしれない潜在的な問題</div>
+    <div class="st process">INFO：起動、停止など実行時のイベント</div>
+    <div class="st process">DEBUG：デバッグのための情報</div>
+  </div>
+  <p>原文の Tip：時刻とオペレーター ID で同じ時間帯の関連する項目を囲い込み、<b>まとめて見ます</b>。1 件のメッセージを孤立して見ず、いくつかのログを合わせてはじめて根本の問題を説明できます。（<a href="43.Measuring-system-performance.ja.html#t5-3">43 の 5.3</a> で PDC のイベントを見るときと同じ原則です。）</p>
+  <div class="box">
+    <b>「ほかの人のエラーが見えない」のはたいてい既定の絞り込み</b>
+    PEGA ログの画面は既定で<b>自分の</b>オペレーター ID のイベントだけを表示します。ユーザーの問題を調べるときは、Filter by にその人のオペレーター ID を入れるか、空にしてすべてを見ます。そうしないと「ログに何もない」と思い込んでしまいます。
+  </div>
+
+  <h3 id="t1-6">1.6 2 つのログのツール：PLA と LogViewer</h3>
+  <div class="two">
+    <div class="card"><h4>PegaRULES Log Analyzer（PLA）</h4><p>独立した Web アプリケーションで、システムのログの<b>まとめ</b>を見ます。<b>ALERT、PEGA、GC（ガベージコレクション）</b>の 3 種類のログをまとめます。パフォーマンス、安定性、スケーラビリティの問題がいちばん出やすい<b>ユーザー受け入れテスト（UAT）、パフォーマンスと負荷のテスト、本番にデプロイした直後</b>に使うのに向いています。Pega Community の Marketplace から手に入れます。</p></div>
+    <div class="card"><h4>Pega-LogViewer</h4><p>Java Swing を基にしたデスクトップのログの閲覧ツールで、Pega のほとんどのログを読めます：RULES、ALERT、SecurityAlert、CTI（コンピューターと電話の統合）。オープンソースのプロジェクトで、Pegasystems の GitHub のリポジトリで公開されています。</p></div>
+  </div>
+
+  <h3 id="t1-7">1.7 ★ ログのレベルを上書きする：Log category</h3>
+  <p>システム管理者は <b>Admin Studio</b> で <b>log category（ログのカテゴリー）</b>を作り、ログのレベルの設定を上書きして、PEGA ログにどのイベントを表示するかを制御できます。</p>
+  <div class="two">
+    <div class="card"><h4>古いやり方：prlog4j2.xml</h4><p>以前のバージョンにはログのカテゴリーがなく、<code>prlogging.xml</code> や <code>prlog4j2.xml</code> を変える必要がありました。ファイルはシステムのイベントの種類ごとにしきい値を決め、<b>そのレベル以上だけを記録します</b>：たとえば ERROR にすると FATAL と ERROR だけを記録し、INFO は無視されます。複数ノードの環境ではノードごとに prlog4j2.xml を持てます。</p></div>
+    <div class="card"><h4>新しいやり方：Log category</h4><p><b>Pega 8.7 以降</b>にアップグレードした後は、ログのレベルのカスタマイズを Log category に移すことがすすめられています（公式ドキュメント Creating custom log categories for debugging）。</p></div>
+  </div>
+  <p>原文はさらにとくに指摘しています：<b>ルールセットとクラスの階層はログと関係ありません</b>。ある appender が <code>Data-Party.Research</code> という名前の activity のログのイベントを含み、システムに同じ名前の activity がいくつもあるなら、今のノードで<b>どれが</b>実行されてもログのイベントが出ることがあります。これはルールの解決の「クラスとルールセットで 1 つを選ぶ」考え方とちょうど逆なので、覚えておきます。</p>
+  <div class="box tip">
+    <b>activity をデバッグする小技：InfoForced</b>
+    activity で <b>Log-Message</b> メソッドを使い、レベルを <b>InfoForced</b> にすると、prlog4j2.xml や Log category の設定にかかわらず、PEGA ログに 1 行書けます。デバッグが終わったら、本番のシステムのログの量を減らしてパフォーマンスを上げるため、<b>これらのステップを消すかコメントにします</b>。activity のメソッドとステップは <a href="39.Activities-and-Automations.ja.html#t2">39 の 2 節</a>を見てください。
+  </div>
+
+  <h3 id="t1-8">1.8 ★ DebugPegaAPI</h3>
+  <p>Constellation のアプリケーションは <b>DX API V2</b> で Infinity のサーバーと通信し、これは<b>ステートレス</b>なインターフェースです：DX API は Pega の UI の Rule と業務の Rule を使って画面を JSON で表して返し、UI の操作は 1 つずつが別々の DX API の呼び出しです。DX API には既定の振る舞いを変えるための動的システム設定（DSS）と Application Settings がいくつかあります。</p>
+  <p>API の呼び出しをもっと詳しくデバッグするには、動的システム設定 <b>DebugPegaAPI</b> を <b>true</b> にします。Pega API Rest Service Info の文にいくつかフィールドを余分に記録し、<b>page instructions</b> と<b>フィールド単位のセキュリティ</b>のデバッグを助けます。有効にすると PEGA ログに次のものが加わります：</p>
+  <ul>
+    <li>DX API の呼び出しの要求本文の入力値。</li>
+    <li>DX API が実行したアクション。</li>
+    <li>DX API のエラーと例外のときの View のどのフィールドか。</li>
+    <li>エラーと例外の原因の説明。</li>
+    <li>エラーコードと例外の番号。</li>
+  </ul>
+  <p><a href="47.Debugging-Constellation-applications.ja.html#t4-2">47 の 4.2</a> で手を動かしてこれを true にします。Application Settings そのものは <a href="38.Define-run-time-settings.ja.html">38</a> を見てください。</p>
+
+  <h3 id="t1-q">1.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ログを調べる前に、まずどの 2 つの情報を手に入れるべきですか？</summary>
+    <div class="ans">おおよその時刻と、影響を受けたオペレーター ID です。</div></details>
+  <details class="quiz"><summary>Q2. システムにどのログがあり、各ログが何を記録するかは何で決まりますか？</summary>
+    <div class="ans">設定した appender です。</div></details>
+  <details class="quiz"><summary>Q3. ユーザーのログインの失敗の記録はどのログにありますか？URL の改ざんのアラートはどのログにありますか？</summary>
+    <div class="ans">ログインの失敗は PegaRULES-SecurityEvent に、URL の改ざんの SECU のアラートは ALERTSECURITY にあります。</div></details>
+  <details class="quiz"><summary>Q4. PEGA ログを開いても同僚が遭遇したエラーが見えない。いちばんありそうな原因は？</summary>
+    <div class="ans">既定で今のユーザーのイベントだけを表示しているからです。Filter by に同僚のオペレーター ID を入れるか、空にします。</div></details>
+  <details class="quiz"><summary>Q5. 8.7 以降でログのレベルを調整するには何がすすめられますか？activity をデバッグするとき、レベルを無視して強制的に 1 行書くには？</summary>
+    <div class="ans">Admin Studio の Log category です。Log-Message メソッドで InfoForced のレベルを使います（デバッグが終わったら消す）。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Alerts <span class="en">アラート</span></h2>
+  <div class="meta">Topic「Alerts」に対応 · 10 分 · 原ページの小見出し：Pega Diagnostic Center / Performance and security alerts / Alert format / Alert examples
+    <a href="https://academy.pega.com/topic/alerts/v4/in/92306/94956" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 アラートとは</h3>
+  <p>実行時、Pega は<b>パフォーマンス</b>と<b>セキュリティ</b>に関わるアプリケーションの問題のためにアラート（alert）を出します。アラートはテキストのメッセージで、システムの動き具合を知らせる大事な通知です。</p>
+
+  <h3 id="t2-2">2.2 アラートと PDC</h3>
+  <p>Pega はアラートのメッセージや例外などのイベントを <b>Pega Diagnostic Center</b> に送ります。PDC はこれらのデータを分析・整理し、各部品のパフォーマンス、品質、健康を追跡し、アラートで実行時のアプリケーションを監視して、Web のポータルで示します：データをまとめ、大事な問題を目立たせ、注意すべきところを指し示します。PDC で定期的にアラートを見れば、アプリケーションを継続的に改善できます。</p>
+  <p>PDC では通知も設定できます：業務の発起人とプロジェクトマネージャーには<b>毎日の要約のメール</b>を、運用のマネージャーとサポートの担当者には<b>イベントにもとづくアラート</b>を送ります。PDC そのものは <a href="43.Measuring-system-performance.ja.html#t5">43 の 5 節</a>を見てください。</p>
+
+  <h3 id="t2-3">2.3 ★ パフォーマンスのアラートとセキュリティのアラート</h3>
+  <div class="two">
+    <div class="card"><h4>パフォーマンスのアラート</h4><p>Rule の実行が<b>パフォーマンスのしきい値を超えた</b>ときに出て、<b>ALERT</b> ログに書かれます。接頭辞は PEGA。</p></div>
+    <div class="card"><h4>セキュリティのアラート</h4><p>Pega のサーバーの<b>セキュリティにリスクがある</b>ときに出て、<b>ALERTSECURITY</b> ログに書かれます。接頭辞は SECU。</p></div>
+  </div>
+  <p>アラートを分析して、パフォーマンスやセキュリティの問題の根本の原因を見つけます。原文の Note：セキュリティのアラートを見るのはアプリケーションを守ることの一面にすぎず、セキュリティのベストプラクティスの全体は Security Checklist を見てください。</p>
+  <p><b>My Alerts</b> は自分のセッションのアラートを表示します：App Studio や Dev Studio の <b>Developer Toolbar › Issues</b>。既定ではパフォーマンスのアラートを表示し、<b>Security Alerts</b> をクリックするとセキュリティのアラートに切り替わります。My Alerts は既定で自分のセッションだけを見ますが、絞り込めばどのユーザーのものも見られます。ALERT と ALERTSECURITY のログには、システムのすべてのリクエスターのセッションのアラートが入っています。</p>
+  <div class="box tip">
+    <b>Issues のアイコンではルールのアセンブリーの時間も見られる</b>
+    同じ Issues のウィンドウに <b>Rules Assembly Time</b> があり、<a href="45.Debugging-system-performance.ja.html#t2-5">45 の 2.5</a> で使います。
+  </div>
+
+  <h3 id="t2-4">2.4 アラートの形式</h3>
+  <p>アラートの形式からわかること：パフォーマンスとセキュリティのどちらのアラートか、アラートの種類、リクエスターの種類（ブラウザーなど）、アラートを起こした activity または stream（公式ドキュメント Alert format にすべてのフィールドが並んでいる）。</p>
+  <div class="box extra">
+    <b>補足 2：アラートの形式の図（+ 印の中身は取得できない）</b>
+    原文の「click the + icons」のインタラクティブな図は取得できないので、上の文だけをもとに書いています：1 件のアラートは少なくとも「どの種類か（PEGA / SECU）+ 番号 + だれか（リクエスターの種類）+ 何をしていたか（activity または stream）」を教えてくれます。プラットフォームのよくある形式から考えると、1 行のアラートにはタイムスタンプ、ノード、スレッド、オペレーター、実際の値としきい値なども含まれると考えられますが、具体的なフィールド名と順番は Academy のインタラクティブな図と公式の Alert format のドキュメントを正とし、照合待ちです。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ PEGA0001</h3>
+  <p>いちばんよくあるアラートです。<b>1 回の HTTP のやり取りの時間がしきい値を超えた</b>ときに出て、1 回のサーバーとのやり取りを表します。原因には、長い計算、データベースの接続の待ち、外部のサービスからの情報の待ちなどがあります。</p>
+  <ul>
+    <li>開発者は関係者の意見とパフォーマンスの目標に応じてしきい値を調整できます（調整のしかたは <a href="45.Debugging-system-performance.ja.html#t1-8">45 の 1.8</a>）。</li>
+    <li>これはたいてい<b>ほかのアラートの結果</b>です：ブラウザーが待ったすべての時間を包んでいるので、しばしばデータベースの接続のアラートなど、ほかのアラートが 1 件以上いっしょに出ます。<b>いっしょに出たアラートを直すと、PEGA0001 はたいてい消えます</b>。DB Connections、Rule Assembly Time のようなアラートに対処すると、その頻度を下げられます。</li>
+    <li>アラートのログに PEGA0001 がとくに多いなら、サーバーに問題があって全体が遅くなっているかもしれないので、サーバーで根本の原因を調べます。</li>
+    <li>アラートがある activity の名前を挙げているなら、それが長く処理しているかもしれないので、<b>PAL</b> や <b>Tracer</b> でどのステップを実行しているかを見ます（<a href="43.Measuring-system-performance.ja.html#t2">43 の 2 節</a>、CSA <a href="../system-architect-v8/61.Debugging-application-errors.ja.html#t1-1">61 の 1.1</a>）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：既定のしきい値（確認待ち）</b>
+    原文は PEGA0001 の既定のしきい値を書いていません。プラットフォームのよくある既定値から考えると、ブラウザーのやり取りの時間のしきい値はおよそ 1 秒（1000 ミリ秒）で、prconfig の設定 <code>alerts/browser/interactionTimeThreshold/WarnMS</code> に当たると考えられます。公式の Performance alerts のドキュメントと、あなたの環境の実際の設定を正としてください。
+  </div>
+
+  <h3 id="t2-6">2.6 SECU0005</h3>
+  <p>HTTP の要求の URL に<b>スレッド名（thread name）</b>があり、リクエスターにまだそのスレッドがなく、しかも名前に<b>不正な文字</b>が含まれるときに出ます。</p>
+  <ul>
+    <li>用途：URL のスレッド名の部分に入れられた悪意のあるスクリプトの可能性を見つけ、調べて直しやすくします。</li>
+    <li>対処：アプリケーションを直し、不正な文字を含むスレッド名を作らないようにします。その文字がセキュリティの面から安全で、クロスサイトスクリプティング（XSS）の脆弱性をもたらさないことを確かめたうえで、<b>AdditionalValidCharactersInThreadNames</b> の設定に加えられます。</li>
+  </ul>
+  <p>すべてのアラートの一覧は公式ドキュメント List of events and notifications（PDC）を見てください。</p>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. パフォーマンスのアラートとセキュリティのアラートはそれぞれどのログに書かれますか？接頭辞は？</summary>
+    <div class="ans">パフォーマンス：ALERT で、接頭辞は PEGA。セキュリティ：ALERTSECURITY で、接頭辞は SECU です。</div></details>
+  <details class="quiz"><summary>Q2. 自分のセッションのアラートはどこで見ますか？既定ではどちらを表示しますか？</summary>
+    <div class="ans">Developer Toolbar › Issues の My Alerts です。既定ではパフォーマンスのアラートを表示し、Security Alerts をクリックすると切り替わります。</div></details>
+  <details class="quiz"><summary>Q3. PEGA0001 はどんなアラートですか？</summary>
+    <div class="ans">1 回の HTTP のやり取りの時間がしきい値を超えたというアラートです。</div></details>
+  <details class="quiz"><summary>Q4. なぜ PEGA0001 を直すにはまずほかのアラートを直すことが多いのですか？</summary>
+    <div class="ans">ブラウザーが待ったすべての時間を包んでおり、たいていいっしょに出るデータベースの接続やルールのアセンブリーなどのアラートが原因だからです。それらを直すと PEGA0001 はたいてい消えます。</div></details>
+  <details class="quiz"><summary>Q5. SECU0005 はどんなときに出ますか？安全を確かめた後、ある文字を許すには？</summary>
+    <div class="ans">URL のスレッド名がリクエスターに存在せず、不正な文字を含むときです。その文字を AdditionalValidCharactersInThreadNames に加えます。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Log file / Appender</td><td>ログファイル / アペンダー</td><td>appender がどの種類のイベントをどのログに書くかを決める</td></tr>
+    <tr><td>PEGA log</td><td>PEGA ログ</td><td>console / system log とも呼ばれ、デバッグの主力</td></tr>
+    <tr><td>ALERT / ALERTSECURITY</td><td>パフォーマンスのアラートのログ / セキュリティのアラートのログ</td><td>PEGA の接頭辞 / SECU の接頭辞</td></tr>
+    <tr><td>PegaRULES-SecurityEvent</td><td>セキュリティのイベントのログ</td><td>ログインの失敗、パスワードの変更など</td></tr>
+    <tr><td>PegaUSAGE</td><td>使用状況のログ</td><td>リクエスターごとのパフォーマンスの明細で、1 時間に 1 回とログアウトのとき</td></tr>
+    <tr><td>FATAL / ERROR / ALERT / WARN / INFO / DEBUG</td><td>6 つのログのレベル</td><td>いちばん重大なものからいちばん詳しいものまで</td></tr>
+    <tr><td>Filter by</td><td>ユーザーで絞り込む</td><td>既定は今のユーザーで、空にするとすべて見える</td></tr>
+    <tr><td>Log utilities</td><td>ログのユーティリティーの区画</td><td>appender のログを見る / ダウンロードする</td></tr>
+    <tr><td>PegaRULES Log Analyzer (PLA)</td><td>ログの分析ツール</td><td>ALERT、PEGA、GC のログをまとめる</td></tr>
+    <tr><td>Pega-LogViewer</td><td>ログのビューアー</td><td>オープンソースの Java Swing のデスクトップのツール</td></tr>
+    <tr><td>Log category</td><td>ログのカテゴリー</td><td>Admin Studio でログのレベルを上書きする</td></tr>
+    <tr><td>prlog4j2.xml</td><td>ログの設定ファイル</td><td>古いやり方で、ノードごとに設定する</td></tr>
+    <tr><td>InfoForced</td><td>強制的な情報のレベル</td><td>Log-Message でレベルの設定を無視してログに書く</td></tr>
+    <tr><td>DebugPegaAPI</td><td>DX API のデバッグのスイッチ</td><td>DSS を true にすると、ログに入力、アクション、エラーのフィールドが多く記録される</td></tr>
+    <tr><td>My Alerts</td><td>自分のアラート</td><td>Developer Toolbar › Issues</td></tr>
+    <tr><td>PEGA0001 / SECU0005</td><td>やり取りの時間切れ / 不正なスレッド名</td><td>いちばんよくあるパフォーマンスのアラート / セキュリティのアラートの 1 つ</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>ALERTSECURITY vs SecurityEvent</h4><p>前者：セキュリティに<b>リスクがある</b>（だれかがすり抜けようとしている）。後者：セキュリティのイベントが<b>起きた</b>（ログインの失敗、パスワードの変更）。</p></div>
+    <div class="card"><h4>PEGA ログ vs ALERT ログ</h4><p>PEGA：エラー、警告、内部の情報。ALERT：パフォーマンスのしきい値を超えたアラート。</p></div>
+    <div class="card"><h4>My Alerts vs ALERT ログ</h4><p>My Alerts は既定で自分のセッションだけを見ます。ALERT ログにはすべてのリクエスターが入っています。</p></div>
+    <div class="card"><h4>Log category vs prlog4j2.xml</h4><p>前者は Admin Studio で変え、8.7 以降でのすすめ。後者はファイルを変え、ノードごと。</p></div>
+    <div class="card"><h4>PLA vs Pega-LogViewer</h4><p>PLA は Web アプリケーションでまとめを作り、LogViewer はデスクトップのツールで 1 件ずつ見ます。</p></div>
+    <div class="card"><h4>ログ vs ルールの解決</h4><p>ログはルールセットとクラスの階層を見ません：同じ名前の activity は、どれが実行されても同じカテゴリーに書かれます。</p></div>
+  </div>
+</section>
+
+<!-- ================= Module Quiz ================= -->
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. ユーザーが「午後 3 時ごろフォームを送信したらエラーになった」と報告した。PEGA ログを開く前に何を準備し、開いた後に何を変えますか？</summary>
+    <div class="ans">おおよその時刻とユーザーのオペレーター ID を準備します。開いたら Filter by にそのオペレーター ID を入れ（既定では自分のものしか表示しない）、同じ時間帯の関連する項目を見ます。</div></details>
+  <details class="quiz"><summary>Q2. ある開発環境で、ある種類のイベントのレベルを ERROR にした。INFO と WARN はまだ記録されますか？</summary>
+    <div class="ans">記録されません。ERROR 以上（FATAL、ERROR）だけが記録されます。</div></details>
+  <details class="quiz"><summary>Q3. 本番に出て 1 週間、ALERT と PEGA のログのまとめのレポートをすばやく見たい。どのツールを使いますか？</summary>
+    <div class="ans">PegaRULES Log Analyzer（PLA）です。ALERT、PEGA、GC のログをまとめ、デプロイ後の確認に向いています。</div></details>
+  <details class="quiz"><summary>Q4. システムのイベントとパフォーマンスのイベントを区別する：メールの送信の失敗 1 件、照会が時間のしきい値を超えたこと 1 件は、それぞれどこに記録されますか？</summary>
+    <div class="ans">メールの送信の失敗はシステムのイベントで、PEGA ログ（ERROR などのレベル）に記録されます。照会の時間切れはパフォーマンスのイベントで、PEGA の接頭辞のアラートとして ALERT ログに記録されます。</div></details>
+  <details class="quiz"><summary>Q5. Constellation のフォームを送信するとあるフィールドでエラーが出るが、ログの情報が足りない。DX API の入力とエラーのフィールドをログにもっと記録させるには？</summary>
+    <div class="ans">動的システム設定 DebugPegaAPI を true にします。</div></details>
+  <details class="quiz"><summary>Q6. ALERT ログに PEGA0001 がとても多く、同時にデータベースの接続のアラートも大量に出ている。どちらを先に対処しますか？</summary>
+    <div class="ans">データベースの接続のアラートを先に対処します。PEGA0001 はしばしばいっしょに出たアラートの結果で、それらを直すと PEGA0001 はたいてい減ります。</div></details>
+  <details class="quiz"><summary>Q7. Pega Cloud ではどうやってログを手に入れますか？リクエスターごとの 1 時間ごとのパフォーマンスの明細を見るにはどのログを見ますか？</summary>
+    <div class="ans">My Cloud のポータルでダウンロードするか、Pega Cloud にログを指定したリポジトリにストリーミングしてもらいます。PegaUSAGE を見ます。</div></details>
+</section>
+
+<!-- ================= Next ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="45.Debugging-system-performance.ja.html">45 Debugging system performance</a>（アラートの組み合わせで根本の原因を見つける、しきい値を調整する、ルールのアセンブリー、データベースの問題）。</li>
+    <li><b>ルートの前の項目</b>：<a href="43.Measuring-system-performance.ja.html">43 Measuring system performance</a>（PAL、Database Trace、Profiler、PDC）。</li>
+    <li><b>関連する Challenge</b>：このモジュールには対になる Challenge がありません。DebugPegaAPI を手を動かして使うのは <a href="47.Debugging-Constellation-applications.ja.html#t4">47 の Task 4</a> です。</li>
+    <li><b>このディレクトリの関連</b>：<a href="41.Background-processing.ja.html">41 Background processing</a>（Admin Studio の Log categories）、<a href="32.Integration-errors.ja.html">32 Integration errors</a>（連携のエラーをログに書く）、<a href="36.Securing-and-auditing-data.ja.html">36 Securing and auditing data</a>（セキュリティのイベント）、<a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a>（Log-Message メソッド）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/61.Debugging-application-errors.ja.html">61 Debugging application errors</a>（Tracer と DebugPegaAPI）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Reviewing log files」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exporting an application</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Exporting an application</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="11.Exporting-an-application.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create the product Rule</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：清单里要有什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并打开 Application Packaging wizard</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 第 1 步：应用与 Product target</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 第 2 步：去掉 Constellation</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 第 3 到 12 步与 Finish</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Modify the product Rule</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Modify 打开 product Rule</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 勾 Custom/Production Rulesets</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 保留默认、可选删掉单个实例</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Allow unlocked Ruleset versions?</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 预览、生成归档与排错</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Exporting an application</h1>
+  <div class="cn">导出应用：给 QA 打一个带委托 Ruleset 的归档包 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">System Administration</span>
+    <span class="tag">Installation and Deployment</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRAppsV2 / TGB</span>
+  </div>
+
+  <p>这是 <a href="10.Application-migration.html">10 Application migration</a> 的配套练习：用 Application Packaging wizard 建一张迁移清单（product Rule），再把它改成能带上一个<b>必须保持未锁定</b>的委托 Ruleset，最后生成归档文件。Task 1 走 wizard，Task 2 改 product Rule 表单。全程在 <b>Dev Studio</b>。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>HRApps 应用开发完成，要迁移到测试系统。QA 测试人员要你提供 HRApps 的<b>应用归档文件</b>，他们在测试系统上导入后，在交付前测试。应用里有一个<b>在生产环境委托 Rule 用的 Ruleset</b>，它必须保持<b>未锁定</b>。</p>
+  <p>要求：</p>
+  <ul>
+    <li>用 Application Packaging wizard 给 HRApps <b>当前版本</b>建 product Rule，product Rule 存在一个<b>未锁定</b>的应用 Ruleset 里；</li>
+    <li>product Rule 包含 <b>HRAppsV2、Payroll、Assets、Employee</b> 四个应用的全部关联 Data Type 和数据实例（<b>不含 Constellation 应用</b>）；</li>
+    <li>包含 Rule <b>History</b> 标签里写的全部开发者文档；</li>
+    <li>改 product Rule，让委托用的 Production Ruleset 进归档；建归档前核对内容是否完整；最后用 product Rule 生成归档并存到本机。</li>
+  </ul>
+  <div class="flow">
+    <div class="st">Package wizard<br><small>建 product Rule</small></div><div class="arrow">→</div>
+    <div class="st process">Modify<br><small>勾 Custom/Production Rulesets</small></div><div class="arrow">→</div>
+    <div class="st process">File details<br><small>勾 Allow unlocked…</small></div><div class="arrow">→</div>
+    <div class="st alt">Preview<br><small>核对内容</small></div><div class="arrow">→</div>
+    <div class="st res">Create product file<br><small>.zip 给 QA</small></div>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意：应用名是 HRAppsV2</b>
+    Scenario 写 "HRApps"，Detailed Tasks 和要包含的应用列表都写 <b>HRAppsV2</b>。操作时以 Detailed Tasks 为准，在实例里选 HRAppsV2。<a href="04.Application-Rulesets.html#t1-2">04 的 1.2</a> 的例子图里应用就叫 HRAppsV2，03、05 的实例里叫 HRApps：每个 Challenge 的实例是新开的，预置内容可能不同。另外这个 Challenge <b>没有演示视频</b>，要先在 Challenge 页点 <span class="kbd">Log In</span> 启动实例（最多 5 分钟）。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>用 Application Packaging wizard 为应用建 product Rule，并排除不需要的 built-on 应用。</li>
+    <li>在 product Rule 上加入 Production Ruleset，并允许未锁定的 Ruleset 版本。</li>
+    <li>预览 product Rule 的内容并生成归档文件。</li>
+  </ol>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:26%">要做的事</th><th style="width:32%">在哪</th><th>对应 10 的哪里</th></tr>
+    <tr><td>1</td><td>建 product Rule</td><td>Dev Studio › Configure › Application › Distribution › Package</td><td><a href="10.Application-migration.html#t1-4">1.4</a></td></tr>
+    <tr><td>2</td><td>带上委托 Ruleset、允许未锁定</td><td>wizard 结束页 › Modify › Product Rule 表单 Contents 标签</td><td><a href="10.Application-migration.html#t1-5">1.5</a></td></tr>
+    <tr><td>3</td><td>核对、生成归档</td><td>同一张表单 › Preview product file / Create product file</td><td><a href="10.Application-migration.html#t1-3">1.3</a></td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、1、2</td><td><a href="https://academy.pega.com/challenge/exporting-application/v10/in/92306/92331" target="_blank">Challenge: Exporting an application (v10)</a></td><td>10 min</td></tr>
+    <tr><td>1.2 到 1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-no-data-creating.html" target="_blank">Docs: Creating a product Rule … by using the Application Packaging wizard</a></td><td>—</td></tr>
+    <tr><td>2.2 到 2.4</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-content-specifying.html" target="_blank">Docs: Specifying the content of a product Rule</a></td><td>—</td></tr>
+    <tr><td>2.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-archive-file-creating.html" target="_blank">Docs: Previewing and creating the archive file for a product Rule</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Challenge 页没有 Journey map 的 "technical documentation" 链接；三篇文档是为 10 模块搜索补抓的，两页共用。</p>
+
+  <h3>验收标准：要达成的结果</h3>
+  <p>原页面没有 Acceptance criteria 表，按 Scenario 和 Detailed Tasks 整理：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">对象 / 位置</th><th style="width:34%">要有的值</th><th>来自</th></tr>
+    <tr><td>product Rule 所在</td><td>HRAppsV2 <b>最高的未锁定</b> Ruleset 版本</td><td>Task 1 第 1 步</td></tr>
+    <tr><td>包含的应用</td><td>HRAppsV2 最高版本 + 其 built-on 应用，<b>不含</b> Constellation 01.01（Common、CEBase 随之自动去掉）</td><td>Task 1 第 2 步</td></tr>
+    <tr><td>HRAppsV2 那一行</td><td><b>Custom/Production Rulesets</b> ☑</td><td>Task 2</td></tr>
+    <tr><td>同一行其他勾选框</td><td>Include associated data、Include Rule history、Include data types 保持默认勾选</td><td>Task 2</td></tr>
+    <tr><td>File details</td><td><b>Allow unlocked Ruleset versions?</b> ☑</td><td>Task 2</td></tr>
+    <tr><td>product Rule</td><td>已保存</td><td>Task 2</td></tr>
+    <tr><td>归档文件</td><td>预览核对后生成，存到本机</td><td>Scenario（Detailed Tasks 写到 Save 为止）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表格是本页整理的，不是原页面的表。</p>
+
+  <div class="box tip">
+    <b>和 10 模块的衔接（本页的阅读方式）</b>
+    Task 1 是 <a href="10.Application-migration.html#t1-4">10 的 1.4</a> wizard 的实操；Task 2 改的三处都在 <a href="10.Application-migration.html#t1-5">1.5</a> 的 Contents 标签表里；2.5 是 <a href="10.Application-migration.html#t1-3">1.3</a> 的生成归档。"为什么委托 Ruleset 要未锁定"回 <a href="04.Application-Rulesets.html#t1-3">04 的 1.3</a>。标 ★ 的 1.1、1.3、1.4、2.2、2.4、2.5 是理解和判分的关键。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以 Detailed Tasks 和上面三篇官方文档为依据。紫色补充框 3 处，都待实例截图核实：补充一（1.5）wizard 第 3 到 12 步各是什么（原文只说"不改"）；补充二（2.2）委托 Ruleset 的名字（推断是 05 那样的 HRDelegatedRules）；补充三（2.4）除了委托 Ruleset，存 product Rule 的那个未锁定版本是否也是需要勾选的原因。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create the product Rule <span class="en">用向导建产品 Rule</span></h2>
+  <div class="meta">对应 Task 1 · 约 5 分钟 · 原页面小节：Scenario / Detailed Tasks 1 · 涉及模块 10 的 1.4
+    <a href="https://academy.pega.com/challenge/exporting-application/v10/in/92306/92331" target="_blank">原页面 ↗</a></div>
+
+  <p>Detailed Tasks 共 6 步：登录 → 打开 wizard → 第 1 步选应用和 Ruleset → 第 2 步取消 Constellation → 第 3 到 12 步不改 → Finish。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：清单里要有什么</h3>
+  <p>把 Scenario 的要求对到 product Rule 的设置上：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">Scenario 要求</th><th style="width:30%">落在哪个设置</th><th>在哪一步做</th></tr>
+    <tr><td>HRApps 的当前版本</td><td>wizard 第 1 步 Application：选最高版本</td><td>1.3</td></tr>
+    <tr><td>product Rule 存在未锁定的应用 Ruleset</td><td>wizard 第 1 步 Product target</td><td>1.3</td></tr>
+    <tr><td>四个应用的 Data Type 和数据实例，不含 Constellation</td><td>wizard 第 2 步 built-on 勾选 + Include associated data / Include data types</td><td>1.4、2.3</td></tr>
+    <tr><td>History 标签里的开发者文档</td><td>Include Rule history</td><td>2.3（默认已勾）</td></tr>
+    <tr><td>委托用的 Production Ruleset 进归档</td><td>Custom/Production Rulesets</td><td>2.2</td></tr>
+    <tr><td>委托 Ruleset 保持未锁定，建归档不报错</td><td>Allow unlocked Ruleset versions?</td><td>2.4</td></tr>
+    <tr><td>先核对再建归档、存到本机</td><td>Preview product file / Create product file</td><td>2.5</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    wizard 管"<b>带哪些应用</b>"，Modify 管"<b>每个应用带到多细</b>"，Create product file 才是"<b>真的装车</b>"。
+  </div>
+
+  <h3 id="t1-2">1.2 登录并打开 Application Packaging wizard</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Challenge 的 Pega 实例里，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>Dev Studio 的 <span class="kbd">Configure</span> 菜单 › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Package</span>，打开 Application Packaging wizard。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>同一个 Distribution 菜单下还有 <b>Export</b>（Export wizard，10 的 2.2）。Package 建清单，Export 打包。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 第 1 步：应用与 Product target</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Application 步骤，选 <b>HRAppsV2</b> 应用的<b>最高版本</b>。</li>
+    <li>选 HRAppsV2 Ruleset 的<b>最高未锁定版本</b>（文档里叫 Product target 区：存放 product Rule 的 Ruleset 名和版本）。</li>
+    <li><span class="kbd">Next</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>两个选择是两回事：<b>应用版本</b>决定"打包哪个应用"；<b>Ruleset 版本</b>决定"清单本身存在哪"。</li>
+    <li>product Rule 也是 Rule，要存进一个<b>未锁定</b>的 Ruleset 版本，锁定的存不进去。</li>
+    <li>文档 Note：选的 Ruleset 版本如果就在被打包的应用里（本题正是 HRAppsV2 自己的 Ruleset），<b>product Rule 本身也会进包</b>。QA 那边导入后也能看到这张清单。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 第 2 步：去掉 Constellation</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在第 2 步，<b>取消勾选 "Constellation 01.01"</b>，把标准的 Cosmos 应用排除在归档外。</li>
+    <li>系统会自动取消 <b>Common</b> 和 <b>CEBase</b> 两个应用，不用再去选。</li>
+    <li><span class="kbd">Next</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>这一步列的是 HRAppsV2 的 <b>built-on 应用栈</b>。Scenario 要带的是 HRAppsV2、Payroll、Assets、Employee，所以这三个 built-on 保留勾选，只去掉 Constellation。</li>
+    <li>为什么不带 Constellation：它是 Pega <b>标准</b>应用，每个 Pega 系统都有，就像 <a href="10.Application-migration.html#t1-2">10 的 1.2</a> 说的"新家本来就有的橱柜和水管"。Common、CEBase 是它下面的层，跟着一起去掉。</li>
+    <li>反过来，Payroll、Assets、Employee 是 TGB 自己的应用，测试系统上没有；文档 Tip：目标系统缺依赖应用时导入会失败，所以它们必须带。</li>
+    <li>原文把 Constellation 01.01 叫作 "standard Cosmos application"，两个名字指同一个（Cosmos 是旧名）。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 第 3 到 12 步与 Finish</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>第 3 到 12 步<b>不做改动</b>，一路 <span class="kbd">Next</span>。</li>
+    <li>点 <span class="kbd">Finish</span>，显示验证结果页（verification landing page）。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>结果页有四个按钮（文档）：<b>Preview</b>、<b>Modify</b>、<b>Export</b>、<b>Migrate</b>（<a href="10.Application-migration.html#t1-4">10 的 1.4</a> 的表）。Task 2 用 Modify。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：第 3 到 12 步是什么（待截图核实）</b>
+    原文只说这些步骤不改，文档也只写"完成剩下的屏幕，指定要包含或排除的项目"。按 <a href="10.Application-migration.html#t1-4">10 的补充一</a>，这些步骤大致逐类列出 wizard 找到的内容（Ruleset、各类数据实例如组织、Access Group、Operator、数据库与表映射、Data Type 数据、schema 等），每一屏默认把关联到应用 Ruleset 的项目都勾上。本题一律保持默认，这也是 Scenario 里"全部关联 Data Type 和数据实例"能满足的原因。点 Next 时可以顺便看一眼每屏标题，记下来对照。
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. Application Packaging wizard 的入口在哪？</summary>
+    <div class="ans">Dev Studio <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Package</span>。</div></details>
+  <details class="quiz"><summary>Q2. 第 1 步要选哪两样？分别决定什么？</summary>
+    <div class="ans">HRAppsV2 的<b>最高应用版本</b>（打包哪个应用）；HRAppsV2 Ruleset 的<b>最高未锁定版本</b>（product Rule 存在哪）。</div></details>
+  <details class="quiz"><summary>Q3. 为什么 product Rule 要存在未锁定的 Ruleset 版本？</summary>
+    <div class="ans">product Rule 本身也是 Rule，锁定的 Ruleset 版本不能再存 Rule。</div></details>
+  <details class="quiz"><summary>Q4. 第 2 步取消哪个应用？为什么？哪两个会被自动取消？</summary>
+    <div class="ans">取消 <b>Constellation 01.01</b>：它是标准应用，每个 Pega 系统都有，不用带。<b>Common</b> 和 <b>CEBase</b> 会被自动取消。</div></details>
+  <details class="quiz"><summary>Q5. 如果第 2 步把 Payroll 也取消了，会有什么后果？</summary>
+    <div class="ans">Payroll 的 Data Type 和数据实例不进包，不满足 Scenario；而且测试系统没有 Payroll，HRAppsV2 建在它上面，<b>导入会失败</b>。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Modify the product Rule <span class="en">修改产品 Rule</span></h2>
+  <div class="meta">对应 Task 2 · 约 5 分钟 · 原页面小节：Detailed Tasks 2 · 涉及模块 10 的 1.5、1.3
+    <a href="https://academy.pega.com/challenge/exporting-application/v10/in/92306/92331" target="_blank">原页面 ↗</a></div>
+
+  <p>Detailed Tasks 共 6 步：Modify → 勾 Custom/Production Rulesets → 保留其他默认 → 可选删单个实例 → 勾 Allow unlocked Ruleset versions? → 保存。2.5 补上 Scenario 要求的"核对并生成归档"。</p>
+
+  <h3 id="t2-1">2.1 Modify 打开 product Rule</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 wizard 结果页点 <span class="kbd">Modify</span>，打开 product Rule 表单。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>以后要再改，也可以从 Records › SysAdmin › Product 打开（文档 Editing a product Rule）。</li>
+    <li>要改的地方都在 <b>Contents</b> 标签（<a href="10.Application-migration.html#t1-5">10 的 1.5</a>）。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ 勾 Custom/Production Rulesets</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Applications to include</b> 区，找到 <b>HRAppsV2</b> 那一行，勾 <b>Custom/Production Rulesets</b>，把委托用的 Ruleset 加进归档。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>文档：要包含 Production Ruleset，就勾这个框。<b>默认不勾</b>，所以 wizard 建出来的清单里没有委托 Ruleset。</li>
+    <li>为什么默认不带：Production Ruleset 是让业务在<b>生产里</b>改的（<a href="04.Application-Rulesets.html#t1-3">04 的 1.3</a>），它的内容通常归业务方管，一般不随开发版本覆盖过去。本题要给 QA 一个完整的测试环境，所以要带上。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：委托 Ruleset 叫什么（待截图核实）</b>
+    原页面没写名字，只说"一个在生产环境委托 Rule 用的 Ruleset"。参照 <a href="05.Configuring-application-Rulesets.html">05 Challenge</a> 在同一套 TGB 练习里建的 <code>HRDelegatedRules:01-01</code>，很可能就是它。勾选框是按应用一行打勾，不用填名字；勾完后可以在 2.5 的 Preview 里找一找它在不在。
+  </div>
+
+  <h3 id="t2-3">2.3 保留默认、可选删掉单个实例</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>其他默认设置<b>保持不变</b>：应用 Ruleset 关联的数据、Rule 历史实例、应用的 Data Type 都要进归档。</li>
+    <li>可选：为了减少日后维护，删掉 <b>Individual instances to include</b> 区里逐个列出的数据实例。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>默认保持勾选的三个框分别对应 Scenario 的三条要求（<a href="10.Application-migration.html#t1-5">10 的 1.5</a> 表）：
+      <ul>
+        <li><b>Include associated data</b>：关联到 Ruleset 的数据实例（<a href="10.Application-migration.html#t1-6">10 的 1.6</a>）；</li>
+        <li><b>Include Rule history</b>：History 标签里的开发者文档；</li>
+        <li><b>Include data types</b>：应用关联的自定义 Data Type 的实例，不管它们有没有关联 Ruleset。</li>
+      </ul>
+    </li>
+    <li>为什么删单个实例能省维护：逐个列出的实例是"写死"的，下次发版要逐个核对；按关联数据、按 Data Type 带的实例会随应用自动增减。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 ★ Allow unlocked Ruleset versions?</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>表单底部 <b>File details</b> 区，勾 <b>Allow unlocked Ruleset versions?</b>。</li>
+    <li><span class="kbd">Save</span> 保存 product Rule。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>文档：product Rule <b>默认只带已锁定的 Ruleset</b>。委托 Ruleset 必须保持未锁定（生产里业务要往里存 Rule，<a href="04.Application-Rulesets.html#t1-3">04 的 1.3</a>），不勾这个框，建归档时会报错。</li>
+    <li>这是 <a href="02.Application-versioning.html">02</a> "发版前锁版本"最佳实践的<b>例外</b>：一般 Ruleset 迁移前都锁，Production Ruleset 不锁。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：还有一个未锁定的版本（待实例核实）</b>
+    原文给的理由只有委托 Ruleset。但 1.3 把 product Rule 存进了 HRAppsV2 的<b>最高未锁定</b>版本，而且文档说这个版本也会进包。按"默认只带锁定版本"推断，这个版本同样需要 Allow unlocked 才能进包。所以这个勾选框在本题其实同时照顾了两个未锁定版本。真实项目里通常在锁定应用版本后另建一个专门存 product Rule 的版本或 Ruleset，避免这个问题。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ 预览、生成归档与排错</h3>
+  <p>Detailed Tasks 写到保存为止，但 Scenario 要求"建归档前核对内容，再生成并存到本机"。按文档 Previewing and creating the archive file for a product Rule：</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Product Rule 表单的 <b>Contents</b> 标签，点 <span class="kbd">Preview product file</span>，核对：四个应用的 Ruleset 都在、委托 Ruleset 在、没有 Constellation / Common / CEBase。</li>
+    <li>点 <span class="kbd">Create product file</span>，在 Create Product File 对话框输入文件名（.zip），<span class="kbd">OK</span>。</li>
+    <li>状态对话框里点 <b>Click here</b> 下载到本机，关掉 Archive created 对话框。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>文件名规则（<a href="10.Application-migration.html#t2-1">10 的 2.1</a>）：不能有空格和等号，例如 <code>HRAppsV2_QA.zip</code>。</li>
+    <li>也可以用 Export wizard 的 <b>By Product</b> 模式生成同一个归档（<a href="10.Application-migration.html#t2-2">10 的 2.2</a>）。</li>
+  </ul>
+  <div class="box">
+    <b>常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">现象</th><th>原因与处理</th></tr>
+      <tr><td>Create product file 报错，提到未锁定的 Ruleset</td><td>没勾 <b>Allow unlocked Ruleset versions?</b>，或勾了没保存（2.4）</td></tr>
+      <tr><td>Preview 里找不到委托 Ruleset</td><td>HRAppsV2 那一行没勾 <b>Custom/Production Rulesets</b>（2.2）</td></tr>
+      <tr><td>Preview 里有 Constellation 的东西</td><td>wizard 第 2 步没取消 Constellation 01.01；重走 wizard 或在 Applications to include 删掉那几行</td></tr>
+      <tr><td>Product target 下拉里选不到 HRAppsV2 的版本</td><td>选的都是锁定版本，或显示 Ruleset 的勾选框过滤掉了；选最高<b>未锁定</b>版本（1.3）</td></tr>
+      <tr><td>报错列出几个签出的 Rule</td><td>有 Rule 被签出，签出中的修改不会进包；先签入（<a href="10.Application-migration.html#t2-1">10 的 2.1</a>）</td></tr>
+      <tr><td>文件名报错</td><td>名字里有空格或等号</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Task 2 从哪里打开 product Rule？</summary>
+    <div class="ans">wizard 结果页的 <span class="kbd">Modify</span> 按钮。以后也可以从 Records › SysAdmin › Product 打开。</div></details>
+  <details class="quiz"><summary>Q2. 要让委托 Ruleset 进归档，勾哪个框？在哪一行？</summary>
+    <div class="ans">Applications to include 区 <b>HRAppsV2</b> 那一行的 <b>Custom/Production Rulesets</b>。</div></details>
+  <details class="quiz"><summary>Q3. Scenario 要求带上 History 标签里的开发者文档，对应哪个勾选框？要不要改？</summary>
+    <div class="ans"><b>Include Rule history</b>，默认已勾，保持不变即可。</div></details>
+  <details class="quiz"><summary>Q4. 不勾 Allow unlocked Ruleset versions? 会怎样？</summary>
+    <div class="ans">product Rule 默认只带锁定版本，委托 Ruleset 是未锁定的，<b>建归档时会报错</b>。</div></details>
+  <details class="quiz"><summary>Q5. 生成归档前怎样核对内容？生成后怎样拿到文件？</summary>
+    <div class="ans">Contents 标签点 <span class="kbd">Preview product file</span> 核对；<span class="kbd">Create product file</span> 输入文件名后，在状态对话框点 <b>Click here</b> 下载到本机。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Application Packaging wizard</td><td>应用打包向导</td><td>Configure › Application › Distribution › Package</td></tr>
+    <tr><td>Product target</td><td>清单存放位置</td><td>product Rule 存在哪个 Ruleset 版本（选最高未锁定）</td></tr>
+    <tr><td>Built-on application</td><td>底层应用</td><td>HRAppsV2 建在其上的 Payroll、Assets、Employee、Constellation 等</td></tr>
+    <tr><td>Constellation 01.01（Cosmos）</td><td>标准 UI 应用</td><td>每个系统都有，不带；Common、CEBase 随之去掉</td></tr>
+    <tr><td>Verification landing page</td><td>验证结果页</td><td>wizard Finish 后的页面，有 Preview / Modify / Export / Migrate</td></tr>
+    <tr><td>Applications to include</td><td>要包含的应用</td><td>Contents 标签上按应用一行的区</td></tr>
+    <tr><td>Custom/Production Rulesets</td><td>定制 / 生产 Ruleset</td><td>勾上才带 Production Ruleset</td></tr>
+    <tr><td>Include associated data / Rule history / data types</td><td>关联数据 / Rule 历史 / 数据类型</td><td>三个默认勾选、本题保持的框</td></tr>
+    <tr><td>Individual instances to include</td><td>单个实例</td><td>可选删掉，减少维护</td></tr>
+    <tr><td>File details › Allow unlocked Ruleset versions?</td><td>允许未锁定版本</td><td>本题第二个判分点</td></tr>
+    <tr><td>Preview product file / Create product file</td><td>预览 / 生成归档</td><td>Contents 标签上的两个按钮</td></tr>
+    <tr><td>Delegated (production) Ruleset</td><td>委托 Ruleset</td><td>生产里给业务改的 Ruleset，必须未锁定</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>应用版本 vs Product target 版本</h4><p>前者是"打包哪个应用"（最高版本）；后者是"清单存在哪"（HRAppsV2 Ruleset 最高未锁定版本）。</p></div>
+    <div class="card"><h4>Custom/Production Rulesets vs Allow unlocked</h4><p>前者决定<b>带不带</b>委托 Ruleset；后者决定<b>未锁定的</b>能不能进包。委托 Ruleset 两个都要。</p></div>
+    <div class="card"><h4>Save vs Create product file</h4><p>Save 只是保存清单；Create product file 才生成 .zip。Detailed Tasks 写到 Save，Scenario 要求到生成归档。</p></div>
+    <div class="card"><h4>HRApps vs HRAppsV2</h4><p>Scenario 写 HRApps，Tasks 写 HRAppsV2。本题实例以 HRAppsV2 为准；03、05 的实例是 HRApps。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1：wizard</h3>
+  <ul>
+    <li>☐ 应用选的是 <b>HRAppsV2 最高版本</b></li>
+    <li>☐ product Rule 存在 HRAppsV2 Ruleset 的<b>最高未锁定</b>版本</li>
+    <li>☐ 第 2 步取消了 <b>Constellation 01.01</b>（Common、CEBase 自动取消）；Payroll、Assets、Employee 保留</li>
+    <li>☐ 第 3 到 12 步保持默认，已 Finish</li>
+  </ul>
+  <h3>Task 2：product Rule</h3>
+  <ul>
+    <li>☐ HRAppsV2 那一行勾了 <b>Custom/Production Rulesets</b></li>
+    <li>☐ Include associated data、Include Rule history、Include data types 仍是勾选</li>
+    <li>☐ File details 勾了 <b>Allow unlocked Ruleset versions?</b></li>
+    <li>☐ product Rule 已保存</li>
+  </ul>
+  <h3>归档</h3>
+  <ul>
+    <li>☐ Preview 里有委托 Ruleset、没有 Constellation</li>
+    <li>☐ Create product file 成功，.zip 已下载到本机，文件名无空格无等号</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    应用名 <code>HRAppsV2</code>：V 大写、2 紧跟，没有空格。勾选框名里 Custom 和 Production 之间是<b>斜杠</b>，Allow unlocked Ruleset versions 末尾带问号，找的时候按这个字面去对。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="10.Application-migration.html">10. Module "Application migration"</a>（本题的原理，重点 1.4、1.5、1.3）。</li>
+    <li><b>路线上的下一项</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.html">12. Application Development Intermediate Mission Exercise</a>（本 Mission 的综合练习，在新的 TCR 实例上把 03 / 05 / 07 和本题再做一遍；本题的两个勾选框就是它 US-3103 的 <a href="12.Application-Development-Intermediate-Mission-Exercise.html#t3-4">3.4</a>）。再往后是 <a href="13.Extending-Service-Level-Agreement-configurations.html">13. Module "Extending Service-Level Agreement configurations"</a>（2 Topics，25 min，SLA 的延迟启动与 Urgency 计算），进入下一个嵌套 Mission：Case Management Intermediate。</li>
+    <li><b>所属 Mission</b>：Application Development Intermediate v6。</li>
+    <li><b>本目录已有的相关笔记</b>：<a href="05.Configuring-application-Rulesets.html">05 Configuring application Rulesets</a>（委托 Ruleset 在应用记录和 Access Group 上的登记，本题把它带进归档）、<a href="04.Application-Rulesets.html">04 Application Rulesets</a>（Production Ruleset 为什么不锁）、<a href="03.Skimming-a-Ruleset.html">03 Skimming a Ruleset</a>（撇好、锁好的版本就是要打包的版本）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做完后回到 Application Development Intermediate 这个 Mission 的 01 到 11 看一遍：建应用（01）→ 版本化（02、03）→ 组织 Ruleset（04、05）→ 按情境特殊化（06 到 08）→ 运行时怎么选（09）→ 打包迁移（10、11）。这是一个应用从建立到交付的完整一圈。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Exporting an application」Challenge (v10) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

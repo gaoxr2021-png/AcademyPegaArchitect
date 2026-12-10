@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case Management Intermediate — Mission Exercise</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Case Management Intermediate · Mission Exercise</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="23.Case-Management-Intermediate-Mission-Exercise.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">User Stories</li>
+    <li><a href="#t1">1. US-3201 Delay SLA processing</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂 Story：35 → 45 → 85 怎么来的</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Vehicle Rental 初始 Urgency 20</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ SLA Rule ReturnVehicle</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Declare Expression ReturnDueDateTime</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 测试</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. US-3202 Extend vehicle rentals</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 读懂 Story：一条三环的链</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Return Stage 的 Optional Action</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Data Transform Extendrentalperiod</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 挂成后处理</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 让 Assignment 上的到期时间跟着变</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li><a href="#t3">3. US-3203 Survey customers</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ 读懂 Story：四个零件</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 加 Survey Process 和启动条件</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Split for Each：Survey questions</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 连线上的 LoadSurveyQuestions</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 验证</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 自测</a></li>
+    <li><a href="#t4">4. US-3204 Exclusive lock</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ 读懂 Story：和 18 正好相反</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Allow one user + 20 分钟</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 两个会话验证</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#checklist">6. 完成后自查清单</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Case Management Intermediate — Mission Exercise</h1>
+  <div class="cn">嵌套 Mission 的综合练习：在 TCR 租车实例上把 SLA 延迟、Urgency、Flow Action 后处理、Split for Each、Case 锁定串成一次版本发布 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Mission Exercise</span>
+    <span class="tag">4 User Stories</span>
+    <span class="tag">约 1 小时</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio + Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：Tourist Car Rentals（TCR）</span>
+  </div>
+
+  <p>这是 Case Management Intermediate 这个嵌套 Mission 的收尾练习。和 <a href="12.Application-Development-Intermediate-Mission-Exercise.html">12</a> 一样换回 <b>TCR</b> 租车实例，没有 Detailed Tasks，只有 User Story 的描述和验收标准，外加每条一段视频。四条 Story 分别对应本 Mission 的 13–20 号，做法引用那几页按官方文档写过的步骤。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>TCR 是一家给海岛度假客人租车的小公司。上一个版本（MLP）已经能让客户登录或注册、选租期和取车地点、选车、确认预订，系统发确认邮件。下一个增量版本要扩展组织结构和 Case 管理能力：</p>
+  <ul>
+    <li>用 SLA 保证车按时归还；</li>
+    <li>用 Urgency 给 Case Type 和 Assignment 排优先级；</li>
+    <li>同一时间只让一位客服（CSR）访问一个租车预订 Case，避免冲突；</li>
+    <li>允许 CSR 延长客户的租期；</li>
+    <li>还车时请客户填一份关于电动车的问卷。</li>
+  </ul>
+  <p>团队用 Scrum，你按 User Story 实现这些功能。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>author@tourist</code></td><td><code>pega123!</code></td></tr>
+    <tr><td>测试用客户（原页面 Tip）</td><td><code>janed@example.com</code></td><td><code>12345678</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面 Tip：经常测试，用验收标准核对行为；跑 Rental Reservation Case 时用上面的客户账号省时间；Constellation 下建议只在 App Studio 里运行应用。要先在练习页点 Initialize Pega instance 启动实例（最多 5 分钟）。本页需要登录 Academy 才能打开。</p>
+
+  <h3>4 个 Story → 其实是哪几道旧题</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Story</th><th>做什么</th><th>等于哪道旧题</th><th>这次不同在哪</th></tr>
+    <tr><td>US-3201</td><td>Case 初始 Urgency 20；SLA 从还车时间才开始；Declare Expression 算还车时间</td><td><a href="13.Extending-Service-Level-Agreement-configurations.html">13</a>（SLA 延迟 + Urgency）、<a href="16.Configuring-parallel-processing.html#t4-1">16 的 Task 4</a>（Declare Expression）</td><td>SLA 的开始时间来自一个<b>计算出来</b>的属性；数字要自己对得上 35 / 45 / 85</td></tr>
+    <tr><td>US-3202</td><td>Return Stage 加 Optional Action 延长租期，Data Transform 作为后处理</td><td><a href="14.Overriding-Case-Urgency.html#t2-2">14 的 Task 2</a>（Optional Action + View）、<a href="19.Flow-Action-processing.html#t2-3">19</a> / <a href="20.Configuring-Flow-Action-post-processing.html#t1-3">20</a>（后处理）</td><td>后处理用 Data Transform（20 用 activity）；Stage-only 而不是 Case-wide；改完还要让 SLA 跟着变</td></tr>
+    <tr><td>US-3203</td><td>Return Stage 加带条件的 Survey Process，Split for Each 逐题问</td><td><a href="16.Configuring-parallel-processing.html#t3-3">16 的 Task 3</a>（Split for Each）、CSA <a href="../system-architect-v8/34.Skipping-a-Process-or-a-Stage.html#t1-2">34 的 1.2</a>（Process 条件）</td><td>列表由连线上的 Data Transform 动态加载；要"一次一题"，Join 不能是 All</td></tr>
+    <tr><td>US-3204</td><td>Rental Reservation 改 Allow one user，锁 20 分钟</td><td><a href="18.Configuring-Case-locking.html">18</a>（锁定）</td><td>方向相反：18 改成 multiple，这里要 one user，还要改超时</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">依赖顺序：US-3201 要在 US-3202 之前，因为延长租期改的 TotalRentalDays 正是 3201 的 Declare Expression 的输入，两条 Story 合起来才是"延期 → 还车时间重算 → SLA 跟着变"。US-3203、US-3204 和前两条无关，可以任意顺序。21、22 的组织记录这次没有 Story 用到。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th><th>视频</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">Mission Exercise：Case Management Intermediate (v7) ↗</a> Scenario（需登录）</td><td>—</td></tr>
+    <tr><td>1 US-3201</td><td>同页 Story 1；步骤依据 13 号抓过的 Configuring delayed SLA processing、Academy 13 的 Urgency Topic</td><td>2:47</td></tr>
+    <tr><td>2 US-3202</td><td>同页 Story 2；步骤依据 19 号抓过的 Configuring post-processing for a Flow Action</td><td>2:34</td></tr>
+    <tr><td>3 US-3203</td><td>同页 Story 3；步骤依据 15 号抓过的 Running multiple instances … Split for Each shape</td><td>3:24</td></tr>
+    <tr><td>4 US-3204</td><td>同页 Story 4；步骤依据 17 号抓过的 Managing concurrent access to a Case</td><td>1:30</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Mission Exercise 没有 Detailed Tasks 和 technical documentation 链接；视频看不到，视频里才有的值进紫框。原页面 Tip 点名的 pyAdjustAssignmentSLA 在 docs 搜不到。</p>
+
+  <h3>先记住这一张图：Vehicle Rental 做完之后</h3>
+  <div class="hier">
+    <div class="lvl top">Vehicle Rental Case Type · 初始 Urgency 20</div>
+    <div class="lvl stage">Return Stage</div>
+    <div class="lvl process">Return Vehicle Assignment · SLA ReturnVehicle：从 .ReturnDueDateTime 开始，初始 +15，开始时 +10，2 小时后 +40</div>
+    <div class="lvl step">Optional Action Extend Rental Period · 后处理 Data Transform Extendrentalperiod：TotalRentalDays 加上延长天数</div>
+    <div class="lvl step">Survey Process（.Survey 为 true 才启动）· 连线 LoadSurveyQuestions → Split for Each Survey questions（逐题调用 Survey flow）</div>
+    <div class="lvl alt">.ReturnDueDateTime = DepartureDateTime + TotalRentalDays（Declare Expression，延期后自动重算）</div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">另一个 Case Type：Rental Reservation · Locking = Allow one user，Time out 20 分钟（US-3204）。</p>
+
+  <div class="box tip">
+    <b>和本 Mission 各页的衔接</b>
+    US-3201 的三个数字是 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-2">13 的 2.2</a> 那条公式的练习题；SLA 从属性开始就是 <a href="13.Extending-Service-Level-Agreement-configurations.html#t1-3">13 的 1.3</a> 的 Dynamically defined on a property。US-3202 是 <a href="19.Flow-Action-processing.html#t1-4">19 的 1.4</a> 讲的后处理 Data Transform 的典型用法。US-3203 的 Join 选择回到 <a href="15.Parallel-processing.html#t2-3">15 的 2.3</a>。US-3204 是 <a href="17.Managing-concurrent-Case-access.html#t1-4">17 的 1.4</a> 的 Allow one user 加超时值。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Story 的描述和验收标准是原文，各步骤引用 13、15、17、19 号抓过的官方文档（算原文依据）。只在视频里出现的配置值放进紫色补充框，共 5 处，都待视频或截图核实：补充一（1.4）日期加天数的表达式写法；补充二（2.3）延长天数字段的属性名；补充三（2.5）pyAdjustAssignmentSLA 是什么；补充四（3.3）为什么"一次一题"要选 Iterate；补充五（3.4）连线上挂 Data Transform 的位置。
+  </div>
+</header>
+
+<!-- ================= 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. US-3201: Delay Service-Level Agreement processing <span class="en">推迟 SLA 的开始</span></h2>
+  <div class="meta">对应 User Story 1 · 视频 2:47 · 涉及 13 的 1.3、2.2–2.6，16 的 Task 4
+    <a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">原页面 ↗</a></div>
+  <p><b>Story</b>：作为 CSR，我要给租车排优先级，好高效地帮客户取车、还车或延期。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂 Story：35 → 45 → 85 怎么来的</h3>
+  <p>描述里有四个数（20、15、10、40），验收里有三个数（35、45、85）。按 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-2">13 的 2.2</a>：Assignment Urgency = Case Urgency + Assignment SLA Urgency（+ 调整值）。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>时刻</th><th>Case Urgency</th><th>Assignment SLA Urgency</th><th>Assignment Urgency</th><th>验收原文</th></tr>
+    <tr><td>Return Vehicle 刚创建（SLA 还没开始）</td><td>20（Case Type 初始值）</td><td>15（SLA 初始值）</td><td><b>35</b></td><td>initial Urgency is 35</td></tr>
+    <tr><td>到了还车时间（SLA 开始）</td><td>20</td><td>15 + 10 = 25</td><td><b>45</b></td><td>reaches 45 when the SLA begins</td></tr>
+    <tr><td>还车时间后 2 小时（Deadline）</td><td>20</td><td>25 + 40 = 65</td><td><b>85</b></td><td>85 when the deadline is reached</td></tr>
+  </table>
+  </div>
+  <div class="flow">
+    <div class="st">创建 Return Vehicle：35</div>
+    <div class="st process">.ReturnDueDateTime 到达，SLA 开始（Goal 立即达成）：45</div>
+    <div class="st alt">再过 2 小时，Deadline：85</div>
+  </div>
+  <p>描述里"在还车时间加 10"对应 SLA 的 <b>Goal</b>，"还车时间后 2 小时加 40"对应 <b>Deadline</b>。SLA 从还车时间才开始计时，所以 Goal 的间隔是 0：一开始就到 Goal。</p>
+
+  <h3 id="t1-2">1.2 Vehicle Rental 初始 Urgency 20</h3>
+  <ul>
+    <li>验收第 1 条：所有 Vehicle Rental Case 初始 Urgency 是 20。这是 Case Type 级的初始值（<code>.pxUrgencyWorkClass</code>），默认是 10，改成 20（在哪设见 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-4">13 的 2.4</a> 和补充一）。</li>
+    <li>目的：让 Vehicle Rental 的工作排在 Rental Reservation 前面。Get Next Work 按 Urgency 取工作（<a href="21.Organization-records.html#t3-2">21 的 3.2</a>）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ SLA Rule ReturnVehicle</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Vehicle Rental Case Type 里新建 SLA Rule <b>ReturnVehicle</b>（Dev Studio：Create › Process › Service Level Agreement，类为 Vehicle Rental）。</li>
+    <li><b>Start of service level</b> 区（<a href="13.Extending-Service-Level-Agreement-configurations.html#t1-4">13 的 1.4</a>）：
+      <ul>
+        <li>Assignment Ready 选 <b>Dynamically defined on a property</b>，属性 <code>.ReturnDueDateTime</code>（<a href="13.Extending-Service-Level-Agreement-configurations.html#t1-3">13 的 1.3</a>）。</li>
+        <li><b>Initial Urgency</b>：15。</li>
+      </ul></li>
+    <li><b>Goal</b>：间隔 0（到还车时间即达成），Increase urgency by <b>10</b>。</li>
+    <li><b>Deadline</b>：2 小时，Increase urgency by <b>40</b>。</li>
+    <li>保存，再把这个 SLA 挂到 <b>Return Vehicle</b> Assignment 上（Step 的 SLA 设置里选 ReturnVehicle）。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Assignment Ready 的延迟<b>只对挂在 Assignment 上的 SLA 生效</b>（<a href="13.Extending-Service-Level-Agreement-configurations.html#t1-5">13 的 1.5</a>），所以必须挂到 Return Vehicle，挂在 Stage 或 Case 上不起作用。</li>
+    <li>验收 2：Return Vehicle 在还车到期时才"开始"，指的是 SLA 计时开始；Assignment 本身照常创建，只是 SLA 到那时才 ready。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Declare Expression ReturnDueDateTime</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Dev Studio 在 Vehicle Rental 类上新建 Declare Expression，目标属性 <code>.ReturnDueDateTime</code>。</li>
+    <li>表达式：<code>.RentalInfo.DepartureDateTime</code> 加上 <code>.RentalInfo.TotalRentalDays</code> 天。</li>
+    <li>保存。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：日期加天数怎么写（待视频核实）</b>
+    Story 写成 "DepartureDateTime + TotalRentalDays"，但 DateTime 和整数不能直接用 + 相加。按平台标准函数，常见写法是 <code>@addToDate(.RentalInfo.DepartureDateTime, .RentalInfo.TotalRentalDays, 0, 0, 0)</code>（参数依次是日期、天、时、分、秒），在表达式生成器里也能从函数列表选 addToDate。Case Type 初始 Urgency 的位置：Dev Studio 的 Case Type Rule 或 App Studio 的 Case Type 设置里，见 13 的 2.4 补充框。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>为什么用 Declare Expression 而不是一次性计算：DepartureDateTime 或 TotalRentalDays 一变，还车时间自动重算。US-3202 延长租期就是靠这一点（2.1）。和 <a href="16.Configuring-parallel-processing.html#t4-1">16 的 4.1</a>、<a href="19.Flow-Action-processing.html#t1-2">19 的 1.2</a> 是同一条原则。</li>
+    <li>属性路径 <code>.RentalInfo.DepartureDateTime</code>：RentalInfo 是 Case 上的一个嵌入页（Embedded data），点号逐层往下。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 测试</h3>
+  <ul>
+    <li>原页面 Tip：测试时选一个<b>过去</b>的还车日期时间，SLA 会立即开始、Deadline 也可能已过，Urgency 很快就能看到 45 和 85，不用真等两个小时。</li>
+    <li>在 Return Vehicle Assignment 上看 Urgency（Case 的 Assignment 信息或 Worklist 的 Urgency 列），核对 35 / 45 / 85。</li>
+    <li>Urgency 对不上时按 1.1 的表倒推：差 10 说明 Case 初始值没改；差 15 说明 SLA 初始值没填；停在 35 说明 SLA 没开始（ReturnDueDateTime 没值或在未来）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. Return Vehicle 的初始 Urgency 35 是怎么来的？</summary>
+    <div class="ans">Case 初始 Urgency 20 + SLA 初始 Urgency 15。</div></details>
+  <details class="quiz"><summary>Q2. SLA 的开始时间怎么配？</summary>
+    <div class="ans">Start of service level 的 Assignment Ready 选 Dynamically defined on a property，属性 .ReturnDueDateTime。</div></details>
+  <details class="quiz"><summary>Q3. 为什么 ReturnVehicle 必须挂在 Assignment 上？</summary>
+    <div class="ans">Assignment Ready 的延迟只对 Assignment 上的 SLA 生效。</div></details>
+  <details class="quiz"><summary>Q4. ReturnDueDateTime 为什么用 Declare Expression？</summary>
+    <div class="ans">源属性（出发时间、总租期天数）一变就自动重算，延长租期后还车时间跟着更新。</div></details>
+  <details class="quiz"><summary>Q5. 测试时 Urgency 停在 35 不动，最可能的原因？</summary>
+    <div class="ans">SLA 还没开始：ReturnDueDateTime 为空或在未来。用过去的日期测试。</div></details>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. US-3202: Extend vehicle rentals <span class="en">延长租期</span></h2>
+  <div class="meta">对应 User Story 2 · 视频 2:34 · 涉及 14 的 Task 2、19 的 2.3、13 的 2.7
+    <a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">原页面 ↗</a></div>
+  <p><b>Story</b>：作为 CSR，我要能延长租期，让客户多住几天。</p>
+
+  <h3 id="t2-1">2.1 ★ 读懂 Story：一条三环的链</h3>
+  <div class="flow">
+    <div class="st">CSR 在 Return Stage 点 Extend Rental Period，填延长天数</div>
+    <div class="st process">后处理 Data Transform：TotalRentalDays += 延长天数</div>
+    <div class="st">Declare Expression（US-3201）：ReturnDueDateTime 自动重算</div>
+    <div class="st alt">Assignment 上的到期时间更新（验收 2，可能要重置 SLA，见 2.5）</div>
+  </div>
+  <p>验收：① CSR 能在 Return Stage 为客户延长租期；② 延长后，Assignment 上的还车到期时间随之更新。第 ② 条是整条链的终点，所以它其实同时在检查 US-3201 的 Declare Expression。</p>
+
+  <h3 id="t2-2">2.2 Return Stage 的 Optional Action</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>App Studio › Vehicle Rental › Life cycle，在 <b>Return</b> Stage 的 Optional Actions 里加一个 Action，名字 <b>Extend Rental Period</b>（类型 Collect information，和 <a href="14.Overriding-Case-Urgency.html#t2-2">14 的 2.2</a> 同一种）。</li>
+    <li>配它的 View：放已有字段 <b>Number of days to extend rental period</b>，让 CSR 输入延长几天。</li>
+    <li>保存。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>加在 Stage 上而不是 Case-wide：只有到了 Return Stage 才能延期（CSA <a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.html#t1-3">35 的 1.3</a> Case-wide vs Stage-only）。14 加的是 Case-wide，这里是 Stage-only。</li>
+    <li>App Studio 建 Optional Action 时，平台会自动生成一条 Flow Action（和 20 号的 CollectPersonalDetails_0 一样带序号后缀），后处理就挂在它上面。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Data Transform Extendrentalperiod</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Dev Studio 在 Vehicle Rental 类上新建 Data Transform <b>Extendrentalperiod</b>。</li>
+    <li>一行 Set：Target <code>.RentalInfo.TotalRentalDays</code>，Source <code>.RentalInfo.TotalRentalDays + .</code>（延长天数字段）。</li>
+    <li>保存。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：延长天数字段的属性名（待视频核实）</b>
+    显示名是 Number of days to extend rental period，属性标识以实例为准（在 App Studio 的 Data model 或 Dev Studio 打开字段看 ID），可能直接在 Case 上，也可能在 RentalInfo 里。Set 是"目标 = 来源"，方向别反（CSA <a href="../system-architect-v8/47.Using-Data-Transforms.html#t1-6">47 的 1.6</a>）。为防止 CSR 不填就提交时加了空值，可以在 View 里把这个字段设为 Required。
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 挂成后处理</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Dev Studio 打开 Extend Rental Period 对应的 Flow Action（App Explorer 里 Vehicle Rental › Process › Flow Action，或从 Case Type 的 Optional Action 打开）。</li>
+    <li><b>Action</b> 标签 › <b>Post-processing</b> 区 › <b>Apply Data Transform</b> 填 <code>Extendrentalperiod</code>（<a href="19.Flow-Action-processing.html#t2-3">19 的 2.3</a>）。</li>
+    <li>保存。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>为什么是后处理：Data Transform 要用 CSR 刚填的延长天数，只有提交后才有值（<a href="19.Flow-Action-processing.html#t1-1">19 的 1.1</a>）。放成前处理会在表单显示前就加，加的是空值。</li>
+    <li>和 <a href="20.Configuring-Flow-Action-post-processing.html#t1-3">20 的 1.3</a> 对比：20 用 Run activity（加干系人要建页、登记角色），这里只是改一个数字，用 Apply Data Transform 就够（19 的补充二）。</li>
+    <li>后处理每次提交都会执行（<a href="19.Flow-Action-processing.html#t1-4">19 的 1.4</a>）：CSR 延期两次，就加两次，正是想要的。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ 让 Assignment 上的到期时间跟着变</h3>
+  <ul>
+    <li>Declare Expression 会把 .ReturnDueDateTime 改成新值，但 Return Vehicle 的 SLA 是在 Assignment 创建时按旧值算好开始时间的，改了属性不一定让已经在跑的 SLA 重新计算。</li>
+    <li>原页面 Tip：延长租期时，可以用 <b>pyAdjustAssignmentSLA</b> 这个 Optional Action 重置 SLA。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：pyAdjustAssignmentSLA 是什么（待视频核实）</b>
+    docs 搜不到它的文档。按名字和 <a href="13.Extending-Service-Level-Agreement-configurations.html#t2-7">13 的 2.7</a>（ChangeAssignmentSLA 调整 Assignment 的 SLA 与 Urgency），推断它是平台提供的标准 Flow Action（py 开头 = 可以在应用里使用和覆盖），作用是对当前 Assignment 重新应用 SLA，让 Goal / Deadline 按新的还车时间重算。做法可能是把它也加进 Return Stage 的 Optional Actions，延期后再执行一次；也可能在视频里是别的接法，以视频为准。
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Extend Rental Period 加在哪里？为什么不是 Case-wide？</summary>
+    <div class="ans">Return Stage 的 Optional Actions（Stage-only）；只有到还车阶段才允许延期。</div></details>
+  <details class="quiz"><summary>Q2. Extendrentalperiod 做什么？</summary>
+    <div class="ans">把 .RentalInfo.TotalRentalDays 加上 CSR 输入的延长天数。</div></details>
+  <details class="quiz"><summary>Q3. 为什么必须是后处理而不是前处理？</summary>
+    <div class="ans">要用 CSR 刚提交的延长天数；前处理在表单显示前执行，那时还没有值。</div></details>
+  <details class="quiz"><summary>Q4. 延长天数后，还车时间是怎么更新的？</summary>
+    <div class="ans">TotalRentalDays 变了，US-3201 的 Declare Expression 自动重算 .ReturnDueDateTime。</div></details>
+  <details class="quiz"><summary>Q5. 原页面 Tip 用什么让 Assignment 的 SLA 按新时间重算？</summary>
+    <div class="ans">pyAdjustAssignmentSLA 这个 Optional Action，重置 SLA。</div></details>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. US-3203: Survey customers for vehicle preferences <span class="en">还车时做电动车问卷</span></h2>
+  <div class="meta">对应 User Story 3 · 视频 3:24 · 涉及 15 的 2.3、2.4，16 的 Task 3，CSA 34
+    <a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">原页面 ↗</a></div>
+  <p><b>Story</b>：作为车队经理，我要调查客户对电动车的看法，决定最该提供哪些车。</p>
+
+  <h3 id="t3-1">3.1 ★ 读懂 Story：四个零件</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>零件</th><th>名字</th><th>作用</th><th>对应旧页</th></tr>
+    <tr><td>Process + 启动条件</td><td>Survey，<code>.Survey</code> 为 true 才启动</td><td>客户选了要填问卷才问</td><td>CSA <a href="../system-architect-v8/34.Skipping-a-Process-or-a-Stage.html#t1-2">34 的 1.2</a></td></tr>
+    <tr><td>连线上的 Data Transform</td><td>LoadSurveyQuestions</td><td>从 Survey 数据类型加载题目，填进 Case 的 <code>.SurveyQuestions</code> 列表</td><td><a href="19.Flow-Action-processing.html#t1-3">19 的 1.3</a>（准备数据）</td></tr>
+    <tr><td>Split for Each</td><td>Survey questions</td><td>对 .SurveyQuestions 的每一题跑一次 Survey flow</td><td><a href="16.Configuring-parallel-processing.html#t3-3">16 的 3.3</a></td></tr>
+    <tr><td>子流程</td><td>Survey（在 <code>Tour-CarRentals-Data-Survey</code> 类）</td><td>问一道题</td><td><a href="15.Parallel-processing.html#t2-4">15 的 2.4</a></td></tr>
+  </table>
+  </div>
+  <p>验收：① 只有客户选择填问卷，Survey Process 才启动；② 在 Survey Process 里，题目<b>一次一道</b>地呈现。第 ② 条决定了 Split for Each 的 Join 选项（3.3）。</p>
+
+  <h3 id="t3-2">3.2 加 Survey Process 和启动条件</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>App Studio › Vehicle Rental › Life cycle，在 <b>Return</b> Stage 加一个新 Process，名字 <b>Survey</b>。</li>
+    <li>Process 的启动条件设为 <code>.Survey</code> = true（布尔字段）。默认是总是运行，要改成按条件（CSA <a href="../system-architect-v8/34.Skipping-a-Process-or-a-Stage.html#t1-2">34 的 1.2</a>，做法见 CSA <a href="../system-architect-v8/36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2</a>）。</li>
+    <li>保存。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ Split for Each：Survey questions</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Survey Process › Configure Process › <b>Open process in Dev Studio</b>（<a href="16.Configuring-parallel-processing.html#t3-2">16 的 3.2</a>）。</li>
+    <li>把流程里的 Assignment shape 换成 <b>Split for Each</b>，shape 名 <b>Survey questions</b>。</li>
+    <li>Page property：<code>.SurveyQuestions</code>（Page List）；class 自动填为 <code>Tour-CarRentals-Data-Survey</code>；Filter flow by Process flow；Flow name：<b>Survey</b>（<a href="15.Parallel-processing.html#t2-4">15 的 2.4</a>）。</li>
+    <li>Join：见补充四。</li>
+    <li>保存。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充四：为什么"一次一道"要选 Iterate（待视频核实）</b>
+    16 号选 All：几位面试官同时面试，所有子流程<b>一起</b>启动。但这里验收要"一次一道"：选 All 会一下子建出 N 个问卷 Assignment，客户同时看到所有题。<a href="15.Parallel-processing.html#t2-3">15 的 2.3</a> 的 <b>Iterate</b>（只有 Split for Each 有）是按列表顺序<b>逐个</b>运行子流程：一份做完再开下一份，正好是一题接一题。所以 Join 推断为 Iterate；Iterate 还有排序和退出条件等附加设置（<a href="15.Parallel-processing.html#t2-5">15 的 2.5</a>），本题按列表原顺序全做完即可。
+  </div>
+
+  <h3 id="t3-4">3.4 ★ 连线上的 LoadSurveyQuestions</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Survey 流程图里，双击从 Start 指向 Survey questions 的那条连线（connector），打开连线属性。</li>
+    <li>配置它调用 Data Transform <b>LoadSurveyQuestions</b>：从 Survey 数据类型把题目动态填进 Vehicle Rental 的 <code>.SurveyQuestions</code> Page List。</li>
+    <li>保存。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充五：连线上哪里挂 Data Transform（待视频核实）</b>
+    按 Dev Studio 流程图的标准行为，连线属性对话框里有 <b>Set properties</b> 区，可以选 Data Transform（Apply Data Transform）或逐条设属性值；流程走过这条线时执行。为什么挂在<b>进入</b> Split for Each 的连线上：Split for Each 启动时要读 .SurveyQuestions，列表必须先填好，否则子流程一个都不跑。这和 <a href="19.Flow-Action-processing.html#t1-3">19 的 1.3</a> 前处理"在用之前准备数据"是同一个思路，只是挂在连线而不是 Flow Action 上。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>题目来自<b>数据类型</b>（Survey Data Type），所以改题不用改流程，加题直接加数据记录。</li>
+    <li>和 16 号对比：16 的 .Interviews 由 HR 在表单里手填；这里的 .SurveyQuestions 由系统用 Data Transform 自动填。Split for Each 不关心列表从哪来，只要运行时有行。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 验证</h3>
+  <ul>
+    <li>跑一个 Vehicle Rental，客户选了要填问卷（.Survey = true）：到 Return Stage 后 Survey Process 启动，题目一道一道出现。</li>
+    <li>再跑一个没选问卷的：Survey Process 不启动。</li>
+    <li>题目一下子全出来：Join 不是 Iterate。一题都没有：LoadSurveyQuestions 没挂上，或挂在了 Split for Each 之后的连线上。</li>
+  </ul>
+
+  <h3 id="t3-q">3.6 自测</h3>
+  <details class="quiz"><summary>Q1. Survey Process 什么时候启动？</summary>
+    <div class="ans">布尔属性 .Survey 为 true，即客户选择填问卷时。</div></details>
+  <details class="quiz"><summary>Q2. .SurveyQuestions 的内容从哪来？</summary>
+    <div class="ans">连线上的 Data Transform LoadSurveyQuestions 从 Survey 数据类型动态加载。</div></details>
+  <details class="quiz"><summary>Q3. Split for Each 的子流程是什么？在哪个类？</summary>
+    <div class="ans">Survey flow，在 Tour-CarRentals-Data-Survey 类。</div></details>
+  <details class="quiz"><summary>Q4. 要"一次一题"，Join 选什么？为什么不选 All？</summary>
+    <div class="ans">Iterate：逐个运行子流程。All 会同时启动所有子流程，客户一次看到所有题。</div></details>
+  <details class="quiz"><summary>Q5. 为什么 LoadSurveyQuestions 要挂在进入 Split for Each 的连线上？</summary>
+    <div class="ans">Split for Each 启动时就读列表，列表必须先填好。</div></details>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. US-3204: Apply an exclusive lock to Rental Reservation Cases <span class="en">租车预订改独占锁</span></h2>
+  <div class="meta">对应 User Story 4 · 视频 1:30 · 涉及 17 的 1.2、1.4，18 的 1.5
+    <a href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank">原页面 ↗</a></div>
+  <p><b>Story</b>：作为 CSR，我在处理 Rental Reservation Case 时要拿到独占锁，避免和同事的数据冲突。</p>
+
+  <h3 id="t4-1">4.1 ★ 读懂 Story：和 18 正好相反</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>18（TGB Candidate）</th><th>本题（TCR Rental Reservation）</th></tr>
+    <tr><td>策略</td><td>Allow multiple users</td><td><b>Allow one user</b></td></tr>
+    <tr><td>理由</td><td>多位面试官和 HR 随时要访问</td><td>一位 CSR 改预订时，别人改会冲突</td></tr>
+    <tr><td>超时</td><td>不适用</td><td><b>20 分钟</b>（默认 30）</td></tr>
+    <tr><td>第二个人会怎样</td><td>能打开，保存时被提示</td><td>打开时就不能编辑</td></tr>
+  </table>
+  </div>
+  <p>验收：① 同一时间只有一位 CSR 能访问一个 Rental Reservation Case；② 锁保持 20 分钟。</p>
+
+  <h3 id="t4-2">4.2 Allow one user + 20 分钟</h3>
+  <h4>操作步骤（<a href="17.Managing-concurrent-Case-access.html#t1-4">17 的 1.4</a>）</h4>
+  <ol>
+    <li>App Studio › Case Types › <b>Rental Reservation</b> › <b>Settings</b> › <b>Locking</b>。</li>
+    <li>Access strategy to open and work on a Case 选 <b>Allow one user</b>。</li>
+    <li><b>Time out value</b> 改为 <code>20</code> 分钟。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Allow one user 本来就是新 Case Type 的默认值；实例里这个 Case Type 大概被改成了 multiple，所以要改回来（以实例为准）。</li>
+    <li>缩短超时的意义：CSR 打开 Case 后忘了关，别人最多等 20 分钟锁就自动释放（17 的 1.2）。</li>
+  </ul>
+
+  <h3 id="t4-3">4.3 两个会话验证</h3>
+  <ul>
+    <li>原页面 Tip：用无痕窗口、访客模式或另一个浏览器配置文件，让两个用户同时访问同一实例（<a href="18.Configuring-Case-locking.html#t1-5">18 的 1.5</a>）。</li>
+    <li>用户 A 打开一个 Rental Reservation Case；用户 B 打开同一个 Case：应提示被锁、不能编辑。</li>
+    <li>A 提交或关闭后，B 才能编辑；A 不关的话 20 分钟后自动释放。</li>
+  </ul>
+
+  <h3 id="t4-q">4.4 自测</h3>
+  <details class="quiz"><summary>Q1. Rental Reservation 的锁定策略和超时值？</summary>
+    <div class="ans">Allow one user，Time out value 20 分钟。</div></details>
+  <details class="quiz"><summary>Q2. 和 18 号的配置有什么相反之处？</summary>
+    <div class="ans">18 选 Allow multiple users（第二个人能打开、保存时提示）；本题选 Allow one user（第二个人打开时就不能编辑），还要改超时。</div></details>
+  <details class="quiz"><summary>Q3. 缩短超时有什么好处？</summary>
+    <div class="ans">持锁的人忘了关 Case 时，别人等待的时间更短，最多 20 分钟锁自动释放。</div></details>
+  <details class="quiz"><summary>Q4. 验证时为什么要用无痕窗口或另一个浏览器配置文件？</summary>
+    <div class="ans">同一配置文件的窗口共享登录会话，不能同时登两个用户。</div></details>
+  <details class="quiz"><summary>Q5. Allow one user 下，锁在什么时候释放？</summary>
+    <div class="ans">用户提交或关闭 Case 时，或超时（本题 20 分钟）后自动释放。</div></details>
+</section>
+
+<!-- ================= 5. 复习 ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本练习里指什么</th></tr>
+    <tr><td>Vehicle Rental / Rental Reservation</td><td>租车 / 租车预订</td><td>两个 Case Type</td></tr>
+    <tr><td>Return Stage / Return Vehicle</td><td>还车阶段 / 还车任务</td><td>3201–3203 都改这里</td></tr>
+    <tr><td>ReturnVehicle（SLA）</td><td>还车 SLA</td><td>从 .ReturnDueDateTime 开始</td></tr>
+    <tr><td>Dynamically defined on a property</td><td>按属性动态确定</td><td>Assignment Ready 的一个选项</td></tr>
+    <tr><td>.ReturnDueDateTime</td><td>还车到期时间</td><td>Declare Expression 算出</td></tr>
+    <tr><td>.RentalInfo.TotalRentalDays</td><td>总租期天数</td><td>延期时被加</td></tr>
+    <tr><td>Extend Rental Period</td><td>延长租期</td><td>Stage-only Optional Action</td></tr>
+    <tr><td>Extendrentalperiod</td><td>延期 Data Transform</td><td>后处理</td></tr>
+    <tr><td>pyAdjustAssignmentSLA</td><td>调整 Assignment SLA</td><td>延期后重置 SLA 的标准 Optional Action</td></tr>
+    <tr><td>Survey / .Survey</td><td>问卷 Process / 是否填问卷</td><td>启动条件</td></tr>
+    <tr><td>LoadSurveyQuestions</td><td>加载题目</td><td>连线上的 Data Transform</td></tr>
+    <tr><td>Survey questions</td><td>问卷题目（shape）</td><td>Split for Each 的名字</td></tr>
+    <tr><td>Tour-CarRentals-Data-Survey</td><td>问卷数据类</td><td>Survey 子流程所在的类</td></tr>
+    <tr><td>Iterate</td><td>逐个执行</td><td>Split for Each 的 Join 选项，一题接一题</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Join All（16）vs Iterate（本练习）</h4><p>All 同时启动所有子流程；Iterate 一个做完再开下一个。</p></div>
+    <div class="card"><h4>Allow multiple（18）vs Allow one user（本练习）</h4><p>前者保存时才挡；后者打开时就挡，配超时。</p></div>
+    <div class="card"><h4>后处理 activity（20）vs 后处理 Data Transform（本练习）</h4><p>加干系人要建页、登记角色用 activity；改一个数字用 Data Transform。</p></div>
+    <div class="card"><h4>列表手填（16）vs 列表自动加载（本练习）</h4><p>.Interviews 是表单里填的；.SurveyQuestions 是连线上的 Data Transform 填的。</p></div>
+    <div class="card"><h4>Case-wide（14）vs Stage-only（本练习）</h4><p>14 的调整 Urgency 随时可用；延期只在 Return Stage 可用。</p></div>
+    <div class="card"><h4>属性变了 vs SLA 重算</h4><p>Declare Expression 让还车时间自动更新，但已在跑的 SLA 要用 pyAdjustAssignmentSLA 重置。</p></div>
+  </div>
+</section>
+
+<!-- ================= 6. 自查 ================= -->
+<section class="topic" id="checklist">
+  <h2>6. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>US-3201</h3>
+  <ul>
+    <li>☐ Vehicle Rental Case Type 初始 Urgency = 20</li>
+    <li>☐ SLA Rule <b>ReturnVehicle</b>：Assignment Ready = Dynamically defined on a property（.ReturnDueDateTime），Initial Urgency 15，Goal +10，Deadline 2 小时 +40</li>
+    <li>☐ ReturnVehicle 挂在 <b>Return Vehicle</b> Assignment 上</li>
+    <li>☐ Declare Expression：.ReturnDueDateTime = .RentalInfo.DepartureDateTime + .RentalInfo.TotalRentalDays 天</li>
+    <li>☐ 用过去的还车时间测试：35 → 45 → 85</li>
+  </ul>
+  <h3>US-3202</h3>
+  <ul>
+    <li>☐ Return Stage 有 Optional Action <b>Extend Rental Period</b>，View 里有 Number of days to extend rental period</li>
+    <li>☐ Data Transform <b>Extendrentalperiod</b>：TotalRentalDays 加上延长天数</li>
+    <li>☐ 该 Flow Action 的 Post-processing › Apply Data Transform = Extendrentalperiod</li>
+    <li>☐ 延期后 Assignment 上的还车到期时间更新（必要时用 pyAdjustAssignmentSLA）</li>
+  </ul>
+  <h3>US-3203</h3>
+  <ul>
+    <li>☐ Return Stage 有 Process <b>Survey</b>，.Survey 为 true 才启动</li>
+    <li>☐ Assignment shape 已换成 Split for Each <b>Survey questions</b>：.SurveyQuestions、Survey flow（Tour-CarRentals-Data-Survey）</li>
+    <li>☐ 进入 Split for Each 的连线调用 <b>LoadSurveyQuestions</b></li>
+    <li>☐ 运行时题目一次一道</li>
+  </ul>
+  <h3>US-3204</h3>
+  <ul>
+    <li>☐ Rental Reservation › Settings › Locking = <b>Allow one user</b>，Time out value <b>20</b></li>
+    <li>☐ 两个会话验证：第二个用户不能编辑</li>
+  </ul>
+  <ul>
+    <li>☐ 在练习页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<!-- ================= 7. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="24.Field-values.html">24. Module "Field values"</a>（1 Topic，15 min），进入第三个嵌套 Mission：Data and Integration Intermediate。那个 Mission 的 Mission Exercise 登录后仍打不开，按约定跳过。</li>
+    <li><b>本 Mission 各页</b>：<a href="13.Extending-Service-Level-Agreement-configurations.html">13</a> + <a href="14.Overriding-Case-Urgency.html">14</a>（SLA、Urgency）、<a href="15.Parallel-processing.html">15</a> + <a href="16.Configuring-parallel-processing.html">16</a>（并行处理）、<a href="17.Managing-concurrent-Case-access.html">17</a> + <a href="18.Configuring-Case-locking.html">18</a>（锁定）、<a href="19.Flow-Action-processing.html">19</a> + <a href="20.Configuring-Flow-Action-post-processing.html">20</a>（Flow Action 前 / 后处理）、<a href="21.Organization-records.html">21</a> + <a href="22.Updating-Assignment-routing.html">22</a>（组织记录）。</li>
+    <li><b>上一个 Mission Exercise</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.html">12</a>（同一个 TCR 实例，Ruleset 撇取、特殊化、打包）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/34.Skipping-a-Process-or-a-Stage.html">34 Skipping a Process or a Stage</a>（Process 条件）、<a href="../system-architect-v8/35.Adding-optional-Actions-to-a-workflow.html">35 Adding optional Actions</a>、<a href="../system-architect-v8/47.Using-Data-Transforms.html">47 Using Data Transforms</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Case Management Intermediate」Mission Exercise (v7) 及本路线已抓的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

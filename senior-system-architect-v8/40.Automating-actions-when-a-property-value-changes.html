@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automating actions when a property value changes</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Automating actions when a property value changes</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="40.Automating-actions-when-a-property-value-changes.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 练习概览</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Flow Action 表单刷新</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：路由号决定银行名</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 打开 Flow Action ProvideBankInformation</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 加刷新条件：.RoutingNumber → UpdateBankName</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 自测</a></li>
+    <li><a href="#t2">2. Declare OnChange + activity</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 已经能刷新了，为什么还要 OnChange</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 新建 Declare OnChange</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 盯谁、何时、跑什么</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 新建 activity，类型设 Onchange</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ Steps：应用 Data Transform</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 保存两条，以及为什么不会死循环</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li><a href="#t3">3. 银行名只读</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ 读懂：为什么要只读、何时只读</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 打开 Provide bank information 的 View</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Read-only (Custom Condition)</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 验证与排错</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#checklist">5. 完成后自查清单</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Automating actions when a property value changes</h1>
+  <div class="cn">员工填路由号时自动带出银行名：Flow Action 刷新条件 + Declare OnChange + OnChange activity，再把银行名设为只读 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">3 Tasks</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>TGB 的薪资部门反映：员工登记工资直接入账时，经常把<b>银行名</b>填错。部门希望在 Payroll Setup Case 里，银行名根据员工输入的<b>路由号</b>（routing number）自动填上，避免出错。原页面没有演示视频，按 Detailed Tasks 做。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：要达成的结果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>对象</th><th>名字（原样保留）</th><th>要点</th><th>Task</th></tr>
+    <tr><td>Flow Action</td><td><b>ProvideBankInformation</b>（TGB-HRApps-Work-PayrollSetup）</td><td>表单刷新：When <code>.RoutingNumber</code> 变化 → run Data Transform <b>UpdateBankName</b></td><td>1</td></tr>
+    <tr><td>Declare OnChange</td><td><b>UpdateBankName</b>，Apply to <code>TGB-HRApps-Work-PayrollSetup</code></td><td>Properties To Watch <code>.RoutingNumber</code>；When <b>Always</b>；When True Run activity <b>UpdateBankName</b></td><td>2</td></tr>
+    <tr><td>Activity</td><td><b>UpdateBankName</b></td><td>Security › Activity type <b>Onchange</b>；Steps 里应用 Data Transform UpdateBankName</td><td>2</td></tr>
+    <tr><td>View（App Studio）</td><td>Provide bank information Step 的表单</td><td><b>Bank name</b> 的 Edit mode = Read-only (Custom Condition)：Routing number <b>is not null</b></td><td>3</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面没有 Acceptance criteria 表，此表按 Detailed Tasks 整理。Confirm your work 的四个路由号见 <a href="#t3-4">3.4</a>。</p>
+
+  <h3>三个 Task → 三件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Task</th><th>其实是</th><th>在哪配</th><th>背后的模块概念</th></tr>
+    <tr><td>1</td><td>员工<b>正在填表</b>时，改路由号立刻刷新银行名</td><td>Dev Studio：Flow Action 表单</td><td><a href="19.Flow-Action-processing.html">19 Flow Action processing</a>（Flow Action 也是 Rule，表单行为在它上面）</td></tr>
+    <tr><td>2</td><td><b>不管在哪改</b>路由号，属性一变就补上银行名</td><td>Dev Studio：Declare OnChange + activity</td><td><a href="39.Activities-and-Automations.html#t3-4">39 的 3.4</a>（Call activity 的三个要求）、<a href="39.Activities-and-Automations.html#t2-7">2.7</a>（Onchange 类型）</td></tr>
+    <tr><td>3</td><td>自动填的值不让手改</td><td>App Studio：View 字段设置</td><td>CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html#t2-2">40 的 2.2</a>（Configure 对话框与 Condition builder）</td></tr>
+  </table>
+  </div>
+
+  <h3>★ 三条同名 Rule：都叫 UpdateBankName</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Rule 类型</th><th>谁建的</th><th>做什么</th><th>被谁引用</th></tr>
+    <tr><td>Data Transform</td><td>实例预置</td><td>按美国路由号查出银行名，写进 .BankName（真正干活的）</td><td>Task 1 的刷新条件；Task 2 的 activity</td></tr>
+    <tr><td>Declare OnChange</td><td>你（Task 2）</td><td>盯 .RoutingNumber，一变就跑 activity</td><td>没人引用，声明式自动生效</td></tr>
+    <tr><td>Activity</td><td>你（Task 2）</td><td>OnChange 类型，一步：应用 Data Transform</td><td>Declare OnChange 的 When True Run</td></tr>
+  </table>
+  </div>
+  <p>名字相同不冲突，因为 Rule 的键里有 Rule 类型。但在下拉框里选的时候要看清类型（和 <a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35</a> 里 Privilege 与 When 同名 CanViewLPDashboard 是同一个坑）。</p>
+
+  <h3>哪一步在哪个 Studio</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>要做的事</th><th>在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>Flow Action 的刷新条件</td><td>Dev Studio › App Explorer</td><td>Flow Action Rule 表单只在 Dev Studio 打开</td></tr>
+    <tr><td>2</td><td>Declare OnChange、activity</td><td>Dev Studio › Records Explorer</td><td>App Studio 不能建 activity 和 Declare OnChange</td></tr>
+    <tr><td>3</td><td>Bank name 只读条件</td><td>App Studio › Case Types</td><td>Constellation View 的字段设置在 App Studio 的 Configure 对话框里</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面 / 依据</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank">Challenge：Automating actions when a property value changes (v8) ↗</a></td></tr>
+    <tr><td>1</td><td>Detailed Tasks 1；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/configuring-forms-flow-actions-traditional-ui.html" target="_blank">Configuring forms for Flow Actions in traditional UI applications ↗</a>（docs 搜索补抓，Refresh settings 一段）</td></tr>
+    <tr><td>2</td><td>Detailed Tasks 2；<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/declare-onchange-properties-tab.html" target="_blank">Declare OnChange form - OnChange Properties tab ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/more-about-declare-onchange.html" target="_blank">More about Declare OnChange Rules ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/activity-security-tab.html" target="_blank">Security tab on the Activity form ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-steps-activity.html" target="_blank">Configuring steps in an activity ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/reference/methods/apply-datatransform.html" target="_blank">Apply-DataTransform method ↗</a>（只拿到 URL）</td></tr>
+    <tr><td>3</td><td>Detailed Tasks 3 + Confirm your work；Configure 对话框与 Condition builder 参照 CSA 40 的 2.2（common-field-settings-const、using-conditional-logic 两篇文档在那里抓过）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本 Challenge 没有 Journey map 的 technical documentation 链接，文档全部用 docs 搜索补抓。</p>
+
+  <h3>先记住这一张图：做完之后</h3>
+  <div class="hier">
+    <div class="lvl top">Payroll Setup › Provide bank information 表单（员工输入 Routing number）</div>
+    <div class="lvl stage">Task 1：Flow Action ProvideBankInformation 刷新条件 → Data Transform UpdateBankName（界面即时更新）</div>
+    <div class="lvl process">Task 2：Declare OnChange UpdateBankName 盯 .RoutingNumber → activity UpdateBankName（Onchange）→ 同一个 Data Transform</div>
+    <div class="lvl step">Data Transform 写 .BankName（查不到的路由号 → 空）</div>
+    <div class="lvl alt">Task 3：Routing number 不为空时 Bank name 只读，员工改不了</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 39 及前几页的衔接</b>
+    整题是 <a href="39.Activities-and-Automations.html#t3">39 的 Topic 3</a> 的动手版：Call activity 的三个要求（类型 Onchange、Always、只跑一个 activity）在 Task 2 里一个不落。Payroll Setup 是 <a href="22.Updating-Assignment-routing.html">22</a>、<a href="37.Auditing-changes-to-the-value-of-fields.html">37</a> 用过的同一个 Case Type；37 审计的三个字段（Bank name、Account number、Routing number）就在本题的同一张表单上。Flow Action 的前后处理在 <a href="19.Flow-Action-processing.html#t2-1">19 的 2.1</a>、<a href="20.Configuring-Flow-Action-post-processing.html#t1-3">20 的 1.3</a> 配过，本题配的是同一个 Rule 表单上的另一块：表单刷新。
+  </div>
+
+  <div class="box">
+    <b>原文里的三处笔误</b>
+    Task 1 把表单标题写成 "Edit Flow Action: <b>Prove</b> bank information"（应为 Provide），把区块写成 "Form <b>fresh</b> settings"（应为 Form refresh settings）；Task 3 的 Read-only 条件原文写 "Set Field to Routing number"，字段显示名是 Routing number、属性标识是 .RoutingNumber，两者是同一个。都以实例界面为准。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    步骤来自 Detailed Tasks（原文），Declare OnChange、activity 安全标签、Flow Action 刷新的说明来自官方文档。补充框 4 处，待实例核实：补充一（1.3）刷新条件所在的标签和控件样子（文档写的是传统 UI 版）；补充二（2.1）表单刷新与 Declare OnChange 的分工（推断）；补充三（2.5）activity 那一步的具体填法（原文只说"配置为应用 Data Transform"）；补充四（3.4）第四个路由号返回空的原因。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure the Bank information Flow Action <span class="en">Flow Action 表单刷新</span></h2>
+  <div class="meta">对应 Detailed Tasks 1
+    <a href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：路由号决定银行名</h3>
+  <p>美国的 <b>ABA 路由号</b>是 9 位数字，标识一家金融机构。原文 Note：实例预置的 Data Transform <b>UpdateBankName</b> 用美国的路由号识别账户所属银行（想了解美国路由号可看原文给的 List of routing numbers）。所以：</p>
+  <ul>
+    <li>路由号是"钥匙"，银行名是"查出来的结果"；</li>
+    <li>让员工手填银行名，既多余又容易错；路由号填对了，银行名就应该自动对。</li>
+  </ul>
+  <p>本题三个 Task 都围绕同一个 Data Transform：Task 1 和 Task 2 是<b>两条触发它的路</b>，Task 3 是<b>保护它算出的结果</b>。</p>
+
+  <h3 id="t1-2">1.2 打开 Flow Action ProvideBankInformation</h3>
+  <ol>
+    <li>用 <code>SSA@TGB</code> / <code>pega123!</code> 登录实例。</li>
+    <li>Dev Studio 左侧 <b>App Explorer</b>，展开 <code>TGB-HRApps-Work-PayrollSetup</code> › <b>Process</b> › <b>Flow Action</b>。</li>
+    <li>点 <b>ProvideBankInformation</b>，打开 Edit Flow Action: Provide bank information。</li>
+  </ol>
+  <ul>
+    <li>Flow Action 名字和 Step 名字的对应：Step <b>Provide bank information</b> 的用户动作就是 Flow Action <code>ProvideBankInformation</code>（去掉空格的标识）。Constellation 里 View 和 Flow Action 按名字对齐。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 加刷新条件：.RoutingNumber → UpdateBankName</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Form refresh settings</b> 区点 <b>Add condition</b>。</li>
+    <li><b>When Property change</b> 填 <code>.RoutingNumber</code>。</li>
+    <li><b>then run Data Transform</b> 选 <b>UpdateBankName</b>。</li>
+    <li><b>Save</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>官方文档（传统 UI 版）：Flow Action 可以定义"表单怎样响应用户输入而刷新"，例如用户改了目的国，就刷新表单、按新数据显示或隐藏别的区块。</li>
+    <li>文档特别提醒：刷新条件由<b>服务器</b>评估。刷新触发的错误消息<b>不会阻止</b>用户提交错误数据，所以刷新是"体验"，不是"校验"。</li>
+    <li>这一条只对<b>这张表单</b>生效：员工在 Provide bank information 表单里改路由号、离开字段，服务器跑 Data Transform，表单上的 Bank name 随即更新。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：刷新条件在表单的哪里（待截图核实）</b>
+    文档（Configuring forms for Flow Actions in traditional UI applications）写的是 <b>Layout</b> 标签 › <b>Refresh settings</b> 区 › <b>Refresh condition</b> 字段填一个 When 条件；Challenge 写的是 <b>Form refresh settings</b> 区 › Add condition › "When Property change … then run Data Transform …" 一行两格。两者应是同一块的不同版本：'25 的 Flow Action 表单把"哪个属性变了 + 跑哪个 Data Transform"做成了一行一条的条件表，Constellation 应用正是靠这一行在字段变化时回服务器跑 Data Transform。实例里找不到时，先看 Layout 标签，再看 Action 标签。
+  </div>
+
+  <h3 id="t1-q">1.4 自测</h3>
+  <details class="quiz"><summary>Q1. 本题的 Flow Action 叫什么、在哪个类？</summary>
+    <div class="ans">ProvideBankInformation，在 TGB-HRApps-Work-PayrollSetup。</div></details>
+  <details class="quiz"><summary>Q2. 刷新条件的两格分别填什么？</summary>
+    <div class="ans">When Property change：.RoutingNumber；then run Data Transform：UpdateBankName。</div></details>
+  <details class="quiz"><summary>Q3. 表单刷新条件由客户端还是服务器评估？</summary>
+    <div class="ans">服务器。</div></details>
+  <details class="quiz"><summary>Q4. 能不能用刷新条件代替校验，阻止错误数据提交？</summary>
+    <div class="ans">不能。文档说刷新触发的错误消息不会阻止提交。</div></details>
+  <details class="quiz"><summary>Q5. 原文 "Form fresh settings" 指的是什么？</summary>
+    <div class="ans">Form refresh settings 区，原文少写了一个 re。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create the Declare OnChange and Activity Rules <span class="en">Declare OnChange + activity</span></h2>
+  <div class="meta">对应 Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 ★ 已经能刷新了，为什么还要 OnChange</h3>
+  <div class="two">
+    <div class="card"><h4>Task 1 表单刷新</h4><p>挂在 <b>Flow Action</b> 上。只有用户在这张表单里改路由号时才跑。管"员工眼前立刻看到银行名"。</p></div>
+    <div class="card"><h4>Task 2 Declare OnChange</h4><p>挂在 <b>属性</b>上（Payroll Setup 类的 .RoutingNumber）。不管是谁、在哪、用什么方式改了路由号，都跑。管"数据一定对得上"。</p></div>
+  </div>
+  <div class="box extra">
+    <b>补充二：两条路的分工（推断）</b>
+    原文没有解释为什么要配两遍。从 <a href="39.Activities-and-Automations.html#t3-6">39 的 3.6</a> 的触发时机看（每个 activity 步骤之后、HTTP 表单提交改了属性之后都会检测），Declare OnChange 能覆盖表单以外的改法：别的 Flow Action、Data Transform、activity、API 调用。两样都配，界面体验和数据一致性都有保证。这道题的真正目的是练 Topic 3 的 Declare OnChange；Task 1 是让界面上的效果立刻看得见。
+  </div>
+
+  <h3 id="t2-2">2.2 新建 Declare OnChange</h3>
+  <ol>
+    <li>Dev Studio 打开 <b>Records Explorer</b>（Records）。</li>
+    <li>点 <b>Decision › Declare OnChange</b>，看到应用里现有的 OnChange 列表。</li>
+    <li>点 <b>Create</b>。</li>
+    <li><b>Label</b> 填 <b>UpdateBankName</b>。</li>
+    <li><b>Apply to</b> 填 <code>TGB-HRApps-Work-PayrollSetup</code>（让它作用于 Payroll Setup Case Type）。</li>
+    <li>点 <b>Create and open</b>。</li>
+  </ol>
+  <div class="box">
+    <b>原文 Note：系统会警告"少用 activity"</b>
+    打开表单时会提示 activity 的使用应受限制。Data Transform、Case Management、Engine API、Declaratives 都能减少对 activity 的需要。这和 <a href="39.Activities-and-Automations.html#t1-4">39 的 1.4</a> 的结论一致。本题 activity 只有一步、只是转调 Data Transform，是"不得不用"的最小形态：Declare OnChange 只能调 activity，不能直接调 Data Transform。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ 盯谁、何时、跑什么</h3>
+  <h4>操作步骤（OnChange Properties 标签）</h4>
+  <ol>
+    <li><b>Properties To Watch</b>：输入或选择 <code>.RoutingNumber</code>。</li>
+    <li><b>When</b>：输入或选择 <b>Always</b>，路由号每次变化都跑。</li>
+    <li><b>When True Run</b> 区的 Activity 填 <b>UpdateBankName</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>本题的值</th><th>对应 39 的要求</th></tr>
+    <tr><td>Properties To Watch</td><td>.RoutingNumber</td><td>以点开头、在 Applies To 类的顶层页上（3.2）</td></tr>
+    <tr><td>When</td><td>Always</td><td>"只跑一个 activity 时，条件填标准的 Always"（3.4 第 3 条）</td></tr>
+    <tr><td>Choose Action</td><td>Call Activity（默认）</td><td>两种动作之一（3.4 / 3.5）</td></tr>
+    <tr><td>When True Run › Activity</td><td>UpdateBankName</td><td>activity 类型必须是 OnChange（3.4 第 1 条，下一节设）</td></tr>
+    <tr><td>When False Run</td><td>留空</td><td>When 是 Always，永远不会走假分支</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-4">2.4 ★ 新建 activity，类型设 Onchange</h3>
+  <ol>
+    <li>在 Activity UpdateBankName 字段旁点<b>打开图标</b>（open icon），弹出 Create Activity 表单。</li>
+    <li>点 <b>Create and open</b>，新 activity 就叫 UpdateBankName（类与 OnChange 相同，按文档：Pages &amp; Classes 的 Page Class 为空时用 OnChange 的 Applies To）。</li>
+    <li><b>Security</b> 标签 › <b>Activity type</b> 选 <b>Onchange</b>。</li>
+  </ol>
+  <ul>
+    <li>为什么必须 Onchange：文档原话的意思是"OnChange 标签上指定的 activity 必须是 OnChange 类型；它可以 Call 或 Branch 别的 activity，但前提是那些也是 OnChange 类型"。不设，Declare OnChange 不会跑它，保存时也会有警告。</li>
+    <li>Restrict access 区保持默认：不勾 Allow invocation from browser（它只被 OnChange 调用），Require authentication to run 默认勾着（<a href="39.Activities-and-Automations.html#t2-6">39 的 2.6</a>）。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ Steps：应用 Data Transform</h3>
+  <p>原文只有一句：在 <b>Steps</b> 标签把 activity 配置为应用 UpdateBankName Data Transform。</p>
+  <div class="box extra">
+    <b>补充三：这一步的具体填法（待截图核实）</b>
+    按 Configuring steps in an activity 文档和方法名推断，只需一行：
+    <div class="table-wrap">
+    <table>
+      <tr><th>Label</th><th>Loop / When</th><th>Method</th><th>Step page</th><th>Method Parameters（点 Expand）</th><th>Description</th></tr>
+      <tr><td>留空</td><td>不设</td><td><b>Apply-DataTransform</b></td><td>留空（用 Primary page）</td><td>DataTransform：<b>UpdateBankName</b></td><td>选方法后自动填</td></tr>
+    </table>
+    </div>
+    Step page 为什么留空：文档说传给 OnChange activity 的 Primary page 就是顶层页，也就是 Payroll Setup Case 本身，Data Transform 正好要在这个页上读 .RoutingNumber、写 .BankName。
+  </div>
+
+  <h3 id="t2-6">2.6 保存两条，以及为什么不会死循环</h3>
+  <ol>
+    <li><b>Save</b> activity UpdateBankName，再点回 Declare OnChange 那个标签页。</li>
+    <li><b>Save</b> Declare OnChange UpdateBankName。</li>
+  </ol>
+  <ul>
+    <li>先存 activity：Declare OnChange 引用的 activity 要先存在且是 OnChange 类型，否则 OnChange 保存时会报引用问题。</li>
+    <li>不会死循环：OnChange 盯的是 .RoutingNumber，activity（经 Data Transform）改的是 .BankName。<a href="39.Activities-and-Automations.html#t3-5">39 的 3.5</a> 的 Caution 说的"别改触发你的属性"，本题天然满足。如果 Data Transform 里顺手把路由号格式化（去空格之类）再写回 .RoutingNumber，就会自己触发自己。</li>
+  </ul>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. Declare OnChange 在 Records Explorer 的哪个分类下？</summary>
+    <div class="ans">Decision › Declare OnChange。</div></details>
+  <details class="quiz"><summary>Q2. 本题 Declare OnChange 的三项关键配置是什么？</summary>
+    <div class="ans">Properties To Watch：.RoutingNumber；When：Always；When True Run：activity UpdateBankName。</div></details>
+  <details class="quiz"><summary>Q3. activity 的 Activity type 在哪个标签设、设成什么？</summary>
+    <div class="ans">Security 标签，Onchange。</div></details>
+  <details class="quiz"><summary>Q4. 为什么不让 Declare OnChange 直接跑 Data Transform？</summary>
+    <div class="ans">Declare OnChange 的动作只有 Call activity 和 Suspend work object，只能经由 activity 应用 Data Transform。</div></details>
+  <details class="quiz"><summary>Q5. 本题为什么不会触发无限循环？</summary>
+    <div class="ans">被盯的是 .RoutingNumber，被改的是 .BankName，activity 不改触发它的属性。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Configure Provide Bank Information View <span class="en">银行名只读</span></h2>
+  <div class="meta">对应 Detailed Tasks 3 + Confirm your work
+    <a href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 ★ 读懂：为什么要只读、何时只读</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Routing number</th><th>Bank name</th><th>理由</th></tr>
+    <tr><td>空</td><td>可编辑</td><td>还没有路由号可查，允许员工先填</td></tr>
+    <tr><td>不为空</td><td><b>只读</b></td><td>银行名由路由号算出，再手改就又回到"填错"的老问题</td></tr>
+  </table>
+  </div>
+  <p>所以条件是 "Routing number <b>is not null</b> 时只读"，而不是一律只读。</p>
+
+  <h3 id="t3-2">3.2 打开 Provide bank information 的 View</h3>
+  <ol>
+    <li>App Studio 导航栏 <b>Case Types › Payroll Setup</b>。</li>
+    <li>点 <b>Provide bank information</b> Step，在右侧 Configuration 面板点 <b>Configure user action</b>（打开这一步的 View）。</li>
+    <li>在 <b>Bank name</b> 字段那一行点<b>齿轮</b>图标，打开字段配置。</li>
+  </ol>
+
+  <h3 id="t3-3">3.3 ★ Read-only (Custom Condition)</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Edit mode</b> 下拉选 <b>Read-only (Custom Condition)</b>，点旁边的齿轮。</li>
+    <li>在 <b>Condition Builder</b> 窗口：Field 选 <b>Routing number</b>，Conditional operator 选 <b>is not null</b>（这个运算符不需要第三格的值）。</li>
+    <li>保存配置，再保存 View / Case Type。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Configure 对话框里 Required / Disable / Visibility / Edit mode 几个下拉都有 Always / Never / Custom Condition 一类选项，CSA <a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html#t2-2">40 的 2.2</a> 和 CSA <a href="../system-architect-v8/44.Validating-data.html">44</a> 按 common-field-settings-const 文档逐项写过。</li>
+    <li>Read-only 和 Disable 的区别：只读是"显示成文本、没有输入框"；禁用是"输入框还在但灰掉"。本题要的是 Edit mode 的 Read-only。</li>
+    <li>is not null 和 <a href="34.Securing-an-application-using-attribute-based-access-control.html">34</a> 里 Policy Condition 用的是同一类运算符：判断"填了没有"，不关心填的是什么。</li>
+  </ul>
+
+  <h3 id="t3-4">3.4 ★ 验证与排错</h3>
+  <h4>操作步骤（Confirm your work）</h4>
+  <ol>
+    <li>点 <b>Preview</b>，新建一个 Payroll Setup Case。</li>
+    <li>推进到 <b>Provide bank information</b> Step。</li>
+    <li>依次输入下表的路由号，每次输入后点到字段外面，看 Bank name 自动变化。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Routing number</th><th>Bank name 应变为</th></tr>
+    <tr><td><code>021001088</code></td><td>HSBC Bank USA</td></tr>
+    <tr><td><code>124003116</code></td><td>Ally Bank</td></tr>
+    <tr><td><code>061000104</code></td><td>Sun Trust Bank</td></tr>
+    <tr><td><code>123107613</code></td><td><b>--</b>（空）</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充四：第四个为什么是空（推断）</b>
+    预置的 Data Transform 只认得一张有限的路由号对照表（或几个 When 分支）。123107613 不在表里，Data Transform 把 .BankName 设为空，界面上空值显示成 <b>--</b>。这一条验证的是"换成查不到的号码时，旧银行名会被清掉"，不会残留上一次的 Sun Trust Bank。此时 Routing number 不为空，Bank name 仍是只读，员工无法手填：实际项目里可能要在这种情况下改为可编辑或报错，本题不要求。
+  </div>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>现象</th><th>可能原因</th></tr>
+    <tr><td>输入路由号后 Bank name 不变</td><td>Task 1 没保存，或 When Property change 写成了别的属性；Data Transform 选错（下拉里同名的不是 Data Transform）；没点到字段外面</td></tr>
+    <tr><td>表单上不变，但提交后 Case 里银行名对了</td><td>Task 1 没生效、Task 2 生效了：正好说明两条路的分工（2.1）</td></tr>
+    <tr><td>Declare OnChange 从不触发</td><td>activity 的 Activity type 不是 Onchange；OnChange 的 Apply to 类写错；Rule 没保存或在别的 Ruleset 版本里不可见</td></tr>
+    <tr><td>Bank name 一开始就是只读</td><td>Edit mode 选成了 Read-only (Always)；条件写成了 is null</td></tr>
+    <tr><td>Bank name 有路由号时还能改</td><td>Edit mode 条件没保存；只保存了字段配置，没保存 View</td></tr>
+    <tr><td>想看 OnChange 是否执行</td><td>Tracer › Settings 勾 Declare OnChange 事件类型（<a href="39.Activities-and-Automations.html#t3-6">39 的 3.6</a>）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. Bank name 的 Edit mode 选什么？</summary>
+    <div class="ans">Read-only (Custom Condition)。</div></details>
+  <details class="quiz"><summary>Q2. 只读条件怎么写？</summary>
+    <div class="ans">Field：Routing number；Conditional operator：is not null。</div></details>
+  <details class="quiz"><summary>Q3. 为什么不直接设成永远只读？</summary>
+    <div class="ans">路由号为空时没有可查的值，应允许员工编辑；只有路由号填了、银行名能算出来时才锁住。</div></details>
+  <details class="quiz"><summary>Q4. 输入 021001088 后应看到什么银行名？</summary>
+    <div class="ans">HSBC Bank USA。</div></details>
+  <details class="quiz"><summary>Q5. 输入 123107613 后 Bank name 显示什么，说明了什么？</summary>
+    <div class="ans">显示 --（空）。说明查不到的号码会清空银行名，不会残留上一次的值。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>本题里指什么</th></tr>
+    <tr><td>Routing number</td><td>（美国 ABA）路由号</td><td>员工输入的 9 位号码，属性 .RoutingNumber</td></tr>
+    <tr><td>Bank name</td><td>银行名</td><td>自动算出的字段，属性 .BankName</td></tr>
+    <tr><td>ProvideBankInformation</td><td>Flow Action</td><td>Provide bank information Step 的用户动作</td></tr>
+    <tr><td>Form refresh settings</td><td>表单刷新设置</td><td>属性变化时跑 Data Transform 的条件表</td></tr>
+    <tr><td>UpdateBankName</td><td>三条同名 Rule</td><td>Data Transform（预置）、Declare OnChange、activity</td></tr>
+    <tr><td>Declare OnChange</td><td>变化时声明</td><td>盯 .RoutingNumber、跑 activity</td></tr>
+    <tr><td>Properties To Watch</td><td>被监视属性</td><td>.RoutingNumber</td></tr>
+    <tr><td>When True Run</td><td>条件为真时运行</td><td>activity UpdateBankName</td></tr>
+    <tr><td>Activity type: Onchange</td><td>OnChange 类型</td><td>被 Declare OnChange 调用的 activity 必须设</td></tr>
+    <tr><td>Apply-DataTransform</td><td>应用 Data Transform 的方法</td><td>activity 唯一的一步（推断）</td></tr>
+    <tr><td>Read-only (Custom Condition)</td><td>按条件只读</td><td>Bank name 的 Edit mode</td></tr>
+    <tr><td>is not null</td><td>不为空</td><td>只读条件的运算符</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>表单刷新 vs Declare OnChange</h4><p>前者挂在 Flow Action 上、只管这张表单的界面；后者挂在属性上、在哪改都触发。</p></div>
+    <div class="card"><h4>Declare OnChange vs Declare Expression</h4><p>本题是"查表填值"，理论上也能用 Declare Expression 指向 Decision table；题目练的是 OnChange 的"变化时执行动作"。计算类需求实际项目里优先 Expression（39 的 3.4 Caution）。</p></div>
+    <div class="card"><h4>Read-only vs Disable</h4><p>只读显示成文本；禁用是灰掉的输入框。本题用 Edit mode 的 Read-only。</p></div>
+    <div class="card"><h4>Activity type: Activity vs Onchange</h4><p>新建 activity 不改类型就不会被 Declare OnChange 调用。</p></div>
+    <div class="card"><h4>Always（When Rule）vs Read-only (Always)</h4><p>前者是 Declare OnChange 的条件"每次都跑"；后者是字段"永远只读"，本题不要。</p></div>
+    <div class="card"><h4>本题 vs 37</h4><p>同一张表单、同样三个银行字段：37 让修改留痕，本题让银行名不会填错。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>5. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Flow Action ProvideBankInformation：Form refresh settings 有一条 When .RoutingNumber 变化 → run Data Transform UpdateBankName，已保存</li>
+    <li>☐ Declare OnChange UpdateBankName（TGB-HRApps-Work-PayrollSetup）：Properties To Watch .RoutingNumber、When Always、When True Run activity UpdateBankName，已保存</li>
+    <li>☐ Activity UpdateBankName：Security › Activity type = Onchange；Steps 里应用 Data Transform UpdateBankName，已保存</li>
+    <li>☐ Provide bank information View：Bank name 的 Edit mode = Read-only (Custom Condition)，Routing number is not null，已保存</li>
+    <li>☐ 预览四个路由号：HSBC Bank USA、Ally Bank、Sun Trust Bank、--（空）</li>
+    <li>☐ 在 Challenge 页点了 Mark as Complete</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="41.Background-processing.html">41 Background processing</a>（4 Topics，必修）。</li>
+    <li><b>配套 Module</b>：<a href="39.Activities-and-Automations.html">39 Activities and Automations</a>（Topic 3 Declare OnChange、2.7 Activity type）。</li>
+    <li><b>同一个 Payroll Setup</b>：<a href="22.Updating-Assignment-routing.html">22 Updating Assignment routing</a>、<a href="37.Auditing-changes-to-the-value-of-fields.html">37 Auditing changes to the value of fields</a>（同一张银行信息表单）、<a href="42.Queuing-a-task-for-background-processing.html">42 Queuing a task for background processing</a>（在 Complete enrollment Stage 加后台步骤）。</li>
+    <li><b>Flow Action 的另一块配置</b>：<a href="19.Flow-Action-processing.html">19 Flow Action processing</a>、<a href="20.Configuring-Flow-Action-post-processing.html">20 Configuring Flow Action post-processing</a>。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/40.Configuring-and-automating-child-Cases.html#t2-2">40 的 2.2</a>（Configure 对话框、条件）、<a href="../system-architect-v8/47.Using-Data-Transforms.html">47 Using Data Transforms</a>。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Automating actions when a property value changes」Challenge (v8) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

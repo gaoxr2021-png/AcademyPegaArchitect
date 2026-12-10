@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assessing application performance</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Assessing application performance</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="46.Assessing-application-performance.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. PAL でベースラインを測る</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：まず測ってから直す</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 最初にケースを 1 件作る理由</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 PAL Profiler を開き、リセットして 1 回目の読み取り</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ もう 1 件作り、最初の DELTA を記録</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. 実行時パフォーマンスの改善</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 List Position データページを開く</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Scope を Requestor に変更</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Reload once per interaction がオフであることを確認</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 保存してログアウト</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 再測定して比較</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Assessing application performance</h1>
+  <div class="cn">候補者ケースの職位一覧の表示が遅い：PAL でベースラインを 1 回測り、職位データページの Scope を Requestor に変え、もう一度測って Total Elapsed と Total CPU がどちらも下がったことを確かめる —— 日本語学習ページ</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio + Web Portal</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：TGB / HRApps</span>
+  </div>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>人事部門から、候補者（Candidate）ケースタイプの<b>募集中の職位</b>画面で、一部のユーザーにとって職位一覧の読み込みがとても遅いという報告がありました。この画面のパフォーマンス特性を調べ、改善して、職位の読み込み時間を短くするのが課題です。原ページにデモ動画はなく、Detailed Tasks に沿って進めます。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ロール</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>場所</th><th>やること</th><th>確認方法</th></tr>
+    <tr><td>Web Portal › Account › PAL Profiler</td><td>変更<b>前</b>の最初の DELTA 行の <b>Total Elapsed</b> と <b>Total CPU</b> を記録する（Collect Personal Details 画面のベースライン）</td><td>スクリーンショットまたはメモ</td></tr>
+    <tr><td>Data types › Position › <b>List Position</b> データページ</td><td>Definition 欄で <b>Scope = Requestor</b>。Load Management タブの Refresh strategy で <b>Reload once per interaction はオフ</b></td><td>保存できること（ルールセットがロックされている場合は、ロックされていない最上位のルールセットへ Save as）</td></tr>
+    <tr><td>再ログイン後の PAL Profiler</td><td>同じ手順でもう一度測る</td><td>新しい Total Elapsed と Total CPU が<b>どちらも下がっている</b></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページには Acceptance criteria の表がありません。この表は Detailed Tasks と Confirm your work をもとに整理したものです。</p>
+
+  <h3>この課題は「測る → 直す → また測る」</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>段階</th><th>やること</th><th>背景にあるモジュールの概念</th></tr>
+    <tr><td>測る</td><td>PAL を Reset → Add reading → ケース作成 → Add reading、最初の DELTA を見る</td><td><a href="43.Measuring-system-performance.ja.html#t2-2">43 の 2.2</a>（Reset / Add Reading）、<a href="43.Measuring-system-performance.ja.html#t2-3">2.3</a>（DELTA 行）、<a href="43.Measuring-system-performance.ja.html#t2-5">2.5</a>（初回使用時アセンブリが読み取り値をゆがめる）</td></tr>
+    <tr><td>直す</td><td>データページの Scope：Thread → Requestor。時間ベースのリフレッシュはそのまま</td><td><a href="45.Debugging-system-performance.ja.html#t3-8">45 の 3.8</a>（重いデータページの評価）、CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t1-6">48 の 1.6</a>（スコープ）、<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t3-2">3.2</a>（リフレッシュの選択肢）</td></tr>
+    <tr><td>また測る</td><td>再ログインし、同じ手順で測り直して比較</td><td><a href="43.Measuring-system-performance.ja.html#t1-3">43 の 1.3</a>（観察 → 理解 → 解決して検証）</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの節</th><th>原ページ / 根拠</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/challenge/assessing-application-performance/v11/in/92306" target="_blank">Challenge：Assessing application performance (v11) ↗</a></td></tr>
+    <tr><td>1.1 – 1.4</td><td>Detailed Tasks · Task 1</td></tr>
+    <tr><td>2.1 – 2.4</td><td>Detailed Tasks · Task 2、<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/data-page-definition.html" target="_blank">Data Page definition ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/configuring-refresh-strategy-data-pages.html" target="_blank">Configuring the refresh strategy for Data Pages ↗</a>（docs 検索で追加取得）</td></tr>
+    <tr><td>2.5</td><td>Confirm your work</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には Journey map の technical documentation リンクがありません。練習対象は <a href="43.Measuring-system-performance.ja.html">43</a> と <a href="45.Debugging-system-performance.ja.html">45</a> の 2 つのモジュールです。</p>
+
+  <h3>まずこの 1 枚で全体をつかむ：パフォーマンス改善の 1 サイクル</h3>
+  <div class="hier">
+    <div class="lvl top">Candidate ケース · Collect Personal Details 画面（募集中の職位一覧を含む）</div>
+    <div class="lvl stage">Task 1：まずケースを 1 件作って初回アセンブリを済ませる → PAL Reset → Add reading → もう 1 件作る → Add reading → 最初の DELTA を記録</div>
+    <div class="lvl process">Task 2：List Position データページ · Scope = Requestor · Reload once per interaction はオフ（「1 時間より古ければ再読み込み」に任せる）</div>
+    <div class="lvl step">保存（ロックされていれば Save as）→ ログアウト（古いセッションとページを片付ける）</div>
+    <div class="lvl alt">Confirm：再ログイン → 同じ手順 → Total Elapsed、Total CPU がどちらも下がる</div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのページとのつながり</b>
+    この課題全体が、<a href="43.Measuring-system-performance.ja.html">43 Measuring system performance</a> の PAL を実際に操作する版に、<a href="45.Debugging-system-performance.ja.html">45</a> の「重いデータページを軽くする」を組み合わせたものです。<b>Position データタイプとその一覧データページ</b>は <a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html#t1-2">28 の 1.2</a> で一度開いています。そのときは D_PositionList にキー付きアクセスを追加しました（<a href="27.Keyed-Data-Pages.ja.html">27 Keyed Data Pages</a>）。Collect Personal Details ビューの職位情報は、28 の Task 3 で追加したものです。データページのスコープとリフレッシュ戦略の基礎は CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html">48</a> で学んでいます。
+  </div>
+
+  <div class="box">
+    <b>読み取り値は環境によって異なる</b>
+    原文の Note：Total Elapsed と Total CPU の値は原文のスクリーンショットと違うことがあります。PAL Profiler ウィンドウの値はスクリーンショットで記録しておきましょう。原文は「Account > PAL Profiler」と書き、モジュールでは Performance Analyzer（PAL）と呼んでいますが、同じツールです。Constellation の Web Portal でのメニュー名が PAL Profiler です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    手順は Detailed Tasks（原文）、Scope の 3 つの値とリフレッシュ戦略の意味は公式ドキュメントに基づきます。原文の「下図のとおり」のスクリーンショット 2 枚は取得できませんでした。紫の枠（推測による補足）は 4 か所で、いずれもスクリーンショットでの確認待ちです：補足 1（2.1）List Position は D_PositionList のこと、補足 2（2.2）ここで Requestor にすると速くなる理由、補足 3（2.3）「既定 1 時間」の出どころ、補足 4（2.5）値があまり下がらないとき。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Establish the initial baseline performance with PAL <span class="en">PAL でベースラインを測る</span></h2>
+  <div class="meta">Detailed Tasks · Task 1 に対応
+    <a href="https://academy.pega.com/challenge/assessing-application-performance/v11/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：まず測ってから直す</h3>
+  <div class="two">
+    <div class="card"><h4>いきなり直す</h4><p>感覚でデータページを変更し、「少し速くなった気がする」で終わる。どれだけ速くなったのか説明できず、今回の変更のおかげだと証明することもできません。</p></div>
+    <div class="card"><h4>まず測ってから直す</h4><p>変更前に PAL でベースラインを記録し、変更後に<b>同じ手順</b>でもう一度記録すれば、2 つの数字を比べるだけで結論が出ます。<a href="43.Measuring-system-performance.ja.html#t1-4">43 の 1.4</a> の「パフォーマンスに関わる設定を変える前に PAL でベースラインを取り、変えた後に比べる」そのものです。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 ★ 最初にケースを 1 件作る理由</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><code>SSA@TGB</code> / <code>pega123!</code> でログインします。</li>
+    <li>Dev Studio から <b>Web portal</b> を起動し、<b>Candidate</b> ケースを 1 件作成します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>原文の Tip：先にケースを 1 件作るのは、<b>初回の読み込みがパフォーマンス結果をゆがめないようにする</b>ためです。このフローを初めて通るとき、使われるルールは初回使用時アセンブリ（FUA）を行うので、RA Elapsed が大きな割合を占めます（<a href="43.Measuring-system-performance.ja.html#t2-5">43 の 2.5</a> の例では、11.34 秒のうち 6.42 秒がアセンブリ）。一度通しておけばルールはキャッシュに入り、その後の読み取り値は本来のパフォーマンスを表します（<a href="45.Debugging-system-performance.ja.html#t2-2">45 の 2.2</a>）。</p>
+
+  <h3 id="t1-3">1.3 PAL Profiler を開き、リセットして 1 回目の読み取り</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Web portal のヘッダーで <b>Account › PAL Profiler</b> をクリックし、PAL Profiler ウィンドウを開きます。</li>
+    <li><b>Reset</b> をクリックしてカウンターをゼロに戻します。</li>
+    <li><b>Add reading</b> をクリックし、パフォーマンスの要約行を 1 行追加します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Reset</b>：システムは統計を累積し続けているので、ゼロに戻すと読み取り値にはこれ以降の操作だけが含まれます（<a href="43.Measuring-system-performance.ja.html#t2-2">43 の 2.2</a>）。</li>
+    <li>リセット直後の Add reading は「起点」です。次の Add reading で出る DELTA が「ケースを 1 件作る」コストになります。</li>
+    <li>Constellation アプリケーションでは、ユーザーの Web Portal から直接 PAL を使えます（<a href="43.Measuring-system-performance.ja.html#t2-1">43 の 2.1</a>）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ もう 1 件作り、最初の DELTA を記録</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Web portal で Candidate ケースをもう 1 件作成します。</li>
+    <li>PAL Profiler ウィンドウに戻り、<b>Add reading</b> をクリックしてもう 1 行追加します。</li>
+    <li><b>最初の DELTA 行</b>の <b>Total Elapsed</b> と <b>Total CPU</b> をスクリーンショットかメモで記録します。これが <b>Collect Personal Details</b> 画面のベースラインです。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>DELTA 行 = 直前の DELTA 行または INIT 行との差分です（<a href="43.Measuring-system-performance.ja.html#t2-3">43 の 2.3</a>）。ここでは「ケースを新規作成し、最初の画面 Collect Personal Details を表示する」コストにあたります。</li>
+    <li><b>Total Elapsed</b>：CPU 時間と待ち時間を含む総経過時間。<b>Total CPU</b>：CPU 時間の合計（<a href="43.Measuring-system-performance.ja.html#t2-6">43 の 2.6</a>）。両方を記録し、後でどちらも下がっていることを確かめます。</li>
+    <li>原文の Note：値はスクリーンショットと異なるので、画面を撮って証拠を残します。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 本番の測定の前に、なぜケースを 1 件作っておくのですか？</summary>
+    <div class="ans">初回使用時アセンブリを先に済ませ、初回の読み込みがパフォーマンス結果をゆがめないようにするためです。</div></details>
+  <details class="quiz"><summary>Q2. Constellation の Web Portal では PAL をどう開きますか？</summary>
+    <div class="ans">ヘッダーの Account › PAL Profiler です。</div></details>
+  <details class="quiz"><summary>Q3. Reset の後、ケースを作る前にもう一度 Add reading をするのはなぜですか？</summary>
+    <div class="ans">起点を決めておけば、次の Add reading で出る DELTA がちょうど「ケースを作る」区間のコストになるからです。</div></details>
+  <details class="quiz"><summary>Q4. ベースラインを記録するとき、どの行のどの 2 つの値を見ますか？</summary>
+    <div class="ans">最初の DELTA 行の Total Elapsed と Total CPU です。</div></details>
+  <details class="quiz"><summary>Q5. この DELTA はどの画面のパフォーマンスを表していますか？</summary>
+    <div class="ans">Candidate ケースの Collect Personal Details 画面（募集中の職位一覧を含む）です。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Enhance runtime performance <span class="en">実行時パフォーマンスの改善</span></h2>
+  <div class="meta">Detailed Tasks · Task 2 + Confirm your work に対応
+    <a href="https://academy.pega.com/challenge/assessing-application-performance/v11/in/92306" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 List Position データページを開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio で <b>Data types › Position › List Position</b> をクリックし、List Position データページを開いて編集します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>Data types ブラウザーは、データタイプごとにそのデータページを一覧表示します。「List Position」はこのデータページの説明（ラベル）で、ルール名ではありません。</p>
+  <div class="box extra">
+    <b>補足 1：List Position は D_PositionList のこと（推測）</b>
+    原文にはラベル「List Position」しか書かれていません。<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html#t1-2">28 の 1.2</a> で同じく Data types › Position から開いた一覧データページは <b>D_PositionList</b> で、そこで <code>.ID</code> によるキー付きアクセスを追加しました。Collect Personal Details ビューの職位情報もこのページから来ています（<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html#t3-2">28 の 3.2</a>）。したがって今回変更するのも同じ D_PositionList のはずです。開いたらルールフォーム上部の名前で確かめてください。
+  </div>
+
+  <h3 id="t2-2">2.2 ★ Scope を Requestor に変更</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Data page definition</b> 欄の <b>Scope</b> リストで <b>Requestor</b> を選びます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>原文の理由：アプリケーション内で<b>新しいスレッドのインスタンスごとに</b>このデータページが作られるのを防ぎ、メモリと処理時間を節約するためです。公式ドキュメント Data Page definition による 3 つのスコープの定義は次のとおりです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Scope</th><th>アクセスできる範囲</th><th>この課題での意味</th></tr>
+    <tr><td><b>Thread</b></td><td>ページは 1 つのリクエスターのスレッド内で作られ、そのスレッド内の処理から自由に使える</td><td>スレッド（ケースやタブ）を 1 つ開くたびに、職位一覧がそれぞれ読み込まれる</td></tr>
+    <tr><td><b>Requestor</b></td><td>リクエスターは、自分が<b>すべてのスレッド</b>で読み込んだページにアクセスできる</td><td>同じユーザーセッションでは 1 回だけ読み込み、各ケースで共有する</td></tr>
+    <tr><td>Node</td><td>現在のノード上の<b>どのリクエスター</b>からもアクセスできる</td><td>全ユーザーで共有。この課題では選ばない</td></tr>
+  </table>
+  </div>
+  <p>スコープの基礎は CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t1-6">48 の 1.6</a> を参照してください。</p>
+  <div class="box extra">
+    <b>補足 2：Node ではなく Requestor を選ぶ理由（推測）</b>
+    職位一覧は全員に共通なので、理屈では Node のほうが徹底して共有できます。原文は、なぜ Requestor で止めるのかを説明していません。考えられる理由：Node レベルのデータページはシステムのコンテキストで動くため、Position クラスにアクセス制御ポリシーがあると重大なガードレール警告になります（公式ドキュメント Data Page definition の Access restriction の節）。また Node レベルのページのリフレッシュは全ユーザーに影響します。Requestor レベルでも「スレッドごとに 1 つ」の重複読み込みはなくなるので、より保守的な変更です。さらに Constellation の DX API はステートレスなので（<a href="45.Debugging-system-performance.ja.html#t4-1">45 の 4.1</a>）、スレッドレベルのページは繰り返し作られやすく、Requestor に変えると効くのはまさにこの部分です。この点はインスタンス上で Tracer による確認待ちです。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ Reload once per interaction がオフであることを確認</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Load Management</b> タブを開き、<b>Refresh strategy</b> 欄で <b>Reload once per interaction</b> のチェックボックスが<b>オフ</b>であることを確認します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>原文の理由：こうするとデータページはメモリに残り、情報が<b>1 時間より古くなったとき</b>（既定の再読み込み時間）だけリフレッシュされます。公式ドキュメントにある 3 つのリフレッシュ戦略：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>オプション</th><th>意味</th><th>使えるスコープ</th></tr>
+    <tr><td><b>Reload once per interaction</b></td><td>ユーザーの操作ごとに<b>ちょうど 1 回</b>リフレッシュ。オンにすると、実行時に他の 2 つは<b>無視</b>される</td><td>Thread、Requestor</td></tr>
+    <tr><td>Do not reload when</td><td>When ルールを指定し、それが false のときにリフレッシュ。ただし 1 回の操作につき最大 1 回</td><td>Thread、Requestor</td></tr>
+    <tr><td>Reload if older than</td><td>設定した日・時・分・秒を超えたら、次のアクセス時にリフレッシュ。1 回の操作につき最大 1 回</td><td>Thread、Requestor、Node</td></tr>
+  </table>
+  </div>
+  <p>Reload once per interaction をオンにすると、操作のたびに職位一覧を取り直すことになり、Scope を Requestor にしても意味がなくなります。時系列の例は CSA <a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html#t3-3">48 の 3.3</a> にあります。</p>
+  <div class="box extra">
+    <b>補足 3：「既定 1 時間」の出どころ（スクリーンショットで確認待ち）</b>
+    公式のリフレッシュ戦略ドキュメントには既定値が書かれていません。原文の「既定の再読み込み時間は 1 時間」は、このデータページの <b>Reload if older than</b> にすでに 1 時間が入っていることを指していると考えられます（インスタンスにあらかじめ設定された値か、データページ新規作成時の既定値）。作業のついでに Reload if older than の欄の実際の値を見ておきましょう。
+  </div>
+
+  <h3 id="t2-4">2.4 保存してログアウト</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>データページのルールを保存して閉じます。</li>
+    <li>データページが<b>ロックされたルールセット</b>にある場合は、利用できる最上位のロックされていないルールセットへ<b>コピーを保存</b>します（Save as）。</li>
+    <li>インスタンスから<b>ログアウト</b>します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>ロックされたルールセットは直接変更できません。上位バージョンのロックされていないルールセットへ Save as すると、ルール解決で新しいほうが選ばれます（<a href="05.Configuring-application-Rulesets.ja.html">05</a>、<a href="09.Rule-resolution.ja.html">09</a>）。</li>
+    <li>ログアウトすると、現在のリクエスターと読み込み済みの古いページが終了します。再ログイン後の測定は新しい設定で行われます。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ 再測定して比較</h3>
+  <h4>操作手順（Confirm your work）</h4>
+  <ol>
+    <li><code>SSA@TGB</code> で再ログインします。</li>
+    <li>PAL Profiler をもう一度開きます。</li>
+    <li><b>Reset</b> をクリックして以前の読み取り値を消し、カウンターをゼロにします。</li>
+    <li><b>Add reading</b> をクリックすると DELTA 行が 1 行出ます。</li>
+    <li>Candidate ケースを 1 件新規作成します。</li>
+    <li>PAL Profiler ウィンドウで <b>Add reading</b> をクリックします。</li>
+    <li>最初の DELTA 行の Total Elapsed と Total CPU を記録します。</li>
+    <li>1.4 のベースラインと比べ、<b>Total Elapsed と Total CPU がどちらも下がっている</b>ことを確認します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p><a href="43.Measuring-system-performance.ja.html#t1-3">43 の 1.3</a> の第 3 段階「解決し、新しい測定で検証する」にあたります。再測定の手順をベースラインとまったく同じにしてこそ、比較に意味があります。</p>
+  <div class="box extra">
+    <b>補足 4：値があまり下がらないとき（推測）</b>
+    Confirm の手順には「先にケースを 1 件作って初回アセンブリを済ませる」がありません。データページを変更した直後なので、最初の利用時に再アセンブリが起きて、読み取り値がかえって高くなることがあります。数字が下がらない場合は、もう 1 件作ってもう一度 Add reading し、2 番目の DELTA を見てください。DELTA の明細を開いて RA Elapsed が大きくないかを確かめるのも有効です（<a href="43.Measuring-system-performance.ja.html#t2-4">43 の 2.4</a>）。練習環境は負荷の変動でも値が揺れるので、何回か測って代表的な値を取りましょう。
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この課題でデータページの Scope を何に変えますか？原文が挙げる理由は？</summary>
+    <div class="ans">Requestor です。新しいスレッドのインスタンスごとにページが作られるのを防ぎ、メモリと処理時間を節約するためです。</div></details>
+  <details class="quiz"><summary>Q2. Thread、Requestor、Node の 3 つのスコープのアクセス範囲は？</summary>
+    <div class="ans">Thread：1 つのスレッド内。Requestor：そのリクエスターのすべてのスレッド。Node：現在のノード上のすべてのリクエスター。</div></details>
+  <details class="quiz"><summary>Q3. Reload once per interaction がオフであることを確認するのはなぜですか？</summary>
+    <div class="ans">オンだと操作のたびにリフレッシュされ、他の 2 つの設定も無視されるので、ページが保持されず Scope を変えた意味がなくなります。オフなら Reload if older than（既定 1 時間）でリフレッシュされます。</div></details>
+  <details class="quiz"><summary>Q4. データページがロックされたルールセットにある場合はどうしますか？</summary>
+    <div class="ans">利用できる最上位バージョンのロックされていないルールセットへ Save as します。</div></details>
+  <details class="quiz"><summary>Q5. 改善の効果はどう確かめますか？</summary>
+    <div class="ans">再ログインし、同じ手順（Reset → Add reading → ケース作成 → Add reading）で測り直し、最初の DELTA の Total Elapsed と Total CPU がどちらもベースラインより低いことを確認します。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>PAL Profiler</td><td>PAL（ポータル上のメニュー名）</td><td>Web Portal › Account から開く</td></tr>
+    <tr><td>Baseline</td><td>ベースライン</td><td>変更前の測定値</td></tr>
+    <tr><td>Reset / Add reading</td><td>リセット / 読み取り追加</td><td>PAL の基本操作 2 つ</td></tr>
+    <tr><td>DELTA row</td><td>差分行</td><td>前回の読み取りからのコスト</td></tr>
+    <tr><td>Total Elapsed / Total CPU</td><td>総経過時間 / 総 CPU 時間</td><td>この課題で比べる 2 つの値</td></tr>
+    <tr><td>Data Page scope</td><td>データページのスコープ</td><td>Thread / Requestor / Node</td></tr>
+    <tr><td>Load Management tab</td><td>読み込み管理タブ</td><td>Refresh strategy がある場所</td></tr>
+    <tr><td>Reload once per interaction</td><td>操作ごとに 1 回再読み込み</td><td>オンにすると他のリフレッシュ設定は無視される</td></tr>
+    <tr><td>Reload if older than</td><td>期限切れで再読み込み</td><td>この課題では既定 1 時間</td></tr>
+    <tr><td>Save as</td><td>別名で保存</td><td>ロックされたルールセットのルールを変えるときの方法</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Thread と Requestor</h4><p>Thread：スレッドごとに 1 つで、互いに独立。Requestor：ユーザーセッションごとに 1 つで、各スレッドが共有。</p></div>
+    <div class="card"><h4>Requestor と Node</h4><p>Requestor：ユーザーごとに 1 つ。Node：ノード上の全ユーザーで 1 つを共有するので、影響範囲が大きい。</p></div>
+    <div class="card"><h4>Reload once per interaction と Reload if older than</h4><p>前者は操作のたびにリフレッシュ、後者は期限切れのときだけ。キャッシュを効かせたいなら前者はオフにする。</p></div>
+    <div class="card"><h4>1 回目の読み取りと最初の DELTA</h4><p>リセット後の最初の Add reading は起点。ケース作成後の Add reading で出る最初の DELTA が記録すべき値。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ 測定を始める前に Candidate ケースを 1 件作った</li>
+    <li>☐ PAL Profiler をリセットし、変更前の最初の DELTA の Total Elapsed と Total CPU を記録した（スクリーンショット）</li>
+    <li>☐ List Position データページの Scope = <b>Requestor</b></li>
+    <li>☐ Load Management › Refresh strategy で <b>Reload once per interaction がオフ</b></li>
+    <li>☐ 保存した（ロックされている場合は最上位のロックされていないルールセットへ Save as）うえでログアウトした</li>
+    <li>☐ 再ログイン後、同じ手順で測り直し、2 つの値がどちらもベースラインより低い</li>
+    <li>☐ Challenge ページで Mark as Complete をクリックした</li>
+  </ul>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="47.Debugging-Constellation-applications.ja.html">47 Debugging Constellation applications</a>（Tracer、UI Inspector、DevTools を実際に操作）。</li>
+    <li><b>この課題で練習するモジュール</b>：<a href="43.Measuring-system-performance.ja.html">43 Measuring system performance</a>、<a href="45.Debugging-system-performance.ja.html">45 Debugging system performance</a>。</li>
+    <li><b>ルートの前の項目</b>：<a href="45.Debugging-system-performance.ja.html">45 Debugging system performance</a>。</li>
+    <li><b>このディレクトリの関連ページ</b>：<a href="27.Keyed-Data-Pages.ja.html">27 Keyed Data Pages</a>（同じ職位データページのキー付きアクセス）、<a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.ja.html">28</a>（D_PositionList と Collect Personal Details ビュー）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/48.Accessing-sourced-data-in-a-Case.ja.html">48 Accessing sourced data in a Case</a>（スコープとリフレッシュ戦略の基礎）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Assessing application performance」Challenge (v11) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

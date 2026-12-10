@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Define run-time settings</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Define run-time settings</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="38.Define-run-time-settings.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Application Settings</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ なぜアドレスを固定で書いてはいけないのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Application Setting とは</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 4 つの値の型</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 カテゴリーと親カテゴリー</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Production level ごとに値を決める</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 実行時の値の取り方：D_pxGetApplicationSettingValue</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ Application Setting を 1 つ作る</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 Global Resource Settings との関係</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Define run-time settings</h1>
+  <div class="cn">環境によって変わる値（エンドポイント URL、ホスト名、タイムアウト）を Application Settings に置き、アプリケーションが開発・テスト・本番の間を移るときに Rule を変えずに済むようにする —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">System Administration</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ul>
+    <li>外部システムと連携するときに、なぜ Application Settings を設定するのかを説明できる。</li>
+    <li>Application Settings の設定項目を説明できる。</li>
+    <li>連携のためのリソースの設定を加えられる。</li>
+  </ul>
+  <p>ひとことで：Rule のフォームには「どこにつなぐか」を固定で書かず、「Application Settings から取る」とだけ書きます。それぞれの環境は自分の Production level に応じて自分の値を受け取ります。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>このページの章</th><th>原ページ</th><th>時間</th></tr>
+    <tr><td>0 概要</td><td><a href="https://academy.pega.com/module/define-run-time-settings/v7/in/92306" target="_blank">Module：Define run-time settings (v7) ↗</a></td><td>20 min</td></tr>
+    <tr><td>1.1 – 1.6、1.8</td><td><a href="https://academy.pega.com/topic/application-settings-feature/v5/in/92306/74741" target="_blank">Application Settings feature ↗</a>（4 つの小見出し：feature / categories / values / OOTB Data Page）</td><td>15 min</td></tr>
+    <tr><td>1.7 補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/application-setting-creating.html" target="_blank">Creating an application setting ↗</a>（30 で取得済み、今回本文を取り直し）</td><td>—</td></tr>
+    <tr><td>1.8 補足の根拠</td><td>Topic の末尾の Note が名前を挙げている Global Resource Settings のドキュメント：<a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/using-global-resource-settings.html" target="_blank">Using Global Resource Settings ↗</a>（docs の検索で URL を取得、本文は未取得）</td><td>—</td></tr>
+    <tr><td>3 総合問題</td><td>Module Quiz（5 min、問題は非公開のため本文をもとに自作）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚で全体をつかむ：1 つの設定、5 つの環境、5 つの値</h3>
+  <div class="hier">
+    <div class="lvl top">コネクターやメールアカウントなどの Rule：フィールドに URL を書かず、Application Setting を参照するだけ</div>
+    <div class="lvl stage">Application Setting（例：StockServiceURL、値の型は Text、カテゴリーは Integration）</div>
+    <div class="lvl process">1 Sandbox · 2 Development · 3 QA · 4 Staging · 5 Production —— レベルごとに 1 つの値</div>
+    <div class="lvl step">実行時：システムが今の環境の Production level を読む → 対応する欄の値を取る</div>
+    <div class="lvl alt">値を取る入り口：OOTB のデータページ D_pxGetApplicationSettingValue</div>
+  </div>
+
+  <div class="box tip">
+    <b>30、CSA 52 とのつながり</b>
+    <a href="30.Creating-a-SOAP-connector.ja.html#t3">30 の Task 3</a> では、すでに手を動かして 3 つの Application Settings（エンドポイント URL、応答のタイムアウト、Authentication Profile）を作り、SOAP コネクターで参照しました（<a href="30.Creating-a-SOAP-connector.ja.html#t3-4">3.4</a>）。このモジュールが話すのは、その操作の背後にある考え方です。Production level 1–5 の意味と、システムが今のレベルをどこで決めるかは CSA <a href="../system-architect-v8/52.Managing-application-access.ja.html#t2-5">52 の 2.5</a> を見てください。<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35</a> の ARO も同じレベルで判断します。
+  </div>
+
+  <div class="box">
+    <b>Module がすすめる Challenge はこのルートにない</b>
+    原ページには「Practice … Managing Application Settings v7」とありますが、SSA のルート表にはこの項目がなく、このディレクトリでは番号を付けません。その手を動かすところ（Application Setting を作る、連携の Rule で参照する）は <a href="30.Creating-a-SOAP-connector.ja.html#t3">30 の Task 3</a> ですでに練習しました。ルートの次の項目は <a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a> です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Topic の本文には 4 つの小見出しがあり、固定で書く例の図には番号付きの説明文があるので、原文どおりに書きました。補足の枠は 3 か所で、Academy での照合待ちです：補足 1（1.1）固定で書く例の図での「staging では正常、production ではエラー」の対比の描き方、補足 2（1.6）OOTB のデータページで値を取るイメージ図、補足 3（1.8）Application Settings と Global Resource Settings の関係（GRS のドキュメントはリンクしか取得していない）。原ページの理解度チェックはインタラクティブな問題で文字の問題文がないので、確認テストと総合問題は本文をもとに自作しています。
+    <br>用語：Production level は Pega の画面表記のまま英語で残しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application Settings feature <span class="en">Application Settings の機能</span></h2>
+  <div class="meta">Topic「Application Settings feature」に対応 · 15 分 · 原ページの小見出し：Application Settings feature / categories / values / Out-of-the-box Data Page
+    <a href="https://academy.pega.com/topic/application-settings-feature/v5/in/92306/74741" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ なぜアドレスを固定で書いてはいけないのか</h3>
+  <p>アプリケーションは本番に出る前にいくつもの環境を通ります：開発、品質保証（QA）、ステージング（staging）、そして最後が本番です。環境が変わるたびに、アプリケーションがつなぐ外部システムもたいてい変わります：<b>エンドポイント URL</b>（service endpoint URL）、<b>JNDI サーバー</b>、メールサーバーのホスト名……</p>
+  <p>原文の例：ある株式取引会社の Pega アプリケーションが、Web サービスを呼んで株価を取りつつ、メールサーバーにつないでユーザーに通知を送ります。原図の 4 つの番号：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>原図のラベル</th><th>意味</th></tr>
+    <tr><td>1</td><td>Hard-coded URL</td><td>サービスのエンドポイント URL とホスト名が staging の環境に合わせて Rule に固定で書かれ、staging ではすべて正常に動く</td></tr>
+    <tr><td>2</td><td>Web service connector</td><td>あるサーバー上の Web サービスにアクセスするコネクターの設定</td></tr>
+    <tr><td>3</td><td>Email server</td><td>アプリケーションがメールを送受信するメールサーバーの設定</td></tr>
+    <tr><td>4</td><td>Hard-coded URL now incorrect</td><td>コードを本番に移すと、固定で書いた値が間違いになる：誤った、または存在しないリソースを指し、システムが正しく動かない</td></tr>
+  </table>
+  </div>
+  <p>例では設定が 2 組しかありませんが、実際のアプリケーションには数十のコネクターがあることもあります。アプリケーションごと、Rule ごとに 1 つずつ直すのは時間がかかるうえ漏れやすく、リリースを遅らせます。</p>
+  <div class="box extra">
+    <b>補足 1：原図の対比の描き方（Academy での照合待ち）</b>
+    原図は左右 2 つに分かれていると考えられます：左は staging の環境で、コネクターもメールアカウントも staging のサーバーを指し、矢印がつながっています。右は同じ Rule のセットが production に移されたもので、矢印はまだ staging のアドレス（または存在しないアドレス）を指したままで、切れた形で描かれています。覚えるべきことは 1 つだけです：<b>Rule は引っ越したが、Rule に書いたアドレスはいっしょに変わらなかった</b>。
+  </div>
+
+  <h3 id="t1-2">1.2 Application Setting とは</h3>
+  <p><b>Application Settings</b> は環境ごとに外部システムを参照します：ある「環境によって変わりうる値」に名前を付け、環境ごとに別々に値を与えます。連携の Rule やデータのインスタンスはこの名前を参照するだけです。環境を移るとき、Rule とデータのインスタンスは<b>1 つも変える必要がありません</b>。</p>
+  <div class="two">
+    <div class="card"><h4>固定で書く</h4><p>コネクターの URL の欄に直接 <code>https://staging.example.com/stock</code> と書かれている。環境を変える = Rule を変える = 新しいバージョン = デプロイし直す。</p></div>
+    <div class="card"><h4>Application Setting を使う</h4><p>URL の欄で StockServiceURL を参照する。環境を変えても Rule はそのままで、システムがその環境に対応する値を自動で取る。</p></div>
+  </div>
+  <p>たとえ：Rule は「どこそこで荷物を受け取る」という共通の伝票で、Application Setting はそれぞれの倉庫の壁に貼られた住所の表です。伝票はどの倉庫でも使え、住所は壁を見ればわかります。</p>
+
+  <h3 id="t1-3">1.3 4 つの値の型</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>値の型（Value type）</th><th>Value の列の表示</th><th>典型的な用途</th></tr>
+    <tr><td>Text</td><td>テキストボックス</td><td>エンドポイント URL、ホスト名、タイムアウトの秒数</td></tr>
+    <tr><td>Boolean</td><td>チェックボックス</td><td>ある機能のスイッチ（モックのサービスを使うかどうかなど）</td></tr>
+    <tr><td>Enumerated list</td><td>ドロップダウンリスト</td><td>いくつかの決まった選択肢から 1 つ選ぶ</td></tr>
+    <tr><td>Class</td><td>クラス名</td><td>環境ごとに別のクラスを指す</td></tr>
+  </table>
+  </div>
+  <p>原文の Note：Value の列の見た目は Value type によって変わり、String/text を選ぶとテキストボックス、Boolean を選ぶとチェックボックスになります。公式ドキュメントの補足：値の型は、この設定が App Studio の <b>Application settings</b> のランディングページでどう表示されるかも決めます。</p>
+
+  <h3 id="t1-4">1.4 カテゴリーと親カテゴリー</h3>
+  <ul>
+    <li>1 つのアプリケーションには多くの Application Settings があることがあります。<b>カテゴリー（Categorization）</b>で関連する設定をまとめると、探しやすく、用途もわかりやすくなります。例：<b>Integration</b> のカテゴリーを作り、顧客データの連携に関わる設定はすべてそれに付けます。</li>
+    <li>カテゴリーには<b>親カテゴリー（Parent category）</b>を持たせることもでき、用途の近いカテゴリーをさらに 1 層まとめます。たとえば Security です。設定方法：カテゴリーの <b>Parent category ID</b> のフィールドで下矢印キーを押して親カテゴリーを選びます。</li>
+    <li>公式ドキュメントの大事な一文：<b>カテゴリーを指定しないと、その設定は App Studio の Application settings のランディングページに出てきません</b>。業務の管理者に App Studio で値を変えてもらいたいなら、必ずカテゴリーを付けます。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 ★ Production level ごとに値を決める</h3>
+  <p>同じ設定に <b>Production level</b>（本番のレベル）ごとに別々の値を与えます。実行時、システムは「今の Production level」に対応する値を使います。原文が挙げる 5 つのレベル：</p>
+  <div class="flow">
+    <div class="st">1 Sandbox</div><div class="arrow">→</div>
+    <div class="st">2 Development</div><div class="arrow">→</div>
+    <div class="st">3 Quality assurance</div><div class="arrow">→</div>
+    <div class="st">4 Staging</div><div class="arrow">→</div>
+    <div class="st process">5 Production</div>
+  </div>
+  <p>値を変える手順：変えたい Application Setting の Rule を開き、<b>Value</b> の列の該当する Production level の行に値を入れます。</p>
+  <div class="box">
+    <b>値を変える前の前提：Rule のあるルールセットがロックされていないこと</b>
+    原文：値を変える前に、この Application Setting が<b>ロックされていない</b>ルールセットにあることを確かめます。例：Production の欄の値を変えるなら、この設定は<b>本番用のルールセット</b>（production ruleset）にある必要があります。本番の環境のアプリケーションのルールセットはふつうロックされているので、変更を任せられる本番用のルールセットに入れます（<a href="05.Configuring-application-Rulesets.ja.html">05</a> で設定した Production Ruleset がまさにこの用途です）。
+  </div>
+  <div class="box tip">
+    <b>35、CSA 52 と同じ「レベル」</b>
+    ここでの 1–5 は、ARO の Production level や、システムのレコード（System）に設定する今のレベルと同じ番号の体系です。CSA <a href="../system-architect-v8/52.Managing-application-access.ja.html#t2-5">52 の 2.5</a> でシステムのレベルをどこで設定するかを説明しました。<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35</a> はこれを使って Privilege を通すかどうかを判断します。Application Setting はこれを使って値を選びます。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 実行時の値の取り方：D_pxGetApplicationSettingValue</h3>
+  <p>プラットフォームには OOTB のデータページ <b>D_pxGetApplicationSettingValue</b> があり、値を取るのを簡単にしてくれます：Application Settings を作って値を置くと、データページが「環境のプロパティの Rule」とこれらの値を組み合わせ、プロパティと値の組をクリップボードに書きます。</p>
+  <p>原文の例：Application Setting を新しく作り、ある連携の設定（環境ごとに値が違う）を置きます。実行時、システムは D_pxGetApplicationSettingValue のデータページにアクセスしてこれらの設定を読み込みます。</p>
+  <div class="box extra">
+    <b>補足 2：値を取るイメージ図（Academy での照合待ち）</b>
+    原図は「コネクター → D_pxGetApplicationSettingValue（パラメーターは設定の名前）→ 今の Production level を読む → 対応する値を返す」と考えられます。<a href="30.Creating-a-SOAP-connector.ja.html#t3-4">30 の 3.4</a> の実際の操作から見ると、コネクターのフォームで設定を参照するときは、ふつうフィールドの横で Application Setting を選ぶだけで、データページの参照を手で書く必要はありません。データページはプラットフォームが裏で使う値の通り道で、Data Transform や When などで明示的に参照して、ある設定の値を取ることもできます。
+  </div>
+
+  <h3 id="t1-7">1.7 ★ Application Setting を 1 つ作る</h3>
+  <p>公式ドキュメント Creating an application setting に沿って：</p>
+  <ol>
+    <li>Dev Studio のヘッダーで <b>Create › SysAdmin › Application Settings</b>。</li>
+    <li><b>Label</b>：設定の用途を書きます。スペースと特殊文字を除いたものが既定の名前になります。名前を変えるなら <b>Edit</b> をクリックして <b>Identifier</b> を変えます（英字で始まり、英数字のみ、スペースなし）。</li>
+    <li><b>Owning Ruleset</b>：アプリケーション名を入れ、この設定の<b>名前空間</b>にします。ドキュメントはわざわざ、フィールド名は Ruleset でも値があるルールセットの名前と同じである必要はないと説明しています。</li>
+    <li>ブランチで開発しているときは、Context の区画の <b>Development branch</b> でブランチを選びます。</li>
+    <li><b>Add to ruleset</b>：この設定を置くルールセット（本番のアプリケーションのルールセット）を選びます。</li>
+    <li><b>Create and open</b> をクリックします。</li>
+    <li>任意：<b>Category</b> で下矢印キーを押してカテゴリーを選びます（選ばないと App Studio のランディングページに出ない、1.4 参照）。</li>
+    <li><b>Value type</b>：値の型を選びます（1.3）。</li>
+    <li>Production level ごとに値を入れます（1.5）。</li>
+    <li>任意：<b>Display</b> タブ。<b>Hide the setting in landing page</b> にチェックを入れると App Studio のランディングページから隠せます。<b>View for landing page</b> は既定で <code>pzSettingDefaultViewInLP</code> の Section で表示され、別の Section に変えられます。</li>
+    <li><b>Save</b>。</li>
+  </ol>
+  <div class="box tip">
+    <b>30 のインスタンスでの対応する値</b>
+    <a href="30.Creating-a-SOAP-connector.ja.html#t3-2">30 の 3.2</a> でエンドポイント URL の設定を作ったとき、Owning Ruleset に入れたのは <b>HRAppsV2Int</b>（連携のルールセット）でした。これはまさに「名前空間にすぎない」ことを裏づけます：連携に関わる設定は連携の層の名前の下にまとめて置かれます。
+  </div>
+
+  <h3 id="t1-8">1.8 Global Resource Settings との関係</h3>
+  <p>原文の末尾の Note：さらに知りたいなら、Configuring dynamic references to external systems by using the <b>Global Resource Settings</b> feature を見てください。docs の検索では、同じテーマのドキュメントとして Using Global Resource Settings、Global Resource Setting fields、Utility functions for Global Resource Settings などがあります。</p>
+  <div class="box extra">
+    <b>補足 3：GRS とは何か（推定、ドキュメントでの照合待ち）</b>
+    Global Resource Settings（GRS）はより古い「動的な参照」の仕組みと考えられます：コネクターやメールアカウントなどの Rule のフィールドに文字どおりの値を書かず、クリップボードのページのプロパティを指す参照（<code>=あるページ.あるプロパティ</code> の形）を書き、データページやデータのインスタンスが環境ごとにこれらのプロパティに値を入れます。Application Settings は、GRS の考え方に「Production level ごとに欄を分けて値を置く + App Studio のランディングページで変えられる」という管理の層を加えたものと見ることができます。どちらも同じ問題を解決します：<b>Rule は変えず、値は環境によって変わる</b>。試験で「環境を移っても Rule を変えない」問題が出たらどちらも当てはまります。問題が「Production level ごとに違う値を与える」とはっきり書いているときは Application Settings を選びます。
+  </div>
+
+  <h3 id="t1-q">1.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. アプリケーションを staging から production に移した後、コネクターが外部のサービスにつながらない。いちばんありそうな設計の問題は？</summary>
+    <div class="ans">エンドポイント URL など環境に関わる値が Rule に固定で書かれていて、Application Settings で参照していないことです。</div></details>
+  <details class="quiz"><summary>Q2. Application Setting には 4 つのどの値の型がありますか？</summary>
+    <div class="ans">Text、Boolean、Enumerated list、Class です。</div></details>
+  <details class="quiz"><summary>Q3. 原文が挙げる 5 つの Production level は順に何ですか？</summary>
+    <div class="ans">1 Sandbox、2 Development、3 Quality assurance、4 Staging、5 Production です。</div></details>
+  <details class="quiz"><summary>Q4. Production の欄の値を変えるには、この設定はどんなルールセットにあるべきですか？</summary>
+    <div class="ans">ロックされていないルールセット、たとえば本番用のルールセットです。</div></details>
+  <details class="quiz"><summary>Q5. Application Setting の値を取るために、プラットフォームはどの OOTB のデータページを用意していますか？</summary>
+    <div class="ans">D_pxGetApplicationSettingValue です。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英語</th><th>日本語</th><th>ひとこと</th></tr>
+    <tr><td>Application Settings</td><td>アプリケーションの設定</td><td>環境ごとに値を置き、Rule が参照する設定のレコード</td></tr>
+    <tr><td>Hard-coded value</td><td>固定で書いた値</td><td>Rule のフォームに直接書いた文字どおりの値で、環境を移ると使えなくなる</td></tr>
+    <tr><td>Endpoint URL</td><td>エンドポイント URL</td><td>コネクターが外部のサービスを呼ぶアドレス</td></tr>
+    <tr><td>JNDI server</td><td>JNDI サーバー</td><td>Java の名前とディレクトリのサービスで、データソースなどのリソースを探すのに使う</td></tr>
+    <tr><td>Value type</td><td>値の型</td><td>Text / Boolean / Enumerated list / Class</td></tr>
+    <tr><td>Category / Parent category</td><td>カテゴリー / 親カテゴリー</td><td>設定をまとめる。カテゴリーがないと App Studio のランディングページに出ない</td></tr>
+    <tr><td>Production level</td><td>本番のレベル</td><td>1 Sandbox から 5 Production まで、どの欄の値を取るかを決める</td></tr>
+    <tr><td>Production Ruleset</td><td>本番用のルールセット</td><td>本番の環境でも変更できるルールセットで、Production の値を変えるときに使う</td></tr>
+    <tr><td>Owning Ruleset</td><td>所属の名前空間</td><td>名前はルールセットのようだが、実際は名前空間にすぎない</td></tr>
+    <tr><td>D_pxGetApplicationSettingValue</td><td>設定の値を取る OOTB のデータページ</td><td>設定と値をクリップボードに書く</td></tr>
+    <tr><td>Global Resource Settings (GRS)</td><td>グローバルなリソースの設定</td><td>より古い動的な参照の仕組みで、同じく「Rule は変えず、値は環境によって変わる」を解決する</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>Application Settings vs Configuration Settings（CSA 41）</h4><p>CSA <a href="../system-architect-v8/41.Creating-and-setting-application-variables.ja.html">41</a> の Configuration settings は業務が調整できるアプリケーションの変数（承認金額の上限など）です。このモジュールの Application Settings は「環境によって変わる技術的な値」が中心で、Production level ごとに欄が分かれます。</p></div>
+    <div class="card"><h4>Owning Ruleset vs Add to ruleset</h4><p>Owning Ruleset は名前空間にすぎません（アプリケーション名を入れる）。Add to ruleset がこの Rule が本当に置かれるルールセットです。</p></div>
+    <div class="card"><h4>Production level が使われる 3 か所</h4><p>システムのレコードに「今のレベル」を設定する。ARO に「どのレベルで通すか」を設定する（35）。Application Setting にレベルごとに欄を分けて値を置く。番号は同じ体系です。</p></div>
+    <div class="card"><h4>値を変える vs Rule を変える</h4><p>環境を移るときは、その環境の値が正しければよいだけです。Rule そのものは変えず、新しいバージョンも出しません。これが Application Settings の価値のすべてです。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz（自作）</span></h2>
+  <details class="quiz"><summary>Q1. あるアプリケーションには 30 のコネクターがあり、新しい環境にデプロイするたびに URL を手で直している。どう作り直しますか？</summary>
+    <div class="ans">環境によって変わる値ごとに Application Setting を作り、Production level ごとに値を入れます。コネクターではこれらの設定を参照するように変えます。</div></details>
+  <details class="quiz"><summary>Q2. 新しく作った Application Setting が App Studio の Application settings のランディングページに見つからない。なぜですか？</summary>
+    <div class="ans">Category を指定していないか、Display タブで Hide the setting in landing page にチェックを入れたからです。</div></details>
+  <details class="quiz"><summary>Q3. 環境ごとに違う「モックのサービスを呼ぶかどうか」のスイッチが必要です。どの値の型を選びますか？</summary>
+    <div class="ans">Boolean で、Value の列はチェックボックスで表示されます。</div></details>
+  <details class="quiz"><summary>Q4. QA の環境と本番の環境は同じ Rule のセットを使うのに、なぜ違うエンドポイントを受け取れるのですか？</summary>
+    <div class="ans">2 つの環境のシステムの Production level が違い（3 と 5）、実行時にそれぞれの欄の値を取るからです。</div></details>
+  <details class="quiz"><summary>Q5. Owning Ruleset のフィールドには、必ず実在するルールセットの名前を入れなければなりませんか？</summary>
+    <div class="ans">その必要はありません。名前空間の役割しかなく、ふつうはアプリケーション名を入れます。置く場所は Add to ruleset で決まります。</div></details>
+  <details class="quiz"><summary>Q6. 連携に関わる数十の設定を分類し、さらにセキュリティに関わるいくつかの分類をまとめたい。どうしますか？</summary>
+    <div class="ans">Integration などのカテゴリーを作って設定に付けます。さらに Security のような親カテゴリーを作り、子のカテゴリーの Parent category ID でそれを選びます。</div></details>
+  <details class="quiz"><summary>Q7. 本番の環境ではアプリケーションのルールセットがロックされているが、運用の担当者は本番のエンドポイントを変えられる必要がある。設定はどこに置きますか？</summary>
+    <div class="ans">ロックされていない本番用のルールセットに置き、Production の欄の値を変えます。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="37.Auditing-changes-to-the-value-of-fields.ja.html">37 Auditing changes to the value of fields</a>。</li>
+    <li><b>ルートの次の項目</b>：<a href="39.Activities-and-Automations.ja.html">39 Activities and Automations</a>（3 Topics）。</li>
+    <li><b>練習済みの手を動かす版</b>：<a href="30.Creating-a-SOAP-connector.ja.html#t3">30 Creating a SOAP connector の Task 3</a>（3 つの Application Settings + コネクターでの参照）。Module がすすめる「Managing Application Settings v7」はこのルートにありません。</li>
+    <li><b>関連</b>：<a href="29.Exchanging-data-with-other-applications.ja.html">29 Exchanging data with other applications</a>（コネクターの 8 つの手順のうち「どこにつなぐか」の手順）、<a href="05.Configuring-application-Rulesets.ja.html">05 Configuring application Rulesets</a>（本番用のルールセット）、<a href="35.Using-RBAC-to-manage-access-to-dashboards.ja.html">35</a>（同じ Production level の体系）。</li>
+    <li><b>CSA ルート</b>：<a href="../system-architect-v8/52.Managing-application-access.ja.html#t2-5">52 の 2.5 Production level</a>、<a href="../system-architect-v8/41.Creating-and-setting-application-variables.ja.html">41 Creating and setting application variables</a>（Configuration settings との対比）。</li>
+    <li><b>このディレクトリで後から作った関連ノート</b>：<a href="45.Debugging-system-performance.ja.html#t1-8">45 の 1.8</a>（アラートのしきい値は DSS で調整する：prconfig/…/default。Application Settings とは別の仕組み）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Define run-time settings」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

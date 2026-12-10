@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Access control</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Access control</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="33.Access-control.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. 基于角色的访问控制 RBAC</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 安全要在开发中途做</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 RBAC 模型：按角色发权限</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 认证 vs 授权</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 登录时 Pega 怎样选应用和门户</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ RBAC 的七种记录</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. 权限继承与依赖角色</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 权限也沿类继承</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 默认 Access Role 与依赖角色</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 常用的标准 Access Role</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 覆盖规则与顺序</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 只在需要的类层级定制 ARO</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 例子：QA 角色的两个依赖角色</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li><a href="#t3">3. 附件分类</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 为什么要给附件分类</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 五种附件类型</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 用 Privilege 和 When 控制分类</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 例子与配置步骤</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 附件级安全</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 自测</a></li>
+    <li><a href="#t4">4. 基于属性的访问控制 ABAC</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ABAC 是什么</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ RBAC 管粗、ABAC 管细</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 配置三步与开关</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ Access Control Policy Condition</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ Access Control Policy 的六种 Action</a></li>
+    <li class="lvl2"><a href="#t4-6">4.6 适用类、继承与 RBAC 的关系</a></li>
+    <li class="lvl2"><a href="#t4-7">4.7 属性从哪来：三种数据类型</a></li>
+    <li class="lvl2"><a href="#t4-q">4.8 自测</a></li>
+    <li><a href="#t5">5. 基于客户端的访问控制 CBAC</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 CBAC 与数据隐私法</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 GDPR 的七条原则</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 应用结构：请求管理应用 + 业务应用</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 CBAC Rule</a></li>
+    <li class="lvl2"><a href="#t5-q">5.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">6. 术语表与易混点</a></li>
+    <li><a href="#quiz">7. 模块综合练习</a></li>
+    <li><a href="#next">8. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Access control</h1>
+  <div class="cn">用 RBAC、ABAC、CBAC 三种模型保护应用：谁能用什么功能、谁能看哪条数据、客户能管自己的哪些数据 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">约 1 小时 5 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Security</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+    <span class="tag">必修</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>说出配置 RBAC 用到的记录类型；</li>
+    <li>会基于依赖角色定制 Access Role；</li>
+    <li>说明附件分类在安全上的作用；</li>
+    <li>区分 ABAC 和 RBAC；</li>
+    <li>说明 Access Control Policy 和 Access Control Policy Condition 各管什么；</li>
+    <li>说明 CBAC Rule 在保护应用中的作用。</li>
+  </ul>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/access-control/v4/in/92306" target="_blank">Module：Access control (v4) ↗</a></td><td>1 h 5 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/role-based-access-control-rbac/v6/in/92306/74856" target="_blank">Role-based access control (RBAC) ↗</a></td><td>10 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/permission-inheritance-and-dependent-roles/v6/in/92306/74856" target="_blank">Permission inheritance and dependent roles ↗</a></td><td>10 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/attachment-categories/v4/in/92306/74856" target="_blank">Attachment categories ↗</a></td><td>10 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/attribute-based-access-control-abac-security-model/v5/in/92306/74856" target="_blank">Attribute-based access control (ABAC) security model ↗</a></td><td>10 min</td></tr>
+    <tr><td>5</td><td><a href="https://academy.pega.com/topic/client-based-access-control/v5/in/92306/74856" target="_blank">Client-based access control ↗</a></td><td>15 min</td></tr>
+    <tr><td>3.4 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/restricting-user-actions-case-attachments.html" target="_blank">Restricting user actions for Case attachments ↗</a>（docs 搜索补抓）</td><td>—</td></tr>
+    <tr><td>4.4 / 4.5 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy-condition.html" target="_blank">Creating an access control policy condition ↗</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/create-access-control-policy.html" target="_blank">Creating an access control policy ↗</a>（为 34 抓的，这里也用）</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：三种模型各管哪一层</h3>
+  <div class="hier">
+    <div class="lvl top">认证（Operator ID）：你是谁 → 授权：你能做什么</div>
+    <div class="lvl stage">RBAC：按 Access Group 里的 Access Role 授权 —— 管功能、管一整类对象（ARO / Access Deny / Privilege）</div>
+    <div class="lvl process">ABAC：比较用户属性和对象属性 —— 管某几条记录、某几个字段（Policy + Policy Condition）</div>
+    <div class="lvl step">附件分类：对一类附件按 Privilege / When 放开增删改查</div>
+    <div class="lvl alt">CBAC：让客户本人查看、更正、删除自己的个人数据（GDPR / CCPA）</div>
+  </div>
+
+  <div class="box tip">
+    <b>和 CSA 的衔接</b>
+    CSA <a href="../system-architect-v8/51.Application-security.html#t3-3">51 的 3.3</a> 已经说过"授权有三种互补的模型"，本模块把它们逐个展开。Access Group、Access Role、ARO、Access Deny 的基础见 CSA <a href="../system-architect-v8/52.Managing-application-access.html#t1-4">52 的 1.4</a> 和 <a href="../system-architect-v8/52.Managing-application-access.html#t2-2">2.2</a>；App Studio 的 Persona access 页面落在哪条记录上，见 CSA <a href="../system-architect-v8/53.Managing-application-access-through-Personas.html#t1-4">53 的 1.4</a>。多个 Role 冲突时"取最宽松"见 CSA <a href="../system-architect-v8/52.Managing-application-access.html#t1-5">52 的 1.5</a>，本页 2.6 的 QA 例子就是它。
+  </div>
+
+  <div class="box">
+    <b>推荐的 Challenge 和路线表对不上</b>
+    Module 页推荐的练习是 "Securing an application using attribute-based access control v8" 和 "Using RBAC to organize and manage access to case attachments v7"。路线页上对应的是 <a href="34.Securing-an-application-using-attribute-based-access-control.html">34（ABAC，v9）</a>和 <a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35 Using RBAC to manage access to dashboards（v1）</a>：后一个换成了控制 Dashboards 菜单，不是附件。以路线页链接为准；附件分类的配置步骤本页 3.4 按官方文档写了。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Topic 1 和 Topic 5 各有两张"点 + 号"的交互图抓不到，Topic 2 的知识检查只有题干。补充框 5 处，都待 Academy 核对：补充一（1.4）登录时认证、授权的走向；补充二（1.5）七种记录之间的关系；补充三（2.6）知识检查的答案；补充四（5.2）GDPR 七条原则；补充五（5.3）请求管理应用处理请求的流程。3.4、4.4、4.5 的操作细节来自官方文档，算原文依据。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Role-based access control (RBAC) <span class="en">基于角色的访问控制</span></h2>
+  <div class="meta">对应 Topic：Role-based access control (RBAC) · 10 min
+    <a href="https://academy.pega.com/topic/role-based-access-control-rbac/v6/in/92306/74856" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 安全要在开发中途做</h3>
+  <p>数据泄露会带来客户流失、法律和经济处罚，所以应用和数据安全是头等大事。常见的安全需求，大多可以靠"控制用户能用哪些功能"来满足。</p>
+  <div class="box">
+    <b>原文 Note</b>
+    访问控制要在<b>每个功能开发时</b>一起做，不是留到开发周期末尾再补。
+  </div>
+
+  <h3 id="t1-2">1.2 RBAC 模型：按角色发权限</h3>
+  <p>例子：员工考评流程里有一个"批准加薪"的 Assignment，送进人力资源（HR）部所有人都能看的公共 Work Queue。但加薪属于薪酬信息，只能让 HR 里获授权的人看到，以减少个人身份信息（PII）被越权访问的机会。</p>
+  <p><b>RBAC（role-based access control）</b>把用户编进角色，再给每个角色分配合适的权限。这里就建一个"可以看薪酬"的 HR 角色，授予它批准加薪的权限；没被授予的其他角色就批不了。</p>
+  <div class="two">
+    <div class="card"><h4>类比</h4><p>公司门禁：不是给每个人单独配哪几扇门，而是"财务岗"一张卡、"HR 岗"一张卡。人换岗就换卡，规则不用改。</p></div>
+    <div class="card"><h4>好处</h4><p>人多时只维护"角色 → 权限"一张表；新人入职只需放进对应角色。</p></div>
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 认证 vs 授权</h3>
+  <p>Pega 的 RBAC 建立在两件事上：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th></th><th>认证 Authentication</th><th>授权 Authorization</th></tr>
+    <tr><td>回答的问题</td><td>你是谁</td><td>你能用哪些应用、能做哪些 Action、能看哪些信息</td></tr>
+    <tr><td>怎样做</td><td>校验用户名、密码等登录凭据</td><td>看用户所属的 Access Group</td></tr>
+    <tr><td>在 Pega 里落在哪</td><td><b>Operator ID</b> 记录：存认证所需信息</td><td><b>Access Group</b> 记录：列出获授权的应用和分给成员的角色</td></tr>
+  </table>
+  </div>
+  <p>用户登录时，Pega 找到这个用户的<b>默认 Access Group</b>，在指定的门户（Portal）里打开对应应用。一个用户可以属于多个 Access Group，但<b>同一时刻只有一个生效</b>。</p>
+
+  <h3 id="t1-4">1.4 登录时 Pega 怎样选应用和门户</h3>
+  <div class="flow">
+    <div class="st">输入用户名、密码</div>
+    <div class="st process">认证：校验 Operator ID</div>
+    <div class="st">读 Operator ID 上的默认 Access Group</div>
+    <div class="st process">授权：Access Group 给出应用、角色、默认门户</div>
+    <div class="st alt">在默认门户里打开应用</div>
+  </div>
+  <div class="box extra">
+    <b>补充一：交互图里的走向（待 Academy 核对）</b>
+    原文这里是一张"点 + 号"的图。按平台标准行为：Operator ID 记录列出这个人能用的 Access Group 并标一个默认；Access Group 记录写着应用名和版本、Access Role 列表、默认门户。登录后用户可以在门户里切换到另一个 Access Group（切换应用），切过去后权限按新 Access Group 算。
+  </div>
+
+  <h3 id="t1-5">1.5 ★ RBAC 的七种记录</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>记录</th><th>作用</th></tr>
+    <tr><td><b>Access Group</b></td><td>为一组用户指定应用、默认门户和分配的 Access Role</td></tr>
+    <tr><td><b>Role</b>（Access Role Name）</td><td>维护和这个角色关联的全部访问记录</td></tr>
+    <tr><td><b>Access Deny</b></td><td>在特定条件下拒绝用户访问</td></tr>
+    <tr><td><b>Access of Role to Object（ARO）</b></td><td>指定授予某个角色、在某个访问类上的权限</td></tr>
+    <tr><td><b>Class</b></td><td>定义对象的集合，供其他类或本类实例使用</td></tr>
+    <tr><td><b>Privilege</b></td><td>把一个 Access Role 和需要保护的 Rule 关联起来</td></tr>
+    <tr><td><b>Rule</b></td><td>应用行为的构件</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充二：七种记录怎样连起来（待 Academy 核对）</b>
+    原文第二张交互图讲的是这七者的关系。按平台标准结构：Access Group → 列出若干 Role；每个 Role 下有若干 ARO（一条 ARO = 一个 Role × 一个 Class，写明能否打开、修改、删除、跑报表等，以及授予哪些 Privilege）；需要额外保护的 Rule（比如一个 Flow Action、一个 When 判断用的功能点）上声明"需要某 Privilege"，只有 ARO 里拿到这个 Privilege 的角色才能用；Access Deny 和 ARO 结构相同，但用来明确拒绝。<a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35</a> 正好把 Privilege → Role（ARO）→ 使用点这条链完整走一遍。
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. RBAC 的基本思路是什么？</summary>
+    <div class="ans">把用户编进角色，按角色分配权限。</div></details>
+  <details class="quiz"><summary>Q2. 认证和授权分别落在哪种记录上？</summary>
+    <div class="ans">认证：Operator ID；授权：Access Group。</div></details>
+  <details class="quiz"><summary>Q3. 用户属于三个 Access Group，登录后用哪个？</summary>
+    <div class="ans">默认的那个；同一时刻只有一个 Access Group 生效。</div></details>
+  <details class="quiz"><summary>Q4. ARO 和 Access Deny 的区别？</summary>
+    <div class="ans">ARO 授予某角色在某类上的权限；Access Deny 在特定条件下拒绝访问。</div></details>
+  <details class="quiz"><summary>Q5. Privilege 记录起什么作用？</summary>
+    <div class="ans">把 Access Role 和需要保护的 Rule 关联起来：拿到这个 Privilege 的角色才能用那个 Rule。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Permission inheritance and dependent roles <span class="en">权限继承与依赖角色</span></h2>
+  <div class="meta">对应 Topic：Permission inheritance and dependent roles · 10 min
+    <a href="https://academy.pega.com/topic/permission-inheritance-and-dependent-roles/v6/in/92306/74856" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 权限也沿类继承</h3>
+  <p>和其他 Rule 一样，配在父类上的权限会被子类继承。配在 <code>Work-</code> 上的权限，对 <code>Work-Claim</code>、<code>Work-Claim-Boat</code>、<code>Work-Claim-Boat-Service</code> 都生效。</p>
+  <p>但常有少数权限要因角色而异，比如某些用户能在一个 Case Type 里跑报表、在另一个里不能。Pega 的做法是：<b>从父类继承大部分设置，只覆盖需要定制的那几项</b>，其余保持默认。</p>
+
+  <h3 id="t2-2">2.2 默认 Access Role 与依赖角色</h3>
+  <p>新建应用时，Pega 自动建四个 Access Role：管理员、作者、经理、用户（Administrators、Authors、Managers、Users）。每个应用专属角色都从平台自带的一个<b>标准 Access Role</b> 继承权限，被继承的那个叫<b>依赖角色（dependent role）</b>。</p>
+  <ul>
+    <li>依赖角色让你只在特殊用例上定制权限，其余照搬标准角色。</li>
+    <li>好处：各应用的权限更统一，访问模型更好维护。</li>
+    <li>例：应用的 <code>&lt;应用名&gt;:Author</code> 基于标准角色 <code>PegaRULES:SysAdm4</code>，它列的是应用开发者的默认访问设置。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 常用的标准 Access Role</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Access Role</th><th>用途</th></tr>
+    <tr><td>PegaRULES:SysAdm4</td><td>功能齐全的开发者</td></tr>
+    <tr><td>PegaRULES:User1</td><td>能力有限的应用用户，只能处理自己 Worklist 上的 Assignment</td></tr>
+    <tr><td>PegaRULES:User4</td><td>能力更广的用户：能打开应用里任何工作对象，但只能处理自己 Worklist 上的 Assignment</td></tr>
+    <tr><td>PegaRULES:WorkMgr4</td><td>功能齐全的工作经理，能查看和更新委托 Rule</td></tr>
+    <tr><td>PegaRULES:SysArch4</td><td>定义 Process、类、属性，也可能开发 activity 的开发者</td></tr>
+  </table>
+  </div>
+  <p>更多标准角色见官方文档 Standard Access Roles（原文 Note）。</p>
+
+  <h3 id="t2-4">2.4 ★ 覆盖规则与顺序</h3>
+  <ul>
+    <li><b>Access Role Name 记录上配的权限，覆盖所有依赖角色上的同类权限。</b></li>
+    <li>在 Access Role Name 记录上点 <b>Manage dependent roles</b> 可以查看它用了哪些依赖角色。</li>
+    <li>原文 Note：依赖角色之间对同一个类的权限不同时，<b>顺序有关系</b>：沿依赖角色列表检查，一旦某个相关的 ARO 明确授予或拒绝，就停止检查。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 ★ 只在需要的类层级定制 ARO</h3>
+  <p>为可复用和可变更而设计：从 Access Role 的默认权限出发，只在需要的地方定制。</p>
+  <ol>
+    <li>确定要定制权限的 Action 和类；</li>
+    <li>判断标准 Access Role 的默认权限够不够：够就不用定制；</li>
+    <li>不够就在应用类层级里<b>合适的那一层</b>建 ARO。</li>
+  </ol>
+  <div class="box">
+    <b>原文 Caution</b>
+    在应用层配了某个 ARO，就覆盖了依赖角色里对应的 ARO，之后依赖角色那条 ARO 的任何变化都会被忽略。所以只在真要改的地方配。
+  </div>
+  <p>例：Auditor 要对 <code>Work-Claims-Auto</code> 和 <code>Work-Claims-Boat</code> 两类 Case 及其子 Case 只读。ARO 配在它们的共同父类 <code>Work-Claims</code> 上，一条管两个。</p>
+
+  <h3 id="t2-6">2.6 例子：QA 角色的两个依赖角色</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>作用</th></tr>
+    <tr><td>PegaRULES:AutoTest</td><td>标准角色，能用自动化单元测试；带 @baseclass 上的 AutomatedTesting Privilege</td></tr>
+    <tr><td>PegaRULES:EditorCollaborator</td><td>标准角色，给以编辑身份参与开发的协作者：能查看和修改应用资产；对 Data-Admin-Operator-AccessGroup、Data-Admin-Operator-ID、Rule- 有写实例权限（2）</td></tr>
+    <tr><td><b>QA</b>（自定义）</td><td>依赖上面两个角色：两者之间<b>取最宽松</b>的权限。还需要访问功能测试 Rule，于是另建一条 ARO</td></tr>
+    <tr><td>ARO（Rule-Test-Functional-Case）</td><td>和 QA 角色关联，授予功能测试 Rule 的访问权</td></tr>
+  </table>
+  </div>
+  <p>思路：先靠依赖角色拿到绝大部分权限，只为缺的那一类加一条 ARO。</p>
+  <h4>知识检查</h4>
+  <p>码头的 Service Agent 继承 PegaRULES:User1，Service Manager 继承 PegaRULES:WorkMgr4。两者都能查看 <code>Marina-Service-Data-Painting</code> 和 <code>Marina-Service-Data-Repair</code> 里的数据，但只有 Manager 能删。最佳做法是什么？</p>
+  <div class="box extra">
+    <b>补充三：答案与理由（按本 Topic 规则推断，待 Academy 核对）</b>
+    选"在 <code>Marina-Service-Data-</code> 类上为 Service Manager 配一条 ARO，加上删除权限"。理由：两个数据类有共同父类，按 2.5 在合适的类层级配一条就够，比在两个子类各配一条好维护；Access Deny 和 Privilege 都不是这里的工具（前者拒绝、后者保护某个 Rule）。
+  </div>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. 什么是依赖角色？</summary>
+    <div class="ans">应用专属 Access Role 从中继承权限的那个标准 Access Role。</div></details>
+  <details class="quiz"><summary>Q2. 应用的 Author 角色默认基于哪个标准角色？</summary>
+    <div class="ans">PegaRULES:SysAdm4。</div></details>
+  <details class="quiz"><summary>Q3. Access Role Name 上配的权限和依赖角色的权限冲突时听谁的？</summary>
+    <div class="ans">Access Role Name 上的，它覆盖依赖角色。</div></details>
+  <details class="quiz"><summary>Q4. 在应用层配了某 ARO 后，依赖角色对应 ARO 的改动还生效吗？</summary>
+    <div class="ans">不生效，会被忽略。所以只在真要改的地方配。</div></details>
+  <details class="quiz"><summary>Q5. 一个角色有两个依赖角色，权限按什么合并？</summary>
+    <div class="ans">两者之间取最宽松的权限（QA 例子）。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Attachment categories <span class="en">附件分类</span></h2>
+  <div class="meta">对应 Topic：Attachment categories · 10 min
+    <a href="https://academy.pega.com/topic/attachment-categories/v4/in/92306/74856" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 为什么要给附件分类</h3>
+  <p>Case 常要用户上传文件，比如车险理赔要事故报告和维修报价才能批。<b>附件分类（attachment category）</b>用来区分不同的附件，而且自带安全功能：可以按分类管理访问，比如事故报告给一组人看，维修报价给另一组人看。</p>
+  <p>原文 Note：管理附件分类只是安全的一方面，完整的安全实践见 Security Checklist（CSA <a href="../system-architect-v8/51.Application-security.html#t1-4">51 的 1.4</a>）。</p>
+
+  <h3 id="t3-2">3.2 五种附件类型</h3>
+  <p>每个分类可以指定允许哪些内容类型：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>类型</th><th>说明</th></tr>
+    <tr><td>File</td><td>文档文件，如 Office 文件</td></tr>
+    <tr><td>Note</td><td>输入文字的备注</td></tr>
+    <tr><td>Screenshot</td><td>图片，如 JPG、PNG</td></tr>
+    <tr><td>URL</td><td>网页链接</td></tr>
+    <tr><td>Correspondence</td><td>一个 Correspondence Rule</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-3">3.3 ★ 用 Privilege 和 When 控制分类</h3>
+  <ul>
+    <li>给分类加 <b>Privilege</b>：勾选"拥有这个 Privilege 的用户能做哪些 Action"。</li>
+    <li>给分类加 <b>When</b> 条件：勾选"条件为真时能做哪些 Action"。</li>
+    <li>原文 Tip：要永远拒绝某个 Action，用标准 When Rule <code>Never</code>；永远允许，用 <code>Always</code>。</li>
+  </ul>
+  <div class="box">
+    <b>三个条件同时满足才能做</b>
+    用户要执行某 Action，必须：所有 When 条件都为真，<b>并且</b>属于要求的团队，<b>并且</b>至少拥有一个要求的 Privilege。
+  </div>
+  <p>注意这里用的是普通的 <b>When Rule</b>，不是 ABAC 用的 Access When Rule（原文特意点明）。</p>
+
+  <h3 id="t3-4">3.4 例子与配置步骤</h3>
+  <h4>原文的配置例子</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>配置</th><th>效果</th></tr>
+    <tr><td>Delete own：Privilege DeleteOwn 或 AdministerWorkQueue</td><td>有其中之一就能删<b>自己</b>传的附件</td></tr>
+    <tr><td>Delete any：Privilege DeleteOthers 或 AdministerWorkQueue</td><td>有其中之一就能删<b>任何人</b>的附件</td></tr>
+    <tr><td>When：IsCurrentStageSubmit</td><td>这个 When 为真时，能新建、编辑、查看附件</td></tr>
+  </table>
+  </div>
+  <h4>操作步骤（Restricting user actions for Case attachments）</h4>
+  <ol>
+    <li>Dev Studio 导航栏点 <b>App</b>，在 Case Type 的类下展开 <b>Process</b>，点 <b>Attachment Category</b>，打开要配的分类。</li>
+    <li><b>Availability</b> 标签：勾选支持的附件类型。</li>
+    <li><b>Security</b> 标签：
+      <ul>
+        <li>按 Privilege 限制：在 Access control list by privilege 区填 Privilege，勾选它授予的操作（如 Delete own），可 Add privilege 加多条；</li>
+        <li>按 When 限制：在 Access control list by When Rule 区填 When，勾选条件为真时允许的操作（如 Create），可 Add when 加多条。</li>
+      </ul></li>
+    <li>可选：勾 <b>Enable attachment-level security</b>（3.5）。</li>
+    <li>Save。</li>
+  </ol>
+  <ul>
+    <li>文档 Note：运行时只对 <b>File 和 URL</b> 类型的附件生效。</li>
+    <li>文档 Note：<b>没配不等于禁止</b>。比如只配了"允许新建"，还要另配条件限制编辑、查看、删除，否则这些操作不受限。</li>
+    <li>配完要把 Privilege 授给需要的 Access Role（下一步就是 <a href="35.Using-RBAC-to-manage-access-to-dashboards.html#t2-2">35 的 2.2</a> 那种操作）。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 附件级安全</h3>
+  <p>除了按分类控制，还可以控制分类里<b>单个附件</b>：用户上传时指定一个或多个 Work Group，只有这些团队能访问这个附件。在附件分类记录的 Security 标签勾 <b>Enable attachment-level security</b> 开启。Work Group 见 SSA <a href="21.Organization-records.html#t1-3">21 的 1.3</a>。</p>
+
+  <h3 id="t3-q">3.6 自测</h3>
+  <details class="quiz"><summary>Q1. 附件分类除了归类，还有什么作用？</summary>
+    <div class="ans">按分类控制哪些用户能对附件做哪些操作。</div></details>
+  <details class="quiz"><summary>Q2. 想让某个操作永远不允许，用哪个 When？</summary>
+    <div class="ans">标准 When Rule Never。</div></details>
+  <details class="quiz"><summary>Q3. 用户要能执行某操作，需要满足哪三项？</summary>
+    <div class="ans">所有 When 为真、属于要求的团队、至少拥有一个要求的 Privilege。</div></details>
+  <details class="quiz"><summary>Q4. 只配了"允许新建"，查看和删除会被自动禁止吗？</summary>
+    <div class="ans">不会。没配不等于禁止，要另配条件限制。</div></details>
+  <details class="quiz"><summary>Q5. 怎样让上传者决定哪些团队能看某个附件？</summary>
+    <div class="ans">在分类的 Security 标签勾 Enable attachment-level security，上传时指定 Work Group。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Attribute-based access control (ABAC) security model <span class="en">基于属性的访问控制</span></h2>
+  <div class="meta">对应 Topic：Attribute-based access control (ABAC) security model · 10 min
+    <a href="https://academy.pega.com/topic/attribute-based-access-control-abac-security-model/v5/in/92306/74856" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 ABAC 是什么</h3>
+  <p><b>ABAC（attribute-based access control）</b>比较<b>对象的特征</b>和<b>请求访问的操作员的属性</b>，来决定能否访问这个对象（Case、报表、属性）。决定权在 <b>Access Control Policy</b>，它独立于 Access Group，而且能利用 Pega 的继承。</p>
+  <p>例：给 Case 一个属性 Customer，用户能否删除这个 Case，看这个 Customer 在不在该用户负责的客户名单里。</p>
+
+  <h3 id="t4-2">4.2 ★ RBAC 管粗、ABAC 管细</h3>
+  <div class="two">
+    <div class="card"><h4>RBAC</h4><p>按 Access Group 成员身份<b>大范围</b>限制：这类角色能不能打开这类 Case。</p></div>
+    <div class="card"><h4>ABAC</h4><p>按用户属性做<b>行级和列级</b>的细粒度控制：哪几条记录能看、哪几个字段能看。补充和扩展 RBAC，不是替代。</p></div>
+  </div>
+  <p>适合 ABAC 的用例：对没有足够安全等级的用户隐去信息；只有分到某部门的人才能做某操作。原文用"安全等级（Clearance Level）"举例：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>Clearance Level</th><th>看报告</th><th>提交报告</th><th>涂改报告</th></tr>
+    <tr><td>Agent</td><td>无</td><td>能</td><td>不能</td><td>不能</td></tr>
+    <tr><td>Agent</td><td>Level 2</td><td>能</td><td>能</td><td>不能</td></tr>
+    <tr><td>Agent</td><td>Level 3</td><td>能</td><td>能</td><td>能</td></tr>
+  </table>
+  </div>
+  <p>同一个角色 Agent，靠属性 Clearance Level 分出三档，这是 RBAC 单靠角色做不到的（除非建三个角色）。</p>
+
+  <h3 id="t4-3">4.3 配置三步与开关</h3>
+  <div class="flow">
+    <div class="st">① 确定用于访问控制的属性</div>
+    <div class="st process">② 定义 Access Control Policy Condition：比较对象属性和用户属性</div>
+    <div class="st alt">③ 定义 Access Control Policy：指定由条件控制的 Action</div>
+  </div>
+  <div class="box">
+    <b>原文 Tip：ABAC 关掉后还能再开</b>
+    动态系统设置 <code>EnableAttributeBasedSecurity</code> 的 Value 改成 <code>true</code> 保存，就重新启用 ABAC。
+  </div>
+
+  <h3 id="t4-4">4.4 ★ Access Control Policy Condition</h3>
+  <p>用户的属性可能是安全分级（Security Classification）之类，它本身就限定了能看哪些数据。ABAC 按这类属性、而不是按角色限制访问某类的特定实例。</p>
+  <ul>
+    <li>Rule 类型 <code>Rule-Access-PolicyCondition</code>：定义一组过滤条件，再用逻辑把条件组合起来，描述"在什么条件下授予访问"。</li>
+    <li>可以有多组条件和过滤逻辑，<b>每组过滤逻辑都关联一个 Access When Rule</b>：Access When 为真时用这组逻辑。</li>
+    <li>每组过滤条件把一个 <b>Case 属性</b>和运行时剪贴板上的任意属性比较，后者通常代表要访问的用户的信息。</li>
+  </ul>
+  <h4>官方文档补充（Creating an access control policy condition）</h4>
+  <ul>
+    <li>要有 <code>pzCanManageSecurityPolicies</code> Privilege（在 PegaRULES:SecurityAdministrator 角色里）才能建。</li>
+    <li>Definition 标签的 Conditional logic：<b>WHEN</b> 填 Access When Rule 和为真时的过滤逻辑；<b>OTHERWISE</b> 填所有 When 都为假时用的逻辑。为高权限用户可以留空，表示不加任何条件。</li>
+    <li>Policy Conditions 区<b>不能为空</b>；Column source 只能用 Apply To 类（及其关联、索引类）上的属性，<b>不支持嵌入属性</b>。</li>
+    <li>字符串比较有 One of、All of（逗号分隔、不留空格）等运算符。</li>
+  </ul>
+  <p><a href="34.Securing-an-application-using-attribute-based-access-control.html#t2-1">34 的 Task 2</a> 正是"WHEN 一组、OTHERWISE 一组"的写法。</p>
+
+  <h3 id="t4-5">4.5 ★ Access Control Policy 的六种 Action</h3>
+  <p>配好条件后，再建 Access Control Policy（<code>Rule-Access-Policy</code>），选一个 Action：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Action</th><th>满足条件时用户能</th></tr>
+    <tr><td>Read</td><td>打开 Case，或在列表、报表、搜索里看到它的数据</td></tr>
+    <tr><td>Update</td><td>新建或更新 Case</td></tr>
+    <tr><td>Discover</td><td>对不满足 Read 但满足 Discover 条件的 Case，看到开发者定义的有限信息</td></tr>
+    <tr><td>Delete</td><td>删除 Case</td></tr>
+    <tr><td>PropertyRead</td><td>属性值的可见性受限（包括有读、写权限的属性），用于掩码</td></tr>
+    <tr><td>PropertyEncrypt</td><td>属性在数据库、剪贴板、日志、搜索索引里加密；没有 PropertyRead 限制时，UI 控件里显示解密后的值</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>官方文档 Note：Access Control Policy <b>只在 Rule 签入后生效</b>，签出状态下的改动被忽略。</li>
+    <li>PropertyRead 用于掩码，<a href="34.Securing-an-application-using-attribute-based-access-control.html#t3-3">34 的 3.3</a> 做的就是；PropertyEncrypt 见 <a href="36.Securing-and-auditing-data.html#t1-6">36 的 1.6</a>。</li>
+  </ul>
+
+  <h3 id="t4-6">4.6 适用类、继承与 RBAC 的关系</h3>
+  <ul>
+    <li>Access Control Policy 只能定义在 <code>Assign-</code>、<code>Data-</code>、<code>Index-</code>、<code>Work-</code> 类上。</li>
+    <li>Policy 能从多个类继承；所有相关 Policy 的条件合起来，<b>全部满足才允许访问</b>。和 RBAC 不同，ABAC 的 Policy 利用继承。</li>
+    <li><b>ABAC 允许了，RBAC 仍可能拒绝</b>：这时不允许访问。两道关都要过。</li>
+  </ul>
+
+  <h3 id="t4-7">4.7 属性从哪来：三种数据类型</h3>
+  <p>用户属性有多种来源：比如用外部身份提供方（IDP）认证时，属性存在 IDP 里，再映射到 Pega 的 Operator 记录或一个 Requestor 级 Data Page 上。对象的属性加在对象类的某个属性字段上即可。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>数据类型</th><th>例子</th><th>说明</th></tr>
+    <tr><td>单个字符串</td><td><code>Operator.SecurityClearance = "Top Secret"</code></td><td>必须完全匹配</td></tr>
+    <tr><td>字符串列表</td><td>One of "Top Secret,Secret"</td><td>逗号分隔；<b>One of</b> 有其一即可，<b>All of</b> 要全有</td></tr>
+    <tr><td>数值</td><td><code>Operator.SecurityClearance &gt;= .SecurityClearance</code></td><td>Top secret = 3、Secret = 2、Unclassified = 1，一条比较就表达出等级高低；对象和用户两边都要映射到顶层数值属性</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>加密字段不能当属性用。</li>
+    <li>原文 Note：条件里引用的比较值，必须是已有的 <b>Requestor 属性或 Requestor 范围的 Data Page</b>。</li>
+  </ul>
+  <p>原文知识检查（选两项）：ABAC 通过比较分配给用户和对象的属性来控制访问；ABAC 能利用继承。"关掉 ABAC 就不能再开"错（4.3）；"按 Access Group 成员身份控制"是 RBAC。</p>
+
+  <h3 id="t4-q">4.8 自测</h3>
+  <details class="quiz"><summary>Q1. ABAC 根据什么判断能否访问？</summary>
+    <div class="ans">比较对象的属性和请求访问的用户的属性。</div></details>
+  <details class="quiz"><summary>Q2. Access Control Policy Condition 里每组过滤逻辑关联哪种 Rule？</summary>
+    <div class="ans">Access When Rule。</div></details>
+  <details class="quiz"><summary>Q3. 要给某个字段做掩码，Policy 选哪个 Action？</summary>
+    <div class="ans">PropertyRead。</div></details>
+  <details class="quiz"><summary>Q4. ABAC 允许、RBAC 拒绝时结果如何？</summary>
+    <div class="ans">拒绝。两者都要允许才能访问。</div></details>
+  <details class="quiz"><summary>Q5. 要表达"等级不低于对象要求"，属性用哪种数据类型最方便？</summary>
+    <div class="ans">数值，用一条 &gt;= 比较。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Client-based access control <span class="en">基于客户端的访问控制</span></h2>
+  <div class="meta">对应 Topic：Client-based access control · 15 min
+    <a href="https://academy.pega.com/topic/client-based-access-control/v5/in/92306/74856" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t5-1">5.1 CBAC 与数据隐私法</h3>
+  <p><b>CBAC（client-based access control）</b>是一套框架，让客户能<b>查看、修改、删除自己的</b>个人身份信息（PII）。它用来落实欧盟《通用数据保护条例》（GDPR）、《加州消费者隐私法》（CCPA）等隐私法的要求。即使组织不在这些地方，用户可能在，所以也要合规。</p>
+  <ul>
+    <li>开发者可以把客户系统记录里的 PII 只暴露给这个客户本人：姓名、地址、社保号（SSN）、信用卡号等。</li>
+    <li>哪些能改、能删由开发者按业务决定。例：卖酒、租车有法规要求，可能不允许用户改或删出生日期。</li>
+  </ul>
+  <div class="two">
+    <div class="card"><h4>RBAC / ABAC</h4><p>保护对象是"组织内部的人能看什么"。</p></div>
+    <div class="card"><h4>CBAC</h4><p>保护对象是"数据主人（客户）对自己数据的权利"。</p></div>
+  </div>
+
+  <h3 id="t5-2">5.2 GDPR 的七条原则</h3>
+  <p>原文用一张交互图列出组织要合规必须遵守的七条 GDPR 原则。</p>
+  <div class="box extra">
+    <b>补充四：七条原则（按 GDPR 第 5 条整理，待 Academy 核对图中表述）</b>
+    ① 合法、公平、透明；② 目的限制（只为明确的目的收集）；③ 数据最小化（只收需要的）；④ 准确性（错了要能更正）；⑤ 存储限制（不需要就别留）；⑥ 完整性与保密性（安全保护）；⑦ 问责（能证明自己合规）。CBAC 的"更正（Rectify）""删除（Erase）"直接对应 ④ 和 ⑤。
+  </div>
+
+  <h3 id="t5-3">5.3 应用结构：请求管理应用 + 业务应用</h3>
+  <div class="hier">
+    <div class="lvl top">客户</div>
+    <div class="lvl stage">GDPR 请求管理应用（RMA）：显示客户权利，发起 CBAC 请求</div>
+    <div class="lvl process">REST API：更正、删除、限制使用个人数据的请求</div>
+    <div class="lvl step">一个或多个 Pega 业务应用：个人数据在这里使用和存储，请求在这里执行</div>
+  </div>
+  <ul>
+    <li>客户和 RMA 交互，RMA 再和各存储库交互去管理数据。</li>
+    <li>原文 Note：Pega Customer Service 提供 <b>Pega GDPR/CCPA Accelerator</b>（在 Pega Marketplace），客户可以拿它定制自己的请求管理应用。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充五：RMA 处理一个请求的流程（待 Academy 核对）</b>
+    原文第二张交互图讲的是一个 RMA 同时服务多个 Pega 应用时的 Case 处理。按结构推断：客户在 RMA 提交请求（如"删除我的地址"）→ RMA 建一个请求 Case → 通过 REST API 发给每个存有该客户数据的 Pega 应用 → 各应用按自己的 CBAC Rule 判断这项数据能否删、执行并回报 → RMA 汇总结果、通知客户。
+  </div>
+
+  <h3 id="t5-4">5.4 CBAC Rule</h3>
+  <ul>
+    <li>开发者为<b>每个存放个人数据的类</b>建一个 CBAC Rule。个人数据和标识都在同一个类，整个应用一条就够；分在多个类，就每类一条。</li>
+    <li>CBAC Rule 描述个人数据、标明它在 Pega 数据库里存在哪。<b>把属性加进 CBAC 策略 Rule，就开放了它的查看权</b>。</li>
+    <li>勾上对应复选框，允许用户对数据做 <b>Rectify（更正）</b>和 <b>Erase（删除）</b>。</li>
+    <li>还可以让用户表明同意数据用于哪些用途。例：银行客户同意个人数据用于网银功能，但不用于营销。</li>
+  </ul>
+  <p>配置细节见官方文档 Defining client-based access control Rules（原文 Note）。</p>
+
+  <h3 id="t5-q">5.5 自测</h3>
+  <details class="quiz"><summary>Q1. CBAC 让谁能做什么？</summary>
+    <div class="ans">让客户本人查看、修改、删除自己的个人身份信息。</div></details>
+  <details class="quiz"><summary>Q2. CBAC 用来落实哪些法规？</summary>
+    <div class="ans">GDPR、CCPA 等数据隐私法。</div></details>
+  <details class="quiz"><summary>Q3. CBAC 请求从哪发起、通过什么到达业务应用？</summary>
+    <div class="ans">从 GDPR 请求管理应用（RMA）发起，通过 REST API。</div></details>
+  <details class="quiz"><summary>Q4. 个人数据分在三个类里，要几条 CBAC Rule？</summary>
+    <div class="ans">三条，每个存放个人数据的类一条。</div></details>
+  <details class="quiz"><summary>Q5. 为什么可能不允许用户删除出生日期？</summary>
+    <div class="ans">卖酒、租车等业务有法规要求必须保留，能改能删由开发者按业务决定。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>6. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Authentication / Authorization</td><td>认证 / 授权</td><td>你是谁 / 你能做什么</td></tr>
+    <tr><td>Access Group</td><td>访问组</td><td>应用、默认门户、角色</td></tr>
+    <tr><td>Access Role Name</td><td>访问角色</td><td>一组 ARO 的容器</td></tr>
+    <tr><td>Access of Role to Object (ARO)</td><td>角色对对象的访问</td><td>角色 × 类的权限</td></tr>
+    <tr><td>Access Deny</td><td>访问拒绝</td><td>条件下明确拒绝</td></tr>
+    <tr><td>Privilege</td><td>特权</td><td>保护某个 Rule 的钥匙</td></tr>
+    <tr><td>Dependent role</td><td>依赖角色</td><td>被继承权限的标准角色</td></tr>
+    <tr><td>Attachment category</td><td>附件分类</td><td>按 Privilege / When 控制附件操作</td></tr>
+    <tr><td>Access When</td><td>访问 When</td><td>决定用哪组策略条件</td></tr>
+    <tr><td>Access Control Policy Condition</td><td>访问控制策略条件</td><td>Rule-Access-PolicyCondition</td></tr>
+    <tr><td>Access Control Policy</td><td>访问控制策略</td><td>Rule-Access-Policy，六种 Action</td></tr>
+    <tr><td>CBAC</td><td>基于客户端的访问控制</td><td>客户管自己的 PII</td></tr>
+    <tr><td>Rectify / Erase</td><td>更正 / 删除</td><td>CBAC Rule 上的两个权利</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>ARO vs Privilege</h4><p>ARO 管"能否打开、修改、删除某类对象"；Privilege 管"能否用某个具体 Rule"，Privilege 本身也要通过 ARO 授给角色。</p></div>
+    <div class="card"><h4>When vs Access When</h4><p>附件分类、门户可见性用普通 When；ABAC 的 Policy Condition 用 Access When。</p></div>
+    <div class="card"><h4>RBAC 继承 vs ABAC 继承</h4><p>RBAC 的 ARO 沿类继承但应用层一配就覆盖；ABAC 的 Policy 从多个类继承、条件全部合并、全满足才放行。</p></div>
+    <div class="card"><h4>PropertyRead vs PropertyEncrypt</h4><p>前者按条件掩码（谁看得见）；后者无条件加密存储（存成什么样）。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>7. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 只有 HR 部门成员能批加薪，用哪种模型最直接？</summary>
+    <div class="ans">RBAC：建 HR 角色并授予批准权限。</div></details>
+  <details class="quiz"><summary>Q2. 同为 Agent 角色，按安全等级决定能否涂改报告，用哪种模型？</summary>
+    <div class="ans">ABAC：比较用户的 Clearance Level 属性。</div></details>
+  <details class="quiz"><summary>Q3. 要给 Work-Claims-Auto 和 Work-Claims-Boat 的 Auditor 只读权限，ARO 配在哪？</summary>
+    <div class="ans">共同父类 Work-Claims。</div></details>
+  <details class="quiz"><summary>Q4. 事故报告只让理赔员看、维修报价只让估价员看，用什么？</summary>
+    <div class="ans">两个附件分类，各自用 Privilege 或 When 控制操作。</div></details>
+  <details class="quiz"><summary>Q5. Access Control Policy 能定义在哪几类上？</summary>
+    <div class="ans">Assign-、Data-、Index-、Work-。</div></details>
+  <details class="quiz"><summary>Q6. 改了 Access Control Policy 却没生效，最先查什么？</summary>
+    <div class="ans">是否已签入：Policy 只在签入后生效。</div></details>
+  <details class="quiz"><summary>Q7. 客户要求删除自己的地址，Pega 里由什么决定能否删？</summary>
+    <div class="ans">存放该数据的类上的 CBAC Rule 是否开放了 Erase。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>8. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="34.Securing-an-application-using-attribute-based-access-control.html">34. Challenge "Securing an application using attribute-based access control"</a>（Topic 4 的动手版：Access When + Policy Condition + PropertyRead 掩码）。</li>
+    <li><b>再下一项</b>：<a href="35.Using-RBAC-to-manage-access-to-dashboards.html">35. Challenge "Using RBAC to manage access to dashboards"</a>（Topic 1 的 Privilege → Role 链）。</li>
+    <li><b>相关</b>：<a href="36.Securing-and-auditing-data.html">36 Securing and auditing data</a>（PropertyEncrypt 与字段审计）、<a href="21.Organization-records.html">21 Organization records</a>（Org Unit、Work Group）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/51.Application-security.html">51 Application security</a>、<a href="../system-architect-v8/52.Managing-application-access.html">52 Managing application access</a>、<a href="../system-architect-v8/53.Managing-application-access-through-Personas.html">53 Managing application access through Personas</a>。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="39.Activities-and-Automations.html#t2-6">39 的 2.6</a>（activity 的 Security 标签也用 Privilege 限制谁能运行）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="45.Debugging-system-performance.html#t2-6">45 的 2.6</a>（Access Group 主要用来管权限、做相似工作的用户共用，减少缓存）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="49.Blending-Traditional-UI-and-Constellation.html#t5-1">49 的 5.1</a>（给 Author@SL 加 TrackIT:Authors 才能切到 TrackIT）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Access control」Module (v4) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

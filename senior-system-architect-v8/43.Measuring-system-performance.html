@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Measuring system performance</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Measuring system performance</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="43.Measuring-system-performance.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. 性能测试工具</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要测性能</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Performance 落地页与三件工具</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 观察、理解、解决</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 四件工具各管什么</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Performance Analyzer（PAL）</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 PAL 是什么、从哪里打开</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 测量：Reset、Add Reading、Save</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 摘要三种行：TOTAL / DELTA / INIT</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 明细：两类会话与十个指标</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 首次装配（FUA）会歪曲读数</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 Elapsed / CPU / Count 与"多慢算慢"</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li><a href="#t3">3. Database Trace</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 它记录什么、代价是什么</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Trace Options</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 四个按钮：开始、停止、选项、下载</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 读结果：先看最慢的</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. Performance Profiler</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 它跟踪什么</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 两个阶段与整节点分析</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 ★ 读结果：十个字段</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ★ Profiler 与 PAL 怎样配合</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 自测</a></li>
+    <li><a href="#t5">5. Pega Diagnostic Center（PDC）</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 PDC 是什么</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 三个关键特性</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 ★ 在开发周期里的责任与主动监控</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 ★ 数据处理与隐私</a></li>
+    <li class="lvl2"><a href="#t5-5">5.5 SDLC 与要点</a></li>
+    <li class="lvl2"><a href="#t5-q">5.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">6. 术语表与易混点</a></li>
+    <li><a href="#quiz">7. 模块综合练习</a></li>
+    <li><a href="#next">8. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Measuring system performance</h1>
+  <div class="cn">用 PAL 看一次会话耗了多少资源，用 Database Trace 看 SQL，用 Performance Profiler 看到哪一步慢，用 PDC 看全系统的健康趋势 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">约 1 小时 20 分钟</span>
+    <span class="tag">必修</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Performance</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <h3 style="margin-top:18px">学习目标</h3>
+  <ul>
+    <li>说明性能测试为什么重要；</li>
+    <li>分清 Performance Analyzer、Database Trace、Performance Profiler 三件工具各自的用途；</li>
+    <li>说明 Pega Diagnostic Center（PDC）的作用。</li>
+  </ul>
+  <p>模块导语：Pega Platform 用性能统计和事件来评估应用性能，帮你分清问题出在 Pega 服务器，还是出在工作流调用的外部系统。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>本页章节</th><th>原页面</th><th>时长</th></tr>
+    <tr><td>0 概览</td><td><a href="https://academy.pega.com/module/measuring-system-performance/v8/in/92306" target="_blank">Module：Measuring system performance (v8) ↗</a></td><td>1 h 20 min</td></tr>
+    <tr><td>1</td><td><a href="https://academy.pega.com/topic/performance-testing-tools/v5/in/92306/94071" target="_blank">Performance testing tools ↗</a></td><td>15 min</td></tr>
+    <tr><td>2</td><td><a href="https://academy.pega.com/topic/performance-analyzer-pal/v7/in/92306/94071" target="_blank">The Performance Analyzer (PAL) ↗</a></td><td>15 min</td></tr>
+    <tr><td>3</td><td><a href="https://academy.pega.com/topic/database-trace/v6/in/92306/94071" target="_blank">The Database Trace ↗</a></td><td>15 min</td></tr>
+    <tr><td>4</td><td><a href="https://academy.pega.com/topic/performance-profiler-tool/v6/in/92306/94071" target="_blank">Performance Profiler tool ↗</a></td><td>15 min</td></tr>
+    <tr><td>5</td><td><a href="https://academy.pega.com/topic/pega-diagnostic-center-introduction/v1/in/92306/94071" target="_blank">Pega Diagnostic Center introduction ↗</a></td><td>15 min</td></tr>
+    <tr><td>2.1 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/performance-statistics-pal.html" target="_blank">Tracking utilization statistics with Performance Analyzer ↗</a>（docs 搜索补抓）</td><td>—</td></tr>
+    <tr><td>7 综合练习</td><td>Module Quiz（5 min，题目不公开，按正文自拟）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：四件工具从近到远</h3>
+  <div class="hier">
+    <div class="lvl top">性能问题出在哪？Pega 服务器 / 数据库 / 外部系统</div>
+    <div class="lvl stage">PAL：我这一次会话耗了多少资源（时间、CPU、读库、调外部）—— 先用它定位"哪一块"</div>
+    <div class="lvl process">Database Trace：PAL 说数据库慢时，逐条看 SQL、BLOB 读写、提交</div>
+    <div class="lvl step">Performance Profiler：逐个 activity / When / Data Transform 看到哪一步慢</div>
+    <div class="lvl alt">PDC：云端 SaaS，跨所有环境持续收集告警、健康脉冲、Guardrail 违规，出趋势看板</div>
+  </div>
+
+  <div class="box tip">
+    <b>和前几页的衔接</b>
+    前三件工具都在 Dev Studio 的 <b>Performance 落地页</b>，也能从底部工具栏的 Performance 打开，和 CSA <a href="../system-architect-v8/61.Debugging-application-errors.html#t1-2">61 的 1.2</a> 讲的 Tracer 放在同一排工具栏里。Profiler 跟踪的 activity、When、Data Transform，结构在 <a href="39.Activities-and-Automations.html">39 Activities and Automations</a> 讲过。读 PAL 的 Rule 装配指标（RA Elapsed），要先懂 <a href="09.Rule-resolution.html">09 Rule resolution</a>，详解在 <a href="45.Debugging-system-performance.html#t2">45 的第 2 节</a>。配套 Challenge 是 <a href="46.Assessing-application-performance.html">46</a>：用 PAL 量一次基线、改 Data Page 的 Scope、再量一次。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    五个 Topic 的编号配图都有文字说明，已按原文写。补充框 3 处，待 Academy 核对：补充一（1.3）三步法分别对应哪件工具；补充二（2.4）Constellation 用户操作落在哪一类会话；补充三（4.4）PAL 与 Profiler 的使用顺序。Topic 1 的拖拽题按正文定义给出对应关系，其余 Topic 的知识检查没有文字题干，综合练习按正文自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Performance testing tools <span class="en">性能测试工具</span></h2>
+  <div class="meta">对应 Topic：Performance testing tools · 15 min · 原页面小节：Performance Analyzer (PAL) / Database Trace / Performance Profiler / Pega Diagnostic Center (PDC)
+    <a href="https://academy.pega.com/topic/performance-testing-tools/v5/in/92306/94071" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要测性能</h3>
+  <p>用户满意度和业务价值，常常取决于系统"感觉上"快不快。Pega 提供一整套监控和处理性能的工具，<b>开发阶段</b>就要用它们，确认你的配置跑得够好，而不是等上线后用户抱怨。</p>
+
+  <h3 id="t1-2">1.2 ★ Performance 落地页与三件工具</h3>
+  <p>Dev Studio 的 <b>Performance 落地页</b>（Configure › System › Performance）集中了三件工具：</p>
+  <ul>
+    <li><b>Performance Analyzer（PAL）</b></li>
+    <li><b>Database Trace</b></li>
+    <li><b>Performance Profiler</b></li>
+  </ul>
+  <p>它们也能从工具栏的 <b>Performance</b> 工具打开。用这三件收集<b>性能统计（performance statistics）</b>，统计能帮你分清问题出在 Pega 服务器、数据库，还是被调用的外部系统；不管是哪一种，统计都能告诉你怎样改进。</p>
+
+  <h3 id="t1-3">1.3 ★ 观察、理解、解决</h3>
+  <p>原文给的排查三步：</p>
+  <div class="flow">
+    <div class="st">① Observe 观察：看用户操作，采集基线</div>
+    <div class="st">② Comprehend 理解：看哪项指标说明了主要耗时在哪</div>
+    <div class="st process">③ Resolve 解决：针对性改配置或设计，再测一次验证</div>
+  </div>
+  <div class="box extra">
+    <b>补充一：三步各用哪件工具（推断）</b>
+    原文只列了三步，没说配哪件工具。按四件工具的定位：① 观察用 <b>PAL</b> 采基线（2.2 说 Reset 后逐屏 Add Reading）；② 理解时看 PAL 明细里哪个 Elapsed 最大，数据库占大头就开 <b>Database Trace</b>，想知道到哪个 activity / Data Transform 步骤慢就开 <b>Profiler</b>；③ 解决后<b>再用 PAL 量一次</b>对比。<a href="46.Assessing-application-performance.html">46 号 Challenge</a> 正是这个顺序：PAL 基线 → 改 Data Page → PAL 复测。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 四件工具各管什么</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>工具</th><th>管什么</th><th>要点</th></tr>
+    <tr><td><b>PAL</b></td><td>处理<b>一个 requestor 会话</b>消耗了多少系统资源</td><td>Pega 一直在累计资源统计，PAL 只是读现成数据，<b>不拖慢处理</b>。改性能相关配置前先用它定基线，改完再比</td></tr>
+    <tr><td><b>Database Trace</b></td><td>数据库性能问题时调优</td><td>PAL 读数显示数据库操作有问题时再开；能跟踪所有 SQL 操作，如查询、提交</td></tr>
+    <tr><td><b>Performance Profiler</b></td><td>会话里 <b>activity、When、Data Transform</b> 每次执行的详细性能</td><td>跟踪这三类 Rule 在<b>所有 Thread、所有 Ruleset</b> 里的每次执行；要和 PAL 一起用</td></tr>
+    <tr><td><b>PDC</b></td><td>所有活跃 Pega 应用的实时性能与健康指标</td><td>跑在 Pega Cloud 上的 SaaS；汇总告警、系统健康脉冲（health pulse）、Guardrail 违规，出趋势看板，预测问题并给修复建议</td></tr>
+  </table>
+  </div>
+  <p>原页面的拖拽题就是这张表的反过来问：数据库调优 → Database Trace；单个 requestor 会话的资源 → PAL；activity / When / Data Transform 的详细跟踪 → Profiler；所有应用的实时健康 → PDC。</p>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. Performance 落地页集中了哪三件工具？还能从哪里打开？</summary>
+    <div class="ans">PAL、Database Trace、Performance Profiler；也能从工具栏的 Performance 工具打开。</div></details>
+  <details class="quiz"><summary>Q2. 性能统计主要帮你区分问题出在哪三处？</summary>
+    <div class="ans">Pega 服务器、数据库、被调用的外部系统。</div></details>
+  <details class="quiz"><summary>Q3. 原文的排查三步是什么？</summary>
+    <div class="ans">观察并采集基线；理解哪项指标是主要耗时来源；针对性修改并用新测量验证。</div></details>
+  <details class="quiz"><summary>Q4. 为什么说开着 PAL 不会拖慢系统？</summary>
+    <div class="ans">Pega 本来就一直在累计资源统计，PAL 只是读取现成数据。</div></details>
+  <details class="quiz"><summary>Q5. Profiler 跟踪哪三类 Rule？什么时候才开 Database Trace？</summary>
+    <div class="ans">activity、When、Data Transform；PAL 读数显示数据库操作有问题时。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. The Performance Analyzer (PAL) <span class="en">性能分析器</span></h2>
+  <div class="meta">对应 Topic：The Performance Analyzer (PAL) · 15 min · 原页面小节：Measurement of application performance / Summary display / Analysis of performance data
+    <a href="https://academy.pega.com/topic/performance-analyzer-pal/v7/in/92306/94071" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 PAL 是什么、从哪里打开</h3>
+  <p>PAL 把 Pega 采集的全部性能统计摆在一个视图里，用来看<b>一个 requestor 会话</b>耗了多少系统资源。三个入口：</p>
+  <ul>
+    <li>Dev Studio：<b>Configure › System › Performance</b> 落地页里的 PAL；</li>
+    <li>工具栏的 <b>Performance</b> 工具；</li>
+    <li>Constellation 应用：直接在<b>用户的 Web Portal</b> 里打开 PAL 调试（<a href="46.Assessing-application-performance.html#t1-3">46 的 1.3</a> 写明了路径：Portal 页头 <b>Account › PAL Profiler</b>）。</li>
+  </ul>
+  <p>官方文档补充两点：PAL 能帮你评估改软件、改硬件、改 Rule 哪种更能提速（响应更快或吞吐更高）；PAL 数据存在专门的表里，有一个专用 Job scheduler 按保留期清理过期数据，保留期由 <code>prconfig/usage/retentionperiod/default</code> 这条动态系统设置控制，留太多会拖累系统。</p>
+
+  <h3 id="t2-2">2.2 ★ 测量：Reset、Add Reading、Save</h3>
+  <ol>
+    <li><b>Reset Data</b>：先清零。系统一直在监控，不清零的话，之前记下的数据会混进你的结果。</li>
+    <li><b>Add Reading</b>：加一次读数。最佳实践是给每次读数划好边界，比如<b>一个 Flow Action 一次</b>，或<b>一次屏幕渲染一次</b>，看你测的是什么流程。</li>
+    <li><b>Save Data</b>：把结果下载成 Excel。</li>
+  </ol>
+  <p>原文 Tip：问题<b>一出现就看 PAL</b>，别攒一长串调用再分析，越长越难看。</p>
+
+  <h3 id="t2-3">2.3 ★ 摘要三种行：TOTAL / DELTA / INIT</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>行</th><th>位置</th><th>含义</th></tr>
+    <tr><td><b>TOTAL</b></td><td>最上面一行</td><td>从会话开始或最近一次 Reset Data 以来的<b>总和</b></td></tr>
+    <tr><td><b>DELTA</b></td><td>中间，随操作逐行增加</td><td>每行是<b>与上一个 DELTA 或 INIT 行相比</b>新增的量</td></tr>
+    <tr><td><b>INIT</b></td><td>最下面一行</td><td>Performance 工具第一次初始化时的读数。刚开始时大多接近 0，<b>不接近 0 就点 Reset Data</b></td></tr>
+  </table>
+  </div>
+  <p>所以要看"某一屏花了多少"，看的是那一屏对应的 <b>DELTA</b> 行；<a href="46.Assessing-application-performance.html#t1-4">46 号</a>记的就是第一条 DELTA 的 Total Elapsed 和 Total CPU。</p>
+
+  <h3 id="t2-4">2.4 ★ 明细：两类会话与十个指标</h3>
+  <p>点摘要里的 INIT、DELTA 或 TOTAL，PAL 打开该读数的明细，分成两类：</p>
+  <div class="two">
+    <div class="card"><h4>DX API sessions</h4><p>DX API 调用产生的数据：现代 Web 界面和外部系统集成。</p></div>
+    <div class="card"><h4>Studio interactions</h4><p>Dev Studio 里的活动产生的数据：编辑 Rule、管理操作等。</p></div>
+  </div>
+  <div class="box extra">
+    <b>补充二：Constellation 用户操作落在哪一类（推断）</b>
+    Constellation 前端每个操作都是一次 DX API 调用（<a href="45.Debugging-system-performance.html#t4-1">45 的 4.1</a>），所以在 Web Portal 里建 Case、提交表单产生的读数，应归在 <b>DX API sessions</b>；你在 Dev Studio 里开 Rule、保存 Rule 的开销归在 Studio interactions。分析业务流程性能时，主要看前一类。待实例核实。
+  </div>
+  <p>选中某个会话，PAL 显示一张 <b>Snapshot</b>，原文标号的十个指标（单位都是秒）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>指标</th><th>含义</th></tr>
+    <tr><td>1</td><td>Int #</td><td>最近一次完成的交互（interaction）的序号</td></tr>
+    <tr><td>2</td><td>Int Count</td><td>交互总数</td></tr>
+    <tr><td>3</td><td><b>Total Elapsed</b></td><td>这次交互的总耗时</td></tr>
+    <tr><td>4</td><td><b>RA Elapsed</b></td><td>Rule 装配（Rules assembly）耗时</td></tr>
+    <tr><td>5</td><td>Rule I/O Elapsed</td><td>查找 Rule 的耗时</td></tr>
+    <tr><td>6</td><td><b>RDB I/O Elapsed</b></td><td>对 PegaRULES 数据库执行 SQL 的耗时；<b>不含</b> Connect SQL 对 PegaRULES 或外部数据库的执行</td></tr>
+    <tr><td>7</td><td><b>Connect Elapsed</b></td><td>等待 Connect Rule 调外部系统的时间</td></tr>
+    <tr><td>8</td><td>Other I/O Elapsed</td><td>从 PegaRULES 数据库读非 Rule 实例、取非 Rule 列表的耗时</td></tr>
+    <tr><td>9</td><td><b>Total CPU</b></td><td>总 CPU 时间</td></tr>
+    <tr><td>10</td><td>RA CPU</td><td>装配 Java 类花的 CPU 时间</td></tr>
+  </table>
+  </div>
+  <p>把 1.2 的"服务器 / 数据库 / 外部系统"对上号：RA 和 CPU 类看服务器，<b>RDB I/O</b> 看数据库，<b>Connect</b> 看外部系统（Connect Rule 在 <a href="30.Creating-a-SOAP-connector.html">30</a> 建过）。</p>
+
+  <h3 id="t2-5">2.5 ★ 首次装配（FUA）会歪曲读数</h3>
+  <p>原文例子：同一次读数里，最上面的 DELTA 显示 <b>RA Elapsed 6.42</b> 秒，而 <b>Total Elapsed 11.34</b> 秒。也就是说一半以上的时间花在 Rule 装配上；去掉这 6.42 秒，总耗时不到一半。</p>
+  <ul>
+    <li>Rule 装配也叫<b>首次使用装配（First Use Assembly，FUA）</b>：开销大，但<b>只发生一次</b>。</li>
+    <li>FUA 还会抬高其他读数：执行的 Rule 总数、读库次数、各种 I/O 计数。</li>
+    <li>要得到不受 FUA 影响的结果：<b>先把流程完整走一遍</b>，让 Rule 都装配好，再开始测。原文的例子故意没先走一遍，就是为了演示这种影响。</li>
+  </ul>
+  <p><a href="46.Assessing-application-performance.html#t1-2">46 号</a>第一步"先建一个 Case 再开 PAL"就是这个道理。FUA 的触发时机和缓存机制详见 <a href="45.Debugging-system-performance.html#t2-2">45 的 2.2</a>。</p>
+
+  <h3 id="t2-6">2.6 Elapsed / CPU / Count 与"多慢算慢"</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>关键词</th><th>含义</th><th>原文例子</th></tr>
+    <tr><td><b>Elapsed</b></td><td>流程花的系统时间（秒），<b>包含</b> CPU 时间，所以一般 ≥ CPU</td><td>Elapsed time compiling rules：编译 Rule 生成的 Java 代码用了多少系统时间</td></tr>
+    <tr><td><b>CPU</b></td><td>当前动作的 CPU 处理时间（秒）</td><td>CPU time compiling rules</td></tr>
+    <tr><td><b>Count</b></td><td>某动作发生的次数</td><td>Activity Count：一个线程启动的 activity 数</td></tr>
+  </table>
+  </div>
+  <p>多慢算慢没有统一标准：有的场景 10 分钟也能接受，有的场景超过 100 毫秒就算太慢。和 Lead System Architect、Business Architect 一起，<b>为流程的每一步定一个可接受值</b>。</p>
+  <p>Elapsed 远大于 CPU，说明时间多花在<b>等</b>上（等数据库、等外部系统）；两者接近，说明时间多花在<b>算</b>上。这是从"Elapsed 包含 CPU"直接推出来的读法。</p>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. 开始测量前为什么要先点 Reset Data？</summary>
+    <div class="ans">系统一直在监控累计，不清零的话之前的数据会混进结果。</div></details>
+  <details class="quiz"><summary>Q2. Add Reading 的最佳实践是什么？</summary>
+    <div class="ans">每次读数划好边界，比如一个 Flow Action 或一次屏幕渲染一次。</div></details>
+  <details class="quiz"><summary>Q3. TOTAL、DELTA、INIT 三种行分别是什么？</summary>
+    <div class="ans">TOTAL：自会话开始或上次 Reset 以来的总和；DELTA：相对上一个 DELTA / INIT 的增量；INIT：工具第一次初始化时的读数，应接近 0。</div></details>
+  <details class="quiz"><summary>Q4. 哪个指标看数据库、哪个看外部系统？</summary>
+    <div class="ans">RDB I/O Elapsed 看 PegaRULES 数据库的 SQL；Connect Elapsed 看等 Connect Rule 调外部系统的时间。</div></details>
+  <details class="quiz"><summary>Q5. 一次读数 Total Elapsed 11.34、RA Elapsed 6.42，怎么解读？怎么得到更真实的结果？</summary>
+    <div class="ans">一半以上时间花在首次 Rule 装配上，读数被 FUA 歪曲；先把流程走一遍让 Rule 装配好，再测。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. The Database Trace <span class="en">数据库跟踪</span></h2>
+  <div class="meta">对应 Topic：The Database Trace · 15 min · 原页面小节：Configure the Trace settings / Generate Trace / Download data and interpret readings
+    <a href="https://academy.pega.com/topic/database-trace/v6/in/92306/94071" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 它记录什么、代价是什么</h3>
+  <p>Database Trace 生成一个文本文件，里面是你的 requestor 会话与 Pega 数据库（或其他关系数据库）交互的 <b>SQL 语句、Rule 缓存命中统计、耗时</b>等数据。看懂输出需要基本了解 SQL 操作（读、写、插入）和 <b>BLOB</b>。</p>
+  <div class="box">
+    <b>只在非生产环境、短时间开</b>
+    Database Trace 输出量很大，会拖慢性能。只在适合调试的<b>非生产环境</b>里、<b>短时间</b>使用。
+  </div>
+
+  <h3 id="t3-2">3.2 Trace Options</h3>
+  <p>点 <b>Trace Options</b> 打开设置窗口（Database Trace Events），列出所有可跟踪的事件。和眼前问题无关的事件就从列表里去掉，结果更干净。还可以选生成 <b>stack trace</b>（调用栈），但这很贵，确实需要时才开。</p>
+
+  <h3 id="t3-3">3.3 ★ 四个按钮：开始、停止、选项、下载</h3>
+  <p>在 Performance 落地页上，原文标号的四个控件：</p>
+  <ol>
+    <li><b>Start trace</b>：绿色播放键，是个开关；点了开始跟踪，按钮变成红色停止键。</li>
+    <li><b>Stop trace</b>：做完要跟踪的操作后点红色停止键。表格随即更新，列出到目前为止跟踪到的所有线程（原文例子跟踪的是一个 Portal）。</li>
+    <li><b>Trace Options</b>：<b>开始前</b>先配置好。</li>
+    <li><b>Download trace results</b>：找到你做操作的那个线程，下载制表符分隔的文件，用 Excel 之类的表格软件看。</li>
+  </ol>
+
+  <h3 id="t3-4">3.4 ★ 读结果：先看最慢的</h3>
+  <p>数据库操作（查询、提交）很慢时，DB Trace 帮你找源头。读结果的原则：<b>按耗时排序，先查代价最大的</b>，再看影响小的。下载的数据是按顺序排列的跟踪事件，原文标号的五个重要字段：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>字段</th><th>含义</th></tr>
+    <tr><td>1</td><td><b>Time(s)</b></td><td>这次操作的耗时（秒）</td></tr>
+    <tr><td>2</td><td><b>Operation</b></td><td>事件类型，如 <code>readBlob</code>、<code>writeBlob</code>、<code>preparedStatement</code></td></tr>
+    <tr><td>3</td><td>Size</td><td>BLOB 大小，或 SQL 返回的行数</td></tr>
+    <tr><td>4</td><td>Note</td><td>操作的白话说明，如 <code>Looking for instance Rule-Obj-Property</code>、<code>EMBED-ACTIVITYSTEPS!PYSTEPS</code></td></tr>
+    <tr><td>5</td><td><b>SQL</b></td><td>完成这个事件执行的 SQL（如适用）</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 45 的衔接</b>
+    拿到慢 SQL 之后怎么办（复制 SQL 和替换值到数据库原生工具分析、contains 改 starts with、BLOB 要不要暴露成列），在 <a href="45.Debugging-system-performance.html#t3-7">45 的 3.7</a>；原文那张"所有 readBlob 操作"的跟踪截图也在 <a href="45.Debugging-system-performance.html#t3-4">45 的 3.4</a>。
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. Database Trace 的输出包含哪些内容？</summary>
+    <div class="ans">SQL 语句、Rule 缓存命中统计、耗时等反映会话与数据库交互的数据。</div></details>
+  <details class="quiz"><summary>Q2. 为什么只能短时间、在非生产环境开？</summary>
+    <div class="ans">输出量大，会对性能产生不利影响。</div></details>
+  <details class="quiz"><summary>Q3. Trace Options 里有什么值得注意的开关？</summary>
+    <div class="ans">去掉无关事件让结果更干净；stack trace 很贵，需要时才开。</div></details>
+  <details class="quiz"><summary>Q4. 停止跟踪后，下载哪份结果？</summary>
+    <div class="ans">找到做操作的那个线程，下载它的制表符分隔文件。</div></details>
+  <details class="quiz"><summary>Q5. 拿到结果先看哪些行？Operation 列可能出现什么值？</summary>
+    <div class="ans">按 Time(s) 排序先看最慢的；readBlob、writeBlob、preparedStatement 等。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Performance Profiler tool <span class="en">性能剖析器</span></h2>
+  <div class="meta">对应 Topic：Performance Profiler tool · 15 min · 原页面小节：Interpret Performance Profiler results
+    <a href="https://academy.pega.com/topic/performance-profiler-tool/v6/in/92306/94071" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 它跟踪什么</h3>
+  <p>Profiler 是诊断工具，帮你找出应用里<b>哪一部分</b>（流程步骤、Data Transform、activity）造成了性能问题。它在你的 requestor 会话里记录详细指标，生成一份 Rule <b>执行时间与执行顺序</b>的完整跟踪。用户操作和性能结果直接对上号，就能精确诊断、集中优化。</p>
+  <div class="box">
+    <b>开销很大，用完就停</b>
+    Profiler 处理开销很大。数据收集完立刻停掉。
+  </div>
+
+  <h3 id="t4-2">4.2 两个阶段与整节点分析</h3>
+  <div class="flow">
+    <div class="st">① 记录：开着 Profiler 执行相关功能</div>
+    <div class="st process">② 分析：看读数里的规律和异常</div>
+  </div>
+  <p>通常只剖析<b>一个 requestor</b> 的 Rule 使用；也可以剖析<b>整个节点</b>的全部活动，看系统整体使用情况（官方文档 Profiling all node activity）。</p>
+
+  <h3 id="t4-3">4.3 ★ 读结果：十个字段</h3>
+  <p>结果表里点 <b>Download</b> 图标存成 CSV，用 Excel 看。原文标号的字段：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>字段</th><th>含义</th></tr>
+    <tr><td>Sequence</td><td>每个 activity 步骤（或其他行）的开始标记</td></tr>
+    <tr><td>Interaction</td><td>交互序号，与 Performance 工具记录的一致；登录表单首次显示时为 1</td></tr>
+    <tr><td>Activity</td><td>activity、When 或 Data Transform 的 handle</td></tr>
+    <tr><td>Caller</td><td>调用当前 Rule 的 activity 的 handle</td></tr>
+    <tr><td><b>Step</b></td><td>步骤号。<b>When 永远是 W</b>，<b>Data Transform 永远是 M</b></td></tr>
+    <tr><td>Method Name or When Result</td><td>activity：该步的方法；When：true 或 false；Data Transform：空</td></tr>
+    <tr><td><b>Total CPU time</b></td><td>该步的 CPU 秒数；有 Call 或 Java 时<b>包含</b>被调 activity 的 CPU</td></tr>
+    <tr><td><b>CPU Time Without Children</b></td><td>同上但<b>不含</b>被调用的处理</td></tr>
+    <tr><td><b>Total Wall Time</b></td><td>完成该步的实际耗时；受同服务器其他用户、等数据库、等外部事件影响</td></tr>
+    <tr><td>Wall Time Without Children</td><td>该步本身的实际耗时，不含被调用的处理；用来单独看既调 activity 又做大量计算的 Java 步骤</td></tr>
+  </table>
+  </div>
+  <p>读法：Total 大而 Without Children 小，说明慢在<b>被调用的下一层</b>，顺着 Caller 往下找；两者都大，说明<b>这一步自己</b>就慢。Call 和 Branch 的区别见 <a href="39.Activities-and-Automations.html#t2">39 的第 2 节</a>。</p>
+
+  <h3 id="t4-4">4.4 ★ Profiler 与 PAL 怎样配合</h3>
+  <p>原文（Topic 1）：Profiler 应和 PAL <b>一起用</b>：Profiler 缩小到具体是<b>哪一步</b>，PAL 缩小到<b>原因</b>是什么。</p>
+  <div class="two">
+    <div class="card"><h4>PAL 回答</h4><p>时间花在哪一类资源上：Rule 装配、数据库、外部系统、CPU。</p></div>
+    <div class="card"><h4>Profiler 回答</h4><p>时间花在哪一个 activity / When / Data Transform 的哪一步上。</p></div>
+  </div>
+  <div class="box extra">
+    <b>补充三：使用顺序（推断）</b>
+    Profiler 开销大，PAL 几乎没有开销，所以一般<b>先 PAL 后 Profiler</b>：先用 PAL 的 DELTA 找出慢的是哪一屏、慢在哪类资源；如果是 CPU 或 Rule 执行占大头、需要知道是哪个 activity 步骤，再开 Profiler 只录那一屏的操作，录完立刻停。数据库占大头则转 Database Trace。
+  </div>
+
+  <h3 id="t4-q">4.5 自测</h3>
+  <details class="quiz"><summary>Q1. Profiler 跟踪的三类 Rule 是什么？</summary>
+    <div class="ans">activity、When、Data Transform。</div></details>
+  <details class="quiz"><summary>Q2. 为什么要尽快停掉 Profiler？</summary>
+    <div class="ans">它的处理开销很大。</div></details>
+  <details class="quiz"><summary>Q3. Step 列出现 W 和 M 分别表示什么？</summary>
+    <div class="ans">W 是 When Rule，M 是 Data Transform。</div></details>
+  <details class="quiz"><summary>Q4. Total CPU time 和 CPU Time Without Children 差别很大，说明什么？</summary>
+    <div class="ans">时间主要花在被这一步调用的处理（Call 或 Java 调的 activity）里。</div></details>
+  <details class="quiz"><summary>Q5. Profiler 和 PAL 的分工是什么？</summary>
+    <div class="ans">Profiler 缩小到具体步骤，PAL 缩小到原因；两者配合使用。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Pega Diagnostic Center introduction <span class="en">PDC 入门</span></h2>
+  <div class="meta">对应 Topic：Pega Diagnostic Center introduction · 15 min · 原页面小节：Pega Infinity context / Effective use of PDC / Data processing / PDC in the SDLC / Key takeaways
+    <a href="https://academy.pega.com/topic/pega-diagnostic-center-introduction/v1/in/92306/94071" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t5-1">5.1 PDC 是什么</h3>
+  <p>Pega Diagnostic Center 是基于云的工具，监控和排查基于 Pega Infinity 构建的应用。<b>所有 Pega 许可证都包含 PDC</b>；不管应用部署在云上还是本地（on-premises），它都是保障性能和稳定性的关键工具。</p>
+  <p>Pega Infinity 是一整套 CRM 应用和智能自动化工具，用来快速开发和部署企业级应用；PDC 为它提供统一的监控和维护手段。</p>
+
+  <h3 id="t5-2">5.2 三个关键特性</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>特性</th><th>说明</th></tr>
+    <tr><td>Pega-specific insights</td><td>跟踪 Pega 特有的告警和事件、分析系统指标，从 Pega 的角度看健康和性能</td></tr>
+    <tr><td>Automated detection and diagnosis</td><td>自动发现并诊断问题、帮你解决，开发和维护更高效</td></tr>
+    <tr><td>Collaboration</td><td>客户、合作伙伴和 Pega 员工都能用 PDC 协作排查和改进性能</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t5-3">5.3 ★ 在开发周期里的责任与主动监控</h3>
+  <p>PDC 功能很多，初看会觉得无从下手；原文推荐 Pega Diagnostic Center explained 模块作为起点（不在本路线）。它在设计、开发、测试、生产各阶段提升应用质量，让你能：</p>
+  <ul>
+    <li>把应用设计成用更少资源、更少失败；</li>
+    <li>升到更高环境前设<b>质量关卡（quality gate）</b>；</li>
+    <li>建立<b>基线</b>，每次更新都对照，找出性能倒退（regression）。</li>
+  </ul>
+  <p>但原文强调：PDC 是工具，<b>开发、监控、维护应用的责任在你</b>。</p>
+  <div class="two">
+    <div class="card"><h4>被动：出事了再查</h4><p>PDC 当然能用来排障。</p></div>
+    <div class="card"><h4>主动：最佳实践</h4><p>跟踪指标和图表，了解应用内部状态；<b>提早</b>发现性能退化、写得差的报表等问题，避免高峰期出事。</p></div>
+  </div>
+  <p>原文还提醒：排查时看<b>同一次交互或同一时间段</b>里相关的一组事件，不要孤立地看单条告警，相互印证才能更快找到根因。（<a href="44.Reviewing-log-files.html#t1-5">44 的 1.5</a> 读日志时是同一条原则。）</p>
+
+  <h3 id="t5-4">5.4 ★ 数据处理与隐私</h3>
+  <ul>
+    <li>PDC 自动收集、解析、汇总监控数据，不需要用户参与。</li>
+    <li><b>不存储、不处理、不接收个人身份信息（PII）或其他敏感数据，用户名除外</b>。用户名本身敏感时（比如用邮箱当用户名），可以用 <b>operator ID encryption</b> 加密。</li>
+    <li>只收集诊断数据和应用运行情况的元数据。</li>
+    <li>数据流是<b>单向</b>的：应用发数据给 PDC，PDC 不回连你的应用。</li>
+  </ul>
+
+  <h3 id="t5-5">5.5 SDLC 与要点</h3>
+  <p>按最佳实践的软件开发生命周期（SDLC）构建或定制应用时，性能和稳定性这类"非功能"方面也必须认真评估，PDC 在每个阶段都能用（官方文档 Use cases of Pega Diagnostic Center 按阶段列了做法）。原文四条要点：</p>
+  <ol>
+    <li>PDC 是全面的 Pega 应用性能监控与改进工具，和通用监控工具不同，它给的是 Pega 专属视角；</li>
+    <li>重视隐私：只收诊断数据和性能元数据，除可加密的用户名外不碰 PII；</li>
+    <li>许可证自带，应当是管理 Pega 应用的首选工具，从测试、部署到持续监控都能用；</li>
+    <li>不只排障：主动监控，在问题变严重前处理。</li>
+  </ol>
+
+  <h3 id="t5-q">5.6 自测</h3>
+  <details class="quiz"><summary>Q1. PDC 要单独购买吗？只能用于 Pega Cloud 吗？</summary>
+    <div class="ans">不用，所有 Pega 许可证都包含；云上和本地部署的应用都能用。</div></details>
+  <details class="quiz"><summary>Q2. PDC 汇总哪几类数据出趋势看板？</summary>
+    <div class="ans">告警、系统健康脉冲、Guardrail 违规。</div></details>
+  <details class="quiz"><summary>Q3. 用 PDC 的最佳实践是排障还是主动监控？为什么？</summary>
+    <div class="ans">主动监控：提早发现性能退化、写得差的报表等，避免高峰期出事。</div></details>
+  <details class="quiz"><summary>Q4. PDC 会收集哪种个人数据？敏感时怎么办？</summary>
+    <div class="ans">只有用户名；用户名敏感时（如邮箱）用 operator ID encryption 加密。</div></details>
+  <details class="quiz"><summary>Q5. PDC 会不会反过来改动你的应用？</summary>
+    <div class="ans">不会，数据流单向：应用发给 PDC，PDC 不回连应用。</div></details>
+</section>
+
+<!-- ================= Review ================= -->
+<section class="topic" id="review">
+  <h2>6. 术语表与易混点 <span class="en">Glossary &amp; Contrasts</span></h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>英文</th><th>中文</th><th>一句话</th></tr>
+    <tr><td>Performance landing page</td><td>性能落地页</td><td>Configure › System › Performance，集中三件工具</td></tr>
+    <tr><td>Performance Analyzer (PAL)</td><td>性能分析器</td><td>一个 requestor 会话耗了多少资源</td></tr>
+    <tr><td>Reading / Reset Data / Save Data</td><td>读数 / 清零 / 导出</td><td>PAL 的三个基本操作</td></tr>
+    <tr><td>TOTAL / DELTA / INIT</td><td>总和 / 增量 / 初始</td><td>PAL 摘要的三种行</td></tr>
+    <tr><td>DX API sessions / Studio interactions</td><td>DX API 会话 / Studio 交互</td><td>PAL 明细的两类</td></tr>
+    <tr><td>Total Elapsed / Total CPU</td><td>总耗时 / 总 CPU</td><td>46 号比较的两个值</td></tr>
+    <tr><td>RA Elapsed</td><td>Rule 装配耗时</td><td>首次装配时会很大</td></tr>
+    <tr><td>RDB I/O Elapsed / Connect Elapsed</td><td>数据库 SQL 耗时 / 外部调用等待</td><td>分清数据库还是外部系统</td></tr>
+    <tr><td>First Use Assembly (FUA)</td><td>首次使用装配</td><td>开销大、只一次，先走一遍再测</td></tr>
+    <tr><td>Database Trace</td><td>数据库跟踪</td><td>SQL、缓存命中、耗时；短时间、非生产</td></tr>
+    <tr><td>Trace Options / stack trace</td><td>跟踪选项 / 调用栈</td><td>去掉无关事件；调用栈很贵</td></tr>
+    <tr><td>readBlob / writeBlob / preparedStatement</td><td>读 BLOB / 写 BLOB / 预编译语句</td><td>Operation 列的常见值</td></tr>
+    <tr><td>Performance Profiler</td><td>性能剖析器</td><td>activity / When / Data Transform 逐步跟踪；开销大</td></tr>
+    <tr><td>Wall time / Without Children</td><td>实际耗时 / 不含子调用</td><td>Profiler 结果的两组对照列</td></tr>
+    <tr><td>Pega Diagnostic Center (PDC)</td><td>Pega 诊断中心</td><td>云端 SaaS，许可证自带，主动监控</td></tr>
+    <tr><td>Health pulse / Quality gate / Baseline</td><td>健康脉冲 / 质量关卡 / 基线</td><td>PDC 的三个常用概念</td></tr>
+    <tr><td>Operator ID encryption</td><td>操作员 ID 加密</td><td>用户名敏感时给 PDC 的数据加密</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card"><h4>PAL vs Profiler</h4><p>PAL 看资源类别、几乎无开销；Profiler 看具体步骤、开销大。先 PAL 后 Profiler。</p></div>
+    <div class="card"><h4>PAL vs Database Trace</h4><p>PAL 告诉你"数据库慢"；Database Trace 告诉你"哪条 SQL 慢"。</p></div>
+    <div class="card"><h4>PAL / Profiler / Trace vs PDC</h4><p>前三件是开发者在自己会话里手动开的；PDC 是持续收集全系统数据的云服务。</p></div>
+    <div class="card"><h4>Elapsed vs CPU</h4><p>Elapsed 含 CPU 和等待；差得多说明在等，差得少说明在算。</p></div>
+    <div class="card"><h4>DELTA vs TOTAL</h4><p>看某一屏用 DELTA；看整段会话用 TOTAL。</p></div>
+    <div class="card"><h4>Total vs Without Children</h4><p>Profiler 里含 / 不含被调用的处理，用来判断慢在本层还是下层。</p></div>
+  </div>
+</section>
+
+<!-- ================= Module Quiz ================= -->
+<section class="topic" id="quiz">
+  <h2>7. 模块综合练习 <span class="en">Module Quiz（自拟）</span></h2>
+  <details class="quiz"><summary>Q1. 用户说"打开某个表单要好几秒"，你第一件工具用什么？为什么？</summary>
+    <div class="ans">PAL：几乎无开销，Reset 后在那一屏 Add Reading，看 DELTA 里时间花在哪类资源上。</div></details>
+  <details class="quiz"><summary>Q2. PAL 的 DELTA 显示 RDB I/O Elapsed 占了大部分，下一步用什么？</summary>
+    <div class="ans">Database Trace（非生产、短时间），按 Time(s) 排序看最慢的 SQL / BLOB 操作。</div></details>
+  <details class="quiz"><summary>Q3. 第一次测量时 RA Elapsed 很高，第二次就很低，原因是什么？</summary>
+    <div class="ans">第一次触发了首次使用装配（FUA），Rule 装配好进缓存后不再发生。</div></details>
+  <details class="quiz"><summary>Q4. PAL 显示 Connect Elapsed 很高，问题多半在哪？</summary>
+    <div class="ans">在被 Connect Rule 调用的外部系统（等外部响应），不在 Pega 服务器或 PegaRULES 数据库。</div></details>
+  <details class="quiz"><summary>Q5. 想知道一个 Data Transform 里哪一步最耗 CPU，用哪件工具？Step 列会显示什么？</summary>
+    <div class="ans">Performance Profiler；Data Transform 的 Step 列永远是 M。</div></details>
+  <details class="quiz"><summary>Q6. 每次发版前想自动检查性能有没有倒退，用哪件工具的什么能力？</summary>
+    <div class="ans">PDC：建立基线、每次更新对照找回归，并在升到更高环境前设质量关卡。</div></details>
+  <details class="quiz"><summary>Q7. 有人担心 PDC 会把客户姓名等个人数据传到云上，怎么回答？</summary>
+    <div class="ans">PDC 只收诊断数据和性能元数据，不收 PII，唯一例外是用户名，可用 operator ID encryption 加密；数据单向流向 PDC。</div></details>
+</section>
+
+<!-- ================= Next ================= -->
+<section class="topic" id="next">
+  <h2>8. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线下一项</b>：<a href="44.Reviewing-log-files.html">44 Reviewing log files</a>（日志与告警，PDC 用的告警从哪来）。</li>
+    <li><b>再下一项</b>：<a href="45.Debugging-system-performance.html">45 Debugging system performance</a>（Guardrail、告警阈值、Rule 装配、数据库问题、Constellation 工具）。</li>
+    <li><b>配套 Challenge</b>：<a href="46.Assessing-application-performance.html">46 Assessing application performance</a>（PAL 基线 → 改 Data Page Scope → 复测）。</li>
+    <li><b>路线上的上一项</b>：<a href="42.Queuing-a-task-for-background-processing.html">42 Queuing a task for background processing</a>。</li>
+    <li><b>本目录相关</b>：<a href="39.Activities-and-Automations.html">39 Activities and Automations</a>（Profiler 跟踪的 activity 结构）、<a href="09.Rule-resolution.html">09 Rule resolution</a>（RA 指标背后的 Rule 解析与缓存）、<a href="30.Creating-a-SOAP-connector.html">30 Creating a SOAP connector</a>（Connect Elapsed 衡量的就是这类调用）。</li>
+    <li><b>CSA 路线</b>：<a href="../system-architect-v8/61.Debugging-application-errors.html">61 Debugging application errors</a>（Tracer，同一排工具栏）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Measuring system performance」Module (v8) 及官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>
