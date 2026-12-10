@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inviting users to an application</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Inviting users to an application</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="03.Inviting-users-to-an-application.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Users and Personas</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜユーザーを分類するのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ペルソナとは</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Channel interface</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 既定のペルソナと新規作成のタイミング</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ステージごとのアクセス制御</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ユーザー管理：ユーザーを招待する</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ペルソナとロールの関係</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Inviting users to an application</h1>
+  <div class="cn">アプリケーションへのユーザーの招待 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Security</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>このモジュールが答えるのはとても実務的な問いです：<b>アプリケーションができたら、どうやって人に使ってもらい、しかも一人ひとりに見るべきものだけを見せるのか？</b>
+  Pega の答えは、間に 1 層はさむことです。それが<b>ペルソナ（Persona）</b>です。一人ひとりに直接権限や画面を設定するのではなく、まずいくつかのペルソナを定義し、画面・権限・ワークキューをペルソナに結び付けてから、実際のユーザーをペルソナに割り当てます。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>ユーザー（user）とペルソナの関係を説明できる。</li>
+    <li>アプリケーションのペルソナと Channel interface を管理できる。</li>
+    <li>ユーザーをアプリケーションに招待できる。</li>
+    <li>アプリケーションのユーザーにペルソナを追加できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/inviting-users-application/v8/in/96211" target="_blank">Module: Inviting users to an application (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Users and Personas</td><td><a href="https://academy.pega.com/topic/users-and-personas/v6/in/96211/67271" target="_blank">Topic: Users and Personas (v6)</a></td><td>5 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>このモジュールの Topic は 1 つだけですが、互いに関係する 5 つの概念が出てきます。関係は<b>人 → ペルソナに入る → ペルソナの裏に 3 つのものがぶら下がる</b>、です。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">User（ユーザー）</div>
+      <div class="d">実在の 1 人の人。メールアドレスで招待します。例：山田さん、佐藤さん。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Persona（ペルソナ）</div>
+      <div class="d">あるユーザー層の<b>業務上の表現</b>。例：顧客、カスタマーサービス担当、マネージャー、技術者。1 人は 1 つのペルソナに割り当てられます。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Channel interface（チャネルインターフェース）</div>
+      <div class="d">そのユーザー層が見る<b>画面</b>。複数のペルソナで共有できます。例：Web Portal。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Work Queue（ワークキュー）</div>
+      <div class="d">そのユーザー層に割り当てられた<b>タスク</b>が並ぶ場所。ペルソナを新しく作ると自動で作られます。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Role（ロール、権限）</div>
+      <div class="d">そのユーザー層が<b>何をしてよいか</b>。Dev Studio で見られます。各ペルソナに 1 つずつ付いています。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>ひとことで覚える</b>
+    <b>ユーザーは人、ペルソナは「どんな種類の人か」。</b>画面・権限・タスクのキューはすべてペルソナに設定し、人は正しいペルソナに入れるだけです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」枠は、原ページがインタラクティブな図（+ アイコンのクリックや区切り線のドラッグで表示される部分）で示していて本文には書かれていない内容を、Pega Platform の標準的な動作に基づいて補ったものです。自習で抜けが出ないようにするためのもので、それ以外の内容はすべて原ページの本文に対応しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Users and Personas <span class="en">ユーザーとペルソナ</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 5 分 · 原ページの小見出し：Personas and Channel interfaces / User management
+    <a href="https://academy.pega.com/topic/users-and-personas/v6/in/96211/67271" target="_blank">原ページ ↗</a></div>
+
+  <p>このモジュールの唯一の Topic です。原文は短いのですが、1 文 1 文が後で何度も使う概念に対応しているので、このページでは 7 つの小節に分けてじっくり説明します。</p>
+
+  <h3 id="t1-1">1.1 なぜユーザーを分類するのか</h3>
+  <p>アプリケーションにはたくさんのユーザーがいますが、<b>全員が同じことをするわけではありません</b>。カスタマーサービス担当に必要な画面や機能は、顧客に必要なものとはまったく違います。一人ひとりに画面と権限を個別に設定していたら、人数が増えたときに保守できません。</p>
+  <p>Pega はこの問題を <b>User Management（ユーザー管理）</b>機能で解決します。アプリケーションのユーザーをいくつかの<b>ペルソナ</b>に整理し、同じペルソナの人は<b>同じアプリケーションのセキュリティ設定とタスクの割り当てを共有</b>します。</p>
+
+  <div class="box">
+    <b>注意：これはセキュリティの一部にすぎない</b>
+    ユーザーを正しいペルソナに分けることは、アプリケーションのセキュリティを守るうえでの<b>1 つの側面</b>にすぎません。セキュリティのベストプラクティスの完全な一覧は、Pega Platform のデプロイメントの <b>Security Checklist（セキュリティチェックリスト）</b>を参照してください。
+  </div>
+
+  <h3 id="t1-2">1.2 ペルソナとは</h3>
+  <p><b>ペルソナは、あるユーザー層の業務上の表現です。</b>組織がさまざまなユーザー層の<b>固有のニーズ</b>を見分けられるようにするもので、そのニーズには異なるユーザーインターフェースが含まれることがよくあります。</p>
+  <p>例：ある組織が「技術者」ペルソナを定義します。技術者には、オフィスで働く人とは違う、<b>修理サービスの作業を支える</b>画面が必要だからです。</p>
+
+  <h4>App Studio での追加方法</h4>
+  <div class="flow">
+    <div class="st"><div class="name">Users</div><div class="who">ナビゲーションの入口</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">User Management</div><div class="who">ユーザー管理のページ</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Persona タブ</div><div class="who">新規作成をクリックすると New persona ダイアログが開く</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">作成完了</div><div class="who">ユーザーに割り当てられ、そのペルソナのニーズに合わせてアプリケーションをさらに設定できる</div></div>
+  </div>
+
+  <div class="box">
+    <b>注意：ペルソナが設計に影響するとは限らない</b>
+    組織は、異なる<b>マーケティング戦略</b>を反映するために複数のペルソナを作ることがあります。こうしたペルソナは、アプリケーションやケースの設計に<b>影響しない</b>こともあります。つまり、ペルソナはまず業務上の概念で、技術的な設定はその次です。
+  </div>
+
+  <h3 id="t1-3">1.3 Channel interface</h3>
+  <p>Pega では、ユーザーインターフェース（UI）を <b>Channel interface（チャネルインターフェース）</b>とも呼びます。ユーザーによって使う機能が違うので、異なるペルソナを設定し、それぞれに異なる Channel interface を設定できます。</p>
+
+  <h4>医療アプリケーションの例</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">ペルソナ</th><th>できるタスク</th><th>必要な画面の特徴</th></tr>
+    <tr>
+      <td><b>患者（Patient）</b></td>
+      <td>自分の診療記録を見る、受診を<b>予約</b>する</td>
+      <td>シンプルで、セルフサービス向け</td>
+    </tr>
+    <tr>
+      <td><b>医師（Doctor）</b></td>
+      <td>患者の診療記録を確認する、<b>処方を入力</b>する、診察後に患者のフォローアップのメモを追加する</td>
+      <td>情報量が多く、専門的な操作向け</td>
+    </tr>
+  </table>
+  </div>
+  <p>患者と医師にそれぞれペルソナを定義すると、そのペルソナを割り当てられたユーザーは<b>正しい Channel interface を見て</b>、<b>見るべき機能</b>にアクセスできます。</p>
+
+  <div class="box extra">
+    <b>補足：ペルソナが逆にケースやアプリケーションの設計に影響する仕組み</b>
+    原ページはクリック式のインタラクティブな図でこれを説明しています。考え方の中心は、まずどんな種類の人が関わり、それぞれが何を終わらせる必要があるかをはっきりさせてから、ケースのライフサイクルを描くことです。
+    <ul>
+      <li>患者ペルソナのニーズによって、ケースには「予約」のようなステップと、患者向けの入口となるチャネルが必要になります。</li>
+      <li>医師ペルソナのニーズによって、「処方の入力」「フォローアップのメモ」といったステップが必要になり、しかもそれらは医師にしかルーティングできません。</li>
+      <li>つまりペルソナは「後から権限を設定する」ための道具ではなく、<b>設計の段階</b>でステージ、ステップ、ルーティング、チャネルを決めるものです。前のモジュールで学んだ「参加者ごとにステージを区切る」と同じ考え方です。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-4">1.4 既定のペルソナと新規作成のタイミング</h3>
+  <p>アプリケーションを作ると、Pega は自動で<b>既定のペルソナを 1 つ用意します。名前は Users</b> です。このペルソナは<b>ケースを作成し解決する参加者</b>を表します。</p>
+
+  <div class="box tip">
+    <b>ペルソナを新しく作るべきとき</b>
+    次の 4 つの<b>組み合わせ</b>が既存のペルソナと異なり、区別する必要があるときです：
+    <ol>
+      <li><b>Channel interface</b>（見る画面が違う）</li>
+      <li><b>責任</b>（やることが違う）</li>
+      <li><b>権限</b>（してよいことが違う）</li>
+      <li><b>作業のルーティング</b>（タスクの行き先が違う）</li>
+    </ol>
+    4 つとも同じなら、新しく作る必要はありません。呼び方が違うだけでは、作る理由になりません。
+  </div>
+
+  <h4>ペルソナを新しく作ったときにシステムが自動でやること</h4>
+  <ul>
+    <li><b>既定の権限</b>一式を作る。</li>
+    <li>専用の <b>Work Queue（ワークキュー）</b>を作る。</li>
+  </ul>
+  <p>どちらも後から変更できます。さらに、このペルソナ専用の <b>Channel interface を作ってカスタマイズ</b>することもできます。</p>
+
+  <h4>ペルソナと Channel interface の関連付け</h4>
+  <p>ペルソナは、そのニーズを<b>いちばんよく満たす</b> Channel interface に関連付けます。関係は 1 対 1 ではなく、<b>複数のペルソナが同じ Channel interface を共有できます</b>。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Users</div><div class="who">既定のペルソナ</div></div>
+    <div class="st"><div class="name">CSR</div><div class="who">カスタマーサービス担当</div></div>
+    <div class="st"><div class="name">Manager</div><div class="who">マネージャー</div></div>
+    <div class="st"><div class="name">Service provider</div><div class="who">サービス提供者</div></div>
+  </div>
+  <div class="flow">
+    <div class="st" style="background:#2b8a3e; flex: 1 1 100%"><div class="name">Web Portal（Channel interface）</div><div class="who">上の 4 つのペルソナがこの 1 つの画面を共有</div></div>
+  </div>
+
+  <h3 id="t1-5">1.5 ステージごとのアクセス制御</h3>
+  <p>ペルソナとチャネルのアクセス権は、<b>ケースライフサイクルのステージごとに個別に設定</b>できます。つまり同じケースでも、段階によって別のペルソナが別のチャネルから処理できます。</p>
+
+  <div class="box tip">
+    <b>前のモジュールとのつながり</b>
+    Defining a Case Lifecycle では、「誰が関わるか」でステージを区切りました。顧客が注文し、倉庫が処理し、物流が配送する、です。ここでのペルソナは、まさにその「誰」を正式に定義したものです。
+    ステージは「この段階で何をするか」に答え、ペルソナは「この段階で誰が、どの画面で行うか」に答えます。両者は App Studio のライフサイクルのビューで一緒に設定します。
+  </div>
+
+  <h3 id="t1-6">1.6 ユーザー管理：ユーザーを招待する</h3>
+  <p><b>User（ユーザー）</b>とは、アプリケーションとやり取りする具体的な 1 人の人です。App Studio では、<b>メールアドレス</b>で新しいユーザーを作り、<b>ペルソナ</b>か<b>開発者ロール（developer role）</b>を割り当てます。</p>
+
+  <div class="flow">
+    <div class="st"><div class="name">Users</div><div class="who">ナビゲーションの入口</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">User management</div><div class="who">ユーザー管理のページ</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">People タブ</div><div class="who">ユーザーの一覧</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">ユーザーを追加</div><div class="who">メールアドレスを入力し、ペルソナか開発者ロールを選ぶ</div></div>
+  </div>
+
+  <div class="box extra">
+    <b>補足：招待の実際の流れ</b>
+    原ページはドラッグ式の比較図で「ユーザーを招待して Testers ペルソナに入れる」様子を示しています。Pega Platform の標準的な動作では、おおよそ次の流れです：
+    <ol>
+      <li>People タブでユーザーの追加をクリックし、相手の<b>メールアドレス</b>を入力します。一度に複数入力できます。</li>
+      <li>これらのユーザーに<b>ペルソナ</b>（例：Testers）か開発者ロールを選びます。</li>
+      <li>システムが相手に<b>招待メール</b>を送り、相手はメールのリンクからパスワードを設定してログインします。</li>
+      <li>ログイン後に見える画面とできることは、割り当てられたペルソナで決まります。</li>
+    </ol>
+    テスト担当者用に Testers ペルソナを別に作るのはよくあるやり方です。テスト担当者は全体の流れを通して動かす必要がありますが、開発者の権限は持つべきではないからです。
+  </div>
+
+  <div class="box">
+    <b>注意：汎用のアカウント名を使わない</b>
+    <code>admin</code> のような汎用のアカウント名を作るのは<b>ベストプラクティスではありません</b>。すべてのユーザーアカウントは<b>特定の 1 人に一意に対応</b>させるべきです。理由は単純で、問題が起きたときに誰がやったのかを追跡できなければならないからです。
+  </div>
+
+  <h3 id="t1-7">1.7 ペルソナとロールの関係</h3>
+  <p>このモジュールでいちばん混同しやすく、いちばんよく出題されるポイントです。原ページは 1 つの Note で 3 つのことを整理しています。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">Persona</th><th>Role</th></tr>
+    <tr><td><b>何か</b></td><td>App Studio で作る<b>大まかなユーザーグループ</b></td><td>あるユーザーがアプリケーションで<b>具体的にどのタスクを実行してよいか</b>を表す</td></tr>
+    <tr><td><b>どこにあるか</b></td><td>App Studio</td><td>Dev Studio</td></tr>
+    <tr><td><b>関係</b></td><td>どのペルソナにも、関連付けられたロールが<b>1 つ付いている</b></td><td>すべてのロールに対応するペルソナが<b>あるわけではない</b></td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>ペルソナは殻、ロールは芯。</b>App Studio で操作するのはペルソナという業務上の概念で、システムが裏でロールという権限の概念を自動で設定してくれます。ロールは単独で存在できますが、ペルソナはロールなしには存在できません。
+  </div>
+
+  <p>もう 1 点：アプリケーションに招待された人には、仕事に必要なタスクを実行できるように<b>開発者ロール</b>が割り当てられます。</p>
+
+  <div class="box extra">
+    <b>補足：これらの概念は Dev Studio では何と呼ばれるか</b>
+    前のモジュールで、App Studio と Dev Studio では呼び名が違うことを学びました。このモジュールの概念にも対応があります：
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">App Studio での概念</th><th>Dev Studio で対応するレコード</th></tr>
+      <tr><td>Persona</td><td><b>Access Group（アクセスグループ）</b>。1 つ以上の <b>Access Role</b> が付いている</td></tr>
+      <tr><td>Role</td><td><b>Access Role</b>。各種レコードに対する操作権限を定義する</td></tr>
+      <tr><td>User</td><td><b>Operator</b>（オペレーターのレコード、つまり Operator ID）</td></tr>
+      <tr><td>Work Queue</td><td>以前は <b>Workbasket</b> と呼ばれていた。新しい画面では Work Queue に統一されている</td></tr>
+    </table>
+    </div>
+    今これらを設定できる必要はありませんが、これらの言葉を見たときに「同じものの別の面だ」とわかっていれば慌てずに済みます。
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ユーザーとペルソナはどんな関係ですか？</summary>
+    <div class="ans">ユーザーは<b>具体的な 1 人の人</b>、ペルソナは<b>あるユーザー層の業務上の表現</b>です。ユーザーはペルソナに割り当てられ、そのペルソナの画面・権限・作業のルーティングを得ます。</div></details>
+  <details class="quiz"><summary>Q2. アプリケーションを作ったとき、既定のペルソナはいくつありますか？名前は？誰を表しますか？</summary>
+    <div class="ans"><b>1 つ</b>で、名前は <b>Users</b> です。<b>ケースを作成し解決する参加者</b>を表します。</div></details>
+  <details class="quiz"><summary>Q3. どんなときにペルソナを新しく作るべきですか？</summary>
+    <div class="ans"><b>Channel interface、責任、権限、作業のルーティング</b>の 4 つの組み合わせが既存のペルソナと異なり、区別が必要なときです。</div></details>
+  <details class="quiz"><summary>Q4. ペルソナを新しく作ったとき、システムは何を自動で作りますか？App Studio のどこで作りますか？</summary>
+    <div class="ans"><b>既定の権限</b>と 1 つの <b>Work Queue</b> を自動で作ります。場所は <b>Users → User Management → Persona タブ</b>です。</div></details>
+  <details class="quiz"><summary>Q5. ○×問題：すべてのロールに対応するペルソナがある。</summary>
+    <div class="ans"><b>×</b>。どのペルソナにもロールが 1 つ付いていますが、<b>すべてのロールにペルソナがあるわけではありません</b>。ロールは Dev Studio で単独で存在できます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>User</td><td>ユーザー</td><td>アプリケーションとやり取りする具体的な 1 人の人。メールアドレスで招待する。</td></tr>
+    <tr><td>Persona</td><td>ペルソナ</td><td>あるユーザー層の業務上の表現。画面・権限・作業のルーティングを持つ。</td></tr>
+    <tr><td>Users（ペルソナ名）</td><td>—</td><td>アプリケーション作成時に付いてくる既定のペルソナ。ケースを作成し解決する参加者を表す。</td></tr>
+    <tr><td>Channel interface</td><td>チャネルインターフェース</td><td>Pega でのユーザーインターフェースの呼び名。複数のペルソナで共有できる。</td></tr>
+    <tr><td>Web Portal</td><td>Web ポータル</td><td>最もよく使われる Channel interface。</td></tr>
+    <tr><td>Work Queue</td><td>ワークキュー</td><td>あるペルソナに割り当てられたタスクが並ぶ場所。ペルソナの新規作成時に自動で作られる。</td></tr>
+    <tr><td>Role</td><td>ロール</td><td>ユーザーがどのタスクを実行してよいかを定義する。Dev Studio で見られる。各ペルソナに 1 つ付いている。</td></tr>
+    <tr><td>Developer role</td><td>開発者ロール</td><td>アプリケーションに招待された人が既定で得るロール。開発関連のタスクに使う。</td></tr>
+    <tr><td>User Management</td><td>ユーザー管理</td><td>App Studio でペルソナとユーザーを管理する機能。入口は Users。</td></tr>
+    <tr><td>People</td><td>—</td><td>User Management の中で、ユーザーを一覧表示・追加するタブ。</td></tr>
+    <tr><td>Security Checklist</td><td>セキュリティチェックリスト</td><td>Pega のデプロイメントのセキュリティのベストプラクティスの完全な一覧。</td></tr>
+    <tr><td>Access Group / Access Role / Operator</td><td>アクセスグループ / アクセスロール / オペレーター</td><td>（補足）ペルソナ、ロール、ユーザーに Dev Studio で対応するレコードの名前。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>User vs Persona</h4>
+      <p>ユーザーは<b>人</b>、ペルソナは<b>人の種類</b>です。設定は常にペルソナに対して行い、人はそこに入れるだけです。「これは特定の 1 人の話か、ある種類の人たちの話か」と自問してください。</p>
+    </div>
+    <div class="card">
+      <h4>Persona vs Role</h4>
+      <p>ペルソナは App Studio の<b>業務上のユーザーグループ</b>、ロールは Dev Studio の<b>権限の定義</b>です。ペルソナには必ずロールがありますが、ロールにペルソナがあるとは限りません。</p>
+    </div>
+    <div class="card">
+      <h4>Persona vs Channel interface</h4>
+      <p>ペルソナは<b>誰か</b>、Channel interface は<b>その人が見る画面</b>です。関係は多対一で、複数のペルソナが 1 つの画面（例：Web Portal）を共有できます。</p>
+    </div>
+    <div class="card">
+      <h4>「Users」ペルソナ vs ユーザー</h4>
+      <p>小文字の users はユーザー全般、大文字の <b>Users</b> は<b>具体的な既定のペルソナの名前</b>です。原文で「the Users Persona」とあれば後者のことです。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識範囲で作った練習問題で、場面を<b>マンション管理会社</b>の修理依頼システムに置き換えています。参加者は住人、修理スタッフ、管理会社のマネージャーです。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 住人は修理依頼の提出と進捗の確認だけ、修理スタッフは依頼の受け付けと修理記録の入力、マネージャーは費用の承認とレポートの確認をします。ペルソナはいくつ作るべきですか？</summary>
+    <div class="ans"><b>3 つ</b>です：住人、修理スタッフ、マネージャー。3 者の<b>画面・責任・権限・作業のルーティング</b>の組み合わせがどれも違うからです。既定の Users ペルソナをそのうちの 1 つに作り替えても、別に作ってもかまいません。</div></details>
+  <details class="quiz"><summary>2. マーケティング部が住人を「一般住人」と「VIP 住人」の 2 つのペルソナに分けたいと言っていますが、システム上やることはまったく同じです。これは妥当ですか？</summary>
+    <div class="ans">作ってかまいません。原ページは、組織が<b>マーケティング戦略</b>のためにペルソナを作れるとはっきり述べています。ただし、こうしたペルソナは<b>アプリケーションやケースの設計に影響しない</b>ことを理解し、そのために別の画面や権限を設定しないようにします。</div></details>
+  <details class="quiz"><summary>3. 「修理スタッフ」ペルソナを新しく作った後、システムが自動でやってくれた 2 つのことは何ですか？</summary>
+    <div class="ans"><b>既定の権限</b>一式と、専用の <b>Work Queue</b> を作りました。修理スタッフに割り当てられたタスクはこのキューに入ります。</div></details>
+  <details class="quiz"><summary>4. 修理スタッフとマネージャーは同じ社内 Web Portal を使えば十分です。この設定でかまいませんか？</summary>
+    <div class="ans">かまいません。<b>複数のペルソナが同じ Channel interface を共有できます</b>。画面を共有しても両者の権限やタスクの違いには影響しません。それらはペルソナに設定されているからです。</div></details>
+  <details class="quiz"><summary>5. 修理依頼ケースの「費用承認」ステージはマネージャーしか処理できません。この制限はどこで設定しますか？</summary>
+    <div class="ans">ケースライフサイクルのビューで、<b>ステージごとにペルソナとチャネルのアクセス権を設定</b>し、そのステージをマネージャーのペルソナに限定します。</div></details>
+  <details class="quiz"><summary>6. 新しく入社した修理スタッフ 3 人をシステムに招待します。操作の経路と必要な情報は何ですか？</summary>
+    <div class="ans">App Studio → <b>Users → User management → People</b> で 3 人の<b>メールアドレス</b>を入力し、<b>修理スタッフのペルソナ</b>を割り当てます。システムが招待メールを送ります。</div></details>
+  <details class="quiz"><summary>7. 手間を省くため、IT 部門が repair という共用アカウントを作って修理スタッフ全員で使わせています。何が問題ですか？</summary>
+    <div class="ans">ベストプラクティスに反しています。<b>すべてのアカウントは特定の 1 人に一意に対応させる</b>べきで、そうしないと誰がどの操作をしたのか追跡できません。</div></details>
+  <details class="quiz"><summary>8. システムアーキテクトが Dev Studio で、どのペルソナにも関連付けられていないロールを見つけました。これは設定ミスですか？</summary>
+    <div class="ans">そうとは限りません。<b>すべてのロールに対応するペルソナがあるわけではなく</b>、ロールは単独で存在できます。逆に、ロールのないペルソナがあればそれは異常です。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge：Creating users and roles (v9) に取り組む</b>。ペルソナを 1 つ作り、ユーザーを招待してペルソナを割り当て、このページの経路を実際にたどってみましょう。</li>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder Extended v7、System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="01.Low-code-defined.ja.html">01. Low-code defined</a>（App Studio と Dev Studio の呼び名の違い）、
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（参加者ごとにステージを区切る。このモジュールのペルソナに直接つながる）。</li>
+    <li><b>関連する発展トピック</b>：Security Checklist、Access Groups と Access Roles、Work Queues とルーティング、Channel interface の設計。</li>
+    <li><b>このディレクトリで後から作成した関連ノート</b>：
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（ケースタイプの各ステージにペルソナを付ける。このページの「実在の人を招待してペルソナを割り当てる」のもう半分）、
+      <a href="04.Pega-Center-out-architecture.ja.html">04. Pega Center-out architecture</a>（ペルソナと Channel interface は、プレゼンテーション層の「誰がどのチャネルにいるか」に対応する）、
+      <a href="16.Routing-Assignments-to-users.ja.html">16. Routing Assignments to users</a>（このページで触れた Work Queue と Workbasket を実際にどう使うか。Route to で Work Queue を選ぶと、タスクはペルソナが自動で作ったそのキューに入る）。</li>
+    <li><b>このディレクトリで後から作成した関連ノート</b>：<a href="52.Managing-application-access.ja.html#t1-4">52. Managing application access</a>（このページの 1.7「ペルソナは Dev Studio ではアクセスグループに対応する」の本格的な説明：Access Group、Access Role、ARO、最も緩い権限が優先される原則）、<a href="53.Managing-application-access-through-Personas.ja.html">53. Challenge "Managing application access through Personas"</a>（User management の Personas タブでペルソナの権限を絞る。People タブはこのページの 1.6 でユーザーを招待した場所）。</li>
+    <li><b>このディレクトリで後から作成した関連ノート（2）</b>：<a href="22.Creating-and-managing-teams-of-users.ja.html">22. Creating and managing teams of users</a>（このページの Work Queue がどの Work Group に属し、グループのマネージャーが何を管理するか）、<a href="24.Collaboration-with-users.ja.html#t1-3">24 の 1.3</a>（ユーザーが Channel interface のナビゲーションから Pulse に入る）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールは内容が少なく、大事なのは 5 つの言葉の関係を頭に刻むことです。ページを閉じて、概要の階層図を自分で描いてみてください。User がいちばん上、Persona が真ん中、Channel interface・Work Queue・Role の 3 つが Persona の下にぶら下がります。描ければ合格です。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Inviting users to an application」モジュール (v8) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

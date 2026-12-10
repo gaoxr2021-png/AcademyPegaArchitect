@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Architect 学習ノート</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --paper: #ffffff;
+    --ink: #1f2933;
+    --muted: #616e7c;
+    --line: #e1e5ea;
+    --brand: #0f5c8f;
+    --brand-soft: #e3f0fa;
+    --module: #1c7ed6;
+    --challenge: #e67700;
+    --done: #2b8a3e;
+    --done-soft: #e6f7ee;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  a { color: var(--brand); }
+  main { max-width: 1100px; margin: 0 auto; padding: 36px 32px 80px; }
+  .crumb { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .crumb a { text-decoration: none; }
+  header.hero {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 32px 36px;
+    margin-bottom: 24px;
+  }
+  header.hero h1 { margin: 0 0 6px; font-size: 32px; letter-spacing: -.01em; }
+  header.hero .cn { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .tag {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    background: var(--brand-soft); color: var(--brand); font-weight: 600;
+  }
+  .progress { margin-top: 18px; }
+  .progress .bar { height: 12px; background: #e9ecef; border-radius: 999px; overflow: hidden; }
+  .progress .fill { height: 100%; background: var(--done); width: 0; transition: width .4s; }
+  .progress .txt { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin: 18px 0 12px;
+  }
+  .toolbar button {
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+    padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 14px;
+  }
+  .toolbar button.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .toolbar input {
+    flex: 1 1 200px; padding: 7px 12px; border: 1px solid var(--line);
+    border-radius: 8px; font-size: 14px;
+  }
+  section.list {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 8px 0;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  th { background: #f0f3f6; font-size: 13px; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+  tr:last-child td { border-bottom: 0; }
+  tr[data-status="done"] { background: var(--done-soft); }
+  tr[data-status="todo"] .name { color: var(--muted); }
+  td.no { font-family: Consolas, "Courier New", monospace; font-weight: 700; color: var(--brand); width: 56px; }
+  .type {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    padding: 2px 8px; border-radius: 4px; color: #fff;
+  }
+  .type.module { background: var(--module); }
+  .type.challenge { background: var(--challenge); }
+  td.size, td.time { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  td.name a { font-weight: 600; text-decoration: none; }
+  td.name a:hover { text-decoration: underline; }
+  .status { font-size: 13px; white-space: nowrap; }
+  .status.done { color: var(--done); font-weight: 600; }
+  .status.todo { color: #adb5bd; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  @media (max-width: 760px) {
+    main { padding: 16px; }
+    header.hero { padding: 20px; }
+    td.size, td.time, th.size, th.time { display: none; }
+  }
+  @media print { .toolbar { display: none; } }
+  /* lang-switch (ja_sync.py) */
+  .lang-switch { float: right; display: inline-flex; margin: 0 0 8px 12px; border: 1px solid var(--brand); border-radius: 999px; overflow: hidden; font-size: 12px; }
+  .lang-switch a, .lang-switch span { padding: 2px 12px; }
+  .lang-switch a { color: var(--brand); text-decoration: none; }
+  .lang-switch a:hover { background: var(--brand-soft); }
+  .lang-switch .cur { background: var(--brand); color: #fff; font-weight: 700; }
+  html:lang(ja) body { font-family: "Segoe UI", "BIZ UDPGothic", "BIZ UDPゴシック", "Meiryo", "メイリオ", "Yu Gothic UI", "Yu Gothic", "游ゴシック", "Hiragino Kaku Gothic ProN", sans-serif; }
+  a.zh::after { content: "中"; display: inline-block; margin-left: 3px; padding: 0 3px; font-size: 10px; line-height: 1.4; vertical-align: super; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; }
+  .status.zh { color: var(--muted); }
+  /* /lang-switch */
+</style>
+</head>
+<body>
+<main>
+
+<div class="crumb"><a href="../index.ja.html">← すべての学習ルート</a> · 次のルート：<a href="../senior-system-architect-v8/index.ja.html">Senior System Architect (v8)</a></div>
+
+<div class="lang-switch"><a href="index.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+
+<header class="hero">
+  <h1>System Architect 学習ノート</h1>
+  <div class="cn">Pega Academy · System Architect (v8) 学習ルート · 日本語版 目次</div>
+  <div class="tags">
+    <span class="tag">48 Modules</span>
+    <span class="tag">18 Challenges</span>
+    <span class="tag">全 66 項目</span>
+    <span class="tag">約 34.5 時間</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+  <p> <a href="https://academy.pega.com/mission/system-architect/v8" target="_blank">ルートページ</a>の順に番号を振っています。緑の行は日本語版があるページで、名前をクリックすると開きます。名前の右肩に「中」が付いた行は、まだ中国語版のみです。グレーの行は未作成またはスキップした項目です。</p>
+  <div class="progress">
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="txt" id="ptxt"></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button class="active" data-filter="all">すべて</button>
+  <button data-filter="done">日本語あり</button>
+  <button data-filter="module">Module のみ</button>
+  <button data-filter="challenge">Challenge のみ</button>
+  <input type="search" id="q" placeholder="名前で絞り込み…">
+</div>
+
+<section class="list">
+<div style="overflow-x:auto">
+<table id="tbl">
+  <thead>
+    <tr><th>#</th><th>種類</th><th>名前</th><th class="size">規模</th><th class="time">所要時間</th><th>状態</th></tr>
+  </thead>
+  <tbody>
+    <tr data-id="01" data-type="module" data-status="done"><td class="no">01</td><td><span class="type module">Module</span></td><td class="name"><a href="01.Low-code-defined.ja.html">Low-code defined</a></td><td class="size">5 Topics</td><td class="time">55 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="02" data-type="module" data-status="done"><td class="no">02</td><td><span class="type module">Module</span></td><td class="name"><a href="02.Defining-a-Case-Lifecycle.ja.html">Defining a Case Lifecycle</a></td><td class="size">4 Topics</td><td class="time">45 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="03" data-type="module" data-status="done"><td class="no">03</td><td><span class="type module">Module</span></td><td class="name"><a href="03.Inviting-users-to-an-application.ja.html">Inviting users to an application</a></td><td class="size">1 Topic</td><td class="time">10 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="04" data-type="module" data-status="done"><td class="no">04</td><td><span class="type module">Module</span></td><td class="name"><a href="04.Pega-Center-out-architecture.ja.html">Pega Center-out architecture</a></td><td class="size">2 Topics</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="05" data-type="challenge" data-status="done"><td class="no">05</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="05.Building-a-Case-Life-Cycle.ja.html">Building a Case Life Cycle</a></td><td class="size">1 Task</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="06" data-type="module" data-status="done"><td class="no">06</td><td><span class="type module">Module</span></td><td class="name"><a href="06.Pega-GenAI-in-Pega-Platform.ja.html">Pega GenAI in Pega Platform</a></td><td class="size">4 Topics</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="07" data-type="module" data-status="done"><td class="no">07</td><td><span class="type module">Module</span></td><td class="name"><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html">Accelerating application building with Pega Blueprint</a></td><td class="size">4 Topics</td><td class="time">1 h 5 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="08" data-type="challenge" data-status="done"><td class="no">08</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="08.Building-an-application-with-Blueprint.ja.html">Building an application with Blueprint</a></td><td class="size">1 Task</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="09" data-type="module" data-status="done"><td class="no">09</td><td><span class="type module">Module</span></td><td class="name"><a href="09.Capturing-and-presenting-data.ja.html">Capturing and presenting data</a></td><td class="size">3 Topics</td><td class="time">45 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="10" data-type="module" data-status="done"><td class="no">10</td><td><span class="type module">Module</span></td><td class="name"><a href="10.The-Data-Model.ja.html">The Data Model</a></td><td class="size">4 Topics</td><td class="time">50 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="11" data-type="module" data-status="done"><td class="no">11</td><td><span class="type module">Module</span></td><td class="name"><a href="11.Creating-a-data-relationship.ja.html">Creating a data relationship</a></td><td class="size">2 Topics</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="12" data-type="challenge" data-status="done"><td class="no">12</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="12.Designing-the-Data-Model.ja.html">Designing the Data Model</a></td><td class="size">1 Task</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="13" data-type="module" data-status="done"><td class="no">13</td><td><span class="type module">Module</span></td><td class="name"><a href="13.Application-user-interface-design.ja.html">Application user interface design</a></td><td class="size">5 Topics</td><td class="time">1 h 10 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="14" data-type="challenge" data-status="done"><td class="no">14</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="14.Creating-Views.ja.html">Creating Views</a></td><td class="size">1 Task</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="15" data-type="module" data-status="done"><td class="no">15</td><td><span class="type module">Module</span></td><td class="name"><a href="15.User-guidance.ja.html">User guidance</a></td><td class="size">2 Topics</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="16" data-type="module" data-status="done"><td class="no">16</td><td><span class="type module">Module</span></td><td class="name"><a href="16.Routing-Assignments-to-users.ja.html">Routing Assignments to users</a></td><td class="size">1 Topic</td><td class="time">25 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="17" data-type="module" data-status="done"><td class="no">17</td><td><span class="type module">Module</span></td><td class="name"><a href="17.Designing-an-approval-Process.ja.html">Designing an approval Process</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="18" data-type="module" data-status="done"><td class="no">18</td><td><span class="type module">Module</span></td><td class="name"><a href="18.Cascading-approvals.ja.html">Cascading approvals</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="19" data-type="module" data-status="done"><td class="no">19</td><td><span class="type module">Module</span></td><td class="name"><a href="19.Completing-work-on-time.ja.html">Completing work on time</a></td><td class="size">2 Topics</td><td class="time">25 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="20" data-type="module" data-status="done"><td class="no">20</td><td><span class="type module">Module</span></td><td class="name"><a href="20.Escalating-late-work.ja.html">Escalating late work</a></td><td class="size">1 Topic</td><td class="time">10 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="21" data-type="module" data-status="done"><td class="no">21</td><td><span class="type module">Module</span></td><td class="name"><a href="21.Sending-emails-during-Case-processing.ja.html">Sending emails during Case processing</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="22" data-type="module" data-status="done"><td class="no">22</td><td><span class="type module">Module</span></td><td class="name"><a href="22.Creating-and-managing-teams-of-users.ja.html">Creating and managing teams of users</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="23" data-type="module" data-status="done"><td class="no">23</td><td><span class="type module">Module</span></td><td class="name"><a href="23.Team-application-development.ja.html">Team application development</a></td><td class="size">2 Topics</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="24" data-type="module" data-status="done"><td class="no">24</td><td><span class="type module">Module</span></td><td class="name"><a href="24.Collaboration-with-users.ja.html">Collaboration with users</a></td><td class="size">1 Topic</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="25" data-type="challenge" data-status="done"><td class="no">25</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="25.Streamlining-Case-Workflows.ja.html">Streamlining Case Workflows</a></td><td class="size">2 Tasks</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="26" data-type="module" data-status="done"><td class="no">26</td><td><span class="type module">Module</span></td><td class="name"><a href="26.Modular-architecture-and-enterprise-reuse.ja.html">Modular architecture and enterprise reuse</a></td><td class="size">2 Topics</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="27" data-type="module" data-status="done"><td class="no">27</td><td><span class="type module">Module</span></td><td class="name"><a href="27.Creating-a-Rule.ja.html">Creating a Rule</a></td><td class="size">5 Topics</td><td class="time">45 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="28" data-type="module" data-status="done"><td class="no">28</td><td><span class="type module">Module</span></td><td class="name"><a href="28.Promoting-rule-reuse-with-relevant-records.ja.html">Promoting rule reuse with relevant records</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="29" data-type="module" data-status="done"><td class="no">29</td><td><span class="type module">Module</span></td><td class="name"><a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">Automation shapes in the Case Life Cycle</a></td><td class="size">1 Topic</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="30" data-type="module" data-status="done"><td class="no">30</td><td><span class="type module">Module</span></td><td class="name"><a href="30.Automating-workflow-decisions.ja.html">Automating workflow decisions</a></td><td class="size">1 Topic</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="31" data-type="module" data-status="done"><td class="no">31</td><td><span class="type module">Module</span></td><td class="name"><a href="31.Calculating-fields-using-Decision-tables.ja.html">Calculating fields using Decision tables</a></td><td class="size">1 Topic</td><td class="time">25 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="32" data-type="module" data-status="done"><td class="no">32</td><td><span class="type module">Module</span></td><td class="name"><a href="32.Decision-tables-and-trees.ja.html">Decision tables and trees</a></td><td class="size">4 Topics</td><td class="time">35 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="33" data-type="challenge" data-status="done"><td class="no">33</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="33.Using-Decision-tables-and-Decision-trees.ja.html">Using Decision tables and Decision trees</a></td><td class="size">1 Task</td><td class="time">45 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="34" data-type="module" data-status="done"><td class="no">34</td><td><span class="type module">Module</span></td><td class="name"><a href="34.Skipping-a-Process-or-a-Stage.ja.html">Skipping a Process or a Stage</a></td><td class="size">1 Topic</td><td class="time">10 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="35" data-type="module" data-status="done"><td class="no">35</td><td><span class="type module">Module</span></td><td class="name"><a href="35.Adding-optional-Actions-to-a-workflow.ja.html">Adding optional Actions to a workflow</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="36" data-type="challenge" data-status="done"><td class="no">36</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="36.Using-Conditions-and-optional-Actions.ja.html">Using Conditions and optional Actions</a></td><td class="size">2 Tasks</td><td class="time">1 h</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="37" data-type="module" data-status="done"><td class="no">37</td><td><span class="type module">Module</span></td><td class="name"><a href="37.Identifying-duplicate-Cases.ja.html">Identifying duplicate Cases</a></td><td class="size">1 Topic</td><td class="time">10 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="38" data-type="module" data-status="done"><td class="no">38</td><td><span class="type module">Module</span></td><td class="name"><a href="38.Creating-a-child-Case.ja.html">Creating a child Case</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="39" data-type="module" data-status="done"><td class="no">39</td><td><span class="type module">Module</span></td><td class="name"><a href="39.Pausing-and-resuming-Case-processing.ja.html">Pausing and resuming Case processing</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="40" data-type="challenge" data-status="done"><td class="no">40</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="40.Configuring-and-automating-child-Cases.ja.html">Configuring and automating child Cases</a></td><td class="size">2 Tasks</td><td class="time">45 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="41" data-type="module" data-status="done"><td class="no">41</td><td><span class="type module">Module</span></td><td class="name"><a href="41.Creating-and-setting-application-variables.ja.html">Creating and setting application variables</a></td><td class="size">1 Topic</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="42" data-type="module" data-status="done"><td class="no">42</td><td><span class="type module">Module</span></td><td class="name"><a href="42.Validating-data-against-business-logic.ja.html">Validating data against business logic</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="43" data-type="module" data-status="done"><td class="no">43</td><td><span class="type module">Module</span></td><td class="name"><a href="43.Validating-data-in-Dev-Studio.ja.html">Validating data in Dev Studio</a></td><td class="size">1 Topic</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="44" data-type="challenge" data-status="done"><td class="no">44</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="44.Validating-data.ja.html">Validating data</a></td><td class="size">1 Task</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="45" data-type="module" data-status="done"><td class="no">45</td><td><span class="type module">Module</span></td><td class="name"><a href="45.Application-data-manipulation.ja.html">Application data manipulation</a></td><td class="size">2 Topics</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="46" data-type="module" data-status="done"><td class="no">46</td><td><span class="type module">Module</span></td><td class="name"><a href="46.Application-data-manipulation-in-Dev-Studio.ja.html">Application data manipulation in Dev Studio</a></td><td class="size">2 Topics</td><td class="time">25 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="47" data-type="challenge" data-status="done"><td class="no">47</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="47.Using-Data-Transforms.ja.html">Using Data Transforms</a></td><td class="size">1 Task</td><td class="time">45 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="48" data-type="module" data-status="done"><td class="no">48</td><td><span class="type module">Module</span></td><td class="name"><a href="48.Accessing-sourced-data-in-a-Case.ja.html">Accessing sourced data in a Case</a></td><td class="size">6 Topics</td><td class="time">1 h 15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="49" data-type="module" data-status="done"><td class="no">49</td><td><span class="type module">Module</span></td><td class="name"><a href="49.Saving-data-to-a-system-of-record.ja.html">Saving data to a system of record</a></td><td class="size">2 Topics</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="50" data-type="challenge" data-status="done"><td class="no">50</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">Using Data Pages and Rules in branches</a></td><td class="size">6 Tasks</td><td class="time">1 h 20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="51" data-type="module" data-status="done"><td class="no">51</td><td><span class="type module">Module</span></td><td class="name"><a href="51.Application-security.ja.html">Application security</a></td><td class="size">3 Topics</td><td class="time">40 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="52" data-type="module" data-status="done"><td class="no">52</td><td><span class="type module">Module</span></td><td class="name"><a href="52.Managing-application-access.ja.html">Managing application access</a></td><td class="size">2 Topics</td><td class="time">25 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="53" data-type="challenge" data-status="done"><td class="no">53</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="53.Managing-application-access-through-Personas.ja.html">Managing application access through Personas</a></td><td class="size">1 Task</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="54" data-type="module" data-status="done"><td class="no">54</td><td><span class="type module">Module</span></td><td class="name"><a href="54.Configuring-UI-elements.ja.html">Configuring UI elements</a></td><td class="size">2 Topics</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="55" data-type="module" data-status="done"><td class="no">55</td><td><span class="type module">Module</span></td><td class="name"><a href="55.Configuring-Portal-content.ja.html">Configuring Portal content</a></td><td class="size">5 Topics</td><td class="time">40 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="56" data-type="challenge" data-status="done"><td class="no">56</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="56.Creating-a-Constellation-Portal.ja.html">Creating a Constellation Portal</a></td><td class="size">1 Task</td><td class="time">45 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="57" data-type="module" data-status="done"><td class="no">57</td><td><span class="type module">Module</span></td><td class="name"><a href="57.Application-development-management.ja.html">Application development management</a></td><td class="size">3 Topics</td><td class="time">45 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="58" data-type="challenge" data-status="done"><td class="no">58</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="58.Tracking-application-development.ja.html">Tracking application development</a></td><td class="size">1 Task</td><td class="time">20 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="59" data-type="module" data-status="done"><td class="no">59</td><td><span class="type module">Module</span></td><td class="name"><a href="59.DevOps-in-Pega-Platform.ja.html">DevOps in Pega Platform</a></td><td class="size">3 Topics</td><td class="time">40 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="60" data-type="challenge" data-status="done"><td class="no">60</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="60.Testing-Pega-Platform-applications.ja.html">Testing Pega Platform applications</a></td><td class="size">1 Task</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="61" data-type="module" data-status="done"><td class="no">61</td><td><span class="type module">Module</span></td><td class="name"><a href="61.Debugging-application-errors.ja.html">Debugging application errors</a></td><td class="size">3 Topics</td><td class="time">35 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="62" data-type="challenge" data-status="done"><td class="no">62</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="62.Troubleshooting-a-Pega-Platform-application.ja.html">Troubleshooting a Pega Platform application</a></td><td class="size">1 Task</td><td class="time">35 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="63" data-type="module" data-status="done"><td class="no">63</td><td><span class="type module">Module</span></td><td class="name"><a href="63.Exploring-application-data-with-Insights.ja.html">Exploring application data with Insights</a></td><td class="size">3 Topics</td><td class="time">25 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="64" data-type="challenge" data-status="done"><td class="no">64</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="64.Using-Insights.ja.html">Using Insights</a></td><td class="size">1 Task</td><td class="time">15 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="65" data-type="module" data-status="done"><td class="no">65</td><td><span class="type module">Module</span></td><td class="name"><a href="65.Localizing-application-content.ja.html">Localizing application content</a></td><td class="size">2 Topics</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+    <tr data-id="66" data-type="challenge" data-status="done"><td class="no">66</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="66.Localizing-application-content-Challenge.ja.html">Localizing application content</a></td><td class="size">1 Task</td><td class="time">30 min</td><td><span class="status done">✅ 日本語あり</span></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<p class="hint">番号はルートページの順で、Module と Challenge の両方に振っています。スキップした項目の番号は欠番のままです。このページは中国語版の目次から自動生成しています。</p>
+
+<script>
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#tbl tbody tr'));
+  var done = rows.filter(function (r) { return r.dataset.status === 'done'; }).length;
+  var total = rows.length;
+  document.getElementById('fill').style.width = (done / total * 100).toFixed(1) + '%';
+  document.getElementById('ptxt').textContent = '日本語版 ' + done + ' / ' + total + ' 件（' + (done / total * 100).toFixed(0) + '%）';
+
+  var filter = 'all', q = '';
+  function apply() {
+    rows.forEach(function (r) {
+      var okF = filter === 'all' ||
+                (filter === 'done' && r.dataset.status === 'done') ||
+                (filter === 'module' && r.dataset.type === 'module') ||
+                (filter === 'challenge' && r.dataset.type === 'challenge');
+      var okQ = !q || r.querySelector('.name').textContent.toLowerCase().indexOf(q) !== -1;
+      r.style.display = (okF && okQ) ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('.toolbar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.toolbar button').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      filter = b.dataset.filter;
+      apply();
+    });
+  });
+  document.getElementById('q').addEventListener('input', function (e) {
+    q = e.target.value.trim().toLowerCase();
+    apply();
+  });
+})();
+</script>
+
+</main>
+</body>
+</html>

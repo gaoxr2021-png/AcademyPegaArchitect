@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application migration</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application migration</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="10.Application-migration.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Product Rule</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 アプリケーションはなぜ移行するのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 引っ越しのリスト：product ルール（RAP）</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Product Preview とアーカイブファイル</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Application Packaging wizard</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Product ルールのフォーム：Contents タブ</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ データインスタンスをルールセットに関連づける</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 インポート後すぐにルールが有効になるリスク</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li><a href="#t2">2. Exporting with the Export wizard</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 エクスポートの前提とファイル名</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 5 つのエクスポートのモード</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Perform export のあと</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 移行の前後の準備</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Application migration</h1>
+  <div class="cn">アプリケーションの移行：パッケージ、エクスポート、インポート —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Installation and Deployment</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>開発環境でアプリケーションができあがったら、テスト、受け入れ、本番の環境へ運ばなければなりません。運び方は：まず何を運ぶかを示す<b>リスト</b>（<b>product ルール</b>）を書き、リストにそって中身を 1 つの<b>圧縮ファイル</b>（アーカイブファイル、RAP ファイル）につめ、移行先のシステムで<b>インポート</b>します。このモジュールは、このリストの書き方（Topic 1、要は Application Packaging wizard）と、Export wizard でのエクスポートのしかた（Topic 2、公式ドキュメントの転載で、原文は試験に出るかもしれないと言っています）を説明します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>product ルールの用途を説明する。</li>
+    <li>データタイプ（データインスタンス）をルールセットに関連づける。</li>
+    <li>product ルールに何が含まれるかを説明する。</li>
+    <li>Application Packaging wizard で product ルールを作る。</li>
+    <li>アプリケーションのアーカイブファイルを作る。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/application-migration/v7/in/92306/92331" target="_blank">Module: Application migration (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Product Rule</td><td><a href="https://academy.pega.com/topic/product-rule/v6/in/92306/92331/74471" target="_blank">Topic: Product Rule (v6)</a></td><td>10 min</td></tr>
+    <tr><td>2. Exporting with the Export wizard</td><td><a href="https://academy.pega.com/topic/exporting-application-product-rule-or-ruleset-using-export-wizard/v6/in/92306/92331/74471" target="_blank">Topic: Exporting an application, product Rule, or Ruleset using the Export wizard (v6)</a></td><td>5 min</td></tr>
+    <tr><td>1.2 / 1.4 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-application-packaging.html" target="_blank">Docs: Packaging your application in a product Rule</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-no-data-creating.html" target="_blank">Docs: Creating a product Rule … by using the Application Packaging wizard</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-include-data-creating.html" target="_blank">Docs: Creating a product Rule to include associated data</a>（検索で追加取得）</td><td>—</td></tr>
+    <tr><td>1.3 / 1.5 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-content-specifying.html" target="_blank">Docs: Specifying the content of a product Rule</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-archive-file-creating.html" target="_blank">Docs: Previewing and creating the archive file for a product Rule</a>（前の 1 本のリンクから追加取得、セットの Challenge 11 と共用）</td><td>—</td></tr>
+    <tr><td>2.4 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/migration-applications-move-prepare.html" target="_blank">Docs: Preparing to package and move applications</a>（検索で追加取得）</td><td>—</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy でオンライン受験が必要）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚で全体をつかむ</h3>
+  <p>原文のたとえは<b>引っ越し</b>です：リストを作る → トラックに積む → 運ぶ → 荷を下ろして箱を開ける。</p>
+  <div class="flow">
+    <div class="st">リストを作る<br><small>product ルール（RAP）</small></div><div class="arrow">→</div>
+    <div class="st process">トラックに積む<br><small>アーカイブファイル .zip / .jar</small></div><div class="arrow">→</div>
+    <div class="st process">運ぶ<br><small>ダウンロード / リポジトリ / Deployment Manager</small></div><div class="arrow">→</div>
+    <div class="st res">荷を下ろして箱を開ける<br><small>Import wizard でインポート</small></div>
+  </div>
+  <div class="hier">
+    <div class="lvl top">リストの書き方は 2 つ
+      <div class="lvl stage">Application Packaging wizard（ウィザード、おすすめ。Configure › Application › Distribution › Package）</div>
+      <div class="lvl alt">Create › SysAdmin › Product（フォームを直接作り、1 項目ずつ自分で入れる）</div>
+    </div>
+  </div>
+  <div class="hier">
+    <div class="lvl top">積み方は 2 つ
+      <div class="lvl stage">Product ルールのフォーム › Contents タブ › Create product file</div>
+      <div class="lvl alt">Export wizard（Configure › Application › Distribution › Export）で By Product など 5 つのモードから選ぶ</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>このルートの 02 / 04 / 05 とのつながり</b>
+    移行の前にルールセットのバージョンをロックしておく必要があり、ロックは <a href="02.Application-versioning.ja.html#t1-4">02 の 1.4</a> の Lock and roll の前半の動作です。product ルールは初期値では<b>ロックずみ</b>のルールセットのバージョンしか含めません（1.5）。しかし <a href="04.Application-Rulesets.ja.html#t1-3">04 の 1.3</a> の Production ルールセットは本番でロックされていないバージョンを残しておく必要があるので、パッケージのときにわざわざ許可しなければならず、これがまさにセットの <a href="11.Exporting-an-application.ja.html">11 Challenge</a> の要点です。そのルールセットは、<a href="05.Configuring-application-Rulesets.ja.html">05</a> で登録した委任のルールセットの仲間です。
+  </div>
+
+  <div class="box">
+    <b>注意：2 本のドキュメントのタイトルはまぎらわしい</b>
+    ドキュメントで、ウィザードで product ルールを作る記事のタイトルは "Creating a product Rule that does <b>not</b> include associated data by using the Application Packaging wizard" で、もう 1 本の "Creating a product Rule to include associated data" は Create のメニューで直接作るものです。しかし後者自身も「ウィザードで持っていくデータ（組織、オペレーターなど）をかんたんに指定できる」と書いており、Academy と 11 Challenge もウィザードを使って Include associated data を残しています。このページは Academy と Challenge を正とします：<b>ウィザードがおすすめのやり方で、データも持っていける</b>。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    このページの紫の補足の枠は 2 か所です：補足 1（1.4）原ページは 1 枚の図でウィザードが含められるアプリケーションの構成要素を並べているので、それらの大まかな分類を補いました。補足 2（1.7）原文は「アクティブなユーザーのいるシステムでのインポートは前もって計画する」と言うだけなので、よくある計画のしかたを補いました。1.4 のウィザードの手順、1.5 の Contents タブの各項目、1.3 のアーカイブの作成手順、2.4 の移行の準備は公式ドキュメントによるもので、原文の根拠に数えます。Topic 2 そのものが原ページに転載された公式ドキュメントです。Topic 1 の最後の "Check your knowledge" のインタラクティブな問題は取得できないため、このページの確認テストは同じ知識点にそって作ったものです。
+    <br>用語：product Rule は「product ルール」（Product はルールの種類の名前なので英語のまま）、archive file は「アーカイブファイル」、data instance は「データインスタンス」と書きます。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Product Rule <span class="en">product ルール：移行のリスト</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Application components / Application Packaging wizard / Associating data instances with Rulesets / Availability of imported Rules · 0:49 の動画の書き起こしを含む
+    <a href="https://academy.pega.com/topic/product-rule/v6/in/92306/92331/74471" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 アプリケーションはなぜ移行するのか</h3>
+  <p>アプリケーションは、ルール、ルールセット、アプリケーションのデータ、システムのデータ、それにデータベースのスキーマなどのほかのオブジェクトでできています。アプリケーションが本番に向かう過程で、これらの構成要素は複数の Pega のシステムのあいだで移行されなければなりません。動画の書き起こしは典型的な道すじを示しています：</p>
+  <div class="flow">
+    <div class="st">開発環境</div><div class="arrow">→</div>
+    <div class="st process">QA テスト</div><div class="arrow">→</div>
+    <div class="st process">ユーザー受け入れテスト（UAT）</div><div class="arrow">→</div>
+    <div class="st res">本番</div>
+  </div>
+  <ul>
+    <li>環境のあいだを行き来するのは開発サイクルでよくあることで、ホットフィックスや更新はテンポが速いことが多く、まちがいが起きやすくなります：ある機能、あるユーザーのグループ、ある外部システムのデータを忘れる、など。</li>
+    <li>構成要素の<b>一部</b>だけを移行すればよいこともあります。たとえばパッチのバージョンで更新したルールセットやデータタイプなどです。</li>
+    <li>Pega の対策：統合された移行のウィザードで、アプリケーションに必要なすべての構成要素を<b>1 つのパッケージ</b>にまとめます。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 ★ 引っ越しのリスト：product ルール（RAP）</h3>
+  <p>原文のたとえ：引っ越しのとき、どの家具を運ぶかを書いたリストを作ります。<b>戸棚、水道管、電線は書きません</b>。新しい家にもともとあるからです。それからリストにそってトラックに積み、新しい家で荷を下ろして箱を開けます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">引っ越し</th><th style="width:28%">Pega の移行</th><th>説明</th></tr>
+    <tr><td>引っ越しのリスト</td><td><b>product ルール</b></td><td>アプリケーションを構成するルールセット、データ、そのほかのオブジェクトを並べる</td></tr>
+    <tr><td>戸棚、水道管、電線</td><td>標準のルールセットとデータ</td><td>どの Pega のシステムにも組みこまれており、product ルールはふつう含めない</td></tr>
+    <tr><td>荷を積んだトラック</td><td><b>アーカイブファイル（RAP ファイル）</b></td><td>リストにそってつめた .zip または .jar</td></tr>
+    <tr><td>荷を下ろして箱を開ける</td><td>インポート</td><td>アーカイブファイルを移行先のシステムにコピーしてインポートする</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>product ルールは <b>Rule-Admin-Product</b> クラスのインスタンスで、略して <b>RAP</b>（クラス名の頭文字）と呼びます。</li>
+    <li>Dev Studio の <b>Records Explorer › SysAdmin</b> のカテゴリーで product ルールが見つかります。</li>
+    <li>ドキュメント Packaging your application in a product Rule：<b>product ルールでパッケージするのがベストプラクティス</b>です。複数のアプリケーションをエクスポートでき、アプリケーションの外の依存するルールセットもエクスポートでき、サンプルのデータを含められ、履歴、スナップショット、メモ（memo）を含めるかを指定できます。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    product ルールは<b>リスト</b>（1 つのルール）、RAP ファイルは<b>荷を積んだトラック</b>（1 つの .zip）です。リストはくり返し使えます：次のリリースではバージョン番号を少し変えて、もう 1 台積みます。
+  </div>
+
+  <h3 id="t1-3">1.3 Product Preview とアーカイブファイル</h3>
+  <p>product ルールでは <b>Product Preview</b> のダイアログを開いて、アプリケーションの中身の要約を見られます。アーカイブを作るときに入るものがすべて並びます：選んだルールセットのバージョンにあるルールのインスタンス、アプリケーションとフレームワークのデータ、システムのデータ、データベースのスキーマの変更、codeset。</p>
+  <p>Pega は product ルールを使って<b>アーカイブファイル（RAP ファイル）</b>を作り、ZIP か JAR で圧縮します。これを移行先のシステムにコピーしてインポートします。</p>
+  <h4>アーカイブの作成手順（ドキュメント Previewing and creating the archive file for a product Rule）</h4>
+  <ol>
+    <li>Product ルールのフォームで <b>Contents</b> タブをクリックします。</li>
+    <li>任意：<span class="kbd">Preview product file</span> をクリックしてアーカイブの中身を確かめます。</li>
+    <li><span class="kbd">Create product file</span> をクリックし、Create Product File のダイアログで .jar か .zip のファイル名を入れて <span class="kbd">OK</span>。</li>
+    <li>エラーがあると別のダイアログに並ぶので、閉じて直し、もう一度試します。</li>
+    <li>状態のダイアログで <b>Click here</b> のリンクをクリックしてファイルをローカルに保存し、Archive created のダイアログを閉じます。</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px">Topic 2 の Export wizard（By Product のモード）でも同じアーカイブを作れます。</p>
+
+  <h3 id="t1-4">1.4 ★ Application Packaging wizard</h3>
+  <p>product ルールを手で作るときのまちがいを避けるため、Pega は <b>Application Packaging wizard</b> を用意しています：段階を追って product ルールの作成を案内します。どの段階でも含まれる項目が並ぶので、開発者が漏れに気づく機会になります。原文の例：<b>標準のルールセット</b>に関連づけられたカスタムのデータインスタンス（Google API key など）は自動では入らないので、ウィザードで手で加えられます。作ったあとは、ルールのフォームで直接変えることもできます。</p>
+  <h4>操作手順（ドキュメント）</h4>
+  <ol>
+    <li>Dev Studio のヘッダーで <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Package</span>。</li>
+    <li><b>Application</b> のフィールドで、パッケージするアプリケーションを選びます。</li>
+    <li><b>Product target</b> の区画で、<b>product ルールを置く</b>ルールセットの名前とバージョンを選びます。いくつかのチェックボックスで、ドロップダウンにどのルールセットを出すか（アプリケーションの中のもの、ビルトオンの層のもの、アプリケーションの外のもの）を決めます。ドキュメントの Note：選んだルールセットのバージョンが<b>パッケージするアプリケーションの中にある</b>なら、product ルールそのものもパッケージに入ります。</li>
+    <li>除外する<b>ビルトオンアプリケーション</b>のチェックを外し、<span class="kbd">Next</span>。ドキュメントの Tip：完全に自己完結したパッケージにしたいなら、アプリケーションのスタック全体を含めます。移行先のシステムに依存するアプリケーションがないと、インポートは失敗します。</li>
+    <li>残りのいくつかの画面を終え、含める / 除外する項目を指定します。</li>
+    <li><span class="kbd">Finish</span>。</li>
+  </ol>
+  <p>終わると 4 つのボタンがあります（ドキュメント What to do next）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">ボタン</th><th>何をするか</th></tr>
+    <tr><td><b>Preview</b></td><td>選んだ内容でエクスポートされるルール、アプリケーションのデータ、システムのデータ、スキーマ、code の項目を表示する</td></tr>
+    <tr><td><b>Modify</b></td><td>product ルールのフォームを開いて中身を編集する（1.5）</td></tr>
+    <tr><td><b>Export</b></td><td>選んだ内容で .zip を作る。あるバージョンの保管や、ほかのサーバーへのインポートに使える</td></tr>
+    <tr><td><b>Migrate</b></td><td>Deployment Manager で別のサーバーへ直接移行する</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 1：ウィザードが含められるアプリケーションの構成要素</b>
+    原ページは、ウィザードで product ルールを作るときに含められるアプリケーションの構成要素を 1 枚の図で並べています（取得できない）。1.3 の Product Preview と 1.5 の Contents タブと合わせると、大きく次のように分けられると考えられます：アプリケーションとビルトオンアプリケーションの<b>ルールセットのバージョン</b>（Production / 共有のルールセットを含む）。<b>データインスタンス</b>、たとえばアクセスグループ、Operator ID、組織単位、ワークグループ、データベースのテーブルのマッピング（2.4 でなぜルールセットに関連づけるのかを説明します）。<b>データタイプ</b>のデータのレコード。<b>ルールの履歴</b>。<b>データベースのスキーマの変更</b>と <b>codeset</b>。個別に選んだインスタンスと .jar ファイル。各画面の具体的な名前はインスタンスを正とします（11 Challenge は 12 の手順だと言っています）。
+  </div>
+
+  <h3 id="t1-5">1.5 Product ルールのフォーム：Contents タブ</h3>
+  <p>ウィザードで作った product ルールも、<span class="kbd">Create</span> › <span class="kbd">SysAdmin</span> › <span class="kbd">Product</span> で直接作った product ルールも、中身は <b>Contents</b> タブにあります（ドキュメント Specifying the content of a product Rule）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">区画 / チェックボックス</th><th>役割</th></tr>
+    <tr><td><b>Applications to include</b></td><td>アプリケーション名とバージョンを入れる。複数入れられ、各行に下のいくつかのチェックボックスがある</td></tr>
+    <tr><td>　Include associated data</td><td>アプリケーションに関連づけられたデータインスタンスを含める（1.6）</td></tr>
+    <tr><td>　<b>Custom/Production Rulesets</b></td><td>Production ルールセットを含める（<a href="04.Application-Rulesets.ja.html#t1-3">04 の 1.3</a>）</td></tr>
+    <tr><td>　Shared/Component Rulesets</td><td>共有 / コンポーネントのルールセットを含める</td></tr>
+    <tr><td>　Delta mode</td><td>チェックあり：いまのバージョンだけを含める。チェックなし：すべてのバージョンを含める。チェックすると一部の Ruleset version のレコードが漏れることがあり、インポートのときにシステムにもパッケージにもなければ、ログに警告が出る</td></tr>
+    <tr><td>　Include Rule history</td><td>チェックインのときに書いたメモ（ルールの History タブ）を含める</td></tr>
+    <tr><td>　Include data types</td><td>アプリケーションに関連づけられたカスタムのデータタイプ（クラス）のインスタンスを、<b>ルールセットに関連づけられているかどうかにかかわらず</b>含める</td></tr>
+    <tr><td>　Update dependent applications</td><td>インポートのとき、それに依存するアプリケーションを自動で最新のバージョンのビルトオンに変える</td></tr>
+    <tr><td><b>RuleSets to include</b></td><td>ルールセットを個別に加える。Minimum / Maximum version で絞れ、両方に同じ NN-NN-NN を入れると 1 つのパッチになる。Exclude non-versioned Rules もある</td></tr>
+    <tr><td>Global exclusions</td><td>上の 2 つの区画から、あるクラスのルールを除外する</td></tr>
+    <tr><td><b>Class instances to include</b></td><td>クラスごとにデータインスタンス（アクセスグループ、組織など）を含める。サブクラスも含められ、Report Definition で絞れる</td></tr>
+    <tr><td>Individual instances to include</td><td>インスタンスを 1 つずつ選ぶ。並べた順にインポートされる（ビューがたがいに参照しあうときは順番が大事）</td></tr>
+    <tr><td>Jar files to include</td><td>.jar ファイルを含める</td></tr>
+    <tr><td><b>File details</b> › <b>Allow unlocked Ruleset versions?</b></td><td><b>ロックされていない</b>ルールセットを含めることを許す。<b>初期値ではロックずみのものだけを含める</b></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">ドキュメントの注意：Agent schedule のインスタンスにはノード ID があり、システムごとのものなので、別のシステムへエクスポートするときは含めないようにします。</p>
+  <div class="box tip">
+    <b>セットの Challenge 11 とのつながり</b>
+    11 の Task 2 で変えるのは、ちょうどこの表の 3 か所です：<b>Custom/Production Rulesets</b> にチェックを入れ、Include associated data / Rule history / data types の初期値のチェックを残し、<b>Allow unlocked Ruleset versions?</b> にチェックを入れます（<a href="11.Exporting-an-application.ja.html#t2-2">11 の 2.2</a>、<a href="11.Exporting-an-application.ja.html#t2-4">2.4</a>）。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ データインスタンスをルールセットに関連づける</h3>
+  <p>パッケージのときにアプリケーションのルールセットを含めても、<b>ルールセットに入っているのはルールだけ</b>で、データインスタンスは入っていません：Operator ID、アクセスグループ、データベースのテーブル、データベースの接続などはその中にありません（これらは <a href="09.Rule-resolution.ja.html#t1-2">09 の 1.2</a> で言ったレコードです）。</p>
+  <ul>
+    <li>移行しやすくするため、データインスタンスを<b>あるルールセットに関連づけます</b>。そうすれば product ルールで 1 つずつ並べなくても、product ルールを作るときにシステムが<b>自動で</b>それらをアーカイブに加えます。</li>
+    <li><b>ベストプラクティス</b>：データインスタンスはすべてルールセットに関連づけます。ある種類のクラスのデータインスタンスを手で、またはウィザードで作ると、システムが自動でアプリケーションのどれかのルールセットに関連づけます。</li>
+    <li>関連づけを<b>外して</b>、自動でエクスポートされないようにすることもできます。例：開発やテストのためだけに作ったオペレーターは、本番に持っていくべきではありません。関連づけを外すと <b>ガードレールの警告</b>が出ます。</li>
+    <li>関連づけは<b>実行時のふるまいに影響しません</b>：データインスタンスは、どのルールセットに関連づけられているかに関係なく、すべてのアプリケーションから使えます。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    データインスタンスにルールセットを関連づけるのは、「<b>引っ越しのときは自分も持っていって</b>」というラベルを貼るだけで、アクセスの制限をかけるわけではありません。
+  </div>
+
+  <h3 id="t1-7">1.7 インポート後すぐにルールが有効になるリスク</h3>
+  <p>インポートしたルールのあるルールセットに<b>ユーザーがすでにアクセスできる</b>なら、それらのルールは<b>すぐに動き始める</b>ことがあり、同じアーカイブのほかのルールがまだインポートし終わっていないうちに動くことさえあります。宣言型のルール（Declare Expression など）もすぐに実行され、それが参照する要素やプロパティがまだアップロードされていなければ、宣言型の処理が失敗することがあります。<b>アクティブなユーザーのいる</b>システムにインポートするときは、このことを前もって計画しなければなりません。</p>
+  <div class="box extra">
+    <b>補足 2：よくある計画のしかた</b>
+    原文は計画しなさいと言うだけで、どう計画するかは言っていません。よくあるやり方は次のとおりと考えられます：メンテナンスの時間帯、ユーザーの少ない時間にインポートする。ユーザーの Ruleset list に<b>まだない</b>新しいルールセットのバージョンにインポートし、インポート後に問題がないことを確かめてから、アプリケーションのレコードを変えてユーザーを切りかえる（<a href="04.Application-Rulesets.ja.html#t3-3">04 の 3.3</a>：一覧はログインのときにしか組み立てない）。インポートの前に移行先のシステムで restore point を作り（2.4、ドキュメントの原文）、問題が起きたらロールバックできるようにする。
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. product ルールはどのクラスのインスタンスですか？略して何と呼びますか？Records Explorer のどのカテゴリーにありますか？</summary>
+    <div class="ans"><b>Rule-Admin-Product</b> で、略して <b>RAP</b> です。<b>SysAdmin</b> のカテゴリーにあります。</div></details>
+  <details class="quiz"><summary>Q2. なぜ product ルールはふつう標準のルールセットを含めないのですか？</summary>
+    <div class="ans">標準のルールセットとデータはどの Pega のシステムにも組みこまれているからです。新しい家にもともとある戸棚や水道管のように、運ぶ必要がありません。</div></details>
+  <details class="quiz"><summary>Q3. Application Packaging wizard が終わったあとの 4 つのボタンは何ですか？</summary>
+    <div class="ans"><b>Preview</b>（中身を確かめる）、<b>Modify</b>（product ルールを編集する）、<b>Export</b>（.zip を作る）、<b>Migrate</b>（Deployment Manager で直接移行する）です。</div></details>
+  <details class="quiz"><summary>Q4. なぜアクセスグループのようなデータインスタンスをルールセットに関連づけるのですか？関連づけると、ほかのアプリケーションがそれを使うのを制限しますか？</summary>
+    <div class="ans">パッケージのときに<b>自動で含める</b>ためで、product ルールで 1 つずつ並べなくてすみます。制限は<b>しません</b>：関連づけは実行時のふるまいに影響しません。</div></details>
+  <details class="quiz"><summary>Q5. product ルールは初期値でロックされていないルールセットのバージョンを含めますか？</summary>
+    <div class="ans">含めません。初期値では<b>ロックずみ</b>のものだけを含めます。ロックされていないものを含めるには、File details で <b>Allow unlocked Ruleset versions?</b> にチェックを入れます。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Exporting an application, product Rule, or Ruleset using the Export wizard <span class="en">エクスポートのウィザードでエクスポートする</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 5 分 · 原ページの形式：公式ドキュメントから転載した操作手順（原文：「セットの Challenge にはないが、認定試験に出るかもしれない」）
+    <a href="https://academy.pega.com/topic/exporting-application-product-rule-or-ruleset-using-export-wizard/v6/in/92306/92331/74471" target="_blank">原ページ ↗</a></div>
+
+  <p><b>Export wizard</b> を使って、Pega のシステムからルールを、1 つの product ルール、1 つのアーカイブファイル、または 1 つのリポジトリ（repository）へエクスポートします。アーカイブファイルは、Pega のインスタンスのあいだでルールセットを共有するのに向いています。</p>
+
+  <h3 id="t2-1">2.1 エクスポートの前提とファイル名</h3>
+  <ul>
+    <li><b>エクスポートするルールがチェックアウトされているときは、アーカイブを作らないでください。</b>チェックアウトされたルールはもとのバージョンだけが入り、チェックアウト中の変更はパッケージに入りません。エラーのメッセージにそのチェックアウトされたルールが並びます。</li>
+    <li>ファイル名は<b>移行元のサーバーと移行先のサーバー</b>の両方で有効でなければなりません。</li>
+    <li><code>.zip</code> の拡張子は書いても書かなくてもかまいません。</li>
+    <li>ファイル名に<b>空白は使えず</b>、<b>等号</b>（=）<b>も使えません</b>。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ 5 つのエクスポートのモード</h3>
+  <p>入口：ヘッダーの <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Export</span>。原文は "header of Pega Infinity Studio" と書いていますが、Dev Studio のヘッダーのことです（1.4 の Package と同じメニューの下）。まずエクスポートのモードを選び、これが .zip の中身の範囲を決めます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">モード</th><th style="width:44%">アーカイブに何が入るか</th><th>備考</th></tr>
+    <tr><td><b>By Application</b></td><td>1 つのアプリケーションにあるすべてのルールとデータ</td><td>—</td></tr>
+    <tr><td><b>By RuleSet/Version</b></td><td>1 つのルールセットのあるバージョン（またはすべてのバージョン）にあるすべてのルール</td><td>AV モードのルールセットがあるときは、それに関連づける<b>1 つ</b>のアプリケーションだけを選ぶ（<a href="04.Application-Rulesets.ja.html#t2-2">04 の 2.2</a>）</td></tr>
+    <tr><td><b>By Product</b></td><td>すでにある product ルール（Rule-Admin-Product）が定めるルールとデータ</td><td>Topic 1 のあのリスト</td></tr>
+    <tr><td><b>By Patch</b></td><td>すでにある product patch ルール（Rule-Admin-Product-Patch）が定めるルールとデータ</td><td>パッチのパッケージ</td></tr>
+    <tr><td><b>Archive On Server</b></td><td>新しく作らず、アプリケーションの ServiceExport ディレクトリにすでにあるアーカイブを、手元のマシンか LAN のディレクトリに<b>ダウンロード</b>する</td><td>サーバーのファイルシステムに直接アクセスできるなら、FTP でコピーしてもよい</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 覚え方</b>
+    はじめの 4 つは「<b>どの範囲でパッケージするか</b>」（アプリケーション / ルールセット / リスト / パッチのリスト）、5 つめは「<b>もうつめ終わったパッケージを取ってくる</b>」です。試験でいちばん出やすいのは By Product と product ルールの関係です：Export wizard の By Product と、Product ルールのフォームの Create product file は、同じことをしています。
+  </div>
+
+  <h3 id="t2-3">2.3 Perform export のあと</h3>
+  <ol>
+    <li><span class="kbd">Perform export</span> をクリックします。</li>
+    <li>アーカイブを保存します：ローカルのファイルシステムに保存するなら <b>Download</b> のリンクをクリックし、リポジトリへエクスポートするなら <b>Repository name</b> を入れて <span class="kbd">Export</span> をクリックします。</li>
+    <li>エラーがあるときは、右下の <b>Total Errors</b> のリンクをクリックして見ます。</li>
+  </ol>
+  <p>次のステップ（What to do next）：別のシステムで <b>Import wizard</b> を使って、これらのファイルをインポートします。</p>
+
+  <h3 id="t2-4">2.4 移行の前後の準備</h3>
+  <p>ドキュメント Preparing to package and move applications は、移行元のシステムと移行先のシステムでする準備を並べており、1.7 のリスクにちょうど対応しています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">段階</th><th>すること</th></tr>
+    <tr><td>両方をくらべる</td><td>両方に <code>PegaRULES:SysAdm4</code> のアクセスロールを持つ使えるオペレーターがいる。移行先のシステムの Pega のバージョンは移行元より<b>古くてはいけない</b>。持っていくルールセットのバージョンが、どの前提のルールセットを参照しているかを照らし合わせる</td></tr>
+    <tr><td>移行先のシステム</td><td>Records Explorer で、移行先のシステムにすべての前提のルールセットとバージョンがあることを確かめる</td></tr>
+    <tr><td>移行元のシステム</td><td>product ルールか product patch ルールを作る。Configure › Application › Development › <b>Checked Out Rules</b> で、移行するルールがどれもチェックアウトされていないことを確かめる。Find by Ruleset, Version, Rule Type のレポートでルールの数を見積もれる</td></tr>
+    <tr><td>インポートの前</td><td>移行先のシステムで <b>restore point</b> を作り、インポートでエラーが起きたらロールバックできるようにする</td></tr>
+    <tr><td>インポートのあと</td><td>更新したアクセスグループでログインし直して結果を確かめる。満足なら、インポートしたルールセットのバージョンを<b>ロック</b>し、満足でなければ restore point にロールバックする。複数ノードのシステムでは、ほかのノードでライブラリを再コンパイルし、lookup list のキャッシュをクリアする</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. エクスポートするルールの 1 つがチェックアウトされています。エクスポートしたあと、アーカイブに入っているのはどちらですか？</summary>
+    <div class="ans"><b>もとのバージョン</b>だけです。チェックアウト中の変更はパッケージに入らず、エラーのメッセージにそのチェックアウトされたルールが並びます。だからエクスポートの前にチェックインしておきます。</div></details>
+  <details class="quiz"><summary>Q2. アーカイブファイルの名前 <code>HR App v2=final.zip</code> の問題は何ですか？</summary>
+    <div class="ans"><b>空白</b>があり、<b>等号</b>があります。どちらも使えません。</div></details>
+  <details class="quiz"><summary>Q3. すでにある product ルールでエクスポートしたいとき、どのモードを選びますか？</summary>
+    <div class="ans"><b>By Product</b> です。</div></details>
+  <details class="quiz"><summary>Q4. 同僚が先週エクスポートしたアーカイブがサーバーにあり、それをダウンロードするだけでよいとき、どのモードを選びますか？</summary>
+    <div class="ans"><b>Archive On Server</b> です：ServiceExport ディレクトリからすでにある .zip をダウンロードします。</div></details>
+  <details class="quiz"><summary>Q5. エラーが起きたときにロールバックできるよう、インポートの前に移行先のシステムで何をしておくべきですか？</summary>
+    <div class="ans"><b>restore point</b> を作っておきます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Application migration</td><td>アプリケーションの移行</td><td>アプリケーションを 1 つの Pega のシステムから別のシステムへ運ぶ</td></tr>
+    <tr><td>Product Rule / RAP</td><td>product ルール</td><td>Rule-Admin-Product のインスタンス。移行のリスト</td></tr>
+    <tr><td>Archive file / RAP file</td><td>アーカイブファイル</td><td>product ルールにそってつめた .zip / .jar のパッケージ</td></tr>
+    <tr><td>Product Preview</td><td>プロダクトのプレビュー</td><td>アーカイブに何が入るかを見る</td></tr>
+    <tr><td>Application Packaging wizard</td><td>アプリケーションのパッケージのウィザード</td><td>Configure › Application › Distribution › Package</td></tr>
+    <tr><td>Product target</td><td>プロダクトの置き場所</td><td>ウィザードで、product ルールをどのルールセットのバージョンに置くかを選ぶ</td></tr>
+    <tr><td>Export wizard</td><td>エクスポートのウィザード</td><td>Configure › Application › Distribution › Export</td></tr>
+    <tr><td>Import wizard</td><td>インポートのウィザード</td><td>移行先のシステムでアーカイブをインポートする</td></tr>
+    <tr><td>Product patch Rule</td><td>パッチの product ルール</td><td>Rule-Admin-Product-Patch。By Patch のモードで使う</td></tr>
+    <tr><td>Associated data</td><td>関連づけられたデータ</td><td>ルールセットに関連づけられ、パッケージのときに自動で入るデータインスタンス</td></tr>
+    <tr><td>Delta mode</td><td>差分モード</td><td>いまのバージョンだけを含める</td></tr>
+    <tr><td>Allow unlocked Ruleset versions?</td><td>ロックされていないバージョンを許可</td><td>File details のチェックボックス。初期値はチェックなし</td></tr>
+    <tr><td>Deployment Manager</td><td>デプロイメントマネージャー</td><td>ウィザードの Migrate のボタンはこれで直接移行する</td></tr>
+    <tr><td>Restore point</td><td>復元ポイント</td><td>インポートの前に作り、エラーのときにロールバックする</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>product ルール vs アーカイブファイル</h4><p>前者は 1 つのルール（リスト）で、システムに残ってくり返し使えます。後者は 1 つの .zip（荷を積んだトラック）で、別のシステムにコピーしてインポートします。</p></div>
+    <div class="card"><h4>Package vs Export</h4><p>どちらも Configure › Application › Distribution の下にあります。<b>Package</b> はリスト（product ルール）を作り、<b>Export</b> はあるモードでパッケージして .zip を作ります。</p></div>
+    <div class="card"><h4>ルールセット vs データインスタンス</h4><p>ルールセットに入るのはルールだけです。オペレーター、アクセスグループなどのデータインスタンスは、ルールセットに関連づけるか Class instances に並べてはじめてパッケージに入ります。</p></div>
+    <div class="card"><h4>ルールセットへの関連づけ vs アクセスの制限</h4><p>データインスタンスにルールセットを関連づけても、影響するのは<b>パッケージ</b>だけで、実行時にだれがそれを使えるかには影響しません。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy でオンライン受験する必要があります。ここでは場面を変えます：保険会社の保険金請求のアプリケーション ClaimsApp を、開発環境から QA の環境へ運びます。</p>
+  <details class="quiz"><summary>Q1. 移行のリストを作るとき、いちばん漏れにくいのはどのツールですか？入口はどこですか？</summary>
+    <div class="ans"><b>Application Packaging wizard</b> です：Dev Studio の <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Package</span>。どの段階でも含める項目が並ぶので、漏れに気づきやすくなります。</div></details>
+  <details class="quiz"><summary>Q2. 開発チームがテスト用の Operator ID を十数個作りましたが、QA には持っていきたくありません。どうしますか？どんな表示が出ますか？</summary>
+    <div class="ans">これらの Operator ID の<b>ルールセットへの関連づけ</b>を外せば、自動ではパッケージに入りません。<b>ガードレールの警告</b>が出ます。</div></details>
+  <details class="quiz"><summary>Q3. ClaimsApp には、業務部門が本番で変えるための Production ルールセットがあり、ロックしないままにしています。それを持っていくには、product ルールのどの 2 か所を変えますか？</summary>
+    <div class="ans">Applications to include のその行で <b>Custom/Production Rulesets</b> にチェックを入れ、File details で <b>Allow unlocked Ruleset versions?</b> にチェックを入れます（初期値ではロックずみのバージョンしか含めない）。</div></details>
+  <details class="quiz"><summary>Q4. ClaimsApp は Claims Framework のアプリケーションの上に作られていますが、QA のシステムにはこのフレームワークがありません。ウィザードで何に気をつけるべきですか？</summary>
+    <div class="ans">ビルトオンアプリケーションを選ぶ段階で Claims Framework のチェックを<b>外さず</b>、アプリケーションのスタック全体を含めます。そうしないと移行先のシステムに依存するアプリケーションがなく、インポートが失敗します。</div></details>
+  <details class="quiz"><summary>Q5. QA の環境では、テスト担当者が古いバージョンを使っている最中です。新しいパッケージをインポートすると、どんな問題が起こりえますか？</summary>
+    <div class="ans">インポートしたルールが、ユーザーがすでにアクセスできるルールセットにあると、<b>すぐに動き始め</b>、パッケージのほかのルールがインポートし終わる前に動くことがあります。宣言型のルールもすぐに実行され、参照するプロパティがまだアップロードされていなければ失敗します。前もって計画します（メンテナンスの時間帯、新しいバージョンへの切りかえ、restore point）。</div></details>
+  <details class="quiz"><summary>Q6. エクスポートでエラーが出て、エラーの情報にいくつかのルール名が並びました。いちばん考えられる原因は何ですか？</summary>
+    <div class="ans">それらのルールが<b>チェックアウトされている</b>ことです。チェックアウトされたルールはもとのバージョンしか入らないので、チェックインしてからエクスポートします。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge をやる：<a href="11.Exporting-an-application.ja.html">11. Exporting an application</a></b>（2 Tasks、10 min）：Application Packaging wizard で HRAppsV2 の product ルールを作り、ロックされていない委任のルールセットを含めるように変えて、アーカイブを作ります。このページの 1.4、1.5、1.3 に対応します。</li>
+    <li><b>ルートの前の項目</b>：<a href="09.Rule-resolution.ja.html">09. Module "Rule resolution"</a>（移行先のシステムにインポートしたあと、ユーザーが実行時にどのルールを使うかは、やはりこれが決めます。1.7 のリスクは、新しくインポートしたルールがすぐに候補に入ることです）。</li>
+    <li><b>このモジュールが属する Mission</b>：Application Development Intermediate v6。原ページでは Application Development Advanced v1 にも属すると表示されています。原ページがすすめる Challenge は "Exporting an application v9" ですが、ルートのページは v10 にリンクしており、11 は v10 にもとづいて書いています。</li>
+    <li><b>このディレクトリにある関連ノート</b>：<a href="02.Application-versioning.ja.html">02 Application versioning</a>（移行の前にバージョンをロックする）、<a href="03.Skimming-a-Ruleset.ja.html">03 Skimming a Ruleset</a>（skim したバージョンがパッケージするバージョン）、<a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>（Production ルールセット、AV モード）、<a href="05.Configuring-application-Rulesets.ja.html">05 Configuring application Rulesets</a>（委任のルールセットの登録）。</li>
+    <li><b>原ページがほかに触れているもの</b>：サードパーティーの外部化サービスの要件は Third-party externalized services FAQs、インポートの細かい点は Using the Data Import Wizard を見てください（どちらもこのページの範囲外）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.ja.html#t3-3">12 Application Development Intermediate Mission Exercise</a>（US-3103 の後半：product ルールに production Rulesets と unlocked のバージョンを含めて、ZIP をエクスポートする）</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="45.Debugging-system-performance.ja.html#t2-2">45 の 2.2</a>（移行後はじめて使うときのアセンブリで数値が上がる）、<a href="45.Debugging-system-performance.ja.html#t2-7">2.7</a>（Static Assembler で前もってアセンブリする）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    11 をやる前に、1.5 の Contents タブの表を 2 回ほど読み直します。とくに Custom/Production Rulesets と Allow unlocked Ruleset versions? の 2 行です。終わったら product ルールで Preview product file をクリックし、表と照らし合わせて、それぞれの種類のものがプレビューのどこに出ているかを探してみます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Application migration」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring application Rulesets</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring application Rulesets</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="05.Configuring-application-Rulesets.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Configure application Rulesets</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：なぜ 2 か所に設定するか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ログインして Application Definition を開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 採点ポイント 1：アプリケーションのレコードに Production Ruleset を加える</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 SSA@TGB のアクセスグループを開く</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 採点ポイント 2：アクセスグループに Production Ruleset を加える</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 確かめ方とトラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring application Rulesets</h1>
+  <div class="cn">アプリケーションのルールセットを設定する：HRApps に本番のルールセットを 1 つ加える —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 5 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">System Administration</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：HRApps / TGB</span>
+  </div>
+
+  <p>これは <a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a> とセットの練習です。問題はとても短く、<code>HRDelegatedRules</code> というルールセットを <b>Production Ruleset</b> として HRApps に加え、人事部が方針のルールを自分で保守できるようにします。操作は 2 か所だけですが、それぞれの裏に 04 のモジュールの概念が 1 つずつあるので、このページでは「なぜこの 2 か所なのか」をしっかり説明します。すべて <b>Dev Studio</b> で行います。</p>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>人事（HR）部門は、<b>部署や会社の方針</b>を表すルールを HRApps の中で自分たちで更新できるようにしたいと考えています。あなたは <code>HRDelegatedRules</code> ルールセットを <b>production Ruleset</b> として HRApps のアプリケーションに加え、これらのルールを HR 部門に委任（delegate）して保守してもらえるようにします。</p>
+  <div class="flow">
+    <div class="st">HR が方針のルールを自分で変えたい</div><div class="arrow">→</div>
+    <div class="st process">アプリケーションのレコードに登録<br><small>HRDelegatedRules:01-01</small></div><div class="arrow">→</div>
+    <div class="st process">アクセスグループで権限を与える<br><small>HRDelegatedRules:01-01</small></div><div class="arrow">→</div>
+    <div class="st res">ログイン後、リストのいちばん上に出る<br><small>本番で変えられる</small></div>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>役割</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。この Challenge には<b>デモの動画がなく</b>、Detailed Tasks のとおりに進めるしかありません。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>アプリケーションのレコードに Production Ruleset を登録する。</li>
+    <li>アクセスグループで Production Ruleset へのアクセス権を与える。</li>
+    <li>なぜ 2 か所のどちらも欠かせないのかを説明する。</li>
+  </ol>
+
+  <h3>どの手順をどこで設定するか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:30%">やること</th><th style="width:28%">どこで</th><th>なぜそこなのか</th></tr>
+    <tr><td>1</td><td>Production Ruleset を登録する</td><td>Dev Studio › Application メニュー › Definition › Definition タブのいちばん下の Advanced の区</td><td>アプリケーションのレコードは<b>このアプリケーションにどんな</b>本番のルールセットがあるかを並べる（04 の <a href="04.Application-Rulesets.ja.html#t1-4">1.4</a>）</td></tr>
+    <tr><td>2</td><td>アクセス権を与える</td><td>Dev Studio › SSA@TGB のアクセスグループ › Advanced タブ</td><td>Ruleset list はログインのときにアクセスグループにそって組み立てられ、4 番めの層の Production はここから来る（04 の <a href="04.Application-Rulesets.ja.html#t3-4">3.4</a>）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">どちらも Dev Studio のレコードのフォームで、App Studio には対応する入口がありません。</p>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. 概要、1</td><td><a href="https://academy.pega.com/challenge/configuring-application-rulesets/v9/in/92306/92331" target="_blank">Challenge: Configuring application Rulesets (v9)</a></td><td>5 min</td></tr>
+    <tr><td>1.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-advanced-app-settings.html" target="_blank">Docs: Configuring advanced application settings</a>（Add production Ruleset のボタン）</td><td>—</td></tr>
+    <tr><td>1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/define-runtime-configuration-for-access-group.html" target="_blank">Docs: Defining a run-time configuration for an Access Group</a>（Advanced タブの Run time configuration の区）</td><td>—</td></tr>
+    <tr><td>1.1、1.6</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/production-rulesets.html" target="_blank">Docs: Production Rulesets</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/ruleset-list-layers.html" target="_blank">Docs: Ruleset list layers</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge のページにも Journey map の "technical documentation" のリンクはありません。4 本のドキュメントは 04 のモジュールのために検索で追加取得したもので、2 つのページで共用しています。</p>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <p>原ページには Acceptance criteria の表がないので、Scenario と Detailed Tasks にそって整理しました：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">対象</th><th style="width:34%">場所</th><th>あるべき値</th></tr>
+    <tr><td>HRApps のアプリケーションのレコード（Application Definition）</td><td>Definition タブ › Advanced の区 › <b>Production Rulesets (customization)</b></td><td><code>HRDelegatedRules:01-01</code>、保存済み</td></tr>
+    <tr><td>SSA@TGB のアクセスグループ</td><td>Advanced タブ › <b>Production Rulesets</b></td><td><code>HRDelegatedRules:01-01</code>、保存済み</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">バージョンは major-minor（<code>01-01</code>）まで書き、01-01-01 ではありません。表はこのページで整理したもので、原ページの表ではありません。</p>
+
+  <div class="box tip">
+    <b>04 のモジュールとのつながり（このページの読み方）</b>
+    採点ポイント 1 は <a href="04.Application-Rulesets.ja.html#t1-4">04 の 1.4</a> の表の 1 行め、採点ポイント 2 は 2 行めに当たります。「なぜ少なくとも 1 つロックされていないバージョンが要るのか」は <a href="04.Application-Rulesets.ja.html#t1-3">1.3</a>、設定したあと Ruleset list の何番めの層に入るかは <a href="04.Application-Rulesets.ja.html#t3-4">3.4</a> を見てください。★ の付いた 1.1、1.6 が理解とトラブルシューティングの要です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は Detailed Tasks と上の公式ドキュメントにもとづいています。紫の補足の枠は 2 か所で、どちらもインスタンスのスクリーンショットでの確認待ちです：補足 1（1.2）<code>HRDelegatedRules</code> がインスタンスにあらかじめ作られているか。補足 2（1.4）Detailed Tasks の言う「左下」のアクセスグループを開く入口がどんな見た目か。1.6 の確かめ方は Ruleset list layers のドキュメントから導いたもので、Challenge そのものは求めていません。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure application Rulesets <span class="en">アプリケーションのルールセットを設定する</span></h2>
+  <div class="meta">Task 1 に対応 · 約 5 分 · 原ページの小見出し：Scenario / Detailed Tasks 1 · 関係するモジュール 04
+    <a href="https://academy.pega.com/challenge/configuring-application-rulesets/v9/in/92306/92331" target="_blank">原ページ ↗</a></div>
+
+  <p>Detailed Tasks は全部で 8 文です：ログイン（2 文）→ アプリケーションのレコードにルールセットを加えて保存（3 文）→ アクセスグループにルールセットを加えて保存（3 文）。このページでは 2 つの採点ポイントに分け、その前後に「なぜ」と「どう確かめるか」の節を 1 つずつ加えました。</p>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：なぜ 2 か所に設定するか</h3>
+  <p>Detailed Tasks に Note が 1 つあります：Production Rulesets のリストに加えたルールセットは、<b>アクセスグループで別にアクセス権を与える必要があります</b>。2 か所の役割分担：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">場所</th><th style="width:30%">答える問い</th><th>ここだけ設定するとどうなるか</th></tr>
+    <tr><td>アプリケーションのレコード</td><td>このアプリケーションには<b>どんな</b>本番のルールセットがあるか</td><td>アプリケーションはこのルールセットがあることを「知っている」が、だれの Ruleset list にも入っていないので、だれもルールを保存できない</td></tr>
+    <tr><td>アクセスグループ</td><td><b>だれが</b>それを使えるか</td><td>リストには加えられるが、アプリケーションの Production Rulesets にないので、アクセスグループを保存するときに<b>警告</b>が出る（ドキュメント：アプリケーションのレコードのその欄から選ぶべき）。セキュリティのベストプラクティスにも合わない</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    アプリケーションのレコードは「<b>この扉を登録する</b>」、アクセスグループは「<b>だれに鍵を渡すか</b>」。HR のマネージャーが方針のルールを変えられるには、扉と鍵の両方が必要です。
+  </div>
+  <p>Caution もあります：この問題では<b>1 つの</b>アクセスグループ（SSA@TGB のもの）にだけ権限を与えて効果を確かめます。本当の本番の環境では、<b>アクセスが必要なアクセスグループのどれもが、この本番のルールセットを参照する必要があります</b>。ドキュメントのすすめでは、ふつうはマネージャーに渡し、ケースワーカーには渡しません。</p>
+
+  <h3 id="t1-2">1.2 ログインして Application Definition を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge の Pega インスタンスで、User name に <code>SSA@TGB</code>、Password に <code>pega123!</code> を入れます。</li>
+    <li>Dev Studio の <span class="kbd">Application</span> メニューで <span class="kbd">Definition</span> をクリックし、Application Definition のフォームを開きます。（ドキュメントの書き方：Dev Studio のヘッダーでアプリケーション名をクリック › Definition。同じ入口です。）</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Application Definition は HRApps のアプリケーションのレコード（application rule）そのものです。03 の Challenge の 2.4 で、同じフォームでルールセットのバージョンを変えました（<a href="03.Skimming-a-Ruleset.ja.html#t2-4">03 の 2.4</a>）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：HRDelegatedRules はもう作られているか（スクリーンショットでの確認待ち）</b>
+    Detailed Tasks には「ルールセットを新しく作る」という手順がなく、いきなり <code>HRDelegatedRules:01-01</code> を入れるよう指示しています。そのため、インスタンスにはこのルールセットと、ロックされていない 01-01-xx のバージョンがあらかじめ作られていると考えられます（04 の 1.3：本番のルールセットには少なくとも 1 つロックされていないバージョンが要る）。入れるときにドロップダウンや自動補完に見つからなければ、まず Dev Studio の Records › SysAdmin › RuleSet で存在するかを確かめ、自分で新しいものを手打ちしないでください。
+  </div>
+
+  <h3 id="t1-3">1.3 採点ポイント 1：アプリケーションのレコードに Production Ruleset を加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Definition</b> タブでいちばん下までスクロールし、<b>Advanced</b> の区を開きます。</li>
+    <li><span class="kbd">Add production Ruleset</span>（ドキュメントにあるボタン名）をクリックし、<b>Production Rulesets (customization)</b> の欄に <code>HRDelegatedRules:01-01</code> を入れます。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Production Rulesets (customization)</b> にはアプリケーションの<b>すべての</b>本番のルールセットが並びます。アクセスグループの項目はここから選ぶべきです（04 の <a href="04.Application-Rulesets.ja.html#t1-4">1.4</a> の 1 番め）。</li>
+    <li>同じ Advanced の区には、Include in background processing、UI Runtime（Constellation / サーバーレンダリング）、Log off redirection、Base application などの設定もあります（ドキュメント）。この問題ではどれも触りません。</li>
+    <li>アプリケーションのレコードがロックされていると、保存のときにアプリケーションのパスワードを求められます。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 SSA@TGB のアクセスグループを開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Dev Studio の<b>左下</b>で SSA@TGB というオペレーターのアクセスグループを開くと、<b>Edit Access Group</b> のフォームが出ます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Ruleset list はオペレーターのアクセスグループが参照するアプリケーションのレコードから組み立てられます（04 の <a href="04.Application-Rulesets.ja.html#t3-3">3.3</a>）。だから権限は Operator ID ではなく、アクセスグループに設定します。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：「左下」とはどこか（スクリーンショットでの確認待ち）</b>
+    Detailed Tasks は "In the lower-left corner, open the Access Group for the SSA@TGB operator" と書き、スクリーンショットを 1 枚付けています（取得できません）。Pega Platform '25 の Dev Studio の標準の画面では、左下は今のオペレーターのアバター / 名前のメニューで、そこから自分の Operator のレコードとアクセスグループを開けると考えられます。見つからないときの代わりの方法：Dev Studio の Records › Security › Access Group で、SSA@TGB が使っているアクセスグループを開きます（ドキュメントの Before you begin にある入口）。
+  </div>
+
+  <h3 id="t1-5">1.5 採点ポイント 2：アクセスグループに Production Ruleset を加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Edit Access Group のフォームで <b>Advanced</b> タブに切りかえ、<b>Run time configuration</b> の区を見つけます。</li>
+    <li><b>Production Rulesets</b> のリストに 1 行加え、<code>HRDelegatedRules:01-01</code> を入れます。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>ドキュメント：ログインのときに、この配列の項目が Ruleset list の<b>いちばん上</b>に加えられ、行の順番がそのままリストの中での順番になります。つまり 04 の 3.4 の <b>4 番めの層 Production</b> で、アプリケーションのルールセットより上に並びます。</li>
+    <li>ドキュメントの Caution：ここに並べたルールセットのバージョンは「今のアプリケーションの一部とはみなされず」、Application Explorer や Guardrails などのツールでは見えないことがあります。加わっていないと思いこまないでください。</li>
+    <li>バージョンは major-minor（<code>01-01</code>）まで書けば足ります。1 人のユーザーは同じルールセットについて 1 つの major バージョンにしかアクセスできません。</li>
+  </ul>
+  <div class="box">
+    <b>注意：タブ名</b>
+    古いドキュメント Ruleset list layers はこの欄をアクセスグループの <b>Layout</b> タブにあると書いています。'25 の Challenge と Defining a run-time configuration のドキュメントはどちらも <b>Advanced</b> タブと書いています。Advanced で見つからなければ、Layout があるかも見てください。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 確かめ方とトラブルシューティング</h3>
+  <p>Challenge は 2 か所を保存することしか求めていませんが、確かめなければ正しく設定できたかわかりません。Ruleset list layers のドキュメントにそって、次のように効果を見られます：</p>
+  <ol>
+    <li>SSA@TGB でログアウトしてログインしなおします（Ruleset list はログインのときにだけ組み立てられます）。</li>
+    <li><b>Operator › Profile</b> を開いて Ruleset list を見ます：<code>HRDelegatedRules</code> が、個人のルールセット（SSA@TGB）の下、HRApps などのアプリケーションのルールセットの上に出ているはずです。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足：よくあるまちがいの対照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">現象</th><th>原因と対処</th></tr>
+      <tr><td>アプリケーションのレコードだけ設定して、採点に通らなかった</td><td>アクセスグループにも加える必要があります（1.1）。Detailed Tasks の Note がはっきりそう言っています</td></tr>
+      <tr><td>アクセスグループを保存するときに警告が出た</td><td>アクセスグループの項目がアプリケーションのレコードの Production Rulesets (customization) にありません。先に 1.3 をやって保存し、それから 1.5 をやります</td></tr>
+      <tr><td><code>HRDelegatedRules:01-01-01</code> と入れてしまった</td><td>タスクには <code>01-01</code> と書いてあります。完全なバージョン番号もドキュメントでは受けつけますが、採点はタスクの字面どおりなので、01-01 に直します</td></tr>
+      <tr><td>Advanced の区で欄が見つからない</td><td>Advanced の区は既定で折りたたまれているので、まず開き、それから Add production Ruleset をクリックすると入力の行が出ます</td></tr>
+      <tr><td>別の人のアクセスグループを変えてしまった</td><td>SSA@TGB が<b>今使っている</b>アクセスグループを変える必要があります（1.4）</td></tr>
+      <tr><td>ログインしなおしたあと、リストに HRDelegatedRules がない</td><td>アクセスグループが保存されていないか、変えたのが今のアクセスグループではありません。ルールセットにロックされていないバージョンがないことも考えられます（補足 1）</td></tr>
+      <tr><td>Application Explorer で HRDelegatedRules が見えない</td><td>正常です。ドキュメント：アクセスグループの本番のルールセットは今のアプリケーションの一部とはみなされず、一部のツールでは表示されません</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題のルールセットはどの 2 つの欄に加えますか？</summary>
+    <div class="ans">アプリケーションのレコードの Definition タブの Advanced の区にある <b>Production Rulesets (customization)</b> と、SSA@TGB のアクセスグループの Advanced タブの <b>Production Rulesets</b> です。</div></details>
+  <details class="quiz"><summary>Q2. アプリケーションのレコードだけ設定して、アクセスグループを設定しないと、HR のマネージャーは本番で方針のルールを変えられますか？</summary>
+    <div class="ans">変えられません。Ruleset list は<b>アクセスグループ</b>にそって組み立てられるので、アクセスグループになければリストにもこのルールセットがなく、変更を保存する場所もありません。</div></details>
+  <details class="quiz"><summary>Q3. なぜ先にアプリケーションのレコードを設定し、それからアクセスグループを設定するのですか？</summary>
+    <div class="ans">アクセスグループの項目はアプリケーションのレコードの Production Rulesets (customization) から選ぶべきで、順番が逆だとアクセスグループを保存するときに<b>警告が出る</b>からです。</div></details>
+  <details class="quiz"><summary>Q4. 正しいか判断してください：設定が済むと、HRDelegatedRules は Ruleset list で HRApps の下に並ぶ。</summary>
+    <div class="ans">まちがいです。アクセスグループの本番のルールセットはリストの<b>いちばん上</b>（4 番めの層 Production）に加えられ、今のアプリケーションのルールセット（5 番めの層）より<b>上</b>に並びます。</div></details>
+  <details class="quiz"><summary>Q5.（補足）本当の本番の環境では、この問題のやり方にまだ何が足りませんか？</summary>
+    <div class="ans"><b>アクセスが必要なアクセスグループのどれにも</b>（ふつうは HR のマネージャーのもの）この本番のルールセットを加える必要があります。また、HRDelegatedRules が本番で<b>ロックされていないバージョンを 1 つ残している</b>こと、Work- のクラスを入れていないことを確かめます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Application Definition</td><td>アプリケーションのレコード（アプリケーションの定義）</td><td>Application メニュー › Definition で開くフォーム</td></tr>
+    <tr><td>Advanced section</td><td>Advanced の区</td><td>Definition タブのいちばん下。既定で折りたたまれている</td></tr>
+    <tr><td>Add production Ruleset</td><td>本番のルールセットを加える</td><td>Advanced の区で 1 行加えるボタン</td></tr>
+    <tr><td>Production Rulesets (customization)</td><td>アプリケーションのレコードの本番のルールセットの欄</td><td>採点ポイント 1</td></tr>
+    <tr><td>Access Group</td><td>アクセスグループ</td><td>オペレーターがログインしたあとどのアプリケーションを使い、どのルールセットを組み立てるかを決める</td></tr>
+    <tr><td>Edit Access Group</td><td>アクセスグループの編集フォーム</td><td>この問題では Dev Studio の左下から開く</td></tr>
+    <tr><td>Run time configuration</td><td>実行時の設定の区</td><td>アクセスグループの Advanced タブにあり、Production Rulesets はここ</td></tr>
+    <tr><td>Production Rulesets（Access Group）</td><td>アクセスグループの本番のルールセットの欄</td><td>採点ポイント 2。項目は Ruleset list のいちばん上に加えられる</td></tr>
+    <tr><td>HRDelegatedRules</td><td>人事の委任ルールのルールセット</td><td>この問題の本番のルールセット。HR が保守する方針のルールを入れる</td></tr>
+    <tr><td>Delegation</td><td>委任</td><td>ルールを業務の部門にまかせて自分で保守してもらう</td></tr>
+    <tr><td>Operator › Profile</td><td>オペレーターのプロファイル</td><td>ログインしなおしたあと、ここで Ruleset list を見る</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>アプリケーションのレコード vs アクセスグループ</h4><p>アプリケーションのレコードは「<b>どんな</b>」本番のルールセットがあるかを登録し、アクセスグループは「<b>だれが使えるか</b>」を決める。先に登録し、それから権限を与える。</p></div>
+    <div class="card"><h4>Definition タブ vs Advanced タブ</h4><p>アプリケーションのレコードでは <b>Definition タブの中の Advanced の区</b>、アクセスグループでは <b>Advanced タブ</b>。一方は区、もう一方はタブ。</p></div>
+    <div class="card"><h4>HRDelegatedRules:01-01 vs 01-01-01</h4><p>前者は major-minor で、01-01 の下のすべてのパッチを表す。後者は具体的なバージョン。この問題ではタスクどおり <b>01-01</b> と書く。</p></div>
+    <div class="card"><h4>この問題の 1 つのアクセスグループ vs 本番のすべてのアクセスグループ</h4><p>練習では SSA@TGB のものだけを設定して効果を確かめる。本当の環境では、必要な<b>すべての</b>アクセスグループに設定する。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>アプリケーションのレコード</h3>
+  <ul>
+    <li>☐ HRApps の Definition タブの Advanced の区で、<b>Production Rulesets (customization)</b> に <code>HRDelegatedRules:01-01</code> がある</li>
+    <li>☐ アプリケーションのレコードを保存した</li>
+  </ul>
+  <h3>アクセスグループ</h3>
+  <ul>
+    <li>☐ 変えたのは <b>SSA@TGB が今使っている</b>アクセスグループ</li>
+    <li>☐ Advanced タブの <b>Production Rulesets</b> に <code>HRDelegatedRules:01-01</code> がある</li>
+    <li>☐ 保存のときに警告が出ず、保存した</li>
+  </ul>
+  <h3>確かめる（任意）</h3>
+  <ul>
+    <li>☐ ログインしなおしたあと、Operator › Profile の Ruleset list で HRDelegatedRules が HRApps の上に並んでいる</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりのわな</b>
+    ルールセット名は <code>HRDelegatedRules</code>：HR は大文字 2 つ、Delegated と Rules は頭文字が大文字、Rules は複数形、間に空白はありません。名前とバージョンの間は<b>コロン</b>で、バージョンは <code>01-01</code> です。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの 1 つ前の項目</b>：<a href="04.Application-Rulesets.ja.html">04. Module "Application Rulesets"</a>（この問題の各手順のしくみ）。</li>
+    <li><b>ルートの次の項目</b>：<a href="06.Circumstancing-Case-processing.ja.html">06. Module "Circumstancing Case processing"</a>（4 Topics、50 min）。そのあとに <a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07</a>、<a href="08.Circumstancing-Rules-on-multiple-variables.ja.html">08</a> の 2 つの Circumstancing の Challenge が続きます（これも同じ HRApps のインスタンスで行います）。この問題は「一部のルールを本番で変えられるようにする」こと、Circumstancing は「同じルールに条件によって複数のバージョンを持たせる」ことです。</li>
+    <li><b>属する Mission</b>：Application Development Intermediate v6。</li>
+    <li><b>このディレクトリにある関係するノート</b>：<a href="03.Skimming-a-Ruleset.ja.html">03 Skimming a Ruleset</a>（同じ HRApps のインスタンス、同じ Application Definition のフォーム）、<a href="02.Application-versioning.ja.html">02 Application versioning</a>（本番のルールセットにはロックされていないバージョンを残す。「ほかのバージョンはすべてロックする」というベストプラクティスとくらべて覚える）。</li>
+    <li><b>CSA ルートの関係するノート</b>：<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t1-4">CSA 27 の 1.4</a>（Delegation はモジュール化の 3 つの大きなメリットの 1 つ）。</li>
+    <li><b>このあと深く扱うモジュール</b>：<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（なぜリストのいちばん上の本番のルールセットが先に見つかるのか）、31 Access control（アクセスグループの完全な使い方）。</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.ja.html#t3-2">12 Application Development Intermediate Mission Exercise</a>（US-3103 の前半で CarRentalsDelegatedRules を Production Ruleset に設定する。2 か所の場所はこの問題と同じ）</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="38.Define-run-time-settings.ja.html#t1-5">38 の 1.5</a>（Production の欄の Application Setting の値を変えるには、ロックされていない本番のルールセットに入れる必要がある）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のすすめ</b>
+    設定が済んだら、SSA@TGB の Ruleset list が上から下へどう並ぶかを紙に描き（個人のルールセット → HRDelegatedRules → HRApps …）、それから Operator › Profile と照らし合わせましょう。正しく描ければ、04 のモジュールの 3 つの Topic がすべてつながります。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Configuring application Rulesets」Challenge (v9) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

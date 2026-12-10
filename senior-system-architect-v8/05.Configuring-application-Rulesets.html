@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring application Rulesets</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring application Rulesets</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="05.Configuring-application-Rulesets.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Configure application Rulesets</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：为什么要配两处</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并打开 Application Definition</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 判分点一：应用记录加 Production Ruleset</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 打开 SSA@TGB 的 Access Group</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 判分点二：Access Group 加 Production Ruleset</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 验证与排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring application Rulesets</h1>
+  <div class="cn">配置应用 Ruleset：给 HRApps 加一个生产 Ruleset —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 5 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">System Administration</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRApps / TGB</span>
+  </div>
+
+  <p>这是 <a href="04.Application-Rulesets.html">04 Application Rulesets</a> 的配套练习。题目很短：把一个叫 <code>HRDelegatedRules</code> 的 Ruleset 作为 <b>Production Ruleset</b> 加进 HRApps，让人事部能自己维护政策类 Rule。操作只有两处，但每一处背后都是 04 模块的一个概念，本页把"为什么是这两处"讲透。全程在 <b>Dev Studio</b>。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>人事（HR）部门希望能在 HRApps 里自己更新描述<b>部门和公司政策</b>的 Rule。你要把 <code>HRDelegatedRules</code> Ruleset 作为 <b>production Ruleset</b> 加到 HRApps 应用里，以便把这些 Rule 委托（delegate）给 HR 部门维护。</p>
+  <div class="flow">
+    <div class="st">HR 想自己改政策 Rule</div><div class="arrow">→</div>
+    <div class="st process">应用记录登记<br><small>HRDelegatedRules:01-01</small></div><div class="arrow">→</div>
+    <div class="st process">Access Group 授权<br><small>HRDelegatedRules:01-01</small></div><div class="arrow">→</div>
+    <div class="st res">登录后列表顶部出现<br><small>可在生产里改</small></div>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多 5 分钟。这个 Challenge <b>没有演示视频</b>，只能照 Detailed Tasks 做。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>在应用记录上登记一个 Production Ruleset。</li>
+    <li>在 Access Group 上授予对 Production Ruleset 的访问。</li>
+    <li>说明为什么两处缺一不可。</li>
+  </ol>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:30%">要做的事</th><th style="width:28%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>登记 Production Ruleset</td><td>Dev Studio › Application 菜单 › Definition › Definition 标签底部 Advanced 区</td><td>应用记录列出<b>这个应用有哪些</b>生产 Ruleset（04 的 <a href="04.Application-Rulesets.html#t1-4">1.4</a>）</td></tr>
+    <tr><td>2</td><td>授予访问</td><td>Dev Studio › SSA@TGB 的 Access Group › Advanced 标签</td><td>Ruleset list 登录时按 Access Group 拼，第 4 层 Production 来自这里（04 的 <a href="04.Application-Rulesets.html#t3-4">3.4</a>）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">两处都是 Dev Studio 的记录表单，App Studio 里没有对应入口。</p>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、1</td><td><a href="https://academy.pega.com/challenge/configuring-application-rulesets/v9/in/92306/92331" target="_blank">Challenge: Configuring application Rulesets (v9)</a></td><td>5 min</td></tr>
+    <tr><td>1.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-advanced-app-settings.html" target="_blank">Docs: Configuring advanced application settings</a>（Add production Ruleset 按钮）</td><td>—</td></tr>
+    <tr><td>1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/define-runtime-configuration-for-access-group.html" target="_blank">Docs: Defining a run-time configuration for an Access Group</a>（Advanced 标签 Run time configuration 区）</td><td>—</td></tr>
+    <tr><td>1.1、1.6</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/production-rulesets.html" target="_blank">Docs: Production Rulesets</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/ruleset-list-layers.html" target="_blank">Docs: Ruleset list layers</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">这个 Challenge 页同样没有 Journey map 的 "technical documentation" 链接；四篇文档是为 04 模块搜索补抓的，两页共用。</p>
+
+  <h3>验收标准：要达成的结果</h3>
+  <p>原页面没有 Acceptance criteria 表，按 Scenario 和 Detailed Tasks 整理：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">对象</th><th style="width:34%">位置</th><th>要有的值</th></tr>
+    <tr><td>HRApps 的应用记录（Application Definition）</td><td>Definition 标签 › Advanced 区 › <b>Production Rulesets (customization)</b></td><td><code>HRDelegatedRules:01-01</code>，已保存</td></tr>
+    <tr><td>SSA@TGB 的 Access Group</td><td>Advanced 标签 › <b>Production Rulesets</b></td><td><code>HRDelegatedRules:01-01</code>，已保存</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">版本只写到 major-minor（<code>01-01</code>），不是 01-01-01。表格是本页整理的，不是原页面的表。</p>
+
+  <div class="box tip">
+    <b>和 04 模块的衔接（本页的阅读方式）</b>
+    判分点一对应 <a href="04.Application-Rulesets.html#t1-4">04 的 1.4</a> 表的第一行，判分点二对应第二行；"为什么要至少一个未锁版本"见 <a href="04.Application-Rulesets.html#t1-3">1.3</a>；配完之后它在 Ruleset list 的第几层见 <a href="04.Application-Rulesets.html#t3-4">3.4</a>。标 ★ 的 1.1、1.6 是理解和排错的关键。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以 Detailed Tasks 和上面的官方文档为依据。紫色补充框 2 处，都待实例截图核实：补充一（1.2）<code>HRDelegatedRules</code> 是否已在实例里预建；补充二（1.4）Detailed Tasks 说的"左下角"打开 Access Group 的入口长什么样。1.6 的验证方法是按 Ruleset list layers 文档推出来的，Challenge 本身不要求。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure application Rulesets <span class="en">配置应用 Ruleset</span></h2>
+  <div class="meta">对应 Task 1 · 约 5 分钟 · 原页面小节：Scenario / Detailed Tasks 1 · 涉及模块 04
+    <a href="https://academy.pega.com/challenge/configuring-application-rulesets/v9/in/92306/92331" target="_blank">原页面 ↗</a></div>
+
+  <p>Detailed Tasks 共 8 句：登录（2 句）→ 应用记录加 Ruleset 并保存（3 句）→ Access Group 加 Ruleset 并保存（3 句）。本页按两个判分点拆开，前后各加一节"为什么"和"怎么验证"。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：为什么要配两处</h3>
+  <p>Detailed Tasks 里有一句 Note：加进 Production Rulesets 列表的 Ruleset，<b>需要通过 Access Group 单独授予访问</b>。两处的分工：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">位置</th><th style="width:30%">它回答的问题</th><th>只配这一处会怎样</th></tr>
+    <tr><td>应用记录</td><td>这个应用<b>有哪些</b>生产 Ruleset？</td><td>应用"知道"有这个 Ruleset，但没人的 Ruleset list 里有它，没人能往里存 Rule</td></tr>
+    <tr><td>Access Group</td><td><b>谁</b>能用它？</td><td>能加进列表，但它不在应用的 Production Rulesets 里，保存 Access Group 时会出<b>警告</b>（文档：应从应用记录那一栏里挑），也不符合安全最佳实践</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    应用记录是"<b>登记这扇门</b>"，Access Group 是"<b>给谁发钥匙</b>"。HR 经理要能改政策 Rule，门和钥匙都得有。
+  </div>
+  <p>还有一句 Caution：本题只给<b>一个</b> Access Group（SSA@TGB 的）授权来确认效果；真实生产环境里，<b>每个需要访问的 Access Group 都要引用这个生产 Ruleset</b>。按文档的建议，通常发给经理，不发给 Case worker。</p>
+
+  <h3 id="t1-2">1.2 登录并打开 Application Definition</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Challenge 的 Pega 实例里，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>在 Dev Studio 的 <span class="kbd">Application</span> 菜单里点 <span class="kbd">Definition</span>，打开 Application Definition 表单。（文档的写法：Dev Studio 头部点应用名 › Definition，是同一个入口。）</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Application Definition 就是 HRApps 的应用记录（application rule）。03 Challenge 的 2.4 在同一张表单上改过 Ruleset 版本（<a href="03.Skimming-a-Ruleset.html#t2-4">03 的 2.4</a>）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：HRDelegatedRules 是不是已经建好了（待截图核实）</b>
+    Detailed Tasks 没有"新建 Ruleset"这一步，直接让你把 <code>HRDelegatedRules:01-01</code> 填进去，所以按推断实例里已经预建了这个 Ruleset 和一个未锁定的 01-01-xx 版本（04 的 1.3：生产 Ruleset 至少要有一个未锁版本）。填的时候如果下拉 / 自动补全里找不到它，先在 Dev Studio 的 Records › SysAdmin › RuleSet 里确认它是否存在，不要自己手打一个新的。
+  </div>
+
+  <h3 id="t1-3">1.3 判分点一：应用记录加 Production Ruleset</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Definition</b> 标签滚到底部，展开 <b>Advanced</b> 区。</li>
+    <li>点 <span class="kbd">Add production Ruleset</span>（文档里的按钮名），在 <b>Production Rulesets (customization)</b> 字段里填 <code>HRDelegatedRules:01-01</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Production Rulesets (customization)</b> 列的是应用的<b>全部</b>生产 Ruleset；Access Group 里的条目应当从这里挑（04 的 <a href="04.Application-Rulesets.html#t1-4">1.4</a> 第 1 条）。</li>
+    <li>同一个 Advanced 区里还有 Include in background processing、UI Runtime（Constellation / 服务器渲染）、Log off redirection、Base application 等设置（文档），本题都不动。</li>
+    <li>应用记录如果是锁定的，保存时会要求应用密码。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 打开 SSA@TGB 的 Access Group</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Dev Studio <b>左下角</b>打开 SSA@TGB 这个操作员的 Access Group，出现 <b>Edit Access Group</b> 表单。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Ruleset list 是从操作员 Access Group 上引用的应用记录开始拼的（04 的 <a href="04.Application-Rulesets.html#t3-3">3.3</a>），所以授权要配在 Access Group 上，而不是 Operator ID 上。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二："左下角"是哪里（待截图核实）</b>
+    Detailed Tasks 写的是 "In the lower-left corner, open the Access Group for the SSA@TGB operator"，并配了一张截图（抓不到）。按 Pega Platform '25 Dev Studio 的标准界面，左下角是当前操作员的头像 / 名字菜单，里面能打开自己的 Operator 记录和 Access Group。找不到时的兜底：在 Dev Studio 的 Records › Security › Access Group 里打开 SSA@TGB 所用的那个 Access Group（文档 Before you begin 给的入口）。
+  </div>
+
+  <h3 id="t1-5">1.5 判分点二：Access Group 加 Production Ruleset</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Edit Access Group 表单切到 <b>Advanced</b> 标签，找到 <b>Run time configuration</b> 区。</li>
+    <li>在 <b>Production Rulesets</b> 列表里加一行，填 <code>HRDelegatedRules:01-01</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>文档：登录时，这个数组里的条目被加到 Ruleset list 的<b>顶部</b>，行序就是它们在列表里的顺序；也就是 04 的 3.4 的<b>第 4 层 Production</b>，排在应用 Ruleset 上面。</li>
+    <li>文档 Caution：列在这里的 Ruleset 版本"不算当前应用的一部分"，在 Application Explorer、Guardrails 等工具里可能看不到，不要以为没加上。</li>
+    <li>版本写 major-minor（<code>01-01</code>）即可；一个用户对同一个 Ruleset 只能访问一个 major 版本。</li>
+  </ul>
+  <div class="box">
+    <b>注意：标签名</b>
+    旧文档 Ruleset list layers 把这一栏写在 Access Group 的 <b>Layout</b> 标签；'25 的 Challenge 和 Defining a run-time configuration 文档都写 <b>Advanced</b> 标签。在 Advanced 里没找到再看有没有 Layout。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 验证与排错</h3>
+  <p>Challenge 只要求保存两处，但不验证就不知道配对了没有。按 Ruleset list layers 文档，可以这样看效果：</p>
+  <ol>
+    <li>注销并重新登录 SSA@TGB（Ruleset list 只在登录时拼）。</li>
+    <li>打开 <b>Operator › Profile</b> 看 Ruleset list：<code>HRDelegatedRules</code> 应该出现在个人 Ruleset（SSA@TGB）下面、HRApps 等应用 Ruleset 上面。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充：常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>只配了应用记录，判分没过</td><td>Access Group 也要加（1.1）。Detailed Tasks 的 Note 说得很明确</td></tr>
+      <tr><td>保存 Access Group 时出警告</td><td>Access Group 里的条目不在应用记录的 Production Rulesets (customization) 里。先做 1.3 并保存，再做 1.5</td></tr>
+      <tr><td>填成了 <code>HRDelegatedRules:01-01-01</code></td><td>任务写的是 <code>01-01</code>。完整版本号文档也接受，但判分以任务字面为准，改成 01-01</td></tr>
+      <tr><td>在 Advanced 区找不到字段</td><td>Advanced 区默认折叠，要先展开，再点 Add production Ruleset 才出现输入行</td></tr>
+      <tr><td>改的是别人的 Access Group</td><td>要改 SSA@TGB <b>当前所用</b>的那个 Access Group（1.4）</td></tr>
+      <tr><td>重新登录后列表里没有 HRDelegatedRules</td><td>Access Group 没保存，或改的不是当前 Access Group；也可能 Ruleset 没有未锁定版本（补充一）</td></tr>
+      <tr><td>Application Explorer 里看不到 HRDelegatedRules</td><td>正常。文档：Access Group 上的生产 Ruleset 不算当前应用的一部分，某些工具里不显示</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 本题的 Ruleset 要加到哪两个字段？</summary>
+    <div class="ans">应用记录 Definition 标签 Advanced 区的 <b>Production Rulesets (customization)</b>；SSA@TGB 的 Access Group Advanced 标签的 <b>Production Rulesets</b>。</div></details>
+  <details class="quiz"><summary>Q2. 只配应用记录、不配 Access Group，HR 经理能在生产里改政策 Rule 吗？</summary>
+    <div class="ans">不能。Ruleset list 按 <b>Access Group</b> 拼，Access Group 里没有，列表里就没有这个 Ruleset，也就没地方存改动。</div></details>
+  <details class="quiz"><summary>Q3. 为什么先配应用记录、再配 Access Group？</summary>
+    <div class="ans">Access Group 的条目应当从应用记录的 Production Rulesets (customization) 里挑，顺序反了保存 Access Group 时会<b>出警告</b>。</div></details>
+  <details class="quiz"><summary>Q4. 判断：配好后，HRDelegatedRules 会排在 Ruleset list 里 HRApps 的下面。</summary>
+    <div class="ans">错。Access Group 的生产 Ruleset 被加到列表<b>顶部</b>（第 4 层 Production），排在当前应用 Ruleset（第 5 层）<b>上面</b>。</div></details>
+  <details class="quiz"><summary>Q5.（补充）真实生产环境里，本题的做法还差什么？</summary>
+    <div class="ans">要给<b>每个需要访问的 Access Group</b>（通常是 HR 经理的）都加上这个生产 Ruleset；并确认 HRDelegatedRules 在生产里<b>保留一个未锁定版本</b>，且不放 Work- 类。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Application Definition</td><td>应用记录（应用定义）</td><td>Application 菜单 › Definition 打开的表单</td></tr>
+    <tr><td>Advanced section</td><td>高级区</td><td>Definition 标签底部，默认折叠</td></tr>
+    <tr><td>Add production Ruleset</td><td>添加生产 Ruleset</td><td>Advanced 区里加一行的按钮</td></tr>
+    <tr><td>Production Rulesets (customization)</td><td>应用记录上的生产 Ruleset 栏</td><td>判分点一</td></tr>
+    <tr><td>Access Group</td><td>访问组</td><td>决定操作员登录后用哪个应用、拼出哪些 Ruleset</td></tr>
+    <tr><td>Edit Access Group</td><td>访问组编辑表单</td><td>本题从 Dev Studio 左下角打开</td></tr>
+    <tr><td>Run time configuration</td><td>运行时配置区</td><td>Access Group Advanced 标签上，Production Rulesets 在这里</td></tr>
+    <tr><td>Production Rulesets（Access Group）</td><td>访问组上的生产 Ruleset 栏</td><td>判分点二；条目加到 Ruleset list 顶部</td></tr>
+    <tr><td>HRDelegatedRules</td><td>人事委托 Rule 集</td><td>本题的生产 Ruleset，放 HR 维护的政策 Rule</td></tr>
+    <tr><td>Delegation</td><td>委托</td><td>把 Rule 交给业务部门自己维护</td></tr>
+    <tr><td>Operator › Profile</td><td>操作员档案</td><td>重新登录后在这里看 Ruleset list</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>应用记录 vs Access Group</h4><p>应用记录登记"<b>有哪些</b>"生产 Ruleset；Access Group 决定"<b>谁能用</b>"。先登记再授权。</p></div>
+    <div class="card"><h4>Definition 标签 vs Advanced 标签</h4><p>应用记录上是 <b>Definition 标签里的 Advanced 区</b>；Access Group 上是 <b>Advanced 标签</b>。一个是区，一个是标签。</p></div>
+    <div class="card"><h4>HRDelegatedRules:01-01 vs 01-01-01</h4><p>前者是 major-minor，表示 01-01 下所有补丁；后者是具体版本。本题按任务写 <b>01-01</b>。</p></div>
+    <div class="card"><h4>本题的一个 Access Group vs 生产的所有 Access Group</h4><p>练习只配 SSA@TGB 的来确认效果；真实环境要给<b>每个</b>需要的 Access Group 都配。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>应用记录</h3>
+  <ul>
+    <li>☐ HRApps 的 Definition 标签 Advanced 区里，<b>Production Rulesets (customization)</b> 有 <code>HRDelegatedRules:01-01</code></li>
+    <li>☐ 应用记录已保存</li>
+  </ul>
+  <h3>Access Group</h3>
+  <ul>
+    <li>☐ 改的是 <b>SSA@TGB 当前所用</b>的 Access Group</li>
+    <li>☐ Advanced 标签的 <b>Production Rulesets</b> 有 <code>HRDelegatedRules:01-01</code></li>
+    <li>☐ 保存时没有警告，已保存</li>
+  </ul>
+  <h3>验证（可选）</h3>
+  <ul>
+    <li>☐ 重新登录后，Operator › Profile 的 Ruleset list 里 HRDelegatedRules 排在 HRApps 上面</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    Ruleset 名是 <code>HRDelegatedRules</code>：HR 两个大写字母、Delegated 和 Rules 首字母大写、复数 Rules、中间没有空格。名字和版本之间是<b>冒号</b>，版本是 <code>01-01</code>。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="04.Application-Rulesets.html">04. Module "Application Rulesets"</a>（本题每一步的原理）。</li>
+    <li><b>路线上的下一项</b>：<a href="06.Circumstancing-Case-processing.html">06. Module "Circumstancing Case processing"</a>（4 Topics，50 min），随后是 <a href="07.Circumstancing-Rules-on-a-single-variable.html">07</a>、<a href="08.Circumstancing-Rules-on-multiple-variables.html">08</a> 两个 Circumstancing Challenge（也在同一个 HRApps 实例里做）。本题是"让一部分 Rule 在生产里可改"，Circumstancing 是"让同一个 Rule 按条件有多个版本"。</li>
+    <li><b>所属 Mission</b>：Application Development Intermediate v6。</li>
+    <li><b>本目录已有的相关笔记</b>：<a href="03.Skimming-a-Ruleset.html">03 Skimming a Ruleset</a>（同一个 HRApps 实例、同一张 Application Definition 表单）、<a href="02.Application-versioning.html">02 Application versioning</a>（生产 Ruleset 要留未锁版本，和"其他版本都锁住"的最佳实践对照着记）。</li>
+    <li><b>CSA 路线的相关笔记</b>：<a href="../system-architect-v8/27.Creating-a-Rule.html#t1-4">CSA 27 的 1.4</a>（Delegation 是模块化的三大收益之一）。</li>
+    <li><b>后续会深入的模块</b>：<a href="09.Rule-resolution.html">09 Rule resolution</a>（为什么列表顶部的生产 Ruleset 先被找到）、31 Access control（Access Group 的完整用法）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.html#t3-2">12 Application Development Intermediate Mission Exercise</a>（US-3103 前半把 CarRentalsDelegatedRules 配成 Production Ruleset，两处位置和本题一样）</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="38.Define-run-time-settings.html#t1-5">38 的 1.5</a>（改 Production 那一格的 Application Setting 值，要放在未锁定的生产 Ruleset 里）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    配完之后，在纸上画出 SSA@TGB 的 Ruleset list 从上到下的样子（个人 Ruleset → HRDelegatedRules → HRApps …），再到 Operator › Profile 对一遍。能画对，04 模块的三个 Topic 就都串起来了。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Configuring application Rulesets」Challenge (v9) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

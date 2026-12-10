@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inviting users to an application</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Inviting users to an application</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="03.Inviting-users-to-an-application.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Users and Personas</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要给用户分类</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Persona 是什么</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Channel interface</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 默认 Persona 与何时新建</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 按 Stage 控制访问</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 用户管理：邀请用户</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Persona 与 Role 的关系</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Inviting users to an application</h1>
+  <div class="cn">邀请用户加入应用 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Security</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>这个模块回答一个很实际的问题：<b>应用建好了，怎么让人进来用，而且每个人只看到自己该看的东西？</b>
+  Pega 的答案是一个中间层：<b>Persona（角色画像）</b>。你不直接给每个人配权限和界面，而是先定义几类 Persona，把界面、权限、工作队列绑在 Persona 上，再把真实用户分配到 Persona。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>解释用户（user）与 Persona 之间的关系。</li>
+    <li>管理一个应用的 Persona 和 Channel interface。</li>
+    <li>邀请一个用户加入应用。</li>
+    <li>给应用用户添加 Persona。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/inviting-users-application/v8/in/96211" target="_blank">Module: Inviting users to an application (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Users and Personas</td><td><a href="https://academy.pega.com/topic/users-and-personas/v6/in/96211/67271" target="_blank">Topic: Users and Personas (v6)</a></td><td>5 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>这个模块只有一个 Topic，但涉及五个互相关联的概念。它们的关系是：<b>人 → 归入 Persona → Persona 背后挂着三样东西</b>。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">User（用户）</div>
+      <div class="d">一个真实的人，用邮箱邀请进来。例：张三、李四。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Persona（角色画像）</div>
+      <div class="d">一类用户的<b>业务表示</b>。例：客户、客服代表、经理、技师。一个人被分配到一个 Persona。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Channel interface（渠道界面）</div>
+      <div class="d">这类用户看到的<b>界面</b>。多个 Persona 可以共用一个。例：Web Portal。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Work Queue（工作队列）</div>
+      <div class="d">派给这类用户的<b>任务</b>排在哪里。新建 Persona 时自动创建。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Role（角色，权限）</div>
+      <div class="d">这类用户<b>允许做什么</b>。在 Dev Studio 里可见。每个 Persona 自带一个。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>一句话记住</b>
+    <b>用户是人，Persona 是"哪一类人"。</b>界面、权限、任务队列都配在 Persona 上，人只需要被放进正确的 Persona。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过交互图片（点击 + 图标、拖动分隔线才显示）表达、文字里没有直接写出的知识点，按 Pega 平台的标准行为做了补充说明，方便自学时不留空白。其余内容均对应原页面的正文。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Users and Personas <span class="en">用户与角色画像</span></h2>
+  <div class="meta">对应 Topic 1 · 约 5 分钟 · 原页面小节：Personas and Channel interfaces / User management
+    <a href="https://academy.pega.com/topic/users-and-personas/v6/in/96211/67271" target="_blank">原页面 ↗</a></div>
+
+  <p>这是本模块唯一的 Topic。原文不长，但每句话都对应一个后面会反复用到的概念，所以本页把它拆成七个小节慢慢讲。</p>
+
+  <h3 id="t1-1">1.1 为什么要给用户分类</h3>
+  <p>一个应用有很多用户，但<b>不是所有用户做同样的事</b>。客服代表需要的界面和功能，和客户需要的完全不同。如果对每一个人单独配置界面和权限，人数一多就无法维护。</p>
+  <p>Pega 提供 <b>User Management（用户管理）</b>功能来解决这个问题：把应用的用户组织成若干 <b>Persona</b>，同一个 Persona 里的人<b>共享相同的应用安全设置和任务分派</b>。</p>
+
+  <div class="box">
+    <b>注意：这只是安全的一部分</b>
+    把用户分到正确的 Persona，只是保护应用安全的<b>一个方面</b>。完整的安全最佳实践清单，请参考 Pega Platform 部署的 <b>Security Checklist（安全检查清单）</b>。
+  </div>
+
+  <h3 id="t1-2">1.2 Persona 是什么</h3>
+  <p><b>Persona 是一类用户的业务表示。</b>它让组织能够识别不同用户群体的<b>独特需求</b>，这些需求往往包括不同的用户界面。</p>
+  <p>例子：一个组织定义"技师"Persona，因为技师需要一套<b>支持执行维修服务任务</b>的界面，和坐办公室的人不一样。</p>
+
+  <h4>在 App Studio 里怎么添加</h4>
+  <div class="flow">
+    <div class="st"><div class="name">Users</div><div class="who">导航栏入口</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">User Management</div><div class="who">用户管理页</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Persona 标签页</div><div class="who">点击新建，弹出 New persona 对话框</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">创建完成</div><div class="who">可以分配给用户，并进一步按该 Persona 的需求配置应用</div></div>
+  </div>
+
+  <div class="box">
+    <b>注意：Persona 不一定影响设计</b>
+    组织有时会创建多个 Persona 来反映不同的<b>营销策略</b>，这类 Persona 可能<b>并不影响</b>应用或 Case 的设计。也就是说，Persona 首先是业务概念，其次才是技术配置。
+  </div>
+
+  <h3 id="t1-3">1.3 Channel interface</h3>
+  <p>在 Pega 里，用户界面（UI）也叫 <b>Channel interface（渠道界面）</b>。因为不同用户需要访问不同的功能，所以你可以配置不同的 Persona，并为它们配置不同的 Channel interface。</p>
+
+  <h4>医疗应用的例子</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">Persona</th><th>能做的任务</th><th>需要的界面特征</th></tr>
+    <tr>
+      <td><b>患者（Patient）</b></td>
+      <td>查看自己的病历、<b>预约</b>就诊</td>
+      <td>简洁、面向自助服务</td>
+    </tr>
+    <tr>
+      <td><b>医生（Doctor）</b></td>
+      <td>审阅患者病历、<b>录入处方</b>、门诊后给患者添加随访备注</td>
+      <td>信息密度高、面向专业操作</td>
+    </tr>
+  </table>
+  </div>
+  <p>为患者和医生分别定义 Persona，指定了对应 Persona 的用户就能<b>看到正确的 Channel interface</b>，并访问到<b>该看的功能</b>。</p>
+
+  <div class="box extra">
+    <b>补充：Persona 怎样反过来影响 Case 和应用设计</b>
+    原页面用一张点击式交互图说明这一点。核心思路是：先想清楚有哪几类人参与，他们各自要完成什么，再去画 Case 的生命周期。
+    <ul>
+      <li>患者 Persona 的需求决定了 Case 里要有"预约"这样的 Step，以及一个面向患者的入口渠道。</li>
+      <li>医生 Persona 的需求决定了要有"开具处方""随访备注"这些 Step，而且这些 Step 只能路由给医生。</li>
+      <li>所以 Persona 不只是"事后配权限"的工具，它在<b>设计阶段</b>就决定了 Stage、Step、路由和渠道。这和上一模块讲的"按参与者划分 Stage"是同一个思路。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-4">1.4 默认 Persona 与何时新建</h3>
+  <p>创建应用时，Pega 自动提供<b>一个默认 Persona，名字就叫 Users</b>。这个 Persona 代表的是<b>负责创建和解决 Case 的参与者</b>。</p>
+
+  <div class="box tip">
+    <b>什么时候需要新建 Persona</b>
+    当下面四样东西的<b>组合</b>与现有 Persona 不同，需要区分开来时：
+    <ol>
+      <li><b>Channel interface</b>（看到的界面不同）</li>
+      <li><b>责任</b>（要做的事不同）</li>
+      <li><b>权限</b>（允许做的事不同）</li>
+      <li><b>工作路由</b>（任务派到哪里不同）</li>
+    </ol>
+    四样都一样，就不必新建。只是叫法不同，不构成新建的理由。
+  </div>
+
+  <h4>新建 Persona 时系统自动做了什么</h4>
+  <ul>
+    <li>创建一组<b>默认权限</b>。</li>
+    <li>创建一个专属的 <b>Work Queue（工作队列）</b>。</li>
+  </ul>
+  <p>这两样都可以之后修改。你还可以为这个 Persona<b>创建并定制一个专属的 Channel interface</b>。</p>
+
+  <h4>Persona 与 Channel interface 的关联</h4>
+  <p>把 Persona 关联到<b>最能满足其需求</b>的 Channel interface 上。关联关系不是一对一：<b>多个 Persona 可以共享同一个 Channel interface</b>。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Users</div><div class="who">默认 Persona</div></div>
+    <div class="st"><div class="name">CSR</div><div class="who">客服代表</div></div>
+    <div class="st"><div class="name">Manager</div><div class="who">经理</div></div>
+    <div class="st"><div class="name">Service provider</div><div class="who">服务提供者</div></div>
+  </div>
+  <div class="flow">
+    <div class="st" style="background:#2b8a3e; flex: 1 1 100%"><div class="name">Web Portal（Channel interface）</div><div class="who">上面四个 Persona 共用这一个界面</div></div>
+  </div>
+
+  <h3 id="t1-5">1.5 按 Stage 控制访问</h3>
+  <p>Persona 和 Channel 的访问权可以<b>按 Case 生命周期的每个 Stage 分别配置</b>。也就是说，同一个 Case，在不同阶段可以由不同 Persona 通过不同渠道来处理。</p>
+
+  <div class="box tip">
+    <b>和上一模块的衔接</b>
+    在 Defining a Case Lifecycle 里，我们按"谁参与"来划分 Stage：客户下单、仓库处理、物流配送。这里的 Persona 正是那个"谁"的正式定义。
+    Stage 回答"这个阶段干什么"，Persona 回答"这个阶段谁来干、用什么界面干"。两者在 App Studio 的生命周期视图里配在一起。
+  </div>
+
+  <h3 id="t1-6">1.6 用户管理：邀请用户</h3>
+  <p><b>User（用户）</b>就是与应用交互的一个具体的人。在 App Studio 里，你用<b>邮箱地址</b>创建新用户，并给他分配一个 <b>Persona</b> 或一个<b>开发者角色（developer role）</b>。</p>
+
+  <div class="flow">
+    <div class="st"><div class="name">Users</div><div class="who">导航栏入口</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">User management</div><div class="who">用户管理页</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">People 标签页</div><div class="who">用户列表</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">添加用户</div><div class="who">填邮箱，选 Persona 或开发者角色</div></div>
+  </div>
+
+  <div class="box extra">
+    <b>补充：邀请的实际过程</b>
+    原页面用一张拖动式对比图展示"邀请用户并分到 Testers Persona"。按 Pega 平台的标准行为，过程大致是：
+    <ol>
+      <li>在 People 标签页点击添加用户，输入对方的<b>邮箱</b>，可以一次填多个。</li>
+      <li>为这批用户选择 <b>Persona</b>（例如 Testers），或者选择一个开发者角色。</li>
+      <li>系统向对方发送<b>邀请邮件</b>，对方通过邮件里的链接设置密码并登录。</li>
+      <li>登录后，他看到的界面和能做的事，由所分配的 Persona 决定。</li>
+    </ol>
+    为测试人员单独建一个 Testers Persona 是常见做法：他们需要跑通全流程，但不应该拥有开发者权限。
+  </div>
+
+  <div class="box">
+    <b>注意：不要用通用账号名</b>
+    创建 <code>admin</code> 这类通用账号名<b>不是最佳实践</b>。所有用户账号都应当<b>唯一对应到一个具体的人</b>。原因很简单：出了问题要能追溯到是谁做的。
+  </div>
+
+  <h3 id="t1-7">1.7 Persona 与 Role 的关系</h3>
+  <p>这是本模块最容易混淆、也最常被考的一点。原页面用一个 Note 讲清了三件事。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">Persona</th><th>Role</th></tr>
+    <tr><td><b>是什么</b></td><td>在 App Studio 创建的<b>宽泛的用户组</b></td><td>标识一个用户在应用里<b>具体允许执行哪些任务</b></td></tr>
+    <tr><td><b>在哪里</b></td><td>App Studio</td><td>Dev Studio</td></tr>
+    <tr><td><b>关系</b></td><td>每个 Persona <b>都带有</b>一个关联的 Role</td><td><b>不是每个</b> Role 都有对应的 Persona</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>Persona 是壳，Role 是芯。</b>App Studio 里你操作的是 Persona 这个业务概念，系统在背后自动配好 Role 这个权限概念。Role 可以单独存在，Persona 不能没有 Role。
+  </div>
+
+  <p>还有一点：被邀请进应用的人会被分配一个<b>开发者角色</b>，以便他们能执行完成工作所需的任务。</p>
+
+  <div class="box extra">
+    <b>补充：这些概念在 Dev Studio 里叫什么</b>
+    上一模块讲过 App Studio 和 Dev Studio 命名不同。这一模块的概念也有对应：
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">App Studio 里的概念</th><th>Dev Studio 里对应的记录</th></tr>
+      <tr><td>Persona</td><td><b>Access Group（访问组）</b>，其中挂着一个或多个 <b>Access Role</b></td></tr>
+      <tr><td>Role</td><td><b>Access Role</b>，定义对各类记录的操作权限</td></tr>
+      <tr><td>User</td><td><b>Operator</b>（操作员记录，即 Operator ID）</td></tr>
+      <tr><td>Work Queue</td><td>历史上称 <b>Workbasket</b>，新版界面已统一叫 Work Queue</td></tr>
+    </table>
+    </div>
+    现在不需要会配这些，但看到这些词时知道它们是同一样东西的另一面，就不会慌。
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. 用户和 Persona 是什么关系？</summary>
+    <div class="ans">用户是<b>一个具体的人</b>；Persona 是<b>一类用户的业务表示</b>。用户被分配到 Persona，从而获得该 Persona 的界面、权限和工作路由。</div></details>
+  <details class="quiz"><summary>Q2. 创建应用时默认有几个 Persona？叫什么？代表谁？</summary>
+    <div class="ans"><b>一个</b>，叫 <b>Users</b>。代表<b>负责创建和解决 Case 的参与者</b>。</div></details>
+  <details class="quiz"><summary>Q3. 什么情况下应该新建一个 Persona？</summary>
+    <div class="ans">当 <b>Channel interface、责任、权限、工作路由</b>这四者的组合与现有 Persona 不同、需要区分时。</div></details>
+  <details class="quiz"><summary>Q4. 新建 Persona 时系统自动创建了什么？在 App Studio 的哪里新建？</summary>
+    <div class="ans">自动创建<b>默认权限</b>和一个 <b>Work Queue</b>。路径是 <b>Users → User Management → Persona 标签页</b>。</div></details>
+  <details class="quiz"><summary>Q5. 判断题：每个 Role 都有一个对应的 Persona。</summary>
+    <div class="ans"><b>错</b>。每个 Persona 都带一个 Role，但<b>不是每个 Role 都有 Persona</b>。Role 在 Dev Studio 里可以独立存在。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>User</td><td>用户</td><td>与应用交互的一个具体的人，用邮箱邀请进来。</td></tr>
+    <tr><td>Persona</td><td>角色画像</td><td>一类用户的业务表示；承载界面、权限、工作路由。</td></tr>
+    <tr><td>Users（Persona 名）</td><td>—</td><td>创建应用时自带的默认 Persona，代表创建和解决 Case 的参与者。</td></tr>
+    <tr><td>Channel interface</td><td>渠道界面</td><td>用户界面在 Pega 里的叫法；多个 Persona 可共享一个。</td></tr>
+    <tr><td>Web Portal</td><td>Web 门户</td><td>最常见的一种 Channel interface。</td></tr>
+    <tr><td>Work Queue</td><td>工作队列</td><td>派给某类 Persona 的任务排队的地方；新建 Persona 时自动创建。</td></tr>
+    <tr><td>Role</td><td>角色</td><td>定义用户允许执行哪些任务；在 Dev Studio 可见；每个 Persona 自带一个。</td></tr>
+    <tr><td>Developer role</td><td>开发者角色</td><td>被邀请进应用的人默认获得的角色，用于完成开发相关任务。</td></tr>
+    <tr><td>User Management</td><td>用户管理</td><td>App Studio 里管理 Persona 和用户的功能，入口在 Users。</td></tr>
+    <tr><td>People</td><td>—</td><td>User Management 下列出并添加用户的标签页。</td></tr>
+    <tr><td>Security Checklist</td><td>安全检查清单</td><td>Pega 部署安全最佳实践的完整列表。</td></tr>
+    <tr><td>Access Group / Access Role / Operator</td><td>访问组 / 访问角色 / 操作员</td><td>（补充）Persona、Role、User 在 Dev Studio 里对应的记录名。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>User vs Persona</h4>
+      <p>User 是<b>人</b>，Persona 是<b>人的类别</b>。配置永远做在 Persona 上，人只是被放进去。问自己：这是在说某一个人，还是在说一类人？</p>
+    </div>
+    <div class="card">
+      <h4>Persona vs Role</h4>
+      <p>Persona 是 App Studio 里的<b>业务用户组</b>，Role 是 Dev Studio 里的<b>权限定义</b>。Persona 一定带 Role，Role 不一定有 Persona。</p>
+    </div>
+    <div class="card">
+      <h4>Persona vs Channel interface</h4>
+      <p>Persona 是<b>谁</b>，Channel interface 是<b>他看到的界面</b>。两者是多对一：多个 Persona 可以共用一个界面，例如都用 Web Portal。</p>
+    </div>
+    <div class="card">
+      <h4>"Users" Persona vs 用户</h4>
+      <p>小写 users 泛指所有用户；大写 <b>Users</b> 是一个<b>具体的默认 Persona 的名字</b>。读原文时看到 "the Users Persona" 指的是后者。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，场景换成一家<b>物业管理公司</b>的报修系统，参与者有业主、维修工、物业经理。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 业主只需提交报修和查看进度，维修工要接单和填写维修记录，经理要审批费用和查看报表。应该建几个 Persona？</summary>
+    <div class="ans"><b>三个</b>：业主、维修工、经理。因为三者的<b>界面、责任、权限、工作路由</b>组合都不同。可以把默认的 Users Persona 改造为其中一个，或另建。</div></details>
+  <details class="quiz"><summary>2. 公司市场部要求把业主再分成"普通业主"和"VIP 业主"两个 Persona，但两者在系统里做的事完全一样。这算不算合理？</summary>
+    <div class="ans">可以建，原页面明确说组织可以为<b>营销策略</b>创建 Persona。但要清楚这类 Persona <b>不影响应用或 Case 设计</b>，不要为它们额外配界面和权限。</div></details>
+  <details class="quiz"><summary>3. 新建"维修工"Persona 后，系统自动帮你做了哪两件事？</summary>
+    <div class="ans">创建了一组<b>默认权限</b>和一个专属的 <b>Work Queue</b>。派给维修工的任务会进这个队列。</div></details>
+  <details class="quiz"><summary>4. 维修工和经理都用同一个内部 Web Portal 就够了。这样配置可以吗？</summary>
+    <div class="ans">可以。<b>多个 Persona 可以共享同一个 Channel interface</b>。共享界面不影响两者权限和任务的区别，那些配在 Persona 上。</div></details>
+  <details class="quiz"><summary>5. 报修 Case 的"费用审批"Stage 只能由经理处理。这个限制在哪里配？</summary>
+    <div class="ans">在 Case 生命周期视图里，<b>按 Stage 配置 Persona 和 Channel 的访问权</b>，把该 Stage 限定给经理 Persona。</div></details>
+  <details class="quiz"><summary>6. 要请三位新入职的维修工进系统。操作路径和需要的信息是什么？</summary>
+    <div class="ans">App Studio → <b>Users → User management → People</b>，输入三人的<b>邮箱</b>，分配<b>维修工 Persona</b>。系统发出邀请邮件。</div></details>
+  <details class="quiz"><summary>7. 为了省事，IT 建了一个叫 repair 的公用账号让所有维修工共用。问题在哪？</summary>
+    <div class="ans">违反最佳实践。<b>所有账号都应唯一对应一个具体的人</b>，否则无法追溯谁做了什么操作。</div></details>
+  <details class="quiz"><summary>8. 系统架构师在 Dev Studio 里看到一个 Role 没有任何 Persona 关联它。这是配置错误吗？</summary>
+    <div class="ans">不一定。<b>不是每个 Role 都有对应的 Persona</b>，Role 可以独立存在。反过来，如果某个 Persona 没有 Role，那才不正常。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：Creating users and roles (v9)</b>。亲手建一个 Persona、邀请一个用户并分配 Persona，把本页的路径走一遍。</li>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder Extended v7、System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="01.Low-code-defined.html">01. Low-code defined</a>（App Studio 与 Dev Studio 的命名差异），
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（按参与者划分 Stage，与本模块的 Persona 直接衔接）。</li>
+    <li><b>相关延伸主题</b>：Security Checklist、Access Groups 与 Access Roles、Work Queues 与路由、Channel interface 设计。</li>
+    <li><b>本目录后来生成的相关笔记</b>：
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（在 Case Type 的每个 Stage 上挂 Persona，是本页"邀请真人并分配 Persona"的另一半），
+      <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a>（Persona 与 Channel interface 对应表现层的"谁在哪个渠道"），
+      <a href="16.Routing-Assignments-to-users.html">16. Routing Assignments to users</a>（本页提到的 Work Queue 和 Workbasket 到底怎么用：Route to 选 Work Queue，任务就进 Persona 自动创建的那个队列）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="52.Managing-application-access.html#t1-4">52. Managing application access</a>（本页 1.7 "Persona 在 Dev Studio 对应 Access Group"的正式展开：Access Group、Access Role、ARO、最宽松原则）、<a href="53.Managing-application-access-through-Personas.html">53. Challenge "Managing application access through Personas"</a>（在 User management 的 Personas 标签给 Persona 关权限，People 标签就是本页 1.6 邀请用户的地方）。</li>
+    <li><b>本目录后来生成的相关笔记（2）</b>：<a href="22.Creating-and-managing-teams-of-users.html">22. Creating and managing teams of users</a>（本页的 Work Queue 属于哪个 Work Group、组里的经理管什么），<a href="24.Collaboration-with-users.html#t1-3">24 的 1.3</a>（用户在 Channel interface 的导航栏里进 Pulse）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块内容少，重点是把五个词的关系刻进脑子里。合上页面，自己画一遍概览里的层级图：User 在最上面，Persona 在中间，Channel interface、Work Queue、Role 三个挂在 Persona 下面。画得出来就过关了。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Inviting users to an application」模块 (v8) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

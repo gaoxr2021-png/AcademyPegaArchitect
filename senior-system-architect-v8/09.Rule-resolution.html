@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rule resolution</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Rule resolution</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="09.Rule-resolution.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Rule resolution</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Rule resolution 是什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 哪些对象参与：Rule 与 Record</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 算法的六个输入</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Rule availability 预告</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Rules cache 怎么填</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Rule filtering by purpose</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 按 purpose 收集候选</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 去掉 Not Available</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ 按 Ruleset list 过滤</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 按类继承过滤</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. Remaining Rule candidates and ranking</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ 六个排序键</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 去掉被 Withdrawn 影响的</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Default Rule candidate</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 放进 Rules cache</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. The Rule resolution process</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 总流程六步</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ First, best match</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 检查 Blocked</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 检查用户授权</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ 练一遍：PurchaseRequest 表</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 自测</a></li>
+    <li><a href="#t5">5. Rule resolution process and Rule availability</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 五种 availability 总表</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 Available 与 Final</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 Not Available</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 ★ Blocked</a></li>
+    <li class="lvl2"><a href="#t5-5">5.5 ★ Withdrawn</a></li>
+    <li class="lvl2"><a href="#t5-6">5.6 在哪设置：Availability 与 Status</a></li>
+    <li class="lvl2"><a href="#t5-q">5.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">6. 术语表与易混点</a></li>
+    <li><a href="#quiz">7. 模块综合测验</a></li>
+    <li><a href="#next">8. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Rule resolution</h1>
+  <div class="cn">Rule 解析：同名的一堆 Rule，运行时到底用哪一个 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">约 1 小时</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>前面几个模块不断制造"同名 Rule"：版本化（02）让同一个 Rule 在 01-01-01、01-02-01 里各有一份；Ruleset list（04）让几个 Ruleset 叠在一起；类继承（CSA 27）让父类和子类都可能有同名 Rule；circumstancing（06）又给同一个 Rule 加了带条件的变体。<b>Rule resolution（Rule 解析）</b>就是把这些全部收拢、过滤、排序，最后挑出<b>唯一一个</b>来运行的算法。本模块把它拆成五步讲清楚，并讲怎样用 <b>availability（可用性）</b>去影响结果。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 Pega Platform 的 Rule resolution 过程。</li>
+    <li>认识 Rule availability 对 Rule resolution 的影响。</li>
+    <li>通过调整 Rule availability 来影响 Rule resolution 的结果。</li>
+    <li>判断应用在 Rule resolution 中会用哪个 Rule。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/rule-resolution/v8/in/92306/92331" target="_blank">Module: Rule resolution (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Rule resolution</td><td><a href="https://academy.pega.com/topic/rule-resolution/v7/in/92306/92331/94086" target="_blank">Topic: Rule resolution (v7)</a></td><td>10 min</td></tr>
+    <tr><td>2. Rule filtering by purpose</td><td><a href="https://academy.pega.com/topic/rule-filtering-purpose/v6/in/92306/92331/94086" target="_blank">Topic: Rule filtering by purpose (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. Remaining Rule candidates and ranking</td><td><a href="https://academy.pega.com/topic/remaining-rule-candidates-and-ranking/v6/in/92306/92331/94086" target="_blank">Topic: Remaining Rule candidates and ranking (v6)</a></td><td>5 min</td></tr>
+    <tr><td>4. The Rule resolution process</td><td><a href="https://academy.pega.com/topic/rule-resolution-process/v7/in/92306/92331/94086" target="_blank">Topic: The Rule resolution process (v7)</a></td><td>15 min</td></tr>
+    <tr><td>5. Rule resolution process and Rule availability</td><td><a href="https://academy.pega.com/topic/rule-resolution-process-and-rule-availability/v7/in/92306/92331/94086" target="_blank">Topic: Rule resolution process and Rule availability (v7)</a></td><td>10 min</td></tr>
+    <tr><td>1.1 / 5.6 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/rule-resolution.html" target="_blank">Docs: Rule resolution</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/setting-rule-status-availability.html" target="_blank">Docs: Setting Rule status and availability</a>（Topic 1、5 的 Note 点名，搜索补抓）</td><td>—</td></tr>
+    <tr><td>7. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>五个 Topic 对应一条流水线：前半段（Topic 2、3）在<b>第一次</b>用到某个 Rule 时把候选算好放进 <b>Rules cache</b>；后半段（Topic 4）是<b>每次</b>用到这个 Rule 时从 cache 里挑；Topic 5 讲 availability 在每一段里起什么作用。</p>
+  <div class="flow">
+    <div class="st">① 按 purpose 收集<br><small>同名 + 同 Rule Type</small></div><div class="arrow">→</div>
+    <div class="st">② 去掉 Not Available</div><div class="arrow">→</div>
+    <div class="st process">③ 按 Ruleset list 过滤<br><small>major 相同、minor ≤</small></div><div class="arrow">→</div>
+    <div class="st process">④ 按类继承过滤</div><div class="arrow">→</div>
+    <div class="st alt">⑤ 排序 + 去 Withdrawn<br><small>+ 定 default 候选</small></div><div class="arrow">→</div>
+    <div class="st res">Rules cache</div>
+  </div>
+  <div class="flow">
+    <div class="st">每次引用：查 cache</div><div class="arrow">→</div>
+    <div class="st alt">First, best match<br><small>circumstance / 日期 / default</small></div><div class="arrow">→</div>
+    <div class="st process">Blocked？</div><div class="arrow">→</div>
+    <div class="st process">用户有权限？</div><div class="arrow">→</div>
+    <div class="st res">运行这个 Rule</div>
+  </div>
+  <div class="legend"><span style="--c:#2f9e44">过滤：只删不排</span><span style="--c:#c2255c">排序与挑选：看 circumstance、版本</span></div>
+
+  <div class="box tip">
+    <b>和 CSA 27、本路线 02 / 04 / 06 的衔接</b>
+    类继承（模式继承、定向继承）在 <a href="../system-architect-v8/27.Creating-a-Rule.html#t5-3">CSA 27 的 5.3</a> 讲过，那里说"真实的 Rule resolution 还要看 Ruleset、Availability、Circumstance，留到 SSA"，就是本模块。2.3 的 Ruleset list 是 <a href="04.Application-Rulesets.html#t3-3">04 的 3.3</a> 拼出来的那张列表；3.1 的 circumstance 排序键对应 <a href="06.Circumstancing-Case-processing.html#t2-2">06 的四种条件</a>；5.5 的 Withdrawn 在 <a href="02.Application-versioning.html#t1-8">02 的 1.8</a>（skim 时带不带）和 <a href="06.Circumstancing-Case-processing.html#t3-4">06 的 3.4</a>（覆盖变体）各出现过一次。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    本页共 3 处紫色补充框：补充一（2.3）原页面的候选表是逐步高亮的图片，补写了一张示例候选表，让过滤过程能对着看；补充二（4.5）原页面给了一张练习表但答案在交互题里抓不到，按 Topic 3、4 的规则写了解答；补充三（5.1）把五种 availability 的行为整理成一张总表，其中"能否复制"一列部分来自文档、部分是推断。5.6 的设置步骤和 Status 四个值来自官方文档 Setting Rule status and availability（Topic 1、5 的 Note 点名），算原文依据。各 Topic 末尾的 "Check your knowledge" 交互题抓不到，本页自测题按同样知识点自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Rule resolution <span class="en">Rule 解析是什么</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Rules subject to Rule resolution / Inputs to the Rule resolution algorithm / Rule availability / Populate the Rules cache
+    <a href="https://academy.pega.com/topic/rule-resolution/v7/in/92306/92331/94086" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 Rule resolution 是什么</h3>
+  <p><b>Rule resolution</b> 是一个<b>搜索算法</b>：在任何情况下，找出最合适运行的那个 Rule 实例（instance）。只要 Case 处理需要某个 Rule，就会发生一次 Rule resolution。原文例子：开发者更新了一个 SLA Rule，Rule resolution 负责找到正确的那一份，让 Case 按最新的业务政策处理。</p>
+  <p>文档 Rule resolution 列了它带来的好处，可以帮你理解"为什么要允许同名 Rule 存在"：</p>
+  <ul>
+    <li>多个应用、多个组织可以<b>共享</b> Rule；</li>
+    <li>定义在更具体层级的 Rule 可以<b>覆盖</b>更通用层级的同名 Rule（灵活性换一点复用度）；</li>
+    <li>Rule 可以有<b>多个版本</b>，系统自动挑最合适的，不用人手选；</li>
+    <li>一套系统可以同时承载多个应用、多个组织、同一应用的多个版本，彼此不干扰；</li>
+    <li>公共 Rule 锁定后，依赖它的几个应用可以各自独立开发。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 哪些对象参与：Rule 与 Record</h3>
+  <p>Rule resolution 只对 <b>Rule- 基类</b>派生出来的类的实例起作用：</p>
+  <div class="two">
+    <div class="card"><h4>参与 Rule resolution（Rule）</h4><p>Case Type（Rule-Obj-CaseType）、Property（Rule-Obj-Property）、Declare Expression（Rule-Declare-Expression）、Data Page（Rule-Declare-Pages）等。</p></div>
+    <div class="card"><h4>不参与（Record）</h4><p>Data- / System- / Work- 等基类下的实例：Operator ID（Data-Admin-Operator-ID）、Email listener（Data-Admin-Connect-EmailListener）、操作员收藏（System-User-MyRules）、Rule 签入流程（Work-RuleCheckIn）。</p></div>
+  </div>
+  <ul>
+    <li>原文 Note：<b>Record</b> 泛指 Pega 里的 Rule、属性和其他对象。<b>所有 Rule 都是 Record，但不是所有 Record 都是 Rule。</b></li>
+    <li>原文 Tip：Rule Type 由它派生自哪个类决定。派生自 Rule-Obj-Property 的叫 Property Rule；派生自 Data-Admin-Operator-ID 的叫 Operator ID Rule（口头上也这么叫，但它不参与 Rule resolution）。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 CSA 27 的衔接</b>
+    "Rule Type 是模板、Rule 是实例"见 <a href="../system-architect-v8/27.Creating-a-Rule.html#t1-2">CSA 27 的 1.2</a>。Operator ID、Access Group 这类 Data- 记录没有 Ruleset 版本、没有 availability，所以不走本模块的流程；它们怎么随应用迁移，见 <a href="10.Application-migration.html#t1-6">10 的 1.6</a>（把数据实例关联到 Ruleset）。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 算法的六个输入</h3>
+  <p>Rule resolution 用 Rule 的关键部分作为输入，找出最合适的实例：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:34%">输入</th><th>在哪一步用到（本页）</th></tr>
+    <tr><td>1</td><td>预定义的 <b>Rule 键</b>：Apply to 类、Rule 名、Rule Type</td><td>名 + Type = purpose（2.1）；类用于继承过滤（2.4）和排序（3.1）</td></tr>
+    <tr><td>2</td><td>用户的 <b>Ruleset list</b></td><td>过滤（2.3）、排序（3.1）</td></tr>
+    <tr><td>3</td><td>该 Rule 的<b>类层次</b></td><td>过滤（2.4）、排序（3.1）</td></tr>
+    <tr><td>4</td><td><b>Circumstance</b>：属性值、时间和日期限制</td><td>排序（3.1）、挑选（4.2）</td></tr>
+    <tr><td>5</td><td>Rule 的 <b>availability</b></td><td>2.2、3.2、4.3，第 5 节</td></tr>
+    <tr><td>6</td><td>用户 Access Group 上的 <b>Access Role 与权限</b></td><td>最后一步授权检查（4.4）</td></tr>
+  </table>
+  </div>
+  <p>输出是：<b>第一个满足全部输入条件的 Rule</b>。所以你在定义 Rule 的关键部分（放哪个类、哪个 Ruleset、加不加 circumstance）时，其实就是在决定 Rule resolution 怎样找到它。</p>
+
+  <h3 id="t1-4">1.4 Rule availability 预告</h3>
+  <p>参与 Rule resolution 的 Rule 都有一个 <b>availability（可用性）</b>设置，显示在 Rule 表单上名字或描述的旁边。它决定两件事：</p>
+  <ul>
+    <li>Rule resolution 时这个 Rule <b>能不能被用</b>；</li>
+    <li>开发者能不能<b>查看、复制、编辑</b>这个 Rule。</li>
+  </ul>
+  <p>五个值：<b>Available、Not Available、Blocked、Final、Withdrawn</b>。详细在第 5 节。</p>
+
+  <h3 id="t1-5">1.5 ★ Rules cache 怎么填</h3>
+  <p>为了效率，Pega 用一个叫 <b>Rules cache</b> 的缓存。应用引用某个 Rule 时，先去 cache 里找；cache 里没有，才跑一遍多步流程把它填进去。原页面数字图的六步：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:28%">步骤</th><th>做什么</th><th style="width:12%">本页</th></tr>
+    <tr><td>1</td><td>Correct purpose</td><td>列出所有和被引用 Rule <b>purpose 相同</b>的 Rule（purpose = Rule 名 + Rule Type）</td><td>2.1</td></tr>
+    <tr><td>2</td><td>Not Available Rules</td><td>删掉标为 Not Available 的候选</td><td>2.2</td></tr>
+    <tr><td>3</td><td>Ruleset list access</td><td>按操作员的 Ruleset list，删掉他访问不到的候选</td><td>2.3</td></tr>
+    <tr><td>4</td><td>Inheritance path</td><td>删掉不在类层次里的候选</td><td>2.4</td></tr>
+    <tr><td>5</td><td>Ranking（多步）</td><td>给剩下的候选排名；图里用蓝色 + 图标表示这是一个子流程</td><td>第 3 节</td></tr>
+    <tr><td>6</td><td>Rules cache</td><td>把剩下的候选放进 Rules cache</td><td>3.4</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 记法：先删后排</b>
+    第 2 到 4 步<b>只删不排</b>（不可用的、访问不到的、不在家族里的）；第 5 步才<b>排序</b>。cache 里存的是"排好序的候选列表"，不是最终结果；最终用哪个，要到第 4 节每次引用时才挑。
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. Rule resolution 用一句话说是什么？</summary>
+    <div class="ans">一个<b>搜索算法</b>，在每次需要 Rule 时，从同名的一堆候选里找出最合适运行的那一个实例。</div></details>
+  <details class="quiz"><summary>Q2. Operator ID 会经过 Rule resolution 吗？为什么？</summary>
+    <div class="ans">不会。Operator ID 是 <b>Data-Admin-Operator-ID</b> 的实例，派生自 Data- 基类，是 Record 不是 Rule。只有 Rule- 派生的类参与 Rule resolution。</div></details>
+  <details class="quiz"><summary>Q3. Rule resolution 的六个输入是什么？</summary>
+    <div class="ans">Rule 键（Apply to 类、Rule 名、Rule Type）、用户的 Ruleset list、类层次、circumstance、availability、Access Group 的 Access Role 与权限。</div></details>
+  <details class="quiz"><summary>Q4. Rule 的 "purpose" 由什么组成？</summary>
+    <div class="ans"><b>Rule 名 + Rule Type</b>。例如所有名叫 CreateRequest 的 Flow Action 视为同一个 purpose。</div></details>
+  <details class="quiz"><summary>Q5. Rules cache 里存的是最终要运行的那一个 Rule 吗？</summary>
+    <div class="ans">不是。存的是经过过滤和排名后的<b>候选列表</b>；每次引用时再从中挑出 first, best match（第 4 节）。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Rule filtering by purpose <span class="en">按目的筛选候选</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Rule filtering by purpose / Rules marked Not Available / Rules in inapplicable Rulesets / Rules outside the class hierarchy
+    <a href="https://academy.pega.com/topic/rule-filtering-purpose/v6/in/92306/92331/94086" target="_blank">原页面 ↗</a></div>
+
+  <p>这一节就是 1.5 的第 1 到 4 步。原页面用一个采购应用举例：被引用的是类 <code>TGB-Purchasing-Work-PurchaseRequest</code> 上一个名叫 <b>CreateRequest</b> 的 Flow Action，原页面用逐步高亮的图片演示每一步删掉哪几行。</p>
+
+  <h3 id="t2-1">2.1 按 purpose 收集候选</h3>
+  <p>第一步：收集所有 <b>Rule 名 + Rule Type</b> 和被引用 Rule 相同的 Rule。所有名叫 CreateRequest 的 Flow Action 都被认为 purpose 相同，统统进入初始候选列表。</p>
+  <p>初始列表里可能有很多行，因为每个实例的 <b>Ruleset 和 Ruleset 版本</b>（以及 Apply to 类）都可能不同。注意这一步<b>不看类</b>：别的类上的同名 Flow Action 也会被收进来，到 2.4 才删。</p>
+
+  <h3 id="t2-2">2.2 去掉 Not Available</h3>
+  <p>第二步：删掉 availability 为 <b>Not Available</b> 的候选。原页面例子里有三行是 Not Available，直接从列表里拿掉。</p>
+  <p style="color:var(--muted);font-size:14px">Not Available 在最前面就被删，所以它<b>完全不影响</b>后面的排序；这一点和 Withdrawn（3.2，会连带删低版本）、Blocked（4.3，留在列表里但选中就报错）都不同。</p>
+
+  <h3 id="t2-3">2.3 ★ 按 Ruleset list 过滤</h3>
+  <p>第三步：用<b>操作员的 Ruleset list</b> 判断他能访问哪些候选。原文 Tip：Ruleset list 里的每一项是 <b>Ruleset 名 + Major-Minor 版本号</b>（例如 <code>Purchasing:02-01</code>，没有 patch 位）。候选要留下，必须同时满足：</p>
+  <ol>
+    <li>它所在的 Ruleset <b>在列表里</b>；</li>
+    <li>它的 <b>major 版本号相同</b>；</li>
+    <li>它的 <b>minor 版本号 ≤</b> 列表里写的 minor。</li>
+  </ol>
+  <p>原页面例子：操作员的 Ruleset list 有 <code>Purchasing:02-01</code> 和 <code>TGB:03-01</code>。</p>
+  <div class="box extra">
+    <b>补充一：示例候选表（按原文描述整理）</b>
+    原页面是逐步高亮的图片（抓不到）。按原文对每一类删除的描述，可以整理成这样一张表（类和具体版本号是本页补的，用来演示规则）：
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">候选所在 Ruleset 版本</th><th style="width:12%">留 / 删</th><th>原因</th></tr>
+      <tr><td>Purchasing:01-01-01（三行）</td><td>删</td><td>major 是 01，列表要求 02</td></tr>
+      <tr><td>Purchasing:02-01-01、02-01-05、02-01-10</td><td>留</td><td>major 02 相同，minor 01 ≤ 01</td></tr>
+      <tr><td>Purchasing:02-02-01</td><td>删</td><td>minor 02 &gt; 列表的 01</td></tr>
+      <tr><td>TGB:03-01-xx（一行）</td><td>留</td><td>原文：TGB 的几行里只有一行和当前 major 03 匹配</td></tr>
+      <tr><td>TGB 其他版本（如 02-xx、04-xx）</td><td>删</td><td>major 不是 03</td></tr>
+      <tr><td>Quoting、SAE 两个 Ruleset 里的</td><td>删</td><td>这两个 Ruleset 根本不在列表里</td></tr>
+    </table>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>★ 和 02、04 的衔接</b>
+    "major 相同、minor ≤"正是 <a href="02.Application-versioning.html#t1-8">02 的 1.8</a> 说 major skim 和 minor skim 差别那么大的原因：升 major 后，旧 major 里的 Rule 对新列表来说<b>完全不可见</b>。列表本身怎么拼，见 <a href="04.Application-Rulesets.html#t3-3">04 的 3.3</a>、<a href="04.Application-Rulesets.html#t3-4">3.4</a>。
+  </div>
+
+  <h3 id="t2-4">2.4 按类继承过滤</h3>
+  <p>第四步：看剩下候选的 <b>Apply to 类</b>是否在被引用 Rule 的<b>继承层次（ancestor tree）</b>里。只有通过<b>模式继承或定向继承</b>能到达的类上的候选才留下。</p>
+  <p>原页面例子：被引用的 Rule 在 <code>TGB-Purchasing-Work-PurchaseRequest</code> 上；有一个候选的类不在这条祖先链上，被删掉。</p>
+  <div class="box">
+    <b>注意：这一步有前提</b>
+    原文 Caution：只有 Rule Type 的类定义里勾了 <b>Use class-based inheritance to arrive at the correct Rule to execute?</b> 的，才做这一步过滤（3.1 的按类排序也一样）。大多数常用 Rule Type 都勾了；没勾的 Rule Type 不按类继承找。
+  </div>
+  <div class="box tip">
+    <b>和 CSA 27 的衔接</b>
+    模式继承（按名字逐级去掉末段）和定向继承（指名的父类）见 <a href="../system-architect-v8/27.Creating-a-Rule.html#t5-1">CSA 27 的 5.1</a>、<a href="../system-architect-v8/27.Creating-a-Rule.html#t5-2">5.2</a>；两者怎样组合成一条搜索路径见 <a href="../system-architect-v8/27.Creating-a-Rule.html#t5-3">5.3</a>。
+  </div>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 初始候选列表是按什么收集的？会不会包含别的类上的同名 Rule？</summary>
+    <div class="ans">按 <b>purpose（Rule 名 + Rule Type）</b>收集。会包含别的类上的同名同类型 Rule，到第 4 步才按类继承删掉。</div></details>
+  <details class="quiz"><summary>Q2. 操作员 Ruleset list 有 <code>Purchasing:02-01</code>。Purchasing:02-01-15 里的候选留不留？Purchasing:02-02-01 呢？</summary>
+    <div class="ans">02-01-15 <b>留</b>（major 相同、minor 01 ≤ 01，patch 不限）。02-02-01 <b>删</b>（minor 02 &gt; 01）。</div></details>
+  <details class="quiz"><summary>Q3. 同上，Purchasing:01-05-01 里的候选呢？</summary>
+    <div class="ans"><b>删</b>。major 01 和列表的 02 不同；minor 多大都没用。</div></details>
+  <details class="quiz"><summary>Q4. 按类继承过滤这一步什么时候不做？</summary>
+    <div class="ans">当该 Rule Type 的类定义没有勾 <b>Use class-based inheritance to arrive at the correct Rule to execute?</b> 时。</div></details>
+  <details class="quiz"><summary>Q5. 第 2 到 4 步的顺序是什么？</summary>
+    <div class="ans">去掉 Not Available → 按 Ruleset list 过滤 → 按类继承过滤。三步都只删不排。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Remaining Rule candidates and ranking <span class="en">剩余候选的排名</span></h2>
+  <div class="meta">对应 Topic 3 · 约 5 分钟 · 原页面小节：Rule sort order / Removal of Rule candidates with an availability set to Withdrawn / Default Rule candidate determination / Remaining Rule candidates and the Rules cache
+    <a href="https://academy.pega.com/topic/remaining-rule-candidates-and-ranking/v6/in/92306/92331/94086" target="_blank">原页面 ↗</a></div>
+
+  <p>这是 1.5 第 5 步那个带 + 号的子流程，分三小步：<b>排序 → 去掉被 Withdrawn 影响的 → 确定 default 候选</b>。</p>
+
+  <h3 id="t3-1">3.1 ★ 六个排序键</h3>
+  <p>剩下的候选按下面的顺序排（前面的键优先）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:22%">排序键</th><th style="width:18%">分组</th><th>怎么排</th></tr>
+    <tr><td>1</td><td><b>Class</b></td><td rowspan="2">基本面</td><td>离被引用 Rule 的 Apply to 类<b>越近越靠前</b></td></tr>
+    <tr><td>2</td><td><b>Ruleset</b></td><td>同一个类里，按操作员 Ruleset list 的顺序</td></tr>
+    <tr><td>3</td><td><b>Circumstance</b>（Property 或 Template）</td><td rowspan="3">限定条件（qualifier）</td><td rowspan="3">进一步细化 / 特殊化候选：带条件的排在不带条件的前面</td></tr>
+    <tr><td>4</td><td><b>Circumstance Date</b></td></tr>
+    <tr><td>5</td><td><b>Date/Time Range</b></td></tr>
+    <tr><td>6</td><td><b>Version</b></td><td>版本</td><td>按所在 Ruleset 版本排</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>原文 Caution：没勾 class-based inheritance 的 Rule Type <b>不按类排</b>。</li>
+    <li>为什么 Version 排在最后：<b>保证 base Rule 在更新的 Ruleset 版本里更新后，circumstanced Rule 不会被自动覆盖</b>。也就是说，01-01-01 里的银卡变体，不会因为 01-01-05 里有一个更新的 base Rule 就失效。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    先看"<b>离我多近</b>"（类、Ruleset），再看"<b>条件多具体</b>"（circumstance），最后才看"<b>多新</b>"（版本）。所以"新"不一定赢，"具体"往往先赢。这就解释了 <a href="06.Circumstancing-Case-processing.html#t3-3">06 的 3.3</a>：要让新版本压过旧变体，得专门勾 Base Rule。
+  </div>
+
+  <h3 id="t3-2">3.2 去掉被 Withdrawn 影响的</h3>
+  <p>排好序后，删掉所有<b>被某个 Withdrawn Rule 影响</b>的候选：</p>
+  <ul>
+    <li>和 Not Available 不同，Withdrawn <b>还会影响更低 Ruleset 版本里的 Rule</b>。</li>
+    <li>被连带删除的条件：在更低的 Ruleset 版本里，并且 <b>Apply to 类、purpose、限定条件（qualifier）都和那个 Withdrawn Rule 相同</b>。</li>
+  </ul>
+  <p>原页面例子：Purchasing:02-01-10 里的 CreateRequest Flow Action 设为 Withdrawn；同类、同 purpose、在更低 Purchasing 版本里的两个候选也被删掉；<b>其他类、其他 Ruleset 里的 CreateRequest 保留</b>。原文 Note：如果之后在<b>更高</b>的 Purchasing 版本里存一个 Available 的 CreateRequest，它不受影响，照常参与。</p>
+
+  <h3 id="t3-3">3.3 ★ Default Rule candidate</h3>
+  <p>排名的最后一步：确定 <b>default Rule candidate（默认候选）</b>。</p>
+  <ul>
+    <li>定义：列表里<b>排名最高的、没有任何限定条件（qualifier）</b>的候选。</li>
+    <li>它是"最后的保底"：不管什么情况它都能匹配，所以总能被选中。</li>
+    <li><b>排在它下面的候选全部丢弃</b>，因为永远轮不到它们。</li>
+  </ul>
+  <p>原页面例子：default 候选是 Purchasing:02-01-05 里的 <code>TGB-Purchasing-Work-CreateRequest</code>，它下面的两个候选被删掉。</p>
+  <div class="box tip">
+    <b>和 06 的衔接</b>
+    <a href="06.Circumstancing-Case-processing.html#t4-5">06 的 4.5</a> 里 NY + Silver 没有匹配的 definition、"解析到最高的 Rule"，那个"最高的 Rule"就是这里的 <b>default Rule candidate</b>。
+  </div>
+
+  <h3 id="t3-4">3.4 放进 Rules cache</h3>
+  <p>剩下的候选（default 候选及排在它上面的带条件候选）放进 Rules cache。下次再引用这个 Rule，就直接从 cache 开始（第 4 节）。</p>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. 六个排序键按顺序是什么？</summary>
+    <div class="ans">Class → Ruleset → Circumstance → Circumstance Date → Date/Time Range → Version。</div></details>
+  <details class="quiz"><summary>Q2. 为什么 Version 排在最后？</summary>
+    <div class="ans">保证在更新的版本里改了 base Rule 时，已有的 <b>circumstanced Rule 不会被自动覆盖</b>。</div></details>
+  <details class="quiz"><summary>Q3. Purchasing:02-01-10 里的 CreateRequest 被设为 Withdrawn，02-01-05 里同类同名、无条件的 CreateRequest 会怎样？TGB 里的 CreateRequest 呢？</summary>
+    <div class="ans">02-01-05 的<b>被删</b>（更低版本、同类、同 purpose、同 qualifier）。TGB 里的<b>保留</b>（不同 Ruleset）。</div></details>
+  <details class="quiz"><summary>Q4. 什么是 default Rule candidate？</summary>
+    <div class="ans">排名最高的、<b>没有任何限定条件</b>的候选。它总能匹配，是最后的保底；排在它下面的候选全部丢弃。</div></details>
+  <details class="quiz"><summary>Q5. 判断：只要版本号更高，就一定排在前面。</summary>
+    <div class="ans">错。版本是<b>最后</b>一个排序键；类更近、Ruleset 在列表里更靠前、带 circumstance 的候选都会排在更高版本的前面。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. The Rule resolution process <span class="en">每次引用时的挑选过程</span></h2>
+  <div class="meta">对应 Topic 4 · 约 15 分钟 · 原页面小节：Rule candidates in the Rules cache / Rule candidate best match / Rule availability / User authorization
+    <a href="https://academy.pega.com/topic/rule-resolution-process/v7/in/92306/92331/94086" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 总流程六步</h3>
+  <p>引用某个 Rule 时，Rule resolution 先去 Rules cache 找它的实例，然后按多步流程挑出最适合这个用户、这个用途的那一个。原页面数字图的六步：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:28%">步骤</th><th>做什么</th></tr>
+    <tr><td>1</td><td>Find Rule in Rules Cache</td><td>在 cache 里找被引用 Rule 的实例</td></tr>
+    <tr><td>2</td><td>Find best match</td><td>找到了，就从中挑出最好的那个（4.2）</td></tr>
+    <tr><td>3</td><td>Populate Rules Cache</td><td>没找到，就跑第 1 到 3 节那个子流程把 cache 填上</td></tr>
+    <tr><td>4</td><td>Rule blocked?</td><td>确认选中的 Rule 可用（4.3）</td></tr>
+    <tr><td>5</td><td>User has access?</td><td>确认用户有权使用（4.4）</td></tr>
+    <tr><td>6</td><td>Error</td><td>选中的 Rule 是 Blocked，或用户无权，返回错误</td></tr>
+  </table>
+  </div>
+  <p>原文例子：被引用的是 Purchase Request Case 上一个名叫 CreateRequest 的 <b>Section</b>；当前用户的 Ruleset stack 里有 Purchasing:02-01-05。之前已经解析过，cache 里有三个候选。</p>
+
+  <h3 id="t4-2">4.2 ★ First, best match</h3>
+  <p>从 cache 的候选列表<b>从上往下</b>找"第一个、最好的匹配"：</p>
+  <ul>
+    <li><b>属性 circumstance 或日期 circumstance 精确满足</b>的候选；或者</li>
+    <li>都不满足时，<b>default Rule</b>（无限定条件的那个）。</li>
+  </ul>
+  <p>找到一个匹配后，还要看<b>下一个候选是不是同样正确</b>：如果是，Pega 报"重复 Rule"并停止处理；不是，就准备用这个。</p>
+  <p>原文例子走一遍（Case 上 <code>.Supplier</code> = Open，系统日期 2019 年 8 月 15 日）：</p>
+  <div class="flow">
+    <div class="st">候选 1<br><small>.Supplier = Restricted</small></div><div class="arrow">✗</div>
+    <div class="st">候选 2<br><small>日期：2019-06-01 之前</small></div><div class="arrow">✗</div>
+    <div class="st res">候选 3<br><small>无限定条件 → 选中</small></div>
+  </div>
+
+  <h3 id="t4-3">4.3 检查 Blocked</h3>
+  <p>选中之后，检查它的 availability 是不是 <b>Blocked</b>。是的话，<b>运行停止</b>，并在日志里写一条错误。原文例子里选中的候选是 Available，可以运行。</p>
+  <p>原文 Note：打开 Rule 表单，点 <span class="kbd">Actions</span> › <span class="kbd">View Siblings</span>，可以看到所有<b>同名、Rule resolution 可能选中而不是当前这个</b>的 Rule（兄弟 Rule）。排查"为什么跑的不是我改的那个"时很有用。</p>
+
+  <h3 id="t4-4">4.4 检查用户授权</h3>
+  <p>最后一步：确认用户有权访问选中的 Rule。用户拥有这个 Rule 要求的<b>全部权限（privilege）</b>，Rule 才运行；缺任何一个，Pega 返回"未授权运行"的消息。原文例子里选中的 Rule 不要求任何权限，所以直接运行。</p>
+  <p style="color:var(--muted);font-size:14px">这就是 1.3 的第 6 个输入。Privilege 和 Access Role 属于后面 31 Access control 的内容。</p>
+
+  <h3 id="t4-5">4.5 ★ 练一遍：PurchaseRequest 表</h3>
+  <p>原页面在本 Topic 末尾给了一张练习表（ABC 公司 Plumbing 应用，全部在类 <code>ABC-Plumbing-Work</code>、Ruleset Plumbing、Rule-HTML-Section 名 PurchaseRequest）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>Availability</th><th>版本</th><th>限定条件</th></tr>
+    <tr><td>A</td><td>Not Available</td><td>02-01-05</td><td>.Product = Available</td></tr>
+    <tr><td>B</td><td>Available</td><td>02-01-05</td><td>.Product = Not Available</td></tr>
+    <tr><td>C</td><td>Blocked</td><td>02-01-10</td><td>.Product = Available</td></tr>
+    <tr><td>D</td><td>Available</td><td>02-01-10</td><td>.Product = Restricted</td></tr>
+    <tr><td>E</td><td>Available</td><td>02-01-15</td><td>.Product = Available</td></tr>
+    <tr><td>F</td><td>Available</td><td>02-01-20</td><td>无</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">A 到 F 的编号是本页加的。表里 .Product 的值碰巧叫 Available / Not Available，那是<b>属性值</b>，和 Rule 的 availability 是两回事，别看混。</p>
+  <div class="box extra">
+    <b>补充二：按本模块规则的解答（原交互题答案抓不到）</b>
+    <ol>
+      <li><b>填 cache</b>：A 是 Not Available，第 2 步删掉。类、Ruleset 都相同，按 circumstance 排：带条件的 B、C、D、E 在前，同条件里版本高的在前（E 02-01-15 排在 C 02-01-10 前面）；F 是无条件的 default 候选，排最后。没有 Withdrawn，cache 里是 E、C、B、D、F 这几行（带条件几组之间的相对顺序不影响结果）。</li>
+      <li><b>.Product = Available</b>：从上往下第一个满足的是 <b>E</b>（02-01-15，Available）→ 运行 E。C 虽然也匹配，但排在 E 后面，轮不到它，所以它的 Blocked 不起作用。</li>
+      <li><b>.Product = Restricted</b>：匹配 <b>D</b>，Available → 运行 D。</li>
+      <li><b>.Product = Not Available</b>：匹配 <b>B</b> → 运行 B。</li>
+      <li><b>.Product = 其他值</b>（如 Open）：没有条件匹配 → 用 default <b>F</b>。</li>
+      <li><b>如果没有 E</b>：.Product = Available 时匹配到 C，C 是 Blocked → <b>停止运行、写错误日志</b>，不会退回去用 F。这正是 Blocked 和 Not Available 的区别（5.4）。</li>
+    </ol>
+  </div>
+
+  <h3 id="t4-q">4.6 自测</h3>
+  <details class="quiz"><summary>Q1. 引用一个 Rule 时，cache 里没有它的候选，会发生什么？</summary>
+    <div class="ans">先跑 Populate Rules Cache 子流程（按 purpose 收集 → 去 Not Available → 按 Ruleset list → 按类继承 → 排序），把候选放进 cache，再挑 best match。</div></details>
+  <details class="quiz"><summary>Q2. "First, best match" 指什么？</summary>
+    <div class="ans">从 cache 列表从上往下，<b>第一个</b>属性 / 日期 circumstance 精确满足的候选；都不满足时用 <b>default Rule</b>。</div></details>
+  <details class="quiz"><summary>Q3. 找到匹配后，下一个候选也同样正确，会怎样？</summary>
+    <div class="ans">Pega 报<b>重复 Rule</b>的消息并停止处理。</div></details>
+  <details class="quiz"><summary>Q4. 想知道还有哪些同名 Rule 可能被选中，在 Rule 表单上点哪里？</summary>
+    <div class="ans"><span class="kbd">Actions</span> › <span class="kbd">View Siblings</span>。</div></details>
+  <details class="quiz"><summary>Q5. 选中的 Rule 要求一个用户没有的 privilege，结果是什么？</summary>
+    <div class="ans">不运行，Pega 返回"Rule 未授权运行"的消息（总流程第 6 步 Error）。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Rule resolution process and Rule availability <span class="en">可用性如何影响解析</span></h2>
+  <div class="meta">对应 Topic 5 · 约 10 分钟 · 原页面小节：Availability = Available / Final / Not Available / Blocked / Withdrawn · 5.6 依据官方文档
+    <a href="https://academy.pega.com/topic/rule-resolution-process-and-rule-availability/v7/in/92306/92331/94086" target="_blank">原页面 ↗</a></div>
+
+  <p>Rule 的 availability 显示在 Rule 表单上名字或描述旁边（文档：在方括号里）。它决定 Rule resolution 时能否被用，也决定能否查看、复制、编辑。</p>
+
+  <h3 id="t5-1">5.1 五种 availability 总表</h3>
+  <div class="box extra">
+    <b>补充三：五种 availability 对照</b>
+    原文按五个小节分别讲；这里合成一张表。"能否复制"一列：Final 来自原文（不能复制到同名的另一个 Ruleset），其余几种原文写了"can be viewed, copied, or edited"或没写，Available 按"可查看、复制、编辑、运行"写。
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:15%">Availability</th><th style="width:16%">参与 Rule resolution？</th><th style="width:15%">能运行？</th><th style="width:20%">能查看 / 复制 / 编辑？</th><th>Rule resolution 里的效果</th></tr>
+      <tr><td><b>Available</b></td><td>是</td><td>是</td><td>都能</td><td>正常候选；新建 Rule 的默认值</td></tr>
+      <tr><td><b>Final</b></td><td>是</td><td>是</td><td>能看，不能改，不能复制到另一个 Ruleset</td><td>正常候选；只能用同一 Ruleset 的更高版本覆盖</td></tr>
+      <tr><td><b>Not Available</b></td><td>否</td><td>否</td><td>都能</td><td>第 2 步就被删，版本次高的同名 Rule 接着参与</td></tr>
+      <tr><td><b>Blocked</b></td><td>是</td><td>否</td><td>都能</td><td>留在候选里；一旦被选中，运行停止并写错误日志</td></tr>
+      <tr><td><b>Withdrawn</b></td><td>否（连带隐藏）</td><td>否</td><td>都能</td><td>同类、同 purpose、同 major 里<b>等于或更低</b>版本的同名 Rule 一起隐藏</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t5-2">5.2 Available 与 Final</h3>
+  <ul>
+    <li><b>Available</b>：可以参与 Rule resolution；能查看、复制、编辑、运行。原文 Tip：<b>新建 Rule 默认就是 Available</b>。</li>
+    <li><b>Final</b>：可以参与 Rule resolution，能查看、运行，但<b>不能编辑</b>，也<b>不能复制到同名的另一个 Ruleset</b>。唯一的覆盖办法是在<b>同一个 Ruleset 的更高版本</b>里存一份。原文 Note：Pega 用 Final 标记那些"后续版本可能会变"的 Pega 自带 Rule，提醒你别去覆盖。</li>
+  </ul>
+  <p>文档 Troubleshooting final Rules 补了一句：Rule 标为 Final 后，除了它自己所在的 Ruleset，别的 Ruleset 都不能再建一个同样可见键（visible key）的 Rule；如果那个 Ruleset 版本还锁了，就只能在它的更高版本里建。</p>
+
+  <h3 id="t5-3">5.3 Not Available</h3>
+  <p>不能参与 Rule resolution。遇到 Not Available 的 Rule 时，<b>考虑次高版本里的那个</b>。原文例子：Purchasing:02-01-10 里的 CreateRequest 设为 Not Available，于是 02-01-05 里的那个接着参与。</p>
+  <p>用途：<b>开发初期</b>先存成 Not Available，<b>保存时不做校验</b>（文档：disable validation logic），Rule 还没写完、有错也能存。能查看、复制、编辑，但不会运行。</p>
+
+  <h3 id="t5-4">5.4 ★ Blocked</h3>
+  <p><b>参与</b> Rule resolution，但<b>不运行</b>：如果 Rule resolution 选中了一个 Blocked 的 Rule，运行停止，日志里加一条错误。能查看、复制、编辑。文档：Blocked 的 Rule 表单颜色从绿色变成灰色。</p>
+  <p>原文例子：Purchasing:02-01-10 里最高版本的 CreateRequest 设为 Blocked；没有更高版本，于是这个 Flow Action <b>不显示</b>。</p>
+  <p>用途：某个 Rule <b>必须马上停用</b>，而你还需要时间开发并发布替代版本。</p>
+  <div class="box tip">
+    <b>★ Not Available vs Blocked</b>
+    Not Available 是"<b>当我不存在</b>"：被跳过，下一个顶上。Blocked 是"<b>到我这儿就停</b>"：不跳过，选中即报错，低版本也顶不上来。想"退回旧版本"用 Not Available（或 Withdrawn）；想"谁都别用"用 Blocked。
+  </div>
+  <p style="color:var(--muted);font-size:14px">原文 Note：被 Blocked 的是 <b>circumstanced Rule</b> 时，它不参与 Rule resolution，当前版本 Ruleset 里其余实例照常参与（和 06 的 3.4 讲 Withdrawn 变体时同一句话）。也就是说，只封一个变体不会让整个 Rule 停掉，满足条件的 Case 会回到 base Rule。</p>
+
+  <h3 id="t5-5">5.5 ★ Withdrawn</h3>
+  <p>标为 Withdrawn 后，<b>当前版本和之前版本</b>的 Ruleset 里、purpose 相同、Apply to 类相同的 Rule 全部被隐藏，在检查 availability 之后不再参与。文档的说法：排除这个 Rule 以及<b>同一 major 版本</b>的更早版本里所有同名实例。</p>
+  <p>遇到 Withdrawn 时，系统去<b>父类</b>或应用 Ruleset stack 里<b>下一个更高</b>的 Ruleset 找。原文例子：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">CreateRequest 所在</th><th>结果</th></tr>
+    <tr><td>Purchasing:02-01-10（<b>Withdrawn</b>）</td><td>自己和同 Ruleset 里等于或更低版本、同 purpose 同类的 Rule 都不再考虑</td></tr>
+    <tr><td>Purchasing:02-01-15</td><td><b>参与</b>（版本比 Withdrawn 的高）</td></tr>
+    <tr><td>如果 02-01-15 不存在</td><td>选父类 <code>TGB-Purchasing-Work</code> 上的 CreateRequest</td></tr>
+  </table>
+  </div>
+  <p>能查看、复制、编辑，但不运行。和 Blocked 一样，被 Withdrawn 的是 circumstanced Rule 时，当前版本里其余实例照常参与。文档 Documenting changes in Rule availability：改成 Withdrawn 或 Blocked 时可以写一段理由（justification），并注明替代的 Rule。</p>
+  <div class="box tip">
+    <b>和 02、06 的衔接</b>
+    Withdrawn 只在同一个 major 里起作用，所以 <a href="02.Application-versioning.html#t1-8">02 的 1.8</a> 说 major skim 不带 Withdrawn（新 major 里低版本本来就看不见，不需要它了）、minor skim 要带。<a href="06.Circumstancing-Case-processing.html#t3-4">06 的 3.4</a> 的两种 Withdrawn 情况，就是这里的通用规则用在变体上。
+  </div>
+
+  <h3 id="t5-6">5.6 在哪设置：Availability 与 Status</h3>
+  <h4>操作步骤（文档 Setting Rule status and availability）</h4>
+  <ol>
+    <li>Dev Studio 导航面板点 <b>Records</b>，展开类别、选子类别（例：Process › Service-Level Agreement），打开 Rule。</li>
+    <li>在表单头部短描述旁边，点 <b>Rule availability 标签</b>（方括号里那个）。</li>
+    <li>在 <b>Availability</b> 列表里选五个值之一。（有些 Rule Type 改不了，例如类和 Ruleset，它们总是可用。）</li>
+    <li>在 <b>Status</b> 列表里选用户怎样和这个 Rule 互动：<b>API</b>（提供标准输入参数和返回值）、<b>Deprecated</b>（平台不再支持）、<b>Extension</b>（可以覆盖以提供自定义功能）、<b>Template</b>（建新 Rule 时可以拿它当起点）。</li>
+    <li><span class="kbd">OK</span>，<span class="kbd">Save</span>。</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px">同一个对话框里还有 06 的 3.3 说的 <b>Base Rule</b> 勾选框（文档：Rule availability 对话框）。Status 是给开发者看的标签，不改变 Rule resolution；Availability 才改变 Rule resolution。文档还提到 <b>extension point</b>：专门设计来被覆盖的 Rule（常是空的 Activity），覆盖它的 Rule 通常放在派生类里。</p>
+
+  <h3 id="t5-q">5.7 自测</h3>
+  <details class="quiz"><summary>Q1. 新建的 Rule 默认是什么 availability？</summary>
+    <div class="ans"><b>Available</b>。</div></details>
+  <details class="quiz"><summary>Q2. 一个 Rule 还没写完、保存会报校验错误，想先存起来，用哪个 availability？</summary>
+    <div class="ans"><b>Not Available</b>：保存时不做校验，也不参与 Rule resolution。</div></details>
+  <details class="quiz"><summary>Q3. 02-01-10 是 Blocked，02-01-05 是 Available，都无条件。运行时会用 02-01-05 吗？</summary>
+    <div class="ans">不会。Blocked 留在候选里，02-01-10 排在前面被选中 → 运行停止、写错误日志。要让 02-01-05 顶上来，应该用 Not Available 或 Withdrawn（视想隐藏的范围而定）。</div></details>
+  <details class="quiz"><summary>Q4. Purchasing:02-01-10 的 CreateRequest 设为 Withdrawn，Purchasing:02-01-15 和父类上各有一个 CreateRequest。用哪个？</summary>
+    <div class="ans">用 <b>02-01-15</b> 那个（版本比 Withdrawn 高，不受影响）。只有 02-01-15 不存在时，才去父类 TGB-Purchasing-Work 找。</div></details>
+  <details class="quiz"><summary>Q5. Final 的 Rule 想改，唯一的办法是什么？</summary>
+    <div class="ans">在<b>同一个 Ruleset 的更高版本</b>里存一份。不能在别的 Ruleset 里建同样可见键的 Rule。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>6. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Rule resolution</td><td>Rule 解析</td><td>从同名候选里挑出唯一要运行的 Rule 的搜索算法</td></tr>
+    <tr><td>Record</td><td>记录</td><td>Pega 里所有对象的统称；Rule 是其中参与解析的一类</td></tr>
+    <tr><td>Rule- base class</td><td>Rule- 基类</td><td>只有它派生的类的实例参与 Rule resolution</td></tr>
+    <tr><td>Purpose</td><td>目的</td><td>Rule 名 + Rule Type</td></tr>
+    <tr><td>Rule candidate</td><td>候选 Rule</td><td>还在列表里、可能被选中的实例</td></tr>
+    <tr><td>Rules cache</td><td>Rule 缓存</td><td>存某个 Rule 过滤排序后的候选列表</td></tr>
+    <tr><td>Ancestor tree</td><td>祖先树</td><td>某个类经模式 / 定向继承能到达的所有父类</td></tr>
+    <tr><td>Qualifier</td><td>限定条件</td><td>circumstance、circumstance date、date/time range</td></tr>
+    <tr><td>Default Rule candidate</td><td>默认候选</td><td>排名最高的无限定条件候选；它下面的全部丢弃</td></tr>
+    <tr><td>First, best match</td><td>第一个最佳匹配</td><td>从上往下第一个条件满足的候选，否则 default</td></tr>
+    <tr><td>View Siblings</td><td>查看兄弟 Rule</td><td>Actions 菜单里，列出同名可能被选中的 Rule</td></tr>
+    <tr><td>Availability</td><td>可用性</td><td>Available / Final / Not Available / Blocked / Withdrawn</td></tr>
+    <tr><td>Status</td><td>状态</td><td>API / Deprecated / Extension / Template，给开发者的标签</td></tr>
+    <tr><td>Use class-based inheritance…?</td><td>按类继承查找</td><td>Rule Type 类定义上的勾选框，决定是否做 2.4、3.1 的按类处理</td></tr>
+    <tr><td>Extension point</td><td>扩展点</td><td>设计来被覆盖的 Rule</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Not Available vs Withdrawn</h4><p>Not Available 只让<b>自己</b>不参与；Withdrawn 让自己<b>和同 major 里更低版本</b>的同类同名 Rule 一起不参与。前者在第 2 步删，后者在排序后删。</p></div>
+    <div class="card"><h4>Not Available vs Blocked</h4><p>Not Available 被跳过，下一个顶上；Blocked 留在列表里，被选中就停止并报错。</p></div>
+    <div class="card"><h4>Final vs Blocked</h4><p>Final 能运行、不能改；Blocked 能改、不能运行。</p></div>
+    <div class="card"><h4>填 cache vs 每次挑选</h4><p>填 cache（第 1 到 3 节）只在 cache 没有时做一次，产物是排好序的候选列表；挑选（第 4 节）每次引用都做，看 circumstance、Blocked、权限。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>7. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面换一个场景：一家银行的贷款应用，Ruleset 叫 Loans，操作员 Ruleset list 有 <code>Loans:03-02</code>。被引用的是类 <code>BNK-Loans-Work-Mortgage</code> 上的 SLA <b>ReviewSLA</b>。</p>
+  <details class="quiz"><summary>Q1. 下面哪些候选能通过 Ruleset list 过滤：Loans:03-01-07、Loans:03-02-01、Loans:03-03-01、Loans:02-09-01？</summary>
+    <div class="ans">留 <b>03-01-07</b> 和 <b>03-02-01</b>（major 03 相同、minor ≤ 02）。删 03-03-01（minor 03 &gt; 02）和 02-09-01（major 不同）。</div></details>
+  <details class="quiz"><summary>Q2. <code>BNK-Loans-Work</code> 和 <code>BNK-Loans-Work-Mortgage</code> 上各有一个无条件的 ReviewSLA，都在 Loans:03-01-01。用哪个？</summary>
+    <div class="ans">用 <b>BNK-Loans-Work-Mortgage</b> 上的。排序第一键是 Class，离被引用的类越近越靠前；它成为 default 候选，父类那个被丢弃。</div></details>
+  <details class="quiz"><summary>Q3. Mortgage 类上 Loans:03-01-01 有一个 .CustomerTier = "Gold" 的变体，Loans:03-02-01 有一个更新的无条件 ReviewSLA。金卡客户用哪个？</summary>
+    <div class="ans">用 <b>03-01-01 的 Gold 变体</b>。Circumstance 排在 Version 前面，更新的 base Rule 不会自动覆盖已有变体。</div></details>
+  <details class="quiz"><summary>Q4. 新版 ReviewSLA 在 03-02-01 里有严重问题，要立刻让所有人退回 03-01-01 的旧版本。设成什么？</summary>
+    <div class="ans">设 03-02-01 的为 <b>Not Available</b>：它被跳过，03-01-01 的顶上。不能用 Blocked（会直接报错）；Withdrawn 会把 03-01-01 也一起隐藏。</div></details>
+  <details class="quiz"><summary>Q5. 合规部要求 ReviewSLA 在找到替代方案前<b>谁都不能用</b>，宁可报错。设成什么？</summary>
+    <div class="ans"><b>Blocked</b>：留在候选里，被选中即停止并写错误日志，低版本也不会顶上来。</div></details>
+  <details class="quiz"><summary>Q6. 业务决定不再需要 Mortgage 类上的专用 ReviewSLA，以后都用父类 BNK-Loans-Work 上的通用版。怎么做最干净？</summary>
+    <div class="ans">在 Mortgage 类上、Loans 当前版本里存一个 <b>Withdrawn</b> 的 ReviewSLA：同类同 purpose、同 major 里等于或更低版本的都被隐藏，Rule resolution 去父类找。</div></details>
+  <details class="quiz"><summary>Q7. 开发者改了 ReviewSLA，但运行时跑的总是别的版本。第一步该在 Rule 表单上做什么？</summary>
+    <div class="ans">点 <span class="kbd">Actions</span> › <span class="kbd">View Siblings</span>，看还有哪些同名 Rule 可能被选中，再对照类、Ruleset list、circumstance、版本逐项排查。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>8. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="08.Circumstancing-Rules-on-multiple-variables.html">08. Challenge "Circumstancing Rules on multiple variables"</a>（四条同名 WelcomeEmail，运行时就是本模块 4.2 从里面挑一条）。</li>
+    <li><b>路线上的下一项</b>：<a href="10.Application-migration.html">10. Module "Application migration"</a>（2 Topics，20 min）：版本和 Ruleset 都整理好之后，怎么打包、导出到另一个系统。随后是 <a href="11.Exporting-an-application.html">11. Challenge "Exporting an application"</a>。</li>
+    <li><b>本模块所属 Mission</b>：Application Development Intermediate v6；原页面显示也属于 Application Development Advanced v1。本模块没有配套 Challenge。</li>
+    <li><b>本目录已有的相关笔记</b>：<a href="02.Application-versioning.html">02 Application versioning</a>（版本号、Withdrawn 与 skim）、<a href="04.Application-Rulesets.html">04 Application Rulesets</a>（Ruleset list）、<a href="06.Circumstancing-Case-processing.html">06 Circumstancing Case processing</a>（circumstance、Base Rule 勾选、default 候选）。</li>
+    <li><b>CSA 路线的相关笔记</b>：<a href="../system-architect-v8/27.Creating-a-Rule.html#t5-3">CSA 27 的 5.3</a>（两种继承怎么配合搜索，本模块 2.4 的基础）、<a href="../system-architect-v8/27.Creating-a-Rule.html#t2-3">27 的 2.3</a>（Ruleset stack 入门版）。</li>
+    <li><b>后续会深入的模块</b>：31 Access control（4.4 的权限检查）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="19.Flow-Action-processing.html#t1-6">19 Flow Action processing</a>（1.6：给 Case Type 特殊化 Flow Action，靠的就是按类继承过滤）、<a href="20.Configuring-Flow-Action-post-processing.html#t2-3">20</a>（2.3：不再用的旧版本 Rule 要 Withdraw）</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="45.Debugging-system-performance.html#t2-3">45 的 2.3</a>（Rule 缓存与 Ruleset 列表缓存：Ruleset 组合越多缓存越多）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    把 4.5 的练习表抄在纸上，不看补充二，自己按"删 → 排 → 定 default → 从上往下挑 → 查 Blocked"走一遍四种 .Product 值。能独立做对，Module Quiz 的计算题就没问题。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Rule resolution」模块 (v8) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

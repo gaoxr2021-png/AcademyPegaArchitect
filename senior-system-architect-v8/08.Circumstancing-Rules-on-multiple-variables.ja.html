@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circumstancing Rules on multiple variables</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Circumstancing Rules on multiple variables</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="08.Circumstancing-Rules-on-multiple-variables.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create a circumstance template</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：なぜ複数の変数が必要か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ログインし、Application Explorer から Template を作る</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Label と Apply to を入れる</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Template タブ：2 つのプロパティ</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Create circumstance definitions</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 USContractor を作る</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Definition タブ：値を 1 行入れる</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 USEmployee と GBEmployee を作る</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 3 つの Definition は衝突するか</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Circumstance an email</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Send Welcome Packet のメールを見つける</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ ポップアップでどの WelcomeEmail を選ぶか</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Specialize by circumstance：Template + Definition</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 本文を変える：W-4 を加える</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 もう 2 回：1099 と P45</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ 確かめ方とトラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">5. 完了後のセルフチェック</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Circumstancing Rules on multiple variables</h1>
+  <div class="cn">複数の変数でルールをサーカムスタンスする：「契約社員 + 国」で入社の歓迎メールをカスタマイズする —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">3 Tasks</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：HRApps / TGB</span>
+  </div>
+
+  <p>これは <a href="06.Circumstancing-Case-processing.ja.html">06 Circumstancing Case processing</a> とセットの 2 つめの練習で、06 の 4 節の 3 層の構造をすべてやります：<b>1 つの Circumstance Template</b>（どの 2 つのプロパティを見るか）→ <b>3 つの Circumstance Definition</b>（どの 3 つの組み合わせか）→ <b>3 つのメールのバリエーション</b>（組み合わせごとに 1 通）。<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07</a> より前の 2 つの手順が多くなります。すべて <b>Dev Studio</b> で行います。</p>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>入社のプロセスで、TGB は新しい社員と契約社員の一人ひとりにメールを送り、入社日を知らせ、初日に特定の書類を持ってくるよう念を押します。人事部はこのメールを<b>国と雇用の身分によって</b>カスタマイズし、どの税の書類を持ってくるべきかを伝えたいと考えています。あなたは <code>.pyCountryCode</code> と <code>.Contractor</code> の 2 つのプロパティで、Welcome のメールに 3 つのバリエーションを作ります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">Contractor（契約社員）</th><th style="width:20%">Country Code</th><th style="width:20%">持ってくる書類</th><th>対応する Definition</th></tr>
+    <tr><td><code>true</code></td><td><code>USA</code></td><td>1099</td><td>USContractor</td></tr>
+    <tr><td><code>false</code></td><td><code>USA</code></td><td>W4（手順では W-4）</td><td>USEmployee</td></tr>
+    <tr><td><code>false</code></td><td><code>GBR</code></td><td>P45</td><td>GBEmployee</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">最初の 3 列は原ページの表で、最後の列はこのページで Task 2 に合わせたものです。1099 はアメリカの契約社員の収入申告の書類、W-4 はアメリカの社員の源泉徴収の書類、P45 はイギリスで退職するときに前の雇用主が出す税の証明です。原ページは、自分の国の条件と税の書類に置きかえてもよいと言っています。</p>
+  <div class="flow">
+    <div class="st">Template<br><small>ContractorStatusAndCountry</small></div><div class="arrow">→</div>
+    <div class="st process">3 つの Definition<br><small>USContractor / USEmployee / GBEmployee</small></div><div class="arrow">→</div>
+    <div class="st alt">3 つの WelcomeEmail のバリエーション<br><small>1099 / W-4 / P45</small></div><div class="arrow">→</div>
+    <div class="st res">ほかの人<br><small>ベースの WelcomeEmail を使う</small></div>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>役割</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。この Challenge には<b>デモの動画がなく</b>、Detailed Tasks のとおりに進めるしかありません。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>2 つのプロパティを持つ Circumstance Template を作る。</li>
+    <li>同じ template にもとづいて複数の Circumstance Definition を作り、それぞれに 1 組の値を入れる。</li>
+    <li>Template + Definition で、1 つの Correspondence のルールを複数のバリエーションにサーカムスタンスする。</li>
+  </ol>
+
+  <h3>どの手順をどこで設定するか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:24%">やること</th><th style="width:34%">どこで</th><th>06 のどこに対応するか</th></tr>
+    <tr><td>1</td><td>template を作る</td><td>Application Explorer › Onboarding を右クリック › Create › Technical › Circumstance Template</td><td><a href="06.Circumstancing-Case-processing.ja.html#t4-3">4.3</a> の前半</td></tr>
+    <tr><td>2</td><td>definition を 3 つ作る</td><td>同上 › Circumstance Definition、Definition タブの表</td><td><a href="06.Circumstancing-Case-processing.ja.html#t4-3">4.3</a> の後半</td></tr>
+    <tr><td>3</td><td>メールのバリエーションを 3 つ作る</td><td>Onboarding のケースタイプ › Send Welcome Packet › WelcomeEmail › Save as ▾ › Specialize by circumstance</td><td><a href="06.Circumstancing-Case-processing.ja.html#t4-2">4.2</a> の第 ③ 層</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. 概要、1、2、3</td><td><a href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank">Challenge: Circumstancing Rules on multiple variables (v10)</a></td><td>20 min</td></tr>
+    <tr><td>1.3、1.4</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-circumstance-template.html" target="_blank">Docs: Creating a circumstance template</a></td><td>—</td></tr>
+    <tr><td>2.1 から 2.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-circumstance-definition.html" target="_blank">Docs: Creating a circumstance definition</a></td><td>—</td></tr>
+    <tr><td>2.4</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/controlling-order-circumstance.html" target="_blank">Docs: Controlling the order of circumstance definitions</a></td><td>—</td></tr>
+    <tr><td>3.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-rule-specialized-circumstance.html" target="_blank">Docs: Creating a Rule specialized by circumstance</a>（CIRCUMSTANCE BY › Template）</td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Challenge のページには Journey map の "technical documentation" のリンクがありません。4 本のドキュメントは 06 のモジュールのために検索で追加取得したもので、3 つのページで共用しています。</p>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <p>原ページには Acceptance criteria の表がないので、Scenario と Detailed Tasks にそって整理しました：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">対象</th><th style="width:30%">名前 / 場所</th><th>あるべき中身</th></tr>
+    <tr><td>Circumstance Template</td><td><code>ContractorStatusAndCountry</code>、Apply to <code>TGB-HRApps-Work-Onboarding</code></td><td>2 行：<code>.Employee.Contractor</code>（Label Contractor）、<code>.Employee.pyCountryCode</code>（Label Country by Code）</td></tr>
+    <tr><td>Circumstance Definition × 3</td><td><code>USContractor</code>、<code>USEmployee</code>、<code>GBEmployee</code>。同じ template、同じ Apply to</td><td>true / "USA"、false / "USA"、false / "GBR"</td></tr>
+    <tr><td>WelcomeEmail のバリエーション × 3</td><td>それぞれ template <code>ContractorStatusAndCountry</code> + definition 1 つをぶら下げる</td><td>本文でそれぞれ W-4、1099、P45 に触れる</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表はこのページで整理したもので、原ページの表ではありません。すべてのレコードを保存する必要があります。</p>
+
+  <div class="box tip">
+    <b>06、07 とのつながり（このページの読み方）</b>
+    3 つの Task は、ちょうど <a href="06.Circumstancing-Case-processing.ja.html#t4-2">06 の 4.2</a> の 3 層の図を上から下へたどるものです。Task 3 の操作は <a href="07.Circumstancing-Rules-on-a-single-variable.ja.html#t1-4">07 の 1.4</a> と 1 か所だけちがいます：CIRCUMSTANCE BY で Property and Date ではなく <b>Template</b> を選びます。★ の付いた 1.1、1.4、2.2、3.2、3.3、3.6 が理解と採点の要です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は Detailed Tasks と上の 4 本の公式ドキュメントにもとづいています。紫の補足の枠は 3 か所で、どれもインスタンスのスクリーンショットでの確認待ちです：補足 1（1.2）ケースタイプを右クリックする入口とヘッダーの Create メニューの入口のちがい。補足 2（2.2）Definition の表で、列の見出しの演算子と値の入れ方（原ページは「true と "USA" にする」としか書いていない）。補足 3（3.2）Tip の「古いほうの WelcomeEmail を選ぶ」理由の推測。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a circumstance template <span class="en">状況のテンプレートを作る</span></h2>
+  <div class="meta">Task 1 に対応 · 約 5 分 · 原ページの小見出し：Scenario / Detailed Tasks 1 · 関係するモジュール 06 の 4.1 から 4.3
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank">原ページ ↗</a></div>
+
+  <p>Detailed Tasks は全部で 4 手順です：ログイン → Onboarding を右クリックして template を作る → Label と Apply to を入れる → 2 つのプロパティを入れて保存する。</p>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：なぜ複数の変数が必要か</h3>
+  <p>表の 3 つの場合は、<b>1 つのプロパティだけを見ても分けられません</b>：</p>
+  <ul>
+    <li>国だけを見ると：USA に 2 種類ある（契約社員は 1099、社員は W-4）ので分けられない。</li>
+    <li>契約社員かだけを見ると：false に 2 種類ある（アメリカは W-4、イギリスは P45）ので、これも分けられない。</li>
+  </ul>
+  <p>しかも 06 の <a href="06.Circumstancing-Case-processing.ja.html#t2-4">2.4</a> で言ったとおり、同じ名前のルールの 1 つの変数のバリエーションは<b>同じプロパティ</b>しか使えず、1 つは国、1 つは契約社員で分けることはできません。だから <b>Template + Definition</b> を使い、どのバリエーションにも「2 つのプロパティの組み合わせ」を見させる必要があります。</p>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    Template は「<b>どの 2 列を見るか</b>」（契約社員、国）を決め、Definition は「<b>どの行か</b>」（true + USA）を決め、バリエーションは「<b>この行に合うときに送るメール</b>」です。
+  </div>
+
+  <h3 id="t1-2">1.2 ログインし、Application Explorer から Template を作る</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge の Pega インスタンスで、User name に <code>SSA@TGB</code>、Password に <code>pega123!</code> を入れます。</li>
+    <li>Dev Studio の <b>Application Explorer</b> で <b>Onboarding</b> のケースタイプを右クリックし、<span class="kbd">Create</span> › <span class="kbd">Technical</span> › <span class="kbd">Circumstance Template</span> を選びます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Circumstance Template のルールの種類は <b>Rule-Circumstance-Template</b> で、Records では <b>Technical</b> のカテゴリーに入っています（ドキュメント）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：2 つの入口のちがい（スクリーンショットでの確認待ち）</b>
+    ドキュメントの入口は Dev Studio の<b>ヘッダー</b>の Create › Technical › Circumstance Template です。Challenge が使うのは Application Explorer で<b>ケースタイプを右クリック</b>する方法です。Dev Studio の標準の動きでは、あるクラスを右クリックして Create すると、新しいレコードのフォームの <b>Apply to</b> にそのクラス（ここでは Onboarding のクラス）があらかじめ入り、自分で選ぶ手間がはぶけると考えられます。ヘッダーから作るときは Apply to を自分で選びます。フォームそのものは同じです。どちらの入口でも、1.3 で Apply to を確かめる必要があります。
+  </div>
+
+  <h3 id="t1-3">1.3 Label と Apply to を入れる</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Label</b> に <code>ContractorStatusAndCountry</code> を入れます。</li>
+    <li><b>Apply to</b> に <code>TGB-HRApps-Work-Onboarding</code> を入れます。</li>
+    <li><b>Add to Ruleset</b> を確かめます：HRApps のアプリケーションの中の、ロックされていないルールセットのバージョンを選びます。<span class="kbd">Create and open</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Label に空白がなければ Identifier もそれと同じになり、あとで definition とメールのバリエーションはこの名前で template を参照します。</li>
+    <li>Apply to は template の<b>適用範囲</b>を決めます（ドキュメント："defines the Scope"）。WelcomeEmail は Onboarding のクラスにあるので、template を同じクラスに置いてはじめて、プロパティ <code>.Employee.xxx</code> が Onboarding のケースから解決されます。</li>
+    <li><code>TGB-HRApps-Work-Onboarding</code> というクラス名は、01 のモジュールで説明した名前の付け方を裏づけています：組織 TGB、アプリケーション HRApps、Work クラス、ケースタイプ名（<a href="01.Creating-a-Pega-Platform-application.ja.html">01</a> のクラス階層）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Template タブ：2 つのプロパティ</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Template</b> タブで、1 行めの <b>Property</b> に <code>.Employee.Contractor</code> を選び、<b>Label</b> に <code>Contractor</code> を入れます。</li>
+    <li><span class="kbd">Add a row</span> をクリックし、2 行めの Property に <code>.Employee.pyCountryCode</code> を選び、Label に <code>Country by Code</code> を入れます。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Template には<b>プロパティだけがあり、値はありません</b>（ドキュメント：template はプロパティだけを持ち、プロパティの値とくらべる条件が別に必要）。値は Task 2 の definition で入れます。</li>
+    <li>各行の Label は、definition の表でその列の<b>見出し</b>になります（ドキュメント）。だから Task 2 の原文が「Contractor を true に、Country by Code を "USA" にする」と言っているのは、この 2 つの見出しのことです。</li>
+    <li><code>.Employee</code> は Onboarding のケースにある社員の埋め込みページです。<code>Contractor</code> は true / false のブール型のプロパティで、<code>pyCountryCode</code> は Pega の標準の国コードのプロパティです（3 文字の ISO のコード。USA、GBR など）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題で、2 つの 1 つの変数のバリエーション（1 つは国、1 つは契約社員）を使えないのはなぜですか？</summary>
+    <div class="ans">理由は 2 つです：① 1 つのプロパティだけを見ても 3 つの場合を分けられない。② 同じ名前のルールの 1 つの変数のバリエーションは<b>同じプロパティ</b>しか使えない。</div></details>
+  <details class="quiz"><summary>Q2. Template の Label と Apply to には何を入れますか？</summary>
+    <div class="ans">Label は <code>ContractorStatusAndCountry</code>、Apply to は <code>TGB-HRApps-Work-Onboarding</code> です。</div></details>
+  <details class="quiz"><summary>Q3. Template タブの 2 行はそれぞれ何ですか？</summary>
+    <div class="ans"><code>.Employee.Contractor</code>（Label Contractor）と <code>.Employee.pyCountryCode</code>（Label Country by Code）です。</div></details>
+  <details class="quiz"><summary>Q4. Template に true や USA といった値を書く必要がありますか？</summary>
+    <div class="ans">ありません。Template にはプロパティだけがあり、値は <b>definition</b> で入れます。</div></details>
+  <details class="quiz"><summary>Q5. Template の各行の Label は、あとでどこでまた見ますか？</summary>
+    <div class="ans">definition の <b>Definition タブ</b>の表で、そのプロパティの列の見出しとして見ます。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create circumstance definitions <span class="en">状況の定義を 3 つ作る</span></h2>
+  <div class="meta">Task 2 に対応 · 約 7 分 · 原ページの小見出し：Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank">原ページ ↗</a></div>
+
+  <p>同じ操作を 3 回くり返し、名前と値だけがちがいます。まず 1 つめをしっかりやり、あとの 2 つはそれをなぞります。</p>
+
+  <h3 id="t2-1">2.1 USContractor を作る</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Application Explorer で <b>Onboarding</b> を右クリックし、<span class="kbd">Create</span> › <span class="kbd">Technical</span> › <span class="kbd">Circumstance Definition</span> を選びます。</li>
+    <li>フォームに入れます：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">フィールド</th><th>値</th></tr>
+    <tr><td>Label</td><td><code>USContractor</code></td></tr>
+    <tr><td>Template Name</td><td><code>ContractorStatusAndCountry</code></td></tr>
+    <tr><td>Apply to</td><td><code>TGB-HRApps-Work-Onboarding</code></td></tr>
+  </table>
+  </div>
+  <ol start="3">
+    <li>Add to Ruleset に template と同じルールセットを選び、<span class="kbd">Create and open</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Definition には template より 1 つ多く <b>Template Name</b> のフィールドがあります：それが実装する template を選びます（ドキュメント）。選んだあとではじめて、Definition タブの表にどの列があるかが決まります。</li>
+    <li>ルールの種類は <b>Rule-Circumstance-Definition</b> です。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ Definition タブ：値を 1 行入れる</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Definition</b> タブで、<b>Contractor</b> の列を <code>true</code>、<b>Country by Code</b> の列を <code>"USA"</code> にします。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念（ドキュメント Creating a circumstance definition）</h4>
+  <ul>
+    <li>Definition タブは 1 つの<b>表</b>で、列の見出しは template の Label です。<b>列の見出し</b>をクリックすると、その列のくらべ方を決められます：1 つの値なら <b>Use Operator</b>（たとえば <code>=</code>、<code>&gt;</code>）、範囲なら <b>Use Range</b> にチェックを入れます。</li>
+    <li>セルには<b>値または式</b>を入れます。行は何行でも加えられ、表は上から下へ評価されます。<b>Show conflicts</b> でたどり着けない行を調べます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：列の見出しの演算子と値の書き方（スクリーンショットでの確認待ち）</b>
+    原文は「Contractor を true に、Country by Code を "USA" にする」としか言っていません。ドキュメントと decision table の一般的な書き方からすると：2 列とも「等しい」のくらべ方で、列の見出しの演算子は初期値のまま、または <code>=</code> を選ぶと考えられます。文字の値 <code>"USA"</code> は原文どおりダブルクォートを付け（セルには式を入れられるので、文字の定数は引用符でくくる）、ブール値 <code>true</code> は引用符を付けません。この問題では各 definition に<b>1 行</b>だけ入れます。保存後に警告が出る、または実行時にマッチしないときは、まず引用符と大文字・小文字を確かめ、次に列の見出しの演算子を見ます。
+  </div>
+
+  <h3 id="t2-3">2.3 USEmployee と GBEmployee を作る</h3>
+  <h4>操作手順</h4>
+  <p>2.1、2.2 を 2 回くり返します。Template Name と Apply to は変えません：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Label</th><th style="width:30%">Template Name</th><th style="width:16%">Contractor</th><th>Country by Code</th></tr>
+    <tr><td><code>USContractor</code>（2.1 で作成ずみ）</td><td>ContractorStatusAndCountry</td><td><code>true</code></td><td><code>"USA"</code></td></tr>
+    <tr><td><code>USEmployee</code></td><td>ContractorStatusAndCountry</td><td><code>false</code></td><td><code>"USA"</code></td></tr>
+    <tr><td><code>GBEmployee</code></td><td>ContractorStatusAndCountry</td><td><code>false</code></td><td><code>"GBR"</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページはあとの 2 つの definition の表で値を "Contractor = false"、"Country code = "USA"" と書いており、列名が template の Label（Country by Code）と少しちがいますが、同じ列のことです。どれも保存が必要です。</p>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>1 つの template に対して definition は<b>複数</b>あり、メールのバリエーションにはそれぞれ<b>ただ 1 つ</b>の definition をぶら下げます（<a href="06.Circumstancing-Case-processing.ja.html#t4-1">06 の 4.1</a>）。</li>
+    <li>すべての組み合わせをカバーする必要はありません：たとえば「アメリカ以外の契約社員」「カナダの社員」には definition がなく、この人たちはベースの WelcomeEmail を受け取ります（<a href="06.Circumstancing-Case-processing.ja.html#t4-2">06 の 4.2</a>）。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 3 つの Definition は衝突するか</h3>
+  <p>ドキュメント Controlling the order of circumstance definitions：複数の definition が同じケースに対して同時に真になるときは、template の <b>Definitions</b> タブ › <b>Priority Definitions</b> で順番を決めます。この問題の 3 組の値は<b>互いに重なりません</b>（国か契約社員の少なくとも 1 つがちがう）ので、1 つのケースがマッチするのは多くても 1 つで、<b>優先順位を決める必要はありません</b>。</p>
+  <p>確かめたいときは：template の Definitions タブを開くと、<b>All Definitions</b> の区画にこの 3 つが並んでいるはずです。<b>Show Conflicts</b> をクリックし、開く読み取り専用の表に警告がなければ大丈夫です。</p>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Definition のフォームには、Template のフォームより何のフィールドが多くありますか？</summary>
+    <div class="ans"><b>Template Name</b> です：この definition が実装する template を選びます。</div></details>
+  <details class="quiz"><summary>Q2. USEmployee の 2 列にはそれぞれ何を入れますか？</summary>
+    <div class="ans">Contractor は <code>false</code>、Country by Code は <code>"USA"</code> です。</div></details>
+  <details class="quiz"><summary>Q3. Definition タブの表の列の見出しはどこから来ますか？見出しをクリックすると何を設定できますか？</summary>
+    <div class="ans">列の見出しは template の各プロパティの <b>Label</b> です。見出しをクリックすると Use Operator（1 つの値の演算子）か Use Range（範囲）を選べます。</div></details>
+  <details class="quiz"><summary>Q4. イギリスにいる契約社員（true / GBR）は、どの definition にマッチしますか？</summary>
+    <div class="ans">どれにもマッチせず、<b>ベース</b>の WelcomeEmail を受け取ります。この問題ではこの組み合わせの definition を作っておらず、作る必要もありません。</div></details>
+  <details class="quiz"><summary>Q5. この問題で Priority Definitions の順番を決める必要はありますか？なぜですか？</summary>
+    <div class="ans">ありません。3 組の値は互いに重ならず、1 つのケースがマッチするのは多くても 1 つです。複数の definition が同時に真になりうるときだけ順番を決めます。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Circumstance an email <span class="en">歓迎メールを 3 つのバリエーションにする</span></h2>
+  <div class="meta">Task 3 に対応 · 約 8 分 · 原ページの小見出し：Detailed Tasks 3 · 関係するモジュール 06 の 4.2
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank">原ページ ↗</a></div>
+
+  <p>Detailed Tasks は全部で 11 手順です：メールを探す（1 から 3）→ Specialize by circumstance で Template と Definition を入れる（4 から 6）→ Create and open、本文を変える、保存（7 から 9）→ ほかの 2 つの definition で 4 から 9 をくり返す（10、11）。</p>
+
+  <h3 id="t3-1">3.1 Send Welcome Packet のメールを見つける</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Onboarding</b> のケースタイプを開きます。</li>
+    <li><b>Send Welcome Packet</b> のステップを選び、どの Correspondence（Welcome のメール）を使っているかを見ます。</li>
+    <li><b>開くアイコン</b>をクリックし、<b>WelcomeEmail</b> の Correspondence template を開きます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>07 と同じく、サーカムスタンスするのはステップが参照している <b>Correspondence のルール</b>で、ステップそのものは変えません（<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html#t1-2">07 の 1.2</a>）。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 ★ ポップアップでどの WelcomeEmail を選ぶか</h3>
+  <p>原文の Tip：ポップアップでは、<b>最後に更新された日時</b>を見て、<b>古いほう</b>の WelcomeEmail のルールを選びます。</p>
+  <div class="box extra">
+    <b>補足 3：なぜ「古いほう」を選ぶのか（スクリーンショットでの確認待ち）</b>
+    原文に説明はありません。Pega の標準の動きから推測すると：開くをクリックしたとき、同じ名前のレコードが 1 つでなければ、一覧のポップアップが出て選ばせます。インスタンスにはおそらく WelcomeEmail がすでに 1 つあり、あらかじめ用意された / 前の練習で残った同じ名前のレコードがもう 1 つある（たとえば別のルールセットのバージョンにある 1 つ）と考えられます。Tip の意味は、<b>もとのベースルール</b>を選び、別のバージョンを選ばないようにということです。見分け方：一覧のルールセット、バージョン、更新日時を見て、Onboarding のクラスにあるベースのほうを選びます。開いたあと、フォームのヘッダーに Circumstanced のリンクが<b>ないはず</b>です。まちがえたときの結果：すでに条件の付いたバリエーションから Specialize すると、新しいバリエーションの本文も条件の出発点も正しくなくなります。
+  </div>
+
+  <h3 id="t3-3">3.3 ★ Specialize by circumstance：Template + Definition</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>WelcomeEmail のフォームのヘッダーで <span class="kbd">Save as</span> ▾ › <span class="kbd">Specialize by circumstance</span> をクリックします。</li>
+    <li>CIRCUMSTANCE BY の区画で <b>Template</b> を選びます（ドキュメント）。</li>
+    <li><b>Template</b> のフィールドに <code>ContractorStatusAndCountry</code> を入れます。</li>
+    <li><b>Definition</b> のフィールドに <code>USEmployee</code> を入れるか選びます。</li>
+    <li><span class="kbd">Create and open</span> をクリックし、新しい Correspondence のルールのフォームを開きます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><a href="07.Circumstancing-Rules-on-a-single-variable.ja.html#t1-4">07 の 1.4</a> とのちがいはただ 1 つ：CIRCUMSTANCE BY で <b>Template</b> を選び、Property と Value ではなく Template と Definition を入れます。</li>
+    <li>ドキュメント：実行時に definition の条件が真なら、このバリエーションに解決され、偽ならベースルールに解決されます。</li>
+    <li>Identifier は <code>WelcomeEmail</code> のままで、3 つのバリエーションとベースで同じ名前のルールが 4 つになります。</li>
+  </ul>
+
+  <h3 id="t3-4">3.4 本文を変える：W-4 を加える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>新しいルールの本文で、「初日に持ってくる書類」の一覧を見つけ、<b>W-4</b> を加えます。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>新しいルールはベースの WelcomeEmail の本文を引き継いでいるので、書類の一覧に 1 項目加えるだけです（06 の <a href="06.Circumstancing-Case-processing.ja.html#t2-1">2.1</a>：バリエーションには期待とちがう部分だけを書く）。</li>
+    <li>シナリオの表は "W4"、手順は "W-4" と書いていますが、同じ書類のことです。本文は手順に合わせて <b>W-4</b> と書きます。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 もう 2 回：1099 と P45</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>ベースの WelcomeEmail に戻り</b>（3.2 で選んだもの）、3.3、3.4 をくり返します。Definition は <code>USContractor</code> を選び、本文に <b>1099</b> の書類を持ってくることを書きます。</li>
+    <li>もう一度ベースに戻り、Definition は <code>GBEmployee</code> を選び、本文に <b>P45</b> の書類を持ってくることを書きます。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">バリエーション</th><th style="width:34%">Template / Definition</th><th>本文に加える書類</th></tr>
+    <tr><td>WelcomeEmail #1</td><td>ContractorStatusAndCountry / USEmployee</td><td>W-4</td></tr>
+    <tr><td>WelcomeEmail #2</td><td>ContractorStatusAndCountry / USContractor</td><td>1099</td></tr>
+    <tr><td>WelcomeEmail #3</td><td>ContractorStatusAndCountry / GBEmployee</td><td>P45</td></tr>
+  </table>
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>原文は「手順 4 から 9 をくり返す」で、手順 4 は WelcomeEmail で Save as することです。毎回<b>ベース</b>から始めてはじめて、新しいバリエーションの本文がまっさらなベースの本文になります。#1 の上で続けて Save as すると、#2 の本文に W-4 が残るので、忘れずに消します。</li>
+    <li>各バリエーションにはただ 1 つの definition をぶら下げます。同じ definition を 2 回ぶら下げると、すでにあるバリエーションと重なります。</li>
+  </ul>
+
+  <h3 id="t3-6">3.6 ★ 確かめ方とトラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Application Explorer で WelcomeEmail を探します：前に<b>折りたたみの矢印</b>があり、開くと 3 つの circumstance が見えるはずです（06 の <a href="06.Circumstancing-Case-processing.ja.html#t3-5">3.5</a>）。</li>
+    <li>バリエーションを 1 つずつ開き、フォームのヘッダーの <b>Circumstanced</b> のリンクをクリックして、template と definition が合っていること、本文の書類が合っていることを確かめます。</li>
+    <li>template の <b>Definitions</b> タブを開き、All Definitions に 3 つの definition があることを確かめます。</li>
+  </ol>
+  <div class="box">
+    <b>よくあるまちがいの対照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">現象</th><th>原因と対処</th></tr>
+      <tr><td>Definition タブの表に Contractor / Country by Code の 2 列がない</td><td>Template Name を選んでいない、または選びまちがえた。あるいは template を保存していない（1.4）</td></tr>
+      <tr><td>Specialize するとき、Definition のドロップダウンに USEmployee が見つからない</td><td>definition の Template Name または Apply to が template と一致していない、または definition を保存していない</td></tr>
+      <tr><td>アメリカの社員がベースのメールを受け取る</td><td>値が合っていない：<code>"USA"</code> の引用符 / 大文字・小文字、または Contractor を文字列で書いた（2.2 補足 2）</td></tr>
+      <tr><td>1099 のメールに W-4 も残っている</td><td>#1 のバリエーションの上で Save as した（3.5）。余分な項目を消す</td></tr>
+      <tr><td>Application Explorer に circumstance が 1 つか 2 つしか見えない</td><td>どこかで Create and open のあと Save していない。または同じ definition を 2 回ぶら下げた</td></tr>
+      <tr><td>ベースの WelcomeEmail の本文を変えてしまった</td><td>本文を変えたときフォームのヘッダーに Circumstanced のリンクがなかったなら、開いていたのはベースです。もとに戻し、バリエーションを開き直す</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t3-q">3.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題でサーカムスタンスするのはどのルールですか？どのステップで使われていますか？</summary>
+    <div class="ans">Correspondence のルール <b>WelcomeEmail</b> で、Onboarding のケースタイプの <b>Send Welcome Packet</b> のステップがこれを使います。</div></details>
+  <details class="quiz"><summary>Q2. Specialize by circumstance のとき、CIRCUMSTANCE BY で何を選びますか？どの 2 つのフィールドを入れますか？</summary>
+    <div class="ans"><b>Template</b> を選び、<b>Template</b>（ContractorStatusAndCountry）と <b>Definition</b>（USEmployee など）を入れます。</div></details>
+  <details class="quiz"><summary>Q3. 原文の Tip は、ポップアップで WelcomeEmail をどう選ぶよう言っていますか？</summary>
+    <div class="ans">最後に更新された日時を見て、<b>古いほう</b>の WelcomeEmail、つまりもとのベースルールを選びます。</div></details>
+  <details class="quiz"><summary>Q4. 終わったあと、WelcomeEmail という名前のルールは全部でいくつありますか？</summary>
+    <div class="ans"><b>4 つ</b>です：ベースが 1 つ、バリエーションが 3 つ（USEmployee / USContractor / GBEmployee）。</div></details>
+  <details class="quiz"><summary>Q5. アメリカの契約社員が入社すると、どのメールを受け取りますか？カナダの社員はどうですか？</summary>
+    <div class="ans">アメリカの契約社員（true / USA）は USContractor にマッチし、<b>1099</b> と書かれたバリエーションを受け取ります。カナダの社員には対応する definition がないので、<b>ベース</b>の WelcomeEmail を受け取ります。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Circumstance Template</td><td>状況のテンプレート</td><td>この問題の ContractorStatusAndCountry。2 つのプロパティを並べる</td></tr>
+    <tr><td>Circumstance Definition</td><td>状況の定義</td><td>USContractor / USEmployee / GBEmployee。それぞれ 1 行の値</td></tr>
+    <tr><td>Template Name</td><td>テンプレート名</td><td>definition のフォームで、実装する template を選ぶ</td></tr>
+    <tr><td>Template tab</td><td>Template タブ</td><td>template で Property と Label を入れるところ</td></tr>
+    <tr><td>Definition tab</td><td>Definition タブ</td><td>definition で値を入れる表</td></tr>
+    <tr><td>Definitions tab / Priority Definitions</td><td>Definitions タブ / 優先順位</td><td>template ですべての definition を見て、順番を決める</td></tr>
+    <tr><td>Use Operator / Use Range</td><td>演算子を使う / 範囲を使う</td><td>definition の表の列の見出しでのくらべ方</td></tr>
+    <tr><td>.Employee.Contractor</td><td>契約社員かどうか</td><td>ブール型のプロパティ。true / false</td></tr>
+    <tr><td>.Employee.pyCountryCode</td><td>国コード</td><td>3 文字のコード。USA / GBR</td></tr>
+    <tr><td>Send Welcome Packet</td><td>歓迎資料の送付</td><td>Onboarding で WelcomeEmail を参照しているステップ</td></tr>
+    <tr><td>WelcomeEmail</td><td>歓迎メール</td><td>サーカムスタンスされる Correspondence のルール</td></tr>
+    <tr><td>W-4 / 1099 / P45</td><td>税の書類</td><td>アメリカの社員 / アメリカの契約社員 / イギリスの税の書類</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Template タブ vs Definition タブ</h4><p>Template タブは <b>template</b> にあり、プロパティと Label を入れます。Definition タブは <b>definition</b> にあり、値を入れます。一方は列を決め、もう一方は行を決めます。</p></div>
+    <div class="card"><h4>Definition タブ vs Definitions タブ</h4><p>単数は definition にあり、1 行の値を入れます。複数は <b>template</b> にあり、すべての definition を並べ、優先順位を決めます。s が 1 つちがうだけです。</p></div>
+    <div class="card"><h4>07 の 1 つの変数 vs この問題の複数の変数</h4><p>操作のちがいは CIRCUMSTANCE BY の 1 か所だけ：07 は Property and Date を選んでプロパティと値を入れ、この問題は Template を選んで template と definition を入れます。この 2 種類のレコードを先に作っておく必要があります。</p></div>
+    <div class="card"><h4>ベースから始める vs バリエーションから始める</h4><p>3 回の Specialize はどれもベースの WelcomeEmail から始めます。バリエーションから始めると、新しいバリエーションに前のバリエーションの本文の変更が残ります。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>5. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>Task 1：Template</h3>
+  <ul>
+    <li>☐ <code>ContractorStatusAndCountry</code>、Apply to <code>TGB-HRApps-Work-Onboarding</code></li>
+    <li>☐ 2 行：<code>.Employee.Contractor</code> / Contractor、<code>.Employee.pyCountryCode</code> / Country by Code</li>
+    <li>☐ 保存ずみ</li>
+  </ul>
+  <h3>Task 2：Definition × 3</h3>
+  <ul>
+    <li>☐ <code>USContractor</code>：true / "USA"</li>
+    <li>☐ <code>USEmployee</code>：false / "USA"</li>
+    <li>☐ <code>GBEmployee</code>：false / "GBR"</li>
+    <li>☐ 3 つとも Template Name は ContractorStatusAndCountry、Apply to は TGB-HRApps-Work-Onboarding で、すべて保存ずみ</li>
+  </ul>
+  <h3>Task 3：WelcomeEmail のバリエーション × 3</h3>
+  <ul>
+    <li>☐ どれもベースの WelcomeEmail（古いほう）から Specialize した</li>
+    <li>☐ USEmployee のバリエーションの本文に <b>W-4</b>、USContractor には <b>1099</b>、GBEmployee には <b>P45</b> がある</li>
+    <li>☐ 3 つとも保存ずみで、ベースの WelcomeEmail の本文は変わっていない</li>
+    <li>☐ Application Explorer で WelcomeEmail を開くと 3 つの circumstance が見える</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりのわな</b>
+    <code>ContractorStatusAndCountry</code>：4 つの単語の頭文字が大文字で、And も大文字です。<code>GBEmployee</code> は GB（イギリスの 2 文字の略）ですが、値は 3 文字の <code>"GBR"</code> です。<code>USEmployee</code> は US で、値は <code>"USA"</code> です。名前は 2 文字、値は 3 文字で、逆にしないようにします。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07. Challenge "Circumstancing Rules on a single variable"</a>（1 つの変数の版で、先にこちらをやってからこの問題に進むとスムーズです）。</li>
+    <li><b>しくみを説明しているモジュール</b>：<a href="06.Circumstancing-Case-processing.ja.html">06. Module "Circumstancing Case processing"</a>（4 節：template、definition、優先順位、ルール解決）。</li>
+    <li><b>ルートの次の項目</b>：<a href="09.Rule-resolution.ja.html">09. Module "Rule resolution"</a>（5 Topics、1 h。default の候補はその <a href="09.Rule-resolution.ja.html#t3-3">3.3</a>、選ぶ過程は <a href="09.Rule-resolution.ja.html#t4-2">4.2</a>）：この問題の同じ名前の 4 つの WelcomeEmail から、実行時に 1 つを選び出すのがルール解決です。</li>
+    <li><b>所属する Mission</b>：Application Development Intermediate v6。</li>
+    <li><b>このディレクトリにある関連ノート</b>：<a href="01.Creating-a-Pega-Platform-application.ja.html">01 Creating a Pega Platform application</a>（<code>TGB-HRApps-Work-Onboarding</code> のクラスの名前の付け方）、<a href="05.Configuring-application-Rulesets.ja.html">05 Configuring application Rulesets</a>（同じ HRApps のインスタンス）。</li>
+    <li><b>CSA ルートの関連ノート</b>：<a href="../system-architect-v8/32.Decision-tables-and-trees.ja.html#t4-2">CSA 32 の 4.2</a>（Show conflicts：definition の表と decision table は同じしくみ）、<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html#t1-5">CSA 21 の 1.5</a>（メールのテンプレート）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="14.Overriding-Case-Urgency.ja.html">14 Overriding Case Urgency</a>（同じ Onboarding のケースタイプに、Urgency を手で上げる Optional Action を加える）</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    終わったら、06 の 4.2 の 3 層の図を紙にかき、この問題の名前を書きこんでみます：いちばん上に ContractorStatusAndCountry、まん中に 3 つの definition、いちばん下に 3 通の WelcomeEmail、その横にベースのメールを 1 通。これがかければ、複数の変数のサーカムスタンスは身についています。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Circumstancing Rules on multiple variables」Challenge (v10) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

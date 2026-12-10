@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accelerating application building with Pega Blueprint</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Accelerating application building with Pega Blueprint</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="07.Accelerating-application-building-with-Pega-Blueprint.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Pega Blueprint overview</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 解決したい課題</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 SaaS であって Infinity の機能ではない</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 テンプレート + GenAI の 2 本柱</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 2 種類のエクスポート</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Pega Blueprint Checklist</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Generating a Pega Blueprint</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 入口と 6 つのステップ</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Application Context</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Workflows：ケースタイプの確認・修正</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Workflow Details：ライフサイクル</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Case Data Model と Data Objects</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 Personas</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 Summary とエクスポート</a></li>
+    <li class="lvl2"><a href="#t2-q">2.8 確認テスト</a></li>
+    <li><a href="#t3">3. Importing a Blueprint</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Build from a Blueprint</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ 4 つの扱い方：Build / Inherit / Reuse / 作成しない</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Configurations：クラスレイヤー</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Submit の後：すべてブランチの中</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. Customer Service for Insurance のデモ</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 シナリオとコンテキスト</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 GenAI で広げ、手で微調整</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 プレビュー：Center-out の表れ</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 エクスポート、インポート、App Studio で続けて修正</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Accelerating application building with Pega Blueprint</h1>
+  <div class="cn">Pega Blueprint でアプリケーション構築を加速する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics + Quiz</span>
+    <span class="tag">約 65 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Generative AI · Blueprint</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25 · Blueprint（SaaS、随時更新）</span>
+  </div>
+
+  <p>以前は、アプリケーションを 1 つ設計するのに何週間も会議を開き、壁一面に付箋を貼っていました。このモジュールが答える問いは：<b>Pega Blueprint を使って、「業務のアイデア」を数時間で、議論でき、インポートもできるアプリケーション設計にするにはどうするか？</b>答えは 2 段階です。Blueprint のサイトで<b>業務を説明する → AI とテンプレートが出したケースタイプ、ライフサイクル、データ、ペルソナを確認・修正する → エクスポートする</b>。そして Pega Platform に戻り、<b>Build from a Blueprint</b> でその設計を動くアプリケーションにします。<a href="06.Pega-GenAI-in-Pega-Platform.ja.html#t1-4">06 の 1.4</a> では Blueprint が何かを述べただけでしたが、ここでは使い方を説明します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Blueprint で既成のテンプレートを活用し、ベストプラクティスと Pega の数十年の経験を反映できる。</li>
+    <li>Blueprint を生成し、生成された内容を修正できる。</li>
+    <li>Blueprint を Pega Platform にインポートしてアプリケーションを構築できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/accelerating-application-building-pega-blueprint/v3/in/96211" target="_blank">Module: Accelerating application building with Pega Blueprint (v3)</a></td><td>—</td></tr>
+    <tr><td>1. Pega Blueprint overview</td><td><a href="https://academy.pega.com/topic/pega-blueprint-overview/v2/in/96211/96206" target="_blank">Topic: Pega Blueprint overview (v2)</a></td><td>5 min</td></tr>
+    <tr><td>2. Generating a Pega Blueprint</td><td><a href="https://academy.pega.com/topic/generating-pega-blueprint/v3/in/96211/96206" target="_blank">Topic: Generating a Pega Blueprint (v3)</a></td><td>35 min</td></tr>
+    <tr><td>3. Importing a Blueprint</td><td><a href="https://academy.pega.com/topic/importing-pega-blueprint-pega-platform/v3/in/96211/96206" target="_blank">Topic: Importing a Pega Blueprint into Pega Platform (v3)</a></td><td>15 min</td></tr>
+    <tr><td>4. Customer Service for Insurance のデモ</td><td><a href="https://academy.pega.com/topic/using-pega-blueprint-create-customer-service-insurance-application/v2/in/96211/96206" target="_blank">Topic: Using Pega Blueprint to create a Customer Service for Insurance application (v2)</a></td><td>5 min</td></tr>
+    <tr><td>2.2～2.7 の手順の詳細</td><td>08 の Challenge のドキュメント集 <a href="https://docs.pega.com/category/pa-psda-building-app-with-blueprint" target="_blank">Building an application with Blueprint</a>（docs.pega.com、2026-08 更新）。各ドキュメントは <a href="08.Building-an-application-with-Blueprint.ja.html#overview">08 の対応表</a>に一覧があります</td><td>—</td></tr>
+    <tr><td>6. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>このモジュール全体は「サイトで設計する → インスタンスで形にする」という 1 本の流れです。上の段は Blueprint のサイト（Topic 2）、下の段は Pega Platform（Topic 3）で、Topic 4 の動画が 2 つを通して実演しています。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Application Context</div><div class="who">業界、目的、機能の説明</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Workflows</div><div class="who">ケースタイプの一覧</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Workflow Details</div><div class="who">ライフサイクル + ケースのデータ</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Data &amp; Integrations</div><div class="who">データオブジェクト、外部システム</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Personas</div><div class="who">誰が、何をでき、どのチャネルを使うか</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Summary</div><div class="who">PDF / .blueprint ファイル</div></div>
+  </div>
+  <div class="flow">
+    <div class="st alt"><div class="name">Build from a Blueprint</div><div class="who">App Studio でアプリケーションを新規作成</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Case Types</div><div class="who">Build / Inherit / 作成しない</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Data Objects</div><div class="who">Build / Inherit / Reuse / 作成しない</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Personas</div><div class="who">Build / 作成しない</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Configurations</div><div class="who">クラスレイヤー、ケースクラス、データクラス</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Submit</div><div class="who">アプリケーションはブランチの中に作られる</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">Blueprint サイト（SaaS）での手順</span>
+    <span style="--c:#c2255c">Pega Platform でのインポートの手順</span>
+    <span style="--c:#495057">成果物</span>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのモジュールとのつながり</b>
+    Blueprint が生み出す 4 つのものは、すべて学習済みです：ケースタイプとライフサイクル（<a href="02.Defining-a-Case-Lifecycle.ja.html">02</a>）、ペルソナ（<a href="03.Inviting-users-to-an-application.ja.html">03</a>）、データモデルとデータオブジェクト（<a href="10.The-Data-Model.ja.html">10</a>）。Blueprint のプレビューが一度に複数のチャネルに描画できるのは、<a href="04.Pega-Center-out-architecture.ja.html#t1-2">04 の Center-out</a> が設計段階で表れたものです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Topic 2 の原文は「選択肢の一覧」の形で書かれていて、ボタンのレベルの手順はありません。このページの 2.2～2.7 は、08 の Challenge の公式ドキュメント集（2026-08 更新）でボタンのレベルまで補っています。この部分は原文の根拠として扱い、本文に「ドキュメント」と明記しています。原ページの図と「Check your knowledge」のインタラクティブな問題は取得できません。プラットフォームの動作から推測した内容は紫の枠に入れてあり、全部で 3 か所です：<b>補足 1</b>（2.1 動画は「7 ステップ」、ドキュメントは 6 ステップ）、<b>補足 2</b>（3.2 Inherit と Reuse のクラスレイヤー上の意味）、<b>補足 3</b>（3.4 ブランチとロックされたルールセットの考え方）。Blueprint は随時更新される SaaS で、原ページ自身も画面がスクリーンショットと違っている可能性を注意しています。実際に見える画面を正としてください。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Pega Blueprint overview <span class="en">Blueprint の概要</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 5 分 · 原ページの小見出し：Video / Transcript / Pega Blueprint Checklist · 原ページの形式：インタビュー動画 + 文字起こし + チェックリスト 1 つ
+    <a href="https://academy.pega.com/topic/pega-blueprint-overview/v2/in/96211/96206" target="_blank">原ページ ↗</a></div>
+
+  <p>動画はインタビュー形式です。Steve が質問し、チーフビジネスアーキテクトの Amanda が答えます。以下では質問ごとに整理します。</p>
+
+  <h3 id="t1-1">1.1 解決したい課題</h3>
+  <p>以前は、ワークフローのアプリケーションを 1 つ設計するのに<b>何週間</b>もの会議、ワークショップ、付箋が必要でした。Blueprint はそれを<b>数時間</b>に縮めることを目指しています。原ページの言い方では、チームや組織が「日ではなく時間で」合意できるようになります。生成 AI の速さと、組み込まれた業界の経験を組み合わせたものです。</p>
+
+  <h3 id="t1-2">1.2 SaaS であって Infinity の機能ではない</h3>
+  <p>インタビューでいちばん試験に出やすい点です：<b>Blueprint は Pega Infinity の新機能ではなく、独立した SaaS アプリケーション</b>で、Pega.com のサイトにあります。そこから 3 つのことが言えます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">SaaS なので</th><th>だから</th></tr>
+    <tr><td>Pega.com にある</td><td>Pega の開発環境を持たない人（業務部門、顧客）も使える</td></tr>
+    <tr><td>Pega が一元的に運営している</td><td>機能が継続的に改善され、更新は<b>すぐに使える</b>。プラットフォームのアップグレードを待たなくてよい</td></tr>
+    <tr><td>インスタンスから独立している</td><td>組織全体で共有でき、準備ができてから Pega Infinity にインポートして素早くプロトタイプを作れる</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-3">1.3 テンプレート + GenAI の 2 本柱</h3>
+  <p>Blueprint はゼロから始めるのではなく、すぐにテンプレートを出して、チームがその上で修正できるようにします。作りたいものを入力すると、<b>ケースタイプ、ライフサイクル、データオブジェクト、ペルソナ</b>の「種」をまいてくれます。</p>
+  <p>「Blueprint は完全に GenAI 頼みなのですか？」という問いへの答えは<b>いいえ</b>です：</p>
+  <ul>
+    <li><b>業界テンプレート</b>：成功したプロジェクトをもとにした業界テンプレートが数十個すでに組み込まれています。</li>
+    <li><b>GenAI</b>：合うテンプレートがないアプリケーションでは、要件を説明すると GenAI が出発点を生成します。</li>
+  </ul>
+  <p>どちらから生成したものも編集できます。ケースタイプ、ライフサイクル、データオブジェクト、ペルソナはすべて、顧客の要件に合わせて変えられます。</p>
+
+  <h3 id="t1-4">1.4 2 種類のエクスポート</h3>
+  <div class="two">
+    <div class="card"><h4>PDF のエクスポート</h4><p><b>人</b>が読むためのもの：顧客、パートナー、プロジェクトチームに素早くビジョンを共有します。</p></div>
+    <div class="card"><h4>Blueprint ファイルのエクスポート</h4><p><b>Pega</b> が使うためのもの：インポートすると、動くアプリケーションが自動で生成されます。</p></div>
+  </div>
+
+  <h3 id="t1-5">1.5 Pega Blueprint Checklist</h3>
+  <p>原ページにはチェックリストが付いていて、<b>Blueprint を作る前に</b>一度読むことがすすめられています。「インポートのときに何が起きるか」を述べたもので、逆に設計時に何に注意すべきかが決まるからです。5 つの段階があります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">段階</th><th>ポイント</th></tr>
+    <tr><td><b>Pre-Import</b><br>インポート前</td><td>アプリケーション名、ケースタイプ、データオブジェクト、ペルソナを決めておく。組織の情報を正確に入れ、前後の一貫性を保つ。</td></tr>
+    <tr><td><b>Importing</b><br>インポート</td><td>「アプリケーションの新規作成」か「既存アプリケーションの拡張」かを選ぶ。新規作成：Blueprint からケースタイプとデータオブジェクトを生成する。拡張：ルールセットとクラスの継承を扱う必要がある。<b>既存のアプリケーションにインポートするときは重複や衝突に注意</b>。既存のワークフロー、連携、データ構造を乱すおそれがある。</td></tr>
+    <tr><td><b>Post-Import</b><br>インポート後</td><td>ブランチをマージし、ルールセットを更新する。開発者用のアプリケーション（developer application）を作り、今後のカスタマイズに備える。</td></tr>
+    <tr><td><b>Review and Refinement</b><br>レビューと改善</td><td>ケースタイプをレビューし、Decision シェイプ、フローアクション、ロック戦略を整える。データモデルを検証する：データベースのマッピング、データページ、プロパティの設定。</td></tr>
+    <tr><td><b>Common Challenges</b><br>よくある難所</td><td>代替ステージ、承認ステップ、自動化ステップ、子ケースの管理。前もって計画しておく。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>このチェックリストの言葉は、すべてルートの後半で学ぶ</b>
+    「ブランチのマージ」は <a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50</a>、「Decision シェイプ」は <a href="30.Automating-workflow-decisions.ja.html">30</a>、「データページ」は <a href="10.The-Data-Model.ja.html#t3-1">10 の 3.1</a>、「子ケース」は <a href="38.Creating-a-child-Case.ja.html">38</a>、「承認ステップ」は <a href="17.Designing-an-approval-Process.ja.html">17</a> で学びます。今わからなくても構いません。「インポートの後にもまだ作業がある」とだけ覚えておけば十分です。
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Blueprint は Pega Infinity の新機能ですか？</summary>
+    <div class="ans">いいえ。Pega.com にある<b>独立した SaaS アプリケーション</b>です。そのため開発環境を持たない人も使え、機能も継続的に更新されます。</div></details>
+  <details class="quiz"><summary>Q2. Blueprint が生成する設計は、すべて GenAI から来るのですか？</summary>
+    <div class="ans">すべてではありません。まず<b>組み込みの数十の業界テンプレート</b>を使い、合うテンプレートがないときだけ <b>GenAI</b> が説明に沿って出発点を生成します。</div></details>
+  <details class="quiz"><summary>Q3. Blueprint が「種をまく」のはどの 4 種類のものですか？</summary>
+    <div class="ans"><b>ケースタイプ、ライフサイクル、データオブジェクト、ペルソナ</b>です。どれも編集できます。</div></details>
+  <details class="quiz"><summary>Q4. 2 種類のエクスポートは、それぞれ誰のためのものですか？</summary>
+    <div class="ans"><b>PDF</b> は人が読んでビジョンを共有するため、<b>Blueprint ファイル</b>は Pega にインポートしてアプリケーションを自動生成するためのものです。</div></details>
+  <details class="quiz"><summary>Q5. Checklist は「既存アプリケーションへのインポート」についてどんな警告をしていますか？</summary>
+    <div class="ans"><b>重複や衝突</b>に注意すること。既存のワークフロー、連携、データ構造を乱すおそれがあります。さらにルールセットとクラスの継承も扱う必要があります。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Generating a Pega Blueprint <span class="en">Blueprint を 1 つ生成する</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 35 分 · 原ページの小見出し：Defining the context of your application / Reviewing suggested Case Types / Reviewing suggested Case Lifecycles / Review suggested Data Fields / Reviewing suggested Personas / Reviewing the comprehensive summary
+    <a href="https://academy.pega.com/topic/generating-pega-blueprint/v3/in/96211/96206" target="_blank">原ページ ↗</a></div>
+
+  <p>このモジュールでいちばん長い Topic で、08 の Challenge で手を動かす内容のすべてです。原ページはまず 4 つの利点を挙げています：組み込みの経験を使える（テンプレートは成功事例から作られている）、GenAI に手伝わせられる（テンプレートが合わないとき）、素早くプロトタイプを作ってフィードバックを集められる、開発の前にアイデアを検証して<b>リスクを下げられる</b>。</p>
+
+  <h3 id="t2-1">2.1 入口と 6 つのステップ</h3>
+  <p>入口は <code>pega.com/blueprint</code> の <b>My Blueprint Dashboard</b> です。ここで Blueprint を新規作成するか、<b>Your Blueprints</b> にある既存のものを開いて共同作業や修正を続けます。ドキュメントでの操作は <span class="kbd">Build a Blueprint</span> → Dashboard → <span class="kbd">Create a Blueprint</span> で、既存のものは <b>My Blueprints</b> の領域にあります。</p>
+  <p>Blueprint を開くと、上部にナビゲーションの経路（navigation path）があります。ドキュメントにある 6 つのステップ名は次のとおりです。以降の小節はこの順番で説明します：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:24%">ステップ名（ドキュメント）</th><th>何をするか</th><th style="width:10%">このページ</th></tr>
+    <tr><td>1</td><td><b>Application Context</b></td><td>業界、部門、アプリケーションの目的、機能の説明、組織名、言語</td><td><a href="#t2-2">2.2</a></td></tr>
+    <tr><td>2</td><td><b>Workflows</b></td><td>ケースタイプの一覧を確認・修正する</td><td><a href="#t2-3">2.3</a></td></tr>
+    <tr><td>3</td><td><b>Workflow Details</b></td><td>ケースタイプごとにライフサイクル（Case Lifecycle タブ）とフィールド（Case Data Model タブ）、Settings を編集する</td><td><a href="#t2-4">2.4</a> / <a href="#t2-5">2.5</a></td></tr>
+    <tr><td>4</td><td><b>Data &amp; Integrations</b></td><td>アプリケーション単位のデータオブジェクト、外部システム、受信イベント</td><td><a href="#t2-5">2.5</a></td></tr>
+    <tr><td>5</td><td><b>Personas</b></td><td>ペルソナの一覧と、各ペルソナがアクセスできるケース、データ、チャネル</td><td><a href="#t2-6">2.6</a></td></tr>
+    <tr><td>6</td><td><b>Summary</b></td><td>全体の概要、履歴、PDF と Blueprint ファイルのダウンロード</td><td><a href="#t2-7">2.7</a></td></tr>
+  </table>
+  </div>
+  <p>どのステップにも下部に 2 つのボタンがあります：<span class="kbd">Save &amp; Close</span>（保存して Dashboard に戻る）と <span class="kbd">Next</span>（次のステップへ）。</p>
+  <div class="box extra">
+    <b>補足 1：動画は「7 ステップ」、ドキュメントは 6 ステップ</b>
+    Topic 4 の動画は、Blueprint が<b>7 つのステップ</b>で案内すると言っています：アプリケーションのコンテキスト、ケースタイプ、各ワークフローのライフサイクルとデータモデル、アプリケーション単位のデータオブジェクト、ペルソナなどです。2026-08 のドキュメントが挙げているのは上の表の 6 つのステップ名です。違いは数え方とバージョンによるものと考えられます（動画は「ライフサイクル」と「データモデル」を分けて数えており、画面も更新され続けている）。原ページ自身も、Blueprint は進化し続けていてスクリーンショットは古くなっている可能性があると注意しています。<b>開いたときのナビゲーションの経路にあるステップ名を正としてください</b>。
+  </div>
+
+  <h3 id="t2-2">2.2 Application Context：まず業務をはっきり説明する</h3>
+  <p>このステップが、後のすべての提案の質を決めます。原ページもドキュメントも、「粗いものから細かいものへ」の 3 層で絞り込みます：</p>
+  <div class="hier">
+    <div class="lvl top"><div class="t">Industry（業界）</div><div class="d">いちばん近い業界のタイルをクリックします。例：Banking、Communications。業界ごとに専用のテンプレートとコンプライアンス上の考慮事項が使えるようになります。</div></div>
+    <div class="lvl stage"><div class="t">Sub-industry（サブ業界）</div><div class="d">例：Retail Banking、Consumer Telecommunications。</div></div>
+    <div class="lvl process"><div class="t">Department / function（部門 / 機能）</div><div class="d">例：Lending、Customer Service。原ページの例：Retail Banking + Lending を選ぶと、Blueprint はローン関連のワークフローとデータモデルを生成します。</div></div>
+  </div>
+  <div class="box">
+    <b>業界が一覧にないときは</b>
+    原ページの Tip：<b>Other</b> を選び、機能の説明に<b>業務の背景を詳しく書きます</b>。そうすれば GenAI が関連する提案を出せます。08 の Challenge がまさにこのケースです（ホテル業で Other を選ぶ）。
+  </div>
+  <p>絞り込んだら、アプリケーション自体の情報を入力します：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">フィールド</th><th>何を入れるか</th></tr>
+    <tr><td><b>Application purpose</b></td><td>2 つの出どころがあります：<b>既成のテンプレート</b>（業界で検証済みのソリューション）を選ぶか、目的を自分で書いて <b>Pega GenAI</b> にカスタマイズさせるかです。Tip：ベストプラクティスを素早く当てはめたいならテンプレート、業務の流れが独特で合うテンプレートがないなら GenAI を選びます。</td></tr>
+    <tr><td><b>Functional description</b></td><td>アプリケーションの機能と要件の詳細。<b>What should I write?</b> をクリックすると何を書けばよいかを見られます。ドキュメントの補足：既成のアプリケーションの目的を選んだり資料をアップロードしたりすると、Blueprint がまず説明文を<b>提案</b>し、それを自分の要件に合わせて修正します。</td></tr>
+    <tr><td><b>Organization name</b> / <b>Language</b></td><td>組織名と、Blueprint の生成に使う言語。Blueprint は多言語に対応していて、各地のチームが自分の言語で共同作業できます。</td></tr>
+    <tr><td><b>Upload supporting assets</b>（任意）</td><td>要件のドキュメントや既存の業務フロー図などをアップロードして、提案をより実態に合わせます。ドキュメントが挙げる形式は多く、PDF、DOCX、画像、動画、DDL、OpenAPI などがあります。<b>Analyze assets</b> をクリックすると GenAI がまず要約します。ファイルは Pega Cloud File storage に保存されます（Pega Cloud の契約がある場合は顧客専用のストレージと鍵を使う）。</td></tr>
+    <tr><td><b>Location</b>（任意、ドキュメント）</td><td>対象の国や地域を指定し、資産と業務フローを現地に合わせます。</td></tr>
+  </table>
+  </div>
+  <p>ドキュメントは、後で関係してくる動作についても注意しています。既存の Blueprint を開き直してこのステップの内容（機能の説明や組織名など）を変えると、<b>Regenerate Blueprint</b> ボタンが現れ、クリックすると<b>すべての資産が再生成されます</b>。すでに手で修正した内容がある場合は注意が必要です。</p>
+
+  <h3 id="t2-3">2.3 Workflows：ケースタイプの確認・修正</h3>
+  <p>Blueprint はコンテキストに沿ってケースタイプを一式提案し、それぞれに用途を説明する<b>説明文</b>を付けます。原ページが挙げる 3 種類の調整と、ドキュメントが補うボタン：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">したいこと</th><th>やり方</th></tr>
+    <tr><td>追加する</td><td><span class="kbd">Add a Case Type</span>。または一覧の下の <span class="kbd">Generate More</span> で AI にさらに提案させる</td></tr>
+    <tr><td>削除する</td><td>タイルの <b>More</b> アイコン › <b>Delete</b></td></tr>
+    <tr><td>修正する</td><td>タイルをクリックし、<b>Case Type</b> 名と <b>Case Type description</b> を編集する。任意で BPMN ファイルをアップロードし、既存のフロー図からライフサイクルを生成できる</td></tr>
+  </table>
+  </div>
+  <p>修正後に保存するときのボタンは 2 つあり、違いが重要です（ドキュメント）：</p>
+  <div class="two">
+    <div class="card"><h4>Save and Regenerate Case Lifecycle</h4><p>保存して、このケースタイプのすべての資産（ステージ、ステップなど）を<b>再生成</b>します。説明を大きく変え、AI に新しい説明でやり直させたいときに使います。</p></div>
+    <div class="card"><h4>Save</h4><p>名前と説明だけを保存し、既存のライフサイクルは<b>そのまま残します</b>。ライフサイクルをすでに手で修正したときはこちらを使います。</p></div>
+  </div>
+  <p>原ページのベストプラクティス：業務の関係者と一緒にケースタイプを<b>1 つずつ</b>確認し、重要なワークフローがすべてそろっていることを確かめてから先に進みます。</p>
+
+  <h3 id="t2-4">2.4 Workflow Details：ライフサイクル</h3>
+  <p>どのケースタイプにも、作成から解決までのライフサイクルが必要です。<b>Workflow Details</b> のステップでは、まず <b>Define workflow details for:</b> の一覧でケースタイプを選び、<b>Case Lifecycle</b> タブで修正します。ライフサイクルは <b>Primary Stage、Alternate Stage、Step</b> で構成され、これはまさに <a href="02.Defining-a-Case-Lifecycle.ja.html#t2-1">02 の 2.1</a> の内容です。</p>
+  <h4>できる修正（原ページ + ドキュメントのボタン）</h4>
+  <ul>
+    <li><b>ステージを追加</b>：ライフサイクルの右側の Add Stage アイコン → Primary か Alternate を選ぶ → 名前を入力 → Save。</li>
+    <li><b>プロセスを追加</b>：ステージ名の欄の <b>Actions › Add Process</b>。</li>
+    <li><b>ステップを追加</b>：プロセスで <span class="kbd">Add Step</span> をクリックし、<b>Type</b> の一覧で種類を選ぶ。ステップを展開して <b>Notes</b> に説明を書き、<b>Name</b> は命令形の動詞で始める（Identify、Examine、Check…）。</li>
+  </ul>
+  <h4>ステップの種類（ドキュメント）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Type</th><th>何をするか</th><th style="width:22%">プラットフォームで対応するモジュール</th></tr>
+    <tr><td>Collect information</td><td>フィールドを持つフォームのタスクをユーザーまたはワークキューに割り当てる</td><td><a href="05.Building-a-Case-Life-Cycle.ja.html">05</a>、<a href="13.Application-user-interface-design.ja.html">13</a></td></tr>
+    <tr><td>Approve/Reject</td><td>マネージャーに承認を割り当てる。メールでの承認なども設定できる</td><td><a href="17.Designing-an-approval-Process.ja.html">17</a></td></tr>
+    <tr><td>Automation</td><td>既成の機能。メール送信、ケース作成など</td><td><a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29</a></td></tr>
+    <tr><td>Create Case</td><td>トップレベルのケースまたは子ケースを作る</td><td><a href="38.Creating-a-child-Case.ja.html">38</a></td></tr>
+    <tr><td>Decision</td><td>式やルール（デシジョンツリーなど）で次の手順を決める。ライフサイクルで定義した Business Rule を参照できる</td><td><a href="30.Automating-workflow-decisions.ja.html">30</a></td></tr>
+    <tr><td>Generate document</td><td>選んだケースのフィールドからドキュメントを生成する</td><td>—</td></tr>
+    <tr><td>AI Agent</td><td>GenAI Connector を呼び出してデータを集める</td><td><a href="06.Pega-GenAI-in-Pega-Platform.ja.html#t1-5">06 の 1.5</a></td></tr>
+    <tr><td>Robotic Automation</td><td>ロボットのワークキューと実行する自動化を指定する</td><td>—</td></tr>
+    <tr><td>Send notification</td><td>設定に沿って 1 つ以上のチャネルでユーザーに通知する</td><td>—</td></tr>
+    <tr><td>Wait</td><td>一定時間止まる、またはほかのケースがある状態になるのを待つ</td><td><a href="39.Pausing-and-resuming-Case-processing.ja.html">39</a></td></tr>
+  </table>
+  </div>
+  <h4>原ページが挙げるライフサイクル設計の 10 のベストプラクティス</h4>
+  <ol>
+    <li>正確な業界、目的、説明でアプリケーションのコンテキストを定義する。</li>
+    <li>ケースタイプを<b>マイクロジャーニー（microjourney）</b>にそろえ、その関係、状態、ペルソナを整理する。</li>
+    <li>ライフサイクルは完全にする：明確な開始点、<b>Resolution ステージ</b>、<b>例外の経路</b>を持たせる。</li>
+    <li>ルーティング、<b>SLA</b>、条件などの詳細は <b>Notes</b> に書き残す。</li>
+    <li><b>Preview my app</b> をクリックして、流れと使いやすさを検証する。</li>
+    <li>ケースのデータモデルのフィールド、タイプ、説明をすべて正しくする。</li>
+    <li>正しいデータオブジェクトを参照し、出どころや記録システムを明記する。</li>
+    <li>ペルソナを検証し、説明にチャネル、ポータル、ランディングページを書く。</li>
+    <li>インポートの前に関係者と一緒に Blueprint をレビューし、再利用できるものがないか確認する。</li>
+    <li>インポートの後に <b>Agile Workbench</b> で Blueprint の詳細からバックログ項目を生成する。</li>
+  </ol>
+  <p>Workflow Details にはケースタイプ単位の設定がほかにもいくつかあり（ドキュメント）、08 の Challenge の受け入れ基準で使います：<b>Case creation fields</b>（ケース作成時に集めるべきフィールド）、<b>Case hierarchy</b>（子ケースタイプ）、<b>attachment categories</b>（添付ファイルの分類。<span class="kbd">Settings</span> › <b>Attachments</b> タブ）、<b>release planning</b>（ケースタイプにリリースの区切りと工数を割り当てる）。</p>
+
+  <h3 id="t2-5">2.5 Case Data Model と Data Objects</h3>
+  <p>データモデルは、アプリケーションがどんな情報を集め、保存し、処理するかを決めます。Blueprint にはデータを編集する場所が<b>2 か所</b>あり、初心者は混乱しやすいところです：</p>
+  <div class="two">
+    <div class="card"><h4>Case Data Model タブ（Workflow Details 内）</h4><p>ある <b>1 つのケースタイプ</b>自身のフィールドです。一部のフィールドは<b>必須</b>で削除できません（ケースのラベル、ID、ステータス、作成者のようなメタデータ）。</p></div>
+    <div class="card"><h4>Data &amp; Integrations ステップ</h4><p><b>アプリケーション全体</b>で共有する <b>Data Object</b>（Customer、Product など）と、それがどのシステムから来るかです。ケースのフィールドはこれらを参照できます。</p></div>
+  </div>
+  <h4>各フィールドで設定できること（原ページの一覧 + ドキュメント）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">設定</th><th>説明</th></tr>
+    <tr><td><b>Field Type</b></td><td>単一値のタイプ：Text、Boolean、Currency、DateTime、Date、Decimal、Email、Integer、Percentage、Phone、Time、URL。または<b>参照</b>：Case › あるケースタイプ、Data › あるデータオブジェクト。データオブジェクト自身のフィールドには、さらに Attachment、User Reference、Embedded があります。</td></tr>
+    <tr><td><b>Number of Records</b></td><td>参照フィールドが <b>Single</b> か <b>Multiple</b> か（社員 1 人の住所 vs 部門の全社員の連絡先）</td></tr>
+    <tr><td><b>Description</b></td><td>フィールドの用途。開発チーム向け</td></tr>
+    <tr><td><b>Primary</b> チェックボックス</td><td>Primary Field にする：この種類のケースを見るたびに見るべき重要なデータ。インポート後に既定のビューの自動生成に使われる（<a href="14.Creating-Views.ja.html#t1-3">14 の 1.3</a>）</td></tr>
+    <tr><td><b>How is this field captured?</b></td><td>値の出どころ：<b>User input</b>（ユーザーが入力）、<b>Calculated</b>（業務ロジックで計算）、<b>Picklist</b>（選択肢が 2 つ以上）、<b>Integration</b>（外部の出どころ）</td></tr>
+  </table>
+  </div>
+  <p>フィールドを追加するときも <span class="kbd">Generate More</span> で AI にいくつか補わせられます。原ページの注意：設計の段階から、これらのフィールドを既存のシステムやデータソースとどうつなぐかを考えておく必要があります。</p>
+  <p><b>Data &amp; Integrations</b> のステップでは（ドキュメント）：<b>Application Data</b> の領域にデータオブジェクトが並び、<span class="kbd">Generate More</span>、<b>Actions › Delete</b>、<span class="kbd">Add</span> が使えます。データオブジェクトを新規作成するダイアログには 3 つのタブがあります：<b>Details</b>（名前、説明）→ <b>Data Model</b>（フィールド。設定は上の表と同じ）→ <b>Integrations</b>（<b>Integration System</b> でローカル保存の <b>Pega(Local)</b> か外部の記録システムを選び、さらに <b>Resource</b> を選んで <b>Field mappings</b> を行う）。ほかに <b>Integrations</b> の領域（<span class="kbd">Add System</span> で外部システムを追加）と <b>Inbound Events</b> の領域（ファイル、メール、API、MCP、Kafka などが届いたときにどのワークフローを起動するか）があります。</p>
+
+  <h3 id="t2-6">2.6 Personas</h3>
+  <p>Blueprint は業界とケースタイプに沿ってペルソナを提案し、各ペルソナの流れの中での役割と責任を明記します。原ページが挙げる調整項目：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">調整項目</th><th>説明</th><th style="width:30%">ドキュメントのボタン</th></tr>
+    <tr><td>Add Personas</td><td>組織固有のユーザーの種類を加える</td><td><span class="kbd">Add a Persona</span> / <span class="kbd">Generate More</span></td></tr>
+    <tr><td>Modify descriptions</td><td>説明を組織の構造に合わせる</td><td>タイルをクリックして編集</td></tr>
+    <tr><td>Define access levels</td><td>このペルソナが何を見て、何をするか</td><td>タイルの <b>Actions › Settings</b> → <b>Case Access</b> / <b>Data Access</b> タブ</td></tr>
+    <tr><td>Define Channels</td><td>どのチャネルを使えるか</td><td>同じダイアログの <b>Channels</b> タブ：Web、Mobile、Web Self Service</td></tr>
+    <tr><td>Release planning</td><td>リリースの区切りと工数</td><td>—</td></tr>
+  </table>
+  </div>
+  <p>権限の細かさ（ドキュメント）：ケースタイプには <b>create / read / edit</b>、データオブジェクトには <b>create / read / edit / delete</b> を与えられます。追加した時点の既定は <b>read</b> だけで、残りは別途チェックします。どちらのタブにも <span class="kbd">Generate with AI</span> があり、AI にまず提案させられます。</p>
+  <div class="box tip">
+    <b>52、53 とのつながり</b>
+    ここでチェックした create / read / edit は、インポート後にプラットフォームのアクセス制御になります。プラットフォーム側の Persona access のページと、その裏にある Access Role は <a href="52.Managing-application-access.ja.html#t2-3">52 の 2.3</a> と <a href="53.Managing-application-access-through-Personas.ja.html#t1-1">53 の 1.1</a> で扱います。プラットフォーム側のチェックボックス名（open / modify / run reports）は Blueprint の動詞と完全には同じでないことに注意してください。
+  </div>
+
+  <h3 id="t2-7">2.7 Summary とエクスポート</h3>
+  <p>Blueprint はすべての設計上の決定を 1 ページの <b>Summary</b> にまとめ、ケースタイプ、データモデル、ペルソナなどを節ごとに並べます。参考資料であると同時に、開発チームに渡すエクスポートのパッケージでもあります。原ページの最終確認リスト：</p>
+  <ul>
+    <li>☐ すべてのケースタイプが業務の流れにそろっている</li>
+    <li>☐ データモデルが必要な情報を集めている</li>
+    <li>☐ ペルソナがすべてのユーザーの種類を網羅している</li>
+    <li>☐ 連携の要件がそろっている</li>
+  </ul>
+  <p>その後は、live demo を起動して動くアプリケーションを生成する、Pega Infinity 用に Blueprint をダウンロードする、PDF の要約を保存する、ができます。Blueprint は<b>サイトから直接 Pega Platform のインスタンスを作成</b>し、このアプリケーションを自動でインポートすることもできます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">エクスポートの選択肢</th><th>用途</th><th style="width:30%">ボタン（ドキュメント）</th></tr>
+    <tr><td>PDF summary</td><td>関係者のレビュー用、プロジェクトのドキュメント用</td><td><span class="kbd">Download PDF</span></td></tr>
+    <tr><td>Blueprint file</td><td>技術的なファイル（<code>.blueprint</code>）。Pega Infinity にインポートする</td><td><span class="kbd">Download Blueprint</span></td></tr>
+    <tr><td>Revision history</td><td>修正を記録し、複数人での共同作業でバージョン管理をする</td><td>Summary ステップの <span class="kbd">History</span></td></tr>
+  </table>
+  </div>
+  <p>History が記録する動作（ドキュメント）：全体または 1 つのケースタイプの資産の再生成、ケースタイプ（ライフサイクルを含む）・ケースのフィールド・データタイプ・ペルソナの追加 / 削除 / 修正、共同作業者の招待や削除。完成した Blueprint は Dashboard に残り続け、要件が変わっても続けて修正できます。</p>
+
+  <h3 id="t2-q">2.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 自分の業界が Blueprint の一覧にないときは、どうしますか？</summary>
+    <div class="ans"><b>Other</b> を選び、<b>Functional description</b> に業務の背景を詳しく書いて、GenAI が関連する提案を出せるようにします。</div></details>
+  <details class="quiz"><summary>Q2. Application purpose の 2 つの出どころは何ですか？それぞれどんな場合に向いていますか？</summary>
+    <div class="ans"><b>既成のテンプレート</b>：業界のベストプラクティスを素早く当てはめたいとき。<b>Pega GenAI</b>：業務の流れが独特で、合うテンプレートがないとき。</div></details>
+  <details class="quiz"><summary>Q3. あるケースタイプのライフサイクルをすでに手で直してあり、今は説明だけを変えたい。保存するときはどのボタンをクリックしますか？</summary>
+    <div class="ans"><b>Save</b> です。<b>Save and Regenerate Case Lifecycle</b> は新しい説明ですべてのステージとステップを再生成し、手での修正を上書きしてしまいます。</div></details>
+  <details class="quiz"><summary>Q4. あるフィールドの値がほかのフィールドから計算されるとき、How is this field captured? で何を選びますか？</summary>
+    <div class="ans"><b>Calculated</b> です。残りの 3 つは User input、Picklist、Integration です。</div></details>
+  <details class="quiz"><summary>Q5. Blueprint であるペルソナにデータオブジェクトを 1 つ追加し、どのチェックボックスにもチェックを入れませんでした。どんな権限がありますか？</summary>
+    <div class="ans"><b>read</b> だけです。create、edit、delete は別途チェックする必要があります。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Importing a Pega Blueprint into Pega Platform <span class="en">Blueprint を Pega Platform にインポートする</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 15 分 · 原ページの小見出し：Building from a Blueprint / Case Types / Data Objects / Personas / Configurations
+    <a href="https://academy.pega.com/topic/importing-pega-blueprint-pega-platform/v3/in/96211/96206" target="_blank">原ページ ↗</a></div>
+
+  <p>原ページの例：金融会社の U+ Bank が Blueprint でリテールローンの組成（retail loan origination）アプリケーションを設計し、これを Pega Platform にインポートして新しいアプリケーションを作ります。</p>
+
+  <h3 id="t3-1">3.1 Build from a Blueprint</h3>
+  <ol>
+    <li>Blueprint のレビューが終わったら、Blueprint ファイルをダウンロードします。<b>ベストプラクティス：PDF も一緒にダウンロード</b>し、インポートのときに照らし合わせます。</li>
+    <li>App Studio でアプリケーションを新規作成し、<b>Build from a Blueprint</b> をクリックします。</li>
+    <li><b>Select a Blueprint</b> のステップで Blueprint ファイルをアップロードします。アプリケーションは <b>Pega Platform（Constellation UI）</b>の上に作られ、右下にアプリケーションスタック（application stack）が表示されます。</li>
+    <li>アプリケーションの設定と Blueprint の詳細を確認します。<b>Blueprint Details</b> タブには Blueprint のメタデータ（名前、業界、目的）があり、どの Blueprint をインポートしているかを確かめられます。</li>
+    <li>Case Types、Data Objects、Personas、Configurations の 4 つのレビューのステップを順に進めます（3.2、3.3）。</li>
+  </ol>
+  <p>注意点が 2 つあります。インポートに Pega GenAI PremBridge™ は<b>不要</b>です。新規アプリケーションのウィザードで<b>既存のアプリケーション</b>を土台に使いたいときは、先にそれを<b>テンプレートとして保存</b>する必要があります（ドキュメント Extending your existing Pega Platform application with Blueprint）。</p>
+
+  <h3 id="t3-2">3.2 ★ 4 つの扱い方：Build / Inherit / Reuse / 作成しない</h3>
+  <p>インポートは「すべてそのまま受け入れる」ものではありません。ケースタイプ、データオブジェクト、ペルソナの 1 つ 1 つについて、どう形にするかを決めます。これがこの Topic でいちばん重要な知識です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">扱い方</th><th>システムが何をするか</th><th style="width:10%">Case Type</th><th style="width:10%">Data Object</th><th style="width:10%">Persona</th></tr>
+    <tr><td><b>Build</b>（Blueprint どおりに作成）</td><td>Blueprint の設計どおりに新規作成する</td><td>✓</td><td>✓</td><td>✓</td></tr>
+    <tr><td><b>Inherit</b>（既存のものを継承）</td><td>新しく作成し、built-on アプリケーションにある既存のケースタイプ / データオブジェクトから資産を<b>継承</b>する</td><td>✓</td><td>✓</td><td>—</td></tr>
+    <tr><td><b>Reuse</b>（既存のものを再利用）</td><td>built-on アプリケーションにリンクしたデータオブジェクトを作り、そちらの資産を再利用する。<b>新しいアプリケーションには自分のクラスがない</b></td><td>—</td><td>✓</td><td>—</td></tr>
+    <tr><td><b>作成しない</b></td><td>この項目は Pega Platform に作成しない</td><td>✓</td><td>✓</td><td>✓</td></tr>
+  </table>
+  </div>
+  <p>補足が 2 点あります。Case Types のステップでは各ライフサイクルを<b>確認・編集</b>することもできます。Data Objects のステップでは、built-on アプリケーションのデータオブジェクトを新しいアプリケーションに加えることもできます。原ページの例はまったく新しいアプリケーションなので、すべて Build を選んでいます。</p>
+  <div class="box extra">
+    <b>補足 2：Inherit と Reuse のクラスレイヤー上の意味</b>
+    原文は「自分のクラスがあるかどうか」だけを述べています。プラットフォームのクラス構造で考えると次のようになります。<b>Inherit</b> は自分のアプリケーションに新しいクラスを作り、その親クラスが built-on アプリケーションのクラスになるので、自分のクラスの中で上書きや追加ができます。<b>Reuse</b> は built-on アプリケーションのクラスをそのまま使うので、自分のアプリケーションには自分のコピーがなく、それを変えることは共通のものを変えることになります。選び方：共通の土台の上に自分なりのバリエーションを作るなら Inherit、そのまま使って変える予定がないなら Reuse です。クラスレイヤーの概念は <a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26. Modular architecture and enterprise reuse</a> にあります。
+  </div>
+
+  <h3 id="t3-3">3.3 Configurations：クラスレイヤー</h3>
+  <p>最後のステップでは、アプリケーションの基本的な設定と構造をレビューし、業務の用途に合っていることを確かめます。<b>クラスレイヤー（class layers）、ケースクラス、データクラス</b>がすべて正しい必要があります。原ページが示すドキュメントは Understanding class layers と Managing application Cases and data です。これらの名前はインポート後には変えにくいので、このステップでは立ち止まって確認する価値があります。</p>
+
+  <h3 id="t3-4">3.4 Submit の後：すべてブランチの中</h3>
+  <p><span class="kbd">Submit</span> をクリックすると、システムは進行状況を表示してアプリケーションの作成を始めます。完成後の状態が、この Topic の 2 つ目の試験ポイントです：</p>
+  <ul>
+    <li><b>Access Role を除き</b>、新しいアプリケーションのすべての資産は 1 つの<b>ブランチ</b>の中に作られます。</li>
+    <li>新しいアプリケーションのすべての<b>基本ルールセットは既定でロックされています</b>。変更をルールセットにマージするには、システムが提供する<b>パスワード</b>が必要です。このパスワードは大切に保管してください。</li>
+    <li>作成後、<b>ユーザーを追加してペルソナを指定</b>できます。</li>
+    <li>その後、App Studio で作成されたケースタイプ、データオブジェクト、ペルソナを確認したり、Dev Studio でインポートの過程で作られたルールを確認したりできます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：なぜブランチに置き、なぜルールセットをロックするのか</b>
+    原文は結論だけを述べています。プラットフォームの動作から考えると次のとおりです。ブランチに置くことで、生成されたものをまずメインラインから隔離し、チームがレビューしてからマージできます。これはまさに Checklist の Post-Import にある「ブランチのマージ、ルールセットの更新」です。基本ルールセットをロックするのは、誰かがブランチを通さずにメインラインを直接変えるのを防ぐためです。ブランチの作成、Save as、チェックイン、マージは <a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. Using Data Pages and Rules in branches</a> で実際に手を動かして学びます。
+  </div>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Blueprint をインポートする入口はどこですか？インポートのときに PDF も一緒にダウンロードするよう勧められるのはなぜですか？</summary>
+    <div class="ans">App Studio でアプリケーションを新規作成するときに <b>Build from a Blueprint</b> をクリックします。PDF はインポートのときに<b>照らし合わせ</b>、各ステップのケースタイプ、データオブジェクト、ペルソナが設計と一致していることを確認するために使います。</div></details>
+  <details class="quiz"><summary>Q2. データオブジェクトにはどの 4 つの扱い方がありますか？ケースタイプにはどれがありませんか？</summary>
+    <div class="ans">Build、Inherit、Reuse、作成しない、です。ケースタイプには <b>Reuse</b> がありません。ペルソナは Build と作成しないだけです。</div></details>
+  <details class="quiz"><summary>Q3. データオブジェクトを Inherit するのと Reuse するのとの違いは何ですか？</summary>
+    <div class="ans">Inherit は既存の資産を継承するデータオブジェクトを<b>新規作成</b>します。Reuse は built-on アプリケーションにリンクして資産を再利用し、<b>新しいアプリケーションには自分のクラスがありません</b>。</div></details>
+  <details class="quiz"><summary>Q4. インポートの完了後、ブランチの中に<b>ない</b>のはどの種類の資産ですか？</summary>
+    <div class="ans"><b>Access Role</b> です。残りの資産はすべてブランチの中に作られます。</div></details>
+  <details class="quiz"><summary>Q5. インポート後に変更を基本ルールセットにマージしようとしたら、ルールセットがロックされていると表示されました。どうしますか？</summary>
+    <div class="ans">基本ルールセットは既定でロックされているので、インポートのときにシステムが提供した<b>パスワード</b>を使います。そのため、そのパスワードは大切に保管しておく必要があります。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Using Pega Blueprint to create a Customer Service for Insurance application <span class="en">デモ：保険のカスタマーサービスアプリケーション</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 5 分（動画 8:53）· 原ページの小見出し：Transcript · 原ページの形式：動画 + 文字起こし
+    <a href="https://academy.pega.com/topic/using-pega-blueprint-create-customer-service-insurance-application/v2/in/96211/96206" target="_blank">原ページ ↗</a></div>
+
+  <p>動画では、U+ Insurance のビジネスアナリストになって、ゼロからデモできるカスタマーサービスアプリケーションまでを一通りたどります。Topic 2 と Topic 3 をつなぎ、前の節では扱わなかった 2 つのことを見せています：<b>Pega の既成製品にそろえること</b>と<b>プレビュー</b>です。</p>
+
+  <h3 id="t4-1">4.1 シナリオとコンテキスト</h3>
+  <p>課題：コンタクトセンターとセルフサービスのチャネル向けに、新しいカスタマーサービスアプリケーションを探しています。Pega.com/blueprint（誰でも無料で使える）を開き、コンテキストとして業界 Insurance → Personal Property and Casualty（個人向け損害保険）、機能 Customer Service → Customer Service for Insurance を選びます。</p>
+  <p>重要な点：このコンテキストは GenAI を導くだけでなく、Blueprint を <b>Pega の既存のエンタープライズアプリケーション</b>（Pega Customer Service for Insurance）<b>にそろえます</b>。それはアプリケーションの説明からわかります。その結果「両方の良いところ」が得られます。Blueprint の GenAI の能力と、保険のカスタマーサービスで Pega が積み上げてきた機能と業界の経験です。Submit をクリックすると、Blueprint は主に Customer Service for Insurance をもとにした個別の設計環境を生成します。</p>
+
+  <h3 id="t4-2">4.2 GenAI で広げ、手で微調整</h3>
+  <p>最初のケースの一覧には、First Notice of Loss（事故の初回報告）から Go Paperless（ペーパーレス化）まであり、サービスのケースそれぞれに独自のライフサイクルとデータモデルがあります。動画は 2 種類の修正を実演しています：</p>
+  <div class="two">
+    <div class="card"><h4>GenAI で広げる</h4><p>事業が<b>ゴルフカート保険</b>に広がった：アプリケーションの目的に数文を加えて <b>Generate more</b> をクリックすると、Blueprint がゴルフカートの事故の保険金請求の提出などの新しいケースタイプを提案しました。ライフサイクルのステージとステップは、すでに良い出発点になっています。</p></div>
+    <div class="card"><h4>手で微調整する</h4><p>保険金請求の受付時に<b>天候と路面の状況</b>を記録したい：ステージを選んでステップを追加し、正しい順番に置きます。さらに <b>Case Data Model</b> でフィールドを追加し、まず Text タイプで説明を付け、後で Picklist に変えます。</p></div>
+  </div>
+  <p>いつでも、Blueprint の作成者は PDF を印刷したり、Blueprint の中でアクセスを共有したりできます。全体の作業は数週間や数か月ではなく数時間で終わり、特別なトレーニングも必要ありません。</p>
+
+  <h3 id="t4-3">4.3 プレビュー：Center-out の表れ</h3>
+  <p>いつでも<b>プレビューモード</b>に切り替えて、このワークフローがエンドユーザーにどう見えるかを確認できます。動画は、ここがまさに Pega の <b>Center-out</b> のやり方の強みだと述べています。ケースを一度設計すれば、さまざまなチャネルに描画できます：バックオフィスのユーザー、モバイルの Web、セルフサービス、コールセンター。動画で実演しているのは<b>オンラインチャットのシミュレーション</b>です。さっき追加した天候のフィールドがもうその中に出ています。</p>
+  <p>カスタマーサービスのプレビューで <b>dashboard</b> タブをクリックすると、GenAI がこの Blueprint のコンテキストに沿って<b>シミュレーションした</b>すぐ使えるレポートも見られます。</p>
+  <div class="box tip">
+    <b>04 モジュールとのつながり</b>
+    「一度設計すれば、複数のチャネルに描画できる」のは <a href="04.Pega-Center-out-architecture.ja.html#t1-2">04 の 1.2 Center-out</a> と <a href="04.Pega-Center-out-architecture.ja.html#t1-5">1.5 モデル駆動の UI</a> そのものです。Blueprint ではまだ画面を何も作っていないのにプレビューが出せるのは、画面がケースのモデルから導かれるからです。
+  </div>
+
+  <h3 id="t4-4">4.4 エクスポート、インポート、App Studio で続けて修正</h3>
+  <ol>
+    <li>アプリケーション単位の情報、データモデル、ペルソナを補い終えたら、このツールを使わない関係者向けに PDF をエクスポートします。さらに Pega の設定の詳細をすべて含むファイルをダウンロードし、<b>Pega Customer Service for Insurance</b> の上にアプリケーションを構築するのに使います。</li>
+    <li>ローコードの開発環境にログインし、Blueprint からの構築を選び、エクスポートしたファイルを選んで、ケースタイプ、データ、ペルソナをレビューします。</li>
+    <li><b>重要な観察</b>：First Notice of Loss のような既成のサービスのケースは <b>Inherit</b> に設定され、ゴルフカート関連の新しいケースは <b>Build from Blueprint</b> に設定されています。土台の CSI アプリケーションにとってまったく新しいものだからです。これが 3.2 の表の実際の使い方です。</li>
+    <li>Submit すると App Studio がアプリケーションを作成し、ワークフロー、データモデル、画面、連携を自動で組み立てます。所要時間は約 <b>10～15 分</b>です。</li>
+    <li>作成後にコントロールパネルに入ると、どこに既定の設定がすでにあり、どこを通常さらに補う必要があるか（データ、連携、チャネル、ユーザーグループなど）がわかります。ケースタイプには、新規作成したものと継承したもののほかに、インポートで自動的に作られた基盤のケース、たとえば Interaction や Offer fulfilment もあります。</li>
+    <li>App Studio で天候のフィールドを Text から <b>Picklist に変え</b>、gather incident information のステップのビューに加えます。</li>
+    <li><b>Interaction Portal</b> に入り、サンプルデータ付きのデモシナリオを実行します。実際の顧客からの電話のように受け付けて wrap up すると、新しいフィールドがもう有効になっているのがわかります。</li>
+  </ol>
+  <p>動画の結論：業界と機能のコンテキストを定義してから、実験できる動くソフトウェアになるまで数分です。チームはすぐにフィードバックを得て、改善を続けられます。</p>
+
+  <h3 id="t4-q">4.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 動画で保険のカスタマーサービスのコンテキストを選んだ後、Blueprint は GenAI を導くこと以外に何をしましたか？</summary>
+    <div class="ans">設計を <b>Pega の既存のエンタープライズアプリケーション</b>（Customer Service for Insurance）<b>にそろえ</b>、GenAI の能力と Pega が業界で積み上げた機能の両方を得られるようにしました。</div></details>
+  <details class="quiz"><summary>Q2. 事業にゴルフカート保険が加わったとき、動画では Blueprint にどうやって新しいケースタイプを提案させましたか？</summary>
+    <div class="ans">アプリケーションの目的に説明を数文加え、<b>Generate more</b> をクリックしました。</div></details>
+  <details class="quiz"><summary>Q3. まだ画面を何も設計していないのに、プレビューでケースをチャット、モバイル、コールセンターなどのチャネルに表示できるのはなぜですか？</summary>
+    <div class="ans">Pega の <b>Center-out</b> によるものです。ケースを一度設計すれば、画面はモデルから導かれ、さまざまなチャネルに描画できます。</div></details>
+  <details class="quiz"><summary>Q4. インポートのとき、First Notice of Loss は Inherit、ゴルフカートの保険金請求は Build に設定されました。なぜですか？</summary>
+    <div class="ans">First Notice of Loss は土台の CSI アプリケーションに<b>すでにある</b>既成のケースなので継承すればよく、ゴルフカート関連のケースは CSI にとって<b>まったく新しい</b>ので、Blueprint どおりに新規作成するしかないからです。</div></details>
+  <details class="quiz"><summary>Q5. インポート後に天候のフィールドは Picklist にすべきだとわかりました。Blueprint に戻って直し、インポートし直す必要がありますか？</summary>
+    <div class="ans">必要ありません。インポート後は <b>App Studio</b> でそのままフィールドのタイプとビューを変えればよいです。Blueprint は出発点で、その後の開発はプラットフォームで続けます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Pega Blueprint</td><td>ブループリント</td><td>Pega.com にある独立した SaaS のアプリケーション設計ツール</td></tr>
+    <tr><td>My Blueprint Dashboard</td><td>マイ Blueprint ダッシュボード</td><td>Blueprint の開始ページ。新規作成や既存の Blueprint を開く</td></tr>
+    <tr><td>Application Context</td><td>アプリケーションのコンテキスト</td><td>業界、サブ業界、部門、アプリケーションの目的、機能の説明など</td></tr>
+    <tr><td>Application purpose / Functional description</td><td>アプリケーションの目的 / 機能の説明</td><td>前者はテンプレートを選ぶか自分で書く。後者は要件の詳細</td></tr>
+    <tr><td>Supporting assets</td><td>補助資料</td><td>Blueprint に参考としてアップロードするドキュメントやフロー図など</td></tr>
+    <tr><td>Workflows / Workflow Details</td><td>ワークフロー / ワークフローの詳細</td><td>Blueprint でのケースタイプの一覧 / 1 つのケースタイプのライフサイクルとデータ</td></tr>
+    <tr><td>Generate More</td><td>さらに生成</td><td>AI に提案を追加させる（ケースタイプ、フィールド、データオブジェクト、ペルソナ）</td></tr>
+    <tr><td>Save and Regenerate Case Lifecycle</td><td>保存して再生成</td><td>新しい説明でやり直し、既存のステージとステップを上書きする</td></tr>
+    <tr><td>Primary Field</td><td>プライマリーフィールド</td><td>毎回見るべき重要なデータ。インポート後に既定のビューを生成する</td></tr>
+    <tr><td>User input / Calculated / Picklist / Integration</td><td>ユーザー入力 / 計算 / 選択リスト / 連携</td><td>フィールドの値の 4 つの出どころ</td></tr>
+    <tr><td>Data &amp; Integrations</td><td>データと連携</td><td>アプリケーション単位のデータオブジェクト、外部システム、受信イベント</td></tr>
+    <tr><td>Pega(Local) / SOR</td><td>ローカル / 記録システム</td><td>データオブジェクトを Pega に保存するか、外部システムから取るか</td></tr>
+    <tr><td>Case Access / Data Access / Channels</td><td>ケースの権限 / データの権限 / チャネル</td><td>ペルソナの Settings ダイアログの 3 つのタブ</td></tr>
+    <tr><td>Summary / History</td><td>まとめ / 履歴</td><td>最後のステップの概要ページ / 修正の記録</td></tr>
+    <tr><td>.blueprint ファイル</td><td>Blueprint ファイル</td><td>Pega Infinity へのインポートに使う技術的なファイル</td></tr>
+    <tr><td>Build from a Blueprint</td><td>Blueprint から構築</td><td>App Studio でアプリケーションを新規作成するときのインポートの入口</td></tr>
+    <tr><td>Build / Inherit / Reuse</td><td>新規作成 / 継承 / 再利用</td><td>インポート時の各資産の扱い方</td></tr>
+    <tr><td>Pega GenAI PremBridge</td><td>—</td><td>Blueprint のインポートには<b>不要</b></td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Case Data Model vs Data Objects</h4><p>前者は Workflow Details にあり、<b>ある 1 つのケースタイプ自身</b>のフィールドです。後者は Data &amp; Integrations にあり、<b>アプリケーション全体で共有する</b>実体で、ケースのフィールドから参照できます。</p></div>
+    <div class="card"><h4>Save vs Save and Regenerate</h4><p>名前と説明だけを変え、手で直したライフサイクルを残したいなら <b>Save</b>。新しい説明で AI にやり直させたいなら <b>Save and Regenerate</b>。コンテキストを変えた後に現れる Regenerate Blueprint は、<b>すべての</b>資産をやり直します。</p></div>
+    <div class="card"><h4>Inherit vs Reuse</h4><p>Inherit は新しいアプリケーションに<b>自分のクラスがあり</b>、既存の資産を継承します。Reuse は<b>自分のクラスがなく</b>、built-on アプリケーションのものをそのまま使います。ケースタイプには Reuse がありません。</p></div>
+    <div class="card"><h4>PDF vs Blueprint ファイル</h4><p>PDF は<b>人</b>がレビューし、インポート時に照らし合わせるためのもの。Blueprint ファイルは <b>Pega</b> にインポートするためのものです。08 の Challenge では両方をエクスポートします。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は新しい場面ですべての知識をつなげた練習問題です。ある物流会社が「貨物損傷の保険金請求」アプリケーションを作ろうとしていて、業務部門は Pega のアカウントを持っていません。</p>
+  <details class="quiz"><summary>Q1. 最初のワークショップで、業務部門はすぐにアプリケーションのたたき台を見たいと考えています。なぜ Blueprint がこの場に向いているのですか？</summary>
+    <div class="ans">独立した SaaS で、<b>Pega のインスタンスもアカウントも不要</b>だからです。数時間でテンプレートや GenAI からケースタイプ、ライフサイクル、データ、ペルソナの下書きが得られ、プレビューもできます。</div></details>
+  <details class="quiz"><summary>Q2. Blueprint の業界の一覧に「物流」がありません。それでも生成結果を業務に合わせるにはどうしますか？</summary>
+    <div class="ans">業界は <b>Other</b> を選び、Functional description に業務の背景を詳しく書きます。さらに <b>Upload supporting assets</b> で既存の業務フローのドキュメントをアップロードすることもできます。</div></details>
+  <details class="quiz"><summary>Q3. 請求金額 = 貨物の価額 × 支払割合。このフィールドはどう設定しますか？</summary>
+    <div class="ans">Case Data Model でフィールドを追加し、タイプは Currency、<b>How is this field captured?</b> で <b>Calculated</b> を選びます。</div></details>
+  <details class="quiz"><summary>Q4. 顧客情報は会社の CRM にあります。Blueprint ではどう表しますか？</summary>
+    <div class="ans"><b>Data &amp; Integrations</b> で、Customer データオブジェクトの <b>Integration System</b> に CRM という外部システムを選び（または新規作成し）、Resource を選んでフィールドのマッピングを行います。Pega(Local) は選びません。</div></details>
+  <details class="quiz"><summary>Q5. 請求担当者はケースの閲覧と処理だけができ、新規作成はできないようにしたい。Blueprint ではどう設定しますか？</summary>
+    <div class="ans">ペルソナのタイルの <b>Actions › Settings</b> → <b>Case Access</b> で、そのケースタイプを加え（既定は read）、<b>edit</b> にチェックを入れ、create には入れません。</div></details>
+  <details class="quiz"><summary>Q6. 設計が固まった後、経営層にはドキュメントを、開発チームにはインポートできるファイルを渡したい。それぞれ何をクリックしますか？</summary>
+    <div class="ans">Summary ステップの <b>Download PDF</b> と <b>Download Blueprint</b> です。</div></details>
+  <details class="quiz"><summary>Q7. 会社の既存の Pega アプリケーションに成熟した Customer データクラスがあり、新しいアプリケーションではそれを変えずにそのまま使いたい。インポートのときに何を選びますか？</summary>
+    <div class="ans"><b>Reuse</b> です。built-on アプリケーションにリンクしてそちらの資産を再利用し、新しいアプリケーションには自分のクラスがありません。それをもとにバリエーションを作るなら Inherit を選びます。</div></details>
+  <details class="quiz"><summary>Q8. インポート完了後、開発者がメインラインのルールセットで直接ルールを変えようとして拒否されました。なぜですか？正しいやり方は何ですか？</summary>
+    <div class="ans">インポートされた資産（Access Role を除く）はすべて<b>ブランチ</b>の中にあり、基本ルールセットは<b>既定でロック</b>されているからです。ブランチの中で開発し、レビュー後にマージします。ロックされたルールセットへのマージには、インポート時に渡されたパスワードが必要です。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge に取り組む</b>：<a href="08.Building-an-application-with-Blueprint.ja.html">08. Challenge "Building an application with Blueprint"</a>（1 Task、20 min）。U+ Hotels のために Blueprint をゼロから作ってエクスポートします。このページ 2.2～2.7 のすべての手順を使います。</li>
+    <li><b>ルートの前の項目</b>：<a href="06.Pega-GenAI-in-Pega-Platform.ja.html">06. Module "Pega GenAI in Pega Platform"</a>。その 1.4 が Blueprint の簡単な紹介で、1.2 では Autopilot などのツールと並べて比べています。</li>
+    <li><b>このモジュールが属する Mission</b>：Innovation with Pega GenAI v4、Business Architect v8、System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（プライマリー / 代替ステージ）、
+      <a href="04.Pega-Center-out-architecture.ja.html">04. Pega Center-out architecture</a>（プレビューがチャネルをまたいで描画できる理由）、
+      <a href="10.The-Data-Model.ja.html">10. The Data Model</a>（データオブジェクト、ローカルと外部のデータソース）、
+      <a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26. Modular architecture and enterprise reuse</a>（Inherit / Reuse の裏にあるクラスレイヤー）、
+      <a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. Using Data Pages and Rules in branches</a>（インポート後のブランチのマージ）、
+      <a href="52.Managing-application-access.ja.html">52. Managing application access</a>（ペルソナの権限がプラットフォームでどう形になるか）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    08 に取り組む前に、pega.com/blueprint で架空の業務（図書館の貸し出し、社員の経費精算など）を使って Blueprint を 1 つ気軽に作ってみてください（顧客の実際の要件のドキュメントを Supporting assets にアップロードしないこと）。Workflows まで進んだら止めます。AI が出したケースタイプのどれが正しく、どれが的外れかを見て、Save と Save and Regenerate の違いも一度試してみましょう。そうすれば、Challenge のときに画面でボタンを探し回らずに済みます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Accelerating application building with Pega Blueprint」モジュール (v3) と 08 の Challenge が参照する公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25 / Pega Blueprint
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application versioning</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application versioning</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="02.Application-versioning.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Application versioning</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜバージョン管理するのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 バージョン管理の対象はルールセット</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 2 つの方法の選び方</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Lock and roll のしくみ</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Lock and Roll ウィンドウの各項目</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 hotfix のために番号を空けておく</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ Skimming のしくみ</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 Major vs Minor：何が持っていかれるか</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 Skim のツールと権限</a></li>
+    <li class="lvl2"><a href="#t1-10">1.10 Ruleset security</a></li>
+    <li class="lvl2"><a href="#t1-q">1.11 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Application versioning</h1>
+  <div class="cn">アプリケーションのバージョン管理：Lock and roll と Skimming —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Installation and Deployment</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>アプリケーションはリリースしたあとも変更が続きます。このモジュールが答える問いは：<b>リリース済みのバージョンに影響を与えずに、どうやって次の開発を始めるか</b>、です。答えはアプリケーションの<b>ルールセットをバージョン管理する</b>ことで、プラットフォームには 2 つの方法があります：小さな変更には <b>Lock and roll</b>（古いバージョンをロックし、空の新しいパッチバージョンを作る）、もう少し大きなバージョンには <b>Skimming</b>（各ルールの最新のバージョンをより高いバージョンにコピーする）を使います。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>バージョン管理がアプリケーションのどの構成要素に影響するかを示す。</li>
+    <li>アプリケーション開発でのバージョン管理の役割を説明する。</li>
+    <li>ルールセットの skimming の目的を説明する。</li>
+    <li>アプリケーションの新しいバージョンを作る。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/application-versioning/v7/in/92306/92331" target="_blank">Module: Application versioning (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Application versioning（1.1 から 1.10）</td><td><a href="https://academy.pega.com/topic/application-versioning/v6/in/92306/92331/74316" target="_blank">Topic: Application versioning (v6)</a></td><td>10 min</td></tr>
+    <tr><td>1.5 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/ruleset-stack-tab.html" target="_blank">Docs: Ruleset Stack tab</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/using-lock-roll-to-manage-rulesets.html" target="_blank">Docs: Using the RuleSet Stack Landing Page Lock and Roll features</a>（Topic の Note で名指し、検索で追加取得）</td><td>—</td></tr>
+    <tr><td>1.9 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/rule-skimming-higher-ruleset-versions.html" target="_blank">Docs: Rule skimming for higher Ruleset versions</a>（Topic の Note で名指し、検索で追加取得）</td><td>—</td></tr>
+    <tr><td>1.10 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-ruleset-version-settings.html" target="_blank">Docs: Configuring Ruleset version settings</a>（Lock and save の手順）</td><td>—</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy でオンライン受験が必要）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚で全体をつかむ</h3>
+  <p>1 つのルールセットのバージョン番号の移り変わりは、そのまま「リリースサイクル」の鎖です。バージョン管理の方法を 1 回使うたびに、新しいリリースサイクルが 1 つ始まります：</p>
+  <div class="flow">
+    <div class="st">01-01-01<br><small>最初のリリース</small></div><div class="arrow">→</div>
+    <div class="st process">01-01-02<br><small>Lock and roll：パッチ</small></div><div class="arrow">→</div>
+    <div class="st process">01-01-05<br><small>Lock and roll：番号を飛ばして hotfix 用に空ける</small></div><div class="arrow">→</div>
+    <div class="st alt">01-02-01<br><small>Minor skim：マイナーバージョン</small></div><div class="arrow">→</div>
+    <div class="st res">02-01-01<br><small>Major skim：メジャーバージョン</small></div>
+  </div>
+  <div class="legend"><span style="--c:#2f9e44">Lock and roll（パッチの桁を +1、または番号を飛ばす）</span><span style="--c:#c2255c">Skimming（真ん中の 2 桁か、先頭の 2 桁を +1）</span></div>
+
+  <div class="box tip">
+    <b>CSA 27、このルートの 01 とのつながり</b>
+    ルールセットが「ルールのアルバム」であることと、バージョン番号 <code>01-01-01</code> の 3 つの部分の読み方は、<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t2-1">CSA 27 の 2.1</a> と <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t2-2">2.2</a> にあります。前のモジュールの <a href="01.Creating-a-Pega-Platform-application.ja.html#t3-5">01 の 3.5</a> で「ビルトオンアプリケーションのルールセットを先にロックする」とふれましたが、このロックこそがこのモジュールの Lock and roll の前半の動作です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    このページの紫の補足の枠は 2 か所です：補足 1（1.4）「パッチバージョンではなぜふつうアプリケーションのレコードを変えなくてよいのか」を説明しています。原文は結論しか書いていません。補足 2（1.10）ルールセットのフォームの Security タブでどんなパスワードを設定できるかを補っています。原文は「Security タブでパスワードを設定する」としか言っておらず、具体的なフィールドはインスタンスで確かめる予定です。原ページにある 4 か所の "Check your knowledge" のインタラクティブな問題と、Lock and roll のインタラクティブなデモ 1 つは取得できません。1.5 のウィンドウの各項目の説明は公式ドキュメントで補っていて、原文の根拠に数えます。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application versioning <span class="en">アプリケーションのバージョン管理</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Application versioning / Choose an application version method / Lock and roll / Skimming / Ruleset security
+    <a href="https://academy.pega.com/topic/application-versioning/v6/in/92306/92331/74316" target="_blank">原ページ ↗</a></div>
+
+  <p>このモジュールには Topic が 1 つしかないので、このページではそれを 10 の小節に分けています：まずバージョン管理の対象と方法の選び方、次に 2 つの方法のしくみと画面をそれぞれ、最後にルールセットの権限による保護です。</p>
+
+  <h3 id="t1-1">1.1 なぜバージョン管理するのか</h3>
+  <p>リリース済みのアプリケーションはユーザーが使っています。そのルールセットを直接変えると、使われている機能がこわれかねません。<b>バージョン管理（versioning）</b>によって、<b>新しいバージョン</b>の中で機能を変え、<b>リリース済みのバージョンはそのまま</b>にできます。これで「今の設定」と「過去の設定」を区別します。</p>
+  <ul>
+    <li>2 つの方法（Lock and roll、Skimming）はどちらも<b>前のバージョンを残します</b>。</li>
+    <li>バージョン管理の方法を 1 回使うたびに、新しい<b>リリースサイクル（release cycle）</b>が 1 つ始まります。major、minor、patch の各バージョンがそれぞれ 1 つのリリースサイクルに当たります。</li>
+    <li>どちらの方法も既定で今のいちばん高いバージョンを示し、<b>既定でより高いバージョンへ進めることを提案します</b>。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 バージョン管理の対象はルールセット</h3>
+  <p>原文の要の一文：<b>アプリケーションをバージョン管理するには、アプリケーションのルールセットをバージョン管理する。</b>アプリケーションの構成要素には <b>application Ruleset stack</b> があり、アプリケーションが使うルールとデータタイプが入っています。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">バージョン番号の部分</th><th style="width:16%">例：01-02-10</th><th>意味</th></tr>
+    <tr><td>先頭の 2 桁 major</td><td><code>01</code></td><td>メジャーバージョン：1 回のリリースまたは大きな変化</td></tr>
+    <tr><td>真ん中の 2 桁 minor</td><td><code>02</code></td><td>マイナーバージョン：1 つの機能強化または小さめの変化</td></tr>
+    <tr><td>最後の 2 桁 patch</td><td><code>10</code></td><td>パッチ：専用の skim の種類はない</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">バージョン番号の 3 つの部分の意味は、公式ドキュメント Rule skimming for higher Ruleset versions にそって整理しました。</p>
+  <p><b>実行時のルールの探し方</b>：ルール解決（Rule resolution）は、<b>今の major バージョンの下のすべての minor と patch のバージョン</b>の中のルールを見ます。この点が、1.4 の「新しいパッチバージョンが空でもかまわない」を決めています。</p>
+  <div class="box tip">
+    <b>始める前にまず構造をつかむ</b>
+    原文の Tip：Lock and roll や skim をする前に、アプリケーションがどう組み立てられているか（どんなルールセットがあり、どれが今のアプリケーションのもので、どれがビルトオンアプリケーションのものか）をつかんでおく必要があります。セットの Challenge <a href="03.Skimming-a-Ruleset.ja.html#t1-3">03 の 1.3</a> の最初の手順は、まさに「今のアプリケーションのルールセットを書き留める」ことです。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 2 つの方法の選び方</h3>
+  <div class="two">
+    <div class="card"><h4>Lock and roll</h4><p><b>少しずつ積み上げるパッチバージョン（patch）</b>に向いている。<b>空の</b>新しいバージョンを作り、変えるルールだけを入れる。</p></div>
+    <div class="card"><h4>Skimming</h4><p><b>minor と major のバージョン</b>に向いている。各ルールの<b>最新のバージョンをコピーして</b>より高いバージョンに入れ、古いバージョンはそのまま。</p></div>
+  </div>
+  <p>事前の 2 つのベストプラクティス：</p>
+  <ol>
+    <li><b>新しいバージョンで使うルールがすべてチェックイン（checked in）されていることを確かめる</b>。Checked Out Rules のページでチェックアウト中のルールを検索できます。</li>
+    <li><b>いちばん高いバージョン以外はすべてロックする</b>。</li>
+  </ol>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>パッチは roll、バージョンアップは skim</b>：roll で作るのは空の器で、ルール解決が前のバージョンへさかのぼって探す。skim で作るのは中身がいっぱいの器で、各ルールは最新の 1 つだけを残す。
+  </div>
+
+  <h3 id="t1-4">1.4 Lock and roll のしくみ</h3>
+  <p>Lock and roll は小さな変更やパッチに使い、こうした更新はふつういくつかのルールを変えるだけです。やり方：<b>空の新しいルールセットバージョンを作り</b>、変える必要のあるルールだけを新しいバージョンにコピーして変えます。</p>
+  <ul>
+    <li><b>新しいバージョンのルールが、古いバージョンの同じ名前のルールを上書きします。</b></li>
+    <li>01-01-01 から 01-01-02 へ進めると、ルール解決は 01-01-02 から探し、見つからなければ 01-01-01 にさかのぼります。<b>ルールがどれか 1 つのバージョンにありさえすれば、プラットフォームは見つけられます。</b></li>
+    <li>原文の例：01-03-05 から 01-03-06 へ進め、01-03-06 でいくつかのルールを変えました。変えていないルールは、引き続き 01-03-05 にあるもので動きます。</li>
+    <li>進めるときには、<b>新しいバージョン番号</b>と、新しいバージョンを反映するために<b>アプリケーションのレコード（application record）とアクセスグループを更新するかどうか</b>を指定します。<b>Minor と major のバージョンでは更新が必要で、パッチではふつう要りません。</b></li>
+    <li>原文の注意：例では HRAppsInt、TGB、TGBInt の 3 つのルールセットの説明にまだ古いバージョン番号が書かれています。ウィザードを使うときは、混乱しないよう<b>ルールセットの説明（Description）を確かめ、必要なら更新します</b>。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：パッチではなぜふつうアプリケーションのレコードを変えなくてよいのか</b>
+    Pega Platform の標準の動きでは、アプリケーションのレコード（Application Definition）のルールセットの一覧とアクセスグループに書くバージョンは <b>major-minor</b> まで（<code>HRApps:01-02</code> など）で、「この minor の下のすべての patch が見える」ことを表すと考えられます。だから 01-02-04 へ進めたときはアプリケーションから自動で見えます。けれども 01-03 や 02-01 のような新しい minor / major へ進めたときは、一覧のその項目を <code>01-03</code> に変えないと、新しいバージョンがユーザーから見えません。セットの Challenge <a href="03.Skimming-a-Ruleset.ja.html#t2-4">03 の 2.4</a> がまさにこの手順です。具体的にはインスタンスの Application Definition のフォームを正とします。
+  </div>
+
+  <h3 id="t1-5">1.5 Lock and Roll ウィンドウの各項目</h3>
+  <p>原ページはここがインタラクティブなデモです。以下は公式ドキュメント Ruleset Stack tab と Using the RuleSet Stack Landing Page Lock and Roll features にそって整理したものです。</p>
+  <p><b>入口</b>：Dev Studio のヘッダーの <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Structure</span> › <span class="kbd">Ruleset Stack</span>。このタブには今のアプリケーション（Current Application）とビルトオンアプリケーションのルールセットとバージョンが並び、各行にロックの状態、ルールの総数、チェックアウトの数があります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Ruleset Stack の列</th><th>説明</th></tr>
+    <tr><td>Lock（アイコン）</td><td>鍵 = ロック済み。開いた鍵 = 未ロック。<b>警告のアイコン = ロック済みのバージョンの下に、もっと低い未ロックのバージョンがある</b>。このときその低いバージョンはロックはできるが roll はできない。もう 1 つの警告 = アプリケーションのレコードに存在しないバージョンが書かれている</td></tr>
+    <tr><td>Checked Out</td><td>チェックアウト中のルールの数</td></tr>
+    <tr><td>All Rules</td><td>ルールの総数。数字をクリックすると Rule Type とインスタンスまで掘り下げられる</td></tr>
+    <tr><td><span class="kbd">Lock and Roll</span> ボタン</td><td>Application Lock and Roll のウィンドウを開く</td></tr>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Lock and Roll ウィンドウの項目</th><th>説明</th></tr>
+    <tr><td>Lock（チェックボックス）</td><td>チェックを入れる = このバージョンをロックして roll する。ロックすると、このバージョンに新しいルールを保存することも、既存のルールを変えたり消したりすることもできない。ロック済みのとき、または妨げになる条件（チェックアウト中のものがある、より高いバージョンがロック済み）があるときは、チェックボックスの代わりにアイコンが出る</td></tr>
+    <tr><td>Ruleset Version</td><td>ルールセットと今のバージョン。Prerequisites の横の + をクリックすると、今と新しい前提のルールセットが見られる</td></tr>
+    <tr><td>Password</td><td>Lock にチェックを入れたときだけ出る。このバージョンのロックのパスワードを入れる（照合しやすいよう平文で表示される）</td></tr>
+    <tr><td>Roll（チェックボックス）</td><td>Lock にチェックを入れたときだけ使える。より高いバージョンへ進めることを表す</td></tr>
+    <tr><td>Roll to Version</td><td>既定は次のパッチ番号。別の番号（番号を飛ばす、minor、major）へ進めたいときは手で変える</td></tr>
+    <tr><td>Description</td><td>バージョンの説明。1.4 で確かめるように言った項目</td></tr>
+    <tr><td>Run の 3 つの選択肢</td><td><code>Do not update my application</code>：ロックして roll するだけで、アプリケーションのルールセットの一覧は変えない。<code>Update my Application to include the new Ruleset Versions</code>：今のアプリケーションの一覧もいっしょに更新する。<code>Create a new version of my Application</code>：新しいアプリケーションのレコードもいっしょに作る（バージョンは既定で +1）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">ドキュメントの注意：Run のあと、新しく進めたバージョンを表示するには<b>ログアウトしてログインしなおす</b>必要があるかもしれません。</p>
+
+  <h3 id="t1-6">1.6 hotfix のために番号を空けておく</h3>
+  <p>原文の Tip：本番の環境にデプロイすることがあるなら、<b>番号を飛ばして進める</b>のがベストプラクティスです。たとえば 01-01-01 から直接 <b>01-01-05</b> へ進めます。こうすると 01-01-02 から 01-01-04 を、万一必要になる hotfix のために空けておけます。</p>
+  <div class="flow">
+    <div class="st">01-01-01<br><small>本番のバージョン</small></div><div class="arrow">→</div>
+    <div class="st alt">01-01-02 ~ 04<br><small>空けておき、hotfix に使う</small></div><div class="arrow">→</div>
+    <div class="st process">01-01-05<br><small>次の開発</small></div>
+  </div>
+  <p>なぜ役に立つか：hotfix の番号は開発の番号より小さいので、本番の問題を直すときに、開発中の変更をいっしょに持ちこまずにすみます。</p>
+
+  <h3 id="t1-7">1.7 ★ Skimming のしくみ</h3>
+  <p><b>Skimming</b>：各ルールの<b>最新のバージョン</b>を、<b>より高いルールセットバージョン</b>の中の新しいバージョンとして保存しなおすことです。主に解決の対象になるルールに働き、パフォーマンスのメリットがあります：</p>
+  <ul>
+    <li>システムが、ルール解決で使われないルールを取りのぞきます。</li>
+    <li>新しいバージョンには各ルールのいちばん高いものが 1 つだけあるので、<b>ルール解決が単純になります</b>。</li>
+    <li>ほかの環境へ届けるとき、運ぶルールのデータが少なくなります。</li>
+  </ul>
+  <p>原文の例：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">ルールセットバージョン</th><th>中のルール</th></tr>
+    <tr><td>01-01-01</td><td>Rule A、Rule B、Rule C</td></tr>
+    <tr><td>01-01-02</td><td>Rule B（変更した新しい版）</td></tr>
+    <tr><td><b>minor skim → 01-02-01</b></td><td><b>Rule A（01-01-01 から）、Rule B（01-01-02 から）、Rule C（01-01-01 から）</b></td></tr>
+  </table>
+  </div>
+  <p>Skimming は<b>コピー</b>なので、低いバージョンのルールはすべてそのまま残ります。新しいルールの更新履歴は 1 件だけ（skim で作った瞬間）で、元のルールの履歴は元の場所に残ります。</p>
+  <div class="box tip">
+    <b>Skim のコツ</b>
+    原文：ある major バージョンから始めて、そのすべての minor と patch を新しいバージョンに skim するか、ある minor バージョンから上へ順に skim するかのどちらかです。もう 1 つ境界があります：<b>選んだ major の中のルールだけをコピーします</b>。たとえば 02-01-01 を 03-01-01 に skim すると、01-01-01 の中のルールは無視されます。
+  </div>
+
+  <h3 id="t1-8">1.8 Major vs Minor：何が持っていかれるか</h3>
+  <p>Major skim はメジャーバージョンに当たり、ルールはより高い major に保存されます。Minor skim はマイナーバージョンに当たり、ルールはより高い minor に保存されます。ルールの<b>利用可能性（availability）</b>によって、新しいバージョンに保存されるかどうかが決まります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Skim の種類 / ルールの利用可能性</th><th>Available</th><th>Not Available</th><th>Final</th><th>Withdrawn</th><th>Blocked</th></tr>
+    <tr><td><b>Major</b></td><td>Yes</td><td>No</td><td>Yes</td><td><b>No</b></td><td>Yes</td></tr>
+    <tr><td><b>Minor</b></td><td>Yes</td><td>No</td><td>Yes</td><td><b>Yes</b></td><td>Yes</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>Blocked はどちらでも持っていかれます</b>：Blocked のルールはほかのルールセットのルールを止められるので、その止める関係を保つ必要があります。</li>
+    <li><b>Withdrawn は minor のときだけ持っていかれます</b>：Withdrawn の役目は「同じ major の中で、より低いバージョンを隠す」ことです。Minor skim のあともまだ同じ major の中にあり、低いバージョンも残っているので、引き続き隠すために持っていきます。Major skim のあとは新しい major が古い major をまったく見ないので、もう要りません。（この理由はこのページが表を読み解いたものです。）</li>
+    <li><b>Not Available はどちらでも持っていかれません</b>：もともと解決に加わらないからです。</li>
+  </ul>
+  <div class="box tip">
+    <b>覚え方</b>
+    表でちがうのは 1 マスだけ：<b>Withdrawn は、major では捨て、minor では残す</b>。
+  </div>
+
+  <h3 id="t1-9">1.9 Skim のツールと権限</h3>
+  <p>Pega には Skimming のウィザードがあります：指定したルールセットの中の各ルールのインスタンスについて、最新のバージョンを見つけ、指定したバージョン番号でコピーを作ります。以下の手順は公式ドキュメント Rule skimming for higher Ruleset versions にそって整理しました：</p>
+  <ol>
+    <li>Dev Studio のヘッダーの <span class="kbd">Configure</span> › <span class="kbd">System</span> › <span class="kbd">Refactor</span> › <span class="kbd">Rulesets</span>。</li>
+    <li>Rulesets タブの Refactor Rulesets Utilities の区で、<span class="kbd">Skim a Ruleset</span> をクリックします。</li>
+    <li>Skim to create a higher version のウィンドウで：
+      <ul>
+        <li>Major：<code>Major Version Ruleset Skim</code> を選び、ルールセットと <b>From Major Version</b> を選んで、<b>To New Version</b> に <code>02-01-01</code> のように入れます。</li>
+        <li>Minor：<code>Minor Version Ruleset Skim</code> を選び、ルールセットと <b>Starting Version</b>、<b>Ending Version</b>（範囲）を選んで、<b>To New Version</b> に <code>01-10-01</code> のように入れます。</li>
+      </ul></li>
+    <li><span class="kbd">Skim</span> をクリックすると、ウィンドウに進み具合と結果が出ます。エラーがあれば Total Errors をクリックして見ます（エラーの一覧はこのウィンドウでしか見られない）。</li>
+  </ol>
+  <p>ドキュメントが挙げる事前と事後のポイント：事前に<b>skim するルールをすべてチェックインする</b>。事後に<b>アクセスグループかアプリケーションのレコードを更新</b>して新しいバージョンを見えるようにし、<b>低いバージョンをロックして</b>いちばん高いバージョンだけを編集できるようにする。ドキュメントはさらに、skim のときは既定で Declare Index のインデックスを作りなおすので遅くなることがあり、こうしたルールを別のルールセットに置くことも考えられる、と注意しています。</p>
+  <div class="box">
+    <b>権限：zipMoveSkim</b>
+    skim を実行するには <b>zipMoveSkim</b> の権限（privilege）が必要です。Pega は System Architect の既定のロールにこの権限を付けています：既定のシステムロール <b>SysAdm4</b> に zipMoveSkim がふくまれます。アプリケーションが本番に入ると、SysAdm4 のロールは Administrator のロールになります。
+  </div>
+
+  <h3 id="t1-10">1.10 Ruleset security</h3>
+  <p>すべての開発者がアプリケーションのあらゆる部分を変えてよいわけではありません。たとえばアクセス管理の部分は、SSA か LSA だけに変えさせたいかもしれません。やり方：アプリケーションの<b>ルールセットのレコード</b>で、<b>Security</b> タブでパスワードを設定し、ほかの人がルールセットやルールセットバージョンを追加したり更新したりできないようにします。</p>
+  <p>1 つのルールセットバージョンをロックする操作（公式ドキュメント Configuring Ruleset version settings）：ルールセットのフォームを開き、バージョンの区で <span class="kbd">Lock and save</span> をクリックし、Lock Ruleset Version のダイアログでパスワードを入れて確認し、<span class="kbd">Submit</span> してから保存します。</p>
+  <div class="box extra">
+    <b>補足 2：Security タブに何があるか（インスタンスで確かめる予定）</b>
+    Pega Platform の標準の動きでは、ルールセットのフォームの Security タブで「バージョンの追加」「このルールセットの更新」「ルールセットバージョンの更新」にそれぞれパスワードを設定でき、チェックアウト（check-out）を有効にするかどうかのスイッチもあると考えられます。原文は "configure passwords on the Security tab" としか言っておらず、フィールド名はインスタンスを正とします。1.5 の「ロックのパスワード」とは別のものであることに注意します：ロックのパスワードは<b>ある 1 つのバージョン</b>のロックを解除できるかを管理し、Security タブは<b>ルールセット全体</b>をだれが変えられるかを管理します。
+  </div>
+
+  <h3 id="t1-q">1.11 確認テスト</h3>
+  <details class="quiz"><summary>Q1. アプリケーションをバージョン管理するとき、実際にバージョン管理しているのは何ですか？</summary>
+    <div class="ans">アプリケーションの<b>ルールセット</b>です。アプリケーションの構成要素には application Ruleset stack があり、その中にアプリケーションが使うルールとデータタイプがあります。</div></details>
+  <details class="quiz"><summary>Q2. 01-03-05 から 01-03-06 へ進め、新しいバージョンでルールを 2 つだけ変えました。ほかのルールは実行時にどれが使われますか？</summary>
+    <div class="ans"><b>01-03-05</b> にあるものです。ルール解決はいちばん高いパッチからさかのぼって探し、ルールが今の major のどれかのバージョンにあれば見つけられます。</div></details>
+  <details class="quiz"><summary>Q3. Ruleset Stack で「ロック済みのバージョンの下に、もっと低い未ロックのバージョンがある」という警告が出ています。Lock and roll にどんな影響がありますか？</summary>
+    <div class="ans">その<b>低い未ロックのバージョンはロックはできるが roll はできません</b>。先に低いバージョンをロックしてから、いちばん高いバージョンでもう一度 roll を使います。ベストプラクティスは、いちばん高いバージョンだけをロックせずに残すことです。</div></details>
+  <details class="quiz"><summary>Q4. 正しいか判断してください：Major skim と Minor skim は、どちらも Withdrawn のルールを新しいバージョンに持っていく。</summary>
+    <div class="ans">まちがいです。<b>Withdrawn を持っていくのは Minor skim だけ</b>で、Major skim は持っていきません。どちらも Available、Final、Blocked を持っていき、どちらも Not Available は持っていきません。</div></details>
+  <details class="quiz"><summary>Q5.（補足）パッチバージョン 01-02-04 へ進めたあとアプリケーションのレコードを変えなかったら、ユーザーは新しいバージョンを使えますか？ 01-03-01 へ進めたら？</summary>
+    <div class="ans">01-02-04 は使えます。アプリケーションのレコードはルールセットを <b>major-minor</b>（01-02）で並べるので、同じ minor の下のパッチは自動で見えるからです。01-03-01 は使えません。アプリケーションのレコード（またはアクセスグループ）のバージョンを <b>01-03</b> に変える必要があります。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Application versioning</td><td>アプリケーションのバージョン管理</td><td>新しいバージョンで機能を変え、リリース済みのバージョンは変えない。中身はルールセットのバージョン管理</td></tr>
+    <tr><td>Release cycle</td><td>リリースサイクル</td><td>major / minor / patch の各バージョンが 1 つのリリースサイクルを表す</td></tr>
+    <tr><td>Major / Minor / Patch version</td><td>メジャー / マイナー / パッチバージョン</td><td>バージョン番号 01-02-10 の先頭、真ん中、最後の 2 桁</td></tr>
+    <tr><td>Lock and roll</td><td>ロックして進める</td><td>今のバージョンをロックし、空のより高いバージョンを作る。パッチに向いている</td></tr>
+    <tr><td>Skimming</td><td>スキミング（ルールをまとめてバージョンアップ）</td><td>各ルールの最新の版をより高いバージョンにコピーする。minor / major に向いている</td></tr>
+    <tr><td>Ruleset Stack</td><td>ルールセットスタックのタブ</td><td>Configure › Application › Structure の下のタブで、ロックの状態を見たり Lock and Roll をしたりする</td></tr>
+    <tr><td>Roll to Version</td><td>進める先のバージョン</td><td>既定は次のパッチ番号で、手で変えられる</td></tr>
+    <tr><td>Checked out Rule</td><td>チェックアウト中のルール</td><td>バージョン管理の前にすべてチェックインする</td></tr>
+    <tr><td>Rule availability</td><td>ルールの利用可能性</td><td>Available / Not Available / Final / Withdrawn / Blocked</td></tr>
+    <tr><td>Withdrawn</td><td>取り下げ</td><td>同じ major の中でより低いバージョンを隠す。minor skim のときだけ持っていかれる</td></tr>
+    <tr><td>Blocked</td><td>ブロック</td><td>ほかのルールセットのルールを止められる。どちらの skim でも持っていかれる</td></tr>
+    <tr><td>zipMoveSkim</td><td>skim の権限</td><td>skim の実行に必要。SysAdm4 のロールに既定で付いている</td></tr>
+    <tr><td>Hotfix</td><td>緊急の修正</td><td>番号を飛ばして進め（01-01-01 → 01-01-05）、そのために番号を空けておく</td></tr>
+    <tr><td>Ruleset security</td><td>ルールセットのセキュリティ</td><td>ルールセットのレコードの Security タブのパスワードで、だれがバージョンを追加したり変えたりできるかを制限する</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Lock and roll vs Skimming</h4><p>roll で作る新しいバージョンは<b>空</b>で、さかのぼって探すことに頼る。skim で作るものは<b>中身がいっぱい</b>で、各ルールの最新の版が 1 つずつある。前者はパッチ、後者は minor / major に使う。</p></div>
+    <div class="card"><h4>Major skim vs Minor skim</h4><p>より高い major（先頭の 2 桁）に保存するか、より高い minor（真ん中の 2 桁）に保存するか。持っていくもののちがいは <b>Withdrawn</b> だけ。Major skim は選んだ major しか見ない。</p></div>
+    <div class="card"><h4>ロックのパスワード vs Security タブのパスワード</h4><p>前者は<b>ある 1 つのバージョン</b>を管理する（ロックするとルールを保存できない）。後者は<b>ルールセット全体</b>を管理し、だれがバージョンを追加したり更新したりできるかを制限する。</p></div>
+    <div class="card"><h4>Update my Application vs Create a new version of my Application</h4><p>前者は<b>今の</b>アプリケーションのレコードのルールセットの一覧を変える。後者は<b>新しいアプリケーションのレコード</b>を別に作る（アプリケーションのバージョン +1）。パッチではふつうどちらも要らず、Do not update を選ぶ。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy でオンライン受験が必要です。ここでは場面を変えます：ある経費精算のアプリケーションで、主なルールセットは <code>Expense</code>、本番で動いているのは 01-04-02 です。</p>
+  <details class="quiz"><summary>Q1. 本番で小さなバグが報告され、ルールを 2 つ直す必要があります。どの方法で新しいバージョンを始めますか？</summary>
+    <div class="ans"><b>Lock and roll</b> です：01-04-02 をロックし、空のパッチバージョンを作って、その 2 つのルールだけをコピーして直します。</div></details>
+  <details class="quiz"><summary>Q2. チームは同時に次の開発も始めたいが、開発の途中で本番にまたバグが出るのが心配です。Roll to Version にどう入れますか？</summary>
+    <div class="ans">番号を飛ばして、たとえば <b>01-04-05</b>（またはそれより大きい番号）にし、01-04-03、01-04-04 を hotfix のために空けておきます。</div></details>
+  <details class="quiz"><summary>Q3. Lock and Roll をクリックしたら、Expense 01-04-02 の行に Lock のチェックボックスではなくアイコンが出ています。考えられる理由は何ですか？</summary>
+    <div class="ans">このバージョンが<b>すでにロック済み</b>か、妨げになる条件があります：たとえば<b>まだチェックアウト中のルールがある</b>、またはより高いバージョンがロック済み、などです。先にチェックインするか妨げを片づけてから、もう一度試します。</div></details>
+  <details class="quiz"><summary>Q4. 次の四半期に 01-05 のマイナーバージョンを出し、01-01 から 01-04 のあいだにたまった古いルールのバージョンも整理したい。どの方法で、Starting / Ending / To New Version にどう入れますか？</summary>
+    <div class="ans"><b>Minor skim</b> です：Starting Version に Expense の <b>01-01-01</b>、Ending Version に今のいちばん高い 01-04-xx を選び、To New Version に <b>01-05-01</b> を入れます。</div></details>
+  <details class="quiz"><summary>Q5. 01-05-01 に skim したのに、ユーザーがログインするとまだ古いロジックを使っています。どの手順が抜けていますか？</summary>
+    <div class="ans"><b>アプリケーションのレコード（またはアクセスグループ）</b>のルールセットのバージョンを <b>01-05</b> に更新していません。minor / major のバージョンでは更新が必要で、パッチではふつう要りません。</div></details>
+  <details class="quiz"><summary>Q6. ある開発者が Skim a Ruleset をクリックしたら、権限がないと表示されました。何が足りないのですか？</summary>
+    <div class="ans"><b>zipMoveSkim</b> の権限が足りません。既定の SysAdm4 のシステムロールにはこの権限が付いています。</div></details>
+  <details class="quiz"><summary>Q7. 会社は承認に関係するルールセットを SSA だけが変えられるようにしたいと考えています。どうしますか？</summary>
+    <div class="ans">そのルールセットのレコードの <b>Security タブ</b>でパスワードを設定し、ほかの人がルールセットとそのバージョンを追加したり更新したりできないようにします。あわせて、もう開発しない低いバージョンをロックします。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge をやる：<a href="03.Skimming-a-Ruleset.ja.html">03. Skimming a Ruleset</a></b>（2 Tasks、10 min）。HRApps のアプリケーションで、まず 01-02-04 へ Lock and roll し、次に 01-03-01 へ minor skim して、このページの 1.5、1.8、1.9 を一通りやってみます。原モジュールのページは "Skimming a Ruleset v7" と書いていますが、ルートのページのリンクは v8 なので、ルートのページを正とします。</li>
+    <li><b>ルートの前の項目</b>：<a href="01.Creating-a-Pega-Platform-application.ja.html">01. Module "Creating a Pega Platform application"</a>（3.5 の「ビルトオンアプリケーションのルールセットをロックしておく」）。</li>
+    <li><b>このモジュールが属する Mission</b>：Application Development Intermediate v6。原ページによると、Application Development Advanced v1（LSA ルート）にも属しています。</li>
+    <li><b>CSA ルートの関連ノート</b>：<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t2-1">CSA 27 Creating a Rule の 2 節</a>（ルールセット、バージョン番号、Ruleset stack の基礎）、<a href="../system-architect-v8/23.Team-application-development.ja.html#t2-3">CSA 23 Team application development の 2.3</a>（ブランチでの開発は「ルールセットをなるべくロックしたままにする」ためのセットのやり方）。</li>
+    <li><b>あとで詳しく学ぶモジュール</b>：<a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>、<a href="05.Configuring-application-Rulesets.ja.html">05 Configuring application Rulesets</a>（ルールセットがアプリケーションの中でどう整理されるか。04 の 1.3 の Production Ruleset は「ほかのバージョンはすべてロックする」の例外）、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（「今の major の下のすべての minor / patch」の完全な探す順番）、<a href="10.Application-migration.ja.html">10 Application migration</a>（バージョン管理のあとどうまとめて移すか）。</li>
+    <li><b>このディレクトリにあとで作った関連ノート</b>：<a href="06.Circumstancing-Case-processing.ja.html#t3-3">06 の 3.3、3.4</a>（Base Rule のチェックボックスと Withdrawn が circumstance のバリエーションをどう上書きするかは、どちらもこのページの 1.8 の major / minor の規則に頼っている。ドキュメントは、skim は Base Rule のチェックを認めないとも書いている）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    Challenge をやる前に、HRApps のバージョン番号の移り変わりを紙に書きましょう：今はいくつか、Task 1 のあとはいくつか、Task 2 のあとはいくつか、そしてそれぞれの手順のあとでどのバージョンがロックされているか。やり終えたら Ruleset Stack で照らし合わせましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Application versioning」モジュール (v7) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

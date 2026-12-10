@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circumstancing Rules on multiple variables</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Circumstancing Rules on multiple variables</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="08.Circumstancing-Rules-on-multiple-variables.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create a circumstance template</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：为什么必须用多变量</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录，从 Application Explorer 建 Template</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 填 Label 和 Apply to</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Template 标签：两个属性</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Create circumstance definitions</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 建 USContractor</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Definition 标签：填一行值</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 建 USEmployee 和 GBEmployee</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 三个 Definition 会不会冲突</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. Circumstance an email</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 找到 Send Welcome Packet 的邮件</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ 弹窗里选哪一个 WelcomeEmail</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Specialize by circumstance：Template + Definition</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 改正文：加 W-4</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 再做两次：1099 和 P45</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 ★ 验证与排错</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#checklist">5. 完成后自查清单</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Circumstancing Rules on multiple variables</h1>
+  <div class="cn">按多个变量特殊化 Rule：按"合同工 + 国家"定制入职欢迎邮件 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">3 Tasks</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRApps / TGB</span>
+  </div>
+
+  <p>这是 <a href="06.Circumstancing-Case-processing.html">06 Circumstancing Case processing</a> 的第二个配套练习，把 06 第 4 节的三层结构完整做一遍：<b>一个 Circumstance Template</b>（看哪两个属性）→ <b>三个 Circumstance Definition</b>（哪三种组合）→ <b>三个邮件变体</b>（每种组合一封）。比 <a href="07.Circumstancing-Rules-on-a-single-variable.html">07</a> 多了前两步。全程在 <b>Dev Studio</b>。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>入职流程中，TGB 会给每位新员工和合同工发一封邮件，告知入职日期，并提醒第一天带上特定的文件。人事部希望<b>按国家和雇佣身份</b>定制这封邮件，告诉对方该带哪份税务文件。你要按 <code>.pyCountryCode</code> 和 <code>.Contractor</code> 两个属性，给 Welcome 邮件做三个变体：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">Contractor（合同工）</th><th style="width:20%">Country Code</th><th style="width:20%">要带的文件</th><th>对应的 Definition</th></tr>
+    <tr><td><code>true</code></td><td><code>USA</code></td><td>1099</td><td>USContractor</td></tr>
+    <tr><td><code>false</code></td><td><code>USA</code></td><td>W4（步骤里写 W-4）</td><td>USEmployee</td></tr>
+    <tr><td><code>false</code></td><td><code>GBR</code></td><td>P45</td><td>GBEmployee</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">前三列是原页面的表，最后一列是本页按 Task 2 对上的。1099 是美国合同工的收入申报表，W-4 是美国雇员的预扣税表，P45 是英国离职时前雇主开的税务证明。原页面说也可以换成你自己国家的条件和税务文件。</p>
+  <div class="flow">
+    <div class="st">Template<br><small>ContractorStatusAndCountry</small></div><div class="arrow">→</div>
+    <div class="st process">3 个 Definition<br><small>USContractor / USEmployee / GBEmployee</small></div><div class="arrow">→</div>
+    <div class="st alt">3 个 WelcomeEmail 变体<br><small>1099 / W-4 / P45</small></div><div class="arrow">→</div>
+    <div class="st res">其余人<br><small>用 base WelcomeEmail</small></div>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多 5 分钟。这个 Challenge <b>没有演示视频</b>，只能照 Detailed Tasks 做。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>建一个包含两个属性的 Circumstance Template。</li>
+    <li>基于同一个 template 建多个 Circumstance Definition，各填一组值。</li>
+    <li>用 Template + Definition 把一个 Correspondence Rule circumstance 成多个变体。</li>
+  </ol>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:24%">要做的事</th><th style="width:34%">在哪</th><th>对应 06 的哪里</th></tr>
+    <tr><td>1</td><td>建 template</td><td>Application Explorer › 右键 Onboarding › Create › Technical › Circumstance Template</td><td><a href="06.Circumstancing-Case-processing.html#t4-3">4.3</a> 上半</td></tr>
+    <tr><td>2</td><td>建 3 个 definition</td><td>同上 › Circumstance Definition，Definition 标签的表格</td><td><a href="06.Circumstancing-Case-processing.html#t4-3">4.3</a> 下半</td></tr>
+    <tr><td>3</td><td>建 3 个邮件变体</td><td>Onboarding Case Type › Send Welcome Packet › WelcomeEmail › Save as ▾ › Specialize by circumstance</td><td><a href="06.Circumstancing-Case-processing.html#t4-2">4.2</a> 第③层</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、1、2、3</td><td><a href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank">Challenge: Circumstancing Rules on multiple variables (v10)</a></td><td>20 min</td></tr>
+    <tr><td>1.3、1.4</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-circumstance-template.html" target="_blank">Docs: Creating a circumstance template</a></td><td>—</td></tr>
+    <tr><td>2.1 到 2.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-circumstance-definition.html" target="_blank">Docs: Creating a circumstance definition</a></td><td>—</td></tr>
+    <tr><td>2.4</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/controlling-order-circumstance.html" target="_blank">Docs: Controlling the order of circumstance definitions</a></td><td>—</td></tr>
+    <tr><td>3.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-rule-specialized-circumstance.html" target="_blank">Docs: Creating a Rule specialized by circumstance</a>（CIRCUMSTANCE BY › Template）</td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Challenge 页没有 Journey map 的 "technical documentation" 链接；四篇文档是为 06 模块搜索补抓的，三页共用。</p>
+
+  <h3>验收标准：要达成的结果</h3>
+  <p>原页面没有 Acceptance criteria 表，按 Scenario 和 Detailed Tasks 整理：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">对象</th><th style="width:30%">名字 / 位置</th><th>要有的内容</th></tr>
+    <tr><td>Circumstance Template</td><td><code>ContractorStatusAndCountry</code>，Apply to <code>TGB-HRApps-Work-Onboarding</code></td><td>两行：<code>.Employee.Contractor</code>（Label Contractor）、<code>.Employee.pyCountryCode</code>（Label Country by Code）</td></tr>
+    <tr><td>Circumstance Definition × 3</td><td><code>USContractor</code>、<code>USEmployee</code>、<code>GBEmployee</code>，同一 template、同一 Apply to</td><td>true / "USA"；false / "USA"；false / "GBR"</td></tr>
+    <tr><td>WelcomeEmail 变体 × 3</td><td>每个挂 template <code>ContractorStatusAndCountry</code> + 一个 definition</td><td>正文分别提到 W-4、1099、P45</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表格是本页整理的，不是原页面的表。全部记录都要保存。</p>
+
+  <div class="box tip">
+    <b>和 06、07 的衔接（本页的阅读方式）</b>
+    三个 Task 正好是 <a href="06.Circumstancing-Case-processing.html#t4-2">06 的 4.2</a> 那张三层图从上到下；Task 3 的操作和 <a href="07.Circumstancing-Rules-on-a-single-variable.html#t1-4">07 的 1.4</a> 只差一处：CIRCUMSTANCE BY 选 <b>Template</b> 而不是 Property and Date。标 ★ 的 1.1、1.4、2.2、3.2、3.3、3.6 是理解和判分的关键。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以 Detailed Tasks 和上面四篇官方文档为依据。紫色补充框 3 处，都待实例截图核实：补充一（1.2）右键 Case Type 和头部 Create 菜单两个入口的差别；补充二（2.2）Definition 表格里列头运算符和值的填法（原页面只写了"设为 true 和 "USA""）；补充三（3.2）Tip 里"选旧的那条 WelcomeEmail"的原因推断。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a circumstance template <span class="en">建情境模板</span></h2>
+  <div class="meta">对应 Task 1 · 约 5 分钟 · 原页面小节：Scenario / Detailed Tasks 1 · 涉及模块 06 的 4.1 到 4.3
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank">原页面 ↗</a></div>
+
+  <p>Detailed Tasks 共 4 步：登录 → 右键 Onboarding 建 template → 填 Label 和 Apply to → 填两个属性并保存。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：为什么必须用多变量</h3>
+  <p>表里的三种情况，<b>只看一个属性分不出来</b>：</p>
+  <ul>
+    <li>只看国家：USA 有两种（合同工 1099、雇员 W-4），分不开；</li>
+    <li>只看合同工：false 有两种（美国 W-4、英国 P45），也分不开。</li>
+  </ul>
+  <p>而且 06 的 <a href="06.Circumstancing-Case-processing.html#t2-4">2.4</a> 说过：同名 Rule 的单变量变体只能用<b>同一个属性</b>，不能一个按国家、一个按合同工。所以必须用 <b>Template + Definition</b>，让每个变体看"两个属性的组合"。</p>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    Template 定"<b>看哪两列</b>"（合同工、国家），Definition 定"<b>哪一行</b>"（true + USA），变体是"<b>符合这一行时发的那封信</b>"。
+  </div>
+
+  <h3 id="t1-2">1.2 登录，从 Application Explorer 建 Template</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Challenge 的 Pega 实例里，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>在 Dev Studio 的 <b>Application Explorer</b> 里，右键 <b>Onboarding</b> Case Type，选 <span class="kbd">Create</span> › <span class="kbd">Technical</span> › <span class="kbd">Circumstance Template</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Circumstance Template 的 Rule Type 是 <b>Rule-Circumstance-Template</b>，在 Records 里归在 <b>Technical</b> 类别下（文档）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：两个入口有什么差别（待截图核实）</b>
+    文档的入口是 Dev Studio <b>头部</b>的 Create › Technical › Circumstance Template；Challenge 用的是 Application Explorer 里<b>右键 Case Type</b>。按 Dev Studio 的标准行为，右键某个类再 Create，新记录表单的 <b>Apply to</b> 会预填成那个类（这里是 Onboarding 的类），省得自己选；从头部建则要自己选 Apply to。表单本身一样。不管哪个入口，1.3 都要核对 Apply to。
+  </div>
+
+  <h3 id="t1-3">1.3 填 Label 和 Apply to</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Label</b> 填 <code>ContractorStatusAndCountry</code>。</li>
+    <li><b>Apply to</b> 填 <code>TGB-HRApps-Work-Onboarding</code>。</li>
+    <li>检查 <b>Add to Ruleset</b>：选 HRApps 应用里一个未锁定的 Ruleset 版本。点 <span class="kbd">Create and open</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Label 不带空格时，Identifier 会和它一样，后面 definition 和邮件变体就靠这个名字引用 template。</li>
+    <li>Apply to 决定 template 的<b>作用范围</b>（文档："defines the Scope"）。WelcomeEmail 在 Onboarding 的类上，template 放在同一个类，属性 <code>.Employee.xxx</code> 才能从 Onboarding Case 上解析出来。</li>
+    <li><code>TGB-HRApps-Work-Onboarding</code> 这个类名印证了 01 模块讲的命名：组织 TGB、应用 HRApps、Work 类、Case Type 名（<a href="01.Creating-a-Pega-Platform-application.html">01</a> 的类层次）。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Template 标签：两个属性</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Template</b> 标签，第一行 <b>Property</b> 选 <code>.Employee.Contractor</code>，<b>Label</b> 填 <code>Contractor</code>。</li>
+    <li>点 <span class="kbd">Add a row</span>，第二行 Property 选 <code>.Employee.pyCountryCode</code>，Label 填 <code>Country by Code</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Template <b>只有属性，没有值</b>（文档：template 只装属性，还需要条件来和属性值比较）。值在 Task 2 的 definition 里填。</li>
+    <li>每行的 Label 会变成 definition 表格里那一列的<b>列头</b>（文档）。所以 Task 2 原文说"把 Contractor 设为 true、Country by Code 设为 "USA""，说的就是这两个列头。</li>
+    <li><code>.Employee</code> 是 Onboarding Case 上的员工嵌入页；<code>Contractor</code> 是 true / false 的布尔属性，<code>pyCountryCode</code> 是 Pega 标准的国家代码属性（三字母 ISO 代码，如 USA、GBR）。</li>
+  </ul>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么本题不能用两个单变量变体（一个按国家、一个按合同工）？</summary>
+    <div class="ans">两个原因：① 只看一个属性分不出三种情况；② 同名 Rule 的单变量变体只能用<b>同一个属性</b>。</div></details>
+  <details class="quiz"><summary>Q2. Template 的 Label 和 Apply to 填什么？</summary>
+    <div class="ans">Label <code>ContractorStatusAndCountry</code>；Apply to <code>TGB-HRApps-Work-Onboarding</code>。</div></details>
+  <details class="quiz"><summary>Q3. Template 标签上的两行分别是什么？</summary>
+    <div class="ans"><code>.Employee.Contractor</code>（Label Contractor）和 <code>.Employee.pyCountryCode</code>（Label Country by Code）。</div></details>
+  <details class="quiz"><summary>Q4. Template 里要不要写 true、USA 这些值？</summary>
+    <div class="ans">不要。Template 只有属性；值在 <b>definition</b> 里填。</div></details>
+  <details class="quiz"><summary>Q5. Template 每行的 Label 在后面哪里会再看到？</summary>
+    <div class="ans">在 definition 的 <b>Definition 标签</b>表格里，作为该属性那一列的列头。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create circumstance definitions <span class="en">建三个情境定义</span></h2>
+  <div class="meta">对应 Task 2 · 约 7 分钟 · 原页面小节：Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank">原页面 ↗</a></div>
+
+  <p>同一个操作做三遍，只是名字和值不同。先把第一个做透，后两个照抄。</p>
+
+  <h3 id="t2-1">2.1 建 USContractor</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Application Explorer 里右键 <b>Onboarding</b>，选 <span class="kbd">Create</span> › <span class="kbd">Technical</span> › <span class="kbd">Circumstance Definition</span>。</li>
+    <li>填表：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">字段</th><th>值</th></tr>
+    <tr><td>Label</td><td><code>USContractor</code></td></tr>
+    <tr><td>Template Name</td><td><code>ContractorStatusAndCountry</code></td></tr>
+    <tr><td>Apply to</td><td><code>TGB-HRApps-Work-Onboarding</code></td></tr>
+  </table>
+  </div>
+  <ol start="3">
+    <li>Add to Ruleset 选和 template 相同的 Ruleset，<span class="kbd">Create and open</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Definition 比 template 多一个 <b>Template Name</b> 字段：选它实现的那个 template（文档）。选了之后，Definition 标签的表格才知道有哪几列。</li>
+    <li>Rule Type 是 <b>Rule-Circumstance-Definition</b>。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ Definition 标签：填一行值</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 <b>Definition</b> 标签，把 <b>Contractor</b> 列设为 <code>true</code>，<b>Country by Code</b> 列设为 <code>"USA"</code>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念（文档 Creating a circumstance definition）</h4>
+  <ul>
+    <li>Definition 标签是一张<b>表格</b>，列头是 template 里的 Label。点<b>列头</b>可以设这一列怎么比：单值用 <b>Use Operator</b>（例如 <code>=</code>、<code>&gt;</code>），范围勾 <b>Use Range</b>。</li>
+    <li>单元格里填<b>值或表达式</b>。可以加多行，表格从上往下求值；<b>Show conflicts</b> 检查不可达行。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：列头运算符和值的写法（待截图核实）</b>
+    原文只说"Contractor 设为 true，Country by Code 设为 "USA""。按文档和 decision table 的通用写法：两列都是"等于"比较，列头运算符保持默认或选 <code>=</code>；文本值 <code>"USA"</code> 照原文带双引号（单元格可以填表达式，文本常量用引号括起来），布尔值 <code>true</code> 不带引号。本题每个 definition 只填<b>一行</b>。如果保存后有警告或运行时不命中，先检查引号和大小写，再看列头运算符。
+  </div>
+
+  <h3 id="t2-3">2.3 建 USEmployee 和 GBEmployee</h3>
+  <h4>操作步骤</h4>
+  <p>重复 2.1、2.2 两次，Template Name 和 Apply to 不变：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Label</th><th style="width:30%">Template Name</th><th style="width:16%">Contractor</th><th>Country by Code</th></tr>
+    <tr><td><code>USContractor</code>（2.1 已建）</td><td>ContractorStatusAndCountry</td><td><code>true</code></td><td><code>"USA"</code></td></tr>
+    <tr><td><code>USEmployee</code></td><td>ContractorStatusAndCountry</td><td><code>false</code></td><td><code>"USA"</code></td></tr>
+    <tr><td><code>GBEmployee</code></td><td>ContractorStatusAndCountry</td><td><code>false</code></td><td><code>"GBR"</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面后两个 definition 的表里把值写成 "Contractor = false"、"Country code = "USA""，列名和 template 的 Label（Country by Code）写法略有不同，指的是同一列。每个都要保存。</p>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>一个 template 对应<b>多个</b> definition；每个邮件变体挂一个<b>唯一</b>的 definition（<a href="06.Circumstancing-Case-processing.html#t4-1">06 的 4.1</a>）。</li>
+    <li>不需要覆盖所有组合：例如"美国以外的合同工""加拿大雇员"都没有 definition，这些人收到 base WelcomeEmail（<a href="06.Circumstancing-Case-processing.html#t4-2">06 的 4.2</a>）。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 三个 Definition 会不会冲突</h3>
+  <p>文档 Controlling the order of circumstance definitions：多个 definition 对同一个 Case 同时为真时，在 template 的 <b>Definitions</b> 标签 › <b>Priority Definitions</b> 里排顺序。本题三组值<b>两两互斥</b>（国家或合同工至少有一项不同），一个 Case 最多命中一个，<b>不用排优先级</b>。</p>
+  <p>想确认的话：打开 template 的 Definitions 标签，<b>All Definitions</b> 区应列出这三个；点 <b>Show Conflicts</b>，弹出的只读表里应没有警告。</p>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Definition 表单比 Template 表单多哪个字段？</summary>
+    <div class="ans"><b>Template Name</b>：选这个 definition 实现的 template。</div></details>
+  <details class="quiz"><summary>Q2. USEmployee 的两列各填什么？</summary>
+    <div class="ans">Contractor <code>false</code>，Country by Code <code>"USA"</code>。</div></details>
+  <details class="quiz"><summary>Q3. Definition 标签的表格，列头从哪来？点列头能设什么？</summary>
+    <div class="ans">列头是 template 里每个属性的 <b>Label</b>。点列头可以选 Use Operator（单值运算符）或 Use Range（范围）。</div></details>
+  <details class="quiz"><summary>Q4. 一位在英国的合同工（true / GBR），会命中哪个 definition？</summary>
+    <div class="ans">一个都不命中，他收到 <b>base</b> WelcomeEmail。本题没为这个组合建 definition，也不需要。</div></details>
+  <details class="quiz"><summary>Q5. 本题需要在 Priority Definitions 里排顺序吗？为什么？</summary>
+    <div class="ans">不需要。三组值两两互斥，一个 Case 最多命中一个。只有多个 definition 可能同时为真时才需要排。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Circumstance an email <span class="en">把欢迎邮件做成三个变体</span></h2>
+  <div class="meta">对应 Task 3 · 约 8 分钟 · 原页面小节：Detailed Tasks 3 · 涉及模块 06 的 4.2
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank">原页面 ↗</a></div>
+
+  <p>Detailed Tasks 共 11 步：找邮件（1 到 3）→ Specialize by circumstance，填 Template 和 Definition（4 到 6）→ Create and open、改正文、保存（7 到 9）→ 对另外两个 definition 重复 4 到 9（10、11）。</p>
+
+  <h3 id="t3-1">3.1 找到 Send Welcome Packet 的邮件</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>打开 <b>Onboarding</b> Case Type。</li>
+    <li>选中 <b>Send Welcome Packet</b> Step，看它用的是哪个 Correspondence（Welcome 邮件）。</li>
+    <li>点<b>打开图标</b>，打开 <b>WelcomeEmail</b> Correspondence template。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>和 07 一样：circumstance 的是 Step 引用的 <b>Correspondence Rule</b>，Step 本身不动（<a href="07.Circumstancing-Rules-on-a-single-variable.html#t1-2">07 的 1.2</a>）。</li>
+  </ul>
+
+  <h3 id="t3-2">3.2 ★ 弹窗里选哪一个 WelcomeEmail</h3>
+  <p>原文 Tip：在弹窗里，按<b>最近一次更新的日期和时间</b>选<b>旧的</b> WelcomeEmail Rule。</p>
+  <div class="box extra">
+    <b>补充三：为什么要选"旧的"那条（待截图核实）</b>
+    原文没解释。按 Pega 的标准行为推断：点打开时如果同名记录不止一条，会弹出列表让你选。实例里很可能已经有一条 WelcomeEmail 和预置 / 前面练习留下的另一条同名记录（例如别的 Ruleset 版本里的一份）。Tip 的意思是选那条<b>原本的 base Rule</b>，不要选到别的版本。判断方法：看列表里的 Ruleset、版本和更新时间，选 Onboarding 类上、作为 base 的那一条；打开后表单头部<b>不应</b>有 Circumstanced 链接。选错了的后果：从一个已经带条件的变体再 Specialize，新变体的正文和条件起点都不对。
+  </div>
+
+  <h3 id="t3-3">3.3 ★ Specialize by circumstance：Template + Definition</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 WelcomeEmail 表单头部点 <span class="kbd">Save as</span> ▾ › <span class="kbd">Specialize by circumstance</span>。</li>
+    <li>CIRCUMSTANCE BY 区选 <b>Template</b>（文档）。</li>
+    <li><b>Template</b> 字段填 <code>ContractorStatusAndCountry</code>。</li>
+    <li><b>Definition</b> 字段填或选 <code>USEmployee</code>。</li>
+    <li>点 <span class="kbd">Create and open</span>，打开新的 Correspondence Rule 表单。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>和 <a href="07.Circumstancing-Rules-on-a-single-variable.html#t1-4">07 的 1.4</a> 的唯一区别：CIRCUMSTANCE BY 选 <b>Template</b>，填 Template 和 Definition，而不是 Property 和 Value。</li>
+    <li>文档：运行时 definition 里的条件为真，就解析到这个变体；为假就解析到 base Rule。</li>
+    <li>Identifier 还是 <code>WelcomeEmail</code>，三个变体和 base 共四条同名 Rule。</li>
+  </ul>
+
+  <h3 id="t3-4">3.4 改正文：加 W-4</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在新 Rule 的正文里，找到"第一天要带的文件"那个列表，加上 <b>W-4</b>。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>新 Rule 带着 base WelcomeEmail 的正文，只需在文件列表里加一项（06 的 <a href="06.Circumstancing-Case-processing.html#t2-1">2.1</a>：变体只写和预期不同的部分）。</li>
+    <li>场景表写 "W4"，步骤写 "W-4"，指同一份表；正文按步骤写 <b>W-4</b>。</li>
+  </ul>
+
+  <h3 id="t3-5">3.5 再做两次：1099 和 P45</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>回到 base WelcomeEmail</b>（3.2 选的那一条），重复 3.3、3.4，Definition 选 <code>USContractor</code>，正文写明带 <b>1099</b> 表。</li>
+    <li>再回到 base，Definition 选 <code>GBEmployee</code>，正文写明带 <b>P45</b> 表。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">变体</th><th style="width:34%">Template / Definition</th><th>正文要加的文件</th></tr>
+    <tr><td>WelcomeEmail #1</td><td>ContractorStatusAndCountry / USEmployee</td><td>W-4</td></tr>
+    <tr><td>WelcomeEmail #2</td><td>ContractorStatusAndCountry / USContractor</td><td>1099</td></tr>
+    <tr><td>WelcomeEmail #3</td><td>ContractorStatusAndCountry / GBEmployee</td><td>P45</td></tr>
+  </table>
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>原文是"重复第 4 到 9 步"，第 4 步是在 WelcomeEmail 上 Save as。每次都从 <b>base</b> 出发，新变体的正文才是干净的 base 正文；如果在 #1 上接着 Save as，#2 的正文会带着 W-4，要记得删掉。</li>
+    <li>每个变体挂一个唯一的 definition；同一个 definition 挂两次会和已有变体重复。</li>
+  </ul>
+
+  <h3 id="t3-6">3.6 ★ 验证与排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Application Explorer 里找到 WelcomeEmail：前面有<b>折叠箭头</b>，展开应看到三个 circumstance（06 的 <a href="06.Circumstancing-Case-processing.html#t3-5">3.5</a>）。</li>
+    <li>逐个打开变体，点表单头部的 <b>Circumstanced</b> 链接，确认 template 和 definition 对得上、正文里的文件对得上。</li>
+    <li>打开 template 的 <b>Definitions</b> 标签，All Definitions 里有三个 definition。</li>
+  </ol>
+  <div class="box">
+    <b>常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">现象</th><th>原因与处理</th></tr>
+      <tr><td>Definition 标签的表格没有 Contractor / Country by Code 两列</td><td>Template Name 没选或选错；或 template 没保存（1.4）</td></tr>
+      <tr><td>Specialize 时 Definition 下拉里找不到 USEmployee</td><td>definition 的 Template Name 或 Apply to 和 template 不一致，或 definition 没保存</td></tr>
+      <tr><td>美国雇员收到的是 base 邮件</td><td>值没对上：<code>"USA"</code> 的引号 / 大小写，或 Contractor 写成了字符串（2.2 补充二）</td></tr>
+      <tr><td>1099 那封里还有 W-4</td><td>从 #1 变体上 Save as 的（3.5），删掉多余的那项</td></tr>
+      <tr><td>Application Explorer 里只看到一个或两个 circumstance</td><td>某次 Create and open 后没 Save；或两次挂了同一个 definition</td></tr>
+      <tr><td>改到了 base WelcomeEmail 的正文</td><td>改正文时表单头部没有 Circumstanced 链接，说明打开的是 base。改回去，重新打开变体</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t3-q">3.7 自测</h3>
+  <details class="quiz"><summary>Q1. 本题 circumstance 的是哪个 Rule？在哪个 Step 里用？</summary>
+    <div class="ans">Correspondence Rule <b>WelcomeEmail</b>，Onboarding Case Type 的 <b>Send Welcome Packet</b> Step 用它。</div></details>
+  <details class="quiz"><summary>Q2. Specialize by circumstance 时，CIRCUMSTANCE BY 选什么？填哪两个字段？</summary>
+    <div class="ans">选 <b>Template</b>；填 <b>Template</b>（ContractorStatusAndCountry）和 <b>Definition</b>（如 USEmployee）。</div></details>
+  <details class="quiz"><summary>Q3. 原文 Tip 让你在弹窗里怎样选 WelcomeEmail？</summary>
+    <div class="ans">按最近一次更新的日期和时间，选<b>旧的</b>那条 WelcomeEmail，也就是原本的 base Rule。</div></details>
+  <details class="quiz"><summary>Q4. 做完后一共有几条名叫 WelcomeEmail 的 Rule？</summary>
+    <div class="ans"><b>四条</b>：一条 base，三条变体（USEmployee / USContractor / GBEmployee）。</div></details>
+  <details class="quiz"><summary>Q5. 一位美国合同工入职，收到哪封邮件？一位加拿大雇员呢？</summary>
+    <div class="ans">美国合同工（true / USA）命中 USContractor，收到写着 <b>1099</b> 的变体。加拿大雇员没有对应 definition，收到 <b>base</b> WelcomeEmail。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Circumstance Template</td><td>情境模板</td><td>本题的 ContractorStatusAndCountry，列出两个属性</td></tr>
+    <tr><td>Circumstance Definition</td><td>情境定义</td><td>USContractor / USEmployee / GBEmployee，各一行值</td></tr>
+    <tr><td>Template Name</td><td>模板名</td><td>definition 表单上选所实现的 template</td></tr>
+    <tr><td>Template tab</td><td>模板标签</td><td>template 上填 Property 和 Label 的地方</td></tr>
+    <tr><td>Definition tab</td><td>定义标签</td><td>definition 上填值的表格</td></tr>
+    <tr><td>Definitions tab / Priority Definitions</td><td>定义列表标签 / 优先级</td><td>template 上看所有 definition、排顺序</td></tr>
+    <tr><td>Use Operator / Use Range</td><td>使用运算符 / 使用范围</td><td>definition 表格列头上的比较方式</td></tr>
+    <tr><td>.Employee.Contractor</td><td>是否合同工</td><td>布尔属性，true / false</td></tr>
+    <tr><td>.Employee.pyCountryCode</td><td>国家代码</td><td>三字母代码，USA / GBR</td></tr>
+    <tr><td>Send Welcome Packet</td><td>发送欢迎资料</td><td>Onboarding 里引用 WelcomeEmail 的 Step</td></tr>
+    <tr><td>WelcomeEmail</td><td>欢迎邮件</td><td>被 circumstance 的 Correspondence Rule</td></tr>
+    <tr><td>W-4 / 1099 / P45</td><td>税务文件</td><td>美国雇员 / 美国合同工 / 英国的税务表</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Template 标签 vs Definition 标签</h4><p>Template 标签在 <b>template</b> 上，填属性和 Label；Definition 标签在 <b>definition</b> 上，填值。一个定列，一个定行。</p></div>
+    <div class="card"><h4>Definition 标签 vs Definitions 标签</h4><p>单数在 definition 上，填一行值；复数在 <b>template</b> 上，列出所有 definition、排优先级。差一个 s。</p></div>
+    <div class="card"><h4>07 的单变量 vs 本题的多变量</h4><p>操作只差 CIRCUMSTANCE BY 一处：07 选 Property and Date 填属性和值；本题选 Template 填 template 和 definition，要先建好这两种记录。</p></div>
+    <div class="card"><h4>从 base 出发 vs 从变体出发</h4><p>三次 Specialize 都应从 base WelcomeEmail 出发；从变体出发，新变体会带着上一个变体的正文改动。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>5. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1：Template</h3>
+  <ul>
+    <li>☐ <code>ContractorStatusAndCountry</code>，Apply to <code>TGB-HRApps-Work-Onboarding</code></li>
+    <li>☐ 两行：<code>.Employee.Contractor</code> / Contractor；<code>.Employee.pyCountryCode</code> / Country by Code</li>
+    <li>☐ 已保存</li>
+  </ul>
+  <h3>Task 2：Definition × 3</h3>
+  <ul>
+    <li>☐ <code>USContractor</code>：true / "USA"</li>
+    <li>☐ <code>USEmployee</code>：false / "USA"</li>
+    <li>☐ <code>GBEmployee</code>：false / "GBR"</li>
+    <li>☐ 三个的 Template Name 都是 ContractorStatusAndCountry，Apply to 都是 TGB-HRApps-Work-Onboarding，都已保存</li>
+  </ul>
+  <h3>Task 3：WelcomeEmail 变体 × 3</h3>
+  <ul>
+    <li>☐ 都是从 base WelcomeEmail（旧的那条）Specialize 的</li>
+    <li>☐ USEmployee 变体正文有 <b>W-4</b>；USContractor 变体有 <b>1099</b>；GBEmployee 变体有 <b>P45</b></li>
+    <li>☐ 三个都已保存；base WelcomeEmail 正文没变</li>
+    <li>☐ Application Explorer 里 WelcomeEmail 展开能看到三个 circumstance</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    <code>ContractorStatusAndCountry</code>：四个单词首字母大写，And 也大写。<code>GBEmployee</code> 是 GB（英国的两字母缩写），但值是三字母 <code>"GBR"</code>；<code>USEmployee</code> 是 US，值是 <code>"USA"</code>。名字用两字母、值用三字母，别填反。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="07.Circumstancing-Rules-on-a-single-variable.html">07. Challenge "Circumstancing Rules on a single variable"</a>（单变量版本，先做它再做本题更顺）。</li>
+    <li><b>原理所在的模块</b>：<a href="06.Circumstancing-Case-processing.html">06. Module "Circumstancing Case processing"</a>（第 4 节：template、definition、优先级、Rule resolution）。</li>
+    <li><b>路线上的下一项</b>：<a href="09.Rule-resolution.html">09. Module "Rule resolution"</a>（5 Topics，1 h；default 候选见其 <a href="09.Rule-resolution.html#t3-3">3.3</a>，挑选过程见 <a href="09.Rule-resolution.html#t4-2">4.2</a>）：本题的四条同名 WelcomeEmail，运行时就是 Rule resolution 从里面挑出一条。</li>
+    <li><b>所属 Mission</b>：Application Development Intermediate v6。</li>
+    <li><b>本目录已有的相关笔记</b>：<a href="01.Creating-a-Pega-Platform-application.html">01 Creating a Pega Platform application</a>（<code>TGB-HRApps-Work-Onboarding</code> 的类命名）、<a href="05.Configuring-application-Rulesets.html">05 Configuring application Rulesets</a>（同一个 HRApps 实例）。</li>
+    <li><b>CSA 路线的相关笔记</b>：<a href="../system-architect-v8/32.Decision-tables-and-trees.html#t4-2">CSA 32 的 4.2</a>（Show conflicts：definition 表格和 decision table 是同一套逻辑）、<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html#t1-5">CSA 21 的 1.5</a>（邮件模板）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="14.Overriding-Case-Urgency.html">14 Overriding Case Urgency</a>（同一个 Onboarding Case Type，给它加一个手动提高 Urgency 的 Optional Action）</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做完后在纸上画出 06 的 4.2 那张三层图，把本题的名字填进去：顶层 ContractorStatusAndCountry，中层三个 definition，底层三封 WelcomeEmail，旁边再画一封 base。能画出来，多变量 circumstancing 就掌握了。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Circumstancing Rules on multiple variables」Challenge (v10) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

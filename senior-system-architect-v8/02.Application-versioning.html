@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application versioning</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application versioning</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="02.Application-versioning.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Application versioning</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要版本化</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 版本化的对象是 Ruleset</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 两种方法怎么选</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Lock and roll 的原理</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Lock and Roll 窗口逐项</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 给 hotfix 留空位</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ Skimming 的原理</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 Major vs Minor：谁会被带走</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 Skim 工具与权限</a></li>
+    <li class="lvl2"><a href="#t1-10">1.10 Ruleset security</a></li>
+    <li class="lvl2"><a href="#t1-q">1.11 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Application versioning</h1>
+  <div class="cn">应用版本化：Lock and roll 与 Skimming —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Installation and Deployment</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>应用上线以后还要继续改。这个模块回答：<b>怎样在不影响已发布版本的前提下，开始下一轮开发？</b>答案是给应用的 <b>Ruleset 版本化</b>，平台提供两种方法：小改动用 <b>Lock and roll</b>（锁住旧版本、滚出一个空的新补丁版本），大一些的版本用 <b>Skimming</b>（把每个 Rule 的最新版本拷进一个更高的版本）。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>指出版本化会影响应用的哪些组成部分。</li>
+    <li>说明版本化在应用开发中的作用。</li>
+    <li>说明 Ruleset skimming 的目的。</li>
+    <li>创建一个新的应用版本。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/application-versioning/v7/in/92306/92331" target="_blank">Module: Application versioning (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Application versioning（1.1 到 1.10）</td><td><a href="https://academy.pega.com/topic/application-versioning/v6/in/92306/92331/74316" target="_blank">Topic: Application versioning (v6)</a></td><td>10 min</td></tr>
+    <tr><td>1.5 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/ruleset-stack-tab.html" target="_blank">Docs: Ruleset Stack tab</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/using-lock-roll-to-manage-rulesets.html" target="_blank">Docs: Using the RuleSet Stack Landing Page Lock and Roll features</a>（Topic 的 Note 点名，搜索补抓）</td><td>—</td></tr>
+    <tr><td>1.9 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/rule-skimming-higher-ruleset-versions.html" target="_blank">Docs: Rule skimming for higher Ruleset versions</a>（Topic 的 Note 点名，搜索补抓）</td><td>—</td></tr>
+    <tr><td>1.10 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-ruleset-version-settings.html" target="_blank">Docs: Configuring Ruleset version settings</a>（Lock and save 的步骤）</td><td>—</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一个 Ruleset 的版本号走向，就是一条"发布周期"的链。每用一次版本化方法，就开始一个新的发布周期：</p>
+  <div class="flow">
+    <div class="st">01-01-01<br><small>首个发布</small></div><div class="arrow">→</div>
+    <div class="st process">01-01-02<br><small>Lock and roll：补丁</small></div><div class="arrow">→</div>
+    <div class="st process">01-01-05<br><small>Lock and roll：跳号给 hotfix 留位</small></div><div class="arrow">→</div>
+    <div class="st alt">01-02-01<br><small>Minor skim：小版本</small></div><div class="arrow">→</div>
+    <div class="st res">02-01-01<br><small>Major skim：大版本</small></div>
+  </div>
+  <div class="legend"><span style="--c:#2f9e44">Lock and roll（补丁位 +1 或跳号）</span><span style="--c:#c2255c">Skimming（中间两位或前两位 +1）</span></div>
+
+  <div class="box tip">
+    <b>和 CSA 27、本路线 01 的衔接</b>
+    Ruleset 是"Rule 的专辑"、版本号 <code>01-01-01</code> 三段怎么读，见 <a href="../system-architect-v8/27.Creating-a-Rule.html#t2-1">CSA 27 的 2.1</a> 和 <a href="../system-architect-v8/27.Creating-a-Rule.html#t2-2">2.2</a>。上一个模块 <a href="01.Creating-a-Pega-Platform-application.html#t3-5">01 的 3.5</a> 提到"built-on 应用的 Ruleset 要先锁定"，锁定就是本模块 Lock and roll 的前半个动作。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    本页共 2 处紫色补充框：补充一（1.4）解释"为什么补丁版本通常不用改应用记录"，原文只给了结论；补充二（1.10）补写 Ruleset 表单 Security 标签上能设哪些密码，原文只说"在 Security 标签上配置密码"，具体字段待实例核实。原页面有 4 处"Check your knowledge"交互题和一张 Lock and roll 交互演示抓不到，1.5 的窗口逐项说明改用官方文档补齐，算原文依据。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application versioning <span class="en">应用版本化</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Application versioning / Choose an application version method / Lock and roll / Skimming / Ruleset security
+    <a href="https://academy.pega.com/topic/application-versioning/v6/in/92306/92331/74316" target="_blank">原页面 ↗</a></div>
+
+  <p>模块只有一个 Topic，本页把它拆成十个小节：先讲版本化的对象和选法，再分别讲两种方法的原理和界面，最后讲 Ruleset 的权限保护。</p>
+
+  <h3 id="t1-1">1.1 为什么要版本化</h3>
+  <p>已经发布的应用正被用户使用。如果直接在它的 Ruleset 上改，正在用的功能就可能被改坏。<b>版本化（versioning）</b>让你在一个<b>新版本</b>里改功能，<b>已发布版本保持不变</b>，用来区分"现在的配置"和"过去的配置"。</p>
+  <ul>
+    <li>两种方法（Lock and roll、Skimming）都<b>保留之前的版本</b>。</li>
+    <li>每用一次版本化方法，就开始一个新的<b>发布周期（release cycle）</b>；每个 major、minor、patch 版本都对应一个发布周期。</li>
+    <li>两种方法默认都会列出当前最高版本，并<b>默认建议滚到一个更高的版本</b>。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 版本化的对象是 Ruleset</h3>
+  <p>原文的关键句：<b>要给应用做版本化，就要给应用的 Ruleset 做版本化。</b>应用的组成部分里包括 <b>application Ruleset stack</b>，它装着应用用到的 Rule 和数据类型。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">版本号段</th><th style="width:16%">例：01-02-10</th><th>含义</th></tr>
+    <tr><td>前两位 major</td><td><code>01</code></td><td>大版本：一次发布或重大变化</td></tr>
+    <tr><td>中间两位 minor</td><td><code>02</code></td><td>小版本：一项增强或较小的变化</td></tr>
+    <tr><td>后两位 patch</td><td><code>10</code></td><td>补丁：没有单独的 skim 类型</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">版本号三段的含义按官方文档 Rule skimming for higher Ruleset versions 整理。</p>
+  <p><b>运行时怎么找 Rule</b>：Rule resolution 会查看<b>当前 major 版本下所有 minor 和 patch 版本</b>里的 Rule。这一点决定了 1.4 的"新补丁版本是空的也没关系"。</p>
+  <div class="box tip">
+    <b>开工前先看清结构</b>
+    原文的 Tip：做 Lock and roll 或 skim 之前，要先弄清应用是怎么构成的（有哪些 Ruleset、哪些属于当前应用、哪些属于 built-on 应用）。配套 Challenge <a href="03.Skimming-a-Ruleset.html#t1-3">03 的 1.3</a> 的第一步就是"记下当前应用的 Ruleset"。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 两种方法怎么选</h3>
+  <div class="two">
+    <div class="card"><h4>Lock and roll</h4><p>适合<b>增量的补丁版本（patch）</b>。建一个<b>空的</b>新版本，只把要改的 Rule 放进去。</p></div>
+    <div class="card"><h4>Skimming</h4><p>适合 <b>minor 和 major 版本</b>。把每个 Rule 的<b>最新版本拷贝</b>进一个更高的版本，旧版本不动。</p></div>
+  </div>
+  <p>两条事前最佳实践：</p>
+  <ol>
+    <li><b>确认新版本要用的 Rule 都已签入（checked in）</b>。可以在 Checked Out Rules 页面搜签出的 Rule。</li>
+    <li><b>除最高版本外，其他版本都锁住</b>。</li>
+  </ol>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>补丁用滚（roll），升级用撇（skim）</b>：滚出来的是空壳，靠 Rule resolution 往回找；撇出来的是满的，每个 Rule 只留最新一份。
+  </div>
+
+  <h3 id="t1-4">1.4 Lock and roll 的原理</h3>
+  <p>Lock and roll 用于小改动或补丁，这类更新通常就是改几个 Rule。做法：<b>建一个空的新 Ruleset 版本</b>，然后只把需要改的 Rule 拷进新版本再改。</p>
+  <ul>
+    <li><b>新版本里的 Rule 覆盖旧版本里的同名 Rule。</b></li>
+    <li>从 01-01-01 滚到 01-01-02 后，Rule resolution 从 01-01-02 开始找，找不到就回头看 01-01-01。<b>只要 Rule 在某一个版本里，平台就能找到。</b></li>
+    <li>原文例子：从 01-03-05 滚到 01-03-06，在 01-03-06 改了几个 Rule；没改的 Rule 仍然用 01-03-05 里的那份运行。</li>
+    <li>滚的时候要指定<b>新版本号</b>，以及<b>是否更新应用记录（application record）和 Access Group</b> 以反映新版本。<b>Minor、major 版本需要更新，补丁通常不需要。</b></li>
+    <li>原文提醒：例子里 HRAppsInt、TGB、TGBInt 三个 Ruleset 的描述还写着旧版本号。用向导时<b>检查并按需更新 Ruleset 描述（Description）</b>，免得混淆。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：为什么补丁通常不用改应用记录</b>
+    按 Pega Platform 的标准行为，应用记录（Application Definition）的 Ruleset 列表和 Access Group 里写的版本只到 <b>major-minor</b>（如 <code>HRApps:01-02</code>），表示"这个 minor 下的所有 patch 都可见"。所以滚到 01-02-04 时应用自动能看到；但滚到 01-03 或 02-01 这种新的 minor / major，列表里那一项就得改成 <code>01-03</code>，否则新版本对用户不可见。配套 Challenge <a href="03.Skimming-a-Ruleset.html#t2-4">03 的 2.4</a> 正是这一步。具体以实例的 Application Definition 表单为准。
+  </div>
+
+  <h3 id="t1-5">1.5 Lock and Roll 窗口逐项</h3>
+  <p>原页面这里是一段交互演示；以下按官方文档 Ruleset Stack tab 和 Using the RuleSet Stack Landing Page Lock and Roll features 整理。</p>
+  <p><b>入口</b>：Dev Studio 头部 <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Structure</span> › <span class="kbd">Ruleset Stack</span>。这个标签列出当前应用（Current Application）及 built-on 应用的 Ruleset 和版本，每行有锁定状态、Rule 总数、签出数。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Ruleset Stack 上的列</th><th>说明</th></tr>
+    <tr><td>Lock（图标）</td><td>锁 = 已锁定；开锁 = 未锁定；<b>警告图标 = 一个已锁定的版本下面还有更低的未锁定版本</b>，这时那个低版本只能锁、不能滚；另一种警告 = 应用记录里写了一个不存在的版本</td></tr>
+    <tr><td>Checked Out</td><td>签出的 Rule 数</td></tr>
+    <tr><td>All Rules</td><td>Rule 总数，点数字可下钻到 Rule Type 和实例</td></tr>
+    <tr><td><span class="kbd">Lock and Roll</span> 按钮</td><td>打开 Application Lock and Roll 窗口</td></tr>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Lock and Roll 窗口里的项</th><th>说明</th></tr>
+    <tr><td>Lock（勾选框）</td><td>勾上 = 要锁这个版本并滚。锁定后不能再往这个版本存新 Rule、改或删已有 Rule。已锁定或有阻碍条件（有签出、更高版本已锁）时显示图标而不是勾选框</td></tr>
+    <tr><td>Ruleset Version</td><td>Ruleset 和当前版本；点 Prerequisites 旁的 + 看当前和新的前置 Ruleset</td></tr>
+    <tr><td>Password</td><td>勾了 Lock 才出现，输入这个版本的锁定密码（明文显示，方便核对）</td></tr>
+    <tr><td>Roll（勾选框）</td><td>勾了 Lock 才可用，表示要滚到更高版本</td></tr>
+    <tr><td>Roll to Version</td><td>默认是下一个补丁号；要滚到别的号（跳号、minor、major）就手改</td></tr>
+    <tr><td>Description</td><td>版本描述，就是 1.4 说要检查的那一项</td></tr>
+    <tr><td>Run 的三个选项</td><td><code>Do not update my application</code>：只锁和滚，不改应用的 Ruleset 列表；<code>Update my Application to include the new Ruleset Versions</code>：同时更新当前应用的列表；<code>Create a new version of my Application</code>：同时建一个新的应用记录（版本默认 +1）</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">文档还提醒：Run 之后可能要<b>注销再登录</b>，新滚出来的版本才会显示。</p>
+
+  <h3 id="t1-6">1.6 给 hotfix 留空位</h3>
+  <p>原文 Tip：如果还要部署到生产环境，最佳实践是<b>跳号滚</b>，例如从 01-01-01 直接滚到 <b>01-01-05</b>。这样 01-01-02 到 01-01-04 留给万一需要的 hotfix。</p>
+  <div class="flow">
+    <div class="st">01-01-01<br><small>生产版</small></div><div class="arrow">→</div>
+    <div class="st alt">01-01-02 ~ 04<br><small>空着，留给 hotfix</small></div><div class="arrow">→</div>
+    <div class="st process">01-01-05<br><small>下一轮开发</small></div>
+  </div>
+  <p>为什么有用：hotfix 号比开发号小，修生产问题时不会把开发中的改动一起带上去。</p>
+
+  <h3 id="t1-7">1.7 ★ Skimming 的原理</h3>
+  <p><b>Skimming</b>：把每个 Rule 的<b>最新版本</b>另存成一个<b>更高 Ruleset 版本</b>里的新版本。它主要作用于可被解析的 Rule，并带来性能好处：</p>
+  <ul>
+    <li>系统过滤掉 Rule resolution 用不到的 Rule；</li>
+    <li>新版本里每个 Rule 只有最高的那一份，<b>Rule resolution 更简单</b>；</li>
+    <li>交付到其他环境时，要搬的 Rule 数据更少。</li>
+  </ul>
+  <p>原文的例子：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Ruleset 版本</th><th>里面的 Rule</th></tr>
+    <tr><td>01-01-01</td><td>Rule A、Rule B、Rule C</td></tr>
+    <tr><td>01-01-02</td><td>Rule B（改过的新版）</td></tr>
+    <tr><td><b>minor skim → 01-02-01</b></td><td><b>Rule A（来自 01-01-01）、Rule B（来自 01-01-02）、Rule C（来自 01-01-01）</b></td></tr>
+  </table>
+  </div>
+  <p>Skimming 是<b>拷贝</b>，低版本里的 Rule 全部保持不变。新 Rule 的更新历史只有一条（skim 时创建的那一刻），原 Rule 的历史仍在原处。</p>
+  <div class="box tip">
+    <b>Skim 的要诀</b>
+    原文：要么从某个 major 版本起，把它所有 minor 和 patch 撇进一个新版本；要么从某个 minor 版本起往上递增。还有一条边界：<b>只拷你所选 major 里的 Rule</b>，例如把 02-01-01 撇进 03-01-01，01-01-01 里的 Rule 会被忽略。
+  </div>
+
+  <h3 id="t1-8">1.8 Major vs Minor：谁会被带走</h3>
+  <p>Major skim 对应大版本，Rule 存进更高的 major；Minor skim 对应小版本，Rule 存进更高的 minor。Rule 的<b>可用性（availability）</b>决定它会不会被存进新版本：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Skim 类型 / Rule 可用性</th><th>Available</th><th>Not Available</th><th>Final</th><th>Withdrawn</th><th>Blocked</th></tr>
+    <tr><td><b>Major</b></td><td>Yes</td><td>No</td><td>Yes</td><td><b>No</b></td><td>Yes</td></tr>
+    <tr><td><b>Minor</b></td><td>Yes</td><td>No</td><td>Yes</td><td><b>Yes</b></td><td>Yes</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>Blocked 两种都带走</b>：Blocked 的 Rule 能挡住其他 Ruleset 里的 Rule，要保持这种阻挡关系。</li>
+    <li><b>Withdrawn 只在 minor 带走</b>：Withdrawn 的作用是"在同一个 major 里藏住更低的版本"。Minor skim 后还在同一个 major，低版本还在，所以要带着它继续藏；major skim 后新 major 根本不看旧 major，不需要它了。（这条理由是本页对表格的解读。）</li>
+    <li><b>Not Available 都不带</b>：它本来就不参与解析。</li>
+  </ul>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    表里只有一格不同：<b>Withdrawn，大撇丢、小撇留</b>。
+  </div>
+
+  <h3 id="t1-9">1.9 Skim 工具与权限</h3>
+  <p>Pega 提供 Skimming 向导：对指定 Ruleset 里的每个 Rule 实例，找出最新版本，并按你给的版本号建一份拷贝。以下步骤按官方文档 Rule skimming for higher Ruleset versions 整理：</p>
+  <ol>
+    <li>Dev Studio 头部 <span class="kbd">Configure</span> › <span class="kbd">System</span> › <span class="kbd">Refactor</span> › <span class="kbd">Rulesets</span>。</li>
+    <li>在 Rulesets 标签的 Refactor Rulesets Utilities 区，点 <span class="kbd">Skim a Ruleset</span>。</li>
+    <li>在 Skim to create a higher version 窗口里：
+      <ul>
+        <li>Major：选 <code>Major Version Ruleset Skim</code>，选 Ruleset、<b>From Major Version</b>，在 <b>To New Version</b> 填如 <code>02-01-01</code>。</li>
+        <li>Minor：选 <code>Minor Version Ruleset Skim</code>，选 Ruleset、<b>Starting Version</b> 和 <b>Ending Version</b>（范围），在 <b>To New Version</b> 填如 <code>01-10-01</code>。</li>
+      </ul></li>
+    <li>点 <span class="kbd">Skim</span>，窗口显示进度和结果；有错点 Total Errors 查看（错误清单只能在这个窗口里看）。</li>
+  </ol>
+  <p>文档列的事前事后要点：事前<b>签入所有要撇的 Rule</b>；事后<b>更新 Access Group 或应用记录</b>让新版本可见，并<b>锁住低版本</b>保证只能编辑最高版本。文档还提醒：skim 时默认会重建 Declare Index 的索引，可能很慢，可以考虑把这类 Rule 放到别的 Ruleset。</p>
+  <div class="box">
+    <b>权限：zipMoveSkim</b>
+    执行 skim 必须有 <b>zipMoveSkim</b> 权限（privilege）。Pega 给 System Architect 的默认角色带这个权限：默认系统角色 <b>SysAdm4</b> 包含 zipMoveSkim。应用进入生产后，SysAdm4 角色会变成 Administrator 角色。
+  </div>
+
+  <h3 id="t1-10">1.10 Ruleset security</h3>
+  <p>不是每个开发者都适合改应用的每个部分。例如访问管理这一块，可能只想让 SSA 或 LSA 改。做法：在应用的 <b>Ruleset 记录</b>上，到 <b>Security</b> 标签配置密码，禁止别人新增或更新 Ruleset 和 Ruleset 版本。</p>
+  <p>锁定单个 Ruleset 版本的操作（官方文档 Configuring Ruleset version settings）：打开 Ruleset 表单，在版本区点 <span class="kbd">Lock and save</span>，在 Lock Ruleset Version 对话框里输入并确认密码，<span class="kbd">Submit</span>，再保存。</p>
+  <div class="box extra">
+    <b>补充二：Security 标签上有什么（待实例核实）</b>
+    按 Pega Platform 的标准行为，Ruleset 表单的 Security 标签可以分别为"新增版本""更新这个 Ruleset""更新 Ruleset 版本"设密码，另有是否启用签出（check-out）的开关。原文只说"configure passwords on the Security tab"，字段名以实例为准。注意它和 1.5 的"锁定密码"不是一回事：锁定密码管的是<b>某一个版本</b>能否解锁，Security 标签管的是<b>整个 Ruleset</b> 谁能动。
+  </div>
+
+  <h3 id="t1-q">1.11 自测</h3>
+  <details class="quiz"><summary>Q1. 要给应用做版本化，实际上版本化的是什么？</summary>
+    <div class="ans">应用的 <b>Ruleset</b>。应用的组成部分包括 application Ruleset stack，里面是应用用到的 Rule 和数据类型。</div></details>
+  <details class="quiz"><summary>Q2. 从 01-03-05 滚到 01-03-06，只在新版本改了两个 Rule，其余 Rule 运行时用哪一份？</summary>
+    <div class="ans">用 <b>01-03-05</b> 里的。Rule resolution 从最高补丁往回找，只要 Rule 在当前 major 的某个版本里就能找到。</div></details>
+  <details class="quiz"><summary>Q3. 在 Ruleset Stack 上看到"已锁定的版本下有更低的未锁定版本"警告，对 Lock and roll 有什么影响？</summary>
+    <div class="ans">那个<b>更低的未锁定版本只能锁、不能滚</b>。要先把低版本锁上，才能对最高版本再用 roll。最佳实践是只留最高版本不锁。</div></details>
+  <details class="quiz"><summary>Q4. 判断：Major skim 和 Minor skim 都会把 Withdrawn 的 Rule 带进新版本。</summary>
+    <div class="ans">错。<b>只有 Minor skim 带 Withdrawn</b>；Major skim 不带。两者都带 Available、Final、Blocked，都不带 Not Available。</div></details>
+  <details class="quiz"><summary>Q5.（补充）滚到补丁版本 01-02-04 后没有改应用记录，用户能用到新版本吗？滚到 01-03-01 呢？</summary>
+    <div class="ans">01-02-04 能，因为应用记录按 <b>major-minor</b>（01-02）列 Ruleset，同一 minor 下的补丁自动可见；01-03-01 不能，要把应用记录（或 Access Group）里的版本改成 <b>01-03</b>。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Application versioning</td><td>应用版本化</td><td>在新版本里改功能，已发布版本不变；本质是 Ruleset 版本化</td></tr>
+    <tr><td>Release cycle</td><td>发布周期</td><td>每个 major / minor / patch 版本代表一个发布周期</td></tr>
+    <tr><td>Major / Minor / Patch version</td><td>大版本 / 小版本 / 补丁</td><td>版本号 01-02-10 的前、中、后两位</td></tr>
+    <tr><td>Lock and roll</td><td>锁定并滚动</td><td>锁住当前版本，建空的更高版本；适合补丁</td></tr>
+    <tr><td>Skimming</td><td>撇取（Rule 汇总升版）</td><td>把每个 Rule 的最新版拷进更高版本；适合 minor / major</td></tr>
+    <tr><td>Ruleset Stack</td><td>Ruleset 栈页</td><td>Configure › Application › Structure 下的标签，看锁状态、做 Lock and Roll</td></tr>
+    <tr><td>Roll to Version</td><td>滚到的版本</td><td>默认下一个补丁号，可手改</td></tr>
+    <tr><td>Checked out Rule</td><td>已签出的 Rule</td><td>版本化前要全部签入</td></tr>
+    <tr><td>Rule availability</td><td>Rule 可用性</td><td>Available / Not Available / Final / Withdrawn / Blocked</td></tr>
+    <tr><td>Withdrawn</td><td>已撤回</td><td>在同一 major 里藏住更低版本；只在 minor skim 时带走</td></tr>
+    <tr><td>Blocked</td><td>已阻挡</td><td>能挡住其他 Ruleset 的 Rule；两种 skim 都带走</td></tr>
+    <tr><td>zipMoveSkim</td><td>skim 权限</td><td>执行 skim 必需；SysAdm4 角色默认带</td></tr>
+    <tr><td>Hotfix</td><td>紧急修复</td><td>跳号滚（01-01-01 → 01-01-05）为它留空位</td></tr>
+    <tr><td>Ruleset security</td><td>Ruleset 安全</td><td>Ruleset 记录 Security 标签上的密码，限制谁能新增或改版本</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Lock and roll vs Skimming</h4><p>滚出来的新版本是<b>空的</b>，靠往回找；撇出来的是<b>满的</b>，每个 Rule 一份最新版。前者用于补丁，后者用于 minor / major。</p></div>
+    <div class="card"><h4>Major skim vs Minor skim</h4><p>存进更高的 major（前两位）还是更高的 minor（中两位）；唯一的带走差别是 <b>Withdrawn</b>。Major skim 只看所选 major。</p></div>
+    <div class="card"><h4>锁定密码 vs Security 标签密码</h4><p>前者管<b>某一个版本</b>（锁了就不能再存 Rule）；后者管<b>整个 Ruleset</b>，限制谁能新增或更新版本。</p></div>
+    <div class="card"><h4>Update my Application vs Create a new version of my Application</h4><p>前者改<b>当前</b>应用记录的 Ruleset 列表；后者另建一个<b>新的应用记录</b>（应用版本 +1）。补丁通常两者都不需要，选 Do not update。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面换一个场景：一个报销应用，主 Ruleset 叫 <code>Expense</code>，生产上跑的是 01-04-02。</p>
+  <details class="quiz"><summary>Q1. 生产上报了一个小 bug，要修两个 Rule。用哪种方法开新版本？</summary>
+    <div class="ans"><b>Lock and roll</b>：锁住 01-04-02，滚出空的补丁版本，只把那两个 Rule 拷进去改。</div></details>
+  <details class="quiz"><summary>Q2. 团队同时要开始下一轮开发，又怕开发中途生产再出 bug。Roll to Version 怎么填？</summary>
+    <div class="ans">跳号，例如 <b>01-04-05</b>（或更大），把 01-04-03、01-04-04 留给 hotfix。</div></details>
+  <details class="quiz"><summary>Q3. 点 Lock and Roll 时，Expense 01-04-02 那一行显示的是图标而不是 Lock 勾选框，可能是什么原因？</summary>
+    <div class="ans">这个版本<b>已经锁定</b>，或有阻碍条件：例如<b>还有签出的 Rule</b>，或更高的版本已锁定。先签入或处理阻碍再试。</div></details>
+  <details class="quiz"><summary>Q4. 下个季度要发 01-05 小版本，并想清理掉 01-01 到 01-04 之间堆积的旧 Rule 版本。用什么方法、Starting / Ending / To New Version 怎么填？</summary>
+    <div class="ans"><b>Minor skim</b>：Starting Version 选 Expense 的 <b>01-01-01</b>，Ending Version 选当前最高的 01-04-xx，To New Version 填 <b>01-05-01</b>。</div></details>
+  <details class="quiz"><summary>Q5. Skim 完 01-05-01，用户登录后还在用旧逻辑。漏了哪一步？</summary>
+    <div class="ans">没有更新<b>应用记录（或 Access Group）</b>里的 Ruleset 版本到 <b>01-05</b>。minor / major 版本需要更新，补丁通常不需要。</div></details>
+  <details class="quiz"><summary>Q6. 某开发者点 Skim a Ruleset 后提示没有权限。他缺什么？</summary>
+    <div class="ans">缺 <b>zipMoveSkim</b> 权限。默认的 SysAdm4 系统角色带这个权限。</div></details>
+  <details class="quiz"><summary>Q7. 公司要求审批相关的 Ruleset 只有 SSA 能改。怎么做？</summary>
+    <div class="ans">在那个 Ruleset 记录的 <b>Security 标签</b>上设置密码，阻止其他人新增或更新 Ruleset 及其版本；同时锁住不再开发的低版本。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：<a href="03.Skimming-a-Ruleset.html">03. Skimming a Ruleset</a></b>（2 Tasks，10 min）。在 HRApps 应用上先 Lock and roll 到 01-02-04，再 minor skim 到 01-03-01，把本页 1.5、1.8、1.9 全部做一遍。原模块页写的是 "Skimming a Ruleset v7"，路线页链接的是 v8，以路线页为准。</li>
+    <li><b>路线上的上一项</b>：<a href="01.Creating-a-Pega-Platform-application.html">01. Module "Creating a Pega Platform application"</a>（3.5 的"built-on 应用的 Ruleset 要锁定"）。</li>
+    <li><b>本模块所属 Mission</b>：Application Development Intermediate v6；原页面显示它也属于 Application Development Advanced v1（LSA 路线）。</li>
+    <li><b>CSA 路线的相关笔记</b>：<a href="../system-architect-v8/27.Creating-a-Rule.html#t2-1">CSA 27 Creating a Rule 的第 2 节</a>（Ruleset、版本号、Ruleset stack 基础）、<a href="../system-architect-v8/23.Team-application-development.html#t2-3">CSA 23 Team application development 的 2.3</a>（分支开发是"尽量让 Ruleset 保持锁定"的配套做法）。</li>
+    <li><b>后续会深入的模块</b>：<a href="04.Application-Rulesets.html">04 Application Rulesets</a>、<a href="05.Configuring-application-Rulesets.html">05 Configuring application Rulesets</a>（Ruleset 在应用里的组织方式；04 的 1.3 的 Production Ruleset 是"其他版本都锁住"的例外）、<a href="09.Rule-resolution.html">09 Rule resolution</a>（"当前 major 下所有 minor / patch"的完整查找顺序）、<a href="10.Application-migration.html">10 Application migration</a>（版本化之后怎么打包迁移）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="06.Circumstancing-Case-processing.html#t3-3">06 的 3.3、3.4</a>（Base Rule 勾选框和 Withdrawn 怎样覆盖 circumstance 变体，都依赖本页 1.8 的 major / minor 规则；文档还说 skim 不认 Base Rule 勾选）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做 Challenge 前，先在纸上写出 HRApps 的版本号走向：现在是多少、Task 1 之后是多少、Task 2 之后是多少，以及每一步之后哪个版本是锁着的。做完再到 Ruleset Stack 上对一遍。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Application versioning」模块 (v7) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

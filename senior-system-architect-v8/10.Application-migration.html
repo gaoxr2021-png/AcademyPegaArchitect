@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application migration</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application migration</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="10.Application-migration.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Product Rule</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 应用为什么要迁移</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 搬家清单：product Rule（RAP）</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Product Preview 与归档文件</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Application Packaging wizard</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Product Rule 表单：Contents 标签</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 把数据实例关联到 Ruleset</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 导入后 Rule 立刻生效的风险</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li><a href="#t2">2. Exporting with the Export wizard</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 导出前提与文件名</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 五种导出模式</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Perform export 之后</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 迁移前后的准备</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Application migration</h1>
+  <div class="cn">应用迁移：打包、导出、导入 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Installation and Deployment</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>应用在开发环境里做好之后，要搬到测试、验收、生产环境。搬的办法是：先写一张<b>清单</b>说明要搬哪些东西（<b>product Rule</b>），再按清单把东西装进一个<b>压缩包</b>（归档文件，RAP 文件），拿到目标系统上<b>导入</b>。本模块讲这张清单怎么写（Topic 1，重点是 Application Packaging wizard），以及怎样用 Export wizard 导出（Topic 2，转载自官方文档，原文说考试可能考）。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 product Rule 的用途。</li>
+    <li>把 Data Type（数据实例）关联到 Ruleset。</li>
+    <li>说明 product Rule 里包含什么。</li>
+    <li>用 Application Packaging wizard 建 product Rule。</li>
+    <li>生成应用归档文件。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/application-migration/v7/in/92306/92331" target="_blank">Module: Application migration (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Product Rule</td><td><a href="https://academy.pega.com/topic/product-rule/v6/in/92306/92331/74471" target="_blank">Topic: Product Rule (v6)</a></td><td>10 min</td></tr>
+    <tr><td>2. Exporting with the Export wizard</td><td><a href="https://academy.pega.com/topic/exporting-application-product-rule-or-ruleset-using-export-wizard/v6/in/92306/92331/74471" target="_blank">Topic: Exporting an application, product Rule, or Ruleset using the Export wizard (v6)</a></td><td>5 min</td></tr>
+    <tr><td>1.2 / 1.4 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-application-packaging.html" target="_blank">Docs: Packaging your application in a product Rule</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-no-data-creating.html" target="_blank">Docs: Creating a product Rule … by using the Application Packaging wizard</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-include-data-creating.html" target="_blank">Docs: Creating a product Rule to include associated data</a>（搜索补抓）</td><td>—</td></tr>
+    <tr><td>1.3 / 1.5 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-content-specifying.html" target="_blank">Docs: Specifying the content of a product Rule</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/product-rule-archive-file-creating.html" target="_blank">Docs: Previewing and creating the archive file for a product Rule</a>（从上一篇的链接补抓，配套 Challenge 11 共用）</td><td>—</td></tr>
+    <tr><td>2.4 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/system-administration/migration-applications-move-prepare.html" target="_blank">Docs: Preparing to package and move applications</a>（搜索补抓）</td><td>—</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>原文的类比是<b>搬家</b>：列清单 → 装车 → 运过去 → 卸车开箱。</p>
+  <div class="flow">
+    <div class="st">列清单<br><small>product Rule（RAP）</small></div><div class="arrow">→</div>
+    <div class="st process">装车<br><small>归档文件 .zip / .jar</small></div><div class="arrow">→</div>
+    <div class="st process">运过去<br><small>下载 / 仓库 / Deployment Manager</small></div><div class="arrow">→</div>
+    <div class="st res">卸车开箱<br><small>Import wizard 导入</small></div>
+  </div>
+  <div class="hier">
+    <div class="lvl top">写清单的两种方式
+      <div class="lvl stage">Application Packaging wizard（向导，推荐；Configure › Application › Distribution › Package）</div>
+      <div class="lvl alt">Create › SysAdmin › Product（直接建表单，自己逐项填）</div>
+    </div>
+  </div>
+  <div class="hier">
+    <div class="lvl top">装车的两种方式
+      <div class="lvl stage">Product Rule 表单 › Contents 标签 › Create product file</div>
+      <div class="lvl alt">Export wizard（Configure › Application › Distribution › Export），选 By Product 等五种模式</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和本路线 02 / 04 / 05 的衔接</b>
+    迁移前要把 Ruleset 版本锁好，锁定就是 <a href="02.Application-versioning.html#t1-4">02 的 1.4</a> Lock and roll 的前半个动作；product Rule 默认只收<b>已锁定</b>的 Ruleset 版本（1.5）。但 <a href="04.Application-Rulesets.html#t1-3">04 的 1.3</a> 的 Production Ruleset 在生产里必须保留未锁版本，所以打包时要专门放开，这正是配套 <a href="11.Exporting-an-application.html">11 Challenge</a> 的考点；那个 Ruleset 就是 <a href="05.Configuring-application-Rulesets.html">05</a> 里登记的委托 Ruleset 这一类。
+  </div>
+
+  <div class="box">
+    <b>注意：两篇文档标题容易误导</b>
+    文档里用 wizard 建 product Rule 的那篇标题是 "Creating a product Rule that does <b>not</b> include associated data by using the Application Packaging wizard"，另一篇 "Creating a product Rule to include associated data" 是用 Create 菜单直接建。但后一篇自己也写着"wizard 能方便地指定要带的数据（组织、操作员等）"，Academy 和 11 Challenge 也都用 wizard 并保留 Include associated data。本页以 Academy 和 Challenge 为准：<b>wizard 是推荐做法，也能带数据</b>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    本页共 2 处紫色补充框：补充一（1.4）原页面一张图列出 wizard 能包含的应用组件，补写了这些组件的大致分类；补充二（1.7）原文只说"有活跃用户的系统上导入要提前规划"，补写了常见的规划办法。1.4 的 wizard 步骤、1.5 的 Contents 标签各项、1.3 的生成归档步骤、2.4 的迁移准备来自官方文档，算原文依据；Topic 2 本身就是原页面转载的官方文档。Topic 1 末尾的 "Check your knowledge" 交互题抓不到，本页自测题按同样知识点自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Product Rule <span class="en">产品 Rule：迁移清单</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Application components / Application Packaging wizard / Associating data instances with Rulesets / Availability of imported Rules · 含 0:49 视频文字稿
+    <a href="https://academy.pega.com/topic/product-rule/v6/in/92306/92331/74471" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 应用为什么要迁移</h3>
+  <p>一个应用由 Rule、Ruleset、应用数据、系统数据，以及数据库 schema 等其他对象组成。应用走向生产的过程中，这些组成部分要在多个 Pega 系统之间迁移。视频文字稿描述了典型路线：</p>
+  <div class="flow">
+    <div class="st">开发环境</div><div class="arrow">→</div>
+    <div class="st process">QA 测试</div><div class="arrow">→</div>
+    <div class="st process">用户验收测试（UAT）</div><div class="arrow">→</div>
+    <div class="st res">生产</div>
+  </div>
+  <ul>
+    <li>在环境之间来回搬是开发周期里的常事，热修复、更新往往节奏很快，容易出错：漏了某个功能、某个用户组、某些外部系统数据。</li>
+    <li>有时只需要迁移<b>部分</b>组件，例如补丁版本里更新过的 Ruleset 或 Data Type。</li>
+    <li>Pega 的对策：一个集成的迁移向导，把应用的所有必要组件合成<b>一个包</b>。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 ★ 搬家清单：product Rule（RAP）</h3>
+  <p>原文的类比：搬家时你会列一张清单，写要搬哪些家具；<b>橱柜、水管、电线不写</b>，因为新家本来就有。然后照清单装车，到了新家卸车开箱。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">搬家</th><th style="width:28%">Pega 迁移</th><th>说明</th></tr>
+    <tr><td>搬家清单</td><td><b>product Rule</b></td><td>列出组成应用的 Ruleset、数据和其他对象</td></tr>
+    <tr><td>橱柜、水管、电线</td><td>标准 Ruleset 和数据</td><td>每个 Pega 系统都内置，product Rule 通常不包含</td></tr>
+    <tr><td>装好的搬家车</td><td><b>归档文件（RAP 文件）</b></td><td>按清单打包的 .zip 或 .jar</td></tr>
+    <tr><td>卸车开箱</td><td>导入</td><td>把归档文件拷到目标系统并导入</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>product Rule 是 <b>Rule-Admin-Product</b> 类的实例，简称 <b>RAP</b>（取类名首字母）。</li>
+    <li>在 Dev Studio 的 <b>Records Explorer › SysAdmin</b> 类别里能找到 product Rule。</li>
+    <li>文档 Packaging your application in a product Rule：<b>用 product Rule 打包是最佳实践</b>。它能导出多个应用、导出应用外的依赖 Ruleset、带样例数据，并指定是否带历史、快照、备注（memo）。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    product Rule 是<b>清单</b>（一条 Rule），RAP 文件是<b>装好的车</b>（一个 .zip）。清单可以反复用：下次发版改一下版本号，再装一车。
+  </div>
+
+  <h3 id="t1-3">1.3 Product Preview 与归档文件</h3>
+  <p>在 product Rule 上可以打开 <b>Product Preview</b> 对话框，看应用内容的摘要。它列出生成归档时会放进去的所有东西：所选 Ruleset 版本里的 Rule 实例、应用和框架数据、系统数据、数据库 schema 变更、codeset。</p>
+  <p>Pega 用 product Rule 生成<b>归档文件（RAP 文件）</b>，用 ZIP 或 JAR 压缩；把它拷到目标系统再导入。</p>
+  <h4>生成归档的步骤（文档 Previewing and creating the archive file for a product Rule）</h4>
+  <ol>
+    <li>在 Product Rule 表单点 <b>Contents</b> 标签。</li>
+    <li>可选：点 <span class="kbd">Preview product file</span> 预览归档内容。</li>
+    <li>点 <span class="kbd">Create product file</span>，在 Create Product File 对话框输入 .jar 或 .zip 文件名，<span class="kbd">OK</span>。</li>
+    <li>有错误时会在单独的对话框里列出，关掉、改好、再试。</li>
+    <li>状态对话框里点 <b>Click here</b> 链接把文件存到本地，关掉 Archive created 对话框。</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px">也可以用 Topic 2 的 Export wizard（By Product 模式）生成同一个归档。</p>
+
+  <h3 id="t1-4">1.4 ★ Application Packaging wizard</h3>
+  <p>为了避免手工建 product Rule 时出错，Pega 提供 <b>Application Packaging wizard</b>：分步骤引导你建 product Rule。每一步都列出会包含的项目，给开发者发现遗漏的机会。原文例子：和<b>标准 Ruleset</b> 关联的定制数据实例（如 Google API key）不会自动进来，可以在 wizard 里手工加上。建好后也可以直接在 Rule 表单上改。</p>
+  <h4>操作步骤（文档）</h4>
+  <ol>
+    <li>Dev Studio 头部 <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Package</span>。</li>
+    <li><b>Application</b> 字段选要打包的应用。</li>
+    <li><b>Product target</b> 区选<b>存放 product Rule</b> 的 Ruleset 名和版本。有几个勾选框决定下拉里显示哪些 Ruleset（应用里的、built-on 层的、应用外的）。文档 Note：如果选的 Ruleset 版本<b>就在被打包的应用里</b>，product Rule 本身也会进包。</li>
+    <li>取消勾选要排除的 <b>built-on 应用</b>，<span class="kbd">Next</span>。文档 Tip：想做一个完全自包含的包，就把整个应用栈都带上；目标系统缺依赖应用时导入会失败。</li>
+    <li>完成剩下的几屏，指定要包含 / 排除的项目。</li>
+    <li><span class="kbd">Finish</span>。</li>
+  </ol>
+  <p>完成后有四个按钮（文档 What to do next）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">按钮</th><th>做什么</th></tr>
+    <tr><td><b>Preview</b></td><td>显示按你的选择会导出的 Rule、应用数据、系统数据、schema、code 项</td></tr>
+    <tr><td><b>Modify</b></td><td>打开 product Rule 表单编辑内容（1.5）</td></tr>
+    <tr><td><b>Export</b></td><td>按选择生成 .zip，可用于存档某个版本，或导入其他服务器</td></tr>
+    <tr><td><b>Migrate</b></td><td>用 Deployment Manager 直接迁移到另一台服务器</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充一：wizard 能包含哪些应用组件</b>
+    原页面有一张图列出用 wizard 建 product Rule 时可以包含的应用组件（抓不到）。结合 1.3 的 Product Preview 和 1.5 的 Contents 标签，大致分几类：应用和 built-on 应用的 <b>Ruleset 版本</b>（含 Production / 共享 Ruleset）；<b>数据实例</b>，如 Access Group、Operator ID、组织单元、工作组、数据库表映射（2.4 会讲为什么要关联到 Ruleset）；<b>Data Type</b> 的数据记录；<b>Rule 历史</b>；<b>数据库 schema 变更</b>和 <b>codeset</b>；单独挑的实例和 .jar 文件。具体每一屏叫什么，以实例为准（11 Challenge 说是 12 步）。
+  </div>
+
+  <h3 id="t1-5">1.5 Product Rule 表单：Contents 标签</h3>
+  <p>wizard 生成的、或用 <span class="kbd">Create</span> › <span class="kbd">SysAdmin</span> › <span class="kbd">Product</span> 直接建的 product Rule，内容都在 <b>Contents</b> 标签上（文档 Specifying the content of a product Rule）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">区 / 勾选框</th><th>作用</th></tr>
+    <tr><td><b>Applications to include</b></td><td>填应用名和版本，可以多个；每行有下面几个勾选框</td></tr>
+    <tr><td>　Include associated data</td><td>带上和应用关联的数据实例（1.6）</td></tr>
+    <tr><td>　<b>Custom/Production Rulesets</b></td><td>带上 Production Ruleset（<a href="04.Application-Rulesets.html#t1-3">04 的 1.3</a>）</td></tr>
+    <tr><td>　Shared/Component Rulesets</td><td>带上共享 / 组件 Ruleset</td></tr>
+    <tr><td>　Delta mode</td><td>勾：只带当前版本；不勾：带全部版本。勾了可能漏掉某些 Ruleset version 记录，导入时若系统和包里都没有，会在日志里出警告</td></tr>
+    <tr><td>　Include Rule history</td><td>带上签入时写的备注（Rule 的 History 标签）</td></tr>
+    <tr><td>　Include data types</td><td>带上和应用关联的自定义 Data Type（类）的实例，<b>不管它们有没有关联 Ruleset</b></td></tr>
+    <tr><td>　Update dependent applications</td><td>导入时让依赖它的应用自动改为建在最新版本上</td></tr>
+    <tr><td><b>RuleSets to include</b></td><td>单独加 Ruleset，可按 Minimum / Maximum version 过滤；两个都填同一个 NN-NN-NN 就是一个 patch；还有 Exclude non-versioned Rules</td></tr>
+    <tr><td>Global exclusions</td><td>从上面两区里排除某些类的 Rule</td></tr>
+    <tr><td><b>Class instances to include</b></td><td>按类带数据实例（Access Group、组织等），可带子类、可用 Report Definition 过滤</td></tr>
+    <tr><td>Individual instances to include</td><td>逐个挑实例；按列出的顺序导入（View 互相引用时顺序要对）</td></tr>
+    <tr><td>Jar files to include</td><td>带 .jar 文件</td></tr>
+    <tr><td><b>File details</b> › <b>Allow unlocked Ruleset versions?</b></td><td>允许带<b>未锁定</b>的 Ruleset。<b>默认只带锁定的</b></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">文档提醒：Agent schedule 实例里有节点 ID，是系统专属的，导出到别的系统时不要带。</p>
+  <div class="box tip">
+    <b>和配套 Challenge 11 的衔接</b>
+    11 的 Task 2 改的正好是这张表的三处：勾 <b>Custom/Production Rulesets</b>、保留 Include associated data / Rule history / data types 的默认勾选、勾 <b>Allow unlocked Ruleset versions?</b>（<a href="11.Exporting-an-application.html#t2-2">11 的 2.2</a>、<a href="11.Exporting-an-application.html#t2-4">2.4</a>）。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 把数据实例关联到 Ruleset</h3>
+  <p>打包时带上了应用的 Ruleset，但 <b>Ruleset 只装 Rule</b>，不装数据实例：Operator ID、Access Group、数据库表、数据库连接这些都不在里面（它们是 <a href="09.Rule-resolution.html#t1-2">09 的 1.2</a> 说的 Record）。</p>
+  <ul>
+    <li>为了方便迁移，把数据实例<b>关联到某个 Ruleset</b>。这样不用在 product Rule 里逐个列出，建 product Rule 时系统<b>自动</b>把它们加进归档。</li>
+    <li><b>最佳实践</b>：数据实例都关联到 Ruleset。手工或用 wizard 建某些类的数据实例时，系统会自动把它关联到应用的某个 Ruleset。</li>
+    <li>也可以<b>去掉</b>关联，让它不被自动导出。例子：只为开发或测试建的操作员，不该带到生产。去掉关联会产生一个 <b>guardrail 警告</b>。</li>
+    <li>关联<b>不影响运行时行为</b>：数据实例照样对所有应用可用，和关联的是哪个 Ruleset 无关。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    给数据实例关联 Ruleset，只是给它贴一张"<b>搬家时带上我</b>"的标签，不是给它加访问限制。
+  </div>
+
+  <h3 id="t1-7">1.7 导入后 Rule 立刻生效的风险</h3>
+  <p>如果导入的 Rule 所在的 Ruleset <b>用户已经能访问</b>，这些 Rule 可能<b>马上开始运行</b>，甚至在同一个归档里的其他 Rule 还没导完时就运行了。声明式 Rule（Declare Expression 等）也会立刻执行，如果它们引用的元素或属性还没上传，声明式处理可能失败。在<b>有活跃用户</b>的系统上导入时，必须提前规划这一点。</p>
+  <div class="box extra">
+    <b>补充二：常见的规划办法</b>
+    原文只说要规划，没说怎么规划。常见做法：在维护窗口、用户少的时间导入；导入到一个用户的 Ruleset list 里<b>还没有</b>的新 Ruleset 版本，导完检查无误后再改应用记录、让用户切过去（<a href="04.Application-Rulesets.html#t3-3">04 的 3.3</a>：列表只在登录时拼）；导入前在目标系统建 restore point（2.4，文档原文），出问题能回滚。
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. product Rule 是哪个类的实例？简称什么？在 Records Explorer 的哪个类别？</summary>
+    <div class="ans"><b>Rule-Admin-Product</b>，简称 <b>RAP</b>；在 <b>SysAdmin</b> 类别。</div></details>
+  <details class="quiz"><summary>Q2. 为什么 product Rule 通常不包含标准 Ruleset？</summary>
+    <div class="ans">标准 Ruleset 和数据每个 Pega 系统都内置，就像新家本来就有的橱柜和水管，不用搬。</div></details>
+  <details class="quiz"><summary>Q3. Application Packaging wizard 结束后的四个按钮是什么？</summary>
+    <div class="ans"><b>Preview</b>（预览内容）、<b>Modify</b>（编辑 product Rule）、<b>Export</b>（生成 .zip）、<b>Migrate</b>（用 Deployment Manager 直接迁移）。</div></details>
+  <details class="quiz"><summary>Q4. 为什么要把 Access Group 这类数据实例关联到 Ruleset？关联后会限制别的应用使用它吗？</summary>
+    <div class="ans">为了打包时<b>自动带上</b>，不用在 product Rule 里逐个列。<b>不会</b>限制：关联不影响运行时行为。</div></details>
+  <details class="quiz"><summary>Q5. product Rule 默认会带未锁定的 Ruleset 版本吗？</summary>
+    <div class="ans">不会。默认只带<b>已锁定</b>的；要带未锁定的，在 File details 勾 <b>Allow unlocked Ruleset versions?</b>。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Exporting an application, product Rule, or Ruleset using the Export wizard <span class="en">用导出向导导出</span></h2>
+  <div class="meta">对应 Topic 2 · 约 5 分钟 · 原页面形式：转载自官方文档的操作步骤（原文："不在配套 Challenge 里，但认证考试可能考"）
+    <a href="https://academy.pega.com/topic/exporting-application-product-rule-or-ruleset-using-export-wizard/v6/in/92306/92331/74471" target="_blank">原页面 ↗</a></div>
+
+  <p>用 <b>Export wizard</b> 把 Rule 从 Pega 系统导出到一个 product Rule、一个归档文件或一个仓库（repository）。归档文件适合在 Pega 实例之间共享 Ruleset。</p>
+
+  <h3 id="t2-1">2.1 导出前提与文件名</h3>
+  <ul>
+    <li><b>要导出的 Rule 有签出时不要建归档。</b>签出的 Rule 只会带原版本，签出中的修改不进包，错误消息会列出这些签出的 Rule。</li>
+    <li>文件名要在<b>源服务器和目标服务器</b>上都合法。</li>
+    <li><code>.zip</code> 后缀可写可不写。</li>
+    <li>文件名里<b>不能有空格</b>，也<b>不能有等号</b>（=）。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ 五种导出模式</h3>
+  <p>入口：头部 <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Export</span>。原文写的是 "header of Pega Infinity Studio"，指的就是 Dev Studio 的头部（和 1.4 的 Package 在同一个菜单下）。先选导出模式，它决定 .zip 的内容范围：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">模式</th><th style="width:44%">归档里是什么</th><th>备注</th></tr>
+    <tr><td><b>By Application</b></td><td>一个应用里的全部 Rule 和数据</td><td>—</td></tr>
+    <tr><td><b>By RuleSet/Version</b></td><td>一个 Ruleset 某个版本（或全部版本）里的全部 Rule</td><td>有 AV 模式的 Ruleset 时，只选<b>一个</b>应用和它关联（<a href="04.Application-Rulesets.html#t2-2">04 的 2.2</a>）</td></tr>
+    <tr><td><b>By Product</b></td><td>一个现有 product Rule（Rule-Admin-Product）定义的 Rule 和数据</td><td>Topic 1 那张清单</td></tr>
+    <tr><td><b>By Patch</b></td><td>一个现有 product patch Rule（Rule-Admin-Product-Patch）定义的 Rule 和数据</td><td>补丁包</td></tr>
+    <tr><td><b>Archive On Server</b></td><td>不新建，<b>下载</b>应用 ServiceExport 目录里已有的归档到本机或局域网目录</td><td>能直接访问服务器文件系统时，也可以用 FTP 拷</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 记法</b>
+    前四种是"<b>按什么范围打包</b>"（应用 / Ruleset / 清单 / 补丁清单），第五种是"<b>把已经打好的包拿下来</b>"。考试最容易考的是 By Product 和 product Rule 的关系：Export wizard 的 By Product 和 Product Rule 表单上的 Create product file 做的是同一件事。
+  </div>
+
+  <h3 id="t2-3">2.3 Perform export 之后</h3>
+  <ol>
+    <li>点 <span class="kbd">Perform export</span>。</li>
+    <li>保存归档：存到本地文件系统，点 <b>Download</b> 链接；导出到仓库，填 <b>Repository name</b> 后点 <span class="kbd">Export</span>。</li>
+    <li>有错误时，点右下角的 <b>Total Errors</b> 链接查看。</li>
+  </ol>
+  <p>下一步（What to do next）：在另一个系统上用 <b>Import wizard</b> 导入这些文件。</p>
+
+  <h3 id="t2-4">2.4 迁移前后的准备</h3>
+  <p>文档 Preparing to package and move applications 列了源系统和目标系统要做的准备，和 1.7 的风险正好对应：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">阶段</th><th>要做的事</th></tr>
+    <tr><td>对比两边</td><td>两边都有一个带 <code>PegaRULES:SysAdm4</code> Access Role 的可用操作员；目标系统的 Pega 版本<b>不能早于</b>源系统；核对要带的 Ruleset 版本引用了哪些前提 Ruleset</td></tr>
+    <tr><td>目标系统</td><td>在 Records Explorer 确认目标系统有全部前提 Ruleset 和版本</td></tr>
+    <tr><td>源系统</td><td>建 product Rule 或 product patch Rule；在 Configure › Application › Development › <b>Checked Out Rules</b> 确认要迁移的 Rule 都没签出；可用 Find by Ruleset, Version, Rule Type 报表估一下 Rule 数量</td></tr>
+    <tr><td>导入前</td><td>在目标系统建一个 <b>restore point</b>，导入出错可以回滚</td></tr>
+    <tr><td>导入后</td><td>用更新后的 Access Group 重新登录、检查结果；满意就<b>锁定</b>导入的 Ruleset 版本，不满意回滚到 restore point；多节点系统要在其他节点重新编译库、清 lookup list 缓存</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 有一个要导出的 Rule 正被签出，导出后归档里是哪一份？</summary>
+    <div class="ans">只有<b>原版本</b>，签出中的修改不进包，错误消息会列出这些签出的 Rule。所以导出前要先签入。</div></details>
+  <details class="quiz"><summary>Q2. 归档文件名 <code>HR App v2=final.zip</code> 有什么问题？</summary>
+    <div class="ans">有<b>空格</b>，有<b>等号</b>，两样都不允许。</div></details>
+  <details class="quiz"><summary>Q3. 想按一个已有的 product Rule 导出，选哪个模式？</summary>
+    <div class="ans"><b>By Product</b>。</div></details>
+  <details class="quiz"><summary>Q4. 同事上周导出过一个归档放在服务器上，你只想把它下载下来，选哪个模式？</summary>
+    <div class="ans"><b>Archive On Server</b>：从 ServiceExport 目录下载已有的 .zip。</div></details>
+  <details class="quiz"><summary>Q5. 导入前在目标系统上应该先做什么，以便出错时回滚？</summary>
+    <div class="ans">建一个 <b>restore point</b>。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Application migration</td><td>应用迁移</td><td>把应用从一个 Pega 系统搬到另一个</td></tr>
+    <tr><td>Product Rule / RAP</td><td>产品 Rule</td><td>Rule-Admin-Product 实例，迁移清单</td></tr>
+    <tr><td>Archive file / RAP file</td><td>归档文件</td><td>按 product Rule 打的 .zip / .jar 包</td></tr>
+    <tr><td>Product Preview</td><td>产品预览</td><td>看归档里会有哪些东西</td></tr>
+    <tr><td>Application Packaging wizard</td><td>应用打包向导</td><td>Configure › Application › Distribution › Package</td></tr>
+    <tr><td>Product target</td><td>产品存放位置</td><td>wizard 里选 product Rule 存在哪个 Ruleset 版本</td></tr>
+    <tr><td>Export wizard</td><td>导出向导</td><td>Configure › Application › Distribution › Export</td></tr>
+    <tr><td>Import wizard</td><td>导入向导</td><td>在目标系统导入归档</td></tr>
+    <tr><td>Product patch Rule</td><td>补丁产品 Rule</td><td>Rule-Admin-Product-Patch，By Patch 模式用</td></tr>
+    <tr><td>Associated data</td><td>关联数据</td><td>关联到 Ruleset、打包时自动带上的数据实例</td></tr>
+    <tr><td>Delta mode</td><td>增量模式</td><td>只带当前版本</td></tr>
+    <tr><td>Allow unlocked Ruleset versions?</td><td>允许未锁定版本</td><td>File details 里的勾选框，默认不勾</td></tr>
+    <tr><td>Deployment Manager</td><td>部署管理器</td><td>wizard 的 Migrate 按钮用它直接迁移</td></tr>
+    <tr><td>Restore point</td><td>还原点</td><td>导入前建，出错回滚</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>product Rule vs 归档文件</h4><p>前者是一条 Rule（清单），留在系统里可反复用；后者是一个 .zip（装好的车），拷到别的系统导入。</p></div>
+    <div class="card"><h4>Package vs Export</h4><p>同在 Configure › Application › Distribution 下。<b>Package</b> 建清单（product Rule）；<b>Export</b> 按某种模式打包出 .zip。</p></div>
+    <div class="card"><h4>Ruleset vs 数据实例</h4><p>Ruleset 只装 Rule；Operator、Access Group 等数据实例要关联到 Ruleset 或在 Class instances 里列出，才会进包。</p></div>
+    <div class="card"><h4>关联 Ruleset vs 访问限制</h4><p>给数据实例关联 Ruleset 只影响<b>打包</b>，不影响运行时谁能用它。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面换一个场景：保险公司的理赔应用 ClaimsApp 要从开发环境搬到 QA 环境。</p>
+  <details class="quiz"><summary>Q1. 用什么工具建迁移清单最不容易漏东西？入口在哪？</summary>
+    <div class="ans"><b>Application Packaging wizard</b>：Dev Studio <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Distribution</span> › <span class="kbd">Package</span>。每一步列出要包含的项目，方便发现遗漏。</div></details>
+  <details class="quiz"><summary>Q2. 开发团队建了十几个测试用的 Operator ID，不想带到 QA。怎么办？会有什么提示？</summary>
+    <div class="ans">去掉这些 Operator ID 的 <b>Ruleset 关联</b>，它们就不会自动进包；会产生一个 <b>guardrail 警告</b>。</div></details>
+  <details class="quiz"><summary>Q3. ClaimsApp 有一个供业务部门在生产里改的 Production Ruleset，保持未锁定。product Rule 上要改哪两处才能把它带上？</summary>
+    <div class="ans">Applications to include 那一行勾 <b>Custom/Production Rulesets</b>；File details 勾 <b>Allow unlocked Ruleset versions?</b>（默认只带锁定版本）。</div></details>
+  <details class="quiz"><summary>Q4. ClaimsApp 建在 Claims Framework 应用上，QA 系统里没有这个框架。wizard 里应注意什么？</summary>
+    <div class="ans">在选 built-on 应用那一步<b>不要取消</b> Claims Framework，把整个应用栈都带上；否则目标系统缺依赖应用，导入会失败。</div></details>
+  <details class="quiz"><summary>Q5. QA 环境有测试人员正在用旧版本。导入新包时可能出什么问题？</summary>
+    <div class="ans">导入的 Rule 如果在用户已能访问的 Ruleset 里，会<b>立刻开始运行</b>，可能在包里其他 Rule 导完前就运行；声明式 Rule 也立刻执行，引用的属性还没上传时会失败。要提前规划（维护窗口、新版本切换、restore point）。</div></details>
+  <details class="quiz"><summary>Q6. 导出时报错，错误信息列出几个 Rule 名。最可能的原因是什么？</summary>
+    <div class="ans">这些 Rule <b>正被签出</b>。签出的 Rule 只带原版本，先签入再导出。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：<a href="11.Exporting-an-application.html">11. Exporting an application</a></b>（2 Tasks，10 min）：用 Application Packaging wizard 给 HRAppsV2 建 product Rule，改成带上未锁定的委托 Ruleset，再生成归档。对应本页 1.4、1.5、1.3。</li>
+    <li><b>路线上的上一项</b>：<a href="09.Rule-resolution.html">09. Module "Rule resolution"</a>（导入到目标系统后，用户运行时用哪个 Rule，仍由它决定；1.7 的风险就是新导入的 Rule 立刻进入候选）。</li>
+    <li><b>本模块所属 Mission</b>：Application Development Intermediate v6；原页面显示也属于 Application Development Advanced v1。原页面推荐的 Challenge 是 "Exporting an application v9"，路线页链接 v10，11 按 v10 写。</li>
+    <li><b>本目录已有的相关笔记</b>：<a href="02.Application-versioning.html">02 Application versioning</a>（迁移前锁版本）、<a href="03.Skimming-a-Ruleset.html">03 Skimming a Ruleset</a>（撇好的版本就是要打包的版本）、<a href="04.Application-Rulesets.html">04 Application Rulesets</a>（Production Ruleset、AV 模式）、<a href="05.Configuring-application-Rulesets.html">05 Configuring application Rulesets</a>（委托 Ruleset 的登记）。</li>
+    <li><b>原页面另外提到</b>：第三方外部化服务的要求见 Third-party externalized services FAQs；导入的细节见 Using the Data Import Wizard（都不在本页范围）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.html#t3-3">12 Application Development Intermediate Mission Exercise</a>（US-3103 后半：product Rule 带 production Rulesets 和 unlocked 版本，导出 ZIP）</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="45.Debugging-system-performance.html#t2-2">45 的 2.2</a>（迁移后首次使用装配会抬高读数）、<a href="45.Debugging-system-performance.html#t2-7">2.7</a>（Static Assembler 预先装配）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做 11 之前，把 1.5 的 Contents 标签表多看两遍，尤其是 Custom/Production Rulesets 和 Allow unlocked Ruleset versions? 两行；做完后在 product Rule 上点 Preview product file，对照表格找一找每一类东西在预览里出现在哪。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Application migration」模块 (v7) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circumstancing Rules on a single variable</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Circumstancing Rules on a single variable</div>
+  <div class="sub">Senior System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="07.Circumstancing-Rules-on-a-single-variable.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create a circumstanced version</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂场景：为什么用单变量 circumstance</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并找到 Send Offer Letter</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 打开 OfferLetterEmail</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Specialize by circumstance</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Create and open</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Define the behavior</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 确认打开的是变体</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 改邮件正文</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 保存与验证</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Circumstancing Rules on a single variable</h1>
+  <div class="cn">按单个变量特殊化 Rule：给加拿大候选人一封不同的录用邮件 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：HRApps / TGB</span>
+  </div>
+
+  <p>这是 <a href="06.Circumstancing-Case-processing.html">06 Circumstancing Case processing</a> 的第一个配套练习，把 06 的 <a href="06.Circumstancing-Case-processing.html#t3-1">3.1</a> 做一遍：对一个 Correspondence Rule（录用邮件模板）按<b>一个属性</b>建一个变体。Task 1 建变体，Task 2 改变体的正文。全程在 <b>Dev Studio</b>。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>TGB 向候选人发邮件发出录用通知（offer）。公司政策给候选人 <b>72 小时</b>答复；但加拿大的规定要求给加拿大居民 <b>5 个工作日</b>。你要做一个只发给加拿大候选人的录用邮件版本，写明 5 个工作日的答复期限。原页面注明：这条加拿大规定只是为了练习编的。</p>
+  <div class="flow">
+    <div class="st">Send Offer Letter Step<br><small>引用 OfferLetterEmail</small></div><div class="arrow">→</div>
+    <div class="st process">候选人不是加拿大的<br><small>base Rule：72 小时</small></div><div class="arrow">/</div>
+    <div class="st alt">候选人是加拿大的<br><small>变体：5 个工作日</small></div><div class="arrow">→</div>
+    <div class="st res">流程一处不改</div>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>角色</th><th>用户名</th><th>密码</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多 5 分钟。这个 Challenge <b>没有演示视频</b>，只能照 Detailed Tasks 做。Task 1 第 7 步的配置是一张截图，文字里没有，本页 1.4 的值是推断的（见补充二）。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>从 Case Type 的 Step 找到它引用的 Correspondence Rule。</li>
+    <li>用 Specialize by circumstance 按一个属性建 Rule 变体。</li>
+    <li>只改变体，不动 base Rule，让两类候选人收到不同的邮件。</li>
+  </ol>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:28%">要做的事</th><th style="width:30%">在哪</th><th>对应 06 的哪里</th></tr>
+    <tr><td>1</td><td>找到邮件模板</td><td>Dev Studio › Candidate Case Type › Send Offer Letter Step</td><td>邮件模板就是 Correspondence Rule（CSA 21 的 1.5）</td></tr>
+    <tr><td>2</td><td>建变体</td><td>OfferLetterEmail Rule 表单 › Save as ▾ › Specialize by circumstance</td><td><a href="06.Circumstancing-Case-processing.html#t3-1">3.1</a> 第 2 到 5 步</td></tr>
+    <tr><td>3</td><td>改正文</td><td>新建的 Correspondence: Offer letter 变体表单</td><td><a href="06.Circumstancing-Case-processing.html#t2-1">2.1</a>：变体只写和预期不同的部分</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、1、2</td><td><a href="https://academy.pega.com/challenge/circumstancing-rules-single-variable/v10/in/92306/92331" target="_blank">Challenge: Circumstancing Rules on a single variable (v10)</a></td><td>10 min</td></tr>
+    <tr><td>1.4、1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-rule-specialized-circumstance.html" target="_blank">Docs: Creating a Rule specialized by circumstance</a>（CIRCUMSTANCE BY 区、Property / Value）</td><td>—</td></tr>
+    <tr><td>1.1、2.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/circumstance-rule-examples.html" target="_blank">Docs: Circumstance Rule examples</a>（精确匹配、同名 Rule 只能用同一个属性）</td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Challenge 页没有 Journey map 的 "technical documentation" 链接；两篇文档是为 06 模块搜索补抓的，三页共用。</p>
+
+  <h3>验收标准：要达成的结果</h3>
+  <p>原页面没有 Acceptance criteria 表，按 Scenario 和 Detailed Tasks 整理：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">对象</th><th style="width:30%">要求</th><th>怎么确认</th></tr>
+    <tr><td>OfferLetterEmail 的变体</td><td>存在，挂一个"候选人国家 = 加拿大"的单属性 circumstance</td><td>Application Explorer 里 OfferLetterEmail 前有折叠箭头；变体表单头部有 Circumstanced 链接</td></tr>
+    <tr><td>变体的正文</td><td>答复期限写成 <b>five business days</b>，其余引用照原页面</td><td>打开变体看 Message 正文</td></tr>
+    <tr><td>Base Rule</td><td>不改，仍是 72 小时</td><td>打开 base Rule 看正文</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表格是本页整理的，不是原页面的表。</p>
+
+  <div class="box tip">
+    <b>和 06 模块的衔接（本页的阅读方式）</b>
+    1.4 是 <a href="06.Circumstancing-Case-processing.html#t3-1">06 的 3.1</a> 的实操；做完用 <a href="06.Circumstancing-Case-processing.html#t3-5">3.5</a> 的两种方法确认变体；为什么这里能用单变量、而 08 必须用多变量，见 <a href="06.Circumstancing-Case-processing.html#t2-4">2.4</a> 的"同名 Rule 只能用同一个属性"。标 ★ 的 1.1、1.4、2.2 是理解和判分的关键。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以 Detailed Tasks 和上面两篇官方文档为依据。紫色补充框 3 处，都待实例截图核实：补充一（1.3）"pop-up 里选 OfferLetterEmail"那个弹窗是什么；补充二（1.4）Task 1 第 7 步截图里 Property 和 Value 的具体值；补充三（2.3）怎样跑一个加拿大候选人的 Case 看效果（Challenge 不要求）。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a circumstanced version of the Offer Letter correspondence Rule <span class="en">建录用邮件的变体</span></h2>
+  <div class="meta">对应 Task 1 · 约 6 分钟 · 原页面小节：Scenario / Detailed Tasks 1 · 涉及模块 06 的 3.1
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-single-variable/v10/in/92306/92331" target="_blank">原页面 ↗</a></div>
+
+  <p>Detailed Tasks 共 8 步：登录（1）→ 打开 Candidate Case Type、选 Step、打开模板、在弹窗里选 Rule（2 到 5）→ Specialize by circumstance 并按截图配置（6、7）→ Create and open（8）。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂场景：为什么用单变量 circumstance</h3>
+  <p>先想清楚有哪几种做法，为什么题目选这一种：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">做法</th><th>问题</th></tr>
+    <tr><td>在邮件正文里写"72 小时（加拿大 5 个工作日）"</td><td>所有候选人都看到两套规则，不合适</td></tr>
+    <tr><td>在 Process 里加一个分支，再放一个 Send email Step 发另一封邮件</td><td>流程多一条路；以后 Send Offer Letter 要改（收件人、附件）就得改两处，正是 06 的 <a href="06.Circumstancing-Case-processing.html#t1-2">1.2</a> 说的问题</td></tr>
+    <tr><td><b>对 OfferLetterEmail 做单变量 circumstance</b></td><td>流程不动；Step 照旧引用 OfferLetterEmail，运行时加拿大候选人自动拿到变体</td></tr>
+  </table>
+  </div>
+  <p>决定用哪个版本的只有<b>一个</b>因素（候选人是不是加拿大的），所以单变量就够了（06 的 <a href="06.Circumstancing-Case-processing.html#t2-2">2.2</a>：一个属性用 Single）。</p>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    Base Rule = 72 小时那封（大多数人），变体 = 5 个工作日那封（加拿大人）。<b>两封信同名</b>，Step 不用知道有两封。
+  </div>
+
+  <h3 id="t1-2">1.2 登录并找到 Send Offer Letter</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Challenge 的 Pega 实例里，User name 填 <code>SSA@TGB</code>，Password 填 <code>pega123!</code>。</li>
+    <li>在 Dev Studio 打开 <b>Candidate</b> Case Type。</li>
+    <li>选中 <b>Send Offer Letter</b> Step。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Send Offer Letter 是一个 <b>Send email</b> 类型的 Step，它的配置里引用一个邮件模板（Correspondence template）。Send email Step 的配置在 <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html#t1-6">CSA 21 的 1.6</a> 讲过。</li>
+    <li>circumstance 的对象不是 Step，而是 Step 引用的那个 <b>Correspondence Rule</b>。Step 只记 Rule 的名字，所以变体建好后 Step 不用改。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 打开 OfferLetterEmail</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Step 的配置里选中 <b>Offer Letter</b> 这个 Correspondence template，点打开。</li>
+    <li>在弹出的窗口里选 <b>OfferLetterEmail</b> Rule。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>"Offer Letter" 是模板的 <b>Label</b>（显示名），<code>OfferLetterEmail</code> 是它的 <b>Identifier</b>（Rule 名）。06 的 3.1 说过：Specialize by circumstance 时可以改 Label，Identifier 不变。</li>
+    <li>Correspondence Rule 的 Instance key 里除了类和名字还有一个 Correspondence type（Email 等），见 <a href="../system-architect-v8/27.Creating-a-Rule.html#t3-3">CSA 27 的 3.3</a>。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：那个 pop-up 是什么（待截图核实）</b>
+    Detailed Tasks 只说 "In the pop-up, select the OfferLetterEmail Rule"。按 Pega 的标准行为，点打开时如果找到不止一条同名 / 同标签的记录（例如不同 Ruleset 版本里各有一份），会先弹出一个列表让你选具体打开哪条；也可能是 Step 配置里的模板预览弹窗。总之，选 Rule 名是 <code>OfferLetterEmail</code>、类是 Candidate 所在 Work 类的那一条。08 Challenge 遇到同样的弹窗时，原文给了更具体的 Tip（按最近更新时间选旧的那条），见 <a href="08.Circumstancing-Rules-on-multiple-variables.html#t3-2">08 的 3.2</a>。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ Specialize by circumstance</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 OfferLetterEmail 的 Rule 表单头部点 <span class="kbd">Save as</span> ▾ › <span class="kbd">Specialize by circumstance</span>。（Rule 已签出时是 <span class="kbd">Save</span> ▾ 里的同名项，文档。）</li>
+    <li>按原页面截图配置。文档给的字段：<b>CIRCUMSTANCE BY</b> 区选 <b>Property and Date</b>，<b>Property</b> 填要评估的属性，<b>Value</b> 填比较值。</li>
+    <li>Label 可以改成能区分的短描述，Identifier 保持 <code>OfferLetterEmail</code>。</li>
+    <li>检查 <b>Context</b> 和 <b>Add to Ruleset</b>：放进 HRApps 应用里一个<b>未锁定</b>的 Ruleset 版本。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：Property 和 Value 填什么（待截图核实）</b>
+    第 7 步只有截图（抓不到）。按场景，Property 应是记录<b>候选人国家</b>的属性，Value 是表示加拿大的值。参考 08 Challenge 在同一个 TGB 实例里用的是 <code>.Employee.pyCountryCode</code>，值写 ISO 三字母代码（<code>"USA"</code>、<code>"GBR"</code>），本题很可能是 <code>.Candidate.pyCountryCode</code> 和 <code>CAN</code>。<b>以截图为准</b>：Property 字段有自动补全，输入 <code>.Candidate.</code> 看有哪些国家相关的属性；Value 的写法（加不加引号、CAN 还是 Canada）照截图一个字不差地填，因为属性条件是<b>精确匹配</b>（文档），差一个字母，加拿大候选人就拿不到变体。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>CIRCUMSTANCE BY 区有两个选项：<b>Template</b>（多变量，08 用）和 <b>Property and Date</b>（单变量和日期，本题用）。</li>
+    <li>同一个 Property and Date 区还能填 Date property / Start Date / End Date，本题不填（06 的 <a href="06.Circumstancing-Case-processing.html#t3-2">3.2</a>）。</li>
+    <li>文档：同名 Rule 的属性变体必须用<b>同一个属性</b>。如果以后还想按国家给美国候选人另做一封，可以再建一个"国家 = USA"的变体；但想按别的属性（比如职级）再分，就得改用多变量（<a href="06.Circumstancing-Case-processing.html#t2-4">06 的 2.4</a>）。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 Create and open</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 <span class="kbd">Create and open</span>，打开新建的 <b>Correspondence: Offer letter</b> Rule 表单，准备改正文。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Save as 系列操作会把原 Rule 的内容复制到新 Rule 里，所以打开时正文和 base Rule 一样，Task 2 只需改不同的地方。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 本题 circumstance 的是哪个 Rule？为什么不是 Send Offer Letter Step？</summary>
+    <div class="ans">Correspondence Rule <b>OfferLetterEmail</b>。Step 只按名字引用邮件模板，circumstance 模板后 Step 不用改，运行时自动选版本。</div></details>
+  <details class="quiz"><summary>Q2. 为什么用单变量而不是多变量？</summary>
+    <div class="ans">决定用哪封信的只有<b>一个</b>因素：候选人国家是不是加拿大。一个属性用 Single 就够。</div></details>
+  <details class="quiz"><summary>Q3. Specialize by circumstance 在 Rule 表单的哪里？</summary>
+    <div class="ans">已签入时在 <span class="kbd">Save as</span> ▾ 里；已签出时在 <span class="kbd">Save</span> ▾ 里。</div></details>
+  <details class="quiz"><summary>Q4. 本题在 CIRCUMSTANCE BY 区选哪个选项？要填哪两个字段？</summary>
+    <div class="ans"><b>Property and Date</b>；填 <b>Property</b>（候选人国家属性）和 <b>Value</b>（加拿大）。</div></details>
+  <details class="quiz"><summary>Q5. 变体建好后，Value 里多打了一个空格，会怎样？</summary>
+    <div class="ans">属性条件是<b>精确匹配</b>，加拿大候选人的值对不上，运行时会用 base Rule，收到 72 小时那封。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Define the behavior for the circumstance <span class="en">写变体的正文</span></h2>
+  <div class="meta">对应 Task 2 · 约 4 分钟 · 原页面小节：Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-single-variable/v10/in/92306/92331" target="_blank">原页面 ↗</a></div>
+
+  <p>Task 2 只有两句：把邮件正文改成原页面给出的内容；保存这个 circumstanced Rule。</p>
+
+  <h3 id="t2-1">2.1 确认打开的是变体</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>改之前看一眼表单头部：应有 <b>Circumstanced</b> 链接，点开能看到 1.4 填的条件（06 的 <a href="06.Circumstancing-Case-processing.html#t3-5">3.5</a>）。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>变体和 base Rule <b>同名</b>，从 Application Explorer 或 Records 里打开时容易点错。改错成 base Rule，所有候选人都会收到 5 个工作日那封。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ 改邮件正文</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>把正文改成原页面 Task 2 给出的文本（照原页面逐字输入）。结构是：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">段落</th><th style="width:40%">内容</th><th>里面的属性引用</th></tr>
+    <tr><td>称呼</td><td>Dear + 候选人全名</td><td><code>&lt;&lt;.Candidate.pyFullName&gt;&gt;</code></td></tr>
+    <tr><td>第 1 段</td><td>录用的职位、汇报对象、起薪</td><td><code>&lt;&lt;.Position.JobTitle&gt;&gt;</code>、<code>&lt;&lt;.Position.Manager&gt;&gt;</code>、<code>&lt;&lt;.OfferedSalary&gt;&gt;</code></td></tr>
+    <tr><td>第 2 段 ★</td><td>请在 <b>five business days</b> 内告知接受还是拒绝</td><td>—（这是和 base Rule 不同的地方）</td></tr>
+    <tr><td>第 3 段</td><td>欢迎加入、有问题随时联系</td><td>—</td></tr>
+    <tr><td>落款</td><td>Regards + 招聘负责人</td><td><code>&lt;&lt;.Position.Recruiter&gt;&gt;</code></td></tr>
+  </table>
+  </div>
+  <ol start="2">
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><code>&lt;&lt;.属性&gt;&gt;</code> 是 Correspondence 里的<b>属性引用</b>，发信时替换成 Case 里的实际值。<code>.Candidate</code>、<code>.Position</code> 是 Case 上的嵌入页（候选人、职位），<code>.OfferedSalary</code> 直接在 Case 上。</li>
+    <li>引用的写法要和原页面一样（大小写、点号、双尖括号），否则发信时那一处会是空的或原样输出。</li>
+    <li>06 的 <a href="06.Circumstancing-Case-processing.html#t2-1">2.1</a>：变体只写和预期行为不同的部分。本题不同的只有第 2 段那句期限。</li>
+  </ul>
+  <div class="box tip">
+    <b>省事的改法</b>
+    1.5 说过新 Rule 带着 base Rule 的正文。如果 base 正文除期限外和原页面给的一样，只改第 2 段即可；如果不一样，就按原页面整段替换，判分以原页面文本为准。
+  </div>
+
+  <h3 id="t2-3">2.3 保存与验证</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>保存后，在 Application Explorer 里找到 OfferLetterEmail：前面应出现<b>折叠箭头</b>，展开能看到加拿大那个 circumstance（06 的 3.5）。</li>
+    <li>再打开 base Rule，确认正文仍是 72 小时那封、没有被改动。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：跑一个 Case 看效果（可选，待实例核实）</b>
+    Challenge 不要求测试。想看效果的话：新建一个 Candidate Case，在收集候选人信息时把国家填成加拿大（值要和 1.4 的 Value 完全一致），推进到 Send Offer Letter 之后，在 Case 的历史 / 附件（发出的邮件通常会作为 correspondence 记录在 Case 上）里看邮件正文，应是 5 个工作日；再建一个非加拿大候选人的 Case 对比，应是 72 小时。具体在哪个面板看发出的邮件，以实例为准。
+  </div>
+  <div class="box">
+    <b>常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">现象</th><th>原因与处理</th></tr>
+      <tr><td>所有候选人都收到 5 个工作日那封</td><td>改的是 base Rule，不是变体（2.1）。把 base 改回去，重新打开带 Circumstanced 链接的那个</td></tr>
+      <tr><td>加拿大候选人收到 72 小时那封</td><td>Value 和 Case 里的值对不上（精确匹配），或 Property 选错了（1.4 补充二）</td></tr>
+      <tr><td>Application Explorer 里没有折叠箭头</td><td>变体没保存，或 Add to Ruleset 选到了不在当前应用里的 Ruleset</td></tr>
+      <tr><td>邮件里职位、薪资是空的</td><td>属性引用打错了（2.2），对照原页面逐个核对</td></tr>
+      <tr><td>保存时提示 Ruleset 锁定</td><td>Add to Ruleset 选了锁定的版本，改选 HRApps 未锁定的版本</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t2-q">2.4 自测</h3>
+  <details class="quiz"><summary>Q1. 改正文之前，怎样确认打开的是变体而不是 base Rule？</summary>
+    <div class="ans">看表单头部有没有 <b>Circumstanced</b> 链接，点开能看到 1.4 设的国家条件。</div></details>
+  <details class="quiz"><summary>Q2. 变体正文和 base Rule 的实质区别是哪一句？</summary>
+    <div class="ans">答复期限：变体写 <b>five business days</b>，base 是 72 小时。</div></details>
+  <details class="quiz"><summary>Q3. <code>&lt;&lt;.Position.Recruiter&gt;&gt;</code> 在发信时会变成什么？</summary>
+    <div class="ans">替换成 Case 上 Position 嵌入页里 Recruiter 的实际值（招聘负责人），作为落款。</div></details>
+  <details class="quiz"><summary>Q4. 做完后在 Application Explorer 里能看到什么变化？</summary>
+    <div class="ans">OfferLetterEmail 前出现<b>折叠箭头</b>，展开列出加拿大那个 circumstance。</div></details>
+  <details class="quiz"><summary>Q5.（补充）HR 又说美国候选人要 7 天。还能用单变量吗？如果说"高级职位要 7 天"呢？</summary>
+    <div class="ans">美国：能，再建一个按<b>同一个国家属性</b>、值为美国的变体。高级职位：不能再用另一个属性做单变量变体（同名 Rule 只能用同一个属性），要改用<b>多变量</b>（Template + Definition），即 08 的做法。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Correspondence / Correspondence template</td><td>通信（邮件模板）</td><td>邮件正文的 Rule，本题的 OfferLetterEmail</td></tr>
+    <tr><td>Send Offer Letter</td><td>发送录用信</td><td>Candidate Case Type 里引用模板的 Send email Step</td></tr>
+    <tr><td>OfferLetterEmail</td><td>录用邮件</td><td>Rule 名（Identifier）；Label 是 Offer letter</td></tr>
+    <tr><td>Specialize by circumstance</td><td>按情境特殊化</td><td>Save as ▾ 里建变体的菜单项</td></tr>
+    <tr><td>Property and Date</td><td>属性与日期</td><td>CIRCUMSTANCE BY 区里单变量 / 日期的选项</td></tr>
+    <tr><td>Property / Value</td><td>属性 / 值</td><td>要评估的属性和比较值，精确匹配</td></tr>
+    <tr><td>Base Rule</td><td>基础 Rule</td><td>72 小时那封，非加拿大候选人用</td></tr>
+    <tr><td>Circumstanced Rule</td><td>情境变体</td><td>5 个工作日那封，加拿大候选人用</td></tr>
+    <tr><td>Property reference <code>&lt;&lt;.X&gt;&gt;</code></td><td>属性引用</td><td>发信时替换成 Case 里的值</td></tr>
+    <tr><td>Circumstanced（链接）</td><td>情境链接</td><td>变体表单头部，查看条件</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Step vs Correspondence Rule</h4><p>Step 决定<b>什么时候发、发给谁</b>；Correspondence 决定<b>写什么</b>。circumstance 的是后者，前者不动。</p></div>
+    <div class="card"><h4>Label vs Identifier</h4><p>Offer letter 是 Label，可以改；OfferLetterEmail 是 Identifier，变体必须和 base 同名，不能改。</p></div>
+    <div class="card"><h4>Base Rule vs 变体</h4><p>名字一样、打开时容易混。变体表单头部有 <b>Circumstanced</b> 链接，base 没有。</p></div>
+    <div class="card"><h4>Template vs Property and Date</h4><p>CIRCUMSTANCE BY 区的两个选项。本题一个属性，选 <b>Property and Date</b>；08 两个属性组合，选 <b>Template</b>。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1：变体</h3>
+  <ul>
+    <li>☐ 是从 Candidate Case Type 的 <b>Send Offer Letter</b> Step 找到 OfferLetterEmail 的</li>
+    <li>☐ 用 <b>Specialize by circumstance</b> 建的，Identifier 仍是 <code>OfferLetterEmail</code></li>
+    <li>☐ CIRCUMSTANCE BY 是 Property and Date，Property 和 Value 与原页面截图一致</li>
+    <li>☐ 存在 HRApps 应用里未锁定的 Ruleset 版本</li>
+  </ul>
+  <h3>Task 2：正文</h3>
+  <ul>
+    <li>☐ 改的是<b>变体</b>（表单头部有 Circumstanced 链接）</li>
+    <li>☐ 第 2 段写的是 <b>five business days</b></li>
+    <li>☐ 五个属性引用（pyFullName、JobTitle、Manager、OfferedSalary、Recruiter）都和原页面一致</li>
+    <li>☐ 已保存</li>
+  </ul>
+  <h3>验证</h3>
+  <ul>
+    <li>☐ Application Explorer 里 OfferLetterEmail 有折叠箭头，展开看到加拿大的 circumstance</li>
+    <li>☐ Base Rule 正文没变（仍是 72 小时）</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    Rule 名 <code>OfferLetterEmail</code>：Offer、Letter、Email 三个首字母大写，中间无空格。属性引用 <code>pyFullName</code> 的 py 小写、F 和 N 大写；<code>OfferedSalary</code> 是 Offered 不是 Offer。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="06.Circumstancing-Case-processing.html">06. Module "Circumstancing Case processing"</a>（本题的原理，重点 3.1、3.5）。</li>
+    <li><b>路线上的下一项</b>：<a href="08.Circumstancing-Rules-on-multiple-variables.html">08. Challenge "Circumstancing Rules on multiple variables"</a>（3 Tasks，20 min）：同样是 circumstance 一封邮件，但按"是否合同工 + 国家"两个属性，要先建 template 和 definition。</li>
+    <li><b>所属 Mission</b>：Application Development Intermediate v6。</li>
+    <li><b>本目录已有的相关笔记</b>：<a href="05.Configuring-application-Rulesets.html">05 Configuring application Rulesets</a>（同一个 HRApps 实例；1.4 的 Add to Ruleset 要选未锁定版本）、<a href="03.Skimming-a-Ruleset.html">03 Skimming a Ruleset</a>（HRApps 的 Ruleset 版本是在那里撇上去的）。</li>
+    <li><b>CSA 路线的相关笔记</b>：<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html#t1-5">CSA 21 的 1.5</a>（邮件模板）、<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html#t1-6">1.6</a>（Send email Step）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.html#t2">12 Application Development Intermediate Mission Exercise</a>（US-3102 按 CountryCode = USA 给 Correspondence 做单变量变体，并且要先改 base，比本题多一步）</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="16.Configuring-parallel-processing.html">16 Configuring parallel processing</a>（同一个 Candidate Case Type，把单个面试改成 Split For Each 多位面试官并行）</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="20.Configuring-Flow-Action-post-processing.html">20 Configuring Flow Action post-processing</a>（同一个 Candidate：把候选人提前加为干系人，offer letter 一类邮件才发得到他）</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做完后试着回答：如果加拿大的规定取消了，最省事的处理是什么？（答：把变体设成 Withdrawn，06 的 <a href="06.Circumstancing-Case-processing.html#t3-4">3.4</a>：加拿大候选人重新用 base Rule，流程不动。）
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Circumstancing Rules on a single variable」Challenge (v10) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

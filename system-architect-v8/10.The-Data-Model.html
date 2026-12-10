@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Data Model</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">The Data Model</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="10.The-Data-Model.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data modeling</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Data Model 是什么、有什么用</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Conceptual Data Model</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Logical Data Model</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Physical Data Model</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Data Records</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Data Record 是什么</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 用 Data Record 约束可选值</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 改记录 vs 改字段</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 本地存储：Records 标签页</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 外部数据源</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li><a href="#t3">3. Data Pages &amp; Visual Data Model</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Data Page 是什么</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 解耦：本模块最重要的思想</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Visual Data Model</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 三个默认 Data Page</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 Simulated Data Page</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 自测</a></li>
+    <li><a href="#t4">4. Integration Designer</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 Integration Designer 是什么</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Integration Map</a></li>
+    <li class="lvl2"><a href="#t4-q">4.3 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#quiz">6. 模块综合测验</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>The Data Model</h1>
+  <div class="cn">数据模型 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics + Quiz</span>
+    <span class="tag">约 50 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>09 模块讲的是<b>单个字段</b>：怎么定义、怎么算、怎么摆进 View。但真实应用里字段有几百个，散着放会乱成一团。
+  这个模块回答的核心问题是：<b>这些字段应该怎样组织成一套结构，数据又该从哪里来？</b>
+  答案分两半：用 <b>data object（数据对象）</b>把相关字段打包成业务实体，用 <b>Data Page（数据页）</b>把"数据从哪来"和"应用怎么用数据"彻底隔开。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>为一个应用做数据建模。</li>
+    <li>说出 Data Record 在应用中扮演的角色。</li>
+    <li>把 Data Record 添加到一个 data object 里。</li>
+    <li>识别 Case Type 与 data object 之间的关系。</li>
+    <li>描述 data object、Data Page 和 system of record（记录系统）三者之间的关系。</li>
+    <li>说出 Integration Designer 的用途。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/data-model/v4/in/96211" target="_blank">Module: The Data Model (v4)</a></td><td>—</td></tr>
+    <tr><td>1. Data modeling</td><td><a href="https://academy.pega.com/topic/data-modeling/v4/in/96211/66521" target="_blank">Topic: Data modeling (v4)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Data modeling / The Conceptual Data Model / The Logical Data Model / The Physical Data Model</span></td><td>15 min</td></tr>
+    <tr><td>2. Data Records</td><td><a href="https://academy.pega.com/topic/data-records/v6/in/96211/66521" target="_blank">Topic: Data Records (v6)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Data Records / Data Records and data objects / Local data storage / External data sources</span></td><td>10 min</td></tr>
+    <tr><td>3. Data Pages &amp; Visual Data Model</td><td><a href="https://academy.pega.com/topic/data-pages-and-visual-data-model/v4/in/96211/66521" target="_blank">Topic: Data Pages and the Visual Data Model (v4)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Data Pages and the Visual Data Model / Default Data Pages for data objects / Simulated Data Pages</span></td><td>10 min</td></tr>
+    <tr><td>4. Integration Designer</td><td><a href="https://academy.pega.com/topic/integration-designer/v7/in/96211/66521" target="_blank">Topic: Integration Designer (v7)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Integration Designer / Integration Map</span></td><td>5 min</td></tr>
+    <tr><td>6. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这两张图</h3>
+  <p><b>第一张图：数据的四层结构。</b>从上往下读，一层比一层具体。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Data Model（数据模型）</div>
+      <div class="d">一个组织<b>全部数据元素及其相互连接</b>的可视化表示。整个应用的数据蓝图。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">data object（数据对象）</div>
+      <div class="d">描述<b>一个业务实体</b>的结构，把一组相关字段打包。例如 Customer。<b>可以被应用里所有 Case Type 复用。</b></div>
+    </div>
+    <div class="lvl process">
+      <div class="t">field（字段）</div>
+      <div class="d">描述实体的<b>一个属性</b>，由名字和 Field Type 组成。例如 First name、Last name、Email、Phone。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Data Record（数据记录）</div>
+      <div class="d">给这些字段<b>各填上一个值</b>，构成 data object 的<b>一个实例</b>。本地存储时，一条 Data Record 就是数据库表里的<b>一行</b>。</div>
+    </div>
+  </div>
+
+  <p><b>第二张图：数据模型的三个阶段。</b>同一份业务数据，在项目的不同阶段有三种表达方式。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">① Conceptual</div><div class="who">概念模型 · Business Architect + 相关方</div>
+      <ul><li>用业务语言：entity（实体）、attribute（属性）</li><li>产物是一张给业务看的图</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② Logical</div><div class="who">逻辑模型 · 翻译进 Pega</div>
+      <ul><li>entity → <b>data object</b></li><li>attribute → <b>field</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ Physical</div><div class="who">物理模型 · 数据实际怎么存、怎么取</div>
+      <ul><li>集成设置、Pega 本地库、外部 system of record</li><li>在 <b>Integration Designer</b> 里看</li></ul></div>
+  </div>
+  <p>本模块四个 Topic 正好沿着这条线走：Topic 1 讲三个阶段，Topic 2 讲数据本身（Data Record），Topic 3 讲数据怎么接进来（Data Page），Topic 4 讲在哪里总览全局（Integration Designer）。</p>
+
+  <div class="box tip">
+    <b>和 09 模块的衔接：field 的定义在这里被复述了一遍</b>
+    原页面在讲 Logical Data Model 时重新定义了一次 field：<b>可复用的 UI 组件，由名字和 Field Type 组成，Field Type 决定可录入数据的格式，每个字段为一个 Case 存一个值</b>。
+    这和 <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a> 讲的完全一致。
+    区别在于视角：09 站在"界面上要收集什么"的角度看字段，本模块站在"数据怎么组织"的角度看字段。同一个东西，两种看法。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    这个模块的交互图特别多，尤其是 Topic 3 和 Topic 4，正文只有寥寥几段，大部分知识点藏在"click the + icons"的图里，抓不到。
+    本页用<b>紫色"补充"框</b>标出这些位置，按 Pega Platform 的标准行为把图里应有的内容补写出来，一共 7 处：
+    概念模型转逻辑模型的对照、data object 与 field 如何组合、本地 Data Record 的存放、Visual Data Model 上的元素、三个默认 Data Page 的名字与用途、Integration Designer 落地页的内容、Integration Map 的元素。
+    每个 Topic 末尾原本还有一处在线小测（Check your knowledge），已用本页的自测题替代。其余内容均对应原页面正文。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data modeling <span class="en">数据建模</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Data modeling / The Conceptual Data Model / The Logical Data Model / The Physical Data Model
+    <a href="https://academy.pega.com/topic/data-modeling/v4/in/96211/66521" target="_blank">原页面 ↗</a></div>
+
+  <p>这一节不讲操作，讲方法论：一个应用的数据结构应该<b>怎样从业务讨论一步步变成系统配置</b>。</p>
+
+  <h3 id="t1-1">1.1 Data Model 是什么、有什么用</h3>
+
+  <div class="box tip">
+    <b>定义</b>
+    Data Model（数据模型）是一个组织<b>全部数据元素</b>以及<b>它们之间连接关系</b>的<b>可视化表示</b>。
+  </div>
+
+  <h4>设计得好的 Data Model 带来三个好处</h4>
+  <ul>
+    <li><b>高效复用（efficient reuse）</b>：一个 Customer 对象，所有 Case Type 都能用。</li>
+    <li><b>易于维护（easy maintenance）</b>：改一处，所有引用的地方都跟着变。</li>
+    <li><b>更强的适应性和可扩展性（adaptability and scalability）</b>：业务变化时结构撑得住。</li>
+  </ul>
+
+  <h4>它的主要用途</h4>
+  <p>Data Model 的<b>主要目的</b>是：定义应用为了<b>达成业务成果</b>所需要的数据。</p>
+  <p>但它还有一个同等重要的作用，原页面专门强调：Data Model 是<b>沟通的关键工具</b>，连接两类人。</p>
+  <div class="two">
+    <div class="card">
+      <h4>业务相关方（business stakeholders）</h4>
+      <p>他们定义<b>需求</b>：业务流程需要哪些数据、会产生哪些数据。</p>
+    </div>
+    <div class="card">
+      <h4>System Architect</h4>
+      <p>他们<b>依据需求</b>去构建应用。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>原页面的一条流程要求</b>
+    <b>Lead System Architect（主任系统架构师）应该在创建 data object 或 field 之前，先核验 Data Model。</b>
+    也就是说，建模是动手配置之前的一道关卡，不是配完再补的文档。
+  </div>
+
+  <h4>Pega 使用三种 Data Model 变体</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">变体</th><th style="width:22%">谁来做</th><th>关注什么</th></tr>
+    <tr><td><b>Conceptual</b><br>概念数据模型</td><td>Business Architect 与各类相关方</td><td>业务用什么<b>实体和属性</b>处理工作，以及它们之间的关系。</td></tr>
+    <tr><td><b>Logical</b><br>逻辑数据模型</td><td>翻译并细化到 Pega Platform</td><td>实体变成 <b>data object</b>，属性变成 <b>field</b>。</td></tr>
+    <tr><td><b>Physical</b><br>物理数据模型</td><td>—</td><td>数据在应用中<b>实际怎么存储、怎么访问</b>，即集成设置。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-2">1.2 Conceptual Data Model 概念数据模型</h3>
+  <p>由团队的 <b>Business Architect</b> 和各类相关方共同创建。为一个应用记录概念数据模型，<b>从理解三件事开始</b>：</p>
+  <ol>
+    <li>业务处理工作时用到的<b>数据实体（data entities）</b>；</li>
+    <li>这些实体的<b>属性（attributes）</b>；</li>
+    <li>这些数据元素之间的<b>关系（relationship）</b>。</li>
+  </ol>
+
+  <h4>原页面的例子：仓库里的图书库存</h4>
+  <p>原页面给的示意图展示了图书仓库库存模型中各关键元素的基本实体、属性和关系。拆开看：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">角色</th><th style="width:24%">在例子里是什么</th><th>说明</th></tr>
+    <tr><td><b>entity（实体）</b></td><td><b>Warehouse</b>（仓库）</td><td>业务中一个可以独立谈论的"东西"。</td></tr>
+    <tr><td><b>attribute（属性）</b></td><td><b>Name</b>、<b>City</b>、<b>Capacity</b></td><td>描述这个实体的一条条信息。</td></tr>
+    <tr><td><b>relationship（关系）</b></td><td>Warehouse 与 <b>Address</b>、<b>Inventory</b> 有直接关系</td><td>实体之间怎样关联。</td></tr>
+  </table>
+  </div>
+
+  <h4>怎么用它</h4>
+  <ul>
+    <li><b>把它当成一份"活文档"（living document）</b>。</li>
+    <li>和业务相关方讨论流程设计时拿出来用。它帮助业务方<b>把你识别出的数据实体看见</b>，从而更容易发现<b>流程或数据上的缺口</b>。</li>
+    <li><b>不需要把达成业务成果所需的每一条数据都建出来。</b>但在项目早期花时间做数据设计，可以在日后发现"业务的数据需求根本没搞清楚"时省下大量时间。</li>
+    <li>它的总体价值是<b>降低返工风险</b>——返工往往源于项目早期的误解。</li>
+    <li>随着项目推进、团队获得新认识，概念数据模型<b>可能会变</b>。但它仍然是应用开发讨论的<b>一个扎实起点</b>。</li>
+  </ul>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    概念模型是<b>画给业务看的</b>，不是画给系统看的。判断标准很简单：这张图能不能让一个不懂 Pega 的业务经理指着说"这里少了点东西"。能，就合格了。
+  </div>
+
+  <h3 id="t1-3">1.3 Logical Data Model 逻辑数据模型</h3>
+  <div class="box tip">
+    <b>定义</b>
+    逻辑数据模型就是<b>概念数据模型被翻译并细化到 Pega Platform 之后的样子</b>。
+  </div>
+
+  <h4>两个转换</h4>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">entity（实体）</div><div class="who">概念模型里的"东西"，如 Warehouse</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">data object（数据对象）</div><div class="who">Pega 里的结构</div></div>
+  </div>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">attribute（属性）</div><div class="who">概念模型里的信息条目，如 Name、City</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">field（字段）</div><div class="who">Pega 里的字段</div></div>
+  </div>
+
+  <h4>两个术语的正式定义</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">术语</th><th>原页面的定义</th></tr>
+    <tr><td><b>field</b><br>字段</td><td>在 Pega 里，字段是<b>可复用的 UI 组件</b>，由一个<b>名字</b>和一个 <b>Field Type</b> 构成。Field Type 决定这个字段能录入什么格式的数据。每个字段存储一个<b>与 Case 关联</b>的值。</td></tr>
+    <tr><td><b>data object</b><br>数据对象</td><td>一种<b>用于描述实体的结构</b>，做法是把<b>一组相关字段归到一起</b>。data object <b>可以在应用的所有 Case Type 之间复用</b>。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的 Note</b>
+    字段和 data object 会在本 Mission 后面的内容里更详细地讨论。字段部分在 <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a> 已经讲过；data object 之间的关系是下一个模块 11. Creating a data relationship 的主题。
+  </div>
+
+  <div class="box extra">
+    <b>补充一：概念模型怎样变成逻辑模型（原页面这里是一张"拖动竖线"的左右对比图）</b>
+    <p>原页面让你拖动图中间的竖线，用仓库场景对比两边。图片内容抓不到，按上文给出的转换规则，两边大致是这样：</p>
+    <div class="two">
+      <div class="card">
+        <h4>左边：Conceptual（概念模型）</h4>
+        <ul>
+          <li>实体框：<b>Warehouse</b></li>
+          <li>属性：Name、City、Capacity</li>
+          <li>连线：Warehouse → <b>Address</b>、Warehouse → <b>Inventory</b></li>
+          <li>用词是业务语言，没有任何 Pega 概念</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>右边：Logical（逻辑模型）</h4>
+        <ul>
+          <li>data object：<b>Warehouse</b></li>
+          <li>fields：Name（Text）、City（Text）、Capacity（Integer）</li>
+          <li>与 <b>Address</b>、<b>Inventory</b> 两个 data object 建立关系</li>
+          <li>每个属性都被指派了具体的 <b>Field Type</b></li>
+        </ul>
+      </div>
+    </div>
+    <b>翻译时真正要做的判断</b>：每个属性该用哪种 Field Type（这是 09 模块的内容），以及某个属性到底该留在本对象里、还是应该独立成一个新的 data object。
+    判断标准是："它自己有没有多个属性？"Address 有街道、城市、邮编等多项，所以独立成对象；Capacity 只是一个数字，留在 Warehouse 里做字段。
+  </div>
+
+  <div class="box extra">
+    <b>补充二：data object 和 field 怎样组合成逻辑模型（原页面这里是"点击 + 图标"的交互图）</b>
+    <p>原页面让你点 + 图标了解组合方式。按 Pega Platform 的标准行为，一个逻辑模型由这几种元素拼成：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">元素</th><th>作用</th><th>仓库例子</th></tr>
+      <tr><td><b>data object</b></td><td>一个业务实体的容器</td><td>Warehouse、Address、Inventory、Book</td></tr>
+      <tr><td><b>field</b></td><td>对象里的一条属性，带 Field Type</td><td>Warehouse.Name（Text）、Warehouse.Capacity（Integer）</td></tr>
+      <tr><td><b>data relationship</b><br>数据关系</td><td>把一个 data object 挂到另一个对象或 Case Type 上。分"单条"和"列表"两种</td><td>Warehouse 关联一条 Address；Warehouse 关联一个 Inventory 列表</td></tr>
+      <tr><td><b>Case Type 的 data model</b></td><td>Case 自己的字段，加上它引用的各个 data object</td><td>一次"补货"Case 引用 Warehouse 对象，自己再有补货数量等字段</td></tr>
+    </table>
+    </div>
+    关键在于<b>复用方向</b>：data object 定义一次，被多个 Case Type 引用；Case Type 不会被 data object 引用。<b>数据在中心，流程在外围</b>，这正是 04 模块 center-out 架构的落地形态。
+  </div>
+
+  <h3 id="t1-4">1.4 Physical Data Model 物理数据模型</h3>
+  <div class="box tip">
+    <b>定义</b>
+    物理数据模型反映的是数据<b>在应用中实际被存储和访问的样子</b>。
+  </div>
+  <ul>
+    <li>它的关注点是<b>访问组织数据所需的集成设置（integration settings）</b>。</li>
+    <li>这包括两类来源：<b>Pega 数据库里的本地存储</b>，以及组织使用的任何<b>外部 system of record（记录系统）</b>。</li>
+    <li>物理数据模型的细节，在 App Studio 的 <b>Integration Designer 落地页</b>上可以看到。</li>
+  </ul>
+  <p>原页面在这里就给出了 Integration Designer 的定义（Topic 4 会再讲一遍）：它在 App Studio 中提供<b>一个统一的位置</b>，用于访问应用中的 <b>data object</b>、<b>data object 之间的依赖关系</b>和 <b>system of record</b>，并让你看清定义物理数据模型的这些实体是<b>怎样连接</b>的。</p>
+
+  <div class="box tip">
+    <b>三层的一句话区分（考点）</b>
+    <b>Conceptual 回答"业务有哪些东西"，Logical 回答"在 Pega 里怎么表示"，Physical 回答"数据实际存在哪、怎么取"。</b>
+    从左到右，参与的人从业务方逐渐变成技术方，内容从业务语言逐渐变成集成配置。
+  </div>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. Data Model 的定义是什么？设计得好能带来哪三个好处？</summary>
+    <div class="ans">一个组织<b>全部数据元素及其之间连接关系</b>的<b>可视化表示</b>。三个好处：<b>高效复用</b>、<b>易于维护</b>、<b>更强的适应性与可扩展性</b>。</div></details>
+  <details class="quiz"><summary>Q2. 概念数据模型由谁创建？它最主要的价值是什么？</summary>
+    <div class="ans">由团队的 <b>Business Architect</b> 和各类相关方创建。主要价值是<b>沟通</b>：帮业务方看见已识别的数据实体，更容易发现流程或数据的缺口，从而<b>降低因早期误解导致的返工风险</b>。</div></details>
+  <details class="quiz"><summary>Q3. 从概念模型到逻辑模型，entity 和 attribute 分别变成了什么？</summary>
+    <div class="ans">entity（实体）→ <b>data object</b>；attribute（属性）→ <b>field</b>。</div></details>
+  <details class="quiz"><summary>Q4. data object 的定义里，哪一句话说明了它的复用范围？</summary>
+    <div class="ans">"data object <b>可以在应用的所有 Case Type 之间复用</b>。"这就是为什么建模值得花时间：一个对象定义好，整个应用受益。</div></details>
+  <details class="quiz"><summary>Q5.（补充）Lead System Architect 应该在什么时候核验 Data Model？为什么这个时点重要？</summary>
+    <div class="ans">在<b>创建 data object 或 field 之前</b>。因为一旦开始配置，结构上的错误就会扩散到各个 Case Type 和 View 里，改起来代价远高于在图纸阶段改。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Data Records <span class="en">数据记录</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Data Records / Data Records and data objects / Local data storage / External data sources
+    <a href="https://academy.pega.com/topic/data-records/v6/in/96211/66521" target="_blank">原页面 ↗</a></div>
+
+  <p>Topic 1 讲的是"结构"，这一节讲"装进结构里的具体数据"。这是本模块最容易和 Case 数据搞混的一节，务必把 2.3 看清楚。</p>
+
+  <h3 id="t2-1">2.1 Data Record 是什么</h3>
+
+  <h4>先扩充一下 data object 的定义</h4>
+  <p>原页面在这里给了 data object 一个更完整的说法：data object 是<b>可复用的构件（reusable building blocks）</b>，它收集并组织 <b>field、Data Page、View 以及其他元素</b>。
+  注意这比 Topic 1 的定义多了两样：data object 里不只有字段，还带着取数用的 Data Page 和展示用的 View。</p>
+
+  <div class="box tip">
+    <b>Data Record 的定义</b>
+    在 Case 处理过程中，与一个 data object 关联的各个元素会<b>被赋值</b>。
+    这些<b>字段与值的唯一组合</b>，构成了该 data object 的<b>一个实例</b>，这个实例就叫 <b>Data Record（数据记录）</b>。
+  </div>
+  <ul>
+    <li>当数据<b>本地存储在 Pega 数据库</b>里时，<b>每一条 Data Record 就是数据库表里的一行</b>。</li>
+    <li>把 Data Record 加进一个 data object 之后，就可以在 <b>form 或 View</b> 中引用这些记录。</li>
+  </ul>
+
+  <h4>data object 与 Data Record 的关系</h4>
+  <p>data object 代表<b>关键业务实体</b>，它包含描述该实体所必需的<b>全部字段</b>。原页面的例子：First name、Last name、Email、Phone 这几个字段用来描述一位客户，所以它们被存放在 <b>Customer data object</b> 里。</p>
+  <p>而一个 data object 的 Data Record，就是<b>为描述该对象的每一个字段各赋一组值</b>。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%"></th><th>Customer data object（结构）</th><th>三条 Data Record（数据）</th></tr>
+    <tr><td>字段</td><td>First name / Last name / Email / Phone</td><td>—</td></tr>
+    <tr><td>记录 1</td><td rowspan="3" style="vertical-align:middle;color:var(--muted)">结构只有一份，<br>记录可以有成千上万条</td><td>张伟 / 张 / zhang@example.com / 138…</td></tr>
+    <tr><td>记录 2</td><td>李娜 / 李 / li@example.com / 139…</td></tr>
+    <tr><td>记录 3</td><td>王芳 / 王 / wang@example.com / 137…</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 09 模块的衔接：三个"实例"概念串起来</b>
+    <b>Case Type → Case</b> 是流程的模板与实例（02 模块）；<b>data object → Data Record</b> 是数据的模板与实例（本模块）；
+    <b>field → data element</b> 是字段与它存的那个值（09 模块）。三组都是"定义一次、实例很多"，记住这个模式，后面的概念都好理解。
+  </div>
+
+  <h3 id="t2-2">2.2 用 Data Record 约束可选值</h3>
+  <ul>
+    <li>一份 Data Record 清单，<b>可以用来定义某个 View 中字段的"允许值"</b>。</li>
+    <li>但要注意：<b>并不是所有字段都受 Data Record 约束</b>。有些字段就是让用户自由填的。</li>
+    <li>用 Data Record 把输入值限制在有效选项内，好处是<b>减少错误</b>并<b>便于自动化</b>。</li>
+  </ul>
+
+  <h4>原页面的例子：旅行应用里的机场下拉框</h4>
+  <p>一个旅行应用用下拉控件显示机场清单，供用户搜索航班。</p>
+  <ul>
+    <li>有一个 <b>airport data object</b> 关联到该 Case Type。</li>
+    <li>每个机场由 <b>code（代码）、city（城市）、country（国家）</b> 三项分别描述。</li>
+    <li><b>每一组描述某个机场的值，就是一条 Data Record。</b></li>
+    <li>因为机场数据<b>不会随 Case 不同而变化</b>，用 Data Record 就保证了<b>数据一致性（data consistency）</b>。</li>
+  </ul>
+
+  <h4>Data Record 在界面上怎么显示</h4>
+  <ul>
+    <li>Data Record <b>默认以一个可选择的列表（selectable list）</b>呈现。</li>
+    <li>你可以<b>挑选列表里显示哪一个字段</b>。</li>
+    <li>用户选中之后，<b>其余数据显示在表单里</b>。</li>
+    <li>原页面的图：下拉菜单里显示的是<b>机场代码</b>；用户选定代码后，<b>city 和 country 的值随之更新</b>。</li>
+  </ul>
+  <div class="flow">
+    <div class="st"><div class="name">① 下拉框</div><div class="who">只显示一个字段：Airport code</div><ul><li>PEK</li><li>PVG</li><li>CAN</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② 用户选中 PVG</div><div class="who">选定一条 Data Record</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ 表单其余部分自动填充</div><div class="who">City = Shanghai<br>Country = China</div></div>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>选一个字段给人看，选中之后整条记录都到手。</b>这就是 Data Record 下拉框和普通 Picklist 最大的区别：Picklist 只给你一个值，Data Record 给你一整行。
+  </div>
+
+  <h3 id="t2-3">2.3 改记录 vs 改字段（本节最重要的判断）</h3>
+  <p>原页面用一段话讲了一个很容易被忽略、但在真实项目里天天要判断的问题：<b>什么样的数据变化需要动业务流程，什么样的不需要。</b></p>
+  <div class="two">
+    <div class="card">
+      <h4>改 Data Record —— 通常<b>不需要</b>改业务流程</h4>
+      <p>原页面原话的意思是：对一条 Data Record 的更改，一般不要求改变业务流程本身。</p>
+      <p><b>例子</b>：新增一位客户、更新某位客户的电话。这<b>不会改变企业处理客户数据的方式</b>。</p>
+    </div>
+    <div class="card">
+      <h4>改 data object 里的 field —— <b>代表</b>业务方式的改变</h4>
+      <p>对 Customer data object 内部所<b>存储字段</b>的更改，代表企业<b>处理信息的方式发生了变化</b>。</p>
+      <p><b>例子</b>：企业想在服务中增加订阅等级，于是加一个 <b>Subscription level</b> 字段，并要求所有新客户在开户时<b>必须选择一个订阅等级</b>。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>为什么这个区分重要</b>
+    它决定了一次变更要走多重的流程。加一条记录是<b>日常数据维护</b>，业务人员自己就能做；加一个字段则会波及 View、校验规则、下游报表，属于<b>应用变更</b>，要走开发和测试。
+    面对"能不能加个东西"的需求时，先问：<b>是多一行，还是多一列？</b>
+  </div>
+
+  <h3 id="t2-4">2.4 本地存储：Records 标签页</h3>
+  <p>在 Pega 应用里，创建和使用 Data Record 来访问信息有好几种方式。第一种是<b>存在 Pega 自己的库里</b>。</p>
+  <ul>
+    <li>Data Record 可以<b>直接从 data object 的 Records 标签页录入</b>。</li>
+    <li>这样你就能<b>直接把数据输进应用</b>，并<b>本地存储在 Pega 数据库的表里</b>，<b>全程不需要直接访问数据库</b>。</li>
+  </ul>
+
+  <div class="box extra">
+    <b>补充三：本地 Data Record 在 App Studio 里的样子（原页面这里是"点击 + 图标"的交互图）</b>
+    <p>按 Pega Platform 的标准行为，本地存储的 Data Record 在 App Studio 中是这样组织的：</p>
+    <ul>
+      <li><b>入口</b>：App Studio → 左侧 <b>Data</b> → 选中一个 data object → 顶部的 <b>Records</b> 标签页。旁边通常还有 Data model（管字段）和 Sources / Integration（管数据来源）等标签页。</li>
+      <li><b>界面</b>：一张表格，<b>列是这个 data object 的字段，行是一条条 Data Record</b>。这直观地印证了"一条记录就是表里的一行"。</li>
+      <li><b>操作</b>：可以逐条新增、编辑、删除，通常也支持<b>批量导入</b>（例如上传一份机场清单的表格文件）。</li>
+      <li><b>适合放什么</b>：数量有限、变化不频繁、全应用共用的<b>参考数据</b>，例如机场清单、国家清单、服务类型、优先级等级。</li>
+    </ul>
+    <b>注意区分</b>：这里存的是<b>参考数据</b>，不是 Case 数据。客户在某次预订中选了哪个机场，那是 Case 的数据；机场清单本身则是 Data Record。
+  </div>
+
+  <h3 id="t2-5">2.5 外部数据源</h3>
+  <p>第二种方式：把 data object 配置成<b>从外部数据源取数</b>，例如一个数据库或一个 Web 服务。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%"></th><th>本地存储</th><th>外部数据源</th></tr>
+    <tr><td>每一行数据还算不算 Data Record</td><td>算</td><td><b>仍然算</b></td></tr>
+    <tr><td>数据存在哪</td><td>Pega 数据库的表里</td><td><b>不存在 Pega Platform 里</b></td></tr>
+    <tr><td>Case 怎么拿到值</td><td>直接从本地表读</td><td>用与该 data object 关联的<b>集成设置和 Data Page</b> 去引用已配置的外部数据源，由它提供字段的值</td></tr>
+    <tr><td>典型场景</td><td>机场清单、国家清单</td><td>原页面的例子：<b>线上生鲜配送应用</b>引用超市的<b>外部商品数据库</b>，取回可下单的商品清单</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的 Note</b>
+    关于配置外部数据源的更多信息，见官方文档 About the Connector and Metadata wizard。本模块不展开，Topic 3 会讲 Data Page 在其中扮演的角色。
+  </div>
+  <div class="box tip">
+    <b>和 04 模块的衔接</b>
+    <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a> 讲过"向下与记录系统集成，且集成层可替换"。
+    这里就是那条原则的具体机制：<b>数据在不在 Pega 里，对应用来说不该有区别</b>，因为中间隔着 Data Page。下一节专门讲这件事。
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Data Record 的定义是什么？本地存储时它对应数据库里的什么？</summary>
+    <div class="ans">构成一个 data object <b>实例</b>的、<b>字段与值的唯一组合</b>。本地存储在 Pega 数据库时，一条 Data Record 就是表里的<b>一行</b>。</div></details>
+  <details class="quiz"><summary>Q2. 机场下拉框里只显示机场代码，选中后城市和国家自动出现。这说明了 Data Record 的什么特性？</summary>
+    <div class="ans">Data Record <b>默认以可选择列表呈现</b>，你可以<b>指定列表里显示哪个字段</b>；用户选中后，<b>其余字段的值在表单中随之更新</b>。选中的是一整条记录，不只是一个值。</div></details>
+  <details class="quiz"><summary>Q3. "新增一位客户"和"给 Customer 对象加一个 Subscription level 字段"，哪一个代表业务处理信息方式的改变？</summary>
+    <div class="ans">后者。<b>改 Data Record</b>（加一位客户）通常不需要改业务流程；<b>改 data object 里的字段</b>（加 Subscription level）则代表企业处理信息的方式变了，还会要求新客户开户时必须选择订阅等级。</div></details>
+  <details class="quiz"><summary>Q4. data object 配置成从外部数据库取数后，那些数据还算不算 Data Record？Case 靠什么拿到值？</summary>
+    <div class="ans"><b>仍然算</b> Data Record，只是<b>不存储在 Pega Platform 里</b>。Case 靠与该 data object 关联的<b>集成设置和 Data Page</b> 去引用外部数据源来获取字段值。</div></details>
+  <details class="quiz"><summary>Q5.（补充）机场清单应该录在哪里？某次订票时用户选中的那个机场，又属于什么数据？</summary>
+    <div class="ans">机场清单是<b>参考数据</b>，录在 airport data object 的 <b>Records 标签页</b>里，本地存储在 Pega 数据库。而用户在某次订票中<b>选中的那个机场</b>属于<b>这个 Case 的数据</b>。同样一份机场信息，一个是清单、一个是选择结果，不要混。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Data Pages and the Visual Data Model <span class="en">数据页与可视化数据模型</span></h2>
+  <div class="meta">对应 Topic 3 · 约 10 分钟 · 原页面小节：Data Pages and the Visual Data Model / Default Data Pages for data objects / Simulated Data Pages
+    <a href="https://academy.pega.com/topic/data-pages-and-visual-data-model/v4/in/96211/66521" target="_blank">原页面 ↗</a></div>
+
+  <p>这一节是整个模块的<b>思想核心</b>。前两节讲"数据是什么"，这一节讲"数据怎么进到应用里"，以及为什么这个中间层如此重要。</p>
+
+  <h3 id="t3-1">3.1 Data Page 是什么</h3>
+  <div class="box tip">
+    <b>定义</b>
+    在 App Studio 中，<b>Data Page（数据页）</b>展示你的应用<b>如何使用数据</b>，并<b>定义与某个 data object 关联的数据</b>。
+    一句话概括它的角色：<b>Data Page 在 Data Record 和你的应用之间提供连接。</b>
+  </div>
+
+  <h4>原页面的例子：线上订单</h4>
+  <p>一个 <b>Online Order</b> Case Type 处理来自网站的订单。应用通过 <b>Customer data object</b> 从<b>外部的 system of record</b> 获取客户信息。</p>
+  <p>为 Customer data object 定义的那个 Data Page，负责两件事：</p>
+  <ol>
+    <li><b>怎样连接到这个 system of record</b>（连接方式）。</li>
+    <li><b>把哪些字段映射到 data object 里</b>（字段映射）。原页面的例子中，<b>Customer query 字段映射到 Customer data object</b>。</li>
+  </ol>
+  <p>于是就有了这个效果：<b>Data Page 让应用能够用源数据填充一个数据引用</b>（本例中是详细的客户信息），而<b>开发者完全不需要知道这些数据是怎么存的、存在哪里</b>。</p>
+
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">外部 system of record</div><div class="who">客户主数据库</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Data Page</div><div class="who">怎么连 + 映射哪些字段</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">Customer data object</div><div class="who">应用看到的统一结构</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#1c7ed6"><div class="name">View / Case</div><div class="who">用户看到客户信息</div></div>
+  </div>
+
+  <h3 id="t3-2">3.2 解耦：本模块最重要的思想</h3>
+  <p>原页面用一整段强调这件事：<b>把数据集成与应用本身分离开</b>，使得开发者可以<b>更新某个 data object 的数据来源，而不影响应用使用这些数据的方式</b>。</p>
+  <h4>原页面给的场景</h4>
+  <p>在 Online Order 的例子里，假设你需要更换 Orders 数据的数据源。</p>
+  <ul>
+    <li>你<b>只需在 Data Page 里改数据源</b>。</li>
+    <li><b>不需要更新</b>把返回数据呈现给用户的那个 <b>View</b>。</li>
+    <li>所以，如果有一个新数据源更符合公司要求，你可以<b>直接在 Data Page 里换掉来源</b>，View 一行都不用动。</li>
+  </ul>
+  <div class="box tip">
+    <b>一句话记住</b>
+    <b>Data Page 是一道"防火墙"：左边换数据源，右边的界面毫无感觉。</b>
+    这是本模块最可能出考题的一句话，也是 Pega 数据架构的立身之本。
+  </div>
+  <div class="box tip">
+    <b>和 04 / 01 模块的衔接</b>
+    <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a> 讲"中心不动、上下可换"时比较抽象。这里给出了具体实现：
+    向下换记录系统，靠的就是 Data Page 这一层；向上换界面，靠的是 View 这一层。
+    <a href="01.Low-code-defined.html">01. Low-code defined</a> 里 U-Plus Bank 把集成层分离出去的案例，讲的也是同一件事。
+  </div>
+
+  <h3 id="t3-3">3.3 Visual Data Model 可视化数据模型</h3>
+  <div class="box tip">
+    <b>定义</b>
+    <b>Visual Data Model</b> 是一张<b>图</b>，它把 Data Page 提供的这些连接显示出来，从而让你<b>看清应用的 Data Model 以及各实体之间的关系</b>。
+  </div>
+  <p>它不只是只读的看板：<b>你可以在查看 Visual Data Model 的同时，更新、添加和删除字段。</b></p>
+
+  <div class="box extra">
+    <b>补充四：Visual Data Model 上有哪些元素（原页面这里是"点击 + 图标"的交互图）</b>
+    <p>原页面让你点 + 图标了解图上显示的各种实体以及如何与之交互。按 Pega Platform 的标准行为，这张图上通常包含：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">图上的元素</th><th>代表什么</th><th>可以做什么</th></tr>
+      <tr><td><b>Case Type 节点</b></td><td>应用里的一个 Case Type，例如 Online Order</td><td>看它引用了哪些 data object</td></tr>
+      <tr><td><b>data object 节点</b></td><td>一个业务实体，例如 Customer、Orders</td><td>展开看它的字段清单</td></tr>
+      <tr><td><b>字段清单</b></td><td>该对象内部的各个 field 及其 Field Type</td><td><b>直接在图上新增、修改、删除字段</b></td></tr>
+      <tr><td><b>连线</b></td><td>data relationship，或 Data Page 提供的取数连接</td><td>看清哪个对象由哪个来源供数</td></tr>
+      <tr><td><b>数据源标记</b></td><td>该对象是本地存储、还是来自外部 system of record</td><td>判断这条链路要不要配集成</td></tr>
+    </table>
+    </div>
+    实际使用时，它最大的价值是<b>回答"这个字段是从哪来的"</b>。在几十个对象的应用里，这张图比翻配置快得多。
+  </div>
+
+  <h3 id="t3-4">3.4 三个默认 Data Page</h3>
+  <p>原页面的说法很明确：<b>Pega Platform 为配置到 system of record 的 data object 提供三个默认 Data Page。</b>
+  例如为 <b>Request</b> data object 会自动生成三个 Data Page。</p>
+
+  <div class="box extra">
+    <b>补充五：这三个默认 Data Page 分别是什么（原页面这里是"点击 + 图标"的交互图）</b>
+    <p>原页面用 + 图标逐个介绍这三个 Data Page，图片内容抓不到。按 Pega Platform 的标准行为，为一个接到 system of record 的 data object 自动生成的三个 Data Page 分别承担这三种职责：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">类型</th><th style="width:26%">干什么</th><th>典型用途</th></tr>
+      <tr><td><b>列表型</b><br>（list / 返回多条）</td><td>取回该对象的<b>一批记录</b></td><td>填充下拉框、表格、搜索结果。例如"取回全部 Request"。</td></tr>
+      <tr><td><b>单条型</b><br>（single record / 按键取一条）</td><td>按标识取回<b>某一条记录的明细</b></td><td>用户在列表里选中一条后，加载它的完整字段。</td></tr>
+      <tr><td><b>可保存型</b><br>（savable）</td><td>把数据<b>写回</b> system of record</td><td>新建或更新一条记录时，把 Case 里的值存回外部系统。</td></tr>
+    </table>
+    </div>
+    记忆方法：<b>一个读多条、一个读一条、一个负责写。</b>读写分离是这三个 Data Page 的设计意图。
+    具体的命名规则和配置细节属于后面 <a href="48.Accessing-sourced-data-in-a-Case.html">48（Accessing sourced data in a Case）</a>和 <a href="49.Saving-data-to-a-system-of-record.html">49（Saving data to a system of record）</a>两个模块的内容，本模块只需要知道"有三个、各管一头"。<br><b>2026-09-24 补记：</b>48、49 的原文证实了这张表的三个概念：List 结构（<a href="48.Accessing-sourced-data-in-a-Case.html#t1-3">48 的 1.3</a>）、按键 Lookup 取一条（<a href="48.Accessing-sourced-data-in-a-Case.html#t2-1">48 的 2.1</a>、<a href="49.Saving-data-to-a-system-of-record.html#t1-5">49 的 1.5</a>）、Savable 模式写回（<a href="48.Accessing-sourced-data-in-a-Case.html#t1-5">48 的 1.5</a>、<a href="49.Saving-data-to-a-system-of-record.html#t1-2">49 的 1.2</a>）。但两个模块都没有列出"默认生成的三个 Data Page 叫什么名字"，名字仍待实例核实。
+    建议在实例里建一个接外部源的 data object，到 Data 区域看一眼自动生成的三个 Data Page，和这张表对照确认。
+  </div>
+
+  <h3 id="t3-5">3.5 Simulated Data Page 模拟数据页</h3>
+  <p>Data Page 可以是 <b>production-ready（可用于生产）</b> 的，也可以是 <b>simulated（模拟）</b> 的，取决于数据源的状态。</p>
+  <div class="two">
+    <div class="card">
+      <h4>Simulated Data Page</h4>
+      <p>创建一个<b>临时数据源</b>，一直用到<b>最终数据源准备好</b>为止。</p>
+      <p>开发和测试阶段可以放心使用模拟数据源。</p>
+    </div>
+    <div class="card">
+      <h4>上生产之前</h4>
+      <p><b>必须先配置好到最终数据源的连接</b>，Data Page 才算达到生产可用状态。</p>
+      <p>这和 02 模块讲的 draft mode 是同一类"先跑起来、上线前清干净"的机制。</p>
+    </div>
+  </div>
+  <p>在 App Studio 里，你可以<b>创建和查看</b>应用中的 Data Page，也可以<b>添加和替换数据源</b>。</p>
+  <div class="box tip">
+    <b>为什么这个机制很实用</b>
+    真实项目里，外部系统的接口往往比前端开发晚就绪好几周。有了模拟数据页，界面、流程、校验都能先做完并测试，等接口好了只换数据源，其他一律不动。
+    这正是 3.2 那道"防火墙"带来的直接红利。
+  </div>
+
+  <h3 id="t3-q">3.6 自测</h3>
+  <details class="quiz"><summary>Q1. 用一句话说清 Data Page 的作用。</summary>
+    <div class="ans">Data Page <b>在 Data Record 和应用之间提供连接</b>：它定义<b>怎样连接到数据源</b>以及<b>把哪些字段映射进 data object</b>，让应用能用源数据填充数据引用，而开发者不必知道数据存在哪、怎么存。</div></details>
+  <details class="quiz"><summary>Q2. 要把 Orders 数据换一个数据源，需要改动展示这些数据的 View 吗？为什么？</summary>
+    <div class="ans"><b>不需要</b>。因为数据集成与应用是<b>分离</b>的：只在 <b>Data Page 里换数据源</b>即可，应用使用这些数据的方式不受影响。</div></details>
+  <details class="quiz"><summary>Q3. Visual Data Model 除了"看"，还能做什么？</summary>
+    <div class="ans">还能<b>更新、添加和删除字段</b>。它是一张可以直接编辑的图，不是只读示意图。</div></details>
+  <details class="quiz"><summary>Q4. Pega 为什么样的 data object 自动生成默认 Data Page？生成几个？</summary>
+    <div class="ans">为<b>配置到 system of record 的 data object</b> 生成，共 <b>三个</b>默认 Data Page。原页面的例子是 Request data object。</div></details>
+  <details class="quiz"><summary>Q5. 外部接口还没做好，前端能不能先开发？靠什么机制？</summary>
+    <div class="ans">能。靠 <b>Simulated Data Page（模拟数据页）</b>建立一个<b>临时数据源</b>，供开发和测试使用。但<b>上生产前必须配置好到最终数据源的连接</b>。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Integration Designer <span class="en">集成设计器</span></h2>
+  <div class="meta">对应 Topic 4 · 约 5 分钟 · 原页面小节：Integration Designer / Integration Map · 原页面形式：正文极简，主要内容在两张交互图里
+    <a href="https://academy.pega.com/topic/integration-designer/v7/in/96211/66521" target="_blank">原页面 ↗</a></div>
+
+  <p>最后一节只有 5 分钟，讲的是<b>在哪里一眼看完整个物理数据模型</b>。Topic 1 的 1.4 已经提过一次，这里补全。</p>
+
+  <h3 id="t4-1">4.1 Integration Designer 是什么</h3>
+  <div class="box tip">
+    <b>定义</b>
+    Integration Designer 在 App Studio 中提供<b>一个统一的位置</b>，用于查看应用里的<b>全部 data object、Data Page、对象依赖关系和外部系统</b>，
+    并让你看清这些实体<b>是怎样连接起来的</b>。
+  </div>
+  <p>把它和前面三节连起来看：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">你想知道什么</th><th>去哪里看</th></tr>
+    <tr><td>这个业务实体有哪些字段</td><td>data object 的 <b>Data model</b> 标签页</td></tr>
+    <tr><td>这些字段具体有哪些取值</td><td>data object 的 <b>Records</b> 标签页（本地存储时）</td></tr>
+    <tr><td>某个对象的数据从哪来、怎么映射</td><td>它的 <b>Data Page</b></td></tr>
+    <tr><td>整个应用的数据来源全貌</td><td><b>Integration Designer</b></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的 Note</b>
+    关于模拟数据源的更多信息，见官方文档 Simulating data。这呼应了 3.5 讲的 Simulated Data Page：在 Integration Designer 上能看到哪些数据源还处于模拟状态。
+  </div>
+
+  <div class="box extra">
+    <b>补充六：Integration Designer 落地页上有什么（原页面这里是"点击 + 图标"的交互图）</b>
+    <p>这个 Topic 的正文只有两段，绝大部分内容都在这张交互图里，抓不到。按 Pega Platform 的标准行为，落地页上通常呈现：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">区域 / 列</th><th>显示什么</th><th>你能做什么</th></tr>
+      <tr><td><b>data object 清单</b></td><td>应用里所有的数据对象，按名称列出</td><td>点进去看字段、记录、数据源</td></tr>
+      <tr><td><b>数据源 / system of record</b></td><td>每个对象的数据来自哪里：Pega 本地，还是某个外部系统</td><td><b>添加或替换数据源</b></td></tr>
+      <tr><td><b>Data Page</b></td><td>为该对象生成或配置的数据页</td><td>查看连接配置与字段映射</td></tr>
+      <tr><td><b>依赖关系（dependencies）</b></td><td>哪些 Case Type 或其他对象引用了它</td><td>评估改动的影响范围</td></tr>
+      <tr><td><b>状态标记</b></td><td>数据源是 <b>simulated（模拟）</b> 还是可用于生产</td><td>上线前逐个清掉模拟源</td></tr>
+    </table>
+    </div>
+    实际工作中最常用的两个用途：<b>上线检查</b>（有没有漏掉的模拟数据源）和<b>影响分析</b>（改这个对象会波及谁）。
+  </div>
+
+  <h3 id="t4-2">4.2 Integration Map 集成地图</h3>
+  <div class="box tip">
+    <b>定义</b>
+    <b>Integration Map</b> 是一张图，画出应用中的 <b>data object、Case 和 system of record</b>，以及<b>它们各自的数据来源</b>。
+    它<b>可以选择性地显示在 Integration Designer 上方</b>。
+  </div>
+
+  <div class="box extra">
+    <b>补充七：Integration Map 上的元素（原页面这里也是"点击 + 图标"的交互图）</b>
+    <p>按 Pega Platform 的标准行为，这张图用不同的节点和连线表达数据流向：</p>
+    <div class="flow">
+      <div class="st"><div class="name">Case Type 节点</div><div class="who">例如 Online Order</div><ul><li>消费数据的一方</li></ul></div>
+      <div class="arrow">←</div>
+      <div class="st" style="background:#2b8a3e"><div class="name">data object 节点</div><div class="who">例如 Customer、Orders</div><ul><li>组织数据的中间层</li></ul></div>
+      <div class="arrow">←</div>
+      <div class="st" style="background:#868e96"><div class="name">system of record 节点</div><div class="who">外部系统或 Pega 本地库</div><ul><li>数据的真正来源</li></ul></div>
+    </div>
+    <p>箭头方向表示<b>数据从哪流向哪</b>。点击某个节点通常可以跳转到对应的 data object 或 Data Page 去查看细节。</p>
+    <b>Integration Designer 与 Integration Map 的分工</b>：Designer 是<b>清单式</b>的，适合逐项检查和修改；Map 是<b>图形式</b>的，适合快速理解全局和向别人讲解架构。两者看的是同一批数据。
+  </div>
+
+  <h3 id="t4-q">4.3 自测</h3>
+  <details class="quiz"><summary>Q1. Integration Designer 在 App Studio 里提供什么？它能看到哪四类东西？</summary>
+    <div class="ans">提供<b>一个统一的位置</b>，用于查看应用中的 <b>data object、Data Page、对象依赖关系、外部系统</b>，并展示它们之间是怎样连接的。</div></details>
+  <details class="quiz"><summary>Q2. Integration Designer 对应三种 Data Model 里的哪一种？</summary>
+    <div class="ans"><b>Physical Data Model（物理数据模型）</b>。Topic 1 明确说过：物理数据模型的细节在 App Studio 的 Integration Designer 落地页上可见。</div></details>
+  <details class="quiz"><summary>Q3. Integration Map 画的是什么？它显示在哪里？</summary>
+    <div class="ans">画的是应用中的 <b>data object、Case 和 system of record</b>，以及它们的数据来源。它<b>可以选择性地显示在 Integration Designer 的上方</b>。</div></details>
+  <details class="quiz"><summary>Q4.（补充）应用马上要上线，你想确认没有遗漏的模拟数据源，该去哪里看？</summary>
+    <div class="ans"><b>Integration Designer</b>。它列出每个 data object 的数据源及其状态，能看出哪些还是 <b>simulated</b>。原页面的 Note 也把模拟数据源的说明挂在这一节。</div></details>
+  <details class="quiz"><summary>Q5.（补充）Integration Designer 和 Integration Map 有什么分工？</summary>
+    <div class="ans">看的是<b>同一批数据</b>，形式不同：Designer 是<b>清单式</b>的，适合逐项检查和修改配置；Map 是<b>图形式</b>的，适合快速看清全局数据流向，也便于向他人讲解。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Data Model</td><td>数据模型</td><td>组织全部数据元素及其连接关系的可视化表示。</td></tr>
+    <tr><td>Conceptual Data Model</td><td>概念数据模型</td><td>由 Business Architect 与相关方创建，用业务语言描述实体、属性、关系。</td></tr>
+    <tr><td>Logical Data Model</td><td>逻辑数据模型</td><td>概念模型翻译进 Pega：实体变 data object，属性变 field。</td></tr>
+    <tr><td>Physical Data Model</td><td>物理数据模型</td><td>数据实际怎么存、怎么取，关注集成设置。</td></tr>
+    <tr><td>entity</td><td>实体</td><td>概念模型里业务能独立谈论的一个"东西"，如 Warehouse。</td></tr>
+    <tr><td>attribute</td><td>属性</td><td>描述实体的一条信息，如 Name、City、Capacity。</td></tr>
+    <tr><td>data object</td><td>数据对象</td><td>把一组相关字段打包来描述一个实体的结构，可被所有 Case Type 复用。</td></tr>
+    <tr><td>field</td><td>字段</td><td>可复用的 UI 组件，由名字和 Field Type 组成，为 Case 存一个值。</td></tr>
+    <tr><td>Data Record</td><td>数据记录</td><td>字段与值的唯一组合，即 data object 的一个实例；本地存储时是表里的一行。</td></tr>
+    <tr><td>Records 标签页</td><td>记录标签页</td><td>在 data object 里直接录入本地 Data Record 的地方。</td></tr>
+    <tr><td>data consistency</td><td>数据一致性</td><td>用 Data Record 约束可选值带来的好处，避免各 Case 填法不一。</td></tr>
+    <tr><td>Data Page</td><td>数据页</td><td>Data Record 与应用之间的连接层，定义怎么连数据源、映射哪些字段。</td></tr>
+    <tr><td>system of record</td><td>记录系统</td><td>数据的权威来源，可以是 Pega 本地库，也可以是外部系统。</td></tr>
+    <tr><td>Visual Data Model</td><td>可视化数据模型</td><td>展示数据模型与实体关系的图，可在图上增删改字段。</td></tr>
+    <tr><td>Simulated Data Page</td><td>模拟数据页</td><td>最终数据源就绪前使用的临时数据源，上生产前必须替换。</td></tr>
+    <tr><td>production-ready</td><td>生产可用</td><td>Data Page 已连接到最终数据源的状态。</td></tr>
+    <tr><td>Integration Designer</td><td>集成设计器</td><td>App Studio 里总览全部 data object、Data Page、依赖和外部系统的地方。</td></tr>
+    <tr><td>Integration Map</td><td>集成地图</td><td>画出 data object、Case、system of record 及其来源的图，可显示在 Designer 上方。</td></tr>
+    <tr><td>data relationship</td><td>数据关系</td><td>把一个 data object 挂到另一个对象或 Case Type 上；下一模块的主题。</td></tr>
+    <tr><td>Business Architect</td><td>业务架构师</td><td>概念数据模型的主要创建者。</td></tr>
+    <tr><td>Lead System Architect</td><td>主任系统架构师</td><td>应在创建 data object 或 field 之前核验 Data Model。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>data object vs Data Record</h4>
+      <p>结构与实例。data object 是"客户长什么样"的定义，只有一份；Data Record 是"张伟这位客户"的具体值，可以有成千上万条。和 Case Type 与 Case 的关系完全同构。</p>
+    </div>
+    <div class="card">
+      <h4>改记录 vs 改字段</h4>
+      <p>多一行还是多一列。加一位客户是改 Data Record，通常不影响业务流程；给 Customer 加一个 Subscription level 字段是改 data object，代表业务处理信息的方式变了。</p>
+    </div>
+    <div class="card">
+      <h4>Data Page vs data object</h4>
+      <p>data object 回答"数据长什么样"，Data Page 回答"数据从哪来、怎么映射进来"。换数据源只动 Data Page，data object 和 View 都不用改。</p>
+    </div>
+    <div class="card">
+      <h4>Integration Designer vs Integration Map</h4>
+      <p>同一批信息的两种呈现。Designer 是清单，适合逐项检查和改配置；Map 是图，适合看全局数据流向和讲解架构。Map 可选择性地显示在 Designer 上方。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>6. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>医院预约挂号系统</b>。患者在线选科室、选医生、预约时段，医生信息来自医院已有的人事系统。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 业务方说："患者要能按科室找医生，每位医生有姓名、职称、擅长领域。"这句话里，哪些是 entity、哪些是 attribute？翻译进 Pega 后各变成什么？</summary>
+    <div class="ans">entity 是<b>科室（Department）</b>和<b>医生（Doctor）</b>；attribute 是姓名、职称、擅长领域。翻译进 Pega 后，entity 变成 <b>data object</b>，attribute 变成 <b>field</b>。这一步产出的是 <b>Logical Data Model</b>。</div></details>
+
+  <details class="quiz"><summary>2. 上面这张"科室—医生—患者"的关系图，应该在项目的哪个阶段、由谁画出来？画它的主要价值是什么？</summary>
+    <div class="ans">项目早期，由 <b>Business Architect</b> 和相关方共同创建 <b>Conceptual Data Model</b>。主要价值是<b>沟通</b>：让业务方看见已识别的数据实体，更容易发现流程或数据的缺口，<b>降低因早期误解导致的返工</b>。它是一份会随项目推进而变化的"活文档"。</div></details>
+
+  <details class="quiz"><summary>3. 全院一共 28 个科室，这份科室清单该怎么存？"心内科"这一条在 Pega 里叫什么？</summary>
+    <div class="ans">建一个 <b>Department data object</b>，把 28 个科室作为 <b>Data Record</b> 录在它的 <b>Records 标签页</b>里，本地存储在 Pega 数据库。"心内科"这一条就是<b>一条 Data Record</b>，对应数据库表里的<b>一行</b>。</div></details>
+
+  <details class="quiz"><summary>4. 挂号表单上的科室下拉框只显示科室名称，选中后"所在楼层""联系电话"自动出现。这是怎么做到的？</summary>
+    <div class="ans">Data Record <b>默认以可选择列表呈现</b>，可以<b>指定列表里显示哪个字段</b>（这里是科室名称）。用户选中后，<b>该条记录的其余字段值在表单中自动更新</b>。选中的是一整条记录，不只是一个值。</div></details>
+
+  <details class="quiz"><summary>5. 医生信息来自医院已有的人事系统，不存在 Pega 里。这些数据还算 Data Record 吗？Case 靠什么拿到值？</summary>
+    <div class="ans"><b>仍然算 Data Record</b>，只是<b>不存储在 Pega Platform 里</b>。Case 通过与 Doctor data object 关联的<b>集成设置和 Data Page</b>，去引用外部人事系统来获取字段值。</div></details>
+
+  <details class="quiz"><summary>6. 医院要把人事系统从旧版换成新版，接口完全不同。需要改挂号页面吗？为什么？</summary>
+    <div class="ans"><b>不需要</b>。<b>数据集成与应用是分离的</b>：只要在 <b>Data Page</b> 里更换数据源，应用使用这些数据的方式不受影响，展示医生信息的 <b>View 一行都不用改</b>。这是本模块最核心的思想。</div></details>
+
+  <details class="quiz"><summary>7. 新人事系统的接口还要三周才能就绪，挂号流程能不能先开发测试？</summary>
+    <div class="ans">能。用 <b>Simulated Data Page</b> 建一个<b>临时数据源</b>，界面、流程、校验都可以先做完并测试。但<b>上生产之前必须配置好到最终数据源的连接</b>，Data Page 才算 production-ready。</div></details>
+
+  <details class="quiz"><summary>8. 医院要求"所有患者预约时必须填写医保类型"。这属于改 Data Record 还是改 data object？两者有什么本质区别？</summary>
+    <div class="ans">属于<b>改 data object</b>：要给 Patient 对象<b>加一个医保类型字段</b>。这代表<b>业务处理信息的方式发生了变化</b>，会波及 View、校验和下游报表，要走应用变更流程。而新增一位患者只是<b>改 Data Record</b>，通常不需要改业务流程。判断口诀：<b>是多一行，还是多一列。</b></div></details>
+
+  <details class="quiz"><summary>9. 上线前想确认"还有哪些数据源是模拟的""改 Doctor 对象会影响哪些 Case Type"，该去 App Studio 的哪里看？它对应三种 Data Model 中的哪一种？</summary>
+    <div class="ans">去 <b>Integration Designer</b>。它在一个位置集中展示全部 data object、Data Page、对象依赖关系和外部系统，以及各数据源的状态。它对应 <b>Physical Data Model（物理数据模型）</b>。想看图形化的全局数据流向，可以打开显示在其上方的 <b>Integration Map</b>。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>。那里讲单个字段怎么定义、怎么算、怎么摆进 View；本模块讲这些字段怎么组织成对象、数据从哪来。</li>
+    <li><b>路线上的下一项</b>：<a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（2 Topics，30 min）。本页多次出现的 <b>data relationship</b> 就是它的主题：怎样把一个 data object 挂到 Case Type 或另一个对象上，以及"单条"和"列表"两种关系的区别。</li>
+    <li><b>紧接着的 Challenge</b>：<a href="12.Designing-the-Data-Model.html">12. Challenge "Designing the Data Model"</a>（30 min），在 11 之后动手建一套数据模型。
+      <div class="box" style="margin:8px 0 0">
+        <b>名称对不上，已确认</b>
+        本模块的 Academy 页面上写的推荐练习是 <b>Creating a Data Model v5</b>，而 System Architect v8 路线表里第 12 项名为 <b>Designing the Data Model</b>。
+        已核对：路线第 12 项的实际链接标题就是 Designing the Data Model，模块页写的是其他 Mission 里的版本。按 <a href="12.Designing-the-Data-Model.html">12 号笔记</a>做即可。
+      </div>
+    </li>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>（field 与 Field Type 的完整讲法，本模块的 Logical Data Model 直接建立在它之上），
+      <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a>（Data Page 的解耦正是 center-out"向下集成可替换"的实现机制），
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（Case Type 与 Case 的模板实例关系，和 data object 与 Data Record 完全同构），
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（你在那里建的 Identify customer、Identify vehicle 两步，背后需要的正是 Customer 和 Vehicle 两个 data object），
+      <a href="01.Low-code-defined.html">01. Low-code defined</a>（U-Plus Bank 分离集成层的案例）。</li>
+    <li><b>后续会深入的模块</b>：<a href="48.Accessing-sourced-data-in-a-Case.html">48. Accessing sourced data in a Case</a>（Data Page 的完整用法）、<a href="49.Saving-data-to-a-system-of-record.html">49. Saving data to a system of record</a>（可保存型 Data Page）、<a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Challenge "Using Data Pages and Rules in branches"</a>（6 个 Task，本模块内容的大考）、<a href="45.Application-data-manipulation.html">45</a> / <a href="46.Application-data-manipulation-in-Dev-Studio.html">46</a>（数据操作与 Data Transform）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：
+      <a href="13.Application-user-interface-design.html">13. Application user interface design</a>（Details View 默认显示 Primary Fields，是本页 Data Record 最终呈现给用户的地方），
+      <a href="14.Creating-Views.html">14. Creating Views</a>（下拉框的 Data page 选 List Customer，就是本页 3.4 讲的默认列表型 Data Page）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块概念多、操作少，最容易记混的是三组"模板与实例"。合上页面，试着用一句话各说清楚：Case Type 与 Case、data object 与 Data Record、field 与它存的值。说得出来，这个模块的骨架就立住了。
+    <br>另外把 3.2 那句话背下来：<b>左边换数据源，右边的界面毫无感觉。</b>后面从 11 到 50 的所有数据相关模块，都在反复证明这一句。
+    <br>动手练习：回到 05 Challenge 建的 Assistance Request，在 App Studio 的 Data 区域建一个 <b>Service type</b> data object，录入"拖车、换胎、搭电、送油"四条 Data Record，再把 Identify issue 那一屏的服务类型字段改成引用它。十分钟就能把 Topic 1 和 Topic 2 走一遍。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「The Data Model」模块 (v4) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

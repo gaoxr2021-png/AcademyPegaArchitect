@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pega GenAI in Pega Platform</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Pega GenAI in Pega Platform</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="06.Pega-GenAI-in-Pega-Platform.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Generative AI in Pega</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Pega GenAI とは</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ツールの全体像：「いつ使うか」で 3 グループに分ける</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Autopilot：設計時の GenAI の総称</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Blueprint：独立した設計ツール</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 GenAI Connect ステップ</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Agent と Tool Rules</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. Generating a Case Type</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 第 1 段階：ケースタイプ名の提案</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 第 2 段階：ステージとステップの生成</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 第 3 段階：データモデルの生成</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 第 4 段階：Submit の後どこで見るか</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 05 の Standard のやり方との比較</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li><a href="#t3">3. Generating Case Data</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 テストにサンプルデータが必要な理由</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 データレコードの生成</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Fill form with AI</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 確認テスト</a></li>
+    <li><a href="#t4">4. Generating Personas</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ペルソナのおさらい</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 どこで Autopilot に提案させるか</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 作成後にケースタイプへ付ける</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Pega GenAI in Pega Platform</h1>
+  <div class="cn">Pega Platform の生成 AI —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics + Quiz</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Generative AI</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>ここまでの 5 項目では、アプリケーションをずっと「手作業」で組み立ててきました。ケースタイプの名前を自分で考え、ステージとステップを 1 つずつ自分で追加しました（<a href="05.Building-a-Case-Life-Cycle.ja.html">05</a>）。このモジュールが答える問いは 1 つです：<b>Pega の生成 AI は、開発のどの場面で下書きを代わりに作ってくれるのか？</b>答えは、設計時に使う一式が <b>Pega GenAI Autopilot</b> と呼ばれ、<b>ケースタイプ名、ライフサイクル、データモデル、ペルソナ</b>を提案できるほか、<b>サンプルデータ</b>の生成やテスト時の<b>フォームの自動入力</b>もできる、というものです。モジュール全体を通じた原則は：<b>AI は提案するだけで、確認と修正は人が行う</b>。Pega は提案の内容に責任を負いません。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Pega の GenAI ツールがそれぞれいつ、誰のために使われるかを区別できる。</li>
+    <li>Pega GenAI Autopilot を使って、ケースライフサイクルとデータモデルを含むケースタイプを生成できる。</li>
+    <li>Autopilot を使ってペルソナを生成できる。</li>
+    <li>Autopilot を使ってデータレコードを生成し、テスト時にフォームのデータを自動入力できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/pega-genai-pega-platform/v4/in/96211" target="_blank">Module: Pega GenAI in Pega Platform (v4)</a></td><td>—</td></tr>
+    <tr><td>1. Generative AI in Pega</td><td><a href="https://academy.pega.com/topic/generative-ai-pega/v4/in/96211/97561" target="_blank">Topic: Generative AI in Pega (v4)</a></td><td>5 min</td></tr>
+    <tr><td>2. Generating a Case Type</td><td><a href="https://academy.pega.com/topic/generating-case-type-using-pega-genai-autopilot/v2/in/96211/97561" target="_blank">Topic: Generating a Case Type using Pega GenAI Autopilot (v2)</a></td><td>10 min</td></tr>
+    <tr><td>3. Generating Case Data</td><td><a href="https://academy.pega.com/topic/generating-case-data-using-pega-genai-autopilot/v2/in/96211/97561" target="_blank">Topic: Generating Case Data using Pega GenAI Autopilot (v2)</a></td><td>5 min</td></tr>
+    <tr><td>4. Generating Personas</td><td><a href="https://academy.pega.com/topic/generating-personas-using-pega-genai-autopilot/v2/in/96211/97561" target="_blank">Topic: Generating Personas using Pega GenAI Autopilot (v2)</a></td><td>5 min</td></tr>
+    <tr><td>6. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>このモジュールは、Autopilot が「アプリケーションを 1 つ開発する」順番に沿って、各段階で下書きを差し出していく話です。原ページの動画の文字起こしは、ローン管理アプリケーションでこの順番を一通りたどっています：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① ケースタイプ名</div><div class="who">アプリケーション名から名前を何案か提案</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② ライフサイクル</div><div class="who">ステージ / プロセス / ステップ</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ データモデル</div><div class="who">フィールド名、タイプ、Picklist の選択肢</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">④ ペルソナ</div><div class="who">誰がこの種類のケースを処理するか</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">⑤ テストデータ</div><div class="who">サンプルのデータレコード、Fill form with AI</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">⑥ Insight</div><div class="who">自然言語で分析レポートを生成</div></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">①～③は Topic 2、④は Topic 4、⑤は Topic 3、⑥は Topic 1 の動画で一言触れられているだけです。どの段階の後でも「人が確認し、修正できる」ことが前提です。</p>
+
+  <div class="box tip">
+    <b>これまでのモジュールとのつながり</b>
+    Autopilot が生成するのは、すべてすでに学んだ部品です。ステージ / プロセス / ステップは <a href="02.Defining-a-Case-Lifecycle.ja.html#t1-3">02 の 1.3</a>、ペルソナは <a href="03.Inviting-users-to-an-application.ja.html#t1-2">03 の 1.2</a> です。つまりこのモジュールは新しい概念ではなく、「同じものを別の方法で生成する」話です。AI の提案が良いかどうかを判断できるのは、合格点のライフサイクルがどんな形かを自分で知っているからです。ルートが先に 05 で手作業の組み立てをさせるのもそのためです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページの図（提案されたケースタイプ名、生成されたステージやフィールドの一覧、Records タブ）と、Topic 1 の最後にある「Check your knowledge」のインタラクティブな問題は取得できません。Pega Platform '25 の標準的な動作から補った内容はすべて紫の「補足」枠に入れてあり、全部で 4 か所です：<b>補足 1</b>（1.2 の 3 グループ分けはこのページによる整理）、<b>補足 2</b>（2.1 のダイアログのもう 1 つの選択肢）、<b>補足 3</b>（2.3 のフィールド ID の決まり方）、<b>補足 4</b>（4.2 の入口の名前。「スクリーンショットで要確認」と記載）。それ以外の内容は、原ページの本文と 2 本の動画の文字起こしに対応しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Generative AI in Pega <span class="en">Pega の生成 AI ツールの全体像</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 5 分 · 原ページの小見出し：Generative AI in Pega / Pega GenAI Autopilot / Pega Blueprint / GenAI Connect Step / Pega GenAI Agent and Tool Rules · 原ページの形式：本文 + 動画 2 本の文字起こし
+    <a href="https://academy.pega.com/topic/generative-ai-pega/v4/in/96211/97561" target="_blank">原ページ ↗</a></div>
+
+  <p>この節は「地図」です。まず Pega にどんな GenAI ツールがあり、それぞれ何を解決するのかを把握します。後の 3 つの Topic は、そのうちの 1 つ（Autopilot）だけを掘り下げます。</p>
+
+  <h3 id="t1-1">1.1 Pega GenAI とは</h3>
+  <p><b>Pega GenAI™</b> は 1 つの製品ではなく、<b>Pega Infinity '23 から</b> Pega Platform のあちこちに組み込まれている生成 AI 機能の<b>まとまり</b>の総称です。原ページは、これが 3 種類の人に役立つと強調しています：<b>開発者</b>（構築を速める）、<b>学習者</b>（いつでも質問できる）、<b>業務ユーザー</b>（実行時にガイダンスを得る）。目指すのは、学習の効率を上げる、業務の効率を上げる、ベストプラクティスに沿った操作にする、の 3 つです。</p>
+  <p>これらのツールに共通するのは<b>プロンプトベース（prompt-based）</b>であることです。欲しいものを自然言語で説明すると、AI が結果を返します。</p>
+
+  <h3 id="t1-2">1.2 ツールの全体像：「いつ使うか」で 3 グループに分ける</h3>
+  <p>原ページは 1 枚の表で 8 つのツールを挙げています。1 つずつ覚えると混乱しやすいので、ここでは「開発のどの時点で、誰が使うか」でグループ分けし直します：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">グループ</th><th style="width:22%">ツール</th><th>何をするか</th><th style="width:20%">どこで使うか</th></tr>
+    <tr><td rowspan="2"><b>設計時</b><br>（開発者がアプリを組み立てる）</td><td><b>Pega Blueprint™</b></td><td>業務の言葉で目標を説明すると、すぐにアプリケーションの設計一式（ケースタイプ、Live Data、ペルソナ）を提案します。Pega Platform にインポートして本番アプリケーションにでき、90 日以内に稼働することも珍しくありません</td><td>独立した SaaS サイト pega.com/blueprint</td></tr>
+    <tr><td><b>Pega GenAI Autopilot™</b></td><td>App Studio にある、ワークフローとデータのための加速機能と、Pega のドキュメントとトレーニング内容で学習した対話型アシスタントです。公式には開発速度を 2 倍にするとされています</td><td>App Studio 内</td></tr>
+    <tr><td rowspan="3"><b>実行時</b><br>（アプリのエンドユーザー）</td><td><b>Pega GenAI Connect™</b></td><td>開発者が Pega GenAI gateway を通じて独自の GenAI 機能を作ります。たとえばケースの自動要約です。Pega Platform / Customer Service / Sales Automation のアドオンです</td><td>App Studio の AI Designer で Connect ルールを作成</td></tr>
+    <tr><td><b>Pega GenAI Coach™</b></td><td>実行時に、<b>今のケースのタスク</b>について専門家のアドバイスとフィードバックを返します</td><td>実行時のケース画面</td></tr>
+    <tr><td><b>Agent と Tool Rules</b></td><td>ケースを自動で処理し、実行時のユーザーを対話形式で支援します</td><td>実行時のチャットウィンドウ</td></tr>
+    <tr><td rowspan="3"><b>答えを探す</b><br>（社員、学習者）</td><td><b>Knowledge Buddy</b></td><td>企業独自の手順書やナレッジベースと組み合わせ、社員、オペレーター、営業にすぐ答えを返します。「その顧客固有」の文脈に強いのが特長です</td><td>対話画面。IVA にも接続可能</td></tr>
+    <tr><td><b>Search Assistant</b></td><td>Pega Community の検索に組み込まれていて（中身は Knowledge Buddy）、ドキュメント、Academy、Marketplace などへのリンクを返します</td><td>Pega Community の検索</td></tr>
+    <tr><td><b>OpenAI search</b></td><td>Pega のドキュメントサイトの検索バーで直接質問できます。<b>質問の最後に疑問符（?）を付ける</b>だけです</td><td>docs.pega.com の検索バー</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 1：3 グループ分けはこのページによる整理</b>
+    原ページの表は「ツール / 用途 / 入口のドキュメント」の 3 列だけで、グループ分けはありません。「設計時 / 実行時 / 答えを探す」は、各ツールの用途の説明から整理したもので、覚えやすくするためのものです。判断の基準は単純で、<b>誰が、いつ使うか</b>です。Autopilot と Blueprint を使うのはアプリを組み立てる人、Coach と Agent を使うのはケースを処理する人です。
+  </div>
+
+  <h3 id="t1-3">1.3 Autopilot：設計時の GenAI の総称</h3>
+  <p>原ページの定義が重要です：<b>Pega GenAI Autopilot は、設計時に使えるすべての生成 AI 機能を指します</b>。つまり特定の 1 つのボタンではなく、App Studio のあちこちに散らばっている「AI に下書きを作ってもらう」入口のまとまりです。リアルタイムで文脈を理解したガイダンスを返し、まず何をすべきかの判断を助けます。</p>
+  <p>動画の文字起こしでは、ローン管理アプリケーションで一通り実演しています（概要の流れの図がそれです）：ケースタイプ作成時に名前を提案 → ライフサイクルを生成して確認・修正させる → データモデルを提案し、Picklist の選択肢まで提案 → ペルソナを提案 → データオブジェクトにサンプルレコードを生成 → ケース実行時にフォームを自動入力 → 自然言語で <b>Insight</b>（アプリケーションのデータを分析するレポート）を生成。</p>
+  <div class="box">
+    <b>必ず覚えておくべき 2 つの注意</b>
+    <ul>
+      <li><b>Caution</b>：Pega は Autopilot が提案した内容に責任を負いません。<b>必ず確認してください</b>。</li>
+      <li><b>Note</b>：Pega Infinity '23 と '24 では、これらの機能は<b>既定で無効</b>で、有効にするには追加の設定が必要です（公式ドキュメント Integrating with Pega GenAI）。'25 の練習用インスタンスでは通常すでに使えます。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-4">1.4 Blueprint：独立した設計ツール</h3>
+  <p><b>Pega Blueprint™</b> は、新しいアプリケーションとケースタイプを素早く、複数人で協力して設計するためのツールで、結果を Pega Platform にインポートして開発を始められます。Autopilot との最大の違いは、<b>Blueprint が各 Studio から独立した SaaS ツールである</b>ことです。Pega インスタンスもログインもなしで設計に参加できます。原ページは「記録的な速さ」でできる 4 つのことを挙げています：</p>
+  <ol>
+    <li>Pega インスタンスなしで共同設計できる（Pega アカウントを持つプロジェクトメンバーももちろん参加できる）。</li>
+    <li>作りたいものを業務の言葉で説明すると、Blueprint がそれをもとにケースタイプ、ライフサイクル、データモデル、データオブジェクト、ペルソナを提案する。</li>
+    <li>ベストプラクティスに沿った詳しいアプリケーションのテンプレートがすぐに手に入る。</li>
+    <li>Blueprint ファイルをエクスポートして Pega Platform に直接インポートすれば、数分で動くアプリケーションが手に入る。</li>
+  </ol>
+  <p>Blueprint は App Studio を<b>置き換えるものではなく</b>、補うものです。前者は「アイデアを設計にする」役、後者は「設計を製品にする」役です。入口は <code>https://pega.com/blueprint</code> です。Blueprint のインポートに Pega GenAI PremBridge™ は<b>不要</b>です。</p>
+  <div class="box tip">
+    <b>次のモジュールがこれ</b>
+    Blueprint の一連の流れ（コンテキストの定義 → ケースタイプ → ライフサイクル → データ → ペルソナ → まとめてエクスポート → インポート）は <a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html">07. Accelerating application building with Pega Blueprint</a> で詳しく扱い、08 の Challenge で実際に 1 つ作ります。ここで覚えておくのは 1 つだけです：<b>Autopilot は App Studio の中、Blueprint は App Studio の外</b>。
+  </div>
+
+  <h3 id="t1-5">1.5 GenAI Connect ステップ</h3>
+  <p>これは「GenAI でアプリを<b>作る</b>」のではなく、「自分のアプリケーションの中で GenAI を<b>使う</b>」話です。例：カスタマーサービス担当が複雑な苦情を引き継いだとき、GenAI Connect ルールがケースの経緯を自動で要約したり、顧客がまだ提出すべき書類を一覧にしたりします。</p>
+  <p>Pega Infinity '24 からは、App Studio で <b>Connect Generative AI</b> という自動化ステップを直接設定できます。設定は 3 つの部分に分かれます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">設定</th><th>説明</th></tr>
+    <tr><td><b>Prompt</b>（プロンプト）</td><td>Pega GenAI エンジンに送る依頼です。このステップ専用のカスタムプロンプトにすることも、Dev Studio にある既存のプロンプトを参照することもできます。</td></tr>
+    <tr><td><b>応答の構造</b></td><td>3 つから 1 つを選びます。下の表を参照してください。</td></tr>
+    <tr><td><b>Target field</b>（対象フィールド）</td><td>応答を受け取るフィールドの指定が求められます。さらに、ユーザーに見えるようにするには<b>そのフィールドを画面に配置する</b>必要があります。</td></tr>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">応答の構造</th><th>何が返るか</th><th style="width:30%">どこにマッピングするか</th></tr>
+    <tr><td><b>Structured - Single</b></td><td>1 つのページ：短い文章、または 1 つのフィールドとその値</td><td>データモデルのあるフィールドに直接マッピング</td></tr>
+    <tr><td><b>Structured - List</b></td><td>「フィールド = 値」の並び</td><td>データモデルの埋め込みデータの<b>リスト</b>にマッピング</td></tr>
+    <tr><td><b>Unstructured</b></td><td>長い、または複雑な内容。たとえば JSON</td><td>ベストプラクティス：<b>Text (paragraph)</b> タイプのフィールドにマッピング</td></tr>
+  </table>
+  </div>
+  <p>追加の機能：依頼 / 応答の途中で<b>機密データをマスクする</b>こと、そして今のユーザーの <b>locale</b> に合わせて応答の言語を切り替えることです。</p>
+  <div class="box tip">
+    <b>29 モジュールとのつながり</b>
+    <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29. Automation shapes in the Case Life Cycle</a> の自動化ステップの一覧にある <b>Connect Generative AI</b> が、ここで説明しているものです。そのページでは「その他」のグループに入れ、ライフサイクルの中での位置を説明しています。この節では、その中で何を設定するかを説明しています。
+  </div>
+
+  <h3 id="t1-6">1.6 Agent と Tool Rules</h3>
+  <p><b>Pega GenAI Agent</b> はプラットフォームに組み込まれた AI アシスタントで、定型的なタスクの自動化とユーザーへの賢い提案を担います。<b>Tool Rules</b> はガバナンス、セキュリティ、コンプライアンスを担います。動画の文字起こしでは、Agent で何を設定できるかを説明しています：</p>
+  <ul>
+    <li><b>できる動作</b>：自動化を 1 つ実行する、ケースを開始する、別の Agent を呼び出す、ユーザーアクションを起動する。</li>
+    <li><b>参照できるコンテキスト</b>：データページと Buddy（Knowledge Buddy）を並べ、Agent により多くのデータを与える。</li>
+    <li><b>接続できるプロトコル</b>：agent-to-agent と <b>MCP</b>。能力の範囲を広げる。</li>
+    <li><b>制御する仕組み</b>：詳しい説明と <b>guardrails</b>（ガードレール）で、正確に答えるようにする。</li>
+  </ul>
+  <p>実行時のユーザーはチャットで自然言語を使って Agent とやり取りします。会話の中で Agent はアップロードされたファイルを読み、データを取り出すこともできます。利点は、自動化の度合いが上がる、繰り返しの手作業がなくなる、人為的なミスが減ることです。</p>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Pega GenAI はどのバージョンから使えますか？Pega GenAI は 1 つの製品ですか？</summary>
+    <div class="ans"><b>Pega Infinity '23</b> からです。1 つの製品ではなく、プラットフォームのあちこちに組み込まれた生成 AI 機能の<b>まとまり</b>の総称です。</div></details>
+  <details class="quiz"><summary>Q2. Autopilot も Blueprint もケースタイプとペルソナを提案できます。2 つの最大の違いは何ですか？</summary>
+    <div class="ans">Autopilot は <b>App Studio の中</b>にある設計時の GenAI 機能の総称です。Blueprint は<b>独立した SaaS ツール</b>（pega.com/blueprint）で、Pega インスタンスなしで共同設計でき、結果をエクスポートしてから Pega Platform にインポートします。</div></details>
+  <details class="quiz"><summary>Q3. Connect Generative AI ステップで JSON を返したいとき、応答の構造と対象フィールドはどう選びますか？</summary>
+    <div class="ans"><b>Unstructured</b> を選び、対象フィールドは <b>Text (paragraph)</b> タイプが望ましいです。さらに、そのフィールドを UI に配置しないとユーザーには見えません。</div></details>
+  <details class="quiz"><summary>Q4. オペレーターがあるケースを処理中に、そのタスクについて専門家のアドバイスを得たいとき、どのツールを使いますか？docs.pega.com で直接質問したいときは？</summary>
+    <div class="ans">前者は <b>Pega GenAI Coach</b>（実行時、今のケースのタスクについて）です。後者はドキュメントサイトの <b>OpenAI search</b> で、検索語の最後に<b>疑問符</b>を付けます。</div></details>
+  <details class="quiz"><summary>Q5. Pega Infinity '24 のインスタンスで Autopilot の提案ボタンが見つかりません。いちばん考えられる原因は何ですか？</summary>
+    <div class="ans">'23 と '24 では Autopilot の機能が<b>既定で無効</b>で、Integrating with Pega GenAI のドキュメントに従って追加の設定をしないと有効になりません。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Generating a Case Type using Pega GenAI Autopilot <span class="en">Autopilot でケースタイプを生成する</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Generating a Case Type / Generating the Case Life Cycle / Generating a Data Model / Creating the Case Type
+    <a href="https://academy.pega.com/topic/generating-case-type-using-pega-genai-autopilot/v2/in/96211/97561" target="_blank">原ページ ↗</a></div>
+
+  <p>原ページの例：U+ Bank が新しい <b>Life Insurance</b>（生命保険）アプリケーションのために最初のケースタイプを作ります。全体の流れは 1 つのダイアログの中で 4 段階に分かれ、どの段階も「AI がまず出し、あなたが直す」形です。</p>
+  <div class="flow">
+    <div class="st"><div class="name">名前</div><div class="who">提案から選ぶか、自分で入力</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">ステージ + ステップ</div><div class="who">確認・修正して Next</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">データモデル</div><div class="who">フィールド名とタイプを確認・修正</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Submit</div><div class="who">ケースタイプの完成</div></div>
+  </div>
+
+  <h3 id="t2-1">2.1 第 1 段階：ケースタイプ名の提案</h3>
+  <p>App Studio のナビゲーションで <b>Case Types</b> を選び、ケースタイプを新規作成します。<b>Create Case Type</b> ダイアログを開くと、Autopilot が<b>アプリケーション名とその他のアプリケーションのメタデータ</b>をもとにケースタイプ名を何案か提案します。原ページの例では、Life Insurance application、Policy Underwriting Process、Claims Submission Workflow、Beneficiary Designation Form などが提案されました。</p>
+  <p><b>提案をクリック</b>してそのまま採用することも、<b>自分で名前を入力</b>することもできます。例では Life Insurance Application を採用しています。</p>
+  <div class="box extra">
+    <b>補足 2：ダイアログのもう 1 つの選択肢</b>
+    次に選ぶラジオボタンは <b>Use Autopilot to suggest a Life Cycle and Data Model</b>（原文）です。'25 の標準的な動作では、これと並んでいるのが空のライフサイクルから始める標準のやり方、つまり <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-1">05 の 1.1</a> で Challenge が選ぶよう明記していた <b>Standard</b> です。2 つが決めるのは「下書きをどこから得るか」だけで、作成後はどちらも同じ種類のケースタイプになり、その後の編集方法もまったく同じです。
+  </div>
+
+  <h3 id="t2-2">2.2 第 2 段階：ステージとステップの生成</h3>
+  <p><b>Use Autopilot to suggest a Life Cycle and Data Model</b> を選ぶと、Autopilot は<b>ケースタイプ名とアプリケーションのメタデータ</b>を使って、ステージとステップの並びを提案します。提案の読み方：</p>
+  <ul>
+    <li><b>ステージ</b> = Autopilot が理解した「ケースが作成から解決までに通る主なマイルストーン」。</li>
+    <li><b>ステップ</b> = Autopilot が理解した「システムや参加者が、あるステージから次のステージへ進むために行うこと」。</li>
+    <li>提案は Pega のアプリケーション開発のベストプラクティスに基づき、<b>承認</b>や<b>自動通知</b>のようなプラットフォームの自動化機能を積極的に使います。</li>
+  </ul>
+  <p>ここで、プロジェクトの関係者が定義したワークフローと<b>照らし合わせて確認・修正</b>します。余分なものは削除し、足りないものは追加し、名前が違うものは変えます。終わったら <span class="kbd">Next</span> をクリックします。</p>
+  <div class="box tip">
+    <b>確認には 02 の基準を使う</b>
+    AI が出したライフサイクルが合格かどうかは、<a href="02.Defining-a-Case-Lifecycle.ja.html#t1-4">02 の 1.4 の命名規則</a>（ステージは名詞、ステップは動詞 + 名詞）と <a href="02.Defining-a-Case-Lifecycle.ja.html#t2-1">2.1 のプライマリー / 代替ステージ</a>で判断します。メインラインが作成から解決まで通っているか、例外の経路があるかを見ます。
+  </div>
+
+  <h3 id="t2-3">2.3 第 3 段階：データモデルの生成</h3>
+  <p>Autopilot は続けて、このケースタイプの<b>データモデル</b>を提案します。ケースを解決するのに必要な情報、つまりフィールド（field）です。Pega では、各フィールドは<b>名前を持ち、再利用できる UI 部品</b>です。提案される各フィールドには 3 つの項目があります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">項目</th><th>意味</th><th style="width:30%">例</th></tr>
+    <tr><td><b>Name</b></td><td>システムの中でこのデータ要素を識別する名前</td><td>Policy Number、Insured Name</td></tr>
+    <tr><td><b>Type</b></td><td>このフィールドがどの種類の情報を保存するか</td><td>Text、Date only、Picklist、Currency、Integer、Embedded Data、Data reference</td></tr>
+    <tr><td><b>ID</b></td><td>Pega Platform でのこのフィールドの技術的な参照名</td><td>—</td></tr>
+  </table>
+  </div>
+  <p>注目すべき点が 1 つあります。タイプが <b>Embedded Data</b> または <b>Data reference</b> という 2 つの「データリレーションシップ」のフィールドのとき、<b>Autopilot は今では対応するデータオブジェクトも同時に作成します</b>。例の Policy Details、Claim History がこれに当たります。同じように、名前やタイプを変えたり、フィールドを追加・削除したりできます。</p>
+  <div class="box extra">
+    <b>補足 3：フィールド ID の決まり方</b>
+    原ページには ID の生成ルールが書かれていません。'25 の標準的な動作では、ID は Name から自動で作られます。スペースを除き、単語の先頭を大文字にしてつなげます（例：Policy Number → <code>PolicyNumber</code>）。Dev Studio では <code>.PolicyNumber</code> と書きます。表示名は後から変えられますが、ID はほかの場所から参照された後は変えないほうがよいです。<a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a> で、表示名とプロパティの識別子は同じものの 2 つの書き方だと説明しています。
+  </div>
+
+  <h3 id="t2-4">2.4 第 4 段階：Submit の後どこで見るか</h3>
+  <p>名前、ステージとステップ、データモデルのすべてに納得したら <span class="kbd">Submit</span> をクリックし、ケースタイプが完成します：</p>
+  <ul>
+    <li>Autopilot が生成した<b>ライフサイクル</b>は <b>Workflow</b> タブに表示されます。</li>
+    <li>データモデルの<b>フィールド</b>は <b>Data model</b> タブに表示されます。</li>
+  </ul>
+  <p>原ページのまとめ：Autopilot があれば、どのレベルの開発者でも、記録的な速さでケースタイプ、ライフサイクル、データモデルを作成できます。</p>
+
+  <h3 id="t2-5">2.5 05 の Standard のやり方との比較</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">比較項目</th><th>Standard（05 のやり方）</th><th>Autopilot（この節）</th></tr>
+    <tr><td>下書きの出どころ</td><td>空の状態から、自分で 1 つずつ追加</td><td>AI がケースタイプ名とアプリケーションのメタデータから生成</td></tr>
+    <tr><td>データモデル</td><td>作成後に別途フィールドを追加</td><td>同じダイアログの中で一緒に提案</td></tr>
+    <tr><td>データオブジェクト</td><td>自分で Data から作成</td><td>データリレーションシップのフィールドに合わせて作成</td></tr>
+    <tr><td>向いている場面</td><td>要件がすでに明確で、一字一句合わせる必要がある（Challenge の採点など）</td><td>要件がまだ議論中で、議論できる下書きを早く手に入れたい</td></tr>
+    <tr><td>共通点</td><td colspan="2">作成後はどちらも同じ種類のケースタイプで、Workflow / Data model タブで引き続き編集する</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ケースタイプを新規作成するとき、Autopilot は何をもとにケースタイプ名を提案しますか？</summary>
+    <div class="ans"><b>アプリケーション名とその他のアプリケーションのメタデータ</b>をもとにします。提案をクリックしても、自分で入力しても構いません。</div></details>
+  <details class="quiz"><summary>Q2. Autopilot にライフサイクルとデータモデルを生成させるには、ダイアログでどの選択肢を選びますか？</summary>
+    <div class="ans"><b>Use Autopilot to suggest a Life Cycle and Data Model</b> のラジオボタンです。</div></details>
+  <details class="quiz"><summary>Q3. Autopilot が提案する各フィールドは、どの 3 つの項目でできていますか？それぞれ何を意味しますか？</summary>
+    <div class="ans"><b>Name</b>（システムでのデータ要素の名前）、<b>Type</b>（どの種類の情報を保存するか）、<b>ID</b>（プラットフォームの技術的な参照名）です。</div></details>
+  <details class="quiz"><summary>Q4. 提案されたフィールドに Embedded Data タイプの Policy Details があります。Submit の後、フィールドそのもののほかに何が増えますか？</summary>
+    <div class="ans">Autopilot が対応する<b>データオブジェクト</b>も同時に作成します。Embedded Data と Data reference の 2 つのデータリレーションシップのフィールドは、どちらもそうなります。</div></details>
+  <details class="quiz"><summary>Q5. Submit の後、生成されたライフサイクルとフィールドは、それぞれどのタブで見ますか？</summary>
+    <div class="ans">ライフサイクルは <b>Workflow</b> タブ、フィールドは <b>Data model</b> タブです。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Generating Case Data using Pega GenAI Autopilot <span class="en">Autopilot でテストデータを生成する</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 5 分 · 原ページの小見出し：Generating Data Records / Populating form data
+    <a href="https://academy.pega.com/topic/generating-case-data-using-pega-genai-autopilot/v2/in/96211/97561" target="_blank">原ページ ↗</a></div>
+
+  <p>Topic 2 で生成したのは「構造」で、この節で生成するのは「データ」です。2 つの入口が、テスト時の 2 種類の面倒をそれぞれ解決します。</p>
+
+  <h3 id="t3-1">3.1 テストにサンプルデータが必要な理由</h3>
+  <p>開発の初期には、顧客や受取人のようなデータは本来、外部の記録システム（system of record）から読むべきものですが、<b>連携がまだできていません</b>。データがないとフォームのドロップダウンは空で、ケースが動きません。Autopilot の解決策は、まず<b>サンプルのデータレコード</b>をいくつか生成して代わりにし、連携ができたら切り替えることです。</p>
+  <div class="box tip">
+    <b>10 モジュールとのつながり</b>
+    データレコードはデータオブジェクトの具体的な 1 件のデータです（<a href="10.The-Data-Model.ja.html#t2-1">10 の 2.1</a>）。ローカルに保存するときは <b>Records</b> タブで管理し（<a href="10.The-Data-Model.ja.html#t2-4">2.4</a>）、後で外部のデータソースに切り替えても（<a href="10.The-Data-Model.ja.html#t2-5">2.5</a>）ケース側には影響しません。これが 10 で学ぶ「分離」です。この節で生成するのは、その Records タブの行です。
+  </div>
+
+  <h3 id="t3-2">3.2 データレコードの生成</h3>
+  <p>原ページの例：U+ Bank の不正調査アプリケーションで、<b>Beneficiary</b>（受取人）データオブジェクトにレコードを追加します。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Beneficiary データオブジェクトを選び、<b>Records</b> タブをクリックします。</li>
+    <li><b>Generate sample records with Autopilot</b> をクリックします。</li>
+    <li>開いたダイアログで、生成する件数を指定します（例では 3 件）。</li>
+    <li>生成されたレコードはアプリケーションに保存され、ケースをテストするときに選べるようになります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Autopilot はデータオブジェクトの<b>すべてのフィールド</b>に値を生成します。</li>
+    <li>値はフィールドの <b>Type</b> に対応します。たとえば Email フィールドが Email タイプなら、生成されるのはメールアドレスです。つまりフィールドのタイプを正しく設定しておかないと、それらしいサンプルデータになりません。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 Fill form with AI</h3>
+  <p>2 つ目の入口は<b>実行時のテスト</b>にあります。ケースをテストするとき、フォームのビューで <b>Fill form with AI</b> をクリックすると、Autopilot がフォームにあるフィールドに合わせてデータを入力します。入力された値は手で入力したものと同じく、システムがケースを解決するのに使うデータに入るので、後のステップでもそのまま使えます。</p>
+  <div class="two">
+    <div class="card"><h4>Generate sample records</h4><p><b>設計時</b>に、<b>データオブジェクト</b>の Records タブで使います。結果は<b>永続的に保存</b>されるデータレコードで、後のテストで何度でも選べます。</p></div>
+    <div class="card"><h4>Fill form with AI</h4><p><b>実行時のテスト</b>で、<b>ケースのフォーム</b>の上で使います。結果は<b>その 1 件のケース</b>のフィールドの値で、毎回テストデータを手で打ち込む手間が省けます。</p></div>
+  </div>
+
+  <h3 id="t3-q">3.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 開発段階で Autopilot にサンプルのデータレコードを生成させる必要があるのはなぜですか？</summary>
+    <div class="ans">外部の記録システムとの<b>連携がまだできていない</b>とき、サンプルレコードで外部データを<b>代用</b>し、ケースを先に動かしてテストできるようにするためです。</div></details>
+  <details class="quiz"><summary>Q2. サンプルレコードを生成するボタンはどこにありますか？</summary>
+    <div class="ans">データオブジェクトを選ぶ → <b>Records</b> タブ → <b>Generate sample records with Autopilot</b> です。件数を指定できます。</div></details>
+  <details class="quiz"><summary>Q3. 生成された Email フィールドの値が必ずメールアドレスの形式になるのはなぜですか？</summary>
+    <div class="ans">Autopilot はフィールドの <b>Type</b> に合った形式の値を生成するからです。Email タイプならメールアドレスを生成します。</div></details>
+  <details class="quiz"><summary>Q4. ケースのテスト中に手でフォームを入力したくないとき、何をクリックしますか？</summary>
+    <div class="ans">フォームの <b>Fill form with AI</b> です。Autopilot がフォームのフィールドに合わせてデータを入力します。</div></details>
+  <details class="quiz"><summary>Q5. Fill form with AI で入力された値は「デモ用」にすぎず、後のステップでは読めないのですか？</summary>
+    <div class="ans">いいえ。入力された値は<b>ケースのデータに入り</b>、手で入力した値と同じように後の処理に使われます。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Generating Personas using Pega GenAI Autopilot <span class="en">Autopilot でペルソナを生成する</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 5 分 · 原ページの小見出し：Generating a Persona
+    <a href="https://academy.pega.com/topic/generating-personas-using-pega-genai-autopilot/v2/in/96211/97561" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 ペルソナのおさらい</h3>
+  <p>ペルソナは、ユーザーを<b>ケースタイプの中で担う動作と責任</b>によってグループに分けます。社内の関係者（社員）でも社外の関係者（顧客）でもよく、それぞれが役割と達成したい業務の成果に応じて、異なる形でアプリケーションを使います。</p>
+  <div class="box tip">
+    <b>03 モジュールとのつながり</b>
+    ペルソナの定義、Channel interface、既定のペルソナは <a href="03.Inviting-users-to-an-application.ja.html#t1-2">03 の 1.2～1.4</a> にあります。ペルソナの裏にあるアクセスグループの権限は <a href="52.Managing-application-access.ja.html#t1-1">52 の 1.1</a> で詳しく扱います。この節で増えるのは 1 つだけで、名前と説明を AI に先に提案させられるということです。
+  </div>
+
+  <h3 id="t4-2">4.2 どこで Autopilot に提案させるか</h3>
+  <p>Autopilot は<b>アプリケーション名とその他のアプリケーションのメタデータ</b>をもとにペルソナを提案するので、提案はそのアプリケーションに合ったものになります。原ページの入口：App Studio のナビゲーションで <b>Users</b> をクリックし、<b>User management</b> を選ぶと、アプリケーションのペルソナの一覧が見えます。ペルソナを新規作成するときに提案が表示されます。</p>
+  <ul>
+    <li>提案されたペルソナ名をクリックしてそのまま採用するか、<b>New persona Name</b> ダイアログで自分で入力します。例では <b>Underwriting Specialist</b>（引受審査担当）を採用しています。</li>
+    <li>Autopilot は提案した各ペルソナに<b>意味のある説明</b>を付け、開発者がその役割が何をするのかを理解しやすくします。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 4：入口の名前（スクリーンショットで要確認）</b>
+    原ページには Users › User management と書かれています。'25.1.3 の練習用インスタンスでは App Studio の左ナビゲーションに <b>Users</b> があります（GoGoRoad インスタンスの記録を参照）が、クリックした後のペルソナ一覧があるタブやページの名前は User management ではないことも考えられます。インスタンスを正としてください。ペルソナが並んでいるページを見つければ、新規作成ボタンの横に Autopilot の提案があります。
+  </div>
+
+  <h3 id="t4-3">4.3 作成後にケースタイプへ付ける</h3>
+  <p>ペルソナは作成した後、ケースタイプに追加して初めて意味を持ちます。ケースライフサイクルの <b>Personas &amp; Channels</b> 領域で追加します。これは <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-8">05 の 1.8「各ステージにペルソナを設定」</a>と同じ場所です。</p>
+  <div class="flow">
+    <div class="st process"><div class="name">Users</div><div class="who">Autopilot が名前 + 説明を提案</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">ペルソナの作成完了</div><div class="who">まだどのケースとも関連付けられていない</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Personas &amp; Channels</div><div class="who">ケースライフサイクルに追加</div></div>
+  </div>
+
+  <h3 id="t4-q">4.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ペルソナは何によってユーザーをグループに分けますか？</summary>
+    <div class="ans">ユーザーが<b>ケースタイプの中で担う動作と責任</b>によって分けます。社内・社外の関係者のどちらもペルソナになれます。</div></details>
+  <details class="quiz"><summary>Q2. Autopilot が提案するペルソナが「そのアプリケーションに合う」のはなぜですか？</summary>
+    <div class="ans"><b>アプリケーション名とその他のアプリケーションのメタデータ</b>をもとに提案を生成するからです。</div></details>
+  <details class="quiz"><summary>Q3. 原ページでは、どの入口からアプリケーションのペルソナの一覧を見ますか？</summary>
+    <div class="ans">App Studio のナビゲーションの <b>Users</b> → <b>User management</b> です（インスタンスでは実際のページ名を正とします）。</div></details>
+  <details class="quiz"><summary>Q4. 名前のほかに、Autopilot は提案した各ペルソナに何を付けますか？それは何の役に立ちますか？</summary>
+    <div class="ans"><b>意味のある説明</b>です。開発者がそのペルソナの用途と役割を理解しやすくなります。</div></details>
+  <details class="quiz"><summary>Q5. 新しく作ったペルソナが、あるケースタイプの作業を処理できるようにするには、どうしますか？</summary>
+    <div class="ans">そのケースライフサイクルの <b>Personas &amp; Channels</b> 領域に追加します。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Pega GenAI</td><td>Pega の生成 AI</td><td>'23 からプラットフォームのあちこちに組み込まれた GenAI 機能のまとまりの総称</td></tr>
+    <tr><td>Pega GenAI Autopilot</td><td>オートパイロット / 設計アシスタント</td><td>設計時のすべての GenAI 機能の総称。App Studio で下書きを作る</td></tr>
+    <tr><td>Pega Blueprint</td><td>ブループリント</td><td>独立した SaaS のアプリケーション設計ツール。結果を Pega Platform にインポートできる</td></tr>
+    <tr><td>Pega GenAI Connect / Connect Generative AI</td><td>GenAI コネクト</td><td>アプリケーションの中で GenAI を呼び出す自動化ステップ。プロンプト、応答の構造、対象フィールドを設定する</td></tr>
+    <tr><td>Prompt</td><td>プロンプト</td><td>GenAI エンジンに送る依頼</td></tr>
+    <tr><td>Structured - Single / List, Unstructured</td><td>単一 / リスト / 非構造化</td><td>Connect ステップの 3 種類の応答の構造</td></tr>
+    <tr><td>Pega GenAI Coach</td><td>コーチ</td><td>実行時に今のケースのタスクについてアドバイスする</td></tr>
+    <tr><td>Agent / Tool Rules</td><td>エージェント / ツールルール</td><td>実行時にケースを自動処理し、対話で支援する。Tool Rules はガバナンスを担う</td></tr>
+    <tr><td>Knowledge Buddy</td><td>ナレッジバディ</td><td>企業独自のナレッジベースと組み合わせて質問に答える</td></tr>
+    <tr><td>guardrails</td><td>ガードレール</td><td>Agent のふるまいを制限し、正確な回答を保つための制約</td></tr>
+    <tr><td>Use Autopilot to suggest a Life Cycle and Data Model</td><td>—</td><td>Create Case Type ダイアログで、AI にライフサイクルとデータモデルを生成させる選択肢</td></tr>
+    <tr><td>Generate sample records with Autopilot</td><td>—</td><td>Records タブでサンプルのデータレコードを生成するボタン</td></tr>
+    <tr><td>Fill form with AI</td><td>—</td><td>ケースのテスト時に、今のフォームを AI に入力させる</td></tr>
+    <tr><td>Insight</td><td>インサイト</td><td>アプリケーションのデータを分析するレポート。自然言語で生成できる</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Autopilot vs Blueprint</h4><p>どちらも<b>設計時</b>に下書きを作ります。Autopilot は <b>App Studio の中</b>で、既存のアプリケーションに 1 項目ずつ提案します。Blueprint は <b>App Studio の外</b>（SaaS）で、アプリケーション全体をゼロから設計し、複数人で協力でき、インスタンスは不要で、最後にインポートします。</p></div>
+    <div class="card"><h4>Autopilot vs GenAI Connect</h4><p>Autopilot は <b>AI でアプリを作る</b>もの（開発者が恩恵を受ける）です。Connect ステップは<b>アプリの中で AI を使う</b>もの（エンドユーザーが恩恵を受ける。例：ケースの自動要約）です。</p></div>
+    <div class="card"><h4>Coach vs Agent</h4><p>どちらも実行時のものです。Coach は<b>アドバイスするだけ</b>で、作業は人が行います。Agent は<b>自分で動作を実行</b>できます（自動化を実行する、ケースを開始する、別の Agent を呼び出す）。</p></div>
+    <div class="card"><h4>サンプルレコード vs Fill form with AI</h4><p>前者はデータオブジェクトの Records タブで使い、<b>永続的に保存</b>され、何度ものテストで使えます。後者はケースのフォームで使い、<b>今のこの 1 件のケース</b>だけに入力します。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は新しい場面ですべての知識をつなげた練習問題です。あなたはレンタカー会社の「車両予約」アプリケーションを作っています。</p>
+  <details class="quiz"><summary>Q1. プロダクトマネージャーはケースタイプをいくつにするかまだ決めておらず、まず Pega アカウントのいらないツールで業務部門とアプリケーション全体の設計を話し合いたいと考えています。どのツールを使いますか？</summary>
+    <div class="ans"><b>Pega Blueprint</b> です。独立した SaaS で、インスタンスなしで共同作業でき、結果を後で Pega Platform にインポートします。</div></details>
+  <details class="quiz"><summary>Q2. アプリケーションはすでにあり、App Studio で Vehicle Reservation ケースタイプを新規作成します。AI にまずライフサイクルとフィールドを出してほしいとき、どうしますか？</summary>
+    <div class="ans">Create Case Type ダイアログで <b>Use Autopilot to suggest a Life Cycle and Data Model</b> を選びます。ステージ / ステップを確認・修正して Next をクリックし、次にフィールドを確認・修正して、最後に Submit します。</div></details>
+  <details class="quiz"><summary>Q3. AI が Data reference タイプの Driver フィールドを提案しました。Submit の後、Data に Driver データオブジェクトが増えていました。これは正常ですか？</summary>
+    <div class="ans">正常です。データリレーションシップのフィールド（<b>Embedded Data / Data reference</b>）では、Autopilot が<b>対応するデータオブジェクトも同時に作成</b>します。</div></details>
+  <details class="quiz"><summary>Q4. 運転免許証の確認システムとのインターフェースは来月完成予定で、今テストすると Driver のドロップダウンが空です。どうしますか？</summary>
+    <div class="ans">Driver データオブジェクトの <b>Records</b> タブで <b>Generate sample records with Autopilot</b> をクリックし、サンプルレコードを何件か生成して代わりにします。</div></details>
+  <details class="quiz"><summary>Q5. テスト担当者が、毎回 12 個のフィールドを手で打ち込まなければならないと不満を言っています。どんなアドバイスをしますか？</summary>
+    <div class="ans">フォームで <b>Fill form with AI</b> をクリックすれば、フォームのフィールドに合わせてデータが自動で入力され、その値はケースのデータにも入ります。</div></details>
+  <details class="quiz"><summary>Q6. 業務部門の要件：車両の返却時に、システムが車両の損傷状況の要約を自動で作り、画面に表示して検査担当者に見せたい。何で実現しますか？何に注意しますか？</summary>
+    <div class="ans">ライフサイクルに <b>Connect Generative AI</b> ステップを追加します。プロンプトを書き、要約は短い文章なので <b>Structured - Single</b> を選びます（長いときは Unstructured にして Text (paragraph) にマッピング）。<b>対象フィールド</b>を指定し、<b>それをビューに配置</b>します。そうしないと検査担当者には見えません。</div></details>
+  <details class="quiz"><summary>Q7. Autopilot にペルソナ「Fleet Manager」を提案させましたが、予約ケースではまだどの作業も処理できません。どの手順が抜けていますか？</summary>
+    <div class="ans">ケースライフサイクルの <b>Personas &amp; Channels</b> 領域に追加していません。</div></details>
+  <details class="quiz"><summary>Q8. 同僚が「Autopilot が提案したライフサイクルは Pega のベストプラクティスだから、見ないでそのまま使えばいい」と言います。この発言のどこが間違っていますか？</summary>
+    <div class="ans">提案はベストプラクティスに基づいていますが、<b>Pega は Autopilot の提案内容に責任を負いません</b>。関係者が定義したワークフローと照らし合わせて<b>確認し、修正</b>する必要があります。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="05.Building-a-Case-Life-Cycle.ja.html">05. Challenge "Building a Case Life Cycle"</a>。そこでは Standard で GoGoRoad のライフサイクルを手作業で組み立てました。このモジュールの 2.5 で 2 つのやり方を並べて比べています。</li>
+    <li><b>ルートの次の項目</b>：<a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html">07. Module "Accelerating application building with Pega Blueprint"</a>。このページの 1.4 では Blueprint が何かを紹介しただけで、07 で設計、エクスポート、インポートの流れを最後まで説明します。その後が <a href="08.Building-an-application-with-Blueprint.ja.html">08. Challenge "Building an application with Blueprint"</a> です。</li>
+    <li><b>原ページがすすめる Challenge</b>：Generating a Case Type using Pega GenAI Autopilot v3。これは System Architect のルート表にはなく、ルートですぐ後に続く Challenge は 08 です。</li>
+    <li><b>このモジュールが属する Mission</b>：Business Architect v8、Innovation with Pega GenAI v4、System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（AI のライフサイクルを確認する基準）、
+      <a href="03.Inviting-users-to-an-application.ja.html">03. Inviting users to an application</a>（ペルソナの定義）、
+      <a href="10.The-Data-Model.ja.html">10. The Data Model</a>（データレコードと Records タブ）、
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29. Automation shapes in the Case Life Cycle</a>（自動化ステップの一覧での Connect Generative AI の位置）、
+      <a href="52.Managing-application-access.ja.html">52. Managing application access</a>（ペルソナの裏にある権限）。</li>
+  </ul>
+  <div class="box">
+    <b>注意：原ページがすすめる Challenge の名前がルート表と合わない</b>
+    Module のページがすすめるのは「Generating a Case Type using Pega GenAI Autopilot v3」ですが、System Architect のルートページでこの部分にある Challenge は 08「Building an application with Blueprint」です。Module が複数の Mission で再利用されるときによくあることで、<b>ルートページのリンクを正とします</b>。
+  </div>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    練習用インスタンスで、Autopilot を使って 05 と同じ名前のケースタイプ（例：Assistance Request 2）を生成し、生成されたステージ / ステップを 05 で手作業で組み立てたものと並べて比べてみてください。AI が思いついて自分が思いつかなかったものはどれか、02 の命名規則に合わないものはどれか。これが「AI の提案を確認する」力を鍛えるいちばん早い方法です。練習が終わったら、後の Challenge の邪魔にならないよう削除しておきましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Pega GenAI in Pega Platform」モジュール (v4) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

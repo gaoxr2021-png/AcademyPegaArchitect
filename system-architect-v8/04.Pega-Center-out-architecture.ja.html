@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pega Center-out architecture</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Pega Center-out architecture</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="04.Pega-Center-out-architecture.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Pega's Center-out business architecture</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 従来のアーキテクチャの 2 つのやり方</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Center-out：業務ロジックを中心に置く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 5 つの原則</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 4 つの効果</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 モデル駆動の UI とパターン</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Accessibility in Center-out Development</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Center-out でアクセシビリティが簡単になる理由</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 準拠する標準</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Constellation に組み込まれたアクセシビリティ機能</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 開発時のベストプラクティス</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Pega Center-out architecture</h1>
+  <div class="cn">Pega の Center-out アーキテクチャ —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module 04</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>このモジュールが答えるのはアーキテクチャのレベルの問いです：<b>アプリケーションは、どこから設計を始めるべきか？</b>
+  従来の答えは 2 つありました。画面から下へ設計する（top-down）か、データベースから上へ設計する（bottom-up）かです。Pega の答えは 3 つ目の道です。<b>真ん中から始め、業務ロジックを中心に置き</b>、画面もデータもその周りを回るようにします。これが <b>Center-out（中心から外へ）</b>です。
+  2 つ目の Topic では、「アクセシビリティ」という具体的なテーマを使って、Center-out の実際の効果を示します：<b>中心で一度作れば、すべてのチャネルが恩恵を受ける</b>。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Pega のアプリケーション開発での Center-out の使い方を説明できる。</li>
+    <li>Center-out アーキテクチャを使う利点を説明できる。</li>
+    <li>Center-out アーキテクチャでのパターン（Pattern）の役割を説明できる。</li>
+    <li>Center-out アーキテクチャがどのようにアクセシビリティ標準への準拠を確保するかを説明できる。</li>
+    <li>Pega Platform に組み込まれたアクセシビリティ機能を説明できる。</li>
+    <li>アプリケーション開発でのアクセシビリティのベストプラクティスを見分けられる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:38%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/pega-center-out-architecture/v1/in/96211" target="_blank">Module: Pega Center-out architecture (v1)</a></td><td>—</td></tr>
+    <tr><td>1. Pega's Center-out business architecture</td><td><a href="https://academy.pega.com/topic/pegas-center-out-business-architecture/v3/in/96211/102391" target="_blank">Topic: Pega's Center-out business architecture (v3)</a></td><td>10 min</td></tr>
+    <tr><td>2. Accessibility in Center-out Development</td><td><a href="https://academy.pega.com/topic/accessibility-center-out-development/v1/in/96211/102391" target="_blank">Topic: Accessibility in Center-out Development (v1)</a></td><td>5 min</td></tr>
+    <tr><td>2.3 / 2.4（補足の出典）</td><td><a href="https://docs.pega.com/bundle/accessibility-in-pega/page/platform/user-experience/accessibility-features-constellation.html" target="_blank">Docs: Accessibility features in Constellation</a> ·
+      <a href="https://docs.pega.com/bundle/accessibility-in-pega/page/platform/user-experience/best-practices-accessibility-constellation.html" target="_blank">Docs: Best practices for accessibility in Constellation</a></td><td>—</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>このモジュールで覚える図は 1 枚だけです。3 層構造で、業務ロジックが真ん中。上はチャネルに、下はデータにつながり、両端は取り替えられて、真ん中は動きません。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#868e96">
+      <div class="t">▲ Presentation layer（プレゼンテーション層）</div>
+      <div class="d">Web、モバイル、メッセージ、音声などの<b>チャネル</b>。上へのつながり：チャネルは中心のロジックの変化に<b>動的に反応</b>し、書き直す必要がありません。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">● Application &amp; business logic layer（アプリケーション・業務ロジック層）= 中心</div>
+      <div class="d">業務目標の達成に必要な<b>すべての業務ロジック</b>がここにあります。ケース、ルール、意思決定、データモデル。<b>定義は一度だけ。</b></div>
+    </div>
+    <div class="lvl" style="background:#868e96">
+      <div class="t">▼ Data access layer（データアクセス層）</div>
+      <div class="d">さまざまな<b>記録システム</b>。下へのつながり：業務ロジックから<b>切り離されて</b>いるので、データベースをオンプレミスからクラウドへ移してもアプリケーションを変える必要がありません。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>これまでのモジュールとのつながり</b>
+    01 モジュールのアプリケーションレイヤーとルールセットの再利用、原則 5 の Situational Layer Cake は、どちらも Center-out を「アプリケーションの内部」で実現する方法です。
+    02 モジュールのケースライフサイクルは、原則 2「成果に集中し、プロセスをそろえる」の具体的な道具です。
+    01 モジュール 5 節の U-Plus Bank で連携レイヤーとアプリケーションレイヤーを分けたのは、まさに「下へデータにつなぎ、ロジックを身軽に保つ」の実例です。
+    Center-out は、こうしたやり方の背後にある<b>統一された考え方</b>です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」枠の内容は 2 種類あります。1 つは原ページがインタラクティブな図（数字のマークをクリックすると表示される部分）で示している知識です。もう 1 つは、2 つ目の Topic がはっきり指し示し、「理解と認定試験の合格に重要」と明記している Pega 公式ドキュメント 2 本で、このページではそれを 2.3 と 2.4 の 2 節にまとめています。それ以外の内容はすべて原ページの本文に対応しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Pega's Center-out business architecture <span class="en">Center-out ビジネスアーキテクチャ</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Traditional software architecture / Pega's Center-out approach / Center-out principle / Benefits of Center-out architecture
+    <a href="https://academy.pega.com/topic/pegas-center-out-business-architecture/v3/in/96211/102391" target="_blank">原ページ ↗</a></div>
+
+  <p>Center-out の出発点はひとことで言えます：<b>顧客と戦略的な成果を、アプリケーション設計の中心に置く</b>。この節ではまず、従来のやり方がなぜそうしなかったのか、何が問題だったのかを見て、それから Center-out がどう解決するかを見ます。</p>
+
+  <h3 id="t1-1">1.1 従来のアーキテクチャの 2 つのやり方</h3>
+  <p>従来、アプリケーションは<b>上から下へ</b>、つまりデリバリーチャネルを出発点に設計するか、<b>下から上へ</b>、つまりデータの保存・アクセスのシステムを出発点に設計するかのどちらかでした。どちらにも致命的な欠点があります。</p>
+
+  <div class="two">
+    <div class="card">
+      <h4>Top-down（トップダウン）</h4>
+      <p><b>出発点</b>：プレゼンテーション層のデリバリーチャネル。Web、モバイル、デジタルメッセージ、音声 AI と、チャネルごとに 1 つずつアプリケーションを設計します。</p>
+      <p><b>致命的な欠点</b>：各チャネルで一貫した体験を出すために、<b>同じ業務ロジックを何度も実装</b>しなければなりません。ルールを 1 つ変えると、N か所を直すことになります。</p>
+    </div>
+    <div class="card">
+      <h4>Bottom-up（ボトムアップ）</h4>
+      <p><b>出発点</b>：データアクセス層。データベースを中心にアプリケーションを設計します。</p>
+      <p><b>致命的な欠点</b>：<b>システムごとに自分なりのデータの見え方</b>を持ちます。サイロ化したレガシーシステムのせいで同じデータが何か所にも重複し、同じ業務エンティティ（たとえば「顧客」）の情報が別々のシステムに散らばって、<b>どこにも完全な単一のビューがありません</b>。</p>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>覚え方</b>
+    トップダウンの病は<b>ロジックの重複</b>、ボトムアップの病は<b>データの分断</b>。Center-out はこの 2 つの病を同時に治します。
+  </div>
+
+  <h3 id="t1-2">1.2 Center-out：業務ロジックを中心に置く</h3>
+  <p>Center-out は<b>業務ロジック層</b>をアプリケーション設計の中心に置きます。この層には、<b>業務目標をうまく達成するのに必要なすべての情報</b>があります。プレゼンテーション層とデータアクセス層はこの層から<b>切り離されて</b>いるので、チャネルを替えてもデータベースを替えても、真ん中のロジックは影響を受けません。</p>
+  <p>その結果、組織は<b>チャネルをまたいでエンドツーエンドの顧客の旅を組み立て</b>ながら、業務ルールを<b>一貫性があり、再利用でき、集中管理された</b>状態に保てます。フロントオフィスとバックオフィスの業務がシームレスにつながり、顧客がいるチャネルで顧客に対応できます。</p>
+
+  <h4>3 つの層それぞれのつながり方</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">層</th><th style="width:16%">位置</th><th>つながり方と効果</th></tr>
+    <tr>
+      <td><b>Presentation layer</b><br>プレゼンテーション層</td>
+      <td>上</td>
+      <td>業務ロジックは<b>上へ</b>プレゼンテーション層につながり、各デリバリーチャネルは中心のロジックの変化に<b>動的に反応</b>します。ロジックが変われば、チャネルも自動でついてきます。</td>
+    </tr>
+    <tr>
+      <td><b>Application &amp; business logic layer</b><br>アプリケーション・業務ロジック層</td>
+      <td><b>中心</b></td>
+      <td>中核のハブ。組織が戦略的な成果を達成するのに必要な<b>すべての業務ロジック</b>を持ちます。</td>
+    </tr>
+    <tr>
+      <td><b>Data access layer</b><br>データアクセス層</td>
+      <td>下</td>
+      <td>業務ロジックは<b>下へ</b>データ層につながり、そのつながり方によってデータ層はロジックから<b>切り離されます</b>。記録システムが変わっても（例：オンプレミスのストレージからクラウドへの移行）、アプリケーションの業務ロジックを<b>変える必要はありません</b>。</td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>補足：「切り離す」を理解するためのたとえ</b>
+    業務ロジックを 1 台の<b>PC 本体</b>、チャネルを上につなぐ<b>ディスプレイ</b>、データソースを下につなぐ<b>ハードディスク</b>と考えてください。ディスプレイを替えても、増やしても、ハードディスクを替えても、本体の中のプログラムは書き直さなくて済みます。従来のやり方は、ディスプレイごとに本体を 1 台ずつ組み込むか、プログラムを特定のハードディスクに直接書き込むようなものです。
+  </div>
+
+  <h3 id="t1-3">1.3 5 つの原則</h3>
+  <p>Center-out ビジネスアーキテクチャには<b>5 つの原則</b>があり、すべて<b>顧客と戦略的な成果</b>を軸に構成されています。「中心に 1 つ + 上下に 1 つずつ + 横に 1 つ」と見ることもできます。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:30%">原則</th><th style="width:16%">ひとことで</th><th>意味</th></tr>
+    <tr>
+      <td>1</td>
+      <td><b>Manage intelligence centrally</b><br>インテリジェンスを集中管理する</td>
+      <td>業務ロジックから始める</td>
+      <td>業務の成果は<b>リアルタイムの顧客情報</b>で動き、ルールは<b>一貫して実行</b>され、推奨されるアクションの 1 つ 1 つが<b>的を射ている</b>。これが「中心」そのものです。</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><b>Focus on outcomes, align your process</b><br>成果に集中し、プロセスをそろえる</td>
+      <td>仕事を終わらせる</td>
+      <td><b>ケース管理（Case Management）</b>で仕事を管理・自動化・改善します。<b>ケースライフサイクル</b>を設計して組み立て、具体的な業務の成果を生み出します。</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><b>Connect experiences up to your Channels</b><br>体験を上へチャネルにつなぐ</td>
+      <td>一貫したユーザー体験</td>
+      <td>フロントエンドのロジックとバックエンドのロジックを<b>協調させ続けます</b>。変更は各チャネルに<b>動的に反映</b>され、コードを書き直す必要はありません。</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><b>Connect down to your data, keep logic nimble</b><br>下へデータにつなぎ、ロジックを身軽に保つ</td>
+      <td>複雑さを増やさずにデータを取る</td>
+      <td>アプリケーションに必要なデータをすばやく定義し、実行中に直接アクセスします。<b>データがどこにあり、どう取るかを気にする必要はありません</b>。</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><b>Manage variations to be scale-ready</b><br>バリエーションを管理し、いつでも拡大できるようにする</td>
+      <td>小さく始めて大きく広げる</td>
+      <td>顧客の種類、事業部門、地域などの違いに対応します。<b>Situational Layer Cake</b>（状況別レイヤーケーキ）で大規模に拡大し、将来にも備えます。</td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>覚え方</b>
+    3 層の図に当てはめて覚えます：<b>原則 1、2 は中心</b>（ロジックもケースも真ん中の層）、<b>原則 3 は上へ</b>（チャネル）、<b>原則 4 は下へ</b>（データ）、<b>原則 5 は横方向</b>（顧客・事業部門・地域の違いはレイヤー分けで解決）。
+  </div>
+
+  <div class="box extra">
+    <b>補足：Situational Layer Cake とは</b>
+    01 モジュールのアプリケーションレイヤーという概念の正式名です。アプリケーションを「状況」ごとに層に切り分けます。いちばん下は全員が共有する汎用のロジックで、その上に事業部門別、地域別、顧客の種類別の<b>差分</b>のロジックが順に重なります。実行時にはシステムが今の状況に応じて該当する層を自動で選びます。
+    結果として、<b>共通部分は一度だけ書き、違いはそれぞれ別に書き、互いに干渉しません</b>。国や製品ラインを 1 つ増やすときも、層を 1 つ足すだけで、アプリケーション全体をコピーする必要はありません。後の「Modular architecture and enterprise reuse」モジュールで詳しく扱います。
+  </div>
+
+  <h3 id="t1-4">1.4 4 つの効果</h3>
+  <p>Center-out は開発を 4 つの面で改善します：<b>効率、俊敏性、ガバナンス、拡張性</b>です。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">効果</th><th>仕組み</th><th style="width:34%">従来のやり方との比較</th></tr>
+    <tr><td><b>Efficiency</b><br>効率</td><td>業務ルールを中心の場所で<b>一度だけ定義</b>するので、重複がなくなり、チャネルやアプリケーションをまたいだ不整合が減ります。</td><td>トップダウンではチャネルごとに書き直します。</td></tr>
+    <tr><td><b>Agility</b><br>俊敏性</td><td>要件が変わっても<b>中心のロジックを更新するだけ</b>で、システムがすべてのチャネルの画面に変更を反映します。</td><td>従来はチャネルごとに直し、チャネルごとにテストします。</td></tr>
+    <tr><td><b>Governance</b><br>ガバナンス</td><td>ルールが集中しているので、すべての画面にわたる<b>監査、監視、ポリシーの適用</b>が簡単になります。</td><td>ルールが散らばっていると、監査は 1 か所ずつ調べることになります。</td></tr>
+    <tr><td><b>Scalability</b><br>拡張性</td><td>組織が新しいチャネルや顧客との接点を増やすときも、<b>既存の業務ロジックを再利用</b>して一貫性を保てます。</td><td>従来はチャネルを 1 つ増やすたびにロジックも 1 セット増えます。</td></tr>
+  </table>
+  </div>
+  <p>この 4 つを合わせることで、組織は業務の効率を上げ、ガバナンスを保ち、各チャネルで一貫した体験のまま規模を拡大できます。</p>
+
+  <h3 id="t1-5">1.5 モデル駆動の UI とパターン</h3>
+  <p>この小節は、学習目標の 3 つ目「Center-out アーキテクチャでパターンはどんな役割を果たすか」に答えます。</p>
+
+  <h4>モデル駆動の UI とは</h4>
+  <p><b>Model-driven UI（モデル駆動のユーザーインターフェース）</b>：画面を 1 枚ずつ手で描くのではなく、裏にある<b>データモデルと業務ルール</b>からユーザーインターフェースを<b>生成</b>することです。Center-out アーキテクチャでは、これらのモデルが中核にあり、システムがそこから UI を<b>動的に生成</b>します。</p>
+
+  <h4>パターンとは</h4>
+  <p>Pega のアプリケーションは、モデル駆動の UI を実現する<b>再利用可能なテンプレート</b>として<b>パターン（Pattern）</b>を使います。仕組みは次のとおりです：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 中心で定義する</div><div class="who">データモデル + 業務ルール</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② パターンを選んで設定する</div><div class="who">フォーム、リスト、ダッシュボード、ケース管理画面などの組み込みパターン</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">③ システムが画面を描画する</div><div class="who">デバイスやチャネルに合わせて自動で調整</div></div>
+  </div>
+
+  <h4>パターンがもたらす 3 つの利点</h4>
+  <ol>
+    <li><b>業務ロジックと表示の分離</b>。これがいちばん重要です。業務ルールが変わっても UI は<b>自動で追従</b>し、手で更新する必要はありません。ロジックは中心にとどまり、UI はそれを動的に反映します。</li>
+    <li><b>一貫性と開発効率</b>。同じ場面には同じパターンを使うので、画面は自然に統一され、開発者は同じものを何度も作らずに済みます。</li>
+    <li><b>レスポンシブデザイン</b>。パターンベースの UI は、デバイスやチャネルをまたいだレスポンシブなレイアウトに最初から対応しています。</li>
+  </ol>
+  <p>Pega には、よくある UI の場面のための<b>組み込みパターン</b>があります：フォーム、リスト、ダッシュボード、ケース管理画面。<b>Center-out の原則に反しない範囲で</b>カスタマイズや拡張ができます。</p>
+
+  <div class="box tip">
+    <b>01 モジュールとのつながり</b>
+    01 モジュールで、Constellation アーキテクチャは<b>ビュー</b>ベースだと学びました。ここでのパターンは、Constellation のビューの「骨組みのテンプレート」です。パターンを 1 つ選び、そこにフィールドを入れると、システムがパターンに沿ってビューを描画します。具体的な使い方は後の「Application user interface design」モジュールで学びます。
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. トップダウンとボトムアップには、それぞれどんな致命的な欠点がありますか？</summary>
+    <div class="ans">トップダウン：<b>同じ業務ロジックをチャネルごとに何度も実装</b>しなければならない。ボトムアップ：<b>データが複数のシステムに重複し分断され</b>、業務エンティティの完全な単一のビューがどこにもない。</div></details>
+  <details class="quiz"><summary>Q2. Center-out はアプリケーション設計の中心に何を置きますか？ほかの 2 つの層はそれぞれどこにありますか？</summary>
+    <div class="ans">中心は<b>アプリケーション・業務ロジック層</b>です。プレゼンテーション層が上、データアクセス層が下にあり、どちらも中心のロジックから<b>切り離されて</b>います。</div></details>
+  <details class="quiz"><summary>Q3. データベースをオンプレミスからクラウドへ移しても、Center-out アーキテクチャでは業務ロジックを変えなくてよいのはなぜですか？</summary>
+    <div class="ans">データアクセス層への下向きのつながり方によって、データ層が業務ロジックから<b>切り離されて</b>いるからです。記録システムの変化はデータアクセス層で止まり、中心には伝わりません。</div></details>
+  <details class="quiz"><summary>Q4. 5 つの原則のうち、ケース管理とケースライフサイクルに対応するのはどれですか？</summary>
+    <div class="ans">2 つ目の <b>Focus on outcomes, align your process</b>（成果に集中し、プロセスをそろえる）です。</div></details>
+  <details class="quiz"><summary>Q5. パターンのいちばん重要な利点は何ですか？</summary>
+    <div class="ans"><b>業務ロジックと表示の分離</b>です。業務ルールが変わると UI が自動で追従し、手で更新する必要がありません。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Accessibility in Center-out Development <span class="en">Center-out 開発でのアクセシビリティ</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 5 分 · 原ページの小見出し：Accessibility in Center-out Development · 2.3 と 2.4 は原ページがリンクする Pega 公式ドキュメント 2 本をもとに整理
+    <a href="https://academy.pega.com/topic/accessibility-center-out-development/v1/in/96211/102391" target="_blank">原ページ ↗</a></div>
+
+  <p>前の節で Center-out の原理と効果を見ました。この節では具体的な分野で確かめます。<b>アクセシビリティ（Accessibility）</b>、つまり障がいのあるユーザーもアプリケーションを支障なく使えるようにすることです。Center-out の「中心で一度作れば、どこでも効く」を最も説得力をもって示す例です。</p>
+
+  <h3 id="t2-1">2.1 Center-out でアクセシビリティが簡単になる理由</h3>
+  <p>アクセシビリティは従来、骨の折れる作業でした。ページごと、フォームごとに、コントラスト、ラベル、キーボード操作を個別に確認しなければなりません。Center-out はこのやり方を変えます。</p>
+
+  <div class="flow">
+    <div class="st"><div class="name">① UI を集中して生成</div><div class="who">画面は中心のモデル + 標準パターンから生成される</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② アクセシビリティを中核で実現</div><div class="who">要件をパターンとコンポーネントに組み込み、実装は一度だけ</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">③ すべてのチャネルに伝わる</div><div class="who">すべてのチャネル・すべての接点で一貫して準拠</div></div>
+  </div>
+
+  <p>効果は 3 段階です：</p>
+  <ul>
+    <li><b>一貫性</b>：どのチャネル、どのやり取りでも、同じ体験と同じ準拠レベルになります。</li>
+    <li><b>省力化</b>：アクセシビリティを管理する手間が大きく減り、繰り返しの手戻りがなくなります。</li>
+    <li><b>進化できる</b>：<b>標準が更新されたら、中心のコンポーネントとパターンを直すだけ</b>で、すべてのアプリケーションが自動で追従します。画面ごと、フォームごとに直す必要はありません。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>覚え方</b>
+    Center-out でのアクセシビリティは<b>アーキテクチャの性質</b>であって、<b>ページの性質</b>ではありません。ページごとにアクセシビリティを「付け足す」のではなく、アプリケーション全体が「生まれつき」アクセシブルなのです。
+  </div>
+
+  <h3 id="t2-2">2.2 準拠する標準</h3>
+  <p>Center-out アーキテクチャは、2 つの主要なアクセシビリティ標準への準拠を支えます。これらの標準を中核のパターンとコンポーネントに組み込むことで、組織はデジタルアクセシビリティに関する<b>法的・倫理的な義務</b>を果たしやすくなります。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">標準</th><th>何か</th></tr>
+    <tr><td><b>WCAG 2.1</b><br>Web Content Accessibility Guidelines</td><td>W3C が定めた<b>Web コンテンツのアクセシビリティのガイドライン</b>で、世界共通の業界標準です。A、AA、AAA の 3 段階の要件があります。</td></tr>
+    <tr><td><b>Section 508</b></td><td>米国のリハビリテーション法第 508 条で、<b>連邦政府機関</b>の電子・情報技術が障がいのある人にとってアクセシブルであることを求めています。米国政府関連のプロジェクトでは必須です。</td></tr>
+  </table>
+  </div>
+
+  <p>準拠を集中して管理することで、実際に 2 つの結果が得られます：<b>リスクが下がる</b>（どこかのページが漏れることがない）、<b>ガバナンスが簡単になる</b>（監査は中核だけを見ればよい）。</p>
+
+  <p>これらのアクセシビリティ機能は<b>プラットフォームに標準で組み込まれて</b>います。Pega で開発したアプリケーションは、大がかりなカスタマイズをしなくても最初からアクセシビリティに対応しています。具体的にどんな機能があり、開発時に何に気を付けるべきかについて、原ページは公式ドキュメント 2 本を示しています。次の 2 節でその内容を整理します。</p>
+
+  <h3 id="t2-3">2.3 Constellation に組み込まれたアクセシビリティ機能</h3>
+  <div class="box extra">
+    <b>補足：Pega 公式ドキュメント「Accessibility features in Constellation」をもとに整理</b>
+    原ページは、このドキュメントが「標準で備わっているアクセシビリティを理解し、認定試験に合格するうえで重要」だと明記しています。中心となる考え方：<b>アクセシビリティは設計原則であって、オン / オフできるオプションではない</b>。Constellation に「アクセシビリティのスイッチ」がないのは、これらの機能が最初からアーキテクチャに入っているからです。
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">機能の分類</th><th>標準で提供されるもの</th><th style="width:26%">誰の役に立つか</th></tr>
+      <tr>
+        <td><b>ページのナビゲーション</b></td>
+        <td>ページとテンプレートに <b>Landmark（ランドマーク）</b>が付いています：main、navigation、search、banner、contentinfo。ビューは<b>見出しと見出しの階層</b>を自動で生成し、<b>メインコンテンツへスキップ</b>する仕組みがあり、一意の URL ごとにページタイトルがあり、テーブルなどの複雑なコンポーネントには直感的なナビゲーション方法があります。</td>
+        <td>スクリーンリーダーの利用者が、ページの構造から内容を把握し、必要な場所に移動できる。</td>
+      </tr>
+      <tr>
+        <td><b>キーボードナビゲーション</b></td>
+        <td>すべての操作要素とフォームフィールドを<b>キーボード</b>で操作できます。ナビゲーションのパターンは W3C の <b>ARIA Authoring Practices</b> ガイドに沿っています。</td>
+        <td>マウスを使えない利用者。</td>
+      </tr>
+      <tr>
+        <td><b>セマンティックな構造</b></td>
+        <td>HTML だけでは表現しきれないとき、標準コンポーネントに <b>ARIA role</b> が付き、コンポーネントの名前・役割・状態を伝えます。フィールド、ラジオボタン、チェックボックスなどのグループにも ARIA のサポートがあります。</td>
+        <td>「これは何で、今どんな状態か」を知る必要がある支援技術。</td>
+      </tr>
+      <tr>
+        <td><b>ラベル</b></td>
+        <td><b>ラベルは自動でフィールドに関連付けられ</b>、既定ではデータ名が使われます（変更可）。フォームフィールドとコントロールには<b>ラベルが必須</b>です。<b>Helper text（ヘルプテキスト）</b>で補足説明を付けられます。<b>Placeholder（プレースホルダー）</b>は常に表示され、コントラストの基準を満たします。</td>
+        <td>すべての利用者、特にスクリーンリーダーでフォームを理解する人。</td>
+      </tr>
+      <tr>
+        <td><b>視覚的な要素</b></td>
+        <td>画像、アイコン、ボタン、コントロールに<b>代替テキスト（alt text）</b>とヘルプテキストが付きます。意味のある画像には alt text を付け、装飾だけの画像は presentation ロールにしてスクリーンリーダーに読み飛ばさせます。</td>
+        <td>視覚に障がいのある利用者。</td>
+      </tr>
+      <tr>
+        <td><b>色</b></td>
+        <td>アプリケーションのテーマを設定するとき、<b>WCAG のコントラスト基準を満たさない</b>色の組み合わせ（文字と背景、操作要素とその背景など）はシステムが<b>警告を表示</b>します。</td>
+        <td>色覚に特性のある利用者、ロービジョンの利用者。</td>
+      </tr>
+      <tr>
+        <td><b>エラーの扱い</b></td>
+        <td>フォームはクライアント側とサーバー側の<b>検証</b>に標準で対応しています。エラー時は<b>文字</b>ではっきり具体的に伝え、スクリーンリーダーでも読み上げられます。</td>
+        <td>すべての利用者。</td>
+      </tr>
+      <tr>
+        <td><b>Insights のグラフのナビゲーション</b></td>
+        <td>グラフ形式の Insights はキーボード操作に対応しています：<span class="kbd">Tab</span> でグラフを選び、<span class="kbd">Enter</span> で中に入り、<span class="kbd">Home</span> / <span class="kbd">End</span> / 矢印キーでデータ列の間を移動します。</td>
+        <td>マウスを使わずにレポートを見る利用者。</td>
+      </tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t2-4">2.4 開発時のベストプラクティス</h3>
+  <div class="box extra">
+    <b>補足：Pega 公式ドキュメント「Best practices for accessibility in Constellation」をもとに整理</b>
+    原ページは、このドキュメントも認定試験に重要だと明記しています。機能はプラットフォームに組み込まれていますが、開発者の設定しだいで壊してしまうこともあります。以下は開発者が守るべきルールで、「全般」と「設計」の 2 つに分かれます。
+    <h4 style="margin-top:12px">全般のガイドライン</h4>
+    <ul>
+      <li>業界標準を満たすための<b>第一の拠り所</b>として <b>WCAG Checklist</b> を使う。</li>
+      <li><b>手動と自動</b>の両方でアクセシビリティのスキャンを行う。Academy には専用の Accessibility Testing モジュールがあります。</li>
+      <li>注意：<b>Accessibility Inspector は Constellation のアプリケーションに対応していません</b>。古いアーキテクチャのツールなので、新しいアプリケーションで探さないでください。</li>
+    </ul>
+    <h4>設計のガイドライン</h4>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">ルール</th><th>理由 / やり方</th></tr>
+      <tr><td>入力フィールドには<b>必ずラベルを付け</b>、必要に応じて補足情報を加える</td><td>ラベルはスクリーンリーダーがフィールドを識別する第一の手がかりです。</td></tr>
+      <tr><td>追加の案内が必要なときは <b>Helper text</b> を使う</td><td>短くし、内容をラベルやプレースホルダーと<b>区別</b>して、重複させないようにします。</td></tr>
+      <tr><td><b>プレースホルダーはなるべく使わない</b></td><td>情報をラベルにもヘルプテキストにも入れられないときだけ使います。プレースホルダーは入力すると消えるので、視力や記憶に困難のある利用者にはやさしくありません。</td></tr>
+      <tr><td>ヘルプテキストで<b>色・形・位置に言及しない</b></td><td>「青いボタンをクリック」ではなく「Submit ボタンを選択」と書きます。色や位置が見えない利用者には理解できないからです。</td></tr>
+      <tr><td>ラベル、プレースホルダー、ヘルプテキストでは<b>技術用語を避ける</b></td><td>業務ユーザーの言葉を使います。</td></tr>
+      <tr><td>サーバー側の検証では<b>意味のあるエラーメッセージ</b>を出す</td><td>「入力が無効です」ではなく「パスワードは 8 文字以上必要です」と書きます。利用者がどう直せばよいかわかるようにします。</td></tr>
+      <tr><td>フォームの表示は<b>表示条件</b>で制御し、<b>無効（disabled）状態</b>のコントロールは使わない</td><td>無効なコントロールはキーボードやスクリーンリーダーから届かないことが多く、利用者はその存在も、なぜ使えないのかもわかりません。隠すべきものは隠します。</td></tr>
+      <tr><td>リンクの文字は<b>意味のあるもの</b>にする</td><td>「ここをクリック」ではなく「ホーム」と書きます。スクリーンリーダーの利用者は、リンクの一覧だけを聞くことがよくあります。</td></tr>
+      <tr><td><b>見出しを有効にする</b></td><td>視覚を使う利用者と使わない利用者が同等の構造を体験できるようにします。Pega はすべてのビューに見出しの階層を自動で付けるので、オフにしないでください。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>2.3 と 2.4 を合わせて見る</b>
+    2.3 は<b>プラットフォームがやってくれていること</b>、2.4 は<b>あなたが壊してはいけないこと</b>です。試験で「組み込みの機能はどれか」と聞かれたら 2.3 から、「開発者が守るべきプラクティスはどれか」と聞かれたら 2.4 から答えます。
+  </div>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Center-out アーキテクチャでは、なぜアクセシビリティの管理が楽になるのですか？</summary>
+    <div class="ans">UI が中心のモデルと標準パターンから<b>集中して生成</b>されるので、アクセシビリティの要件を<b>中核で一度実装</b>すればすべてのチャネルに伝わるからです。標準が更新されても中心のコンポーネントを直すだけで、画面ごとに直す必要はありません。</div></details>
+  <details class="quiz"><summary>Q2. Center-out アーキテクチャが支える 2 つの主要なアクセシビリティ標準は何ですか？</summary>
+    <div class="ans"><b>WCAG 2.1</b>（Web コンテンツのアクセシビリティのガイドライン）と <b>Section 508</b>（米国連邦のアクセシビリティ要件）です。</div></details>
+  <details class="quiz"><summary>Q3.（補足）Constellation には、アクセシビリティをオンにする全体のスイッチがありますか？</summary>
+    <div class="ans"><b>ありません</b>。アクセシビリティは設計原則で、機能は最初からアーキテクチャに組み込まれており、オン / オフするオプションではありません。</div></details>
+  <details class="quiz"><summary>Q4.（補足）ヘルプテキストに「右上の赤いボタンをクリック」と書きました。どのベストプラクティスに反していますか？どう書くべきですか？</summary>
+    <div class="ans">「<b>色・形・位置に言及しない</b>」に反しています。「Submit ボタンを選択」のように、コントロールの名前を示す書き方にします。</div></details>
+  <details class="quiz"><summary>Q5.（補足）あるフィールドを特定の条件ではユーザーに入力させたくありません。無効にすべきですか、隠すべきですか？</summary>
+    <div class="ans"><b>隠します</b>。表示条件で制御します。無効状態のコントロールはキーボードやスクリーンリーダーにやさしくなく、ベストプラクティスがはっきり反対しているやり方です。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Center-out</td><td>センターアウト（中心から外へ）</td><td>Pega のアプリケーション設計の考え方。業務ロジックを中心に置き、チャネルは上に、データは下につなぐ。</td></tr>
+    <tr><td>Top-down</td><td>トップダウン</td><td>デリバリーチャネルを出発点にする従来の設計。ロジックの重複を招く。</td></tr>
+    <tr><td>Bottom-up</td><td>ボトムアップ</td><td>データシステムを出発点にする従来の設計。データの分断を招く。</td></tr>
+    <tr><td>Presentation layer</td><td>プレゼンテーション層</td><td>Web、モバイル、メッセージ、音声などのチャネルがある層。</td></tr>
+    <tr><td>Application / business logic layer</td><td>アプリケーション / 業務ロジック層</td><td>Center-out の中心。成果の達成に必要なすべてのロジックを持つ。</td></tr>
+    <tr><td>Data access layer</td><td>データアクセス層</td><td>記録システムにつながる層。業務ロジックから切り離されている。</td></tr>
+    <tr><td>Situational Layer Cake</td><td>状況別レイヤーケーキ</td><td>事業部門・地域・顧客の種類ごとに層を分けて違いを管理する仕組み。</td></tr>
+    <tr><td>Model-driven UI</td><td>モデル駆動の UI</td><td>手で描くのではなく、データモデルと業務ルールから画面を生成する。</td></tr>
+    <tr><td>Pattern</td><td>パターン</td><td>モデル駆動の UI を実現する再利用可能なテンプレート：フォーム、リスト、ダッシュボード、ケース画面。</td></tr>
+    <tr><td>Accessibility</td><td>アクセシビリティ</td><td>障がいのある利用者もアプリケーションを支障なく使えるようにする設計上の性質。</td></tr>
+    <tr><td>WCAG 2.1</td><td>Web コンテンツ・アクセシビリティ・ガイドライン</td><td>W3C が定めた世界共通のアクセシビリティ標準。</td></tr>
+    <tr><td>Section 508</td><td>第 508 条</td><td>米国連邦政府機関の電子・情報技術のアクセシビリティに関する法規。</td></tr>
+    <tr><td>ARIA</td><td>アクセシブルなリッチインターネットアプリケーション</td><td>支援技術にコンポーネントの名前・役割・状態を伝える属性の集まり。</td></tr>
+    <tr><td>Landmark</td><td>ランドマーク</td><td>ページの main、navigation、search などの領域。スクリーンリーダーの移動に使う。</td></tr>
+    <tr><td>Label / Helper text / Placeholder</td><td>ラベル / ヘルプテキスト / プレースホルダー</td><td>フィールドの 3 種類の説明文。優先度はこの順に下がる。</td></tr>
+    <tr><td>Alternative text (alt text)</td><td>代替テキスト</td><td>画像やアイコンの文字による説明。スクリーンリーダーが読み上げる。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Top-down vs Bottom-up</h4>
+      <p>どちらも「片端から始める」従来のやり方です。トップダウンは<b>チャネル</b>から始まり、病は<b>ロジックの重複</b>。ボトムアップは<b>データ</b>から始まり、病は<b>データの分断</b>。Center-out は<b>真ん中</b>から始まり、両端を取り替えられます。</p>
+    </div>
+    <div class="card">
+      <h4>Center-out の「層」 vs 01 モジュールのアプリケーションレイヤー</h4>
+      <p>Center-out の 3 層は<b>システム全体を横に切る</b>アーキテクチャの層（表示 / ロジック / データ）です。01 モジュールのアプリケーションレイヤーは<b>業務ロジック層の内部</b>の再利用のための層、つまり Situational Layer Cake です。後者は前者の真ん中の層の内部構造です。</p>
+    </div>
+    <div class="card">
+      <h4>Label vs Helper text vs Placeholder</h4>
+      <p><b>ラベル</b>は必須で、何のフィールドかを示します。<b>ヘルプテキスト</b>は任意で、追加の案内を短く書きます。<b>プレースホルダー</b>はなるべく使わず、入力すると消えます。3 つの内容は重複させません。</p>
+    </div>
+    <div class="card">
+      <h4>組み込みの機能 vs ベストプラクティス</h4>
+      <p>組み込みの機能は<b>プラットフォームが標準でやってくれること</b>：ランドマーク、ARIA、自動の見出し、コントラストの警告。ベストプラクティスは<b>開発者がそれを壊さないこと</b>：ラベルをきちんと書く、色に言及しない、無効なコントロールを使わない。前者は「プラットフォームに何があるか」、後者は「あなたは何をすべきか」に答えます。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識範囲で作った練習問題で、場面を<b>飲食チェーンのデリバリープラットフォーム</b>に置き換えています。チャネルは Web、スマートフォンアプリ、WeChat ミニプログラム、電話窓口で、裏側では本部の会員システムと、数十店舗それぞれの古い POS システムにつながっています。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 今のプラットフォームでは、Web チーム、アプリチーム、ミニプログラムチームがそれぞれ「クーポン計算」のロジックを書いています。これはどの従来型アーキテクチャですか？どんな問題が起きますか？</summary>
+    <div class="ans"><b>トップダウン</b>です。同じ業務ロジックが複数のチャネルで重複して実装されています。割引ルールを 1 回変えるのに 3 か所を直す必要があり、3 つのチャネルで計算される価格が食い違いやすくなります。</div></details>
+  <details class="quiz"><summary>2. 店舗の POS がそれぞれ独自の「会員」データを持ち、本部の会員システムにも別のデータがあって、ある会員の購入履歴の全体をどこでも見られません。これはどの従来型アーキテクチャの問題ですか？</summary>
+    <div class="ans"><b>ボトムアップ</b>です。それぞれのデータシステムを中心にアプリケーションを作ったため、同じ業務エンティティ（会員）のデータが複数のサイロに重複・分断し、単一のビューがありません。</div></details>
+  <details class="quiz"><summary>3. Center-out に変えた後、クーポンのロジックはどの層に置くべきですか？各チャネルはそれをどう受け取りますか？</summary>
+    <div class="ans">中心の<b>アプリケーション・業務ロジック層</b>に置き、一度だけ定義します。各チャネルは<b>上へのつながり</b>を通じて中心のロジックに動的に反応し、ルールを変えれば自動で反映され、コードの書き直しは不要です。</div></details>
+  <details class="quiz"><summary>4. 来年、本部は会員システムを自社データセンターからクラウドに移します。Center-out アーキテクチャでは、デリバリーアプリケーションの業務ロジックを変える必要がありますか？それはなぜですか？</summary>
+    <div class="ans"><b>必要ありません</b>。データアクセス層への下向きのつながり方によってデータ層が業務ロジックから<b>切り離されて</b>おり、記録システムの変化は中心に伝わらないからです。原則 4「下へデータにつなぎ、ロジックを身軽に保つ」に対応します。</div></details>
+  <details class="quiz"><summary>5. プラットフォームが日本市場に進出します。割引ルールと請求書の形式は国内と違いますが、注文の流れは同じです。どの原則と仕組みで対応しますか？</summary>
+    <div class="ans">原則 5 の <b>Manage variations to be scale-ready</b> で、<b>Situational Layer Cake</b> を使います。共通の注文の流れは汎用の層に、日本固有のルールは地域の層に置き、実行時に状況に応じて選びます。</div></details>
+  <details class="quiz"><summary>6. 法務部からプラットフォームを WCAG 2.1 AA に準拠させるよう求められました。Center-out のやり方では、ページを 1 つずつ確認すべきですか、それとももっと良い方法がありますか？</summary>
+    <div class="ans">アクセシビリティの要件を<b>中核のパターンとコンポーネント</b>に組み込みます。UI は中心から集中して生成されるので、すべてのチャネルが自動で準拠します。標準が更新されても中心を直すだけで、画面ごとに直す必要はありません。</div></details>
+  <details class="quiz"><summary>7. デザイナーが「配送先住所」フィールドにプレースホルダー「住所を入力してください」だけを書き、ラベルを付けませんでした。理由は画面をすっきりさせるためです。何が問題ですか？</summary>
+    <div class="ans">2 つのベストプラクティスに反しています。<b>フィールドには必ずラベルを付ける</b>こと、そして<b>プレースホルダーはなるべく使わない</b>ことです（入力すると消えるので、視力や記憶に困難のある利用者にやさしくない）。Constellation ではラベルは必須です。</div></details>
+  <details class="quiz"><summary>8. 検証に失敗したとき、画面に「入力が無効です」と表示されます。ベストプラクティスに沿うにはどう直すべきですか？</summary>
+    <div class="ans"><b>意味のあるエラーメッセージ</b>を出し、どこがどう間違っていてどう直せばよいかを具体的に伝えます。例：「携帯電話番号は 11 桁の数字で入力してください」。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="05.Building-a-Case-Life-Cycle.ja.html">05. Challenge "Building a Case Life Cycle"</a>。最初のハンズオンの課題で、GoGoRoad のロードサービスのシナリオを使い、02 モジュールで学んだ Stage / Process / Step を実際に組み立てます。</li>
+    <li><b>このモジュールが属する Mission</b>：Business Architect v8、System Architect v8、Solution Builder Foundations v1、Introduction to Pega Platform v9。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="01.Low-code-defined.ja.html">01. Low-code defined</a>（アプリケーションレイヤー、Constellation とビュー、連携レイヤーを分離した U-Plus Bank の事例）、
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（原則 2「成果に集中し、プロセスをそろえる」の具体的な道具）、
+      <a href="03.Inviting-users-to-an-application.ja.html">03. Inviting users to an application</a>（ペルソナと Channel interface。プレゼンテーション層の「誰がどのチャネルにいるか」に対応）。</li>
+    <li><b>関連する発展的な読み物</b>：Pega 公式ドキュメント Center-out explained、Build from the center out、Center-out: Managing variation in layers。このページの 2.3 / 2.4 で引用した
+      <a href="https://docs.pega.com/bundle/accessibility-in-pega/page/platform/user-experience/accessibility-features-constellation.html" target="_blank">Accessibility features in Constellation</a> と
+      <a href="https://docs.pega.com/bundle/accessibility-in-pega/page/platform/user-experience/best-practices-accessibility-constellation.html" target="_blank">Best practices for accessibility in Constellation</a>。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26. Modular architecture and enterprise reuse</a>（Situational Layer Cake の 4 層と実行時の選択。このページ 1.3 の 5 つの原則と、そちらの 1.3 の「再利用プログラムの 5 つの原則」は別物で、そのページに対照があります）、<a href="13.Application-user-interface-design.ja.html">13. Application user interface design</a>（パターンとビューの実際の使い方。関心の分離の原則を UI 側で実践）。</li>
+    <li><b>このディレクトリで後から作成した関連ノート</b>：
+      <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>（「データモデルは何を保存するか、ビューはどう表示するか」。データ層とプレゼンテーション層の分離の実践）、
+      <a href="10.The-Data-Model.ja.html">10. The Data Model</a>（データページによって「下の記録システムを替えても」真ん中のケースに影響しない。原則 4 の具体的な仕組み）、
+      <a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（data object が中心で複数のケースタイプに再利用される。「データは中心に、プロセスは外側に」のフィールドレベルでの表れ）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールは考え方が中心で、記憶の手がかりは 3 層の図です。ページを閉じて 3 層を描き、5 つの原則がそれぞれどの層に付くか（1、2 は中心、3 は上、4 は下、5 は横）を書き込み、さらに各層について「取り替えても真ん中に影響しない理由」を言ってみてください。できれば Topic 1 は身についています。
+    Topic 2 の 2.3 と 2.4 の 2 つの表は認定試験でよく出るポイントなので、2 回は読み返しておきましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Pega Center-out architecture」モジュール (v1) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

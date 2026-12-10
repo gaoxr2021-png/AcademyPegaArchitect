@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circumstancing Case processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Circumstancing Case processing</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="06.Circumstancing-Case-processing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Circumstancing</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 例外がプロセスを複雑にする</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 単純な例外：1 つの SLA には 1 組の期限しかない</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 複雑な例外：複数の要素の組み合わせ</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ サーカムスタンスの考え方</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Circumstance Rules</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 まずベースルール、それからバリエーション</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 4 種類の circumstance の条件</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 4 つの例（動画）</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 実行時にどう選ぶか</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Single-variable circumstancing</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 1 つのプロパティで：Property + Value</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 日付で：Date property と As-of date</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 上書きの方法 1：Base Rule のチェックボックス</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 上書きの方法 2：Withdrawn</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 あるルールにどんな circumstance があるかをどこで見るか</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 確認テスト</a></li>
+    <li><a href="#t4">4. Multi-variant circumstancing</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 なぜテンプレートと定義が要るのか</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Template、Definition、バリエーションの 3 つの関係</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 Template と Definition を作るフォーム</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 複数の Definition が同時に満たされるとき：優先順位</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ Circumstance とルール解決</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Circumstancing Case processing</h1>
+  <div class="cn">状況による特殊化：同じルールに、条件によって複数のバージョンを持たせる —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">約 50 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>業務にはいつも「ふつうはこうだが、ある種類のお客さま / ある国 / ある期間はああする」という例外があります。すべての例外を 1 つのルールに詰めこむと、だんだん変えにくくなります。複数のアサインメントや複数の分岐に分けると、今度はプロセスのあちこちに同じものがくり返されます。<b>サーカムスタンス（Circumstancing、状況による特殊化）</b>のやり方はこうです：ふつうのふるまいを表す<b>ベースルール（base Rule）</b>を 1 つ残し、例外ごとに<b>同じ名前のバリエーション（circumstanced Rule）</b>を 1 つずつ作り、実行時に Pega がケースのデータにそっていちばん合うものを自動で選びます。プロセスそのものは 1 か所も変えません。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>サーカムスタンスがアプリケーションのふるまいにどう影響するかを説明する。</li>
+    <li>1 つの変数（1 つのプロパティか日付）でルールをサーカムスタンスする。</li>
+    <li>複数の変数（Circumstance Template + Circumstance Definition）でルールをサーカムスタンスする。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/circumstancing-case-processing/v6/in/92306/92331" target="_blank">Module: Circumstancing Case processing (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Circumstancing</td><td><a href="https://academy.pega.com/topic/circumstancing/v4/in/92306/92331/74386" target="_blank">Topic: Circumstancing (v4)</a></td><td>5 min</td></tr>
+    <tr><td>2. Circumstance Rules</td><td><a href="https://academy.pega.com/topic/circumstance-rules/v6/in/92306/92331/74386" target="_blank">Topic: Circumstance Rules (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. Single-variable circumstancing</td><td><a href="https://academy.pega.com/topic/single-variable-circumstancing/v5/in/92306/92331/74386" target="_blank">Topic: Single-variable circumstancing (v5)</a></td><td>15 min</td></tr>
+    <tr><td>4. Multi-variant circumstancing</td><td><a href="https://academy.pega.com/topic/multi-variant-circumstancing/v5/in/92306/92331/74386" target="_blank">Topic: Multi-variant circumstancing (v5)</a></td><td>10 min</td></tr>
+    <tr><td>3.1 / 3.2 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-rule-specialized-circumstance.html" target="_blank">Docs: Creating a Rule specialized by circumstance</a>（Topic 3、4 の Note が名指し）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/circumstance-rule-examples.html" target="_blank">Docs: Circumstance Rule examples</a>（検索で追加取得）</td><td>—</td></tr>
+    <tr><td>4.3 / 4.4 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-circumstance-template.html" target="_blank">Docs: Creating a circumstance template</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-circumstance-definition.html" target="_blank">Docs: Creating a circumstance definition</a>（Topic 4 の Note が名指し）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/controlling-order-circumstance.html" target="_blank">Docs: Controlling the order of circumstance definitions</a>（検索で追加取得）</td><td>—</td></tr>
+    <tr><td>6. モジュール総合問題</td><td>Module Quiz（Academy でオンライン受験が必要）</td><td>10 min</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">5 本のドキュメントは、セットの Challenge <a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07</a>、<a href="08.Circumstancing-Rules-on-multiple-variables.ja.html">08</a> と共用です（2 つの Challenge のページには、どちらも Journey map のドキュメントのリンクがありません）。</p>
+
+  <h3>学習ルート：まずこの 1 枚で全体をつかむ</h3>
+  <p>1 つのベースルールと、いくつかの同じ名前のバリエーション。どのバリエーションも<b>1 種類</b>の条件だけをぶら下げます。4 つの Topic は順に「なぜ」「どんな種類があるか」「1 つの変数でどうするか」「複数の変数でどうするか」を説明します：</p>
+  <div class="hier">
+    <div class="lvl top">ベースルール（Base Rule）：ふつうのふるまい。どの条件も満たされないときに使う
+      <div class="lvl stage">1 つの変数：1 つのプロパティ = 1 つの値（3.1）
+        <div class="lvl process">例：.CustomerStatus = "Silver" → 12 時間の SLA</div>
+      </div>
+      <div class="lvl stage">1 つの変数：日付のプロパティ / As-of date（3.2）
+        <div class="lvl process">例：pxCreateDate が 1 月 1 日より後 → 新しい審査のプロセス</div>
+      </div>
+      <div class="lvl alt">複数の変数：Circumstance Template + Circumstance Definition（4 節）
+        <div class="lvl process">例：国 + 残高のしきい値 → 手数料免除のルール</div>
+      </div>
+    </div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">バリエーションとベースルールは<b>名前がまったく同じ</b>で、クラスとルールセットも同じでかまいません。ちがうのはぶら下げる条件だけです。実行時にどれが選ばれるかはルール解決の一部です（4.5、そしてあとの 09 のモジュール）。</p>
+
+  <div class="box tip">
+    <b>CSA 27、このルートの 02 とのつながり</b>
+    <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t5-3">CSA 27 の 5.3</a> の最後で、本当のルール解決はクラスとルールセットのほかに「Circumstance を満たしているか」も見るが、それは SSA で扱う、と言いました。このモジュールがその部分です。3.3、3.4 の Base Rule のチェックボックスと Withdrawn はどちらもバージョン番号にもとづくので、読む前に <a href="02.Application-versioning.ja.html#t1-8">02 の 1.8</a>（Withdrawn は同じ major の中で低いバージョンを隠す）を見返してもよいでしょう。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    このページの紫の補足の枠は 3 か所です：補足 1（1.4）原ページはベースルールとバリエーションの対照図なので、SLA の場面で具体的にどう見えるかを補いました。補足 2（3.3）原ページは番号付きの対応図なので、Base Rule にチェックを入れたときのバージョンの時系列を補いました。補足 3（4.5）原文は NY Silver について「いちばん高いルールに解決される」と言うだけなので、なぜそれがベースルールに落ちるのかを補いました。3.1、3.2 のフォームの項目と、4.3、4.4 の Template / Definition のフォームと優先順位の設定は公式ドキュメントによるもので（Academy は Topic 3、4 の Note で最初の 3 本を名指ししています）、原文の根拠に数えます。4 つの Topic の最後の "Check your knowledge" のインタラクティブな問題は取得できないため、このページの確認テストは同じ知識点にそって作ったものです。
+    <br>用語：Circumstancing は「サーカムスタンス」、base Rule は「ベースルール」、circumstanced Rule は「バリエーション」と書きます。Circumstance Template / Circumstance Definition はルールの種類の名前なので英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Circumstancing <span class="en">サーカムスタンスとは</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 5 分 · 原ページの小見出し：Circumstancing（1 節だけ）
+    <a href="https://academy.pega.com/topic/circumstancing/v4/in/92306/92331/74386" target="_blank">原ページ ↗</a></div>
+
+  <p>この節が答える問いは 1 つだけです：なぜサーカムスタンスが要るのか、使わないとどうなるのか。</p>
+
+  <h3 id="t1-1">1.1 例外がプロセスを複雑にする</h3>
+  <p>業務のプロセスは<b>例外（exceptions）</b>に対応しなければなりません：大部分のケースはふつうの道を通りますが、少数のケースはお客さまのランク、地域、時期などの理由で別に扱う必要があります。例外が増えるとプロセスは複雑になり、プロセスが複雑になると、業務の条件が変わったときに保守や更新がむずかしくなります。</p>
+  <p><b>サーカムスタンス（Circumstancing）</b>は Pega Platform の機能で、<b>プロセスの構造を変えて例外に合わせるのではなく、1 つのルールを例外の状況に合うバージョンにカスタマイズします</b>。</p>
+
+  <h3 id="t1-2">1.2 単純な例外：1 つの SLA には 1 組の期限しかない</h3>
+  <p>原文の例：ある会社は、お客さまの苦情に 1 営業日以内に返事をすると約束しています。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">お客さまのランク</th><th>返事の期限</th></tr>
+    <tr><td>Basic（一般）</td><td>24 時間</td></tr>
+    <tr><td>Silver（シルバー）</td><td>5 時間</td></tr>
+  </table>
+  </div>
+  <p>単純に見えますが、「1 つのルール」ではできません：</p>
+  <ul>
+    <li>1 つの <b>Service-Level</b>（SLA のルール）は<b>1 組</b>のサービスの期待（Goal / Deadline）しか定義できません。</li>
+    <li>1 つの<b>アサインメント</b>には<b>1 つ</b>の Service-Level しかぶら下げられません。</li>
+  </ul>
+  <p>サーカムスタンスを使わないなら、3 種類の期限を実現するには、プロセスに<b>3 つのアサインメント</b>を描き、それぞれに別の SLA をぶら下げ、分岐でケースを正しいものへ導くしかありません。あとでプロセスを変えると（たとえばこのステップでフィールドを 1 つ多く集める）、<b>3 つのアサインメントをすべて変える</b>必要があり、1 つでも忘れるとまちがいになります。</p>
+  <div class="box tip">
+    <b>CSA 19 とのつながり</b>
+    SLA の Goal / Deadline と、アサインメントにぶら下げる書き方は <a href="../system-architect-v8/19.Completing-work-on-time.ja.html#t1-1">CSA 19 の 1.1</a>、<a href="../system-architect-v8/19.Completing-work-on-time.ja.html#t1-3">1.3</a> を見てください。このモジュールが解決するのは、まさに「1 つのアサインメントには 1 つの SLA しかぶら下げられない」という制限です。
+  </div>
+
+  <h3 id="t1-3">1.3 複雑な例外：複数の要素の組み合わせ</h3>
+  <p>例外は<b>複数の要素の組み合わせ</b>で決まることもあります。原文は、ある銀行の投資口座の手数料の優遇を例に挙げています：</p>
+  <ul>
+    <li>新しいお客さまは口座を開いてから最初の 3 か月、100 件の手数料無料の取引を受けられる。</li>
+    <li>毎日の残高があるしきい値を超えると手数料が返されるが、<b>返される金額、しきい値、段階の数はどれも口座の種類と国によって変わる</b>。</li>
+    <li>友だちに口座を紹介したお客さまは、6 か月のあいだ毎月 10 件の手数料無料の取引を受けられる。</li>
+  </ul>
+  <p>1 つのルールで口座の種類、残高、国にそってこれをすべて計算すると、ルールはとても複雑になり、設定をまちがえやすく、まちがえた結果はお客さまの不満になります。</p>
+
+  <h3 id="t1-4">1.4 ★ サーカムスタンスの考え方</h3>
+  <p>Pega では、複雑な例外をサーカムスタンスでモデル化します：</p>
+  <ol>
+    <li>あるルール（たとえば Decision や Service-Level）に、<b>特定の状況向けのバリエーション</b>（variant）を作る。</li>
+    <li>アプリケーションがこのルールを使うとき、<b>どのバリエーションが今の必要にいちばん合うかをシステムが判断する</b>。</li>
+    <li>結果：大きくて保守しにくい 1 つのルールではなく、<b>目的がはっきりした小さなルールの組</b>で、例外の 1 つずつに対応する。</li>
+  </ol>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    プロセスが参照するのはいつも「その名前」のルールです。<b>どのバージョンを選ぶかは実行時の話</b>で、プロセスを設計する人が気にする必要はありません。
+  </div>
+  <div class="box extra">
+    <b>補足 1：SLA の場面でのベースルールとバリエーションの見た目</b>
+    原ページは Base Rule と Circumstanced Rule を 1 枚の図で対照しています（取得できません）。1.2 の場面にそうと、だいたい次のようになると考えられます：
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">ルール</th><th style="width:20%">名前</th><th style="width:24%">ぶら下げる条件</th><th>中身</th></tr>
+      <tr><td>Base Rule</td><td><code>ComplaintResponse</code></td><td>なし</td><td>Goal 24 時間</td></tr>
+      <tr><td>Circumstanced Rule</td><td><code>ComplaintResponse</code></td><td><code>.CustomerStatus = "Silver"</code></td><td>Goal 5 時間</td></tr>
+    </table>
+    </div>
+    プロセスにはアサインメントが 1 つだけあり、ぶら下げる SLA の名前は <code>ComplaintResponse</code> です。シルバーのお客さまのケースは実行時に自動で 5 時間のほうを受け取ります。名前とプロパティ名はこのページで例として付けたものです。
+  </div>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. サーカムスタンスをひとことで言うと何ですか？</summary>
+    <div class="ans">1 つのルールに<b>特定の状況向けの同じ名前のバリエーション</b>を作り、実行時にシステムがケースのデータにそっていちばん合うものを選ぶことです。どの条件も満たされないときはベースルールを使います。</div></details>
+  <details class="quiz"><summary>Q2. 「一般は 24 時間、シルバーは 5 時間」が 1 つの SLA のルールでできないのはなぜですか？</summary>
+    <div class="ans">1 つの Service-Level は<b>1 組</b>のサービスの期待しか定義できず、1 つのアサインメントには<b>1 つ</b>の Service-Level しかぶら下げられないからです。</div></details>
+  <details class="quiz"><summary>Q3. サーカムスタンスを使わず、「3 つのアサインメントにそれぞれ SLA をぶら下げる」ようにしたとき、いちばん大きな保守の問題は何ですか？</summary>
+    <div class="ans">プロセスを変えると<b>3 つのアサインメントをすべて変える</b>必要があり、同じものを 3 つ保守することになって、変え忘れが起きやすいことです。</div></details>
+  <details class="quiz"><summary>Q4. 原文が名指ししている、サーカムスタンスできるルールの 2 つの例は何ですか？</summary>
+    <div class="ans"><b>Decision</b>（決定の種類のルール）と <b>Service-Level</b>（SLA）です。</div></details>
+  <details class="quiz"><summary>Q5. 正しいか判断してください：サーカムスタンスを使うと、プロセスでルールを参照するところを「条件によってちがう名前のルールを参照する」ように変える必要がある。</summary>
+    <div class="ans">まちがいです。バリエーションとベースルールは<b>同じ名前</b>なので、プロセスの参照は 1 か所も変えず、どのバージョンを選ぶかはシステムが実行時に決めます。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Circumstance Rules <span class="en">ルールに状況のバリエーションを加える</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Circumstance a Rule / Types of circumstancing Conditions / Examples of circumstancing Conditions
+    <a href="https://academy.pega.com/topic/circumstance-rules/v6/in/92306/92331/74386" target="_blank">原ページ ↗</a></div>
+
+  <p>サーカムスタンスでは、まず<b>期待されるふるまいの基準</b>を決め、それからバリエーションを加えて例外を扱います。目標は<b>予想される状況のそれぞれに 1 つずつバリエーションを作り</b>、Pega がケースの細かい内容にそって使い分けることです。これには 3 つのメリットがあります（原文）：</p>
+  <ul>
+    <li>どのルールも 1 種類の例外だけを受けもつので、<b>保守と更新がしやすい</b>。</li>
+    <li><b>業務のユーザーに委任</b>して保守してもらえる（<a href="05.Configuring-application-Rulesets.ja.html">05</a> の Production Ruleset と同じ方向）。</li>
+    <li>アプリケーションのレベルや企業のレベルでこれらのルールを<b>再利用</b>するのもかんたんになる。</li>
+  </ul>
+
+  <h3 id="t2-1">2.1 まずベースルール、それからバリエーション</h3>
+  <p>手順は決まって 2 つです：</p>
+  <ol>
+    <li><b>ベースルールを作り</b>、期待されるふるまいを定義します。もっと合うサーカムスタンスのバージョンがないかぎり、Pega はいつもこれを使います。</li>
+    <li><b>例外を見つけ</b>、例外ごとにベースルールを 1 回サーカムスタンスして、期待されるふるまいとちがう部分だけを書きます。</li>
+  </ol>
+  <p>原文の例：ある会社は、エリート（elite）のお客さまとそうでないお客さまで返事の期限がちがいます。</p>
+  <div class="flow">
+    <div class="st">Base Rule（SLA）<br><small>エリートでない：24 時間</small></div><div class="arrow">+</div>
+    <div class="st process">バリエーション 1<br><small>シルバー（Silver）：12 時間</small></div><div class="arrow">+</div>
+    <div class="st alt">バリエーション 2<br><small>ゴールド（Gold）：6 時間</small></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">ここではシルバーが 12 時間で、1.2 の例ではシルバーが 5 時間です。2 つの Topic で使っている数字はちがいますが、考え方は同じです。</p>
+
+  <h3 id="t2-2">2.2 ★ 4 種類の circumstance の条件</h3>
+  <p>1 つ以上の<b>条件（Condition）</b>の値で、ルールをサーカムスタンスできます。条件は 4 種類です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">種類</th><th style="width:44%">いつ効くか</th><th>何を指定するか</th></tr>
+    <tr><td><b>Single variant</b>（1 つの変数）</td><td>ある<b>1 つのプロパティ</b>の値が条件を満たすとき</td><td>プロパティ名 + くらべる値。プロパティがその値に等しければこのバリエーションを使う</td></tr>
+    <tr><td><b>Multi-variant</b>（複数の変数）</td><td><b>いくつかのプロパティの値の組み合わせ</b>が条件を満たすとき</td><td>1 つの <b>circumstance template</b> + 1 つの <b>circumstance definition</b>。両方をバリエーションにぶら下げる</td></tr>
+    <tr><td><b>Date property</b>（日付のプロパティ）</td><td>ある<b>日付のプロパティ</b>の値が条件を満たすとき</td><td>日付のプロパティ + 1 つの日付か日付の範囲</td></tr>
+    <tr><td><b>As-of date</b>（基準日）</td><td><b>今のシステムの日付</b>がある日より後か、ある範囲の中にあるとき</td><td>開始日（と終了日）。プロパティは指定しない</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 覚え方</b>
+    まず「プロパティを見る」か「日付を見る」かに分けます。プロパティを見るなら：1 つのプロパティは Single、複数のプロパティは Multi（Template + Definition）。日付を見るなら：ケースの中のある日付のフィールドとくらべるのが Date property、「今日」とくらべるのが As-of date です。
+  </div>
+
+  <h3 id="t2-3">2.3 4 つの例（動画）</h3>
+  <p>原ページの動画（2:45）は、条件の種類ごとに 1 つずつ例を挙げています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">種類</th><th style="width:42%">業務の場面</th><th>どうサーカムスタンスするか</th></tr>
+    <tr><td>Single</td><td>上級 / エリートのお客さまの苦情や問い合わせには早く返事をする</td><td>お客さまのランクを記録するプロパティで <b>Service-Level</b> をサーカムスタンスする。値が Silver ならシルバーのバリエーションを使う</td></tr>
+    <tr><td>Multi</td><td>銀行は残高が 10000 ユーロ以上のお客さまの口座手数料を免除するが、<b>ドイツ</b>のお客さまは 25000 ユーロを超える必要がある</td><td>Template で見るプロパティ（残高、国）を定義し、Definition に例外を書く：ドイツ、25000</td></tr>
+    <tr><td>Date property</td><td>1 月 1 日からローンの審査を厳しくするが、<b>それより前に作ったケースは古いプロセスで最後まで進める</b></td><td><code>pxCreateDate</code>（ケースの作成日）で新しいプロセスをサーカムスタンスする。1 月 1 日より後なら新しいものを使う</td></tr>
+    <tr><td>As-of date</td><td>小売業者は 12 月の注文は 50 ドル以上で送料無料、ほかの月は 100 ドル以上</td><td>送料を計算するルールに日付の範囲を 1 つ加える。12 月の注文には 50 ドルのしきい値を使う</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Multi の例は、Topic 2 の動画と Topic 4 の本文で向きが逆です（動画：ドイツのお客さまのしきい値のほうが高い。Topic 4：ドイツの居住者は 10000、ドイツ以外の居住者は 25000）。例の書き方がちがうだけで、4.1 は Topic 4 にそって説明します。</p>
+
+  <h3 id="t2-4">2.4 実行時にどう選ぶか</h3>
+  <ul>
+    <li>このルールを使うとき、アプリケーションは<b>すべてのバリエーションにぶら下がった条件を評価します</b>。</li>
+    <li>あるバリエーションの条件が満たされれば、そのバリエーションを使います。</li>
+    <li>どれも満たされなければ、<b>ベースルール</b>を使います。</li>
+    <li><b>どのバリエーションも 1 種類の条件だけをぶら下げます</b>が、組み合わせて使えます（ドキュメント：1 つのルールに、プロパティの条件と日付の条件を同時に持たせられる。たとえば「シルバーで、しかも 12 月」）。</li>
+  </ul>
+  <p>ドキュメント Circumstance Rule examples は、Challenge で出会う決まりを 2 つ補っています：</p>
+  <ul>
+    <li><b>プロパティの条件は完全一致</b>です。日付の条件は「開始日より後、終了日より前」で、日付のプロパティを指定しなければシステムの時刻とくらべます。</li>
+    <li><b>同じ名前のルールのプロパティの条件は、同じプロパティを使わなければなりません</b>：たとえば activity <code>MyClass.Alpha</code> にもう <code>.State</code> によるバリエーションがあるなら、別の <code>MyClass.Alpha</code> を別のプロパティでサーカムスタンスすることはできません。複数のプロパティで分けるなら、複数の変数（4 節）を使います。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ルールをサーカムスタンスする 2 つの手順は何ですか？</summary>
+    <div class="ans">まず<b>ベースルール</b>を作って期待されるふるまいを定義し、それから例外ごとにベースルールを 1 回サーカムスタンスして、期待とちがう部分だけを書きます。</div></details>
+  <details class="quiz"><summary>Q2. 4 種類の circumstance の条件はそれぞれ何ですか？</summary>
+    <div class="ans">Single variant（1 つのプロパティ）、Multi-variant（複数のプロパティの組み合わせ。Template + Definition を使う）、Date property（ある日付のプロパティ）、As-of date（今のシステムの日付）です。</div></details>
+  <details class="quiz"><summary>Q3. 「1 月 1 日より後に作ったケースは新しい審査のプロセスを通り、それより前のものは古いもので最後まで進める」には、どの条件を使いますか？ どのプロパティで分けますか？</summary>
+    <div class="ans"><b>Date property</b> で、<code>pxCreateDate</code>（ケースの作成日）で分けます。くらべるのはケース自身の日付で、今日ではないので As-of date ではありません。</div></details>
+  <details class="quiz"><summary>Q4. 「12 月の注文は 50 ドル以上で送料無料」には、どの条件を使いますか？</summary>
+    <div class="ans"><b>As-of date</b> です。注文のときのシステムの日付が 12 月の範囲にあるかをくらべるので、プロパティを指定する必要はありません。</div></details>
+  <details class="quiz"><summary>Q5. どのバリエーションの条件も満たされないとき、アプリケーションはどのルールを使いますか？</summary>
+    <div class="ans"><b>ベースルール</b>です。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Single-variable circumstancing <span class="en">1 つの変数によるサーカムスタンス</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 15 分 · 原ページの小見出し：Single-variable circumstancing / Circumstancing by date / Methods of overriding circumstancing Rules / Methods of reviewing circumstancing Conditions · 3.1、3.2 のフォームは公式ドキュメントによる
+    <a href="https://academy.pega.com/topic/single-variable-circumstancing/v5/in/92306/92331/74386" target="_blank">原ページ ↗</a></div>
+
+  <p>アプリケーションは具体的な状況にそってふるまいを調整する必要がよくあります。たとえばコールセンターは、エリートのお客さまとそうでないお客さまで 2 組の業績目標を使います。<b>1 つの変数</b>の値だけでどのバージョンを使うかが決まるときは、1 つの変数によるサーカムスタンスを使います。</p>
+
+  <h3 id="t3-1">3.1 1 つのプロパティで：Property + Value</h3>
+  <p>しくみ：サーカムスタンスするときに<b>評価するプロパティ</b>と<b>くらべる値</b>を指定します。あるケースのプロパティの値がこの値に等しければバリエーションを使い、そうでなければベースルールを使います。</p>
+  <h4>操作手順（ドキュメント Creating a Rule specialized by circumstance）</h4>
+  <ol>
+    <li>Dev Studio で、サーカムスタンスしたいルールを開きます（たとえば Records › Process › Flow で 1 つ開く）。</li>
+    <li>ルールのフォームのヘッダーから新しいルールのフォームを開きます：ルールが<b>チェックアウトされている</b>ときは、<span class="kbd">Save</span> の横の下向きの矢印 › <span class="kbd">Specialize by circumstance</span>。ルールが<b>チェックインされている</b>ときは、<span class="kbd">Save as</span> の横の下向きの矢印 › <span class="kbd">Specialize by circumstance</span>。</li>
+    <li>任意：<b>Label</b>（短い説明）を変えます。<b>Identifier は変わらず</b>、名前は元のままです。</li>
+    <li><b>CIRCUMSTANCE BY</b> の区で <b>Property and Date</b> を選びます：<b>Property</b> に評価するプロパティ（例：<code>LoanAmount</code>）、<b>Value</b> にくらべる値（例：<code>5000</code>）を入れます。</li>
+    <li>必要に応じて <b>Context</b> と <b>Add to Ruleset</b> を調整し、<span class="kbd">Create and open</span> をクリックします。</li>
+  </ol>
+  <p>実行時に条件が真ならこのバリエーションに解決され、偽ならベースルールに解決されます。</p>
+  <div class="box">
+    <b>注意：すべてのルールがプロパティでサーカムスタンスできるわけではない</b>
+    ドキュメント：プロパティの値によるサーカムスタンスに対応しているのは一部のルールの種類だけで、そのルールの種類を定義するクラスのフォームで <b>Allow Selection based on Property Rules?</b> にチェックが入っているかで決まります。また、<b>Specialize by circumstance で Agent のルールを新しく作ることはできません</b>。
+  </div>
+  <div class="box tip">
+    <b>セットの Challenge 07 とのつながり</b>
+    <a href="07.Circumstancing-Rules-on-a-single-variable.ja.html#t1-4">07 の 1.4</a> は、ここの手順 2 から 5 そのものです：Offer letter のメールのテンプレート（Correspondence のルール）を、候補者の国で 1 回サーカムスタンスします。
+  </div>
+
+  <h3 id="t3-2">3.2 日付で：Date property と As-of date</h3>
+  <ul>
+    <li><b>Date property</b>：ある日付のプロパティの値が条件を満たすときに効きます。条件は 1 つの日付か 1 つの範囲です。値が<b>指定した日付より後</b>か<b>範囲の中</b>なら、バリエーションを使います。誕生日など、ケースの中のどの日付のフィールドともくらべられます。</li>
+    <li><b>As-of date</b>：指定した日付より後か、指定した範囲の中で効きます。Date property とのちがいは、<b>システムの日付 / 時刻とくらべ</b>、プロパティを指定しないことです。</li>
+  </ul>
+  <p>同じ CIRCUMSTANCE BY › Property and Date の区で、<b>Date property</b>、<b>Start Date</b>、<b>End Date</b> を入れます。4 つの業務の要件に対応する入れ方（原文の表）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:46%">業務の要件</th><th>Date property を入れる</th><th>Start Date を入れる</th><th>End Date を入れる</th></tr>
+    <tr><td>ある日付のプロパティの値がある範囲の中にあるときだけ効く</td><td>はい</td><td>はい</td><td>はい</td></tr>
+    <tr><td>ある日付のプロパティの値がある日より後のときだけ効く</td><td>はい</td><td>はい</td><td>いいえ</td></tr>
+    <tr><td>ある日付の範囲の中だけで効く</td><td>いいえ</td><td>はい</td><td>はい</td></tr>
+    <tr><td>ある日より後だけで効く</td><td>いいえ</td><td>はい</td><td>いいえ</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">決まり：<b>Date property を入れれば Date property 型、入れなければ As-of date 型</b>です（ドキュメント：日付のプロパティが空のときは、システムの今の日付とくらべる）。原文の Tip：<code>pxCreateDate</code> を使うと、ケースの作成日でサーカムスタンスできます。</p>
+  <p>ドキュメントはさらに 2 点を補っています：</p>
+  <ul>
+    <li>日付型のバリエーションは指定した期間の中だけで効き、<b>それ以外の時間はベースルールが効きます</b>。</li>
+    <li>今の時点で日付型のバリエーションが 2 つ以上当てはまるときは、<b>終了日がいちばん近い</b>ものを選びます。終了日も同じなら、<b>開始日がいちばん遅い</b>ものを選びます。</li>
+  </ul>
+  <p>ドキュメントの例：小売業の SLA の Goal はふだん 4 日ですが、12 月から 1 月の繁忙期に備えて、Start Date 12 月 1 日、End Date 1 月 31 日、Goal 6 日の一時的なバリエーションを作ります。この 2 か月に作られたアサインメントは自動で長い期限を使い、<b>アプリケーションのほかの場所は 1 か所も変えません</b>。</p>
+
+  <h3 id="t3-3">3.3 ★ 上書きの方法 1：Base Rule のチェックボックス</h3>
+  <p>バリエーションがたくさんできたあと、新しいバージョンで「やりなおす」にはどうするのでしょうか。原文は、サーカムスタンスされたルールを上書き（override）する方法を 2 つ挙げています：<b>ベースルールの印を付ける</b>か、<b>Withdrawn</b>（3.4）です。</p>
+  <p><b>Base</b> のチェックボックス（ドキュメントでは Rule availability のダイアログの <b>Base Rule</b>）にチェックを入れる意味：ルール解決のときに、<b>同じ major バージョンの中で、それより低い minor と patch のバージョンにあるこのルールのすべての出現を無視します</b>（それらのバージョンにあるバリエーションも含む）。原ページの番号付きの図の 3 つの要点：</p>
+  <ol>
+    <li><b>同じ名前</b>：サーカムスタンスされたルールとベースルールは名前が同じなので、それぞれどのルールセットのバージョンにあるかにとくに気をつける必要があります。</li>
+    <li><b>アクセスできる</b>：base の印が付いたバージョンは、ユーザーの Ruleset list の中でアクセスできないと効きません。</li>
+    <li><b>例</b>：リスクの高い住宅ローンの借り手。ルール解決は、あるバージョンのルールに base の印が付いているのを見つけると、<b>それより低いバージョン MyCoLoan 01-01-01 にある同じ名前のルールをすべて無視し</b>、そのままこのベースルールを選びます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：Base Rule にチェックを入れたときのバージョンの時系列</b>
+    原ページは番号付きの対応図です（取得できません）。原文の 3 つの要点にそうと、次のように考えられます：
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">ルールセットのバージョン</th><th>中にあるもの</th></tr>
+      <tr><td>MyCoLoan 01-01-01</td><td>ベースルール + 「リスクが高い」バリエーション 1 つ</td></tr>
+      <tr><td>MyCoLoan 01-02-01</td><td>書きなおした同じ名前のルール。<b>Base Rule</b> にチェックが入っている</td></tr>
+    </table>
+    </div>
+    リスクの高い借り手のケースは本来なら 01-01-01 のリスクの高いバリエーションに当たりますが、01-02-01 のルールに base の印が付いているので、01-01-01 の同じ名前のルール（バリエーションを含む）はすべて無視され、01-02-01 のものが選ばれます。用途：業務のルールをまるごと改訂するとき、古いバリエーションを 1 つずつ Withdrawn にしなくてすみます。バージョン番号はこのページで例として付けたものです。
+  </div>
+  <div class="box">
+    <b>注意：Skim は Base Rule のチェックを引きつがない</b>
+    ドキュメント：skim は、<b>Base Rule の設定や circumstance に関係なく</b>、ルールを低いバージョンから高いバージョンへ移します。skim のあとも、あるルールをベースとして扱いたいなら、skim したあとのバージョンでもう一度チェックを入れる必要があります。（Skim は <a href="02.Application-versioning.ja.html#t1-7">02 の 1.7</a> を見てください。）
+  </div>
+
+  <h3 id="t3-4">3.4 上書きの方法 2：Withdrawn</h3>
+  <p>ルールの可用性を <b>Withdrawn</b> にするときは、2 つの場合に分かれます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">Withdrawn にするもの</th><th style="width:36%">ルール解決がどうするか</th><th>結果</th></tr>
+    <tr><td><b>サーカムスタンスされたルールだけ</b></td><td>このバリエーションはもう考えないが、<b>今のバージョンのルールセットにあるほかのルールはふつうに考える</b></td><td>circumstance の条件を満たしていても、<b>今のルールセットのベースルール</b>を選ぶ</td></tr>
+    <tr><td><b>サーカムスタンスされたルールとベースルールの両方を Withdrawn にする</b></td><td>今のバージョンと<b>それより前のバージョン</b>のルールセットにある同じ名前のルールを、もう考えない</td><td>条件を満たしていても、<b>親クラス</b>のものか、ルールセットのスタックで<b>次に高い</b>ルールセットにある同じ名前のルールを選ぶ</td></tr>
+  </table>
+  </div>
+  <p>原ページの例：リスクの低い借り手。ルール解決は、MyCoLoan 01-01-01 の（リスクの低い）サーカムスタンスされたルールが Withdrawn になっているのを見つけて無視し、クラス <code>MyCo-Pl-Loan</code>、MyCoLoan 01-01-01 にあるベースルールを選びます。</p>
+  <div class="box tip">
+    <b>Base Rule のチェック vs Withdrawn</b>
+    Base Rule のチェックは「<b>このバージョンから、低いバージョンの同じ名前のルールはすべて数えない</b>」。Withdrawn は「<b>この 1 つ（またはこの 1 組）は数えない</b>」。Withdrawn のバージョンへの効き方は <a href="02.Application-versioning.ja.html#t1-8">02 の 1.8</a> を見てください：これも同じ major の中で低いバージョンを隠すだけです。
+  </div>
+
+  <h3 id="t3-5">3.5 あるルールにどんな circumstance があるかをどこで見るか</h3>
+  <ul>
+    <li><b>Application Explorer</b>：サーカムスタンスされたルールの前に<b>折りたためる矢印</b>があり、開くと対応している circumstance が並びます。原文の例：<code>PromptForEnrollment</code> の下に、<code>.ServiceType</code> が <code>"Auto"</code> のときに使うバリエーションがある。</li>
+    <li><b>ルールのフォームのヘッダー</b>の <b>Circumstanced</b> のリンク：開くとこのルールの circumstance の条件が見られます。</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">07、08 の 2 つの Challenge をやり終えたあと、どちらもこの 2 つの方法でバリエーションができたことを確かめられます。</p>
+
+  <h3 id="t3-q">3.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ルールがチェックインされているとき、Specialize by circumstance はどこにありますか？</summary>
+    <div class="ans">ルールのフォームのヘッダーにある <span class="kbd">Save as</span> の横の下向きの矢印の中です。チェックアウトされているときは <span class="kbd">Save</span> の横の下向きの矢印の中です。</div></details>
+  <details class="quiz"><summary>Q2. Specialize by circumstance のときに Label を変えると、ルールの名前は変わりますか？</summary>
+    <div class="ans">変わりません。<b>Identifier は変わらず</b>、バリエーションとベースルールは同じ名前です。これがサーカムスタンスの前提です。</div></details>
+  <details class="quiz"><summary>Q3. CIRCUMSTANCE BY の区で Start Date と End Date だけを入れ、Date property を入れなかったら、どの条件になりますか？</summary>
+    <div class="ans"><b>As-of date</b> です。日付のプロパティが空なので、システムの今の日付とこの範囲をくらべます。「ある日付の範囲の中だけで効く」です。</div></details>
+  <details class="quiz"><summary>Q4. MyCoLoan 01-01-01 にベースルールとリスクの高いバリエーションがあり、01-02-01 に Base Rule にチェックが入った同じ名前のルールがあります。リスクの高いケースはどれを使いますか？</summary>
+    <div class="ans">01-02-01 のものです。Base Rule にチェックを入れると、同じ major の中でそれより低い minor / patch のバージョンにある同じ名前のルール（バリエーションを含む）はすべて無視されます。</div></details>
+  <details class="quiz"><summary>Q5. サーカムスタンスされたルールだけを Withdrawn にしたら、条件を満たすケースはどれを使いますか？ ベースルールも Withdrawn にしたら？</summary>
+    <div class="ans">バリエーションだけを取り下げたら：<b>今のルールセットのベースルール</b>を使います。両方を取り下げたら：今と前のバージョンにある同じ名前のルールはどれも考えず、<b>親クラス</b>か、ルールセットのスタックで<b>次に高い</b>ルールセットを探します。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Multi-variant circumstancing <span class="en">複数の変数によるサーカムスタンス</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 10 分 · 原ページの小見出し：Circumstance template and definition / Circumstancing and Rule resolution · 4.3、4.4 は公式ドキュメントによる
+    <a href="https://academy.pega.com/topic/multi-variant-circumstancing/v5/in/92306/92331/74386" target="_blank">原ページ ↗</a></div>
+
+  <p>状況によっては、<b>いくつかの要素を同時に見て</b>はじめてどのルールを使うかが決まります。1 つの変数では一度に 1 つのプロパティしかくらべられず、しかも同じ名前のルールは同じプロパティでしかサーカムスタンスできません（2.4）。そういうときは複数の変数によるサーカムスタンスを使います。</p>
+
+  <h3 id="t4-1">4.1 なぜテンプレートと定義が要るのか</h3>
+  <p>原文の例：銀行は、<b>ドイツの居住者</b>で残高を 10000 ユーロに保っているお客さまの口座手数料を免除します。<b>ドイツ以外の居住者</b>は残高が 25000 ユーロを超える必要があります。見るのは「居住国 + 残高」の 2 つのプロパティの組み合わせです。やり方は 2 層に分かれます：</p>
+  <ul>
+    <li>まず <b>circumstance template</b> を作る：「どのプロパティで判断するか」を定義する。ここでは <code>.CountryOfResidence</code> と <code>.MinimumBalance</code>。</li>
+    <li>次に <b>circumstance definition</b> を作る：それらのプロパティに具体的な値を入れる。ここでは「ドイツ以外の居住者、最低残高 25000 ユーロ」。</li>
+  </ul>
+  <p>それから template と definition を<b>いっしょにルールのバリエーションにぶら下げます</b>。ケースのデータが definition の組み合わせに合えばこのバリエーションを使い、そうでなければベースルールを使います。<b>サーカムスタンスされたルールには、どれにも一意の circumstance definition が 1 つ必要です。</b></p>
+
+  <h3 id="t4-2">4.2 ★ Template、Definition、バリエーションの 3 つの関係</h3>
+  <p>原文の 2 つめの例：ホテル予約サイトの会員特典プログラムが、<b>お客さまのいる州</b>と<b>特典のランク</b>によって中身のちがうメールを送りたい。原ページの番号付きの図の 3 つの部分：</p>
+  <div class="hier">
+    <div class="lvl top">① Circumstance Template：「どのプロパティを見るか」を定義する（State、RewardLevel）
+      <div class="lvl stage">② Circumstance Definition：プロパティに値を入れた組み合わせ（CA + Gold、MA + Platinum……）
+        <div class="lvl process">③ Circumstanced record：template + definition をぶら下げた Correspondence のバリエーション。メールの中身ごとに 1 つ</div>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li>1 つの template に複数の definition を持たせられ、<b>必要に応じて作れば</b>よく、すべての組み合わせを網羅する必要はありません。当てはまる definition がなければ、ルール解決はベースルールを使います。</li>
+    <li>まず template を作り、次に 1 つ以上の definition を作り、最後に具体的なルールをサーカムスタンスします。</li>
+    <li>Pega は、このような複数の変数を持つレコードを <b>multivariate circumstancing</b>（複数の変数によるサーカムスタンス）と呼びます。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ たとえ</b>
+    Template は<b>空の表の見出し</b>（列名：州、ランク）。Definition は<b>表の 1 行</b>（CA、Gold）。サーカムスタンスされたルールは「<b>この行に合うときに使うメール</b>」です。<a href="08.Circumstancing-Rules-on-multiple-variables.ja.html">08 の Challenge</a> がちょうどこの 3 つの手順です：1 つの template、3 つの definition、3 つのメールのバリエーション。
+  </div>
+
+  <h3 id="t4-3">4.3 Template と Definition を作るフォーム</h3>
+  <h4>Circumstance Template（ドキュメント Creating a circumstance template）</h4>
+  <ol>
+    <li>Dev Studio のヘッダーの <span class="kbd">Create</span> › <span class="kbd">Technical</span> › <span class="kbd">Circumstance Template</span>。</li>
+    <li>Record Configuration のフォーム：<b>Label</b>（Edit をクリックすれば Identifier を変えられる）、<b>Context</b> でアプリケーションを選ぶ、<b>Apply to</b> で適用範囲を決めるクラスを選ぶ、<b>Add to Ruleset</b> でルールセットとバージョンを選ぶ。<span class="kbd">Create and open</span>。</li>
+    <li><b>Template</b> タブ：<b>Property</b> に実行時に評価するプロパティを選び、<b>Label</b> に definition で表示される名前を入れる（definition は表で、各列の見出しがこの Label）。<span class="kbd">Add a row</span> でプロパティを加える。<span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>Circumstance Definition（ドキュメント Creating a circumstance definition）</h4>
+  <ol>
+    <li>Dev Studio のヘッダーの <span class="kbd">Create</span> › <span class="kbd">Technical</span> › <span class="kbd">Circumstance Definition</span>。</li>
+    <li>フォームには <b>Template Name</b> が 1 つ多くあり、これが実装する template を選ぶ。ほかの Label、Context、Apply to、Add to Ruleset は上と同じ。<span class="kbd">Create and open</span>。</li>
+    <li><b>Definition</b> タブは表です：<b>列の見出し</b>をクリックしてその列のくらべ方を選ぶ。1 つの値なら <b>Use Operator</b>（<code>&gt;</code> など）、範囲なら <b>Use Range</b> にチェックを入れて始まりと終わりの演算子（<code>&gt;=</code>、<code>&lt;=</code> など）を選ぶ。</li>
+    <li>セルをクリックして値か式を入れる（例：ローンの金額が 5000 より大きい。演算子 <code>&gt;</code>、5000 を入れる）。<b>Insert Row Before / After</b> で行を加えられる。</li>
+    <li>任意：<b>Show conflicts</b> で確かめる。届かない行や空の行には警告のアイコンが出る。<span class="kbd">Save</span>。</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px">ドキュメントの Tip：表は上から下へ評価されるので、いちばん当たりやすい行を上に置くと資源を節約できます。これはデシジョンテーブルと同じ表のロジックで、<a href="../system-architect-v8/32.Decision-tables-and-trees.ja.html#t4-2">CSA 32 の 4.2</a> で Show conflicts を説明しました。</p>
+  <div class="box">
+    <b>注意：Template / Definition でも Apply to を選ぶ</b>
+    2 種類のレコードもそれ自体がルールで、自分のクラスとルールセットを持ちます。08 の Challenge では、どちらも <code>TGB-HRApps-Work-Onboarding</code> に Apply to し、サーカムスタンスする WelcomeEmail と同じクラスにします。Challenge では Application Explorer でケースタイプを右クリックして作りますが、ドキュメントの「ヘッダーの Create メニュー」とは入口がちがうだけで、フォームは同じです。
+  </div>
+
+  <h3 id="t4-4">4.4 複数の Definition が同時に満たされるとき：優先順位</h3>
+  <p>ドキュメント Controlling the order of circumstance definitions の例：template にローンの金額のプロパティがあり、1 つの definition は「&gt; 4000」、もう 1 つは「&gt; 7000」です。お客さまが 10000 を申しこむと、両方とも真になります。このとき、どちらを先に使うかを自分で決めます：</p>
+  <ol>
+    <li>Dev Studio › Records › Technical › <b>Circumstance Template</b> で、その template を開きます。</li>
+    <li><b>Definitions</b> タブに切りかえます：<b>All Definitions</b> の区に、それに対応するすべての definition が並びます。</li>
+    <li><b>Priority Definitions</b> の区の 1 行めに最初に使う definition を入れ、<span class="kbd">Add a row</span> で順に加えます。ドラッグで順番を変えることもできます。</li>
+    <li>ツールバーの <b>Show Conflicts</b>：読み取り専用のデシジョンテーブルが開き、すべての definition の値が順に並び、届かない行には警告が出ます。1 つずつの definition には衝突がなくても、<b>実行時に 1 つの表に組み合わせると衝突が出ることもあります</b>。<span class="kbd">Save</span>。</li>
+  </ol>
+
+  <h3 id="t4-5">4.5 ★ Circumstance とルール解決</h3>
+  <p>同じベースルールに複数のサーカムスタンスされたバージョンがあるとき、ルール解決は、より高いルールセットのバージョンにどんなルールがあるかも見ます。原ページは、ホテルのサイト（州 + 特典のランクでサーカムスタンス）の 3 つの例を使っています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">ケースの値</th><th style="width:30%">対応する definition はあるか</th><th>選ばれるルール</th></tr>
+    <tr><td>State = CA、RewardLevel = Gold</td><td>ある（CA + Gold は circumstance に設定済み）</td><td>CA Gold のバリエーション</td></tr>
+    <tr><td>State = MA、RewardLevel = Platinum</td><td>ある（MA + Platinum は設定済み）</td><td>MA Platinum のバリエーション</td></tr>
+    <tr><td>State = NY、RewardLevel = Silver</td><td><b>ない</b></td><td>既定で<b>いちばん高いルールセットにある</b>ルールに解決される</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 3：NY Silver はなぜ「いちばん高いルール」に落ちるのか</b>
+    原文は、NY + Silver は circumstance に設定されていないので「いちばん高いルールに解決される」と言うだけです。2.4 と 4.2 を合わせると、次のように考えられます：一致する definition がないとき、候補に残るのは<b>circumstance を持たないベースルール</b>だけです。ベースルールがいくつかのルールセットのバージョンにあるなら、ふつうのルール解決にそって、Ruleset list でいちばん上に並び、バージョンがいちばん高いものを取ります。つまり、<b>circumstance はまず「一致するバリエーションがあるか」で絞りこみ、なければふつうのバージョンの比較に戻る</b>のです。完全な絞りこみの順番は <a href="09.Rule-resolution.ja.html">09 Rule resolution</a> のモジュールにあります。<br><b>2026-12-05 補記：</b>09 がこの推測を裏づけました：この「いちばん高いルール」は、順位付けのあとの <b>default Rule candidate</b>（限定条件を持たない候補のうち順位がいちばん高いもの。<a href="09.Rule-resolution.ja.html#t3-3">09 の 3.3</a>）です。circumstance は並べかえの 3 番めのキーで、バージョンより前にあります（<a href="09.Rule-resolution.ja.html#t3-1">3.1</a>）。
+  </div>
+  <div class="box">
+    <b>注意：同じ名前のルールが別のクラスにもあるとサーカムスタンスできない</b>
+    ドキュメント Circumstance Rule examples：別のクラスに同じ種類、同じ名前のルールがあると、このルールはサーカムスタンスできません。<b>2 つのクラスに継承の関係がまったくなくても、そのルールが Withdrawn でも</b>そうです。circumstance の衝突を調べるときは名前だけを見て、Apply to のクラスを見ないからです。名前を付けるときに避けましょう。
+  </div>
+
+  <h3 id="t4-q">4.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Circumstance template と circumstance definition は、それぞれ何を定義しますか？</summary>
+    <div class="ans">Template は<b>どのプロパティで</b>判断するかを定義します（プロパティだけで値はない）。Definition はそれらのプロパティに<b>値を入れます</b>（1 行ずつの組み合わせ）。</div></details>
+  <details class="quiz"><summary>Q2. ホテルのサイトに 50 の州と 4 つのランクがあります。definition を 200 個作る必要がありますか？</summary>
+    <div class="ans">ありません。<b>特別な中身が必要な組み合わせ</b>にだけ definition を作ります。当てはまる definition がなければベースルールを使います。</div></details>
+  <details class="quiz"><summary>Q3. template の Template タブで、各行の Label は何に使われますか？</summary>
+    <div class="ans">definition の表で、そのプロパティの<b>列の見出し</b>になります。</div></details>
+  <details class="quiz"><summary>Q4. 2 つの definition が同じケースでどちらも真になります。どちらを先に使うかはどこで決めますか？</summary>
+    <div class="ans">template の <b>Definitions</b> タブの <b>Priority Definitions</b> の区で順番を決め、Show Conflicts で確かめます。</div></details>
+  <details class="quiz"><summary>Q5. State = NY、RewardLevel = Silver ですが、NY + Silver の definition はありません。どうなりますか？</summary>
+    <div class="ans">どのバリエーションにも一致せず、<b>いちばん高いルールセットにあるベースルール</b>（circumstance を持たないもの）に解決されます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Circumstancing</td><td>サーカムスタンス（状況による特殊化）</td><td>同じルールに、条件によって効く同じ名前のバリエーションを作る</td></tr>
+    <tr><td>Base Rule</td><td>ベースルール</td><td>ふつうのふるまい。どのバリエーションの条件も満たされないときに使う</td></tr>
+    <tr><td>Circumstanced Rule / variant</td><td>バリエーション</td><td>ベースルールと同じ名前で、1 種類の条件をぶら下げたバージョン</td></tr>
+    <tr><td>Specialize by circumstance</td><td>状況による特殊化（メニューの項目）</td><td>Save / Save as の下向きの矢印の中にある、バリエーションを作る入口</td></tr>
+    <tr><td>CIRCUMSTANCE BY</td><td>特殊化のよりどころの区</td><td>新しいルールのフォームで Template か Property and Date を選ぶ</td></tr>
+    <tr><td>Single variant</td><td>1 つの変数</td><td>1 つのプロパティ = 1 つの値</td></tr>
+    <tr><td>Multi-variant / multivariate</td><td>複数の変数</td><td>いくつかのプロパティの値の組み合わせ。template + definition を使う</td></tr>
+    <tr><td>Date property</td><td>日付のプロパティの条件</td><td>ケースの中のある日付のフィールドを日付 / 範囲とくらべる</td></tr>
+    <tr><td>As-of date</td><td>基準日の条件</td><td>システムの今の日付を日付 / 範囲とくらべる</td></tr>
+    <tr><td>Circumstance Template</td><td>状況のテンプレート</td><td>Rule-Circumstance-Template。見るプロパティを並べる</td></tr>
+    <tr><td>Circumstance Definition</td><td>状況の定義</td><td>Rule-Circumstance-Definition。テンプレートのプロパティに値を入れる</td></tr>
+    <tr><td>Priority Definitions</td><td>定義の優先順位</td><td>Template の Definitions タブで definition の順番を決める</td></tr>
+    <tr><td>Base Rule check box</td><td>Base Rule のチェックボックス</td><td>同じ major のより低い minor / patch にある同じ名前のルールを無視する</td></tr>
+    <tr><td>Withdrawn</td><td>取り下げ</td><td>あるルールをルール解決に参加させない</td></tr>
+    <tr><td>Circumstanced（リンク）</td><td>状況のリンク</td><td>ルールのフォームのヘッダーにあり、circumstance の条件を見る</td></tr>
+    <tr><td>pxCreateDate</td><td>ケースの作成日</td><td>作成日でサーカムスタンスするときによく使う</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Single vs Multi-variant</h4><p>Single は新しいルールのフォームで<b>1 つのプロパティと値</b>を直接入れる。Multi はまず <b>Template + Definition</b> の 2 種類のレコードを作り、フォームでそれを選ぶ。同じ名前のルールのプロパティの条件は同じプロパティしか使えないので、複数を見るなら Multi を使う。</p></div>
+    <div class="card"><h4>Date property vs As-of date</h4><p>どちらも Property and Date の区に日付を入れる。<b>Date property を入れれば</b>ケースのその日付のフィールドとくらべ、<b>空にすれば</b>システムの今の日付とくらべる。</p></div>
+    <div class="card"><h4>Template vs Definition</h4><p>Template は表の見出し（どのプロパティを見るか）。Definition は値の 1 行（どの組み合わせか）。1 つの template に複数の definition。どのバリエーションも一意の definition を 1 つぶら下げる。</p></div>
+    <div class="card"><h4>Base Rule のチェック vs Withdrawn</h4><p>Base にチェック：このバージョンから、同じ major の低いバージョンにある同じ名前のルールはすべて無視。Withdrawn：この 1 つだけを参加させない。ベースもいっしょに取り下げてはじめて、前のバージョンもまとめて考えなくなる。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy でオンライン受験する必要があります。ここでは場面を変えます：ある保険会社の保険金請求のアプリケーションで、ケースタイプは Claim です。</p>
+  <details class="quiz"><summary>Q1. 請求の審査の SLA はふだん 5 日で、VIP のお客さま（<code>.Customer.Tier = "VIP"</code>）は 2 日です。いちばんかんたんなやり方は何ですか？</summary>
+    <div class="ans">SLA のルールに<b>1 つの変数によるサーカムスタンス</b>をします：ベースルールは 5 日。Specialize by circumstance で Property に <code>.Customer.Tier</code>、Value に <code>VIP</code> を入れ、バリエーションでは 2 日に変えます。プロセスのアサインメントは触りません。</div></details>
+  <details class="quiz"><summary>Q2. 台風の季節（毎年 8 月 1 日から 9 月 30 日）は、すべての請求の SLA を一時的に 8 日に延ばします。どの条件を使い、どう入れますか？</summary>
+    <div class="ans"><b>As-of date</b> です：Date property は空にし、Start Date は 8 月 1 日、End Date は 9 月 30 日にします。くらべるのは今のシステムの日付です。</div></details>
+  <details class="quiz"><summary>Q3. 4 月 1 日から新しい不正審査のプロセスを使いはじめますが、4 月 1 日より前に出された請求は古いプロセスで最後まで進めます。どうしますか？</summary>
+    <div class="ans">新しいプロセスに <b>Date property</b> のサーカムスタンスをします：Date property に <code>pxCreateDate</code>、Start Date に 4 月 1 日を入れ、End Date は入れません。</div></details>
+  <details class="quiz"><summary>Q4. 請求の通知メールを「保険の種類 + 地域」の 2 つの組み合わせでカスタマイズする必要があり、もう <code>.PolicyType</code> による 1 つの変数のバリエーションがあります。さらに <code>.Region</code> で 1 つの変数のバリエーションを作れますか？ どうすべきですか？</summary>
+    <div class="ans">作れません。同じ名前のルールのプロパティの条件は<b>同じプロパティ</b>でなければなりません。<b>Circumstance Template</b>（PolicyType、Region）を作り、必要な組み合わせごとに <b>Circumstance Definition</b> を作り、Template + Definition でメールのテンプレートをサーカムスタンスすべきです。</div></details>
+  <details class="quiz"><summary>Q5. 2 つの definition（「金額 &gt; 10000」と「金額 &gt; 50000」）が 80000 の請求でどちらも真になり、システムはいつも前者を選びますが、業務は後者を使いたいと言っています。どこを変えますか？</summary>
+    <div class="ans">template の <b>Definitions</b> タブを開き、<b>Priority Definitions</b> で「&gt; 50000」を 1 行めに並べ、Show Conflicts で確かめてから保存します。</div></details>
+  <details class="quiz"><summary>Q6. 新しい請求のルールをまるごと改訂して Claims 01-03-01 に入れ、01-01、01-02 にある古いバリエーションをすべて無効にしたいです。いちばん手間のかからないやり方は何ですか？</summary>
+    <div class="ans">01-03-01 の新しいルールで <b>Base Rule</b> にチェックを入れます：同じ major（01）の中でより低い minor / patch のバージョンにある同じ名前のルール（バリエーションを含む）がすべて無視されます。1 つずつ Withdrawn にする必要はありません。あとで skim すると、Base のチェックは引きつがれないことに注意します。</div></details>
+  <details class="quiz"><summary>Q7. ある開発者が、ある Correspondence のルールにバリエーションがいくつあるかを確かめたいと言っています。どんな 2 つの調べ方がありますか？</summary>
+    <div class="ans">① <b>Application Explorer</b> でそのルールの前にある折りたたみの矢印を開いて、バリエーションの一覧を見る。② ルールを開いて、フォームのヘッダーの <b>Circumstanced</b> のリンクをクリックする。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge をやってみる：<a href="07.Circumstancing-Rules-on-a-single-variable.ja.html">07. Circumstancing Rules on a single variable</a></b>（2 Tasks、10 min）：候補者の国で Offer letter のメールをサーカムスタンスし、カナダの候補者には「5 営業日以内に返事」が見えるようにします。このページの 3.1 に対応します。</li>
+    <li><b>Challenge をやってみる：<a href="08.Circumstancing-Rules-on-multiple-variables.ja.html">08. Circumstancing Rules on multiple variables</a></b>（3 Tasks、20 min）：1 つの template と 3 つの definition を作り、「契約社員かどうか + 国」で入社の歓迎メールをサーカムスタンスします。このページの 4.2、4.3 に対応します。</li>
+    <li><b>ルートの 1 つ前の項目</b>：<a href="05.Configuring-application-Rulesets.ja.html">05. Challenge "Configuring application Rulesets"</a>（Production Ruleset：一部のルールを本番で変えられるようにする。サーカムスタンスも委任といっしょに使うことが多い。2 節の冒頭の 2 つめのメリット）。</li>
+    <li><b>このモジュールが属する Mission</b>：Application Development Intermediate v6。原ページでは Application Development Advanced v1 にも属すると表示されています。原ページがすすめるのは 2 つの Challenge の v9 ですが、ルートのページのリンクは v10 なので、07、08 は v10 にそって書いています。</li>
+    <li><b>このディレクトリにある関係するノート</b>：<a href="02.Application-versioning.ja.html">02 Application versioning</a>（3.3、3.4 が前提にしているバージョン番号と Withdrawn）、<a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>（Ruleset list：4.5 で言う「いちばん高いルールセット」はこのリストの中でくらべる）。</li>
+    <li><b>CSA ルートの関係するノート</b>：<a href="../system-architect-v8/19.Completing-work-on-time.ja.html#t1-3">CSA 19 の 1.3</a>（SLA がどの階層にぶら下がるか。1.2 と対照）、<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html#t1-5">CSA 21 の 1.5</a>（メールのテンプレートは Correspondence のルールで、07、08 でサーカムスタンスする対象）、<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t5-3">CSA 27 の 5.3</a>（ルール解決の入門版）。</li>
+    <li><b>このあと深く扱うモジュール</b>：<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（5 Topics）：circumstance がルール解決のどの段階で絞りこみに加わり、クラスの継承、ルールセットのバージョン、可用性とどう順番が決まるか。</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="14.Overriding-Case-Urgency.ja.html">14 Overriding Case Urgency</a>（ケースの条件で Urgency を変える別のやり方は SLA のサーカムスタンスで、この問題では Flow Action で手動で調整する）</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="48.Extending-UI-options.ja.html#t5-4">48 の 5.4</a>（DX API の x-origin-channel Header で circumstance を選べる）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のすすめ</b>
+    07、08 をやる前に、2.2 の 4 種類の条件のそれぞれについて、自分の仕事の例を自分の言葉で 1 つずつ挙げてみましょう。08 をやり終えたら、Application Explorer で WelcomeEmail を開き、4.2 の 3 層の図とくらべて、template、definition、バリエーションがそれぞれどこにあるかを見ましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Circumstancing Case processing」モジュール (v6) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

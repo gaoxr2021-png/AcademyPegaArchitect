@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capturing and presenting data</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Capturing and presenting data</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="09.Capturing-and-presenting-data.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Fields</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要先定义字段</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Field、Field Type 与 data element</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Simple Field Types 全表</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Fancy Field Types</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Calculated values</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 为什么要让字段自己算</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 三种计算方式总览</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Functions 四个函数</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Expressions 表达式</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Decision tables 决策表</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 Calculation networks 计算网络</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li><a href="#t3">3. Views</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 View 是什么</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 为不同任务配不同 View</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 设计 View 时要做的六个决定</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 View 与 Form 的关系</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#quiz">5. 模块综合测验</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Capturing and presenting data</h1>
+  <div class="cn">采集与呈现数据 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">约 45 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>前面的模块把工作流的<b>骨架</b>搭好了：Stage、Process、Step 一层层排好，Case 能从头走到尾。
+  但走到每一个 Step，用户面前是<b>一片空白</b>——没有可填的东西，也没有可看的东西。
+  这个模块回答的核心问题是：<b>Case 里的数据从哪来、怎么算、怎么显示给用户？</b>
+  答案是三件事：用 <b>Field（字段）</b>定义"存什么"，用 <b>Calculation（计算）</b>让一部分字段自动算出来，用 <b>View（视图）</b>决定"谁在什么时候看到哪些字段"。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说出一个 Case 可以采集哪些类型的信息（即有哪些 Field Type）。</li>
+    <li>用不同的 Field Type 配置出一个 View，采集各种类型的信息。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/capturing-and-presenting-data/v8/in/96211" target="_blank">Module: Capturing and presenting data (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Fields</td><td><a href="https://academy.pega.com/topic/fields/v7/in/96211/102651" target="_blank">Topic: Fields (v7)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Fields / Simple Field Types / Fancy Field Types</span></td><td>15 min</td></tr>
+    <tr><td>2. Calculated values</td><td><a href="https://academy.pega.com/topic/calculated-values/v6/in/96211/102651" target="_blank">Topic: Calculated values (v6)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Calculated values / Functions / Expressions / Decision tables / Calculation networks</span></td><td>20 min</td></tr>
+    <tr><td>3. Views</td><td><a href="https://academy.pega.com/topic/views/v6/in/96211/102651" target="_blank">Topic: Views (v6)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Views / Views for specific Tasks / View considerations / Views versus forms</span></td><td>5 min</td></tr>
+    <tr><td>5. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>整个模块围绕"<b>一个字段怎样从定义走到用户眼前</b>"展开。下面这张图从下往上读：字段是砖，View 是墙，Step 是房间。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Step（步骤）</div>
+      <div class="d">生命周期里的一个动作，例如 Collect information 类型的 Step。它需要一个界面。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">View（视图）</div>
+      <div class="d">一屏界面的<b>可复用配置</b>。决定这一屏放哪些字段、顺序如何、哪些能改哪些只读。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Field（字段）</div>
+      <div class="d">一个<b>有名字、可复用的 UI 组件</b>，为 Case 存一个值。例如 Metro area。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Field Type + 值 = data element（数据元素）</div>
+      <div class="d">Field Type 决定这个字段<b>存什么类型的数据</b>、运行时长什么样。字段名 + 存进去的值，合起来就是 Case 里的一个数据元素。例如 Metro area + Boston。</div>
+    </div>
+  </div>
+  <p>三个 Topic 正好对应这条链条上的三段工作：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Fields</div><div class="who">定义"存什么"</div><ul><li>17 种 Simple Field Type</li><li>2 种 Fancy Field Type</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② Calculated values</div><div class="who">让一部分字段"自己算"</div><ul><li>Functions / Expressions / Decision tables</li><li>计算网络自动连锁更新</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ Views</div><div class="who">决定"谁什么时候看到哪些"</div><ul><li>按任务配 View</li><li>可编辑 / 只读、必填 / 选填</li></ul></div>
+  </div>
+
+  <div class="box tip">
+    <b>和 05 Challenge 的衔接：这正是你上次没做完的那一半</b>
+    在 05 Challenge 里，你给 GoGoRoad 的 Assistance Request 建了 Identify customer、Identify vehicle 这些 Step，但每个 Step 点进去都是空的。
+    本模块就是补上那一半：给"Identify vehicle"这一屏加上车牌号（Text）、车型（Picklist）、购车日期（Date only）这些字段，再决定 CSR 能改哪些、经理只能看哪些。
+    学完之后回头看 05 的生命周期图，你会发现每个 Step 背后都需要一个 View。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过<b>交互图片</b>表达、文字里没有直接写出的知识点。这个模块的交互内容特别多：Field Type 表格右侧的"Field Example"列全是截图、
+    Calculated values 里有两处"拖动竖线对比"和一处"点击 + 图标"、每个 Topic 末尾还有 2 处"Check your knowledge"在线小测。
+    这些我按 Pega Platform 的标准行为做了补充说明，在线小测则用本页的自测题替代。其余内容均对应原页面正文。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Fields <span class="en">字段</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Fields / Simple Field Types / Fancy Field Types
+    <a href="https://academy.pega.com/topic/fields/v7/in/96211/102651" target="_blank">原页面 ↗</a></div>
+
+  <p>这一节回答最基础的问题：Case 里的一条数据长什么样，以及 Pega 一共支持哪些种类的数据。</p>
+
+  <h3 id="t1-1">1.1 为什么要先定义字段</h3>
+  <p>Pega 应用要<b>采集</b>和<b>处理</b>重要的 Case 数据。通过定义运行时显示的字段，你既可以从用户那里收集信息，也可以把 Case 里已有的信息呈现出来供人审阅。</p>
+  <p>原页面的例子是<b>订房</b>：用户在搜索住宿时，每一项搜索条件（城市、入住日期、人数）都填在<b>各自独立的字段</b>里；系统返回的结果则以<b>只读</b>信息的形式展示。
+  同一批字段，一部分负责"让人填"，一部分负责"给人看"，这就是本模块标题里 capturing（采集）和 presenting（呈现）两个词的由来。</p>
+
+  <h3 id="t1-2">1.2 Field、Field Type 与 data element</h3>
+
+  <h4>Field（字段）的定义</h4>
+  <div class="box tip">
+    <b>定义（三个关键词）</b>
+    <ul>
+      <li><b>有名字的（named）</b>：每个字段有一个名称，例如 Metro area。</li>
+      <li><b>可复用的（reusable）UI 组件</b>：字段本身就是一个界面组件，定义一次可以在多个 View 里反复使用。</li>
+      <li><b>存一个值</b>：每个字段为一个 Case 存一个唯一的值。</li>
+    </ul>
+  </div>
+  <p><b>字段名 + 存进去的值 = 一个 data element（数据元素）。</b>例如字段名 <code>Metro area</code>、值 <code>Boston</code>，合起来构成 Case 里的一个数据元素。这个说法很重要：Pega 里谈"数据"时，指的就是这种"名字 + 值"的组合。</p>
+
+  <h4>Field Type（字段类型）的作用</h4>
+  <p>创建字段时，除了起名字，还要指定一个 <b>Field Type</b>。Field Type 标明这个字段在系统里<b>存的是哪一类信息</b>，它带来两个好处：</p>
+  <ol>
+    <li><b>保证用户填进来的是合法数据</b>。例如 Email 类型会要求带 @ 符号。</li>
+    <li><b>保证系统以正确的格式显示数据</b>。例如 Date only 会按用户所在地区的习惯显示日期。</li>
+  </ol>
+  <p>上面那个例子里，<code>Metro area</code> 的 Field Type 是 <b>Text</b>，存的值是 <code>Boston</code>。</p>
+
+  <h4>Pega 会猜 Field Type，但你必须核对</h4>
+  <p>创建字段时，Pega Platform 会<b>根据字段名预测</b> Field Type。默认值是 <b>Text (single line)</b>。
+  原页面的例子：当你把字段命名为 <code>Arrival date</code> 时，系统检测到名字里有 "date"，于是自动把 Field Type 设为 <b>Date only</b>。</p>
+  <div class="box">
+    <b>原页面的两处提醒（同一件事说了两遍，说明很重要）</b>
+    <ul>
+      <li>点 <span class="kbd">Submit</span> 之前，先确认 Field Type 是对的。</li>
+      <li>系统是<b>靠名字猜</b>的。创建字段时，务必点一下或用 Tab 键切到 Field Type 下拉框看一眼，再提交。</li>
+    </ul>
+    猜错的典型场景：字段叫 <code>Update time</code>，本意是"更新次数"，系统看到 time 就设成了 Time only。
+  </div>
+
+  <h3 id="t1-3">1.3 Simple Field Types 全表</h3>
+  <p>Pega 提供 17 种 <b>simple Field Type（简单字段类型）</b>。下表按"存什么数据"分组排列，方便记忆。<b>Field Type 名称保持英文</b>，因为在 App Studio 的下拉框里看到的就是英文。</p>
+
+  <h4>文本类</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Field Type</th><th style="width:38%">存什么数据</th><th>用法要点</th></tr>
+    <tr><td><b>Text (single-line)</b><br>单行文本</td><td>任意一行文本。</td><td><b>默认类型</b>。姓名、编号、简短说明都用它。</td></tr>
+    <tr><td><b>Text (paragraph)</b><br>段落文本</td><td>一个大文本框，接受多行文本。</td><td>问题描述、备注、事故经过。</td></tr>
+  </table>
+  </div>
+
+  <h4>数字类</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Field Type</th><th style="width:38%">存什么数据</th><th>用法要点</th></tr>
+    <tr><td><b>Integer</b><br>整数</td><td>正负整数，包含 0。</td><td>数量、次数。注意下方的"前导零"陷阱。</td></tr>
+    <tr><td><b>Decimal</b><br>小数</td><td>带小数部分的数字。</td><td>需要小数时用它，例如重量、里程。</td></tr>
+    <tr><td><b>Currency</b><br>货币</td><td>按<b>默认货币类型</b>存储货币符号和数值。</td><td>金额。带货币符号，不要用 Decimal 冒充。</td></tr>
+    <tr><td><b>Percentage</b><br>百分比</td><td>正负小数，<b>按小数输入、按百分比显示</b>。</td><td>输入 <code>.5</code>，界面显示 <code>50%</code>。这一点最容易搞错。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的提示：整数的"前导零"陷阱</b>
+    Integer 字段<b>只存从第一个非零数字开始的值</b>。也就是说存 <code>01234</code> 进去，出来是 <code>1234</code>。
+    所以邮编、工号、银行卡号这类<b>不需要做算术运算</b>的"数字"，应该用 <b>Text</b> 类型，不要用 Integer。
+    <br><b>判断口诀：会不会拿它做加减乘除？不会就用 Text。</b>
+  </div>
+
+  <h4>日期时间类</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Field Type</th><th style="width:38%">存什么数据</th><th>用法要点</th></tr>
+    <tr><td><b>Date &amp; time</b><br>日期时间</td><td>UTC（协调世界时）值，归一化到 GMT（格林尼治标准时）。</td><td>日期会自动按本地化格式显示。跨时区场景必须用它。</td></tr>
+    <tr><td><b>Date only</b><br>仅日期</td><td>日历日期，本地化格式。</td><td>生日、到期日这种"哪一天"就够了的场合。</td></tr>
+    <tr><td><b>Time only</b><br>仅时间</td><td>UTC 值，归一化到 GMT。</td><td>营业时间、预约时点。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    带时间的三种都<b>以 UTC/GMT 存、按本地格式显示</b>。存的是绝对时刻，看到的是你所在时区的样子。这就是 Pega 处理跨时区的统一做法。
+  </div>
+
+  <h4>选择与判断类</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Field Type</th><th style="width:38%">存什么数据</th><th>用法要点</th></tr>
+    <tr><td><b>Boolean</b><br>布尔</td><td>让用户勾选一个复选框，表示两种可能答案之一。</td><td>是 / 否、同意 / 不同意。</td></tr>
+    <tr><td><b>Picklist</b><br>下拉选项</td><td>一组<b>预定义的值</b>。</td><td>服务类型、车型、优先级。注意它<b>不支持表达式计算</b>。</td></tr>
+  </table>
+  </div>
+
+  <h4>动作型控件（action-oriented control）</h4>
+  <p>这三种类型有个共同特点：<b>存进去的值在界面上显示成一个链接</b>，点击会触发一个动作。这是原页面反复强调的一组。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Field Type</th><th style="width:38%">存什么数据</th><th>点下去发生什么</th></tr>
+    <tr><td><b>Email</b><br>邮箱</td><td>合法的邮件格式，必须带 @ 符号。</td><td>启动用户<b>默认的邮件客户端</b>。</td></tr>
+    <tr><td><b>Phone</b><br>电话</td><td>数字，按本地化格式显示。</td><td>在手机上访问时，点链接<b>直接拨号</b>。</td></tr>
+    <tr><td><b>URL</b><br>网址</td><td>一个网页地址。</td><td>启动用户<b>默认浏览器</b>并打开该网页。</td></tr>
+  </table>
+  </div>
+
+  <h4>结构化与特殊类</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Field Type</th><th style="width:38%">存什么数据</th><th>用法要点</th></tr>
+    <tr><td><b>Address</b><br>地址</td><td><b>按地区区分的地址格式</b>。界面把 Country 显示成下拉列表，选定国家后再显示该国特有的一组子字段。</td><td>一个字段实际展开成多个输入框，不用自己拼。</td></tr>
+    <tr><td><b>User reference</b><br>用户引用</td><td>输入或选择系统中<b>已存在的用户 ID</b>。下拉框或搜索框列出映射到当前应用规则的<b>每一个 operator</b>。</td><td>指定负责人、审批人。存的是系统里的真实用户，不是一段文本。</td></tr>
+    <tr><td><b>Prediction</b><br>预测</td><td>通过<b>预测各种结果</b>来优化应用处理工作的方式。可用于 Case 中任何使用条件判断的 Step。</td><td>需要系统里存在 decision node。相关能力属于 Pega Process AI。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的注意事项</b>
+    使用 Prediction 类型前，要确保系统里已安装并存在 <b>decision node（决策节点）</b>。这属于 Pega Process AI 的安装范畴，普通练习实例里不一定具备。
+  </div>
+
+  <h3 id="t1-4">1.4 Fancy Field Types</h3>
+  <p>除了上面 17 种，Pega 还提供更复杂的 <b>fancy Field Type</b>。原页面描述的效果是：用户填一个地址，系统就<b>显示一张地图</b>作为响应；系统也能显示上传附件的控件。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Field Type</th><th style="width:40%">存什么数据</th><th>典型场景</th></tr>
+    <tr><td><b>Attachment</b><br>附件</td><td>文档或文件。</td><td>上传身份证照片、事故现场图、发票扫描件。</td></tr>
+    <tr><td><b>Location</b><br>位置</td><td>地址输入，或<b>自动地理定位</b>。</td><td>GoGoRoad 这类道路救援：直接抓取车辆当前位置。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>Address 和 Location 有什么不一样</b>
+    <b>Address</b> 是 simple type，本质是"让人按国家格式<b>填</b>一个地址"；<b>Location</b> 是 fancy type，能<b>自动定位</b>并联动地图。
+    要用户手输收货地址用 Address；要知道"这辆车现在在哪"用 Location。
+  </div>
+
+  <div class="box extra">
+    <b>补充：原页面表格右侧的 "Field Example" 列是什么</b>
+    <p>原页面每种 Field Type 后面都配了一张运行时截图，本页抓不到。按 Pega Platform 的标准行为，各类型在 Constellation 界面上呈现为：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:30%">Field Type</th><th>运行时的控件样子</th></tr>
+      <tr><td>Text (single-line)</td><td>一行输入框</td></tr>
+      <tr><td>Text (paragraph)</td><td>多行文本域，可拖动调整高度</td></tr>
+      <tr><td>Boolean</td><td>一个复选框（checkbox）</td></tr>
+      <tr><td>Currency</td><td>输入框 + 货币符号前缀，如 <code>$ 350.00</code></td></tr>
+      <tr><td>Date &amp; time / Date only</td><td>输入框 + 日历图标，点开是日期选择器</td></tr>
+      <tr><td>Time only</td><td>输入框 + 时钟图标</td></tr>
+      <tr><td>Decimal / Integer / Percentage</td><td>数字输入框，Percentage 在失焦后显示成 <code>50%</code></td></tr>
+      <tr><td>Email / Phone / URL</td><td>编辑时是输入框，<b>只读时显示成蓝色链接</b></td></tr>
+      <tr><td>Picklist</td><td>下拉列表</td></tr>
+      <tr><td>Address</td><td>Country 下拉框，选完展开该国的街道 / 城市 / 邮编等子字段</td></tr>
+      <tr><td>User reference</td><td>带头像的用户搜索框</td></tr>
+      <tr><td>Attachment</td><td>拖放上传区域 + 已传文件列表</td></tr>
+      <tr><td>Location</td><td>地址输入框 + 一张嵌入的地图</td></tr>
+    </table>
+    </div>
+    想确认具体样式，在 App Studio 里建一个 Case Type，给 View 挨个加上这些类型的字段，点 Preview 看一遍，十分钟就能全部见到。
+  </div>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 字段名 <code>Metro area</code> 加上值 <code>Boston</code>，在 Pega 的说法里合起来叫什么？</summary>
+    <div class="ans">一个 <b>data element（数据元素）</b>。字段名 + 存储的值 = Case 里的一个数据元素。</div></details>
+  <details class="quiz"><summary>Q2. 你要存员工工号 <code>00742</code>，应该用 Integer 还是 Text？为什么？</summary>
+    <div class="ans"><b>Text</b>。Integer 只存从第一个非零数字开始的值，<code>00742</code> 会变成 <code>742</code>。原页面的判断标准是：<b>不需要做算术运算的值，用 Text 类型</b>。</div></details>
+  <details class="quiz"><summary>Q3. 哪三种 Field Type 属于 action-oriented control？它们的共同行为是什么？</summary>
+    <div class="ans"><b>Email、Phone、URL</b>。共同点是<b>存储的值显示成链接</b>：Email 启动默认邮件客户端，Phone 在手机上直接拨号，URL 用默认浏览器打开网页。</div></details>
+  <details class="quiz"><summary>Q4. 在 Percentage 字段里输入 <code>.5</code>，界面上显示成什么？</summary>
+    <div class="ans">显示成 <b>50%</b>。Percentage 是"按小数输入、按百分比显示"。</div></details>
+  <details class="quiz"><summary>Q5.（补充）把字段命名为 <code>Arrival date</code> 后直接点 Submit，Field Type 会是什么？这样做有什么风险？</summary>
+    <div class="ans">会是 <b>Date only</b>，因为系统检测到名字里的 "date"。风险在于系统是<b>靠名字猜</b>的，猜错了字段就存错类型。原页面两次提醒：<b>提交前一定要核对 Field Type</b>。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Calculated values <span class="en">计算值</span></h2>
+  <div class="meta">对应 Topic 2 · 约 20 分钟 · 原页面小节：Calculated values / Functions / Expressions / Decision tables / Calculation networks
+    <a href="https://academy.pega.com/topic/calculated-values/v6/in/96211/102651" target="_blank">原页面 ↗</a></div>
+
+  <p>Topic 1 讲的字段都是"人填进去的"。这一节讲另一半：有些字段的值<b>不应该由人填</b>，而应该由系统根据别的字段算出来。这是本模块篇幅最长、考点最多的一节。</p>
+
+  <h3 id="t2-1">2.1 为什么要让字段自己算</h3>
+
+  <h4>定义</h4>
+  <div class="box tip">
+    <b>什么是 calculation（计算）</b>
+    计算<b>表达字段之间的一种关系</b>：根据<b>一个或多个输入字段</b>的值，设定某个<b>计算字段（calculated field）</b>的值。
+  </div>
+
+  <h4>贯穿本节的例子：网购购物车</h4>
+  <p>原页面用同一个例子串起整节内容。一个网购应用要做这么一串计算：</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">① 单项金额</div><div class="who">单价 × 数量</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">② 订单小计</div><div class="who">所有单项金额加总</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ 税额</div><div class="who">税率 × 小计</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">④ 最终应付</div><div class="who">小计 + 税额</div></div>
+  </div>
+  <p>此外还能算促销折扣的金额、常客积分等等。</p>
+
+  <h4>三个关键性质</h4>
+  <ol>
+    <li><b>触发时机</b>：只要用户<b>更新了某个输入字段的值</b>，计算就会发生。不需要点"计算"按钮。</li>
+    <li><b>好处</b>：<b>减少出错机会</b>，<b>免去人工计算</b>，从而提升流程效率。</li>
+    <li><b>可以串联</b>：一个计算字段可以作为<b>另一个计算的输入</b>，形成一张<b>依赖计算的网络</b>。用户改了某个输入字段，连锁触发下游所有依赖字段重算。</li>
+  </ol>
+
+  <h3 id="t2-2">2.2 三种计算方式总览</h3>
+  <p>App Studio 支持三种计算方式。先看全貌，再逐个展开。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">方式</th><th style="width:34%">干什么的</th><th>什么时候用它</th></tr>
+    <tr><td><b>Functions</b><br>函数</td><td>对<b>一个列表里的各项做遍历</b>。</td><td>要对"一组东西"求和、求平均、取最大、取最小。</td></tr>
+    <tr><td><b>Expressions</b><br>表达式</td><td>引用 simple field、fancy field、data relationship 的<b>任意组合</b>算出一个字段值。</td><td>四则运算、拼接文本、简单的逻辑判断。</td></tr>
+    <tr><td><b>Decision tables</b><br>决策表</td><td>用<b>一组条件</b>测试属性值，返回相应的结果。</td><td>"如果……就……"的多分支业务规则，例如按贷款类型定利率。</td></tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>补充：计算字段建在哪里（原页面这里是一张"拖动竖线对比"的图）</b>
+    <p>原页面在这里放了一张左右对比图，让你拖动中间的竖线，比较"在 Case Type 的 Data model 标签页里加字段"和"在 data object 的 Data model 标签页里加字段"。图片内容抓不到，按 Pega Platform 的标准行为，差别是这样的：</p>
+    <div class="two">
+      <div class="card">
+        <h4>建在 Case Type 的 Data model 里</h4>
+        <ul>
+          <li>路径：App Studio → Case Types → 某个 Case Type → <b>Data model</b> 标签页。</li>
+          <li>这个计算字段<b>只属于这一类 Case</b>。</li>
+          <li>适合：Order total、Final charge 这种"只在这个流程里有意义"的值。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>建在 data object 的 Data model 里</h4>
+        <ul>
+          <li>路径：App Studio → Data → 某个 data object → <b>Data model</b> 标签页。</li>
+          <li>这个计算字段<b>跟着数据对象走</b>，凡是引用了该对象的 Case 都能用。</li>
+          <li>适合：Customer 对象上的"全名 = 姓 + 名"、Item 对象上的"单项金额 = 单价 × 数量"。</li>
+        </ul>
+      </div>
+    </div>
+    <b>判断标准：这个值是"某类 Case 特有的"还是"这个数据对象天生就有的"？</b>后者放 data object，复用面更广。
+    data object 和 data relationship 是下一个模块（10. The Data Model）的主题，现在知道有这么个地方就够了。
+  </div>
+
+  <h3 id="t2-3">2.3 Functions 四个函数</h3>
+  <p><b>Functions 遍历 data relationship（数据关系）里的各个条目</b>，支持三种字段类型：<b>Decimal、Currency、Integer</b>。App Studio 提供四个基础函数。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">函数</th><th style="width:26%">作用</th><th>原页面的网上零售商例子</th></tr>
+    <tr><td><b>Sum of</b><br>求和</td><td>把指定属性实例的<b>所有条目相加</b>。</td><td>算<b>购物车总价</b>。顾客加商品、删商品、改数量时，应用必须更新总成本，用 Sum of 算 Order total 字段。</td></tr>
+    <tr><td><b>Average of</b><br>求平均</td><td>计算所有指定属性实例的<b>平均值</b>。</td><td>做管理看板分析客户消费模式。按<b>区域</b>过滤出已提交订单清单，用 Average of 算出<b>平均订单金额</b>，找出人均产出最高和最低的区域。</td></tr>
+    <tr><td><b>Maximum of</b><br>求最大</td><td>找出所有属性实例中的<b>最大值</b>。</td><td>一张订单<b>只能用一个促销折扣</b>。顾客提交了多个促销码（最贵商品打八折、满额免运费……），建一个促销折扣数据引用，每条记录促销码和折扣金额，用 Maximum of 选出<b>最划算的那个</b>。</td></tr>
+    <tr><td><b>Minimum of</b><br>求最小</td><td>找出所有属性实例中的<b>最小值</b>。</td><td>优待客户下单时可从一份赠品清单里<b>拿走成本最低的一件</b>。用 Minimum of 找出订单中成本最低的商品，再按该金额给订单一个抵扣。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    Functions 的前提是"<b>有一个列表</b>"。看到题干里出现"所有条目""每一项""一组"，答案就在这四个函数里。看到"只涉及几个单独字段"，那是 Expressions 的活。
+  </div>
+  <div class="box">
+    <b>容易漏掉的限制</b>
+    Functions <b>只支持 Decimal、Currency、Integer</b> 三种字段类型。想对一列文本或日期做聚合，这四个函数帮不上忙。
+  </div>
+
+  <h3 id="t2-4">2.4 Expressions 表达式</h3>
+  <p>Expression 用<b>任意数量</b>的 simple field、fancy field 或 data relationship 值来算出一个字段值。原页面的例子是一个网上订购应用，把 TeamHats 的成本和 TeamMagnets 的成本相加，得到交易总成本。</p>
+
+  <h4>点运算符（dot operator）</h4>
+  <ul>
+    <li>配置表达式时，用<b>点号 <code>.</code></b> 来按名字引用字段。</li>
+    <li>输入点号会弹出<b>当前 Case 上下文中所有可用字段</b>的列表。</li>
+    <li>如果字段属于某个 data relationship，要<b>先写属性名或列表名作为前缀</b>。例如 <code>.TeamHats.Cost</code>：第一个点列出 TeamHats、TeamMagnets 这些 data relationship，第二个点列出该关系下的字段。</li>
+  </ul>
+
+  <h4>支持的运算</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">运算</th><th>说明</th></tr>
+    <tr><td>Addition / Subtraction</td><td>加法、减法</td></tr>
+    <tr><td>Multiplication / Division</td><td>乘法、除法</td></tr>
+    <tr><td>Grouping</td><td>用<b>小括号</b>分组，控制运算优先级</td></tr>
+    <tr><td>Boolean AND / Boolean OR</td><td>逻辑与、逻辑或</td></tr>
+  </table>
+  </div>
+  <p>例如计算订单税额，用税率乘以订单总额：</p>
+  <p><code>.TaxRate * .OrderTotal</code></p>
+
+  <h4>可以用在哪些字段上</h4>
+  <div class="box">
+    <b>重要限制（考点）</b>
+    任何 simple field type 都可以定义表达式，<b>除了 Email、Phone、Picklist 这三种</b>。
+    <br>记忆方法：这三个的共同点是"值不是算出来的"——邮箱和电话是人给的，Picklist 是从预定义列表里选的。
+  </div>
+
+  <h4>文本拼接（concatenation）</h4>
+  <p>对文本型字段，可以用表达式把字段引用和<b>静态文本</b>拼成一个字符串，静态文本要用<b>双引号</b>包起来。</p>
+  <p>原页面的例子：一家鉴定公司为客户送来的收藏品估值，想在展示页上加一条备注，包含被鉴定物品名称、大致估值、鉴定师 ID。表达式写成：</p>
+  <p><code>"Appraiser " + .AppraiserID + " appraised " + .ItemName + " at a value of " + .AppraisedAmount + "."</code></p>
+  <p>运行时应用把每个字段引用<b>替换成该字段的当前值</b>，得到类似这样的字符串：</p>
+  <p><code>Appraiser 04795AD appraised Silver platter at a value of USD 350.</code></p>
+  <div class="box tip">
+    <b>拼接时最容易犯的错</b>
+    忘了在静态文本里留<b>空格</b>。上面例子中 <code>"Appraiser "</code> 结尾和 <code>" appraised "</code> 两端的空格都是有意留的，漏掉就会拼成 <code>Appraiser04795ADappraised</code>。
+  </div>
+
+  <h3 id="t2-5">2.5 Decision tables 决策表</h3>
+  <p><b>Decision table 用一组逻辑测试来判断一个或多个字段的值，返回相应的结果。</b></p>
+  <p>原页面的例子：按<b>贷款类型</b>设定利率。用户选择贷款类型，决策表根据这个类型判断出对应的利率，计算再把该值设给字段，最终渲染到界面上。</p>
+
+  <h4>在哪里配置</h4>
+  <div class="two">
+    <div class="card">
+      <h4>在 App Studio 里配置</h4>
+      <p>直接建一个<b>自定义决策表</b>。适合 Citizen Developer（公民开发者）自助完成。</p>
+      <p><b>限制：只有基于 Constellation 的应用</b>才支持在 App Studio 里创建自定义决策表。</p>
+    </div>
+    <div class="card">
+      <h4>在 Dev Studio 里配置</h4>
+      <p>由 System Architect 在 Dev Studio 建好决策表，再让 Citizen Developer 在 App Studio 里<b>引用</b>它。</p>
+      <p><b>前提：必须把这张决策表标记为 relevant record（相关记录）</b>，否则 App Studio 里选不到它。</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <b>原页面的两条 Note</b>
+    <ul>
+      <li>要让 Dev Studio 里的决策表能在 App Studio 中复用，<b>必须把它标记为 relevant record</b>。</li>
+      <li><b>只有基于 Constellation 的应用</b>支持在 App Studio 中创建自定义决策表。</li>
+    </ul>
+  </div>
+
+  <div class="box tip">
+    <b>和后面模块的衔接</b>
+    relevant record 是 28 模块（Promoting rule reuse with relevant records）的主题；决策表本身在 31、32、33 三项里会讲透（Calculating fields using Decision tables、Decision tables and trees、以及对应的 Challenge）。
+    本模块只需要记住一件事：<b>决策表是三种计算方式之一，负责"多分支的业务规则"</b>。
+  </div>
+
+  <div class="box extra">
+    <b>补充：Dev Studio 决策表与 App Studio 引用的区别（原页面的第二张"拖动竖线对比"图）</b>
+    <p>原页面这里又是一张左右对比图，抓不到内容。按 Pega Platform 的标准行为，两边的差别是：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%"></th><th>Dev Studio 里的决策表配置</th><th>App Studio 里的引用</th></tr>
+      <tr><td>你看到什么</td><td>完整的规则表单：条件列、返回值列、逐行的判断逻辑，还能设置 otherwise（都不匹配时的默认值）</td><td>只有一个下拉框，选中一张已标记为 relevant record 的决策表</td></tr>
+      <tr><td>谁来做</td><td>System Architect</td><td>Citizen Developer / 业务人员</td></tr>
+      <tr><td>改动影响</td><td>改一次，所有引用它的地方都变</td><td>只是换引用哪一张表，不改表内容</td></tr>
+    </table>
+    </div>
+    这种"专业开发者定义、业务人员组装"的分工，正是 01 模块讲的低代码协作模式在计算场景下的体现。
+  </div>
+
+  <h3 id="t2-6">2.6 Calculation networks 计算网络</h3>
+  <p>为了搞清楚字段之间的依赖关系，Pega Platform 为应用<b>建立并持续更新一张计算网络</b>。</p>
+  <ul>
+    <li>每当你定义一个字段计算，Pega 就把这个计算<b>加进计算网络</b>。</li>
+    <li>有了这张网络，<b>任何一个值发生变化时，Pega 都能更新所有相关字段</b>。</li>
+    <li>购物车例子：改一下某件商品的数量，这个变化会沿着网络<b>推送给好几个下游计算字段</b>。</li>
+  </ul>
+
+  <div class="box extra">
+    <b>补充：购物车的计算网络长什么样（原页面这里是"点击 + 图标"的交互图）</b>
+    <p>原页面让你点击图上的 + 图标，看触发购物车各项计算的函数。图片内容抓不到。按原页面正文给出的购物车逻辑，这张网络大致是这样一条依赖链，改动从左往右传播：</p>
+    <div class="hier">
+      <div class="lvl step">
+        <div class="t">输入字段：Quantity（数量）、Unit price（单价）</div>
+        <div class="d">用户直接修改的字段。改动从这里开始。</div>
+      </div>
+      <div class="lvl process">
+        <div class="t">第一层计算：Item total（单项金额）= Unit price × Quantity</div>
+        <div class="d">用 <b>Expression</b>（乘法）。每件商品各算各的。</div>
+      </div>
+      <div class="lvl stage">
+        <div class="t">第二层计算：Order total（订单小计）= Sum of Item total</div>
+        <div class="d">用 <b>Function：Sum of</b>，遍历购物车列表里所有商品。</div>
+      </div>
+      <div class="lvl" style="background:#495057">
+        <div class="t">第三层计算：Tax（税额）= .TaxRate × .OrderTotal　→　Final charge（最终应付）= Order total + Tax</div>
+        <div class="d">又是 <b>Expression</b>。Order total 既是上一层的结果，又是这一层的输入，这就是"计算字段作为另一个计算的输入"。</div>
+      </div>
+    </div>
+    <p>关键在于：用户<b>只改了一个数量</b>，后面四个字段全部自动重算，你不需要写任何"更新顺序"的代码。这就是计算网络的价值。</p>
+  </div>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. App Studio 支持哪三种计算方式？各自的一句话定位是什么？</summary>
+    <div class="ans"><b>Functions</b>（遍历列表里的各项）、<b>Expressions</b>（引用字段组合算出一个值）、<b>Decision tables</b>（用一组条件测试属性值并返回结果）。</div></details>
+  <details class="quiz"><summary>Q2. 要算"购物车里所有商品的总价"，用哪种方式、哪个函数？要算"税额 = 税率 × 小计"呢？</summary>
+    <div class="ans">总价用 <b>Function 的 Sum of</b>，因为要遍历商品列表。税额用 <b>Expression</b>：<code>.TaxRate * .OrderTotal</code>，因为只涉及两个单独字段相乘。</div></details>
+  <details class="quiz"><summary>Q3. 哪三种 simple field type 不能定义表达式？Functions 又只支持哪三种？</summary>
+    <div class="ans">不能定义表达式的是 <b>Email、Phone、Picklist</b>。Functions 只支持 <b>Decimal、Currency、Integer</b>。两组"三"很容易混，注意区分。</div></details>
+  <details class="quiz"><summary>Q4. 在 Dev Studio 里建了一张决策表，App Studio 的下拉框里却找不到它。为什么？</summary>
+    <div class="ans">没有把它标记为 <b>relevant record（相关记录）</b>。这是 Dev Studio 决策表能在 App Studio 中复用的前提。</div></details>
+  <details class="quiz"><summary>Q5.（补充）用户在购物车里把某件商品数量从 1 改成 3，系统会做什么？为什么不需要写更新顺序的代码？</summary>
+    <div class="ans">Item total、Order total、Tax、Final charge <b>依次自动重算</b>。因为定义每个计算时，Pega 已经把它加进了<b>计算网络</b>，网络记录了字段之间的依赖关系，值一变就沿依赖链推送更新。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Views <span class="en">视图</span></h2>
+  <div class="meta">对应 Topic 3 · 约 5 分钟 · 原页面小节：Views / Views for specific Tasks / View considerations / Views versus forms
+    <a href="https://academy.pega.com/topic/views/v6/in/96211/102651" target="_blank">原页面 ↗</a></div>
+
+  <p>字段有了，计算也有了。最后一步是把字段<b>摆到屏幕上</b>：哪些字段、按什么顺序、给谁看、能不能改。这就是 View 的职责。这个 Topic 只有 5 分钟，但概念密度不低。</p>
+
+  <h3 id="t3-1">3.1 View 是什么</h3>
+  <div class="box tip">
+    <b>定义</b>
+    View 是 UI 元素的<b>可复用配置</b>，定义信息<b>如何呈现给用户</b>，以及用户<b>如何与之交互</b>。
+  </div>
+  <ul>
+    <li>View 是应用的<b>关键构件</b>，用来<b>采集</b>和<b>展示</b>信息。</li>
+    <li>它把 Field 和其他 UI 组件<b>组织成清晰、结构化的布局</b>，让人在工作推进过程中更容易录入、审阅和理解数据。</li>
+    <li>关键的思路转变：<b>你不是在做技术性的屏幕设计</b>，而是在指定"用户在什么时候需要看到什么信息"。剩下的交给 Pega，由它跨不同场景交付一致、响应式的用户体验。</li>
+  </ul>
+
+  <h4>View 与字段的关系</h4>
+  <ul>
+    <li>View 使用<b>预定义的 pattern（模式）和 UI 组件</b>来构建连贯直观的体验。</li>
+    <li>在一个 View 里<b>加入相关字段</b>，用户就能查看已有信息或录入新数据。</li>
+    <li>每一个字段名和用户录入的值都<b>作为 data element 存储</b>，因而可以在整个应用中<b>复用</b>。</li>
+    <li>这些数据元素可以<b>以可编辑的形式呈现</b>，也可以<b>显示为只读</b>，取决于这条信息打算怎么用。</li>
+  </ul>
+
+  <h4>原页面的贷款例子</h4>
+  <p>一个贷款申请可以包含几个不同的 View：申请人填<b>个人资料</b>的 View、填<b>贷款信息</b>的 View、填<b>相关财务数据</b>的 View。
+  同一个应用还可以为<b>内部贷款专员</b>提供另一个 View，在那里申请人的信息<b>显示为只读字段</b>，贷款专员用<b>可编辑字段</b>记录批准或拒绝的决定。</p>
+  <div class="box tip">
+    <b>这个例子说明了 View 最核心的价值</b>
+    <b>同一批数据，因为看的人不同、任务不同，就要配不同的 View。</b>数据只存一份，界面可以有很多套。
+  </div>
+
+  <div class="box">
+    <b>原页面的 Note：form 与 Multi-step Form</b>
+    向用户<b>采集</b>信息的 View 通常被称为 <b>form（表单）</b>。还有一种特殊的 form 叫 <b>Multi-step Form（多步骤表单）</b>，
+    它把很多字段拆进<b>多个聚焦而简洁的 View</b>。详见原页面的 Form Views 文档。
+  </div>
+  <div class="box tip">
+    <b>和 02 模块的衔接：Multi-step Form 的"多屏"就是多个 View</b>
+    02 模块讲 Multi-step Form 时说它"把要填的内容拆成多个相关的 View"，当时 View 还是个没展开的词。
+    现在可以对上了：05 Challenge 里 Create request 的那四屏（Identify issue / customer / location / vehicle），<b>每一屏就是一个 View</b>，
+    每个 View 里放该屏要采集的字段。整个 Multi-step Form 在生命周期里仍然只算一个 Step。
+  </div>
+
+  <h3 id="t3-2">3.2 为不同任务配不同 View</h3>
+  <p>原页面用一个两步的贷款 Process 说明"按任务配 View"：</p>
+  <div class="flow">
+    <div class="st"><div class="name">Step 1：客户填申请</div><div class="who">客户用的 View（一个 form）</div>
+      <ul><li>客户姓名</li><li>贷款金额</li><li>贷款类型</li><li>填完后系统把申请送交贷款专员审阅</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">Step 2：专员审批</div><div class="who">Loan officer View</div>
+      <ul><li>展示已采集的数据，<b>只能看不能改</b></li><li>可编辑字段：贷款保险资格</li><li>可编辑字段：批准理由</li></ul></div>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>一个 Step，一个 View；换了人做，就换一个 View。</b>同样是这笔贷款的数据，客户那一屏可编辑，专员那一屏只读加两个新字段。
+  </div>
+
+  <h3 id="t3-3">3.3 设计 View 时要做的六个决定</h3>
+  <p>设计 View 时，你要决定<b>用户完成工作需要看到或录入哪些信息</b>。原页面举的例子是里程或事故上报应用：给司机一个 View，让他快速上报运输途中造成的<b>挡风玻璃轻微损伤</b>。</p>
+  <p>为了保证体验有效，原页面列出了必须考虑的设计决定。整理成六条，做 View 时逐条过一遍：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">#</th><th style="width:30%">决定</th><th>怎么判断</th></tr>
+    <tr><td>1</td><td><b>包含哪些字段</b></td><td>只放完成这个任务必需的。司机在路边上报，字段越少越好。</td></tr>
+    <tr><td>2</td><td><b>用户录入什么类型的值</b></td><td>回到 Topic 1 选 Field Type。损伤描述用 Text (paragraph)，损伤部位用 Picklist，现场照片用 Attachment。</td></tr>
+    <tr><td>3</td><td><b>字段的先后顺序</b></td><td>按用户的思考顺序排，不要按数据库字段顺序排。</td></tr>
+    <tr><td>4</td><td><b>可编辑还是只读</b></td><td>这个角色有权改它吗？上一步已确认的信息通常设为只读。</td></tr>
+    <tr><td>5</td><td><b>可见还是隐藏</b></td><td>与当前任务无关的字段藏起来，减少干扰。</td></tr>
+    <tr><td>6</td><td><b>必填还是选填</b></td><td>必填字段会挡住用户提交，只对真正不可缺的信息设必填。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>和 02 模块的一个连带影响</b>
+    第 6 条"必填"会影响 Multi-step Form 的导航。02 模块讲过：用户能在多个 View 之间前后移动的前提是<b>没有被必填字段卡住</b>，且<b>表单尚未提交</b>。
+    必填设多了，用户连"先跳过去看看后面"都做不到。
+  </div>
+
+  <div class="box extra">
+    <b>补充：这六个决定在界面上哪里配</b>
+    原页面用 Report problem View 的截图展示结果，但没说在哪里设置。按 Pega Platform 的标准行为：
+    <ul>
+      <li><b>加字段、调顺序</b>：在 App Studio 打开 Case Type → 选中某个 Step → 点 <span class="kbd">Configure View</span>（或在 Views 列表里打开该 View），在 View 编辑器里拖放字段。</li>
+      <li><b>可编辑 / 只读、可见 / 隐藏、必填 / 选填</b>：在 View 编辑器里<b>点选单个字段</b>，右侧属性面板里逐项设置。可见性和必填通常还能设成"按条件"（满足某个条件时才显示 / 才必填）。</li>
+      <li><b>字段本身的类型和名称</b>：属于 Case Type 的 <b>Data model</b> 标签页，不在 View 里改。<b>View 决定怎么显示，Data model 决定存什么。</b></li>
+    </ul>
+  </div>
+
+  <h3 id="t3-4">3.4 View 与 Form 的关系</h3>
+  <p>这是本 Topic 最容易考、也最容易搞混的一组概念。原页面给了两条并列的定义：</p>
+  <div class="two">
+    <div class="card">
+      <h4>View（视图）</h4>
+      <p>UI 元素的<b>可复用配置</b>，用来<b>与 Case 交互</b>。</p>
+      <p>既可以用来采集，也可以只用来展示。</p>
+    </div>
+    <div class="card">
+      <h4>Form（表单）</h4>
+      <p>用于<b>收集用户输入并推进工作</b>的可复用界面。</p>
+      <p>通常带<b>标准动作控件</b>：提交、取消、在表单中前后导航的按钮。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>一句话记住</b>
+    <b>Form 是一种 View，但不是所有 View 都是 Form。</b>包含关系，不是并列关系。判断标准很简单：<b>这一屏有没有让人填东西并提交？</b>有就是 form，只是给人看的就只是 View。
+  </div>
+  <p>原页面的客服上报事故例子：</p>
+  <ul>
+    <li><b>是 form 的那一屏</b>：提交请求时，用户录入个人和联系信息。表单采集客户的名、姓、邮箱、电话号码，以及提供地址的方式。</li>
+    <li><b>只是 View 的那一屏</b>：提交之后，显示一份<b>只读的事故摘要或确认信息</b>。没有输入，也没有提交按钮。</li>
+  </ul>
+  <div class="box">
+    <b>原页面最后一张图说明的事</b>
+    在那个例子里，<b>第一个 View 起 form 的作用</b>，其中一个<b>单选按钮（radio button）字段</b>会根据用户的选择<b>有条件地显示第二个 View</b>。
+    这正好呼应 3.3 的第 5 条：字段的可见性可以由条件驱动，一个 View 里也能嵌入另一个 View。
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. 用一句话说清 View 和 form 的关系。</summary>
+    <div class="ans"><b>form 是 View 的一种，但不是所有 View 都是 form</b>。View 是 UI 元素的可复用配置，用于与 Case 交互；form 特指用来收集用户输入并推进工作的那种 View，通常带提交、取消、导航按钮。</div></details>
+  <details class="quiz"><summary>Q2. 贷款专员看到的那个 View 里，客户信息为什么是只读的？</summary>
+    <div class="ans">因为<b>任务不同</b>。专员的工作是审批，不是修改申请内容。同一批数据配不同的 View：客户那一屏可编辑，专员那一屏只读，另加"贷款保险资格""批准理由"两个可编辑字段。</div></details>
+  <details class="quiz"><summary>Q3. 设计一个 View 时，除了"放哪些字段""字段是什么类型""字段什么顺序"，还要决定哪三件事？</summary>
+    <div class="ans"><b>可编辑还是只读</b>、<b>可见还是隐藏</b>、<b>必填还是选填</b>。</div></details>
+  <details class="quiz"><summary>Q4. Multi-step Form 和 View 是什么关系？</summary>
+    <div class="ans">Multi-step Form 是一种特殊的 form，它把很多字段<b>拆进多个聚焦而简洁的 View</b>，每一屏就是一个 View。整个 Multi-step Form 在 Case Lifecycle 里仍然只算<b>一个 Step</b>。</div></details>
+  <details class="quiz"><summary>Q5.（补充）想让某个字段"只有用户选了'其他'时才出现"，应该在哪里设置？</summary>
+    <div class="ans">在 <b>View 编辑器</b>里点选该字段，在右侧属性面板中把<b>可见性设为按条件</b>。字段的名称和类型则是在 Case Type 的 <b>Data model</b> 标签页里定义的，两者分工不同：Data model 管"存什么"，View 管"怎么显示"。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Field</td><td>字段</td><td>有名字、可复用的 UI 组件，为一个 Case 存一个值。</td></tr>
+    <tr><td>Field Type</td><td>字段类型</td><td>标明字段存哪类信息，保证录入合法、显示格式正确。</td></tr>
+    <tr><td>data element</td><td>数据元素</td><td>字段名 + 存储的值，合起来构成 Case 里的一条数据。</td></tr>
+    <tr><td>Simple Field Type</td><td>简单字段类型</td><td>17 种基础类型，从 Text 到 Prediction。</td></tr>
+    <tr><td>Fancy Field Type</td><td>高级字段类型</td><td>Attachment 和 Location 两种，带更复杂的交互。</td></tr>
+    <tr><td>action-oriented control</td><td>动作型控件</td><td>值显示为链接并触发动作的字段：Email、Phone、URL。</td></tr>
+    <tr><td>Picklist</td><td>下拉选项</td><td>一组预定义的值；不支持表达式计算。</td></tr>
+    <tr><td>User reference</td><td>用户引用</td><td>选择系统中已存在的 operator，不是一段文本。</td></tr>
+    <tr><td>Prediction</td><td>预测</td><td>用预测结果优化处理方式，需要系统里有 decision node。</td></tr>
+    <tr><td>calculation</td><td>计算</td><td>根据一个或多个输入字段设定某个计算字段的值。</td></tr>
+    <tr><td>calculated field</td><td>计算字段</td><td>值由系统算出、而非用户录入的字段。</td></tr>
+    <tr><td>Function</td><td>函数</td><td>遍历列表各项：Sum of / Average of / Maximum of / Minimum of。</td></tr>
+    <tr><td>Expression</td><td>表达式</td><td>用字段组合与运算符算出一个值，支持文本拼接。</td></tr>
+    <tr><td>dot operator</td><td>点运算符</td><td>表达式里用 <code>.</code> 引用字段，并列出当前上下文可用字段。</td></tr>
+    <tr><td>concatenation</td><td>字符串拼接</td><td>用 <code>+</code> 把字段引用和加引号的静态文本连成一句话。</td></tr>
+    <tr><td>Decision table</td><td>决策表</td><td>用一组逻辑测试判断字段值并返回结果。</td></tr>
+    <tr><td>relevant record</td><td>相关记录</td><td>把 Dev Studio 的规则标记出来，才能在 App Studio 里被引用。</td></tr>
+    <tr><td>calculation network</td><td>计算网络</td><td>Pega 维护的字段依赖关系网，值一变就连锁更新下游字段。</td></tr>
+    <tr><td>data object</td><td>数据对象</td><td>可复用的数据结构；计算字段既能建在 Case Type 上，也能建在它上面。</td></tr>
+    <tr><td>data relationship</td><td>数据关系</td><td>Case 与数据对象之间的关联；Functions 遍历的就是它里面的条目。</td></tr>
+    <tr><td>View</td><td>视图</td><td>UI 元素的可复用配置，决定信息怎样呈现和交互。</td></tr>
+    <tr><td>Form</td><td>表单</td><td>一种用于收集输入并推进工作的 View，带提交等动作控件。</td></tr>
+    <tr><td>Multi-step Form</td><td>多步骤表单</td><td>把很多字段拆进多个 View 的特殊 form，仍只算一个 Step。</td></tr>
+    <tr><td>pattern</td><td>模式</td><td>View 使用的预定义布局与组件套路，保证界面一致。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Field vs Field Type vs data element</h4>
+      <p>Field 是组件（Metro area），Field Type 是它的种类（Text），data element 是名字加上具体的值（Metro area = Boston）。设计时定前两个，运行时产生第三个。</p>
+    </div>
+    <div class="card">
+      <h4>Functions vs Expressions</h4>
+      <p>有没有"一个列表"是分界线。对列表里的所有条目求和、求平均、取最值用 Functions；几个单独字段做四则运算或拼字符串用 Expressions。两者支持的字段类型也不同。</p>
+    </div>
+    <div class="card">
+      <h4>View vs Form</h4>
+      <p>包含关系。form 是"让人填并提交"的那种 View；只读的确认页、摘要页是 View 但不是 form。判断标准：这一屏有没有输入和提交。</p>
+    </div>
+    <div class="card">
+      <h4>Data model vs View</h4>
+      <p>Data model 管"存什么"：字段的名称、类型、计算规则。View 管"怎么显示"：放哪些字段、顺序、只读还是可编辑、必填还是选填。改错地方是初学者最常见的卡点。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>5. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>公司内部的差旅报销申请</b>。员工提交行程和票据，主管审批，财务付款。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 报销单要采集这些信息：出差目的地、出发日期、票据照片、报销总额、申请人邮箱、费用类别（交通/住宿/餐饮）。分别用什么 Field Type？</summary>
+    <div class="ans">目的地 <b>Text (single-line)</b>；出发日期 <b>Date only</b>；票据照片 <b>Attachment</b>（fancy type）；报销总额 <b>Currency</b>；申请人邮箱 <b>Email</b>；费用类别 <b>Picklist</b>（预定义值）。</div></details>
+
+  <details class="quiz"><summary>2. 员工工号是 <code>00815</code>。用 Integer 存有什么问题？应该怎么办？</summary>
+    <div class="ans">Integer <b>只存从第一个非零数字开始的值</b>，会变成 <code>815</code>，前导零丢失。工号不做算术运算，应该用 <b>Text</b>。</div></details>
+
+  <details class="quiz"><summary>3. 一张报销单上有多条费用明细，每条有自己的金额。"报销总额"这个字段怎么算？"预扣税额 = 税率 × 报销总额"又怎么算？</summary>
+    <div class="ans">报销总额用 <b>Function 的 Sum of</b>，遍历费用明细这个 data relationship 里的所有条目。预扣税额用 <b>Expression</b>：<code>.TaxRate * .TotalAmount</code>，因为只是两个字段相乘。</div></details>
+
+  <details class="quiz"><summary>4. 员工把某条明细的金额从 500 改成 800，系统会发生什么？靠的是什么机制？</summary>
+    <div class="ans">报销总额自动重算，接着预扣税额、实付金额等下游字段<b>连锁重算</b>。靠的是 <b>calculation network（计算网络）</b>：定义每个计算时 Pega 就把它加进网络，记录字段依赖关系，值一变就沿依赖链推送更新。</div></details>
+
+  <details class="quiz"><summary>5. 要在审批页显示一句话："张三 申请报销 差旅费 合计 CNY 3200。" 用什么方式实现？写出大致写法。</summary>
+    <div class="ans">用 <b>Expression 的文本拼接（concatenation）</b>，静态文本加双引号，字段引用用点运算符，中间用 <code>+</code> 连接：
+    <br><code>.ApplicantName + " 申请报销 " + .ExpenseCategory + " 合计 " + .TotalAmount + "。"</code>
+    <br>注意静态文本两端<b>留好空格</b>，否则会粘在一起。</div></details>
+
+  <details class="quiz"><summary>6. 报销标准按职级不同（普通员工每天 300、经理每天 500、总监每天 800）。这种多分支规则用哪种计算方式？在 Dev Studio 建好后要注意什么？</summary>
+    <div class="ans">用 <b>Decision table（决策表）</b>：用职级这个字段做逻辑测试，返回对应的每日标准。如果在 Dev Studio 里建，必须把它<b>标记为 relevant record</b>，App Studio 里才选得到。另外，只有基于 <b>Constellation</b> 的应用才支持在 App Studio 里直接创建自定义决策表。</div></details>
+
+  <details class="quiz"><summary>7. 判断题：申请人的邮箱字段可以配置一个表达式自动算出来。</summary>
+    <div class="ans"><b>错</b>。<b>Email、Phone、Picklist</b> 这三种 simple field type <b>不能定义表达式</b>。</div></details>
+
+  <details class="quiz"><summary>8. 同一张报销单，员工提交时的界面和主管审批时的界面应该怎么处理？</summary>
+    <div class="ans">配<b>两个不同的 View</b>。员工那个 View 里行程和金额字段<b>可编辑</b>；主管那个 View 里这些字段<b>只读</b>，另加"审批意见""是否超标"等<b>可编辑</b>字段。数据只存一份，界面按任务和角色分别设计。</div></details>
+
+  <details class="quiz"><summary>9. 员工提交后看到一屏"报销单已提交，单号 R-1042"的确认页。这一屏是 View 还是 form？</summary>
+    <div class="ans">是 <b>View 但不是 form</b>。它只展示只读的确认信息，没有收集输入，也没有提交类的动作控件。form 是 View 的一种，反过来不成立。</div></details>
+
+  <details class="quiz"><summary>10. 主管反映"审批页字段太多，看不到重点"。按本模块的内容，你有哪几个可用的调整手段？</summary>
+    <div class="ans">回到 View 的六个设计决定：<b>减少字段</b>（只留审批必需的）、<b>调整顺序</b>（重要的放前面）、<b>把不需要改的设为只读</b>、<b>把无关字段隐藏</b>（可按条件显示）、<b>减少必填</b>。还可以考虑把内容拆成 <b>Multi-step Form</b> 的多个 View。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="08.Building-an-application-with-Blueprint.html">08. Challenge "Building an application with Blueprint"</a>（在 Blueprint 里把字段标成 Calculated，本模块讲平台里计算字段怎么实现）。再往前是 <a href="06.Pega-GenAI-in-Pega-Platform.html">06. Pega GenAI in Pega Platform</a> 和 <a href="07.Accelerating-application-building-with-Pega-Blueprint.html">07. Accelerating application building with Pega Blueprint</a>。</li>
+    <li><b>路线上的下一项</b>：<a href="10.The-Data-Model.html">10. The Data Model</a>（4 Topics，50 min）。本模块多次提到的 <b>data object</b> 和 <b>data relationship</b> 就是它的主题。本模块讲"一个字段"，下一个模块讲"字段怎么组织成数据结构"。再之后是 <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>，本页 Functions 遍历的"列表"就是那里的 List of records 数据关系。</li>
+    <li><b>紧接着的 Challenge</b>：<a href="12.Designing-the-Data-Model.html">12. Challenge "Designing the Data Model"</a>（在 10、11 之后），以及 <a href="14.Creating-Views.html">14. Challenge "Creating Views"</a>（在 <a href="13.Application-user-interface-design.html">13. Application user interface design</a> 之后）。本模块的内容在这两个 Challenge 里都要动手用到。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（Multi-step Form 的"多屏"就是本模块的多个 View；Step 与 View 的对应关系），
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（你在那里建的每个 Step 都还缺一个 View，本模块补上），
+      <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a>（数据层与 UI 层分离，正是"Data model 管存什么、View 管怎么显示"的架构由来），
+      <a href="01.Low-code-defined.html">01. Low-code defined</a>（Constellation 与 View 的定位；决策表"专业开发者定义、业务人员组装"的分工）。</li>
+    <li><b>后续会深入的主题</b>：<a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（Functions 遍历的对象）、<a href="13.Application-user-interface-design.html">13. Application user interface design</a>（View 的完整设计能力）、<a href="28.Promoting-rule-reuse-with-relevant-records.html">28. Promoting rule reuse with relevant records</a>（relevant record 的来龙去脉）、<a href="31.Calculating-fields-using-Decision-tables.html">31. Calculating fields using Decision tables</a> 与 <a href="32.Decision-tables-and-trees.html">32. Decision tables and trees</a>（决策表与决策树的完整讲法）、<a href="33.Using-Decision-tables-and-Decision-trees.html">33. Challenge "Using Decision tables and Decision trees"</a>（本页 2.6 说的 Calculation network 在那里是一条三级计算链）、42 / 43（字段的数据校验）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块的知识点很碎，但有三组"三"最值得单独记住，考试和实操都常踩：
+    <b>Email / Phone / URL</b> 是动作型控件；<b>Email / Phone / Picklist</b> 不能定义表达式；<b>Decimal / Currency / Integer</b> 才支持 Functions。
+    注意前两组都有 Email 和 Phone，区别在第三个成员。
+    <br>动手练习：回到 05 Challenge 建的 Assistance Request，给 Identify vehicle 这一屏加上车牌号、车型、购车日期三个字段，再加一个自动拼出"车牌号（车型）"的计算字段。十分钟就能把本模块三个 Topic 全部走一遍。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Capturing and presenting data」模块 (v8) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

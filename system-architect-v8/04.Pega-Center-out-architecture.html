@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pega Center-out architecture</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Pega Center-out architecture</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="04.Pega-Center-out-architecture.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Pega's Center-out business architecture</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 传统架构的两条老路</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Center-out：业务逻辑放中心</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 五项原则</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 四大收益</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 模型驱动 UI 与 Pattern</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Accessibility in Center-out Development</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 为什么 Center-out 让可访问性变简单</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 遵循的标准</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Constellation 内置的可访问性功能</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 开发时的最佳实践</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Pega Center-out architecture</h1>
+  <div class="cn">Pega 的 Center-out 架构 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module 04</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>这个模块回答一个架构层面的问题：<b>一个应用，应该从哪里开始设计？</b>
+  传统答案有两个：从界面往下设计（top-down），或从数据库往上设计（bottom-up）。Pega 的答案是第三条路：<b>从中间开始，把业务逻辑放在中心</b>，界面和数据都围着它转。这就是 <b>Center-out（由中心向外）</b>。
+  第二个 Topic 用"可访问性"这件具体的事，展示 Center-out 带来的实际好处：<b>核心做一次，所有渠道都受益</b>。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 Center-out 方法在 Pega 应用开发中的用法。</li>
+    <li>解释使用 Center-out 架构的好处。</li>
+    <li>说明 Pattern（模式）在 Center-out 架构中的作用。</li>
+    <li>解释 Center-out 架构如何保证符合可访问性标准。</li>
+    <li>描述 Pega Platform 内置的可访问性功能。</li>
+    <li>识别应用开发过程中的可访问性最佳实践。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:38%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/pega-center-out-architecture/v1/in/96211" target="_blank">Module: Pega Center-out architecture (v1)</a></td><td>—</td></tr>
+    <tr><td>1. Pega's Center-out business architecture</td><td><a href="https://academy.pega.com/topic/pegas-center-out-business-architecture/v3/in/96211/102391" target="_blank">Topic: Pega's Center-out business architecture (v3)</a></td><td>10 min</td></tr>
+    <tr><td>2. Accessibility in Center-out Development</td><td><a href="https://academy.pega.com/topic/accessibility-center-out-development/v1/in/96211/102391" target="_blank">Topic: Accessibility in Center-out Development (v1)</a></td><td>5 min</td></tr>
+    <tr><td>2.3 / 2.4（补充来源）</td><td><a href="https://docs.pega.com/bundle/accessibility-in-pega/page/platform/user-experience/accessibility-features-constellation.html" target="_blank">Docs: Accessibility features in Constellation</a> ·
+      <a href="https://docs.pega.com/bundle/accessibility-in-pega/page/platform/user-experience/best-practices-accessibility-constellation.html" target="_blank">Docs: Best practices for accessibility in Constellation</a></td><td>—</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>整个模块只有一张图要记：三层结构，业务逻辑在中间。上面接渠道，下面接数据，两头都能换，中间不动。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#868e96">
+      <div class="t">▲ Presentation layer（表现层）</div>
+      <div class="d">Web、移动、消息、语音等<b>渠道</b>。向上连接：渠道<b>动态响应</b>中心逻辑的变化，不必重写。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">● Application &amp; business logic layer（应用与业务逻辑层）= 中心</div>
+      <div class="d">达成业务目标所需的<b>全部业务逻辑</b>都在这里。Case、规则、决策、数据模型。<b>只定义一次。</b></div>
+    </div>
+    <div class="lvl" style="background:#868e96">
+      <div class="t">▼ Data access layer（数据访问层）</div>
+      <div class="d">各种<b>记录系统</b>。向下连接：与业务逻辑<b>隔离</b>，数据库从本地搬到云端也不用改应用。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和前面模块的衔接</b>
+    01 模块讲的 Application Layer 与 Ruleset 复用、05 原则里的 Situational Layer Cake，都是 Center-out 在"应用内部"的实现方式；
+    02 模块讲的 Case Lifecycle，就是第二条原则"聚焦成果、对齐流程"的具体工具；
+    01 模块第 5 节 U-Plus Bank 把集成层与应用层分离，正是"向下连接数据、保持逻辑轻巧"的实例。
+    Center-out 是这些做法背后的<b>统一哲学</b>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容分两类：一类是原页面通过交互图片（点击数字标记才显示）表达的知识点；另一类是第 2 个 Topic 明确指向、并注明"对理解和通过认证考试很重要"的两篇 Pega 官方文档，本页把它们整理成 2.3 和 2.4 两节。其余内容均对应原页面的正文。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Pega's Center-out business architecture <span class="en">Center-out 业务架构</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Traditional software architecture / Pega's Center-out approach / Center-out principle / Benefits of Center-out architecture
+    <a href="https://academy.pega.com/topic/pegas-center-out-business-architecture/v3/in/96211/102391" target="_blank">原页面 ↗</a></div>
+
+  <p>Center-out 的出发点只有一句话：<b>把客户和战略成果放在应用设计的中心</b>。这一节先看传统做法为什么不这么做、出了什么问题，再看 Center-out 怎么解决。</p>
+
+  <h3 id="t1-1">1.1 传统架构的两条老路</h3>
+  <p>传统上，应用要么<b>从上往下</b>设计，以交付渠道为出发点；要么<b>从下往上</b>设计，以数据存储和访问系统为出发点。两条路各有一个致命缺陷。</p>
+
+  <div class="two">
+    <div class="card">
+      <h4>Top-down（自上而下）</h4>
+      <p><b>出发点</b>：表现层的交付渠道。Web、移动、数字消息、语音 AI，每个渠道各自设计一个应用。</p>
+      <p><b>致命缺陷</b>：<b>同一套业务逻辑要实现好几遍</b>，才能在各渠道给出一致的体验。改一条规则，要改 N 个地方。</p>
+    </div>
+    <div class="card">
+      <h4>Bottom-up（自下而上）</h4>
+      <p><b>出发点</b>：数据访问层。围着数据库设计应用。</p>
+      <p><b>致命缺陷</b>：<b>每个系统都有自己的一份数据视图</b>。孤岛式的遗留系统导致同一份数据在多处重复；同一个业务实体（比如"客户"）的不同信息散落在不同系统里，<b>没有任何一处能给出完整的单一视图</b>。</p>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>记忆口诀</b>
+    Top-down 的病是<b>逻辑重复</b>，Bottom-up 的病是<b>数据割裂</b>。Center-out 同时治这两种病。
+  </div>
+
+  <h3 id="t1-2">1.2 Center-out：业务逻辑放中心</h3>
+  <p>Center-out 把<b>业务逻辑层</b>放在应用设计的中心。这一层保存着<b>成功达成业务目标所需的全部信息</b>。表现层和数据访问层与它<b>分离</b>，所以渠道可以换，数据库也可以换，中间的逻辑不受影响。</p>
+  <p>这样做的结果是：组织可以<b>跨渠道编排端到端的客户旅程</b>，同时让业务规则保持<b>一致、可复用、集中管理</b>。前台和后台操作被无缝连接起来，客户在哪个渠道，就在哪个渠道服务他。</p>
+
+  <h4>三层各自怎么连</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">层</th><th style="width:16%">位置</th><th>连接方式与效果</th></tr>
+    <tr>
+      <td><b>Presentation layer</b><br>表现层</td>
+      <td>上</td>
+      <td>业务逻辑<b>向上连接</b>到表现层，各交付渠道<b>动态响应</b>中心逻辑的变化。逻辑改了，渠道自动跟着变。</td>
+    </tr>
+    <tr>
+      <td><b>Application &amp; business logic layer</b><br>应用与业务逻辑层</td>
+      <td><b>中心</b></td>
+      <td>核心枢纽。包含为组织达成战略成果所需的<b>全部业务逻辑</b>。</td>
+    </tr>
+    <tr>
+      <td><b>Data access layer</b><br>数据访问层</td>
+      <td>下</td>
+      <td>业务逻辑<b>向下连接</b>到数据层，连接方式使数据层与逻辑<b>隔离</b>。记录系统变化（例如从本地存储迁到云端）<b>不需要改</b>应用的业务逻辑。</td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>补充：一个帮助理解"分离"的类比</b>
+    把业务逻辑想成一台<b>主机</b>，渠道是插在上面的<b>显示器</b>，数据源是插在下面的<b>硬盘</b>。换显示器、加显示器、换硬盘，主机里的程序都不用重写。传统做法相当于每台显示器里都塞一台主机，或者程序直接写死在某块硬盘上。
+  </div>
+
+  <h3 id="t1-3">1.3 五项原则</h3>
+  <p>Center-out 业务架构有<b>五项原则</b>，全部围绕<b>客户和战略成果</b>组织。可以把它们看成"中心一条 + 上下各一条 + 前后各一条"。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:30%">原则</th><th style="width:16%">一句话</th><th>含义</th></tr>
+    <tr>
+      <td>1</td>
+      <td><b>Manage intelligence centrally</b><br>集中管理智能</td>
+      <td>从业务逻辑开始</td>
+      <td>业务成果由<b>实时客户信息</b>驱动；规则被<b>一致地执行</b>；每一个推荐动作都<b>命中目标</b>。这是"中心"本身。</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><b>Focus on outcomes, align your process</b><br>聚焦成果，对齐流程</td>
+      <td>把工作做完</td>
+      <td>用 <b>Case Management</b> 来管理、自动化和改进工作：设计并编排 <b>Case Lifecycle</b>，驱动具体业务成果。</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><b>Connect experiences up to your Channels</b><br>向上连接体验到渠道</td>
+      <td>一致的用户体验</td>
+      <td>前端逻辑与后端逻辑<b>保持协调</b>。变化<b>动态反映</b>到各渠道，无需重新编码。</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><b>Connect down to your data, keep logic nimble</b><br>向下连接数据，保持逻辑轻巧</td>
+      <td>取数据不增加复杂度</td>
+      <td>快速定义应用需要的数据，在运行中直接访问，<b>不用关心数据存在哪里、怎么取</b>。</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><b>Manage variations to be scale-ready</b><br>管理差异，随时可扩展</td>
+      <td>小步快跑，放大做广</td>
+      <td>适应不同客户类型、业务线、地域等差异。用 <b>Situational Layer Cake</b>（情境分层蛋糕）实现大规模扩展并保持面向未来。</td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>记忆方法</b>
+    对着三层图记：<b>原则 1、2 在中心</b>（逻辑和 Case 都在中间层），<b>原则 3 向上</b>（渠道），<b>原则 4 向下</b>（数据），<b>原则 5 横向</b>（不同客户、业务线、地域的差异靠分层解决）。
+  </div>
+
+  <div class="box extra">
+    <b>补充：Situational Layer Cake 是什么</b>
+    这是 01 模块里 Application Layer 概念的正式名称。把应用按"情境"切成一层层：最底下是所有人共用的通用逻辑，往上依次是按业务线、按地域、按客户类型的<b>差异化</b>逻辑。运行时系统根据当前情境自动挑选对应的那一层。
+    结果是：<b>共性只写一次，差异各写各的，互不干扰</b>。新增一个国家或一条产品线，只需加一层，不用复制整个应用。后面"Modular architecture and enterprise reuse"模块会专门展开。
+  </div>
+
+  <h3 id="t1-4">1.4 四大收益</h3>
+  <p>Center-out 在四个方面改善开发：<b>效率、敏捷、治理、可扩展性</b>。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">收益</th><th>机制</th><th style="width:34%">对比传统做法</th></tr>
+    <tr><td><b>Efficiency</b><br>效率</td><td>业务规则在中心位置<b>定义一次</b>，消除重复，减少跨渠道、跨应用的不一致。</td><td>Top-down 要在每个渠道重写一遍。</td></tr>
+    <tr><td><b>Agility</b><br>敏捷</td><td>需求变了，<b>只更新中心逻辑</b>，系统把变化应用到所有渠道界面。</td><td>传统做法要逐个渠道改、逐个测。</td></tr>
+    <tr><td><b>Governance</b><br>治理</td><td>集中的规则让<b>审计、监控、策略执行</b>在所有界面上都变简单。</td><td>规则散落各处时，审计要一处处查。</td></tr>
+    <tr><td><b>Scalability</b><br>可扩展性</td><td>组织新增渠道或客户触点时，<b>复用已有业务逻辑</b>保持一致性。</td><td>传统做法每加一个渠道就多一套逻辑。</td></tr>
+  </table>
+  </div>
+  <p>四者合在一起，帮助组织提升运营效率、维持治理、并在各渠道上以一致的体验规模化扩展。</p>
+
+  <h3 id="t1-5">1.5 模型驱动 UI 与 Pattern</h3>
+  <p>这一小节回答学习目标里的第三条："Pattern 在 Center-out 架构中起什么作用"。</p>
+
+  <h4>什么是模型驱动 UI</h4>
+  <p><b>Model-driven UI（模型驱动的用户界面）</b>：由底层的<b>数据模型和业务规则</b>来<b>生成</b>用户界面，而不是手工一屏一屏地画。在 Center-out 架构中，这些模型位于核心，系统从它们<b>动态生成</b> UI。</p>
+
+  <h4>什么是 Pattern</h4>
+  <p>Pega 应用用 <b>Pattern（模式）</b>作为实现模型驱动 UI 的<b>可复用模板</b>。工作方式是：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 在中心定义</div><div class="who">数据模型 + 业务规则</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② 选择并配置 Pattern</div><div class="who">表单、列表、仪表盘、Case 管理界面等内置模式</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">③ 系统渲染界面</div><div class="who">跨设备、跨渠道自动适配</div></div>
+  </div>
+
+  <h4>Pattern 带来的三个好处</h4>
+  <ol>
+    <li><b>业务逻辑与表现分离</b>。这是最关键的一点。业务规则变了，UI <b>自动适应</b>，不用手工更新。逻辑留在中心，UI 动态反映它。</li>
+    <li><b>一致性与开发效率</b>。同一种场景用同一种 Pattern，界面天然一致，开发者不必重复造轮子。</li>
+    <li><b>响应式设计</b>。基于 Pattern 的 UI 天然支持跨设备、跨渠道的响应式布局。</li>
+  </ol>
+  <p>Pega 为常见 UI 场景提供了<b>内置 Pattern</b>：表单、列表、仪表盘、Case 管理界面。你可以在<b>不违背 Center-out 原则</b>的前提下定制和扩展它们。</p>
+
+  <div class="box tip">
+    <b>和 01 模块的衔接</b>
+    01 模块提到 Constellation 架构基于 <b>View</b>。这里的 Pattern 就是 Constellation 里 View 的"骨架模板"：你选一种 Pattern，往里填字段，系统按 Pattern 渲染出 View。后面"Application user interface design"模块会具体教怎么用。
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. Top-down 和 Bottom-up 各有什么致命缺陷？</summary>
+    <div class="ans">Top-down：<b>同一业务逻辑要在每个渠道实现多次</b>。Bottom-up：<b>数据在多个系统重复、割裂</b>，没有任何一处能给出业务实体的完整单一视图。</div></details>
+  <details class="quiz"><summary>Q2. Center-out 把什么放在应用设计的中心？另外两层各在哪里？</summary>
+    <div class="ans">中心是<b>应用与业务逻辑层</b>。表现层在上，数据访问层在下，两者都与中心逻辑<b>分离</b>。</div></details>
+  <details class="quiz"><summary>Q3. 数据库从本地迁到云端，为什么在 Center-out 架构下不用改业务逻辑？</summary>
+    <div class="ans">因为向下到数据访问层的连接方式让数据层与业务逻辑<b>隔离</b>。记录系统的变化被挡在数据访问层，传不到中心。</div></details>
+  <details class="quiz"><summary>Q4. 五项原则里，哪一条对应 Case Management 和 Case Lifecycle？</summary>
+    <div class="ans">第二条 <b>Focus on outcomes, align your process</b>（聚焦成果，对齐流程）。</div></details>
+  <details class="quiz"><summary>Q5. Pattern 最关键的好处是什么？</summary>
+    <div class="ans"><b>业务逻辑与表现分离</b>。业务规则变化时，UI 自动适应，无需手工更新。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Accessibility in Center-out Development <span class="en">Center-out 开发中的可访问性</span></h2>
+  <div class="meta">对应 Topic 2 · 约 5 分钟 · 原页面小节：Accessibility in Center-out Development · 2.3 与 2.4 整理自原页面链接的两篇 Pega 官方文档
+    <a href="https://academy.pega.com/topic/accessibility-center-out-development/v1/in/96211/102391" target="_blank">原页面 ↗</a></div>
+
+  <p>上一节讲了 Center-out 的原理和好处，这一节用一个具体领域来验证：<b>可访问性（Accessibility）</b>，也就是让残障用户也能完整使用应用。它是 Center-out "核心做一次、处处生效"最有说服力的例子。</p>
+
+  <h3 id="t2-1">2.1 为什么 Center-out 让可访问性变简单</h3>
+  <p>可访问性传统上是个苦活：每个页面、每个表单都要单独检查对比度、标签、键盘操作。Center-out 改变了这件事的做法。</p>
+
+  <div class="flow">
+    <div class="st"><div class="name">① UI 集中生成</div><div class="who">界面由中心模型 + 标准 Pattern 生成</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② 可访问性做在核心</div><div class="who">要求嵌入 Pattern 和组件，只实现一次</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">③ 传播到全部渠道</div><div class="who">所有渠道、所有触点一致合规</div></div>
+  </div>
+
+  <p>好处有三层：</p>
+  <ul>
+    <li><b>一致</b>：每个渠道、每一次交互都是同样的体验和同样的合规水平。</li>
+    <li><b>省力</b>：管理可访问性的工作量大幅降低，消除了重复性的返工。</li>
+    <li><b>可演进</b>：<b>标准更新时，只改中心的组件和 Pattern</b>，所有应用自动跟上，不用逐屏逐表单地改。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>记忆口诀</b>
+    可访问性在 Center-out 里是<b>架构属性</b>，不是<b>页面属性</b>。你不是给每个页面"加上"可访问性，而是整个应用"天生"可访问。
+  </div>
+
+  <h3 id="t2-2">2.2 遵循的标准</h3>
+  <p>Center-out 架构支持两个主要可访问性标准的合规要求。把这些标准嵌入核心 Pattern 和组件，帮助组织履行数字可访问性方面的<b>法律和道德义务</b>。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">标准</th><th>是什么</th></tr>
+    <tr><td><b>WCAG 2.1</b><br>Web Content Accessibility Guidelines</td><td>W3C 制定的<b>网页内容可访问性指南</b>，全球通用的行业标准。按 A、AA、AAA 三级要求。</td></tr>
+    <tr><td><b>Section 508</b></td><td>美国《康复法案》第 508 条，要求<b>联邦机构</b>的电子和信息技术对残障人士可访问。做美国政府相关项目必须满足。</td></tr>
+  </table>
+  </div>
+
+  <p>集中式的合规方式带来两个实际结果：<b>降低风险</b>（不会某个页面漏了），<b>简化治理</b>（审计只看核心）。</p>
+
+  <p>这些可访问性功能是<b>平台默认内置</b>的。用 Pega 开发的应用天然支持可访问性，不需要大量的定制开发。具体有哪些功能、开发时要注意什么，原页面指向了两篇官方文档，下面两节整理它们的内容。</p>
+
+  <h3 id="t2-3">2.3 Constellation 内置的可访问性功能</h3>
+  <div class="box extra">
+    <b>补充：整理自 Pega 官方文档 "Accessibility features in Constellation"</b>
+    原页面注明这篇文档"对理解开箱即用的可访问性和通过认证考试很重要"。核心理念：<b>可访问性是设计原则，不是一个可以开关的选项</b>。Constellation 没有"可访问性开关"，因为这些功能默认就在架构里。
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">功能类别</th><th>默认提供什么</th><th style="width:26%">帮到谁</th></tr>
+      <tr>
+        <td><b>页面导航</b></td>
+        <td>页面和模板自带 <b>Landmark（地标区域）</b>：main、navigation、search、banner、contentinfo；View 自动生成<b>标题和标题层级</b>；提供<b>跳到主内容</b>的机制；每个唯一 URL 有页面标题；表格等复杂组件有直观的导航方式。</td>
+        <td>屏幕阅读器用户靠页面结构了解内容、跳转到需要的位置。</td>
+      </tr>
+      <tr>
+        <td><b>键盘导航</b></td>
+        <td>所有交互元素和表单字段都能用<b>键盘</b>操作。导航模式对齐 W3C 的 <b>ARIA Authoring Practices</b> 指南。</td>
+        <td>无法使用鼠标的用户。</td>
+      </tr>
+      <tr>
+        <td><b>语义结构</b></td>
+        <td>HTML 不够表达时，标准组件带 <b>ARIA role</b>，描述组件的名称、角色、状态；字段、单选框、复选框等分组也有 ARIA 支持。</td>
+        <td>辅助技术需要知道"这是什么、现在什么状态"。</td>
+      </tr>
+      <tr>
+        <td><b>标签</b></td>
+        <td><b>Label 自动与字段关联</b>，默认用数据名，可改；表单字段和控件<b>必须有 Label</b>；可加 <b>Helper text（帮助文本）</b>提供额外说明；<b>Placeholder（占位文本）</b>持久显示且满足对比度。</td>
+        <td>所有用户，尤其是靠读屏理解表单的人。</td>
+      </tr>
+      <tr>
+        <td><b>视觉元素</b></td>
+        <td>图片、图标、按钮、控件都带<b>替代文本（alt text）</b>和帮助文本；有意义的图片给 alt text，纯装饰图片标为 presentation 角色让读屏器跳过。</td>
+        <td>视觉障碍用户。</td>
+      </tr>
+      <tr>
+        <td><b>颜色</b></td>
+        <td>配置应用主题时，任何<b>不满足 WCAG 对比度</b>的颜色组合都会被系统<b>标出警告</b>，包括文字与背景、交互元素与其背景。</td>
+        <td>色弱、低视力用户。</td>
+      </tr>
+      <tr>
+        <td><b>错误管理</b></td>
+        <td>表单默认支持客户端和服务端<b>校验</b>；出错时用<b>文字</b>清晰、具体地告知用户，读屏器可读。</td>
+        <td>所有用户。</td>
+      </tr>
+      <tr>
+        <td><b>Insights 图表导航</b></td>
+        <td>图表类 Insights 支持键盘操作：<span class="kbd">Tab</span> 选中图表，<span class="kbd">Enter</span> 进入，<span class="kbd">Home</span> / <span class="kbd">End</span> / 方向键在数据列之间移动。</td>
+        <td>无鼠标用户查看报表。</td>
+      </tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t2-4">2.4 开发时的最佳实践</h3>
+  <div class="box extra">
+    <b>补充：整理自 Pega 官方文档 "Best practices for accessibility in Constellation"</b>
+    原页面同样注明这篇文档对认证考试很重要。平台内置了功能，但开发者配置时仍可能破坏它。下面是开发者要遵守的规则，分"通用"和"设计"两组。
+    <h4 style="margin-top:12px">通用准则</h4>
+    <ul>
+      <li>以 <b>WCAG Checklist</b> 为达到行业标准的<b>首要依据</b>。</li>
+      <li>做<b>手动和自动</b>两种可访问性扫描。Academy 有专门的 Accessibility Testing 模块。</li>
+      <li>注意：<b>Accessibility Inspector 不支持 Constellation 应用</b>。这是老架构的工具，别在新应用里找它。</li>
+    </ul>
+    <h4>设计准则</h4>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">规则</th><th>为什么 / 怎么做</th></tr>
+      <tr><td>输入字段<b>必须有 Label</b>，需要时加补充信息</td><td>Label 是读屏器识别字段的第一依据。</td></tr>
+      <tr><td>需要额外指引时用 <b>Helper text</b></td><td>保持简短，内容要与 Label 和 Placeholder <b>区分开</b>，不要重复。</td></tr>
+      <tr><td><b>尽量不用 Placeholder</b></td><td>只在信息无法放进 Label 或 Helper text 时才用。占位文本一输入就消失，对视力或记忆有困难的用户不友好。</td></tr>
+      <tr><td>帮助文本里<b>不要引用颜色、形状、位置</b></td><td>写"选择 Submit 按钮"，不要写"点击那个蓝色按钮"。看不见颜色和位置的用户无法理解。</td></tr>
+      <tr><td>Label、Placeholder、Helper text <b>避免技术术语</b></td><td>用业务用户的语言。</td></tr>
+      <tr><td>服务端校验给出<b>有意义的错误消息</b></td><td>写"密码至少需要 8 个字符"，不要写"输入无效"。用户要知道怎么改。</td></tr>
+      <tr><td>用<b>可见性条件</b>控制表单显示，<b>不要用禁用（disabled）状态</b>的控件</td><td>禁用的控件对键盘和读屏器往往不可达，用户不知道它存在也不知道为什么不能用。该隐藏就隐藏。</td></tr>
+      <tr><td>链接文字要<b>有意义</b></td><td>写"主页"，不要写"点击这里"。读屏器用户常常只听链接列表。</td></tr>
+      <tr><td><b>启用标题</b></td><td>让视觉用户和非视觉用户获得等价的结构体验。Pega 会自动为所有 View 添加标题层级，不要关掉。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>把 2.3 和 2.4 合起来看</b>
+    2.3 是<b>平台替你做好的</b>，2.4 是<b>你不要去破坏的</b>。考试时如果问"哪个是内置功能"，答 2.3 里的；问"哪个是开发者应遵守的实践"，答 2.4 里的。
+  </div>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么在 Center-out 架构下管理可访问性更省力？</summary>
+    <div class="ans">因为 UI 由中心模型和标准 Pattern <b>集中生成</b>，可访问性要求<b>在核心实现一次</b>就传播到所有渠道。标准更新时只改中心组件，不用逐屏修改。</div></details>
+  <details class="quiz"><summary>Q2. Center-out 架构支持哪两个主要可访问性标准？</summary>
+    <div class="ans"><b>WCAG 2.1</b>（网页内容可访问性指南）和 <b>Section 508</b>（美国联邦可访问性要求）。</div></details>
+  <details class="quiz"><summary>Q3.（补充）Constellation 里有没有一个总开关来打开可访问性？</summary>
+    <div class="ans"><b>没有</b>。可访问性是设计原则，功能默认内置在架构里，不是可开关的选项。</div></details>
+  <details class="quiz"><summary>Q4.（补充）帮助文本写"点击右上角的红色按钮"，违反了哪条最佳实践？应该怎么写？</summary>
+    <div class="ans">违反了"<b>不要引用颜色、形状、位置</b>"。应写成"选择 Submit 按钮"这类指明控件名称的表述。</div></details>
+  <details class="quiz"><summary>Q5.（补充）某字段在特定条件下不该让用户填写，应该把它设为禁用还是隐藏？</summary>
+    <div class="ans"><b>隐藏</b>，用可见性条件控制。禁用状态的控件对键盘和读屏器不友好，是最佳实践明确反对的做法。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Center-out</td><td>由中心向外</td><td>Pega 的应用设计哲学：业务逻辑放中心，渠道向上接，数据向下接。</td></tr>
+    <tr><td>Top-down</td><td>自上而下</td><td>以交付渠道为出发点的传统设计，导致逻辑重复。</td></tr>
+    <tr><td>Bottom-up</td><td>自下而上</td><td>以数据系统为出发点的传统设计，导致数据割裂。</td></tr>
+    <tr><td>Presentation layer</td><td>表现层</td><td>Web、移动、消息、语音等渠道所在的层。</td></tr>
+    <tr><td>Application / business logic layer</td><td>应用 / 业务逻辑层</td><td>Center-out 的中心，包含达成成果所需的全部逻辑。</td></tr>
+    <tr><td>Data access layer</td><td>数据访问层</td><td>连接记录系统的层，与业务逻辑隔离。</td></tr>
+    <tr><td>Situational Layer Cake</td><td>情境分层蛋糕</td><td>按业务线、地域、客户类型分层管理差异的机制。</td></tr>
+    <tr><td>Model-driven UI</td><td>模型驱动 UI</td><td>由数据模型和业务规则生成界面，而非手工绘制。</td></tr>
+    <tr><td>Pattern</td><td>模式</td><td>实现模型驱动 UI 的可复用模板：表单、列表、仪表盘、Case 界面。</td></tr>
+    <tr><td>Accessibility</td><td>可访问性 / 无障碍</td><td>让残障用户也能完整使用应用的设计属性。</td></tr>
+    <tr><td>WCAG 2.1</td><td>网页内容可访问性指南</td><td>W3C 制定的全球通用可访问性标准。</td></tr>
+    <tr><td>Section 508</td><td>第 508 条</td><td>美国联邦机构电子信息技术的可访问性法规。</td></tr>
+    <tr><td>ARIA</td><td>可访问的富互联网应用</td><td>为辅助技术描述组件名称、角色、状态的属性集。</td></tr>
+    <tr><td>Landmark</td><td>地标区域</td><td>页面的 main、navigation、search 等区域，供读屏器跳转。</td></tr>
+    <tr><td>Label / Helper text / Placeholder</td><td>标签 / 帮助文本 / 占位文本</td><td>字段的三种说明文字，优先级依次降低。</td></tr>
+    <tr><td>Alternative text (alt text)</td><td>替代文本</td><td>图片、图标的文字描述，供读屏器朗读。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Top-down vs Bottom-up</h4>
+      <p>都是"从一端开始"的传统做法。Top-down 从<b>渠道</b>开始，病在<b>逻辑重复</b>；Bottom-up 从<b>数据</b>开始，病在<b>数据割裂</b>。Center-out 从<b>中间</b>开始，两端都可换。</p>
+    </div>
+    <div class="card">
+      <h4>Center-out 的"层" vs 01 模块的 Application Layer</h4>
+      <p>Center-out 的三层是<b>横切整个系统</b>的架构分层（表现 / 逻辑 / 数据）。01 模块的 Application Layer 是<b>业务逻辑层内部</b>的复用分层，也就是 Situational Layer Cake。后者是前者中间那一层的内部结构。</p>
+    </div>
+    <div class="card">
+      <h4>Label vs Helper text vs Placeholder</h4>
+      <p><b>Label</b> 必须有，说这是什么字段。<b>Helper text</b> 可选，给额外指引，要简短。<b>Placeholder</b> 尽量不用，一输入就消失。三者内容不要重复。</p>
+    </div>
+    <div class="card">
+      <h4>内置功能 vs 最佳实践</h4>
+      <p>内置功能是<b>平台默认做好的</b>：地标、ARIA、自动标题、对比度警告。最佳实践是<b>开发者不要破坏它</b>：写好 Label、别引用颜色、别用禁用控件。前者答"平台有什么"，后者答"你该怎么做"。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，场景换成一家<b>连锁餐饮的外卖平台</b>：渠道有网页、手机 App、微信小程序、客服电话；后台接着总部的会员系统和几十家门店各自的老 POS 系统。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 平台现在的做法是网页团队、App 团队、小程序团队各写一套"优惠券计算"逻辑。这属于哪种传统架构？会出什么问题？</summary>
+    <div class="ans"><b>Top-down</b>。同一业务逻辑在多个渠道重复实现。改一次优惠规则要改三处，很容易出现三个渠道算出不同的价格。</div></details>
+  <details class="quiz"><summary>2. 门店 POS 各有各的"会员"数据，总部会员系统又有一份，没有一处能看到某个会员的完整消费记录。这属于哪种传统架构的问题？</summary>
+    <div class="ans"><b>Bottom-up</b>。围着各自数据系统建应用，导致同一业务实体（会员）的数据在多个孤岛里重复、割裂，没有单一视图。</div></details>
+  <details class="quiz"><summary>3. 改成 Center-out 后，优惠券逻辑应该放在哪一层？各渠道怎么拿到它？</summary>
+    <div class="ans">放在中心的<b>应用与业务逻辑层</b>，只定义一次。各渠道通过<b>向上连接</b>动态响应中心逻辑，规则改了自动生效，不用重新编码。</div></details>
+  <details class="quiz"><summary>4. 明年总部要把会员系统从自建机房迁到云端。在 Center-out 架构下，外卖应用的业务逻辑需要改吗？为什么？</summary>
+    <div class="ans"><b>不需要</b>。向下到数据访问层的连接方式让数据层与业务逻辑<b>隔离</b>，记录系统的变化不传到中心。对应第四条原则"向下连接数据，保持逻辑轻巧"。</div></details>
+  <details class="quiz"><summary>5. 平台要进入日本市场，优惠规则和发票格式与国内不同，但下单流程一样。用哪条原则、哪个机制处理？</summary>
+    <div class="ans">第五条原则 <b>Manage variations to be scale-ready</b>，用 <b>Situational Layer Cake</b>：共用的下单流程放通用层，日本特有的规则放地域层，运行时按情境选取。</div></details>
+  <details class="quiz"><summary>6. 法务要求平台满足 WCAG 2.1 AA。按 Center-out 的做法，应该逐个页面检查，还是有更好的办法？</summary>
+    <div class="ans">把可访问性要求做进<b>核心的 Pattern 和组件</b>，UI 由中心集中生成，所有渠道自动合规。标准更新时只改中心，不用逐屏修改。</div></details>
+  <details class="quiz"><summary>7. 设计师在"配送地址"字段只写了 Placeholder"请输入地址"，没有 Label，理由是界面更简洁。这样做有什么问题？</summary>
+    <div class="ans">违反两条最佳实践：<b>字段必须有 Label</b>；<b>尽量不用 Placeholder</b>，它一输入就消失，对视力或记忆有困难的用户不友好。Constellation 里 Label 是强制的。</div></details>
+  <details class="quiz"><summary>8. 校验失败时，页面显示"输入无效"。按最佳实践应该怎么改？</summary>
+    <div class="ans">给出<b>有意义的错误消息</b>，告诉用户具体哪里错、怎么改，例如"手机号必须是 11 位数字"。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="05.Building-a-Case-Life-Cycle.html">05. Challenge "Building a Case Life Cycle"</a>。这是第一个动手挑战，用 GoGoRoad 道路救援场景把 02 模块学的 Stage / Process / Step 真正搭出来。</li>
+    <li><b>本模块所属 Mission</b>：Business Architect v8、System Architect v8、Solution Builder Foundations v1、Introduction to Pega Platform v9。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="01.Low-code-defined.html">01. Low-code defined</a>（Application Layer、Constellation 与 View、集成层分离的 U-Plus Bank 案例），
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（原则二"聚焦成果、对齐流程"的具体工具），
+      <a href="03.Inviting-users-to-an-application.html">03. Inviting users to an application</a>（Persona 与 Channel interface，对应表现层的"谁在哪个渠道"）。</li>
+    <li><b>相关延伸阅读</b>：Pega 官方文档 Center-out explained、Build from the center out、Center-out: Managing variation in layers；本页 2.3 / 2.4 引用的
+      <a href="https://docs.pega.com/bundle/accessibility-in-pega/page/platform/user-experience/accessibility-features-constellation.html" target="_blank">Accessibility features in Constellation</a> 与
+      <a href="https://docs.pega.com/bundle/accessibility-in-pega/page/platform/user-experience/best-practices-accessibility-constellation.html" target="_blank">Best practices for accessibility in Constellation</a>。</li>
+    <li><b>后续会深入的模块</b>：<a href="26.Modular-architecture-and-enterprise-reuse.html">26. Modular architecture and enterprise reuse</a>（Situational Layer Cake 四层与运行时选择；1.3 那五项原则和它 1.3 的"复用程序五项原则"是两组不同的东西，那页有对照）、<a href="13.Application-user-interface-design.html">13. Application user interface design</a>（Pattern 与 View 的实际用法，关注点分离原则的 UI 侧落地）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：
+      <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>（"Data model 管存什么、View 管怎么显示"，数据层与表现层分离的落地），
+      <a href="10.The-Data-Model.html">10. The Data Model</a>（Data Page 让"向下换记录系统"不影响中间的 Case，是原则四的具体机制），
+      <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（data object 在中心被多个 Case Type 复用，是"数据在中心、流程在外围"的字段级体现）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块偏理念，记忆的锚点是那张三层图。合上页面，画出三层，标出五项原则各自贴在哪一层（1、2 中心，3 向上，4 向下，5 横向），再说出每层"换掉它为什么不影响中间"。能做到，Topic 1 就掌握了。
+    Topic 2 的 2.3 和 2.4 两张表是认证考试的高频考点，建议多看两遍。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Pega Center-out architecture」模块 (v1) 整理 · 仅供个人学习使用 · Pega Platform '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

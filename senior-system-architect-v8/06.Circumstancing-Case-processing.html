@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circumstancing Case processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Circumstancing Case processing</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="06.Circumstancing-Case-processing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Circumstancing</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 例外让流程变复杂</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 简单例外：一个 SLA 只有一套时限</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 复杂例外：多个因素的组合</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Circumstancing 的思路</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Circumstance Rules</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 先有 base Rule，再加变体</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 四种 circumstance 条件</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 四个例子（视频）</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 运行时怎么选</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. Single-variable circumstancing</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 按一个属性：Property + Value</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 按日期：Date property 与 As-of date</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 覆盖方式一：Base Rule 勾选框</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 覆盖方式二：Withdrawn</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 在哪看一个 Rule 有哪些 circumstance</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 自测</a></li>
+    <li><a href="#t4">4. Multi-variant circumstancing</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 为什么要模板和定义</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ Template、Definition、变体三者关系</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 建 Template 和 Definition 的表单</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 多个 Definition 同时满足：优先级</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ Circumstance 与 Rule resolution</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#quiz">6. 模块综合测验</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Circumstancing Case processing</h1>
+  <div class="cn">按情境特殊化：同一个 Rule，按条件有多个版本 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">约 50 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>业务里总有"一般情况这样，但某类客户 / 某个国家 / 某段时间那样"的例外。把所有例外塞进一个 Rule 会越来越难改；拆成多个 Assignment、多个分支又会让流程到处重复。<b>Circumstancing（按情境特殊化）</b>的做法是：保留一个描述常规行为的 <b>base Rule</b>，再为每种例外建一个<b>同名的变体（circumstanced Rule）</b>，运行时由 Pega 按 Case 的数据自动挑出最合适的那一个。流程本身一处不改。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 circumstancing 怎样影响应用的行为。</li>
+    <li>按单个变量（一个属性或日期）circumstance 一个 Rule。</li>
+    <li>按多个变量（Circumstance Template + Circumstance Definition）circumstance 一个 Rule。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/circumstancing-case-processing/v6/in/92306/92331" target="_blank">Module: Circumstancing Case processing (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Circumstancing</td><td><a href="https://academy.pega.com/topic/circumstancing/v4/in/92306/92331/74386" target="_blank">Topic: Circumstancing (v4)</a></td><td>5 min</td></tr>
+    <tr><td>2. Circumstance Rules</td><td><a href="https://academy.pega.com/topic/circumstance-rules/v6/in/92306/92331/74386" target="_blank">Topic: Circumstance Rules (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. Single-variable circumstancing</td><td><a href="https://academy.pega.com/topic/single-variable-circumstancing/v5/in/92306/92331/74386" target="_blank">Topic: Single-variable circumstancing (v5)</a></td><td>15 min</td></tr>
+    <tr><td>4. Multi-variant circumstancing</td><td><a href="https://academy.pega.com/topic/multi-variant-circumstancing/v5/in/92306/92331/74386" target="_blank">Topic: Multi-variant circumstancing (v5)</a></td><td>10 min</td></tr>
+    <tr><td>3.1 / 3.2 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-rule-specialized-circumstance.html" target="_blank">Docs: Creating a Rule specialized by circumstance</a>（Topic 3、4 的 Note 点名）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/circumstance-rule-examples.html" target="_blank">Docs: Circumstance Rule examples</a>（搜索补抓）</td><td>—</td></tr>
+    <tr><td>4.3 / 4.4 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-circumstance-template.html" target="_blank">Docs: Creating a circumstance template</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-circumstance-definition.html" target="_blank">Docs: Creating a circumstance definition</a>（Topic 4 的 Note 点名）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/controlling-order-circumstance.html" target="_blank">Docs: Controlling the order of circumstance definitions</a>（搜索补抓）</td><td>—</td></tr>
+    <tr><td>6. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">五篇文档由配套 Challenge <a href="07.Circumstancing-Rules-on-a-single-variable.html">07</a>、<a href="08.Circumstancing-Rules-on-multiple-variables.html">08</a> 共用（两个 Challenge 页都没有 Journey map 的文档链接）。</p>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一个 base Rule 加若干同名变体；每个变体只挂<b>一种</b>条件，四个 Topic 依次讲"为什么""有哪几种""单变量怎么做""多变量怎么做"：</p>
+  <div class="hier">
+    <div class="lvl top">Base Rule（基础 Rule）：常规行为，没有任何条件满足时用它
+      <div class="lvl stage">单变量：一个属性 = 一个值（3.1）
+        <div class="lvl process">例：.CustomerStatus = "Silver" → 12 小时 SLA</div>
+      </div>
+      <div class="lvl stage">单变量：日期属性 / As-of date（3.2）
+        <div class="lvl process">例：pxCreateDate 晚于 1 月 1 日 → 新审核 Process</div>
+      </div>
+      <div class="lvl alt">多变量：Circumstance Template + Circumstance Definition（第 4 节）
+        <div class="lvl process">例：国家 + 余额门槛 → 免手续费规则</div>
+      </div>
+    </div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">变体和 base Rule <b>名字完全相同</b>、类和 Ruleset 也可以相同，区别只在挂的条件。运行时谁被选中，属于 Rule resolution 的一部分（4.5，以及后面的 09 模块）。</p>
+
+  <div class="box tip">
+    <b>和 CSA 27、本路线 02 的衔接</b>
+    <a href="../system-architect-v8/27.Creating-a-Rule.html#t5-3">CSA 27 的 5.3</a> 末尾说过：真实的 Rule resolution 除了看类和 Ruleset，还看"是否满足 Circumstance"，留到 SSA 再讲，本模块就是那一块。3.3、3.4 的 Base Rule 勾选框和 Withdrawn 都依赖版本号，读之前可以回看 <a href="02.Application-versioning.html#t1-8">02 的 1.8</a>（Withdrawn 在同一个 major 里藏住更低版本）。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    本页共 3 处紫色补充框：补充一（1.4）原页面是 base Rule 与变体的对照图，补写了 SLA 场景的具体样子；补充二（3.3）原页面是数字对照图，补写了 Base Rule 勾选的版本时间线；补充三（4.5）原文对 NY Silver 只说"解析到最高的 Rule"，补写了它为什么落到 base Rule。3.1、3.2 的表单字段，4.3、4.4 的 Template / Definition 表单和优先级设置来自官方文档（Academy 在 Topic 3、4 的 Note 里点名了前三篇），算原文依据。四个 Topic 末尾的 "Check your knowledge" 交互题抓不到，本页自测题按同样知识点自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Circumstancing <span class="en">按情境特殊化是什么</span></h2>
+  <div class="meta">对应 Topic 1 · 约 5 分钟 · 原页面小节：Circumstancing（单节）
+    <a href="https://academy.pega.com/topic/circumstancing/v4/in/92306/92331/74386" target="_blank">原页面 ↗</a></div>
+
+  <p>这一节只回答一个问题：为什么需要 circumstancing，不用它会怎样。</p>
+
+  <h3 id="t1-1">1.1 例外让流程变复杂</h3>
+  <p>业务流程必须照顾到<b>例外（exceptions）</b>：大部分 Case 走常规路线，少数 Case 因为客户等级、地区、时间等原因要区别对待。例外一多，流程就复杂；流程一复杂，业务条件变化时就难维护、难更新。</p>
+  <p><b>Circumstancing</b> 是 Pega Platform 的一个功能：<b>把一个 Rule 定制成适应例外情况的版本</b>，而不是改流程结构去适应例外。</p>
+
+  <h3 id="t1-2">1.2 简单例外：一个 SLA 只有一套时限</h3>
+  <p>原文的例子：公司承诺在一个工作日内回复客户投诉。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">客户等级</th><th>回复时限</th></tr>
+    <tr><td>Basic（普通）</td><td>24 小时</td></tr>
+    <tr><td>Silver（银卡）</td><td>5 小时</td></tr>
+  </table>
+  </div>
+  <p>看起来很简单，但用"一个 Rule"做不到：</p>
+  <ul>
+    <li>一个 <b>Service-Level</b>（SLA Rule）只能定义<b>一套</b>服务期望（Goal / Deadline）；</li>
+    <li>一个 <b>Assignment</b> 只能挂<b>一个</b> Service-Level。</li>
+  </ul>
+  <p>不用 circumstancing 的话，要实现三种时限，只能在 Process 里画<b>三个 Assignment</b>，每个挂不同的 SLA，再用分支把 Case 引到对的那一个。以后 Process 一改（比如这一步要多收集一个字段），<b>三个 Assignment 都得改</b>，漏一个就出错。</p>
+  <div class="box tip">
+    <b>和 CSA 19 的衔接</b>
+    SLA 的 Goal / Deadline、挂在 Assignment 上的写法见 <a href="../system-architect-v8/19.Completing-work-on-time.html#t1-1">CSA 19 的 1.1</a>、<a href="../system-architect-v8/19.Completing-work-on-time.html#t1-3">1.3</a>。本模块要解决的正是"一个 Assignment 只能挂一个 SLA"这个限制。
+  </div>
+
+  <h3 id="t1-3">1.3 复杂例外：多个因素的组合</h3>
+  <p>例外还可能由<b>多个因素的组合</b>决定。原文举了一家银行的投资账户佣金优惠：</p>
+  <ul>
+    <li>新客户开户后的前三个月，享受 100 笔免佣金交易；</li>
+    <li>每日余额超过某个门槛就返还佣金，但<b>返还金额、门槛、档位数都随账户类型和国家而变</b>；</li>
+    <li>推荐朋友开户的客户，六个月内每月 10 笔免佣金交易。</li>
+  </ul>
+  <p>如果用一个 Rule 按账户类型、余额、国家把这些全算出来，它会非常复杂，容易配错，配错的结果就是客户不满。</p>
+
+  <h3 id="t1-4">1.4 ★ Circumstancing 的思路</h3>
+  <p>在 Pega 里，复杂例外用 circumstancing 建模：</p>
+  <ol>
+    <li>为某个 Rule（例如 Decision 或 Service-Level）建一个<b>针对特定情境的变体</b>（variant）；</li>
+    <li>应用用到这个 Rule 时，<b>由系统判断哪个变体最符合当前需要</b>；</li>
+    <li>结果是：用<b>一组目标明确的小 Rule</b> 应对每一种例外，而不是一个又大又难维护的 Rule。</li>
+  </ol>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    流程里引用的永远是"那个名字"的 Rule；<b>挑哪一个版本是运行时的事</b>，流程设计者不用管。
+  </div>
+  <div class="box extra">
+    <b>补充一：base Rule 与变体在 SLA 场景里的样子</b>
+    原页面用一张图对照 Base Rule 和 Circumstanced Rule（抓不到）。按 1.2 的场景，大致是：
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">Rule</th><th style="width:20%">名字</th><th style="width:24%">挂的条件</th><th>内容</th></tr>
+      <tr><td>Base Rule</td><td><code>ComplaintResponse</code></td><td>无</td><td>Goal 24 小时</td></tr>
+      <tr><td>Circumstanced Rule</td><td><code>ComplaintResponse</code></td><td><code>.CustomerStatus = "Silver"</code></td><td>Goal 5 小时</td></tr>
+    </table>
+    </div>
+    Process 里只有一个 Assignment，挂的 SLA 名字是 <code>ComplaintResponse</code>；银卡客户的 Case 运行时自动拿到 5 小时那一份。名字和属性名是本页举例用的。
+  </div>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. Circumstancing 用一句话说是什么？</summary>
+    <div class="ans">为一个 Rule 建<b>针对特定情境的同名变体</b>，运行时由系统按 Case 的数据挑出最合适的那一个；条件都不满足时用 base Rule。</div></details>
+  <details class="quiz"><summary>Q2. 为什么"普通 24 小时、银卡 5 小时"用一个 SLA Rule 做不到？</summary>
+    <div class="ans">一个 Service-Level 只能定义<b>一套</b>服务期望，一个 Assignment 只能挂<b>一个</b> Service-Level。</div></details>
+  <details class="quiz"><summary>Q3. 不用 circumstancing、改用"三个 Assignment 各挂一个 SLA"，最大的维护问题是什么？</summary>
+    <div class="ans">Process 一改，<b>三个 Assignment 都要改</b>，同样的东西维护三份，容易漏改。</div></details>
+  <details class="quiz"><summary>Q4. 原文点名的两种可以 circumstance 的 Rule 例子是什么？</summary>
+    <div class="ans"><b>Decision</b>（决策类 Rule）和 <b>Service-Level</b>（SLA）。</div></details>
+  <details class="quiz"><summary>Q5. 判断：用了 circumstancing，流程里引用 Rule 的地方要改成"按条件引用不同名字的 Rule"。</summary>
+    <div class="ans">错。变体和 base Rule <b>同名</b>，流程里的引用一处不改，选哪个版本由系统在运行时决定。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Circumstance Rules <span class="en">给 Rule 加情境变体</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Circumstance a Rule / Types of circumstancing Conditions / Examples of circumstancing Conditions
+    <a href="https://academy.pega.com/topic/circumstance-rules/v6/in/92306/92331/74386" target="_blank">原页面 ↗</a></div>
+
+  <p>Circumstancing 先定一个<b>预期行为的基线</b>，再加变体处理例外。目标是<b>为每一种预料到的情境各建一个变体</b>，由 Pega 按 Case 的细节选用。这样做有三个好处（原文）：</p>
+  <ul>
+    <li>每个 Rule 只管一种例外，<b>维护和更新更容易</b>；</li>
+    <li>可以<b>委托给业务用户</b>维护（和 <a href="05.Configuring-application-Rulesets.html">05</a> 的 Production Ruleset 是一个方向）；</li>
+    <li>在应用级或企业级<b>复用</b>这些 Rule 也更容易。</li>
+  </ul>
+
+  <h3 id="t2-1">2.1 先有 base Rule，再加变体</h3>
+  <p>步骤固定是两步：</p>
+  <ol>
+    <li><b>建 base Rule</b>，定义预期行为。除非有更合适的 circumstanced 版本，Pega 都用它。</li>
+    <li><b>找出例外</b>，为每个例外 circumstance 一次 base Rule，只写和预期行为不同的部分。</li>
+  </ol>
+  <p>原文例子：一家公司对精英（elite）和非精英客户有不同的响应时限。</p>
+  <div class="flow">
+    <div class="st">Base Rule（SLA）<br><small>非精英：24 小时</small></div><div class="arrow">+</div>
+    <div class="st process">变体 1<br><small>银卡（Silver）：12 小时</small></div><div class="arrow">+</div>
+    <div class="st alt">变体 2<br><small>金卡（Gold）：6 小时</small></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">注意这里银卡是 12 小时，1.2 的例子里银卡是 5 小时，两个 Topic 用的数字不同，概念一样。</p>
+
+  <h3 id="t2-2">2.2 ★ 四种 circumstance 条件</h3>
+  <p>可以按一个或多个<b>条件（Condition）</b>的值来 circumstance 一个 Rule。条件有四种：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">类型</th><th style="width:44%">什么时候生效</th><th>你要指定什么</th></tr>
+    <tr><td><b>Single variant</b>（单变量）</td><td>某<b>一个属性</b>的值满足条件时</td><td>属性名 + 比较值；属性等于该值就用这个变体</td></tr>
+    <tr><td><b>Multi-variant</b>（多变量）</td><td><b>几个属性值的组合</b>满足条件时</td><td>一个 <b>circumstance template</b> + 一个 <b>circumstance definition</b>，把两者都挂到变体上</td></tr>
+    <tr><td><b>Date property</b>（日期属性）</td><td>某个<b>日期属性</b>的值满足条件时</td><td>日期属性 + 一个日期或一段日期范围</td></tr>
+    <tr><td><b>As-of date</b>（截至日期）</td><td><b>当前系统日期</b>在某日之后或某段范围内时</td><td>开始日期（和结束日期）；不指定属性</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 记法</b>
+    先分"看属性"还是"看日期"。看属性：一个属性用 Single，多个属性用 Multi（Template + Definition）。看日期：比的是 Case 里的某个日期字段就是 Date property，比的是"今天"就是 As-of date。
+  </div>
+
+  <h3 id="t2-3">2.3 四个例子（视频）</h3>
+  <p>原页面视频（2:45）为每种条件各举一例：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">类型</th><th style="width:42%">业务场景</th><th>怎么 circumstance</th></tr>
+    <tr><td>Single</td><td>高级 / 精英客户的投诉、咨询回复更快</td><td>按记录客户等级的属性 circumstance <b>Service-Level</b>；值为 Silver 时用银卡变体</td></tr>
+    <tr><td>Multi</td><td>银行对余额满 10000 欧元的客户免账户费，但<b>德国</b>客户要超过 25000 欧元</td><td>Template 定义要看的属性（余额、国家）；Definition 写例外：德国、25000</td></tr>
+    <tr><td>Date property</td><td>1 月 1 日起贷款审核更严，但<b>之前建的 Case 按旧 Process 走完</b></td><td>按 <code>pxCreateDate</code>（Case 创建日期）circumstance 新 Process；晚于 1 月 1 日用新的</td></tr>
+    <tr><td>As-of date</td><td>零售商 12 月份订单满 50 美元包邮，其他月份满 100 美元</td><td>给计算运费的 Rule 加一个日期范围；12 月下单用 50 美元门槛</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Multi 的例子在 Topic 2 视频和 Topic 4 正文里方向相反（视频：德国客户门槛更高；Topic 4：德国居民 10000、非德国居民 25000），只是例子写法不同，4.1 按 Topic 4 讲。</p>
+
+  <h3 id="t2-4">2.4 运行时怎么选</h3>
+  <ul>
+    <li>用到这个 Rule 时，应用<b>评估所有 circumstanced 变体上的条件</b>；</li>
+    <li>某个变体的条件满足，就用那个变体；</li>
+    <li>都不满足，就用 <b>base Rule</b>。</li>
+    <li><b>每个变体只挂一种条件</b>，但可以组合着用（文档：一个 Rule 可以同时带一个属性条件和一个日期条件，例如"银卡且在 12 月"）。</li>
+  </ul>
+  <p>文档 Circumstance Rule examples 补了两条规则，做 Challenge 时会碰到：</p>
+  <ul>
+    <li><b>属性条件要精确匹配</b>；日期条件是"晚于开始日、早于结束日"，没指定日期属性就拿系统时间比。</li>
+    <li><b>同名 Rule 的属性条件必须用同一个属性</b>：例如活动 <code>MyClass.Alpha</code> 已经有一个按 <code>.State</code> 的变体，另一个 <code>MyClass.Alpha</code> 就不能再按别的属性 circumstance。要按多个属性，就用多变量（第 4 节）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Circumstance 一个 Rule 的两步是什么？</summary>
+    <div class="ans">先建 <b>base Rule</b> 定义预期行为；再为每个例外 circumstance 一次 base Rule，只写与预期不同的部分。</div></details>
+  <details class="quiz"><summary>Q2. 四种 circumstance 条件分别是什么？</summary>
+    <div class="ans">Single variant（一个属性）、Multi-variant（多个属性组合，用 Template + Definition）、Date property（某个日期属性）、As-of date（当前系统日期）。</div></details>
+  <details class="quiz"><summary>Q3. "1 月 1 日以后创建的 Case 走新审核 Process，之前的按旧的走完"，用哪种条件？按哪个属性？</summary>
+    <div class="ans"><b>Date property</b>，按 <code>pxCreateDate</code>（Case 创建日期）。比的是 Case 自己的日期，不是今天，所以不是 As-of date。</div></details>
+  <details class="quiz"><summary>Q4. "12 月份下单满 50 美元包邮"，用哪种条件？</summary>
+    <div class="ans"><b>As-of date</b>：比的是下单时的系统日期是否在 12 月范围内，不需要指定属性。</div></details>
+  <details class="quiz"><summary>Q5. 所有变体的条件都不满足时，应用用哪个 Rule？</summary>
+    <div class="ans"><b>Base Rule</b>。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Single-variable circumstancing <span class="en">单变量特殊化</span></h2>
+  <div class="meta">对应 Topic 3 · 约 15 分钟 · 原页面小节：Single-variable circumstancing / Circumstancing by date / Methods of overriding circumstancing Rules / Methods of reviewing circumstancing Conditions · 3.1、3.2 的表单依据官方文档
+    <a href="https://academy.pega.com/topic/single-variable-circumstancing/v5/in/92306/92331/74386" target="_blank">原页面 ↗</a></div>
+
+  <p>应用常常要按具体情境调整行为，比如呼叫中心对精英客户和非精英客户执行两套绩效目标。当<b>一个变量</b>的值就能决定用哪个版本时，用单变量 circumstancing。</p>
+
+  <h3 id="t3-1">3.1 按一个属性：Property + Value</h3>
+  <p>原理：circumstance 时指定<b>要评估的属性</b>和<b>比较值</b>；某个 Case 的属性值等于这个值，就用变体，否则用 base Rule。</p>
+  <h4>操作步骤（文档 Creating a Rule specialized by circumstance）</h4>
+  <ol>
+    <li>在 Dev Studio 打开要 circumstance 的 Rule（例如 Records › Process › Flow 里点开一个）。</li>
+    <li>在 Rule 表单头部打开新 Rule 表单：Rule <b>已签出</b>时，点 <span class="kbd">Save</span> 旁的下箭头 › <span class="kbd">Specialize by circumstance</span>；Rule <b>已签入</b>时，点 <span class="kbd">Save as</span> 旁的下箭头 › <span class="kbd">Specialize by circumstance</span>。</li>
+    <li>可选：改 <b>Label</b>（短描述）。<b>Identifier 不变</b>，名字还是原来那个。</li>
+    <li>在 <b>CIRCUMSTANCE BY</b> 区选 <b>Property and Date</b>：<b>Property</b> 填要评估的属性（例：<code>LoanAmount</code>），<b>Value</b> 填比较值（例：<code>5000</code>）。</li>
+    <li>按需调整 <b>Context</b> 和 <b>Add to Ruleset</b>，点 <span class="kbd">Create and open</span>。</li>
+  </ol>
+  <p>运行时条件为真就解析到这个变体，为假就解析到 base Rule。</p>
+  <div class="box">
+    <b>注意：不是所有 Rule 都能按属性 circumstance</b>
+    文档：按属性值 circumstance 只有部分 Rule Type 支持，看定义该 Rule Type 的 Class 表单上 <b>Allow Selection based on Property Rules?</b> 是否勾选。另外，<b>不能用 Specialize by circumstance 新建 Agent Rule</b>。
+  </div>
+  <div class="box tip">
+    <b>和配套 Challenge 07 的衔接</b>
+    <a href="07.Circumstancing-Rules-on-a-single-variable.html#t1-4">07 的 1.4</a> 就是这里的第 2 到 5 步：对 Offer letter 邮件模板（Correspondence Rule）按候选人国家 circumstance 一次。
+  </div>
+
+  <h3 id="t3-2">3.2 按日期：Date property 与 As-of date</h3>
+  <ul>
+    <li><b>Date property</b>：某个日期属性的值满足条件时生效，条件可以是一个日期或一段范围。值<b>晚于指定日期</b>或<b>落在范围内</b>，就用变体。可以拿 Case 里的任何日期字段比，比如生日。</li>
+    <li><b>As-of date</b>：在指定日期之后、或指定范围内生效。和 Date property 的区别是它<b>拿系统日期 / 时间比</b>，不指定属性。</li>
+  </ul>
+  <p>在同一个 CIRCUMSTANCE BY › Property and Date 区里填 <b>Date property</b>、<b>Start Date</b>、<b>End Date</b>。四种业务需求对应的填法（原文表格）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:46%">业务需求</th><th>填 Date property</th><th>填 Start Date</th><th>填 End Date</th></tr>
+    <tr><td>某日期属性的值落在一段范围内才生效</td><td>是</td><td>是</td><td>是</td></tr>
+    <tr><td>某日期属性的值晚于某日才生效</td><td>是</td><td>是</td><td>否</td></tr>
+    <tr><td>只在一段日期范围内生效</td><td>否</td><td>是</td><td>是</td></tr>
+    <tr><td>某日之后才生效</td><td>否</td><td>是</td><td>否</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">规律：<b>填了 Date property 就是 Date property 型，没填就是 As-of date 型</b>（文档：日期属性留空时，拿系统当前日期比）。原文 Tip：用 <code>pxCreateDate</code> 可以按 Case 创建日期 circumstance。</p>
+  <p>文档还补了两条：</p>
+  <ul>
+    <li>日期型变体只在指定时间段内生效，<b>其余时间 base Rule 生效</b>。</li>
+    <li>当前时刻有两个以上日期型变体都符合时，选<b>结束日期最近</b>的；结束日期也相同，选<b>开始日期最晚</b>的。</li>
+  </ul>
+  <p>文档的例子：零售业务 SLA 的 Goal 平时是 4 天，为应付 12 月到 1 月的业务高峰，建一个 Start Date 12 月 1 日、End Date 1 月 31 日、Goal 6 天的临时变体；这两个月里创建的 Assignment 自动用更长的时限，<b>应用其他地方一处不改</b>。</p>
+
+  <h3 id="t3-3">3.3 ★ 覆盖方式一：Base Rule 勾选框</h3>
+  <p>有了一堆变体之后，怎样让新版本"重新开始"？原文给了两种覆盖（override）circumstanced Rule 的方法：<b>标记 base Rule</b>，或者 <b>Withdrawn</b>（3.4）。</p>
+  <p>勾选 <b>Base</b> 勾选框（文档叫 Rule availability 对话框里的 <b>Base Rule</b>）的含义：Rule resolution 时，<b>忽略同一个 major 版本里、更低 minor 和 patch 版本中这个 Rule 的所有出现</b>（包括那些版本里的变体）。原页面数字图的三个要点：</p>
+  <ol>
+    <li><b>同名</b>：circumstanced Rule 和 base Rule 名字一样，所以要特别注意它们各在哪个 Ruleset 版本里。</li>
+    <li><b>可访问</b>：被标为 base 的那个版本必须在用户的 Ruleset list 里可访问，才会生效。</li>
+    <li><b>例子</b>：一个高风险的房贷借款人。Rule resolution 发现某个版本里的 Rule 被标为 base，就<b>忽略更低版本 MyCoLoan 01-01-01 里的所有同名 Rule</b>，直接选这个 base Rule。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：Base Rule 勾选的版本时间线</b>
+    原页面是数字对照图（抓不到）。按原文三个要点，可以想成这样：
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">Ruleset 版本</th><th>里面有什么</th></tr>
+      <tr><td>MyCoLoan 01-01-01</td><td>base Rule + 一个"高风险"变体</td></tr>
+      <tr><td>MyCoLoan 01-02-01</td><td>重写过的同名 Rule，勾了 <b>Base Rule</b></td></tr>
+    </table>
+    </div>
+    高风险借款人的 Case 本来会命中 01-01-01 的高风险变体；但 01-02-01 的 Rule 标了 base，01-01-01 里的同名 Rule（含变体）一律被忽略，结果选 01-02-01 那个。用途：业务规则整体改版时，不用把旧变体逐个 Withdrawn。版本号是本页举例用的。
+  </div>
+  <div class="box">
+    <b>注意：Skim 不认 Base Rule 勾选</b>
+    文档：skim 会把 Rule 从低版本搬到高版本，<b>不管 Base Rule 设置和 circumstance</b>。如果 skim 之后还想让某个 Rule 被当作 base，要在 skim 后的版本里重新勾选。（Skim 见 <a href="02.Application-versioning.html#t1-7">02 的 1.7</a>。）
+  </div>
+
+  <h3 id="t3-4">3.4 覆盖方式二：Withdrawn</h3>
+  <p>把 Rule 的可用性设成 <b>Withdrawn</b>，分两种情况：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">Withdrawn 的是</th><th style="width:36%">Rule resolution 怎么做</th><th>结果</th></tr>
+    <tr><td><b>只有 circumstanced Rule</b></td><td>不再考虑这个变体，<b>当前版本 Ruleset 里其余的 Rule 照常考虑</b></td><td>即使满足 circumstance 条件，也选<b>当前 Ruleset 里的 base Rule</b></td></tr>
+    <tr><td><b>circumstanced Rule 和 base Rule 都 Withdrawn</b></td><td>当前版本和<b>之前版本</b> Ruleset 里的同名 Rule 都不再考虑</td><td>即使满足条件，也选<b>父类</b>里的，或 Ruleset 栈里<b>下一个更高</b>的 Ruleset 里的同名 Rule</td></tr>
+  </table>
+  </div>
+  <p>原页面的例子：低风险借款人。Rule resolution 发现 MyCoLoan 01-01-01 里的（低风险）circumstanced Rule 被 Withdrawn，于是忽略它，选类 <code>MyCo-Pl-Loan</code>、MyCoLoan 01-01-01 里的 base Rule。</p>
+  <div class="box tip">
+    <b>Base Rule 勾选 vs Withdrawn</b>
+    Base Rule 勾选是"<b>从我这一版开始，低版本的同名 Rule 全不算</b>"；Withdrawn 是"<b>这一个（或这一组）不算</b>"。Withdrawn 的版本效果见 <a href="02.Application-versioning.html#t1-8">02 的 1.8</a>：它也只在同一个 major 里藏住更低版本。
+  </div>
+
+  <h3 id="t3-5">3.5 在哪看一个 Rule 有哪些 circumstance</h3>
+  <ul>
+    <li><b>Application Explorer</b>：circumstanced Rule 前面有一个<b>可折叠的箭头</b>，展开后列出它支持的 circumstance。原文例子：<code>PromptForEnrollment</code> 下面有一个 <code>.ServiceType</code> 为 <code>"Auto"</code> 时使用的变体。</li>
+    <li><b>Rule 表单头部</b>的 <b>Circumstanced</b> 链接：点开能看到这个 Rule 的 circumstance 条件。</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">07、08 两个 Challenge 做完后，都可以用这两种方法确认变体建出来了。</p>
+
+  <h3 id="t3-q">3.6 自测</h3>
+  <details class="quiz"><summary>Q1. Rule 已签入时，Specialize by circumstance 在哪？</summary>
+    <div class="ans">Rule 表单头部 <span class="kbd">Save as</span> 旁的下箭头里。已签出时在 <span class="kbd">Save</span> 旁的下箭头里。</div></details>
+  <details class="quiz"><summary>Q2. Specialize by circumstance 时改了 Label，Rule 的名字会变吗？</summary>
+    <div class="ans">不会。<b>Identifier 不变</b>，变体和 base Rule 同名，这正是 circumstancing 的前提。</div></details>
+  <details class="quiz"><summary>Q3. CIRCUMSTANCE BY 区只填了 Start Date 和 End Date，没填 Date property，这是哪种条件？</summary>
+    <div class="ans"><b>As-of date</b>：日期属性留空，拿系统当前日期和这段范围比；"只在一段日期范围内生效"。</div></details>
+  <details class="quiz"><summary>Q4. MyCoLoan 01-01-01 里有 base Rule 和高风险变体，01-02-01 里有一个勾了 Base Rule 的同名 Rule。高风险 Case 用哪个？</summary>
+    <div class="ans">01-02-01 的那个。勾了 Base Rule 后，同一 major 里更低 minor / patch 版本的同名 Rule（含变体）都被忽略。</div></details>
+  <details class="quiz"><summary>Q5. 只把 circumstanced Rule 设成 Withdrawn，满足条件的 Case 会用哪个？如果 base Rule 也 Withdrawn 呢？</summary>
+    <div class="ans">只撤变体：用<b>当前 Ruleset 里的 base Rule</b>。两个都撤：当前和之前版本里的同名 Rule 都不考虑，去<b>父类</b>或 Ruleset 栈里<b>下一个更高</b>的 Ruleset 找。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Multi-variant circumstancing <span class="en">多变量特殊化</span></h2>
+  <div class="meta">对应 Topic 4 · 约 10 分钟 · 原页面小节：Circumstance template and definition / Circumstancing and Rule resolution · 4.3、4.4 依据官方文档
+    <a href="https://academy.pega.com/topic/multi-variant-circumstancing/v5/in/92306/92331/74386" target="_blank">原页面 ↗</a></div>
+
+  <p>有些情境要<b>同时看几个因素</b>才能决定用哪个 Rule。单变量一次只能比一个属性，而且同名 Rule 只能按同一个属性 circumstance（2.4），这时就要用多变量 circumstancing。</p>
+
+  <h3 id="t4-1">4.1 为什么要模板和定义</h3>
+  <p>原文例子：银行对<b>德国居民</b>且余额保持 10000 欧元的客户免账户费；<b>非德国居民</b>的余额要超过 25000 欧元。要看的是"居住国 + 余额"两个属性的组合。做法分两层：</p>
+  <ul>
+    <li>先建 <b>circumstance template</b>：定义"拿哪几个属性来判断"，这里是 <code>.CountryOfResidence</code> 和 <code>.MinimumBalance</code>；</li>
+    <li>再建 <b>circumstance definition</b>：给这几个属性填具体值，这里是"非德国居民、最低余额 25000 欧元"。</li>
+  </ul>
+  <p>然后把 template 和 definition <b>一起挂到 Rule 变体上</b>。Case 的数据符合 definition 里的组合，就用这个变体；否则用 base Rule。<b>每个 circumstanced Rule 都要有一个唯一的 circumstance definition。</b></p>
+
+  <h3 id="t4-2">4.2 ★ Template、Definition、变体三者关系</h3>
+  <p>原文第二个例子：酒店预订网站的会员奖励计划，想按<b>客户所在州</b>和<b>奖励等级</b>发不同内容的邮件。原页面数字图的三个部分：</p>
+  <div class="hier">
+    <div class="lvl top">① Circumstance Template：定义"看哪几个属性"（State、RewardLevel）
+      <div class="lvl stage">② Circumstance Definition：给属性填值的组合（CA + Gold、MA + Platinum……）
+        <div class="lvl process">③ Circumstanced record：挂上 template + definition 的 Correspondence 变体，每种邮件内容一个</div>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li>一个 template 可以有多个 definition，<b>按需要建</b>，不必覆盖所有组合。没有 definition 适用时，Rule resolution 用 base Rule。</li>
+    <li>先建 template，再建一个或多个 definition，最后才去 circumstance 具体的 Rule。</li>
+    <li>Pega 把这种带多个变量的记录叫 <b>multivariate circumstancing</b>（多变量特殊化）。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ 类比</b>
+    Template 是一张<b>空表的表头</b>（列名：州、等级）；Definition 是<b>表里的一行</b>（CA、Gold）；circumstanced Rule 是"<b>符合这一行时用的那份邮件</b>"。<a href="08.Circumstancing-Rules-on-multiple-variables.html">08 Challenge</a> 正好是这三步：一个 template、三个 definition、三份邮件变体。
+  </div>
+
+  <h3 id="t4-3">4.3 建 Template 和 Definition 的表单</h3>
+  <h4>Circumstance Template（文档 Creating a circumstance template）</h4>
+  <ol>
+    <li>Dev Studio 头部 <span class="kbd">Create</span> › <span class="kbd">Technical</span> › <span class="kbd">Circumstance Template</span>。</li>
+    <li>Record Configuration 表单：<b>Label</b>（可点 Edit 改 Identifier）、<b>Context</b> 里选应用、<b>Apply to</b> 选定义作用范围的类、<b>Add to Ruleset</b> 选 Ruleset 和版本，<span class="kbd">Create and open</span>。</li>
+    <li><b>Template</b> 标签：<b>Property</b> 选要在运行时评估的属性，<b>Label</b> 填它在 definition 里显示的名字（definition 是表格，每列的列头就是这个 Label）。<span class="kbd">Add a row</span> 加更多属性。<span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>Circumstance Definition（文档 Creating a circumstance definition）</h4>
+  <ol>
+    <li>Dev Studio 头部 <span class="kbd">Create</span> › <span class="kbd">Technical</span> › <span class="kbd">Circumstance Definition</span>。</li>
+    <li>表单多一个 <b>Template Name</b>：选它实现的那个 template。其余 Label、Context、Apply to、Add to Ruleset 同上。<span class="kbd">Create and open</span>。</li>
+    <li><b>Definition</b> 标签是一张表：点<b>列头</b>选这一列怎么比，单值用 <b>Use Operator</b>（如 <code>&gt;</code>），范围勾 <b>Use Range</b> 再选起止运算符（如 <code>&gt;=</code>、<code>&lt;=</code>）。</li>
+    <li>点单元格填值或表达式（例：贷款额大于 5000，运算符 <code>&gt;</code>，填 5000）。可用 <b>Insert Row Before / After</b> 加行。</li>
+    <li>可选：<b>Show conflicts</b> 检查，不可达或空的行会出警告图标。<span class="kbd">Save</span>。</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px">文档 Tip：表格从上往下求值，把最可能命中的行放在上面省资源。这和 decision table 是同一套表格逻辑，<a href="../system-architect-v8/32.Decision-tables-and-trees.html#t4-2">CSA 32 的 4.2</a> 讲过 Show conflicts。</p>
+  <div class="box">
+    <b>注意：Template / Definition 也要选 Apply to</b>
+    两种记录本身也是 Rule，有自己的类和 Ruleset。08 Challenge 里两者都 Apply to <code>TGB-HRApps-Work-Onboarding</code>，和要 circumstance 的 WelcomeEmail 在同一个类。Challenge 是从 Application Explorer 里右键 Case Type 建的，和文档的"头部 Create 菜单"是两个入口，表单相同。
+  </div>
+
+  <h3 id="t4-4">4.4 多个 Definition 同时满足：优先级</h3>
+  <p>文档 Controlling the order of circumstance definitions 的例子：template 里有贷款额属性，一个 definition 是"&gt; 4000"，另一个是"&gt; 7000"；客户申请 10000，两个都为真。这时由你决定先用哪个：</p>
+  <ol>
+    <li>Dev Studio › Records › Technical › <b>Circumstance Template</b>，打开那个 template。</li>
+    <li>切到 <b>Definitions</b> 标签：<b>All Definitions</b> 区列出所有对应它的 definition。</li>
+    <li>在 <b>Priority Definitions</b> 区第 1 行填最先用的 definition，<span class="kbd">Add a row</span> 依次加；也可以拖动调整顺序。</li>
+    <li>工具栏 <b>Show Conflicts</b>：弹出一张只读 decision table，按顺序列出所有 definition 的值，不可达行有警告。单个 definition 没冲突，<b>运行时拼成一张表后也可能有冲突</b>。<span class="kbd">Save</span>。</li>
+  </ol>
+
+  <h3 id="t4-5">4.5 ★ Circumstance 与 Rule resolution</h3>
+  <p>同一个 base Rule 有多个 circumstanced 版本时，Rule resolution 还要看更高 Ruleset 版本里有哪些 Rule。原页面用酒店网站（按州 + 奖励等级 circumstance）的三个例子：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Case 的值</th><th style="width:30%">有没有对应的 definition</th><th>选中的 Rule</th></tr>
+    <tr><td>State = CA，RewardLevel = Gold</td><td>有（CA + Gold 已配成 circumstance）</td><td>CA Gold 变体</td></tr>
+    <tr><td>State = MA，RewardLevel = Platinum</td><td>有（MA + Platinum 已配）</td><td>MA Platinum 变体</td></tr>
+    <tr><td>State = NY，RewardLevel = Silver</td><td><b>没有</b></td><td>默认解析到<b>最高 Ruleset 里的</b> Rule</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充三：NY Silver 为什么落到"最高的 Rule"</b>
+    原文只说 NY + Silver 没配成 circumstance，"解析到最高的 Rule"。结合 2.4 和 4.2：没有 definition 匹配时，候选里只剩<b>不带 circumstance 的 base Rule</b>；如果 base Rule 在好几个 Ruleset 版本里都有，就按普通的 Rule resolution 取 Ruleset list 里排得最高、版本最高的那一个。也就是说，<b>circumstance 先筛"有没有匹配的变体"，没有才回到常规的版本比较</b>。完整的筛选顺序在 <a href="09.Rule-resolution.html">09 Rule resolution</a> 模块。<br><b>2026-12-05 补记：</b>09 证实了这一推断：这个"最高的 Rule"就是排名后的 <b>default Rule candidate</b>（排名最高的无限定条件候选，<a href="09.Rule-resolution.html#t3-3">09 的 3.3</a>）；circumstance 是排序的第 3 键，排在版本之前（<a href="09.Rule-resolution.html#t3-1">3.1</a>）。
+  </div>
+  <div class="box">
+    <b>注意：同名 Rule 在别的类也存在时不能 circumstance</b>
+    文档 Circumstance Rule examples：如果另一个类里存在同类型、同名的 Rule，这个 Rule 就不能做 circumstance，<b>哪怕两个类毫无继承关系、哪怕那个 Rule 是 Withdrawn</b>。原因是查 circumstance 冲突时只看名字，不看 Apply to 类。命名时要避开。
+  </div>
+
+  <h3 id="t4-q">4.6 自测</h3>
+  <details class="quiz"><summary>Q1. Circumstance template 和 circumstance definition 各定义什么？</summary>
+    <div class="ans">Template 定义<b>拿哪些属性</b>判断（只有属性，没有值）；Definition 给这些属性<b>填值</b>（一行行的组合）。</div></details>
+  <details class="quiz"><summary>Q2. 酒店网站有 50 个州、4 个等级。是不是要建 200 个 definition？</summary>
+    <div class="ans">不用。只为<b>需要特殊内容的组合</b>建 definition；没有 definition 适用时用 base Rule。</div></details>
+  <details class="quiz"><summary>Q3. 在 template 的 Template 标签上，每一行的 Label 有什么用？</summary>
+    <div class="ans">它是 definition 表格里该属性那一<b>列的列头</b>。</div></details>
+  <details class="quiz"><summary>Q4. 两个 definition 对同一个 Case 都为真，在哪里决定先用哪个？</summary>
+    <div class="ans">在 template 的 <b>Definitions</b> 标签的 <b>Priority Definitions</b> 区排顺序，再用 Show Conflicts 检查。</div></details>
+  <details class="quiz"><summary>Q5. State = NY、RewardLevel = Silver，但没有 NY + Silver 的 definition，会怎样？</summary>
+    <div class="ans">不匹配任何变体，解析到<b>最高 Ruleset 里的 base Rule</b>（不带 circumstance 的那个）。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Circumstancing</td><td>按情境特殊化</td><td>为同一个 Rule 建按条件生效的同名变体</td></tr>
+    <tr><td>Base Rule</td><td>基础 Rule</td><td>常规行为；没有变体条件满足时用它</td></tr>
+    <tr><td>Circumstanced Rule / variant</td><td>情境变体</td><td>和 base Rule 同名、挂一种条件的版本</td></tr>
+    <tr><td>Specialize by circumstance</td><td>按情境特殊化（菜单项）</td><td>Save / Save as 下箭头里，建变体的入口</td></tr>
+    <tr><td>CIRCUMSTANCE BY</td><td>特殊化依据区</td><td>新 Rule 表单上选 Template 或 Property and Date</td></tr>
+    <tr><td>Single variant</td><td>单变量</td><td>一个属性 = 一个值</td></tr>
+    <tr><td>Multi-variant / multivariate</td><td>多变量</td><td>几个属性值的组合，用 template + definition</td></tr>
+    <tr><td>Date property</td><td>日期属性条件</td><td>拿 Case 里某个日期字段和日期 / 范围比</td></tr>
+    <tr><td>As-of date</td><td>截至日期条件</td><td>拿系统当前日期和日期 / 范围比</td></tr>
+    <tr><td>Circumstance Template</td><td>情境模板</td><td>Rule-Circumstance-Template；列出要看的属性</td></tr>
+    <tr><td>Circumstance Definition</td><td>情境定义</td><td>Rule-Circumstance-Definition；给模板的属性填值</td></tr>
+    <tr><td>Priority Definitions</td><td>定义优先级</td><td>Template 的 Definitions 标签上排 definition 的顺序</td></tr>
+    <tr><td>Base Rule check box</td><td>基础 Rule 勾选框</td><td>忽略同 major 更低 minor / patch 里的同名 Rule</td></tr>
+    <tr><td>Withdrawn</td><td>已撤回</td><td>让某个 Rule 不参与 Rule resolution</td></tr>
+    <tr><td>Circumstanced（链接）</td><td>情境链接</td><td>Rule 表单头部，查看 circumstance 条件</td></tr>
+    <tr><td>pxCreateDate</td><td>Case 创建日期</td><td>按创建日期 circumstance 时常用</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Single vs Multi-variant</h4><p>Single 在新 Rule 表单上直接填<b>一个属性和值</b>；Multi 要先建 <b>Template + Definition</b> 两种记录，再在表单上选它们。同名 Rule 的属性条件只能用同一个属性，要看多个就用 Multi。</p></div>
+    <div class="card"><h4>Date property vs As-of date</h4><p>都在 Property and Date 区填日期。<b>填了 Date property</b> 就比 Case 的那个日期字段；<b>留空</b>就比系统当前日期。</p></div>
+    <div class="card"><h4>Template vs Definition</h4><p>Template 是表头（看哪些属性）；Definition 是一行值（哪个组合）。一个 template 多个 definition；每个变体挂一个唯一的 definition。</p></div>
+    <div class="card"><h4>Base Rule 勾选 vs Withdrawn</h4><p>勾 Base：从这一版起，同 major 低版本的同名 Rule 全忽略。Withdrawn：只让这一个不参与；连 base 一起撤，才连之前版本一起不考虑。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面换一个场景：一家保险公司的理赔应用，Case Type 叫 Claim。</p>
+  <details class="quiz"><summary>Q1. 理赔审核的 SLA 平时是 5 天，VIP 客户（<code>.Customer.Tier = "VIP"</code>）是 2 天。最简单的做法是什么？</summary>
+    <div class="ans">对 SLA Rule 做<b>单变量 circumstance</b>：base Rule 5 天；Specialize by circumstance，Property 填 <code>.Customer.Tier</code>，Value 填 <code>VIP</code>，变体里改成 2 天。Process 里的 Assignment 不动。</div></details>
+  <details class="quiz"><summary>Q2. 台风季（每年 8 月 1 日到 9 月 30 日）所有理赔的 SLA 临时延长到 8 天。用哪种条件，怎么填？</summary>
+    <div class="ans"><b>As-of date</b>：Date property 留空，Start Date 8 月 1 日、End Date 9 月 30 日。比的是当前系统日期。</div></details>
+  <details class="quiz"><summary>Q3. 4 月 1 日起启用新的欺诈审查 Process，但 4 月 1 日前提交的理赔按旧 Process 走完。怎么做？</summary>
+    <div class="ans">对新 Process 做 <b>Date property</b> circumstance：Date property 填 <code>pxCreateDate</code>，Start Date 填 4 月 1 日，不填 End Date。</div></details>
+  <details class="quiz"><summary>Q4. 理赔通知邮件要按"险种 + 地区"两项组合定制，已有一个按 <code>.PolicyType</code> 的单变量变体。还能再按 <code>.Region</code> 建一个单变量变体吗？应该怎么做？</summary>
+    <div class="ans">不能。同名 Rule 的属性条件必须用<b>同一个属性</b>。应建 <b>Circumstance Template</b>（PolicyType、Region），为需要的组合各建一个 <b>Circumstance Definition</b>，再用 Template + Definition circumstance 邮件模板。</div></details>
+  <details class="quiz"><summary>Q5. 两个 definition（"金额 &gt; 10000"和"金额 &gt; 50000"）对一笔 80000 的理赔都为真，系统总是选了前者，业务想要后者。改哪里？</summary>
+    <div class="ans">打开 template 的 <b>Definitions</b> 标签，在 <b>Priority Definitions</b> 里把"&gt; 50000"排到第 1 行，Show Conflicts 检查后保存。</div></details>
+  <details class="quiz"><summary>Q6. 新的理赔规则整体改版，放在 Claims 01-03-01，想让 01-01、01-02 里的所有旧变体全部失效。最省事的做法是什么？</summary>
+    <div class="ans">在 01-03-01 的新 Rule 上勾 <b>Base Rule</b>：同一 major（01）里更低 minor / patch 版本的同名 Rule（含变体）都被忽略。不用逐个 Withdrawn。注意之后如果 skim，Base 勾选不会被带走。</div></details>
+  <details class="quiz"><summary>Q7. 一个开发者想确认某个 Correspondence Rule 到底有几个变体，有哪两种查法？</summary>
+    <div class="ans">① <b>Application Explorer</b> 里该 Rule 前的折叠箭头，展开看变体列表；② 打开 Rule，点表单头部的 <b>Circumstanced</b> 链接。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：<a href="07.Circumstancing-Rules-on-a-single-variable.html">07. Circumstancing Rules on a single variable</a></b>（2 Tasks，10 min）：按候选人国家 circumstance Offer letter 邮件，加拿大候选人看到"5 个工作日内答复"。对应本页 3.1。</li>
+    <li><b>完成 Challenge：<a href="08.Circumstancing-Rules-on-multiple-variables.html">08. Circumstancing Rules on multiple variables</a></b>（3 Tasks，20 min）：建一个 template、三个 definition，按"是否合同工 + 国家"circumstance 入职欢迎邮件。对应本页 4.2、4.3。</li>
+    <li><b>路线上的上一项</b>：<a href="05.Configuring-application-Rulesets.html">05. Challenge "Configuring application Rulesets"</a>（Production Ruleset：让一部分 Rule 在生产里可改；circumstancing 也常和委托一起用，2 节开头的第二个好处）。</li>
+    <li><b>本模块所属 Mission</b>：Application Development Intermediate v6；原页面显示也属于 Application Development Advanced v1。原页面推荐的是两个 Challenge 的 v9，路线页链接的是 v10，07、08 按 v10 写。</li>
+    <li><b>本目录已有的相关笔记</b>：<a href="02.Application-versioning.html">02 Application versioning</a>（3.3、3.4 依赖的版本号和 Withdrawn）、<a href="04.Application-Rulesets.html">04 Application Rulesets</a>（Ruleset list：4.5 说的"最高 Ruleset"就是在这个列表里比）。</li>
+    <li><b>CSA 路线的相关笔记</b>：<a href="../system-architect-v8/19.Completing-work-on-time.html#t1-3">CSA 19 的 1.3</a>（SLA 挂在哪些层级，对照 1.2）、<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.html#t1-5">CSA 21 的 1.5</a>（邮件模板就是 Correspondence Rule，07、08 circumstance 的对象）、<a href="../system-architect-v8/27.Creating-a-Rule.html#t5-3">CSA 27 的 5.3</a>（Rule resolution 的入门版）。</li>
+    <li><b>后续会深入的模块</b>：<a href="09.Rule-resolution.html">09 Rule resolution</a>（5 Topics）：circumstance 在 Rule resolution 的哪一步参与筛选，和类继承、Ruleset 版本、可用性怎样排先后。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="14.Overriding-Case-Urgency.html">14 Overriding Case Urgency</a>（按 Case 条件改 Urgency 的另一种做法就是对 SLA 做 circumstance，本题用 Flow Action 手动调整）</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="48.Extending-UI-options.html#t5-4">48 的 5.4</a>（DX API 的 x-origin-channel Header 可以用来挑 circumstance）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做 07、08 之前，先用自己的话把 2.2 的四种条件各举一个工作里的例子；做完 08 后，在 Application Explorer 里展开 WelcomeEmail，对照 4.2 的三层图看 template、definition、变体各在哪里。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Circumstancing Case processing」模块 (v6) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

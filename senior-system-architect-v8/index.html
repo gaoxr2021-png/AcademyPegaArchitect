@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Senior System Architect 学习笔记</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --paper: #ffffff;
+    --ink: #1f2933;
+    --muted: #616e7c;
+    --line: #e1e5ea;
+    --brand: #0f5c8f;
+    --brand-soft: #e3f0fa;
+    --module: #1c7ed6;
+    --challenge: #e67700;
+    --exercise: #7048e8;
+    --done: #2b8a3e;
+    --done-soft: #e6f7ee;
+    --req: #c92a2a;
+    --req-soft: #fff0f0;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  a { color: var(--brand); }
+  main { max-width: 1100px; margin: 0 auto; padding: 36px 32px 80px; }
+  .crumb { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .crumb a { text-decoration: none; }
+  header.hero {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 32px 36px;
+    margin-bottom: 24px;
+  }
+  header.hero h1 { margin: 0 0 6px; font-size: 32px; letter-spacing: -.01em; }
+  header.hero .cn { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .tag {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    background: var(--brand-soft); color: var(--brand); font-weight: 600;
+  }
+  .progress { margin-top: 18px; }
+  .progress .bar { height: 12px; background: #e9ecef; border-radius: 999px; overflow: hidden; }
+  .progress .fill { height: 100%; background: var(--done); width: 0; transition: width .4s; }
+  .progress .txt { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin: 18px 0 12px;
+  }
+  .toolbar button {
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+    padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 14px;
+  }
+  .toolbar button.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .toolbar input {
+    flex: 1 1 200px; padding: 7px 12px; border: 1px solid var(--line);
+    border-radius: 8px; font-size: 14px;
+  }
+  section.list {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 8px 0;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  th { background: #f0f3f6; font-size: 13px; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+  tr:last-child td { border-bottom: 0; }
+  tr[data-status="done"] { background: var(--done-soft); }
+  tr[data-status="todo"] .name { color: var(--muted); }
+  tr.group td {
+    background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 14px;
+    padding-top: 12px; padding-bottom: 12px;
+  }
+  tr.group td .sub { font-weight: 400; color: var(--muted); margin-left: 10px; font-size: 13px; }
+  td.no { font-family: Consolas, "Courier New", monospace; font-weight: 700; color: var(--brand); width: 56px; }
+  .type {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    padding: 2px 8px; border-radius: 4px; color: #fff;
+  }
+  .type.module { background: var(--module); }
+  .type.challenge { background: var(--challenge); }
+  .type.exercise { background: var(--exercise); }
+  td.size, td.time { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  td.name a { font-weight: 600; text-decoration: none; }
+  td.name a:hover { text-decoration: underline; }
+  td.name a.ext {
+    font-weight: 400; font-size: 12px; margin-left: 6px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; vertical-align: 1px;
+  }
+  td.name a.ext:hover { color: var(--brand); border-color: var(--brand); text-decoration: none; }
+  .req {
+    display: inline-block; font-size: 11px; font-weight: 700; margin-left: 6px;
+    padding: 1px 6px; border-radius: 4px; background: var(--req-soft); color: var(--req); vertical-align: 1px;
+  }
+  .status { font-size: 13px; white-space: nowrap; }
+  .status.done { color: var(--done); font-weight: 600; }
+  .status.todo { color: #adb5bd; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  @media (max-width: 760px) {
+    main { padding: 16px; }
+    header.hero { padding: 20px; }
+    td.size, td.time, th.size, th.time { display: none; }
+  }
+  @media print { .toolbar { display: none; } }
+  /* lang-switch (ja_sync.py) */
+  .lang-switch { float: right; display: inline-flex; margin: 0 0 8px 12px; border: 1px solid var(--brand); border-radius: 999px; overflow: hidden; font-size: 12px; }
+  .lang-switch a, .lang-switch span { padding: 2px 12px; }
+  .lang-switch a { color: var(--brand); text-decoration: none; }
+  .lang-switch a:hover { background: var(--brand-soft); }
+  .lang-switch .cur { background: var(--brand); color: #fff; font-weight: 700; }
+  html:lang(ja) body { font-family: "Segoe UI", "BIZ UDPGothic", "BIZ UDPゴシック", "Meiryo", "メイリオ", "Yu Gothic UI", "Yu Gothic", "游ゴシック", "Hiragino Kaku Gothic ProN", sans-serif; }
+  a.zh::after { content: "中"; display: inline-block; margin-left: 3px; padding: 0 3px; font-size: 10px; line-height: 1.4; vertical-align: super; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; }
+  .status.zh { color: var(--muted); }
+  /* /lang-switch */
+</style>
+</head>
+<body>
+<main>
+
+<div class="crumb"><a href="../index.html">← 全部学习路线</a> · 上一条路线：<a href="../system-architect-v8/index.html">System Architect (v8)</a></div>
+
+<div class="lang-switch"><span class="cur">中文</span><a href="index.ja.html" data-lang-switch>日本語</a></div>
+
+<header class="hero">
+  <h1>Senior System Architect 学习笔记</h1>
+  <div class="cn">Pega Academy · Senior System Architect (v8) 学习路线 · 中文学习页总目录</div>
+  <div class="tags">
+    <span class="tag">25 Modules</span>
+    <span class="tag">23 Challenges</span>
+    <span class="tag">2 Mission Exercises</span>
+    <span class="tag">共 50 项</span>
+    <span class="tag">3 个嵌套 Mission + 18 个直属项</span>
+    <span class="tag">各项时长合计约 22.5 小时</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+  <p>按 <a href="https://academy.pega.com/mission/senior-system-architect/v8" target="_blank">路线页</a> 的顺序编号：先是三个嵌套 Mission 里的 32 项（含 12、23 号两个 Mission Exercise），再是路线直属的 18 项。绿色行表示已有中文学习页，点名称打开；<span class="req">必修</span> 标记来自路线页的 Required，全部完成才解锁 mission test。名称后的 ↗ 打开 Academy 原页。</p>
+  <div class="progress">
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="txt" id="ptxt"></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button class="active" data-filter="all">全部</button>
+  <button data-filter="done">已生成</button>
+  <button data-filter="required">只看必修</button>
+  <button data-filter="module">只看 Module</button>
+  <button data-filter="challenge">只看 Challenge / Exercise</button>
+  <input type="search" id="q" placeholder="按名称筛选…">
+</div>
+
+<section class="list">
+<div style="overflow-x:auto">
+<table id="tbl">
+  <thead>
+    <tr><th>#</th><th>类型</th><th>名称</th><th class="size">规模</th><th class="time">时长</th><th>状态</th></tr>
+  </thead>
+  <tbody>
+    <!-- 每行一项。生成新页面后：把该行 data-status 改为 done，name 里的名称包上 <a href="文件名">（保留后面的 ↗ 外链），status 改为 ✅ 已生成。进度条由脚本自动计算。tr.group 是分组标题行，不计数。 -->
+    <tr class="group"><td colspan="6">一、Application Development Intermediate <span class="sub">嵌套 Mission · Required · 6 Modules + 5 Challenges + 1 Mission Exercise</span></td></tr>
+    <tr data-id="01" data-type="module" data-status="done"><td class="no">01</td><td><span class="type module">Module</span></td><td class="name"><a href="01.Creating-a-Pega-Platform-application.html">Creating a Pega Platform application</a><a class="ext" href="https://academy.pega.com/module/creating-pega-platform-application/v8/in/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Topics</td><td class="time">50 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="02" data-type="module" data-status="done"><td class="no">02</td><td><span class="type module">Module</span></td><td class="name"><a href="02.Application-versioning.html">Application versioning</a><a class="ext" href="https://academy.pega.com/module/application-versioning/v7/in/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="03" data-type="challenge" data-status="done"><td class="no">03</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="03.Skimming-a-Ruleset.html">Skimming a Ruleset</a><a class="ext" href="https://academy.pega.com/challenge/skimming-ruleset/v8/in/92306/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="04" data-type="module" data-status="done"><td class="no">04</td><td><span class="type module">Module</span></td><td class="name"><a href="04.Application-Rulesets.html">Application Rulesets</a><a class="ext" href="https://academy.pega.com/module/application-rulesets/v8/in/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Topics</td><td class="time">35 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="05" data-type="challenge" data-status="done"><td class="no">05</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="05.Configuring-application-Rulesets.html">Configuring application Rulesets</a><a class="ext" href="https://academy.pega.com/challenge/configuring-application-rulesets/v9/in/92306/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Task</td><td class="time">5 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="06" data-type="module" data-status="done"><td class="no">06</td><td><span class="type module">Module</span></td><td class="name"><a href="06.Circumstancing-Case-processing.html">Circumstancing Case processing</a><a class="ext" href="https://academy.pega.com/module/circumstancing-case-processing/v6/in/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Topics</td><td class="time">50 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="07" data-type="challenge" data-status="done"><td class="no">07</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="07.Circumstancing-Rules-on-a-single-variable.html">Circumstancing Rules on a single variable</a><a class="ext" href="https://academy.pega.com/challenge/circumstancing-rules-single-variable/v10/in/92306/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="08" data-type="challenge" data-status="done"><td class="no">08</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="08.Circumstancing-Rules-on-multiple-variables.html">Circumstancing Rules on multiple variables</a><a class="ext" href="https://academy.pega.com/challenge/circumstancing-rules-multiple-variables/v10/in/92306/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Tasks</td><td class="time">20 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="09" data-type="module" data-status="done"><td class="no">09</td><td><span class="type module">Module</span></td><td class="name"><a href="09.Rule-resolution.html">Rule resolution</a><a class="ext" href="https://academy.pega.com/module/rule-resolution/v8/in/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">5 Topics</td><td class="time">1 h</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="10" data-type="module" data-status="done"><td class="no">10</td><td><span class="type module">Module</span></td><td class="name"><a href="10.Application-migration.html">Application migration</a><a class="ext" href="https://academy.pega.com/module/application-migration/v7/in/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Topics</td><td class="time">20 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="11" data-type="challenge" data-status="done"><td class="no">11</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="11.Exporting-an-application.html">Exporting an application</a><a class="ext" href="https://academy.pega.com/challenge/exporting-application/v10/in/92331" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="12" data-type="exercise" data-status="done"><td class="no">12</td><td><span class="type exercise">Exercise</span></td><td class="name"><a href="12.Application-Development-Intermediate-Mission-Exercise.html">Application Development Intermediate Mission Exercise</a><a class="ext" href="https://academy.pega.com/mission/application-development-intermediate/v6/exercise" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Tasks</td><td class="time">1 h</td><td><span class="status done">✅ 已生成</span></td></tr>
+
+    <tr class="group"><td colspan="6">二、Case Management Intermediate <span class="sub">嵌套 Mission · 选修 · 5 Modules + 5 Challenges + 1 Mission Exercise</span></td></tr>
+    <tr data-id="13" data-type="module" data-status="done"><td class="no">13</td><td><span class="type module">Module</span></td><td class="name"><a href="13.Extending-Service-Level-Agreement-configurations.html">Extending Service-Level Agreement configurations</a><a class="ext" href="https://academy.pega.com/module/extending-service-level-agreement-configurations/v7/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Topics</td><td class="time">25 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="14" data-type="challenge" data-status="done"><td class="no">14</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="14.Overriding-Case-Urgency.html">Overriding Case Urgency</a><a class="ext" href="https://academy.pega.com/challenge/overriding-case-urgency/v8/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="15" data-type="module" data-status="done"><td class="no">15</td><td><span class="type module">Module</span></td><td class="name"><a href="15.Parallel-processing.html">Parallel processing</a><a class="ext" href="https://academy.pega.com/module/parallel-processing/v7/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Topics</td><td class="time">35 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="16" data-type="challenge" data-status="done"><td class="no">16</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="16.Configuring-parallel-processing.html">Configuring parallel processing</a><a class="ext" href="https://academy.pega.com/challenge/configuring-parallel-processing/v9/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Tasks</td><td class="time">20 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="17" data-type="module" data-status="done"><td class="no">17</td><td><span class="type module">Module</span></td><td class="name"><a href="17.Managing-concurrent-Case-access.html">Managing concurrent Case access</a><a class="ext" href="https://academy.pega.com/module/managing-concurrent-case-access/v7/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="18" data-type="challenge" data-status="done"><td class="no">18</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="18.Configuring-Case-locking.html">Configuring Case locking</a><a class="ext" href="https://academy.pega.com/challenge/configuring-case-locking/v7/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Task</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="19" data-type="module" data-status="done"><td class="no">19</td><td><span class="type module">Module</span></td><td class="name"><a href="19.Flow-Action-processing.html">Flow Action processing</a><a class="ext" href="https://academy.pega.com/module/flow-action-processing/v7/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Topics</td><td class="time">20 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="20" data-type="challenge" data-status="done"><td class="no">20</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="20.Configuring-Flow-Action-post-processing.html">Configuring Flow Action post-processing</a><a class="ext" href="https://academy.pega.com/challenge/configuring-flow-action-post-processing/v9/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="21" data-type="module" data-status="done"><td class="no">21</td><td><span class="type module">Module</span></td><td class="name"><a href="21.Organization-records.html">Organization records</a><a class="ext" href="https://academy.pega.com/module/organization-records/v8/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Topics</td><td class="time">25 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="22" data-type="challenge" data-status="done"><td class="no">22</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="22.Updating-Assignment-routing.html">Updating Assignment routing</a><a class="ext" href="https://academy.pega.com/challenge/updating-assignment-routing/v9/in/92306/92316" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="23" data-type="exercise" data-status="done"><td class="no">23</td><td><span class="type exercise">Exercise</span></td><td class="name"><a href="23.Case-Management-Intermediate-Mission-Exercise.html">Case Management Intermediate Mission Exercise</a><a class="ext" href="https://academy.pega.com/mission/case-management-intermediate/v7/exercise" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Tasks</td><td class="time">1 h</td><td><span class="status done">✅ 已生成</span></td></tr>
+
+    <tr class="group"><td colspan="6">三、Data and Integration Intermediate <span class="sub">嵌套 Mission · Required · 5 Modules + 4 Challenges</span></td></tr>
+    <tr data-id="24" data-type="module" data-status="done"><td class="no">24</td><td><span class="type module">Module</span></td><td class="name"><a href="24.Field-values.html">Field values</a><a class="ext" href="https://academy.pega.com/module/field-values/v9/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="25" data-type="module" data-status="done"><td class="no">25</td><td><span class="type module">Module</span></td><td class="name"><a href="25.Validating-data-against-a-pattern.html">Validating data against a pattern</a><a class="ext" href="https://academy.pega.com/module/validating-data-against-pattern/v6/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Topic</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="26" data-type="challenge" data-status="done"><td class="no">26</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="26.Validating-data-against-a-pattern-Challenge.html">Validating data against a pattern</a><a class="ext" href="https://academy.pega.com/challenge/validating-data-against-pattern/v8/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="27" data-type="module" data-status="done" data-required="1"><td class="no">27</td><td><span class="type module">Module</span></td><td class="name"><a href="27.Keyed-Data-Pages.html">Keyed Data Pages</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/module/keyed-data-pages/v7/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Topic</td><td class="time">15 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="28" data-type="challenge" data-status="done" data-required="1"><td class="no">28</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="28.Sourcing-a-page-property-with-a-keyed-Data-Page.html">Sourcing a page property with a keyed Data Page</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/challenge/sourcing-page-property-keyed-data-page/v9/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="29" data-type="module" data-status="done" data-required="1"><td class="no">29</td><td><span class="type module">Module</span></td><td class="name"><a href="29.Exchanging-data-with-other-applications.html">Exchanging data with other applications</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/module/exchanging-data-other-applications/v7/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Topics</td><td class="time">30 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="30" data-type="challenge" data-status="done" data-required="1"><td class="no">30</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="30.Creating-a-SOAP-connector.html">Creating a SOAP connector</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/challenge/creating-soap-connector/v9/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Tasks</td><td class="time">20 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="31" data-type="challenge" data-status="done"><td class="no">31</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="31.Accessing-a-Pega-application-using-the-Pega-API.html">Accessing a Pega application using the Pega API</a><a class="ext" href="https://academy.pega.com/challenge/accessing-pega-application-using-pega-api/v9/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">5 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="32" data-type="module" data-status="done"><td class="no">32</td><td><span class="type module">Module</span></td><td class="name"><a href="32.Integration-errors.html">Integration errors</a><a class="ext" href="https://academy.pega.com/module/integration-errors/v7/in/92306/92336" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Topics</td><td class="time">30 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+
+    <tr class="group"><td colspan="6">四、路线直属项 <span class="sub">9 Modules + 9 Challenges</span></td></tr>
+    <tr data-id="33" data-type="module" data-status="done" data-required="1"><td class="no">33</td><td><span class="type module">Module</span></td><td class="name"><a href="33.Access-control.html">Access control</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/module/access-control/v4/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">5 Topics</td><td class="time">1 h 5 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="34" data-type="challenge" data-status="done" data-required="1"><td class="no">34</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="34.Securing-an-application-using-attribute-based-access-control.html">Securing an application using attribute-based access control</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Tasks</td><td class="time">30 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="35" data-type="challenge" data-status="done" data-required="1"><td class="no">35</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="35.Using-RBAC-to-manage-access-to-dashboards.html">Using RBAC to manage access to dashboards</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Tasks</td><td class="time">30 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="36" data-type="module" data-status="done"><td class="no">36</td><td><span class="type module">Module</span></td><td class="name"><a href="36.Securing-and-auditing-data.html">Securing and auditing data</a><a class="ext" href="https://academy.pega.com/module/securing-and-auditing-data/v5/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Topics</td><td class="time">30 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="37" data-type="challenge" data-status="done"><td class="no">37</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="37.Auditing-changes-to-the-value-of-fields.html">Auditing changes to the value of fields</a><a class="ext" href="https://academy.pega.com/challenge/auditing-changes-value-fields/v9/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">5 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="38" data-type="module" data-status="done"><td class="no">38</td><td><span class="type module">Module</span></td><td class="name"><a href="38.Define-run-time-settings.html">Define run-time settings</a><a class="ext" href="https://academy.pega.com/module/define-run-time-settings/v7/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Topic</td><td class="time">20 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="39" data-type="module" data-status="done"><td class="no">39</td><td><span class="type module">Module</span></td><td class="name"><a href="39.Activities-and-Automations.html">Activities and Automations</a><a class="ext" href="https://academy.pega.com/module/activities-and-automations/v7/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Topics</td><td class="time">35 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="40" data-type="challenge" data-status="done"><td class="no">40</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="40.Automating-actions-when-a-property-value-changes.html">Automating actions when a property value changes</a><a class="ext" href="https://academy.pega.com/challenge/automating-actions-when-property-value-changes/v8/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">3 Tasks</td><td class="time">15 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="41" data-type="module" data-status="done" data-required="1"><td class="no">41</td><td><span class="type module">Module</span></td><td class="name"><a href="41.Background-processing.html">Background processing</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/module/background-processing/v8/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Topics</td><td class="time">50 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="42" data-type="challenge" data-status="done" data-required="1"><td class="no">42</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="42.Queuing-a-task-for-background-processing.html">Queuing a task for background processing</a><span class="req">必修</span><a class="ext" href="https://academy.pega.com/challenge/queuing-task-background-processing/v9/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">1 Task</td><td class="time">30 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="43" data-type="module" data-status="done"><td class="no">43</td><td><span class="type module">Module</span></td><td class="name"><a href="43.Measuring-system-performance.html">Measuring system performance</a><a class="ext" href="https://academy.pega.com/module/measuring-system-performance/v8/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">5 Topics</td><td class="time">1 h 20 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="44" data-type="module" data-status="done"><td class="no">44</td><td><span class="type module">Module</span></td><td class="name"><a href="44.Reviewing-log-files.html">Reviewing log files</a><a class="ext" href="https://academy.pega.com/module/reviewing-log-files/v7/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Topics</td><td class="time">25 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="45" data-type="module" data-status="done"><td class="no">45</td><td><span class="type module">Module</span></td><td class="name"><a href="45.Debugging-system-performance.html">Debugging system performance</a><a class="ext" href="https://academy.pega.com/module/debugging-system-performance/v7/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">4 Topics</td><td class="time">1 h 20 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="46" data-type="challenge" data-status="done"><td class="no">46</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="46.Assessing-application-performance.html">Assessing application performance</a><a class="ext" href="https://academy.pega.com/challenge/assessing-application-performance/v11/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">2 Tasks</td><td class="time">10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="47" data-type="challenge" data-status="done"><td class="no">47</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="47.Debugging-Constellation-applications.html">Debugging Constellation applications</a><a class="ext" href="https://academy.pega.com/challenge/debugging-constellation-applications/v3/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">6 Tasks</td><td class="time">1 h 15 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="48" data-type="module" data-status="done"><td class="no">48</td><td><span class="type module">Module</span></td><td class="name"><a href="48.Extending-UI-options.html">Extending UI options</a><a class="ext" href="https://academy.pega.com/module/extending-ui-options/v3/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">5 Topics</td><td class="time">1 h 10 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="49" data-type="challenge" data-status="done"><td class="no">49</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="49.Blending-Traditional-UI-and-Constellation.html">Blending Traditional UI and Constellation</a><a class="ext" href="https://academy.pega.com/challenge/blending-traditional-ui-and-constellation/v3/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">5 Tasks</td><td class="time">30 min</td><td><span class="status done">✅ 已生成</span></td></tr>
+    <tr data-id="50" data-type="challenge" data-status="done"><td class="no">50</td><td><span class="type challenge">Challenge</span></td><td class="name"><a href="50.Exploring-the-DX-API.html">Exploring the DX API</a><a class="ext" href="https://academy.pega.com/challenge/exploring-dx-api/v3/in/92306" target="_blank" title="Academy 原页">↗</a></td><td class="size">7 Tasks</td><td class="time">1 h</td><td><span class="status done">✅ 已生成</span></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<p class="hint">编号来自路线页顺序，Module 和 Challenge 都占号，嵌套 Mission 的项先编、直属项后编。跳过的项保留编号空缺。练习场景以 HRApps / TGB 为主。本页由 pega-study-page skill 在每次生成新页面后自动更新；编号表见同目录 mission-order.md。</p>
+
+<script>
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#tbl tbody tr[data-id]'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('#tbl tbody tr.group'));
+  var done = rows.filter(function (r) { return r.dataset.status === 'done'; }).length;
+  var total = rows.length;
+  document.getElementById('fill').style.width = (done / total * 100).toFixed(1) + '%';
+  document.getElementById('ptxt').textContent = '已生成 ' + done + ' / ' + total + ' 项（' + (done / total * 100).toFixed(0) + '%）';
+
+  var filter = 'all', q = '';
+  function apply() {
+    rows.forEach(function (r) {
+      var okF = filter === 'all' ||
+                (filter === 'done' && r.dataset.status === 'done') ||
+                (filter === 'required' && r.dataset.required === '1') ||
+                (filter === 'module' && r.dataset.type === 'module') ||
+                (filter === 'challenge' && (r.dataset.type === 'challenge' || r.dataset.type === 'exercise'));
+      var okQ = !q || r.querySelector('.name').textContent.toLowerCase().indexOf(q) !== -1;
+      r.style.display = (okF && okQ) ? '' : 'none';
+    });
+    // 分组标题：其下所有项都被隐藏时也隐藏
+    groups.forEach(function (g) {
+      var any = false, n = g.nextElementSibling;
+      while (n && !n.classList.contains('group')) {
+        if (n.style.display !== 'none') { any = true; break; }
+        n = n.nextElementSibling;
+      }
+      g.style.display = any ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('.toolbar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.toolbar button').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      filter = b.dataset.filter;
+      apply();
+    });
+  });
+  document.getElementById('q').addEventListener('input', function (e) {
+    q = e.target.value.trim().toLowerCase();
+    apply();
+  });
+})();
+</script>
+
+</main>
+</body>
+</html>

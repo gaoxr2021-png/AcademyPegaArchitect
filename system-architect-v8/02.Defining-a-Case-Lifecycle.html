@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Defining a Case Lifecycle</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Defining a Case Lifecycle</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="02.Defining-a-Case-Lifecycle.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Case Lifecycle</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要用 Case 来建模</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Case Type 与 Case</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 三大构件：Stage / Process / Step</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 命名规范</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Case Lifecycle design</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Stage 的类型</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Stage 之间怎么转换</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Step 之间怎么转换</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 自测</a></li>
+    <li><a href="#t3">3. Multi-step Forms</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 问题与定义</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 三种导航样式</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 导航规则</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 自测</a></li>
+    <li><a href="#t4">4. Draft mode</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 什么是草稿模式</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 关闭草稿模式</a></li>
+    <li class="lvl2"><a href="#t4-q">4.3 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#quiz">6. 模块综合测验</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Defining a Case Lifecycle</h1>
+  <div class="cn">定义 Case 生命周期 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics + Quiz</span>
+    <span class="tag">约 45 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>这个模块回答一个核心问题：<b>在 Pega 里，一个业务流程是怎样被"画"出来的？</b>
+  答案是用 <b>Case Type</b> 来表示一段客户旅程（Microjourney），并把这段旅程拆成一系列
+  <b>Stage（阶段）→ Process（流程）→ Step（步骤）</b>，这就是 Case 的生命周期（Case Lifecycle）。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说出 Case Lifecycle 的三个组成要素：Stage、Process、Step，并解释它们的层级关系。</li>
+    <li>区分 Primary Stage（主阶段）和 Alternate Stage（备选阶段）。</li>
+    <li>为一个真实业务场景建模出 Case Type 的生命周期。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/defining-case-lifecycle/v8/in/96211" target="_blank">Module: Defining a Case Lifecycle (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Case Lifecycle</td><td><a href="https://academy.pega.com/topic/case-lifecycle/v7/in/96211/66481" target="_blank">Topic: Case Lifecycle (v7)</a></td><td>10 min</td></tr>
+    <tr><td>2. Case Lifecycle design</td><td><a href="https://academy.pega.com/topic/case-lifecycle-design/v6/in/96211/66481" target="_blank">Topic: Case Lifecycle design (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. Multi-step Forms</td><td><a href="https://academy.pega.com/topic/multi-step-forms/v5/in/96211/66481" target="_blank">Topic: Multi-step Forms (v5)</a></td><td>5 min</td></tr>
+    <tr><td>4. Draft mode</td><td><a href="https://academy.pega.com/topic/draft-mode/v5/in/96211/66481" target="_blank">Topic: Draft mode (v5)</a></td><td>10 min</td></tr>
+    <tr><td>6. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>整个模块只围绕下面这条"从抽象到具体"的链条展开。看不懂后面内容时，回到这里。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Case Type（案例类型）</div>
+      <div class="d">一种业务事务的<b>抽象模型 / 模板</b>，例如"网上订单"。它拥有一个 Case Lifecycle。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage（阶段）</div>
+      <div class="d">生命周期里的<b>里程碑</b>。一个 Case Type 有多个 Stage，顺序排列。例：Submission → Processing → Delivery</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Process（流程）</div>
+      <div class="d">一组<b>相关任务的集合</b>。一个 Stage 里有一个或多个 Process。例：Place order、Process order、Ship items</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Step（步骤）</div>
+      <div class="d">Process 里的<b>最小动作单位</b>。要么是人做的（Assignment / Task），要么是系统做的（Automation）。例：Enter customer details、Check inventory</div>
+    </div>
+  </div>
+  <p>而每次真正下一张订单，Pega 就按这个 Case Type 创建出一个 <b>Case（案例实例）</b>，并给它编号。Case Type 是"图纸"，Case 是"造出来的一件产品"。</p>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过交互图片（点击 + 图标才显示）表达、文字里没有直接写出的知识点，我按 Pega 平台的标准行为做了补充说明，方便自学时不留空白。其余内容均对应原页面的正文。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Case Lifecycle <span class="en">Case 生命周期</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Case Types and Cases / Case Lifecycle / Naming conventions
+    <a href="https://academy.pega.com/topic/case-lifecycle/v7/in/96211/66481" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要用 Case 来建模</h3>
+  <p>先理解背景，再理解概念，这样后面的术语就不会显得突兀。</p>
+  <div class="two">
+    <div class="card">
+      <h4>传统做法的问题</h4>
+      <ul>
+        <li>传统业务系统以<b>单个交易</b>为中心，每个部门各建一套独立应用。</li>
+        <li>结果是<b>系统孤岛</b>：销售、仓库、物流各管一段，谁也看不到全貌。</li>
+        <li>跨部门协作困难，业务目标难以端到端地达成。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Pega 的思路</h4>
+      <ul>
+        <li>把客户和企业的每一次互动看成一段<b>旅程（journey）</b>。</li>
+        <li>把旅程切成能推动组织达成<b>某个具体目标</b>的小块。</li>
+        <li><b>应用的结构应该和用户描述工作的方式一致。</b>用户怎么说，应用就怎么建。</li>
+      </ul>
+    </div>
+  </div>
+  <p>举个例子：一位业务人员描述网购流程，通常会说"客户<b>提交</b>订单，公司<b>处理</b>订单，然后<b>配送</b>"。
+  一个 Pega 应用就应该按这三个动作的顺序来建，而不是按"订单表、库存表、物流表"这样的技术视角来建。</p>
+
+  <h3 id="t1-2">1.2 Case Type 与 Case</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">术语</th><th>含义</th><th>类比</th><th>网购例子</th></tr>
+    <tr>
+      <td><b>Case Type</b><br>案例类型</td>
+      <td>一种业务事务的<b>抽象模型</b>，描述这类事务<b>可重复</b>的处理方式。</td>
+      <td>模板、图纸、面向对象里的"类"</td>
+      <td>"网上订单"这个类型：提交 → 处理 → 配送</td>
+    </tr>
+    <tr>
+      <td><b>Case</b><br>案例</td>
+      <td>某一次<b>具体的</b>事务实例。每创建一个 Case，Pega 自动分配一个编号。</td>
+      <td>按图纸造出的一件产品、"对象"</td>
+      <td>张三今天下的那一单，编号 O-1001</td>
+    </tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    Case Type 定义"<b>怎么做</b>"，Case 记录"<b>这一次做到哪了</b>"。你在 App Studio 里设计的是 Case Type；用户在运行时操作的是 Case。
+  </div>
+
+  <h3 id="t1-3">1.3 三大构件：Stage / Process / Step</h3>
+  <p>Case Lifecycle（生命周期）就是把"这类事务从开始到结束要做的所有事情"<b>可视化</b>地画出来。
+  它表示的是<b>端到端</b>的工作流，也就是 Case 走向"解决（resolution）"的路径。它由三层构件组成：</p>
+
+  <h4>① Stage（阶段）—— 第一层，先划分</h4>
+  <ul>
+    <li>设计生命周期时，<b>第一步就是把工作划分成若干 Stage</b>。Stage 是最顶层的组织单位。</li>
+    <li>每个 Stage 代表一个<b>明确的阶段或里程碑</b>。Stage 按顺序排列，把业务推向解决。</li>
+    <li>划分依据之一：<b>谁在参与</b>。网购中有三类人参与：客户下单、仓库处理、物流配送，所以自然分成三个 Stage。</li>
+  </ul>
+  <div class="flow">
+    <div class="st"><div class="name">Submission</div><div class="who">参与者：客户</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Processing</div><div class="who">参与者：仓库员工</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Delivery</div><div class="who">参与者：物流员工</div></div>
+  </div>
+
+  <h4>② Process（流程）—— 第二层，把相关任务打包</h4>
+  <ul>
+    <li>Process 里装的是<b>一连串任务（Task / Step）</b>，用户处理 Case 时依次完成它们。</li>
+    <li>一个 Stage 可以包含<b>一个或多个</b> Process。</li>
+    <li>Process 的两个作用：把<b>相关的任务归到一起</b>；<b>规定先后顺序</b>，当前 Process 的 Step 没做完，Case 不能进入下一个 Process。</li>
+    <li>例：Place order（下单）、Process order（处理订单）、Ship items（发货）都是 Process。</li>
+  </ul>
+
+  <h4>③ Step（步骤）—— 第三层，最小的动作</h4>
+  <ul>
+    <li>Step 是 Process 里的一个动作，分两大类：</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">Step 类型</th><th>谁来做</th><th>别名</th><th>例子</th></tr>
+    <tr><td><b>用户动作</b></td><td>人</td><td>Task（任务）/ Assignment（分派）</td><td>Enter customer details（录入客户信息）</td></tr>
+    <tr><td><b>自动化动作</b></td><td>系统</td><td>Automation Step</td><td>发送确认邮件、调用库存接口、改变 Stage</td></tr>
+  </table>
+  </div>
+  <p>Pega 提供多种 Step 类型，目的是让你在重新设计业务流程时，能把<b>所有必要动作</b>都表达出来，不漏掉任何一环。</p>
+
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Stage：Processing（处理）</div></div>
+    <div class="lvl process"><div class="t">Process：Process order（处理订单）</div></div>
+    <div class="lvl step"><div class="t">Step：Check inventory（检查库存）</div><div class="d">用户任务 / Assignment</div></div>
+    <div class="lvl step"><div class="t">Step：Pack items（打包商品）</div><div class="d">用户任务 / Assignment</div></div>
+  </div>
+
+  <h3 id="t1-4">1.4 命名规范</h3>
+  <p>命名不是小事。名字要让<b>业务人员</b>一看就懂，因为 Case Lifecycle 本来就是给业务人员看的模型。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">对象</th><th style="width:32%">规则</th><th>好的例子</th><th>不好的例子</th></tr>
+    <tr>
+      <td><b>Stage</b></td>
+      <td>用<b>名词、名词短语或动名词（-ing）</b>；尽量<b>不超过两个词</b>；对业务有意义。</td>
+      <td>Processing、Delivery、Approval、Verification</td>
+      <td>Process the order（这是句子，不是名词）、Stage 2（无业务含义）</td>
+    </tr>
+    <tr>
+      <td><b>Process</b></td>
+      <td><b>动词 + 名词</b></td>
+      <td>Process order、Place order、Ship items</td>
+      <td>Order、Ordering</td>
+    </tr>
+    <tr>
+      <td><b>Step</b></td>
+      <td><b>动词 + 名词</b></td>
+      <td>Check inventory、Pack items、Enter customer details</td>
+      <td>Inventory、Items</td>
+    </tr>
+  </table>
+  </div>
+
+  <h4>Stage 命名的"三句话测试"</h4>
+  <p>对于<b>不会结束 Case</b> 的 Stage（即非解决阶段），把候选名字放进下面三个句子里<b>大声读一遍</b>。读起来别扭，就要改名。</p>
+  <div class="box">
+    <b>把 &lt;Stage name&gt; 换成你的候选名字：</b>
+    <ol>
+      <li>这个 Case 现在处于 <b>&lt;Stage name&gt;</b>。 —— This Case is in &lt;Stage name&gt;.</li>
+      <li>这个 Case 什么时候进入 <b>&lt;Stage name&gt;</b>？ —— When does this Case move to &lt;Stage name&gt;?</li>
+      <li>有多少个 Case 处于 <b>&lt;Stage name&gt;</b>？ —— How many Cases are in &lt;Stage name&gt;?</li>
+    </ol>
+  </div>
+  <p>试一下："这个 Case 现在处于 <b>Processing</b>" 很自然；"这个 Case 现在处于 <b>Process the order</b>" 就很别扭。所以 Stage 用 Processing，而 Process 用 Process order。</p>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. "网上订单"和"张三的订单 O-1001"分别是什么？</summary>
+    <div class="ans">"网上订单"是 <b>Case Type</b>（抽象模型）；"O-1001"是 <b>Case</b>（具体实例）。Pega 每创建一个 Case 就分配一个编号。</div></details>
+  <details class="quiz"><summary>Q2. 从大到小排列：Step、Stage、Process。</summary>
+    <div class="ans">Stage → Process → Step。Stage 是里程碑，Process 是相关任务的打包，Step 是最小动作。</div></details>
+  <details class="quiz"><summary>Q3. 人做的 Step 叫什么？系统做的 Step 叫什么？</summary>
+    <div class="ans">人做的叫 <b>Task</b> 或 <b>Assignment</b>；系统做的叫 <b>Automation Step</b>。</div></details>
+  <details class="quiz"><summary>Q4. 下面哪个名字适合做 Stage？A. Verify address  B. Verification  C. Verify</summary>
+    <div class="ans"><b>B. Verification</b>。Stage 用名词/动名词；"Verify address"是动词+名词，适合做 Process 或 Step 的名字。</div></details>
+  <details class="quiz"><summary>Q5. 为什么网购 Case Type 分成 Submission、Processing、Delivery 三个 Stage？</summary>
+    <div class="ans">因为有三类不同的参与者（客户、仓库、物流），每个群体的工作构成一个明确的里程碑。Stage 的划分要反映业务上的阶段，而不是技术上的模块。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Case Lifecycle design <span class="en">Case 生命周期设计</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Case Lifecycle design / Stage transitions / Step transitions
+    <a href="https://academy.pega.com/topic/case-lifecycle-design/v6/in/96211/66481" target="_blank">原页面 ↗</a></div>
+
+  <p>Topic 1 讲的是"有哪些积木"。这一节讲"积木之间怎么连接"：Stage 有哪些类型，Case 怎样从一个 Stage 走到下一个 Stage，又怎样从一个 Step 走到下一个 Step。</p>
+
+  <p>Pega 支持的这套 <b>Case Life Cycle 设计建模技术</b>，核心价值是：<b>业务人员看到的模型和他们脑子里想的流程是一样的</b>，他们可以直接看懂、参与设计。</p>
+
+  <h4>贯穿本节的例子：新员工入职（Onboarding）</h4>
+  <p>一个新员工要在第一天顺利上班，需要 <b>HR</b>、<b>Facilities（后勤 / 设施）</b>、<b>IT</b> 三个团队配合：HR 建档，后勤准备工位和门禁，IT 准备电脑和账号。这个业务就适合建成一个 Onboarding Case Type。</p>
+
+  <h3 id="t2-1">2.1 Stage 的类型：Primary 与 Alternate</h3>
+  <p>为了应对业务的复杂性，Pega 为 Stage、Process、Step 都提供了不同的类型和配置方式。其中最重要的是 Stage 的两大类：</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Stage 类型</th><th>含义</th><th>Onboarding 例子</th><th>在设计器里的位置</th></tr>
+    <tr>
+      <td><b>Primary Stage</b><br>主阶段</td>
+      <td>Case <b>正常、预期</b>走完时经历的阶段。按顺序排成一条主线。</td>
+      <td>Create → Approval（审批）→ Verification（核验）→ Setup（准备）→ Resolution（完成）</td>
+      <td>顶部的一行主线</td>
+    </tr>
+    <tr>
+      <td><b>Alternate Stage</b><br>备选阶段</td>
+      <td>处理<b>例外情况</b>的阶段：拒绝、取消、异常等。不在主线上，只有满足特定条件才进入。</td>
+      <td>Approval Rejection（审批被拒）</td>
+      <td>主线下方单独一行</td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="flow">
+    <div class="st"><div class="name">Create</div><div class="who">Primary · 录入新员工信息</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Approval</div><div class="who">Primary · 经理审批</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Verification</div><div class="who">Primary · HR 核验</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Setup</div><div class="who">Primary · 后勤 + IT 准备</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Resolution</div><div class="who">Primary · 完成，Case 解决</div></div>
+  </div>
+  <div class="flow">
+    <div class="st alt"><div class="name">Approval Rejection</div><div class="who">Alternate · 审批被拒时进入，修改 IT 选项后可回到 Verification</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">Primary Stage（主线）</span>
+    <span style="--c:#c2255c">Alternate Stage（例外）</span>
+    <span style="--c:#495057">Resolution Stage（结束）</span>
+  </div>
+
+  <div class="box extra">
+    <b>补充：关于 Stage 的几个常识</b>
+    <ul>
+      <li>每个 Case Type 创建时自动带有一个 <b>Create Stage</b>，它是第一个 Primary Stage，负责收集创建 Case 所需的初始信息。</li>
+      <li>让 Case 结束的 Stage 通常被称为 <b>Resolution Stage（解决阶段）</b>。它可以是主线上最后一个 Primary Stage，也可以是一个 Alternate Stage（例如"Cancelled"）。Case 结束时状态会变成 <code>Resolved-xxx</code>，如 Resolved-Completed、Resolved-Rejected。</li>
+      <li>Alternate Stage 之所以单独放一行，是为了让主线保持干净：业务人员一眼就能看到"正常路径"，例外路径另行处理。</li>
+    </ul>
+  </div>
+
+  <h3 id="t2-2">2.2 Stage 之间怎么转换（Stage transitions）</h3>
+  <p>设计生命周期时必须考虑：<b>一个 Stage 的工作做完后，Case 往哪里去？</b>这个行为在 App Studio 里点选某个 Stage，然后在右侧的<b>属性面板（contextual properties pane）</b>里配置。</p>
+
+  <div class="box extra">
+    <b>补充：属性面板里的三个转换选项</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:34%">选项</th><th>行为</th><th>适用场景</th></tr>
+      <tr><td><b>Automatically move to next stage</b><br>自动进入下一阶段</td><td>本 Stage 所有 Process 完成后，Case 自动进入主线上的下一个 Stage。这是<b>默认值</b>。</td><td>绝大多数主线 Stage。</td></tr>
+      <tr><td><b>Wait for a user action</b><br>等待用户操作</td><td>本 Stage 完成后 Case 停下来，等有人手动选择下一步（例如通过 Change stage 操作）。</td><td>需要人来决定走向的节点。</td></tr>
+      <tr><td><b>Resolve the case</b><br>解决 Case</td><td>本 Stage 完成后 Case 直接结束，并设置解决状态。</td><td>Resolution Stage，以及"取消"、"拒绝"类的 Alternate Stage。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <div class="box">
+    <b>注意</b>
+    <b>Create Stage 不能配置 Stage 转换。</b>它的行为是固定的：创建完成后进入下一个 Stage。
+  </div>
+
+  <h4>用 Automation 实现自动转换：Change Stage Step</h4>
+  <p>除了在 Stage 属性里配置，还可以在 Process 里放一个 <b>Change Stage</b> 类型的 Automation Step，让 Case 在流程执行到该 Step 时<b>自动跳到指定的 Stage</b>。</p>
+  <p>这种方式最有用的场景，就是<b>进出 Alternate Stage</b>。因为 Alternate Stage 不在主线上，"自动进入下一阶段"这种顺序式的转换对它没有意义，需要明确告诉 Case 该回到主线的哪个位置。</p>
+  <div class="box tip">
+    <b>Onboarding 例子</b>
+    经理拒绝了 IT 设备申请，Case 进入 Alternate Stage <b>Approval Rejection</b>。在这个 Stage 里，申请人修改 IT 设备选项；随后一个 <b>Change Stage</b> Automation Step 把 Case 送回主线上的 <b>Verification</b> Stage，重新走核验流程。
+  </div>
+
+  <h3 id="t2-3">2.3 Step 之间怎么转换（Step transitions）</h3>
+  <p>Stage 之间的转换是"大跳"，Step 之间的转换是"小步走"。</p>
+  <ul>
+    <li><b>默认行为</b>：运行时用户在当前 Step 的表单上点 <span class="kbd">Submit</span>，Case 前进到下一个 Step。</li>
+    <li><b>允许回退</b>：在 App Studio 打开某个 Process 的设置，勾选 <b>Allow users to go back to the previous step</b>（允许用户返回上一步）。勾选后，运行时表单上会多出一个 <span class="kbd">Previous</span> 按钮。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th>设计时（App Studio 中 Process 的设置）</th><th>运行时（用户看到的界面）</th></tr>
+    <tr><td>未勾选"允许返回上一步"</td><td>只有 <span class="kbd">Submit</span></td></tr>
+    <tr><td>已勾选"允许返回上一步"</td><td><span class="kbd">Previous</span> 和 <span class="kbd">Submit</span></td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.4 自测</h3>
+  <details class="quiz"><summary>Q1. Primary Stage 和 Alternate Stage 的本质区别是什么？</summary>
+    <div class="ans">Primary Stage 是 Case <b>正常预期路径</b>上的阶段，顺序排在主线上；Alternate Stage 处理<b>例外</b>（拒绝、取消等），不在主线上，只在特定条件下进入。</div></details>
+  <details class="quiz"><summary>Q2. 哪个 Stage 不能配置 Stage 转换？</summary>
+    <div class="ans"><b>Create Stage</b>。</div></details>
+  <details class="quiz"><summary>Q3. 想让 Case 从 Alternate Stage 自动回到主线的某个 Stage，用什么？</summary>
+    <div class="ans">在该 Alternate Stage 的 Process 里放一个 <b>Change Stage</b> Automation Step，指定目标 Stage。</div></details>
+  <details class="quiz"><summary>Q4. 运行时用户看不到 Previous 按钮，可能是什么原因？</summary>
+    <div class="ans">Process 设置里没有勾选 <b>Allow users to go back to the previous step</b>。默认只有 Submit。</div></details>
+  <details class="quiz"><summary>Q5.（补充）一个 Stage 完成后 Case 需要停下来等人决定去向，应选哪个转换选项？</summary>
+    <div class="ans"><b>Wait for a user action</b>。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Multi-step Forms <span class="en">多步骤表单</span></h2>
+  <div class="meta">对应 Topic 3 · 约 5 分钟 · 原页面小节：Multi-step Forms / Multi-step Form benefits / Multi-step Form navigation
+    <a href="https://academy.pega.com/topic/multi-step-forms/v5/in/96211/66481" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 问题与定义</h3>
+  <h4>要解决的问题</h4>
+  <p><b>Form（表单）</b>是向用户收集数据、并推动工作处理的界面。但当表单又长又复杂时，用户会迷失：不知道填到哪了，不知道还剩多少。
+  典型的例子就是网购下单：要填联系方式、选商品、填支付方式，全塞在一页里非常吃力。</p>
+
+  <h4>什么是 Multi-step Form</h4>
+  <div class="box tip">
+    <b>定义（三个关键词）</b>
+    <ul>
+      <li><b>一个 Assignment</b>：整个多步骤表单在生命周期里只是<b>一个</b> Step（一个 Assignment），不是多个。</li>
+      <li><b>一个用户</b>：由<b>同一个人</b>从头到尾填完。</li>
+      <li><b>线性引导</b>：把要填的内容拆成多个相关的 <b>View（视图）</b>，按固定顺序一屏一屏引导用户填写。</li>
+    </ul>
+  </div>
+  <p>把"一张塞满字段的大表单"改成"几个聚焦、简洁的 View"，每一屏只让用户关心一件事：先填联系方式，再选商品，最后填支付。这就是它带来的好处。</p>
+
+  <div class="box">
+    <b>一个重要事实</b>
+    每个 Case Type 的 <b>Create Stage</b> 里默认的 <b>Create Process</b>，本身就是一个 Multi-step Form。也就是说，你一创建 Case Type，就已经在用它了。
+  </div>
+
+  <div class="box extra">
+    <b>补充：Multi-step Form 与"多个 Step"有什么区别？</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th></th><th>Multi-step Form（一个 Step 里的多个 View）</th><th>Process 里的多个 Step（多个 Assignment）</th></tr>
+      <tr><td>在生命周期里</td><td>算 <b>1 个</b> Step</td><td>算 <b>N 个</b> Step</td></tr>
+      <tr><td>谁来做</td><td>同一个用户</td><td>每个 Step 可以分给不同的人</td></tr>
+      <tr><td>中途能否停下交给别人</td><td>不能，一口气填完再 Submit</td><td>能，每个 Assignment 单独分派</td></tr>
+      <tr><td>适用场景</td><td>一个人要填的信息太多，需要分屏</td><td>不同角色接力处理</td></tr>
+    </table>
+    </div>
+    判断标准：<b>如果换人了，就该拆成不同的 Step；如果只是同一个人填得太多，就用 Multi-step Form。</b>
+  </div>
+
+  <h3 id="t3-2">3.2 三种导航样式</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">样式</th><th>界面上有什么</th><th>用户体验</th></tr>
+    <tr><td><b>Standard</b><br>标准导航</td><td>只有 <span class="kbd">Previous</span> / <span class="kbd">Next</span> 按钮，<b>没有</b>步骤进度菜单</td><td>最简洁，但看不到总共几步、当前第几步</td></tr>
+    <tr><td><b>Horizontal</b><br>水平导航</td><td>顶部有一条<b>横向</b>的步骤菜单，高亮当前步骤</td><td>清楚看到进度，适合步骤较少的表单</td></tr>
+    <tr><td><b>Vertical</b><br>垂直导航</td><td>侧边有一条<b>纵向</b>的步骤菜单，高亮当前步骤</td><td>清楚看到进度，适合步骤名较长或步骤较多的表单</td></tr>
+  </table>
+  </div>
+  <p>三种样式都通过 Next 和 Previous 按钮在 View 之间移动。区别只在于<b>有没有、以及怎样显示"你在第几步"</b>。</p>
+
+  <h3 id="t3-3">3.3 导航规则</h3>
+  <ul>
+    <li><b>推荐场景</b>：信息必须<b>按顺序</b>填写时使用 Multi-step Form。</li>
+    <li><b>可以来回</b>：用户可以在各个 View 之间前后移动，前提是两个条件同时满足：
+      <ol>
+        <li>没有被<b>必填字段（required fields）</b>卡住；</li>
+        <li>表单<b>还没有提交</b>。</li>
+      </ol>
+    </li>
+    <li><b>Submit 只在最后一个 View 上</b>。前面的 View 只有 Next / Previous，最后一屏才出现 Submit。提交后整个 Assignment 完成，Case 前进到下一个 Step。</li>
+  </ul>
+
+  <h3 id="t3-q">3.4 自测</h3>
+  <details class="quiz"><summary>Q1. 一个包含 4 个 View 的 Multi-step Form，在 Case Lifecycle 里算几个 Step？</summary>
+    <div class="ans"><b>1 个</b>。Multi-step Form 是一个 Assignment，由一个用户完成。</div></details>
+  <details class="quiz"><summary>Q2. 哪种导航样式不显示步骤进度菜单？</summary>
+    <div class="ans"><b>Standard</b>（标准导航），只有 Next / Previous 按钮。</div></details>
+  <details class="quiz"><summary>Q3. Submit 按钮出现在哪里？</summary>
+    <div class="ans">只出现在<b>最后一个 View</b> 上。</div></details>
+  <details class="quiz"><summary>Q4. 用户什么情况下不能在 View 之间自由来回？</summary>
+    <div class="ans">当前 View 有<b>必填字段未填</b>，或表单<b>已经提交</b>。</div></details>
+  <details class="quiz"><summary>Q5. 新建一个 Case Type 后，哪里已经默认存在一个 Multi-step Form？</summary>
+    <div class="ans">Create Stage 里默认的 <b>Create Process</b>。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Draft mode <span class="en">草稿模式</span></h2>
+  <div class="meta">对应 Topic 4 · 约 10 分钟 · 原页面小节：Draft mode / Turn off draft mode / Review Case Type errors
+    <a href="https://academy.pega.com/topic/draft-mode/v5/in/96211/66481" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 什么是草稿模式</h3>
+  <p>在 App Studio 里创建 Case Type 时，你配置的<b>所有 Process 默认都处于 draft mode（草稿模式）</b>。</p>
+  <div class="box tip">
+    <b>草稿模式的作用</b>
+    让你在配置<b>还没完成</b>的时候，也能<b>立刻运行</b> Case Type，检查运行时的行为。
+  </div>
+  <p>例子：你新加了一个 Step，但还没有给它配置 View（界面）。生命周期图上会显示一个错误标记，但因为处于草稿模式，你<b>仍然可以运行</b>这个 Case Type，看看整体流程走得通不通。</p>
+  <p>这符合 Pega 提倡的迭代方式：先把骨架搭起来跑一跑，再逐步补细节，而不是必须全部配置完才能看到效果。</p>
+
+  <h3 id="t4-2">4.2 关闭草稿模式</h3>
+  <h4>为什么必须关闭</h4>
+  <ul>
+    <li>Process 配置完成后，在应用<b>发布到生产环境之前</b>，<b>所有 Process 的草稿模式都必须关闭</b>。</li>
+    <li>不关闭会导致一个 <b>Guardrail violation（护栏警告）</b>。</li>
+  </ul>
+  <div class="box">
+    <b>什么是 Guardrail（护栏）？</b>
+    Guardrail 是 Pega 总结的一套<b>应用设计最佳实践</b>，目的是降低引入问题的风险。违反护栏在<b>开发阶段可以暂时忽略</b>，但在<b>发布到生产之前必须解决</b>。
+  </div>
+
+  <h4>怎样关闭</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">方式</th><th>在哪里</th><th>说明</th></tr>
+    <tr><td><b>自动关闭</b></td><td>App Studio</td><td>当你在 App Studio <b>保存 Case Type</b> 时，Pega 会自动为<b>没有配置错误</b>的 Process 关闭草稿模式。有错误的 Process 保持草稿状态。</td></tr>
+    <tr><td><b>手动关闭</b></td><td>Dev Studio</td><td>手动开关草稿模式<b>只能在 Dev Studio</b> 里操作。App Studio 没有这个开关。</td></tr>
+  </table>
+  </div>
+
+  <h4>查看 Case Type 的错误</h4>
+  <p>App Studio 会列出 Case Type 中存在的错误。<b>必须先把这些错误解决掉，草稿模式才会被自动关闭。</b>在生命周期视图里可以查看每个错误的详细说明，按提示修复即可。</p>
+
+  <h4>整体流程一图看懂</h4>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">① 创建 Case Type</div><div class="who">所有 Process 默认为草稿模式</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">② 边配置边运行</div><div class="who">有错误也能跑，快速验证流程</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ 查看并修复错误</div><div class="who">App Studio 列出错误清单</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">④ 保存 Case Type</div><div class="who">无错误的 Process 自动退出草稿模式</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#0f5c8f"><div class="name">⑤ 发布到生产</div><div class="who">前提：全部 Process 已关闭草稿模式，无护栏警告</div></div>
+  </div>
+
+  <h3 id="t4-q">4.3 自测</h3>
+  <details class="quiz"><summary>Q1. 新建 Case Type 后，Process 默认是什么模式？</summary>
+    <div class="ans"><b>Draft mode（草稿模式）</b>。</div></details>
+  <details class="quiz"><summary>Q2. 草稿模式带来的好处是什么？</summary>
+    <div class="ans">配置不完整时也能<b>运行 Case Type</b> 检查运行时行为，支持快速迭代。</div></details>
+  <details class="quiz"><summary>Q3. 上线前没关闭草稿模式会怎样？</summary>
+    <div class="ans">产生 <b>Guardrail violation</b>。护栏警告开发时可忽略，上线前必须解决。</div></details>
+  <details class="quiz"><summary>Q4. 在哪里可以手动关闭草稿模式？</summary>
+    <div class="ans">只能在 <b>Dev Studio</b>。App Studio 只会在保存 Case Type 时对无错误的 Process 自动关闭。</div></details>
+  <details class="quiz"><summary>Q5. 保存了 Case Type，但某个 Process 仍是草稿模式，最可能的原因？</summary>
+    <div class="ans">该 Process 里<b>还有配置错误</b>（例如 Step 没配 View）。先在 App Studio 的错误列表里修复它。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Case Type</td><td>案例类型</td><td>一类可重复业务事务的抽象模型（模板）。</td></tr>
+    <tr><td>Case</td><td>案例</td><td>Case Type 的一个具体实例，有唯一编号。</td></tr>
+    <tr><td>Case Lifecycle / Life Cycle</td><td>案例生命周期</td><td>Case 从创建到解决的端到端工作路径的可视化模型。</td></tr>
+    <tr><td>Microjourney</td><td>微旅程</td><td>客户旅程中一段能达成具体目标的小片段，对应一个 Case Type。</td></tr>
+    <tr><td>Stage</td><td>阶段</td><td>生命周期的顶层里程碑。用名词命名。</td></tr>
+    <tr><td>Primary Stage</td><td>主阶段</td><td>正常路径上的 Stage。</td></tr>
+    <tr><td>Alternate Stage</td><td>备选阶段</td><td>处理例外情况的 Stage。</td></tr>
+    <tr><td>Create Stage</td><td>创建阶段</td><td>第一个 Stage，收集创建 Case 的初始信息，不能配置 Stage 转换。</td></tr>
+    <tr><td>Resolution Stage</td><td>解决阶段</td><td>让 Case 结束的 Stage。</td></tr>
+    <tr><td>Process</td><td>流程</td><td>Stage 内一组相关 Step 的集合。动词+名词命名。</td></tr>
+    <tr><td>Step</td><td>步骤</td><td>Process 内的最小动作。动词+名词命名。</td></tr>
+    <tr><td>Assignment / Task</td><td>分派 / 任务</td><td>需要人来完成的 Step。</td></tr>
+    <tr><td>Automation Step</td><td>自动化步骤</td><td>由系统自动执行的 Step。</td></tr>
+    <tr><td>Change Stage</td><td>变更阶段</td><td>一种 Automation Step，把 Case 自动送到指定 Stage。</td></tr>
+    <tr><td>Stage transition</td><td>阶段转换</td><td>Stage 完成后 Case 的去向配置。</td></tr>
+    <tr><td>Multi-step Form</td><td>多步骤表单</td><td>一个 Assignment 拆成多个 View，由一个用户线性填写。</td></tr>
+    <tr><td>View</td><td>视图</td><td>一屏界面；Multi-step Form 由多个 View 组成。</td></tr>
+    <tr><td>Draft mode</td><td>草稿模式</td><td>Process 的默认状态，允许配置不完整时运行。</td></tr>
+    <tr><td>Guardrail</td><td>护栏</td><td>Pega 的设计最佳实践，违反会产生警告。</td></tr>
+    <tr><td>App Studio / Dev Studio</td><td>—</td><td>低代码设计环境 / 面向开发者的完整设计环境。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Case Type vs Case</h4>
+      <p>类型是模板，Case 是实例。设计时改的是 Case Type，运行时处理的是 Case。</p>
+    </div>
+    <div class="card">
+      <h4>Stage vs Process</h4>
+      <p>Stage 是里程碑（名词），回答"Case 处于什么阶段"；Process 是一组任务（动词+名词），回答"在做什么"。</p>
+    </div>
+    <div class="card">
+      <h4>Multi-step Form vs 多个 Step</h4>
+      <p>前者是一个 Assignment、一个人、多屏；后者是多个 Assignment，可以多人接力。换人就拆 Step。</p>
+    </div>
+    <div class="card">
+      <h4>Stage 转换 vs Step 转换</h4>
+      <p>Stage 转换在 Stage 属性面板或 Change Stage Step 里配置；Step 转换默认靠 Submit，勾选选项后可 Previous。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 一家保险公司的"理赔"业务：客户提交理赔 → 理赔员审核 → 财务付款。Stage 应该怎么划分、怎么命名？</summary>
+    <div class="ans">三个参与者对应三个 Primary Stage，用名词命名，例如 <b>Submission → Review → Payment</b>。用三句话测试："这个 Case 处于 Review"读起来自然。</div></details>
+  <details class="quiz"><summary>2. 上题中，"审核被拒"应该怎么建模？</summary>
+    <div class="ans">建一个 <b>Alternate Stage</b>，例如 Rejection，并把它的转换设为 Resolve the case（或者放 Change Stage Step 让客户补件后回到 Review）。</div></details>
+  <details class="quiz"><summary>3. 在 Payment Stage 里，"核对账户信息"和"执行转账"应该分别是什么？</summary>
+    <div class="ans">两者都是 <b>Step</b>，可以放在同一个 Process（如 Make payment）里。"核对账户信息"若由人完成是 Assignment；"执行转账"若由系统调接口完成是 Automation Step。</div></details>
+  <details class="quiz"><summary>4. 客户提交理赔时要填个人信息、事故描述、上传照片、填写银行账户。应该建 4 个 Step 还是 1 个 Multi-step Form？</summary>
+    <div class="ans">同一个客户一口气填完，用 <b>1 个 Multi-step Form</b>，拆成 4 个 View。这在生命周期里只算 1 个 Step。</div></details>
+  <details class="quiz"><summary>5. 判断题：Create Stage 完成后可以配置为"Wait for a user action"。</summary>
+    <div class="ans"><b>错</b>。Create Stage 不能配置 Stage 转换。</div></details>
+  <details class="quiz"><summary>6. 判断题：在 App Studio 里可以手动把某个 Process 的草稿模式关掉。</summary>
+    <div class="ans"><b>错</b>。手动关闭只能在 Dev Studio。App Studio 在保存 Case Type 时自动关闭无错误 Process 的草稿模式。</div></details>
+  <details class="quiz"><summary>7. 下列哪些是 Stage 的合格名字？ A. Approval  B. Approve request  C. Delivery  D. Ship the items</summary>
+    <div class="ans"><b>A 和 C</b>。B、D 是动词+名词，适合做 Process 或 Step。</div></details>
+  <details class="quiz"><summary>8. 应用马上要上线，Dev Studio 显示一条 Guardrail violation 与 draft mode 有关。该怎么做？</summary>
+    <div class="ans">回到 App Studio 检查 Case Type 的错误列表，修复所有配置错误，保存后草稿模式自动关闭；仍有残留的可在 Dev Studio 手动关闭。护栏警告必须在上线前清除。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：Designing a Case Life Cycle (v8)</b>。在 Pega 实例里亲手把一个业务场景建成 Case Type，是巩固本模块最有效的方式。在 System Architect v8 路线里，这个练习对应 <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>，本目录已有笔记。</li>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder v7 / Introduction to Pega Platform v8 / System Architect v8。</li>
+    <li><b>相关延伸主题</b>：Working with Views（视图设计）、Case Type 的 Optional Actions、Service Level Agreement（SLA）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：
+      <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>（Multi-step Form 的"多屏"就是多个 View，Step 背后需要 View），
+      <a href="10.The-Data-Model.html">10. The Data Model</a>（Case Type 与 Case 的模板实例关系，和 data object 与 Data Record 同构），
+      <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（draft object 与本页 draft mode 是同一思路），
+      <a href="13.Application-user-interface-design.html">13. Application user interface design</a>（Hierarchical Form 与本页 Multi-step Form 的对照，以及"不要叠用"的最佳实践），
+      <a href="15.User-guidance.html">15. User guidance</a>（本页提到的 Resolved-Completed、Resolved-Rejected 那套状态值的系统讲解；Resolution status 就在 Stage 转换的 Resolve the case 选项旁边设），
+      <a href="19.Completing-work-on-time.html">19. Completing work on time</a>（本页"相关延伸主题"里的 SLA；能挂 SLA 的五个层级就是本页的四层结构加审批 Step，Create Stage 的第二个"不能"）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    读完本页后，试着不看任何资料，用纸笔把"新员工入职"或你自己工作中的一个流程画成 Stage → Process → Step 三层结构，并用三句话测试检查每个 Stage 的名字。能画出来，这个模块就真正掌握了。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Defining a Case Lifecycle」模块 (v8) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

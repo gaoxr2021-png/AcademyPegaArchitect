@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accelerating application building with Pega Blueprint</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Accelerating application building with Pega Blueprint</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Pega Blueprint overview</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 要解决的痛点</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 SaaS，不是 Infinity 的功能</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 模板 + GenAI 两条腿</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 两种导出</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Pega Blueprint Checklist</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Generating a Pega Blueprint</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 入口与六个步骤</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Application Context</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Workflows：审改 Case Type</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Workflow Details：生命周期</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Case Data Model 与 Data Objects</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 Personas</a></li>
+    <li class="lvl2"><a href="#t2-7">2.7 Summary 与导出</a></li>
+    <li class="lvl2"><a href="#t2-q">2.8 自测</a></li>
+    <li><a href="#t3">3. Importing a Blueprint</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Build from a Blueprint</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ★ 四种处理方式：Build / Inherit / Reuse / 不建</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Configurations：类层</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Submit 之后：全在 Branch 里</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. Customer Service for Insurance 演示</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 场景与上下文</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 用 GenAI 扩展、手工微调</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 预览：Center-out 的体现</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 导出、导入、继续在 App Studio 改</a></li>
+    <li class="lvl2"><a href="#t4-q">4.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#quiz">6. 模块综合测验</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Accelerating application building with Pega Blueprint</h1>
+  <div class="cn">用 Pega Blueprint 加速应用构建 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics + Quiz</span>
+    <span class="tag">约 65 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Generative AI · Blueprint</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25 · Blueprint（SaaS，持续更新）</span>
+  </div>
+
+  <p>过去设计一个应用要开几周的会、贴满墙的便利贴。这个模块回答：<b>怎样用 Pega Blueprint 把"业务想法"在几小时内变成一份可讨论、可导入的应用设计？</b>答案分两段：在 Blueprint 网站上，<b>描述业务 → 审改 AI 和模板给出的 Case Type、生命周期、数据、Persona → 导出</b>；回到 Pega Platform，<b>Build from a Blueprint</b> 把这份设计变成一个能跑的应用。<a href="06.Pega-GenAI-in-Pega-Platform.html#t1-4">06 的 1.4</a> 只说了 Blueprint 是什么，这里讲怎么用。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>用 Blueprint 借助现成模板，体现最佳实践和 Pega 几十年的经验。</li>
+    <li>生成 Blueprint 并修改生成的内容。</li>
+    <li>把 Blueprint 导入 Pega Platform，构建一个应用。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/accelerating-application-building-pega-blueprint/v3/in/96211" target="_blank">Module: Accelerating application building with Pega Blueprint (v3)</a></td><td>—</td></tr>
+    <tr><td>1. Pega Blueprint overview</td><td><a href="https://academy.pega.com/topic/pega-blueprint-overview/v2/in/96211/96206" target="_blank">Topic: Pega Blueprint overview (v2)</a></td><td>5 min</td></tr>
+    <tr><td>2. Generating a Pega Blueprint</td><td><a href="https://academy.pega.com/topic/generating-pega-blueprint/v3/in/96211/96206" target="_blank">Topic: Generating a Pega Blueprint (v3)</a></td><td>35 min</td></tr>
+    <tr><td>3. Importing a Blueprint</td><td><a href="https://academy.pega.com/topic/importing-pega-blueprint-pega-platform/v3/in/96211/96206" target="_blank">Topic: Importing a Pega Blueprint into Pega Platform (v3)</a></td><td>15 min</td></tr>
+    <tr><td>4. Customer Service for Insurance 演示</td><td><a href="https://academy.pega.com/topic/using-pega-blueprint-create-customer-service-insurance-application/v2/in/96211/96206" target="_blank">Topic: Using Pega Blueprint to create a Customer Service for Insurance application (v2)</a></td><td>5 min</td></tr>
+    <tr><td>2.2 到 2.7 的步骤细节</td><td>08 号 Challenge 的文档合集 <a href="https://docs.pega.com/category/pa-psda-building-app-with-blueprint" target="_blank">Building an application with Blueprint</a>（docs.pega.com，2026-08 更新），逐篇列在 <a href="08.Building-an-application-with-Blueprint.html#overview">08 的对号入座表</a></td><td>—</td></tr>
+    <tr><td>6. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>整个模块是一条"网站上设计 → 实例里落地"的链。上面一条在 Blueprint 网站（Topic 2），下面一条在 Pega Platform（Topic 3）；Topic 4 的视频把两条完整走了一遍。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Application Context</div><div class="who">行业、目的、功能描述</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Workflows</div><div class="who">Case Type 清单</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Workflow Details</div><div class="who">生命周期 + Case 数据</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Data &amp; Integrations</div><div class="who">data object、外部系统</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Personas</div><div class="who">谁、能做什么、用哪个渠道</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Summary</div><div class="who">PDF / .blueprint 文件</div></div>
+  </div>
+  <div class="flow">
+    <div class="st alt"><div class="name">Build from a Blueprint</div><div class="who">App Studio 新建应用</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Case Types</div><div class="who">Build / Inherit / 不建</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Data Objects</div><div class="who">Build / Inherit / Reuse / 不建</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Personas</div><div class="who">Build / 不建</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Configurations</div><div class="who">类层、Case 类、数据类</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Submit</div><div class="who">应用建在 Branch 里</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">Blueprint 网站（SaaS）上的步骤</span>
+    <span style="--c:#c2255c">Pega Platform 里的导入步骤</span>
+    <span style="--c:#495057">产出</span>
+  </div>
+
+  <div class="box tip">
+    <b>和前面模块的衔接</b>
+    Blueprint 产出的四样东西你都学过：Case Type 和生命周期（<a href="02.Defining-a-Case-Lifecycle.html">02</a>）、Persona（<a href="03.Inviting-users-to-an-application.html">03</a>）、Data Model 与 data object（<a href="10.The-Data-Model.html">10</a>）。Blueprint 的预览能一次渲染到多个渠道，是 <a href="04.Pega-Center-out-architecture.html#t1-2">04 的 Center-out</a> 在设计阶段的体现。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Topic 2 原文按"选项清单"写，没有按钮级步骤；本页 2.2 到 2.7 用 08 号 Challenge 的官方文档合集（2026-08 更新）补到了按钮级，这部分算原文依据，在正文里注明"文档"。原页面的配图和 "Check your knowledge" 交互题抓不到。按平台行为推断的内容放在紫色框，共 3 处：<b>补充一</b>（2.1 视频说"七步"、文档是六步）、<b>补充二</b>（3.2 Inherit 和 Reuse 的类层含义）、<b>补充三</b>（3.4 Branch 与锁定的 Ruleset 怎么理解）。Blueprint 是持续更新的 SaaS，原页面自己也提醒界面可能已经和截图不同，以你看到的为准。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Pega Blueprint overview <span class="en">Blueprint 概述</span></h2>
+  <div class="meta">对应 Topic 1 · 约 5 分钟 · 原页面小节：Video / Transcript / Pega Blueprint Checklist · 原页面形式：访谈视频 + 文字稿 + 一份清单
+    <a href="https://academy.pega.com/topic/pega-blueprint-overview/v2/in/96211/96206" target="_blank">原页面 ↗</a></div>
+
+  <p>视频是一段访谈：Steve 问，首席业务架构师 Amanda 答。下面按问题整理。</p>
+
+  <h3 id="t1-1">1.1 要解决的痛点</h3>
+  <p>以前设计一个工作流应用，要花<b>几周</b>的会议、工作坊、便利贴；Blueprint 的目标是压到<b>几小时</b>。原页面的说法是：团队和组织能"用小时而不是天"达成共识。它把生成式 AI 的速度和内置的行业经验结合起来。</p>
+
+  <h3 id="t1-2">1.2 SaaS，不是 Infinity 的功能</h3>
+  <p>这是访谈里最容易考的一点：<b>Blueprint 不是 Pega Infinity 的新功能，而是一个独立的 SaaS 应用</b>，放在 Pega.com 网站上。由此带来三个结果：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">因为是 SaaS</th><th>所以</th></tr>
+    <tr><td>放在 Pega.com 上</td><td>没有 Pega 开发环境的人也能用（业务方、客户）</td></tr>
+    <tr><td>由 Pega 统一运营</td><td>功能持续改进，更新<b>随时可用</b>，不用等平台升级</td></tr>
+    <tr><td>独立于实例</td><td>可以在整个组织里分享；准备好之后再导入 Pega Infinity 快速出原型</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-3">1.3 模板 + GenAI 两条腿</h3>
+  <p>Blueprint 不是从零开始，而是立即给一个模板让团队在上面改。你输入要做什么，它就"播种"出 <b>Case Type、生命周期、data object、Persona</b>。</p>
+  <p>"Blueprint 完全靠 GenAI 吗？"答案是<b>不</b>：</p>
+  <ul>
+    <li><b>行业模板</b>：已经内置了几十个基于成功项目的行业模板。</li>
+    <li><b>GenAI</b>：没有合适模板的应用，你描述需求，GenAI 生成起点。</li>
+  </ul>
+  <p>两种来源生成的东西都可以编辑：Case Type、生命周期、Data Object、Persona 都能按客户需求改。</p>
+
+  <h3 id="t1-4">1.4 两种导出</h3>
+  <div class="two">
+    <div class="card"><h4>导出 PDF</h4><p>给<b>人</b>看：快速把愿景分享给客户、合作伙伴、项目团队。</p></div>
+    <div class="card"><h4>导出 Blueprint 文件</h4><p>给<b>Pega</b> 用：导入后自动生成能工作的应用。</p></div>
+  </div>
+
+  <h3 id="t1-5">1.5 Pega Blueprint Checklist</h3>
+  <p>原页面附了一份清单，建议<b>建 Blueprint 之前</b>就读一遍，因为它说的是"导入时会遇到什么"，反过来决定设计时要注意什么。五个阶段：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">阶段</th><th>要点</th></tr>
+    <tr><td><b>Pre-Import</b><br>导入前</td><td>定好应用名、Case Type、Data Object、Persona；组织信息填准确，保证前后一致。</td></tr>
+    <tr><td><b>Importing</b><br>导入</td><td>选"新建应用"还是"扩展已有应用"。新建：从 Blueprint 生成 Case Type 和 Data Object。扩展：要处理 Ruleset 和类继承；<b>导入到已有应用时小心重叠和冲突</b>，可能打乱现有的工作流、集成、数据结构。</td></tr>
+    <tr><td><b>Post-Import</b><br>导入后</td><td>合并 Branch、更新 Ruleset；建一个开发者应用（developer application），为后续定制做准备。</td></tr>
+    <tr><td><b>Review and Refinement</b><br>审查完善</td><td>审 Case Type，完善 Decision 形状、Flow Action、锁策略；验证 Data Model：数据库映射、Data Page、属性设置。</td></tr>
+    <tr><td><b>Common Challenges</b><br>常见难点</td><td>Alternate Stage、审批 Step、自动化 Step、子 Case 管理。提前规划。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>这份清单里的词，路线后面都会学到</b>
+    "合并 Branch"在 <a href="50.Using-Data-Pages-and-Rules-in-branches.html">50</a>，"Decision 形状"在 <a href="30.Automating-workflow-decisions.html">30</a>，"Data Page"在 <a href="10.The-Data-Model.html#t3-1">10 的 3.1</a>，"子 Case"在 <a href="38.Creating-a-child-Case.html">38</a>，"审批 Step"在 <a href="17.Designing-an-approval-Process.html">17</a>。现在看不懂没关系，记住"导入后还有活要干"就行。
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. Blueprint 是 Pega Infinity 的新功能吗？</summary>
+    <div class="ans">不是。它是放在 Pega.com 上的<b>独立 SaaS 应用</b>，所以没有开发环境的人也能用，功能也持续更新。</div></details>
+  <details class="quiz"><summary>Q2. Blueprint 生成的设计完全来自 GenAI 吗？</summary>
+    <div class="ans">不完全。它先用<b>内置的几十个行业模板</b>；没有合适模板时，才由 <b>GenAI</b> 按你的描述生成起点。</div></details>
+  <details class="quiz"><summary>Q3. Blueprint 会"播种"出哪四类东西？</summary>
+    <div class="ans"><b>Case Type、生命周期、data object、Persona</b>。都可以编辑。</div></details>
+  <details class="quiz"><summary>Q4. 两种导出分别给谁用？</summary>
+    <div class="ans"><b>PDF</b> 给人看，分享愿景；<b>Blueprint 文件</b>导入 Pega 自动生成应用。</div></details>
+  <details class="quiz"><summary>Q5. Checklist 对"导入到已有应用"提了什么警告？</summary>
+    <div class="ans">要小心<b>重叠或冲突</b>，可能打乱已有的工作流、集成或数据结构；还要处理 Ruleset 和类继承。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Generating a Pega Blueprint <span class="en">生成一份 Blueprint</span></h2>
+  <div class="meta">对应 Topic 2 · 约 35 分钟 · 原页面小节：Defining the context of your application / Reviewing suggested Case Types / Reviewing suggested Case Lifecycles / Review suggested Data Fields / Reviewing suggested Personas / Reviewing the comprehensive summary
+    <a href="https://academy.pega.com/topic/generating-pega-blueprint/v3/in/96211/96206" target="_blank">原页面 ↗</a></div>
+
+  <p>这是本模块最长的 Topic，也是 08 号 Challenge 要你动手做的全部内容。原页面先讲四个好处：用内置经验（模板来自成功案例）、让 GenAI 帮忙（模板不合适时）、快速出原型收集反馈、开发前先验证想法以<b>降低风险</b>。</p>
+
+  <h3 id="t2-1">2.1 入口与六个步骤</h3>
+  <p>入口是 <code>pega.com/blueprint</code> 的 <b>My Blueprint Dashboard</b>：在这里新建 Blueprint，或打开 <b>Your Blueprints</b> 里已有的继续协作、修改。文档的点法是 <span class="kbd">Build a Blueprint</span> → Dashboard → <span class="kbd">Create a Blueprint</span>；已有的在 <b>My Blueprints</b> 区。</p>
+  <p>打开一份 Blueprint 后，顶部有一条导航路径（navigation path），文档里的六个步骤名如下。后面各小节按这个顺序讲：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:24%">步骤名（文档）</th><th>做什么</th><th style="width:10%">本页</th></tr>
+    <tr><td>1</td><td><b>Application Context</b></td><td>行业、部门、应用目的、功能描述、组织名、语言</td><td><a href="#t2-2">2.2</a></td></tr>
+    <tr><td>2</td><td><b>Workflows</b></td><td>审改 Case Type 清单</td><td><a href="#t2-3">2.3</a></td></tr>
+    <tr><td>3</td><td><b>Workflow Details</b></td><td>逐个 Case Type 编辑生命周期（Case Lifecycle 标签）和字段（Case Data Model 标签）、Settings</td><td><a href="#t2-4">2.4</a> / <a href="#t2-5">2.5</a></td></tr>
+    <tr><td>4</td><td><b>Data &amp; Integrations</b></td><td>应用级 Data Object、外部系统、入站事件</td><td><a href="#t2-5">2.5</a></td></tr>
+    <tr><td>5</td><td><b>Personas</b></td><td>Persona 清单，以及每个 Persona 能访问的 Case、数据、渠道</td><td><a href="#t2-6">2.6</a></td></tr>
+    <tr><td>6</td><td><b>Summary</b></td><td>总览、历史、下载 PDF 和 Blueprint 文件</td><td><a href="#t2-7">2.7</a></td></tr>
+  </table>
+  </div>
+  <p>每一步底部都有两个按钮：<span class="kbd">Save &amp; Close</span>（存盘回 Dashboard）和 <span class="kbd">Next</span>（进下一步）。</p>
+  <div class="box extra">
+    <b>补充一：视频说"七步"，文档是六步</b>
+    Topic 4 的视频说 Blueprint 引导你走<b>七步</b>：应用上下文、Case Type、每个工作流的生命周期和 Data Model、应用级 data object、Persona 等。2026-08 的文档列出的是上表六个步骤名。差别来自计数方式和版本（视频把"生命周期"和"Data Model"分开数，界面也一直在更新）。原页面自己就提醒：Blueprint 持续演进，截图可能已经过时。<b>以你打开时导航路径上的步骤名为准</b>。
+  </div>
+
+  <h3 id="t2-2">2.2 Application Context：先把业务讲清楚</h3>
+  <p>这一步决定后面所有建议的质量。原页面和文档都按"由粗到细"三层收窄：</p>
+  <div class="hier">
+    <div class="lvl top"><div class="t">Industry（行业）</div><div class="d">点最贴近的行业磁贴，例如 Banking、Communications。每个行业会解锁专门的模板和合规考虑。</div></div>
+    <div class="lvl stage"><div class="t">Sub-industry（子行业）</div><div class="d">例如 Retail Banking、Consumer Telecommunications。</div></div>
+    <div class="lvl process"><div class="t">Department / function（部门 / 职能）</div><div class="d">例如 Lending、Customer Service。原页面的例子：Retail Banking + Lending，Blueprint 就会生成贷款相关的工作流和 Data Model。</div></div>
+  </div>
+  <div class="box">
+    <b>行业不在列表里怎么办</b>
+    原页面的 Tip：选 <b>Other</b>，然后在功能描述里<b>把业务背景写详细</b>，GenAI 才能给出相关建议。08 号 Challenge 就是这种情况（酒店业选 Other）。
+  </div>
+  <p>收窄之后填应用本身的信息：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">字段</th><th>填什么</th></tr>
+    <tr><td><b>Application purpose</b></td><td>两种来源：选一个<b>预置模板</b>（行业验证过的方案），或自己写目的让 <b>Pega GenAI</b> 定制。Tip：想快速套用最佳实践选模板；流程独特、没有合适模板时选 GenAI。</td></tr>
+    <tr><td><b>Functional description</b></td><td>应用的功能和需求细节。可以点 <b>What should I write?</b> 看该写什么。文档补充：选了预置的应用目的或上传了资料，Blueprint 会先<b>建议</b>一段描述，你再改成自己的需求。</td></tr>
+    <tr><td><b>Organization name</b> / <b>Language</b></td><td>组织名；生成 Blueprint 用的语言。Blueprint 支持多语言，各地团队可以用自己的语言协作。</td></tr>
+    <tr><td><b>Upload supporting assets</b>（可选）</td><td>上传需求文档、现有流程图等，让建议更贴合。文档列的格式很多：PDF、DOCX、图片、视频、DDL、OpenAPI 等。可点 <b>Analyze assets</b> 让 GenAI 先总结。文件存在 Pega Cloud File storage（有 Pega Cloud 订阅时用客户专属存储和密钥）。</td></tr>
+    <tr><td><b>Location</b>（可选，文档）</td><td>指定目标国家或地区，让资产和流程贴合当地。</td></tr>
+  </table>
+  </div>
+  <p>文档还提醒一个后续会用到的行为：重新打开已有 Blueprint、改了这一步的内容（比如功能描述或组织名）后，会出现 <b>Regenerate Blueprint</b> 按钮，点了会<b>重新生成全部资产</b>。已经手工改过的内容要小心。</p>
+
+  <h3 id="t2-3">2.3 Workflows：审改 Case Type</h3>
+  <p>Blueprint 按上下文提出一组 Case Type，每个都附<b>描述</b>说明它的用途。原页面列的三种调整，加上文档补的按钮：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">想做什么</th><th>怎么做</th></tr>
+    <tr><td>加一个</td><td><span class="kbd">Add a Case Type</span>；或点列表底部的 <span class="kbd">Generate More</span> 让 AI 再建议几个</td></tr>
+    <tr><td>删一个</td><td>磁贴上的 <b>More</b> 图标 › <b>Delete</b></td></tr>
+    <tr><td>改一个</td><td>点磁贴，编辑 <b>Case Type</b> 名和 <b>Case Type description</b>；可选上传 BPMN 文件，从已有流程图生成生命周期</td></tr>
+  </table>
+  </div>
+  <p>改完保存时有两个按钮，区别很重要（文档）：</p>
+  <div class="two">
+    <div class="card"><h4>Save and Regenerate Case Lifecycle</h4><p>保存并<b>重新生成</b>这个 Case Type 的全部资产（Stage、Step 等）。描述改动大、想让 AI 按新描述重来时用。</p></div>
+    <div class="card"><h4>Save</h4><p>只保存名字和描述，<b>保留</b>已有的生命周期。生命周期已经手工改过时用这个。</p></div>
+  </div>
+  <p>原页面的最佳实践：和业务干系人<b>逐个</b>审 Case Type，确认所有关键工作流都在，再往下走。</p>
+
+  <h3 id="t2-4">2.4 Workflow Details：生命周期</h3>
+  <p>每个 Case Type 都要一个从创建到解决的生命周期。在 <b>Workflow Details</b> 步骤里，先在 <b>Define workflow details for:</b> 列表里选 Case Type，再在 <b>Case Lifecycle</b> 标签里改。生命周期按 <b>Primary Stage、Alternate Stage、Step</b> 组织，这正是 <a href="02.Defining-a-Case-Lifecycle.html#t2-1">02 的 2.1</a>。</p>
+  <h4>能做的修改（原页面 + 文档按钮）</h4>
+  <ul>
+    <li><b>加 Stage</b>：生命周期右侧的 Add Stage 图标 → 选 Primary 或 Alternate → 填名字 → Save。</li>
+    <li><b>加 Process</b>：Stage 名那一栏的 <b>Actions › Add Process</b>。</li>
+    <li><b>加 Step</b>：在 Process 里点 <span class="kbd">Add Step</span>，在 <b>Type</b> 列表选类型；展开 Step，在 <b>Notes</b> 写说明，<b>Name</b> 用祈使动词开头（Identify、Examine、Check…）。</li>
+  </ul>
+  <h4>Step 的类型（文档）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Type</th><th>做什么</th><th style="width:22%">平台里对应的模块</th></tr>
+    <tr><td>Collect information</td><td>把一个带字段的表单任务派给用户或 Work Queue</td><td><a href="05.Building-a-Case-Life-Cycle.html">05</a>、<a href="13.Application-user-interface-design.html">13</a></td></tr>
+    <tr><td>Approve/Reject</td><td>派给经理审批，可再配邮件审批等</td><td><a href="17.Designing-an-approval-Process.html">17</a></td></tr>
+    <tr><td>Automation</td><td>预置功能，如发邮件、建 Case</td><td><a href="29.Automation-shapes-in-the-Case-Life-Cycle.html">29</a></td></tr>
+    <tr><td>Create Case</td><td>建顶层 Case 或子 Case</td><td><a href="38.Creating-a-child-Case.html">38</a></td></tr>
+    <tr><td>Decision</td><td>按表达式或规则（如决策树）决定下一步；可引用你在生命周期里定义的 Business Rule</td><td><a href="30.Automating-workflow-decisions.html">30</a></td></tr>
+    <tr><td>Generate document</td><td>把选定的 Case 字段生成文档</td><td>—</td></tr>
+    <tr><td>AI Agent</td><td>调用 GenAI Connector 收集数据</td><td><a href="06.Pega-GenAI-in-Pega-Platform.html#t1-5">06 的 1.5</a></td></tr>
+    <tr><td>Robotic Automation</td><td>指定机器人 Work Queue 和要跑的自动化</td><td>—</td></tr>
+    <tr><td>Send notification</td><td>按配置通过一个或多个渠道通知用户</td><td>—</td></tr>
+    <tr><td>Wait</td><td>暂停一段时间，或等其他 Case 到某个状态</td><td><a href="39.Pausing-and-resuming-Case-processing.html">39</a></td></tr>
+  </table>
+  </div>
+  <h4>原页面列的十条生命周期设计最佳实践</h4>
+  <ol>
+    <li>用准确的行业、目的、描述定义应用上下文。</li>
+    <li>Case Type 对齐<b>微旅程（microjourney）</b>，理清它们的关系、状态和 Persona。</li>
+    <li>生命周期要完整：有清楚的起点、<b>Resolution Stage</b> 和<b>例外路径</b>。</li>
+    <li>路由、<b>SLA</b>、条件等细节用 <b>Notes</b> 记下来。</li>
+    <li>点 <b>Preview my app</b> 验证流程和可用性。</li>
+    <li>Case 的 Data Model 字段、类型、描述都要对。</li>
+    <li>引用正确的 Data Object，并写明来源或记录系统。</li>
+    <li>验证 Persona，在描述里写上渠道、Portal、落地页。</li>
+    <li>导入前和干系人一起审 Blueprint，并检查有没有可复用的东西。</li>
+    <li>导入后用 <b>Agile Workbench</b> 从 Blueprint 细节生成待办项。</li>
+  </ol>
+  <p>Workflow Details 里还有几项 Case Type 级的设置（文档），08 号 Challenge 的验收会用到：<b>Case creation fields</b>（建 Case 时就要收集的字段）、<b>Case hierarchy</b>（子 Case Type）、<b>attachment categories</b>（附件分类，在 <span class="kbd">Settings</span> › <b>Attachments</b> 标签）、<b>release planning</b>（给 Case Type 指定发布批次和工作量）。</p>
+
+  <h3 id="t2-5">2.5 Case Data Model 与 Data Objects</h3>
+  <p>Data Model 决定应用采集、存储、处理哪些信息。Blueprint 有<b>两处</b>编辑数据，初学者容易混：</p>
+  <div class="two">
+    <div class="card"><h4>Case Data Model 标签（Workflow Details 里）</h4><p>某一个 <b>Case Type</b> 自己的字段。部分字段是<b>必备</b>的、删不掉（Case 标签、ID、状态、创建人这类元数据）。</p></div>
+    <div class="card"><h4>Data &amp; Integrations 步骤</h4><p>整个<b>应用</b>共享的 <b>Data Object</b>（如 Customer、Product）以及它们从哪个系统来。Case 字段可以引用它们。</p></div>
+  </div>
+  <h4>每个字段能设什么（原页面列表 + 文档）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">设置</th><th>说明</th></tr>
+    <tr><td><b>Field Type</b></td><td>单值类型：Text、Boolean、Currency、DateTime、Date、Decimal、Email、Integer、Percentage、Phone、Time、URL；或<b>引用</b>：Case › 某个 Case Type、Data › 某个 Data Object。Data Object 自己的字段还多 Attachment、User Reference、Embedded 几种。</td></tr>
+    <tr><td><b>Number of Records</b></td><td>引用字段是 <b>Single</b> 还是 <b>Multiple</b>（一个员工的地址 vs 一个部门所有员工的联系方式）</td></tr>
+    <tr><td><b>Description</b></td><td>字段用途，给开发团队看</td></tr>
+    <tr><td><b>Primary</b> 勾选框</td><td>标为 Primary Field：每次看这类 Case 都要看到的关键数据，导入后用来自动生成默认 View（<a href="14.Creating-Views.html#t1-3">14 的 1.3</a>）</td></tr>
+    <tr><td><b>How is this field captured?</b></td><td>值从哪来：<b>User input</b>（用户填）、<b>Calculated</b>（业务逻辑算出来）、<b>Picklist</b>（至少两个选项）、<b>Integration</b>（外部来源）</td></tr>
+  </table>
+  </div>
+  <p>新增字段时也可以点 <span class="kbd">Generate More</span> 让 AI 补几个。原页面提醒：设计阶段就要想这些字段怎样和现有系统、数据源对接。</p>
+  <p><b>Data &amp; Integrations</b> 步骤里（文档）：<b>Application Data</b> 区列出 Data Object，可 <span class="kbd">Generate More</span>、<b>Actions › Delete</b>、<span class="kbd">Add</span>；新建 Data Object 的对话框有三个标签：<b>Details</b>（名字、描述）→ <b>Data Model</b>（字段，设置同上表）→ <b>Integrations</b>（<b>Integration System</b> 选 <b>Pega(Local)</b> 本地存储，或某个外部记录系统；再选 <b>Resource</b>，做 <b>Field mappings</b>）。另有 <b>Integrations</b> 区（<span class="kbd">Add System</span> 加外部系统）和 <b>Inbound Events</b> 区（文件、邮件、API、MCP、Kafka 等进来时触发哪个工作流）。</p>
+
+  <h3 id="t2-6">2.6 Personas</h3>
+  <p>Blueprint 按行业和 Case Type 建议 Persona，并写明每个 Persona 在流程里的角色和职责。原页面列的可调整项：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">调整项</th><th>说明</th><th style="width:30%">文档里的按钮</th></tr>
+    <tr><td>Add Personas</td><td>加组织特有的用户类型</td><td><span class="kbd">Add a Persona</span> / <span class="kbd">Generate More</span></td></tr>
+    <tr><td>Modify descriptions</td><td>描述对齐组织架构</td><td>点磁贴编辑</td></tr>
+    <tr><td>Define access levels</td><td>这个 Persona 要看什么、做什么</td><td>磁贴 <b>Actions › Settings</b> → <b>Case Access</b> / <b>Data Access</b> 标签</td></tr>
+    <tr><td>Define Channels</td><td>能用哪些渠道</td><td>同一对话框的 <b>Channels</b> 标签：Web、Mobile、Web Self Service</td></tr>
+    <tr><td>Release planning</td><td>发布批次和工作量</td><td>—</td></tr>
+  </table>
+  </div>
+  <p>权限的粒度（文档）：Case Type 可给 <b>create / read / edit</b>；Data Object 可给 <b>create / read / edit / delete</b>。加进来的默认只有 <b>read</b>，再勾选其余。两个标签都有 <span class="kbd">Generate with AI</span> 让 AI 先建议。</p>
+  <div class="box tip">
+    <b>和 52、53 的衔接</b>
+    这里勾的 create / read / edit，导入后会落成平台里的访问控制。平台侧的 Persona access 页和背后的 Access Role 在 <a href="52.Managing-application-access.html#t2-3">52 的 2.3</a> 和 <a href="53.Managing-application-access-through-Personas.html#t1-1">53 的 1.1</a>；注意平台侧的勾选框名（open / modify / run reports）和 Blueprint 的动词不完全一样。
+  </div>
+
+  <h3 id="t2-7">2.7 Summary 与导出</h3>
+  <p>Blueprint 把所有设计决定汇总成一页 <b>Summary</b>，逐节列出 Case Type、Data Model、Persona 等，既是参考文档，也是交给开发团队的导出包。原页面的最终审查清单：</p>
+  <ul>
+    <li>☐ 所有 Case Type 都对齐业务流程</li>
+    <li>☐ Data Model 收集了必要的信息</li>
+    <li>☐ Persona 覆盖了所有用户类型</li>
+    <li>☐ 集成需求完整</li>
+  </ul>
+  <p>之后可以：启动 live demo 生成一个能跑的应用；下载 Blueprint 给 Pega Infinity 用；存一份 PDF 摘要。Blueprint 还能直接<b>从网站创建一个 Pega Platform 实例</b>，并自动导入这份应用。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">导出选项</th><th>用途</th><th style="width:30%">按钮（文档）</th></tr>
+    <tr><td>PDF summary</td><td>给干系人审阅、做项目文档</td><td><span class="kbd">Download PDF</span></td></tr>
+    <tr><td>Blueprint file</td><td>技术文件（<code>.blueprint</code>），导入 Pega Infinity</td><td><span class="kbd">Download Blueprint</span></td></tr>
+    <tr><td>Revision history</td><td>记录修改，多人协作时做版本控制</td><td>Summary 步骤的 <span class="kbd">History</span></td></tr>
+  </table>
+  </div>
+  <p>History 记录的动作（文档）：重新生成全部或单个 Case Type 的资产；增删改 Case Type（含生命周期）、Case 字段、数据类型、Persona；邀请或移除协作者。完成的 Blueprint 一直留在 Dashboard 上，需求变了还能接着改。</p>
+
+  <h3 id="t2-q">2.8 自测</h3>
+  <details class="quiz"><summary>Q1. 你的行业不在 Blueprint 的列表里，怎么办？</summary>
+    <div class="ans">选 <b>Other</b>，并在 <b>Functional description</b> 里把业务背景写详细，帮助 GenAI 给出相关建议。</div></details>
+  <details class="quiz"><summary>Q2. Application purpose 有哪两种来源？各适合什么情况？</summary>
+    <div class="ans"><b>预置模板</b>：想快速套用行业最佳实践；<b>Pega GenAI</b>：流程独特、没有合适模板时。</div></details>
+  <details class="quiz"><summary>Q3. 你已经手工改好了某个 Case Type 的生命周期，现在只想改它的描述。保存时点哪个按钮？</summary>
+    <div class="ans">点 <b>Save</b>。<b>Save and Regenerate Case Lifecycle</b> 会按新描述重新生成全部 Stage 和 Step，覆盖你的手工修改。</div></details>
+  <details class="quiz"><summary>Q4. 一个字段的值由其他字段计算得到，在 How is this field captured? 里选什么？</summary>
+    <div class="ans"><b>Calculated</b>。其余三个是 User input、Picklist、Integration。</div></details>
+  <details class="quiz"><summary>Q5. 在 Blueprint 里给某个 Persona 加了一个 Data Object，没勾任何框，它有什么权限？</summary>
+    <div class="ans">只有 <b>read</b>。create、edit、delete 要另外勾选。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Importing a Pega Blueprint into Pega Platform <span class="en">把 Blueprint 导入 Pega Platform</span></h2>
+  <div class="meta">对应 Topic 3 · 约 15 分钟 · 原页面小节：Building from a Blueprint / Case Types / Data Objects / Personas / Configurations
+    <a href="https://academy.pega.com/topic/importing-pega-blueprint-pega-platform/v3/in/96211/96206" target="_blank">原页面 ↗</a></div>
+
+  <p>原页面的例子：金融公司 U+ Bank 用 Blueprint 设计了一个零售贷款发放（retail loan origination）应用，现在导入 Pega Platform 建新应用。</p>
+
+  <h3 id="t3-1">3.1 Build from a Blueprint</h3>
+  <ol>
+    <li>Blueprint 审完后下载 Blueprint 文件。<b>最佳实践：同时下载 PDF</b>，导入时对照着看。</li>
+    <li>在 App Studio 新建应用，点 <b>Build from a Blueprint</b>。</li>
+    <li><b>Select a Blueprint</b> 步骤里上传 Blueprint 文件。应用会建在 <b>Pega Platform（Constellation UI）</b>上，右下角会显示应用栈（application stack）。</li>
+    <li>核对应用设置和 Blueprint 详情。<b>Blueprint Details</b> 标签里有 Blueprint 的元数据（名字、行业、目的），帮你确认导入的是哪一份。</li>
+    <li>依次走过 Case Types、Data Objects、Personas、Configurations 四个审查步骤（3.2、3.3）。</li>
+  </ol>
+  <p>两点提醒：导入<b>不需要</b> Pega GenAI PremBridge™。想在新建应用向导里用一个<b>已有应用</b>作为基础，要先把它<b>存成模板</b>（文档 Extending your existing Pega Platform application with Blueprint）。</p>
+
+  <h3 id="t3-2">3.2 ★ 四种处理方式：Build / Inherit / Reuse / 不建</h3>
+  <p>导入不是"全盘照收"。每个 Case Type、Data Object、Persona 都要你决定怎么落地，这是本 Topic 最重要的知识点：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">处理方式</th><th>系统做什么</th><th style="width:10%">Case Type</th><th style="width:10%">Data Object</th><th style="width:10%">Persona</th></tr>
+    <tr><td><b>Build</b>（按 Blueprint 建）</td><td>按 Blueprint 里的设计新建</td><td>✓</td><td>✓</td><td>✓</td></tr>
+    <tr><td><b>Inherit</b>（继承已有的）</td><td>新建一个，并从 built-on 应用里的某个已有 Case Type / Data Object <b>继承</b>资产</td><td>✓</td><td>✓</td><td>—</td></tr>
+    <tr><td><b>Reuse</b>（复用已有的）</td><td>建一个链接到 built-on 应用的 Data Object，复用那边的资产，<b>在新应用里没有自己的类</b></td><td>—</td><td>✓</td><td>—</td></tr>
+    <tr><td><b>不建</b></td><td>这一项不在 Pega Platform 里建</td><td>✓</td><td>✓</td><td>✓</td></tr>
+  </table>
+  </div>
+  <p>补充两点：Case Types 步骤里还能<b>查看并编辑</b>每个生命周期；Data Objects 步骤里还可以把 built-on 应用的 Data Object 加进新应用。原页面的例子全部选 Build，因为是全新应用。</p>
+  <div class="box extra">
+    <b>补充二：Inherit 和 Reuse 的类层含义</b>
+    原文只说了"有没有自己的类"。按平台的类结构理解：<b>Inherit</b> 在你的应用里建一个新类，它的父类是 built-on 应用里的那个类，所以你能在自己的类里覆盖、追加；<b>Reuse</b> 直接用 built-on 应用的类，你的应用没有自己的副本，改它就等于改了公共的那份。怎么选：要在公共基础上做自己的变体选 Inherit；完全照用、不打算改选 Reuse。类层的概念在 <a href="26.Modular-architecture-and-enterprise-reuse.html">26. Modular architecture and enterprise reuse</a>。
+  </div>
+
+  <h3 id="t3-3">3.3 Configurations：类层</h3>
+  <p>最后一步审查应用的基本配置和结构，确认符合业务用途：<b>类层（class layers）、Case 类、数据类</b>都要对。原页面指向的文档是 Understanding class layers 和 Managing application Cases and data。这些名字导入后就不好改，所以这一步值得停下来看。</p>
+
+  <h3 id="t3-4">3.4 Submit 之后：全在 Branch 里</h3>
+  <p>点 <span class="kbd">Submit</span>，系统显示进度并开始建应用。完成后的状态是本 Topic 的第二个考点：</p>
+  <ul>
+    <li><b>除 Access Role 之外</b>，新应用的所有资产都建在一个 <b>Branch</b> 里。</li>
+    <li>新应用的所有<b>基础 Ruleset 默认是锁定的</b>。要把改动合并进 Ruleset，得用系统提供的<b>密码</b>。要把这个密码妥善保存。</li>
+    <li>建好后可以<b>添加用户并指定 Persona</b>。</li>
+    <li>然后进 App Studio 看建好的 Case Type、data object、Persona，或进 Dev Studio 看导入过程中建的 Rule。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：为什么放在 Branch、为什么锁 Ruleset</b>
+    原文只给结论。按平台行为理解：放在 Branch 里，生成的东西先和主线隔离，团队审完再合并，这正是 Checklist 里 Post-Import 的"合并 Branch、更新 Ruleset"；锁定基础 Ruleset 是为了防止有人绕过 Branch 直接改主线。Branch 的建立、Save as、签入、合并在 <a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Using Data Pages and Rules in branches</a> 里动手做过。
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. 导入 Blueprint 的入口在哪里？导入时为什么建议同时下载 PDF？</summary>
+    <div class="ans">在 App Studio 新建应用时点 <b>Build from a Blueprint</b>。PDF 用于导入时<b>对照</b>，确认各步骤里的 Case Type、Data Object、Persona 和设计一致。</div></details>
+  <details class="quiz"><summary>Q2. Data Object 有哪四种处理方式？Case Type 少了哪一种？</summary>
+    <div class="ans">Build、Inherit、Reuse、不建。Case Type 没有 <b>Reuse</b>；Persona 只有 Build 和不建。</div></details>
+  <details class="quiz"><summary>Q3. Inherit 和 Reuse 一个 Data Object 的区别是什么？</summary>
+    <div class="ans">Inherit 会<b>新建</b>一个继承已有资产的 Data Object；Reuse 链接到 built-on 应用复用资产，<b>在新应用里没有自己的类</b>。</div></details>
+  <details class="quiz"><summary>Q4. 导入完成后，哪一类资产<b>不</b>在 Branch 里？</summary>
+    <div class="ans"><b>Access Role</b>。其余资产都建在 Branch 里。</div></details>
+  <details class="quiz"><summary>Q5. 导入后想把改动合并进基础 Ruleset，却提示 Ruleset 被锁。怎么办？</summary>
+    <div class="ans">基础 Ruleset 默认锁定，要用导入时系统提供的<b>密码</b>。所以那个密码要妥善保存。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Using Pega Blueprint to create a Customer Service for Insurance application <span class="en">演示：保险客服应用</span></h2>
+  <div class="meta">对应 Topic 4 · 约 5 分钟（视频 8:53）· 原页面小节：Transcript · 原页面形式：视频 + 文字稿
+    <a href="https://academy.pega.com/topic/using-pega-blueprint-create-customer-service-insurance-application/v2/in/96211/96206" target="_blank">原页面 ↗</a></div>
+
+  <p>视频让你扮演 U+ Insurance 的业务分析师，从零到一个能演示的客服应用走一遍。它把 Topic 2 和 Topic 3 串起来，并展示了两件前面没讲的事：<b>和 Pega 现成产品对齐</b>、<b>预览</b>。</p>
+
+  <h3 id="t4-1">4.1 场景与上下文</h3>
+  <p>任务：为联络中心和自助渠道找一个新的客服应用。打开 Pega.com/blueprint（任何人免费可用），上下文选择：行业 Insurance → Personal Property and Casualty（个人财产与意外险），职能 Customer Service → Customer Service for Insurance。</p>
+  <p>关键点：这个上下文不只是引导 GenAI，还让 Blueprint <b>对齐了 Pega 现有的企业应用</b>（Pega Customer Service for Insurance），应用描述里能看出来。于是得到"两全其美"：Blueprint 的 GenAI 能力 + Pega 在保险客服上积累的功能和行业经验。点 Submit 后，Blueprint 生成一个主要基于 Customer Service for Insurance 的个性化设计环境。</p>
+
+  <h3 id="t4-2">4.2 用 GenAI 扩展、手工微调</h3>
+  <p>初始的 Case 清单从 First Notice of Loss（首次报损）到 Go Paperless（无纸化）都有，每个服务 Case 有自己的生命周期和 Data Model。视频演示了两种修改：</p>
+  <div class="two">
+    <div class="card"><h4>用 GenAI 扩展</h4><p>业务扩展到<b>高尔夫球车保险</b>：在应用目的里加几句话，点 <b>Generate more</b>，Blueprint 建议了几个新的 Case Type，比如提交高尔夫球车事故理赔，生命周期的 Stage 和 Step 已经是不错的起点。</p></div>
+    <div class="card"><h4>手工微调</h4><p>理赔受理时要记录<b>天气和路面状况</b>：选中 Stage、加一个 Step、放到正确的顺序；再到 <b>Case Data Model</b> 加一个字段，先用 Text 类型加描述，以后再改 Picklist。</p></div>
+  </div>
+  <p>在任何时候，Blueprint 的创建者都可以打印 PDF 或在 Blueprint 里共享访问。整个过程用几小时而不是几周、几个月，也不需要专门培训。</p>
+
+  <h3 id="t4-3">4.3 预览：Center-out 的体现</h3>
+  <p>随时可以切到<b>预览模式</b>，看这个工作流在最终用户眼里是什么样。视频说这里正是 Pega <b>Center-out</b> 方法的长处：Case 设计一次，就能渲染到各种渠道：后台用户、移动网页、自助、呼叫中心，视频里演示的是<b>在线聊天模拟</b>。刚加的天气字段已经出现在里面。</p>
+  <p>在客服预览里点 <b>dashboard</b> 标签，还能看到 GenAI 按这份 Blueprint 的上下文<b>模拟出来的</b>开箱即用报表。</p>
+  <div class="box tip">
+    <b>和 04 模块的衔接</b>
+    "设计一次、渲染到多个渠道"就是 <a href="04.Pega-Center-out-architecture.html#t1-2">04 的 1.2 Center-out</a> 和 <a href="04.Pega-Center-out-architecture.html#t1-5">1.5 模型驱动 UI</a>。在 Blueprint 里你还没写任何界面，预览就能出来，正是因为界面是从 Case 模型推出来的。
+  </div>
+
+  <h3 id="t4-4">4.4 导出、导入、继续在 App Studio 改</h3>
+  <ol>
+    <li>补完应用级信息、Data Model、Persona 后，导出 PDF 给不用这个工具的干系人看；再下载包含全部 Pega 配置细节的文件，用来在 <b>Pega Customer Service for Insurance</b> 之上构建应用。</li>
+    <li>登录低代码开发环境，选从 Blueprint 构建，选刚导出的文件，审 Case Type、数据、Persona。</li>
+    <li><b>关键观察</b>：First Notice of Loss 这类开箱即用的服务 Case 被设为 <b>Inherit</b>；高尔夫球车相关的新 Case 设为 <b>Build from Blueprint</b>，因为它们在底层的 CSI 应用里完全是新的。这就是 3.2 那张表的实际用法。</li>
+    <li>Submit 后 App Studio 创建应用，自动搭好工作流、Data Model、界面、集成，约 <b>10 到 15 分钟</b>。</li>
+    <li>建好后进入控制面板，能看到哪些地方已有默认配置、哪些通常还要补（数据、集成、渠道、用户组等）。Case Type 里除了新建的和继承的，还有导入时自动建的基础设施 Case，比如 Interaction、Offer fulfilment。</li>
+    <li>在 App Studio 里把天气字段从 Text <b>改成 Picklist</b>，并把它加进 gather incident information 那一步的 View。</li>
+    <li>进 <b>Interaction Portal</b> 跑一个带样例数据的演示场景，像真实客户来电一样受理、wrap up，看到新字段已经生效。</li>
+  </ol>
+  <p>视频的结论：几分钟内从定义行业和职能上下文，走到一个可以实验的、可运行的软件，团队能立刻拿到反馈、持续改进。</p>
+
+  <h3 id="t4-q">4.5 自测</h3>
+  <details class="quiz"><summary>Q1. 视频里选了保险客服的上下文后，Blueprint 除了引导 GenAI 还做了什么？</summary>
+    <div class="ans">让设计<b>对齐了 Pega 现有的企业应用</b>（Customer Service for Insurance），兼得 GenAI 能力和 Pega 的行业功能积累。</div></details>
+  <details class="quiz"><summary>Q2. 业务新增了高尔夫球车保险，视频里怎样让 Blueprint 建议新的 Case Type？</summary>
+    <div class="ans">在应用目的里加几句描述，然后点 <b>Generate more</b>。</div></details>
+  <details class="quiz"><summary>Q3. 为什么在还没设计任何界面时，预览就能把 Case 显示在聊天、移动、呼叫中心等渠道？</summary>
+    <div class="ans">因为 Pega 的 <b>Center-out</b>：Case 设计一次，界面由模型推出，可渲染到各种渠道。</div></details>
+  <details class="quiz"><summary>Q4. 导入时 First Notice of Loss 被设为 Inherit，高尔夫球车理赔被设为 Build。为什么？</summary>
+    <div class="ans">First Notice of Loss 是底层 CSI 应用里<b>已有</b>的开箱即用 Case，继承即可；高尔夫球车相关 Case 在 CSI 里<b>完全是新的</b>，只能按 Blueprint 新建。</div></details>
+  <details class="quiz"><summary>Q5. 导入后发现天气字段应该是 Picklist，要回 Blueprint 改了重新导入吗？</summary>
+    <div class="ans">不用。导入后直接在 <b>App Studio</b> 里改字段类型、改 View 即可。Blueprint 是起点，后续开发在平台里继续。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Pega Blueprint</td><td>蓝图</td><td>Pega.com 上的独立 SaaS 应用设计工具</td></tr>
+    <tr><td>My Blueprint Dashboard</td><td>我的蓝图面板</td><td>Blueprint 的起始页，新建或打开已有 Blueprint</td></tr>
+    <tr><td>Application Context</td><td>应用上下文</td><td>行业、子行业、部门、应用目的、功能描述等</td></tr>
+    <tr><td>Application purpose / Functional description</td><td>应用目的 / 功能描述</td><td>前者可选模板或自写，后者是需求细节</td></tr>
+    <tr><td>Supporting assets</td><td>支持资料</td><td>上传给 Blueprint 参考的文档、流程图等</td></tr>
+    <tr><td>Workflows / Workflow Details</td><td>工作流 / 工作流细节</td><td>Blueprint 里 Case Type 清单 / 单个 Case Type 的生命周期和数据</td></tr>
+    <tr><td>Generate More</td><td>再生成一些</td><td>让 AI 追加建议（Case Type、字段、Data Object、Persona）</td></tr>
+    <tr><td>Save and Regenerate Case Lifecycle</td><td>保存并重新生成</td><td>按新描述重来，覆盖已有的 Stage 和 Step</td></tr>
+    <tr><td>Primary Field</td><td>主字段</td><td>每次都要看到的关键数据，导入后生成默认 View</td></tr>
+    <tr><td>User input / Calculated / Picklist / Integration</td><td>用户输入 / 计算 / 选项列表 / 集成</td><td>字段值的四种来源</td></tr>
+    <tr><td>Data &amp; Integrations</td><td>数据与集成</td><td>应用级 Data Object、外部系统、入站事件</td></tr>
+    <tr><td>Pega(Local) / SOR</td><td>本地 / 记录系统</td><td>Data Object 存在 Pega 里还是来自外部系统</td></tr>
+    <tr><td>Case Access / Data Access / Channels</td><td>Case 权限 / 数据权限 / 渠道</td><td>Persona Settings 对话框的三个标签</td></tr>
+    <tr><td>Summary / History</td><td>汇总 / 历史</td><td>最后一步的总览页 / 修改记录</td></tr>
+    <tr><td>.blueprint 文件</td><td>蓝图文件</td><td>导入 Pega Infinity 用的技术文件</td></tr>
+    <tr><td>Build from a Blueprint</td><td>从蓝图构建</td><td>App Studio 新建应用时的导入入口</td></tr>
+    <tr><td>Build / Inherit / Reuse</td><td>新建 / 继承 / 复用</td><td>导入时对每项资产的处理方式</td></tr>
+    <tr><td>Pega GenAI PremBridge</td><td>—</td><td>导入 Blueprint <b>不需要</b>它</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Case Data Model vs Data Objects</h4><p>前者在 Workflow Details 里，是<b>某个 Case Type 自己</b>的字段；后者在 Data &amp; Integrations 里，是<b>全应用共享</b>的实体，Case 字段可以引用它们。</p></div>
+    <div class="card"><h4>Save vs Save and Regenerate</h4><p>只改名字描述、要保留手工改的生命周期就 <b>Save</b>；想按新描述让 AI 重做就 <b>Save and Regenerate</b>。改上下文后出现的 Regenerate Blueprint 则会重做<b>全部</b>资产。</p></div>
+    <div class="card"><h4>Inherit vs Reuse</h4><p>Inherit 在新应用里<b>有自己的类</b>，继承已有资产；Reuse <b>没有自己的类</b>，直接用 built-on 应用的。Case Type 没有 Reuse。</p></div>
+    <div class="card"><h4>PDF vs Blueprint 文件</h4><p>PDF 给<b>人</b>审阅、导入时对照；Blueprint 文件给 <b>Pega</b> 导入。08 号 Challenge 两个都要导出。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面用一个新场景串起全部知识点：一家物流公司要做"货损理赔"应用，业务方没有 Pega 账号。</p>
+  <details class="quiz"><summary>Q1. 第一次工作坊上，业务方想马上看到应用的雏形。为什么 Blueprint 适合这个场合？</summary>
+    <div class="ans">它是独立 SaaS，<b>不需要 Pega 实例或账号</b>；几小时内就能从模板或 GenAI 得到 Case Type、生命周期、数据、Persona 的初稿，并能预览。</div></details>
+  <details class="quiz"><summary>Q2. Blueprint 的行业列表里没有"物流"，怎样让生成结果依然贴合业务？</summary>
+    <div class="ans">行业选 <b>Other</b>，在 Functional description 里详细写业务背景；还可以 <b>Upload supporting assets</b> 上传现有流程文档。</div></details>
+  <details class="quiz"><summary>Q3. 理赔金额 = 货值 × 赔付比例。这个字段怎么设？</summary>
+    <div class="ans">在 Case Data Model 里加字段，类型选 Currency，<b>How is this field captured?</b> 选 <b>Calculated</b>。</div></details>
+  <details class="quiz"><summary>Q4. 客户信息存在公司的 CRM 里。在 Blueprint 里怎么体现？</summary>
+    <div class="ans">在 <b>Data &amp; Integrations</b> 里给 Customer Data Object 的 <b>Integration System</b> 选（或新建）CRM 这个外部系统，选 Resource 并做字段映射，而不是 Pega(Local)。</div></details>
+  <details class="quiz"><summary>Q5. 理赔专员只能查看和处理 Case，不能新建。在 Blueprint 里怎么设？</summary>
+    <div class="ans">Persona 磁贴 <b>Actions › Settings</b> → <b>Case Access</b>：加入该 Case Type（默认 read），勾 <b>edit</b>，不勾 create。</div></details>
+  <details class="quiz"><summary>Q6. 设计定稿后，要给管理层一份文档、给开发团队一个能导入的文件。分别点什么？</summary>
+    <div class="ans">Summary 步骤的 <b>Download PDF</b> 和 <b>Download Blueprint</b>。</div></details>
+  <details class="quiz"><summary>Q7. 公司已有一个 Pega 应用里有成熟的 Customer 数据类，新应用想直接用、不打算修改。导入时选什么？</summary>
+    <div class="ans"><b>Reuse</b>：链接到 built-on 应用、复用那边的资产，新应用里没有自己的类。若要在其基础上改出变体，则选 Inherit。</div></details>
+  <details class="quiz"><summary>Q8. 导入完成后，开发者直接在主线 Ruleset 里改 Rule 却被拒绝。为什么？正确做法是什么？</summary>
+    <div class="ans">导入的资产（除 Access Role）都在 <b>Branch</b> 里，基础 Ruleset <b>默认锁定</b>。应在 Branch 里开发、审完后合并；合并进锁定的 Ruleset 需要导入时给的密码。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge</b>：<a href="08.Building-an-application-with-Blueprint.html">08. Challenge "Building an application with Blueprint"</a>（1 Task，20 min）。为 U+ Hotels 从头做一份 Blueprint 并导出，用到本页 2.2 到 2.7 的全部步骤。</li>
+    <li><b>路线上的上一项</b>：<a href="06.Pega-GenAI-in-Pega-Platform.html">06. Module "Pega GenAI in Pega Platform"</a>。那里 1.4 是 Blueprint 的一段简介，1.2 把它和 Autopilot 等工具放在一起比较。</li>
+    <li><b>本模块所属 Mission</b>：Innovation with Pega GenAI v4、Business Architect v8、System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（Primary / Alternate Stage），
+      <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a>（预览能跨渠道渲染的原因），
+      <a href="10.The-Data-Model.html">10. The Data Model</a>（data object、本地与外部数据源），
+      <a href="26.Modular-architecture-and-enterprise-reuse.html">26. Modular architecture and enterprise reuse</a>（Inherit / Reuse 背后的类层），
+      <a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Using Data Pages and Rules in branches</a>（导入后 Branch 的合并），
+      <a href="52.Managing-application-access.html">52. Managing application access</a>（Persona 权限在平台里怎么落地）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做 08 之前，先在 pega.com/blueprint 用一个虚构的业务（比如图书馆借书、员工报销）随便建一份 Blueprint（不要把客户的真实需求文档上传到 Supporting assets），只走到 Workflows 就停。看看 AI 给的 Case Type 哪些对、哪些离谱，再试一次 Save 和 Save and Regenerate 的区别。这样做 Challenge 时就不会在界面上找按钮。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Accelerating application building with Pega Blueprint」模块 (v3) 及 08 号 Challenge 引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25 / Pega Blueprint
+</footer>
+
+</main>
+</div>
+</body>
+</html>

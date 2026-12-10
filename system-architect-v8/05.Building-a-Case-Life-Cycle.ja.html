@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building a Case Life Cycle</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Building a Case Life Cycle</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="05.Building-a-Case-Life-Cycle.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Build a Case Life Cycle</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ログインしてケースタイプを作成</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 まずステージの骨組みを作る</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Create ステージ：2 つのプロセス</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Validation ステージ：承認ステップ</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Service ステージ：サービス業者の選択</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Resolution ステージ：請求とメール送信</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Approval Rejection：代替ステージ</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 各ステージにペルソナを設定</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 保存・プレビュー・トラブル対応</a></li>
+    <li class="lvl2"><a href="#t1-q">1.10 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Building a Case Life Cycle</h1>
+  <div class="cn">ケースのライフサイクルを実際に組み立てる —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：GoGoRoad</span>
+  </div>
+
+  <p>これはルートで<b>最初のハンズオン課題</b>です。02 モジュールでは Stage → Process → Step の理論を学びました。今回は実際の Pega インスタンスで、ロードサービスの業務を<b>1 つのケースタイプとして最後まで組み立てます</b>。主ステージ 4 つ、代替ステージ 1 つ、プロセス 6 つ、ステップ 11 個を作り、各ステージに担当のペルソナを付けます。
+  終わったとき、「業務担当者が口で説明した流れ」が「App Studio で動くワークフロー」になるのを初めて自分の目で確かめられます。</p>
+
+  <h3 style="margin-top:18px">シナリオの背景</h3>
+  <p><b>GoGoRoad</b> はロードサービスの会社です。プロジェクトマネージャーはサービスの流れを整理したいと考え、まずデモ用のアプリケーションを作って、<b>カスタマーサービス担当（CSR、Customer Service Representative）</b>が 1 件のロードサービス依頼を最初から最後まで処理できるようにすることを求めています。業務の説明は次のとおりです：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 依頼を作成</div><div class="who">CSR が入力：サービスの種類、顧客、場所、車両、支払い情報</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② 依頼を検証</div><div class="who">マネージャーが、顧客が本当に GoGoRoad の会員かを確認</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ サービス業者を割り当て</div><div class="who">CSR がサービス業者を 1 社選ぶ</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 完了</div><div class="who">CSR がサービスの概要を確認し、システムが顧客に請求書メールを送る</div></div>
+  </div>
+  <p>あなたの役割は<b>新しく入ったシステムアーキテクト</b>で、この説明を <b>Assistance Request</b> という名前のケースタイプとして設定することが課題です。Lead System Architect から、参考として公式の技術ドキュメントのリンクがいくつか渡されています（下の「原ページとの対応」表を参照）。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">ロール</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分用の Pega インスタンスを起動する必要があります。初期化には最大 5 分かかります。インスタンスは一時的なものなので、作業を保存しなくても問題ありません。もう一度起動すれば何度でも練習できます。
+  </div>
+
+  <h3>終わったときにできるようになること</h3>
+  <ol>
+    <li>ステージ、プロセス、ステップを組み合わせて、ケースライフサイクルを最後まで組み立てられる。</li>
+    <li>各ステップの種類（Collect information、Approve/Reject、Send email）がそれぞれどんな業務の動作に当たるかがわかる。</li>
+    <li>ケースタイプの各ステージにペルソナを関連付け、「この段階で誰が作業するか」を示せる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. Challenge の概要と受け入れ基準</td><td><a href="https://academy.pega.com/challenge/building-case-life-cycle/v2/in/96211" target="_blank">Challenge: Building a Case Life Cycle (v2)</a> の Scenario と Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Build a Case Life Cycle</td><td>同じページの Detailed Tasks · Task 1、および Journey map がリンクする
+      <a href="https://docs.pega.com/category/building-case-life-cycle" target="_blank">公式ドキュメント集「Building a Case Life Cycle」</a></td><td>30 min</td></tr>
+    <tr><td>1.3 Multi-step Form</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-multi-step-form-stage.html" target="_blank">Adding a Multi-Step Form to a Stage</a></td><td>—</td></tr>
+    <tr><td>1.4 承認ステップ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/requesting-approval-users.html" target="_blank">Requesting approval from users</a></td><td>—</td></tr>
+    <tr><td>1.6 自動化ステップ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-automated-step-process.html" target="_blank">Adding an automated Step to a Process</a></td><td>—</td></tr>
+    <tr><td>1.8 ペルソナ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/associating-personas-case-types.html" target="_blank">Associating Personas with Case Types</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 枚の表を覚える</h3>
+  <p>Challenge の要件は下の 2 つの表がすべてです。作業中は横に置いて 1 行ずつ照らし合わせてください。<b>名前は表と一字一句同じにする必要があります</b>。Academy は名前で自動採点するからです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Stage</th><th style="width:24%">Process</th><th style="width:30%">Step</th><th>ステップの種類</th></tr>
+    <tr><td rowspan="5"><b>Create</b><br><span style="color:var(--muted);font-size:13px">Primary · 1 番目</span></td>
+        <td rowspan="4">Create request</td><td>Identify issue</td><td>Collect information（Multi-step Form 内）</td></tr>
+    <tr><td>Identify customer</td><td>Collect information（Multi-step Form 内）</td></tr>
+    <tr><td>Identify location</td><td>Collect information（Multi-step Form 内）</td></tr>
+    <tr><td>Identify vehicle</td><td>Collect information（Multi-step Form 内）</td></tr>
+    <tr><td>Enter payment information</td><td>Enter payment information</td><td>Collect information</td></tr>
+    <tr><td><b>Validation</b><br><span style="color:var(--muted);font-size:13px">Primary · 2 番目</span></td><td>Validate request</td><td>Validate request information</td><td>Approve/Reject</td></tr>
+    <tr><td><b>Service</b><br><span style="color:var(--muted);font-size:13px">Primary · 3 番目</span></td><td>Assign service provider</td><td>Select service provider</td><td>Collect information</td></tr>
+    <tr><td rowspan="2"><b>Resolution</b><br><span style="color:var(--muted);font-size:13px">Primary · 4 番目</span></td><td rowspan="2">Invoice customer</td><td>Review service summary</td><td>Collect information</td></tr>
+    <tr><td>Send receipt to customer</td><td>Send email（Automation）</td></tr>
+    <tr><td rowspan="2" style="background:#fdf0f5"><b>Approval Rejection</b><br><span style="color:var(--muted);font-size:13px">Alternate · 代替</span></td><td rowspan="2">Reject request</td><td>Identify reason for rejection</td><td>Collect information</td></tr>
+    <tr><td>Send rejection email</td><td>Send email（Automation）</td></tr>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:40%">Stage</th><th>担当のペルソナ</th></tr>
+    <tr><td>Create</td><td>CSR</td></tr>
+    <tr><td>Validation</td><td><b>Manager</b></td></tr>
+    <tr><td>Service</td><td>CSR</td></tr>
+    <tr><td>Resolution</td><td>CSR</td></tr>
+    <tr><td>Approval Rejection</td><td>CSR</td></tr>
+  </table>
+  </div>
+
+  <h3>組み立てた後の姿：まずこの 1 枚で全体をつかむ</h3>
+  <div class="flow">
+    <div class="st"><div class="name">Create</div><div class="who">CSR</div><ul><li>Create request（4 画面のフォーム）</li><li>Enter payment information</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Validation</div><div class="who">Manager</div><ul><li>Validate request → Approve / Reject</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Service</div><div class="who">CSR</div><ul><li>Assign service provider</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Resolution</div><div class="who">CSR</div><ul><li>Invoice customer：確認 + メール送信</li></ul></div>
+  </div>
+  <div class="flow">
+    <div class="st alt"><div class="name">Approval Rejection</div><div class="who">CSR · マネージャーが Reject したときに入る</div><ul><li>Reject request：却下理由の入力 + 却下メールの送信</li></ul></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">Primary Stage（メインライン）</span>
+    <span style="--c:#c2255c">Alternate Stage（例外）</span>
+    <span style="--c:#495057">Resolution Stage（終了）</span>
+  </div>
+
+  <div class="box tip">
+    <b>02 モジュールとのつながり：命名規則で受け入れ基準の表を確認する</b>
+    02 モジュールでは、ステージは名詞、プロセスとステップは「動詞 + 名詞」で名付けると学びました。受け入れ基準の表と照らし合わせると、Create / Validation / Service / Resolution はすべて名詞で、
+    Create request、Assign service provider、Identify issue、Send receipt to customer はすべて動詞 + 名詞です。この表そのものが命名規則の模範解答になっています。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Challenge の原ページには受け入れ基準と 3 行の Directions しかなく、手順は書かれていません。このページ 1.1～1.9 の操作手順は、Journey map がリンクする公式ドキュメントを主な根拠にしています。
+    ドキュメントに書かれておらず、Pega Platform '25 の App Studio の標準的な動作から補った部分は紫の「補足」枠に入れてあるので、インスタンスで照らし合わせてください。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Build a Case Life Cycle <span class="en">ケースライフサイクルを組み立てる</span></h2>
+  <div class="meta">Task 1 に対応 · 約 30 分 · 原ページの小見出し：Acceptance criteria / Directions · 関連モジュール：02 Defining a Case Lifecycle、03 Inviting users to an application
+    <a href="https://academy.pega.com/challenge/building-case-life-cycle/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Challenge が示す Directions は 3 文だけです：ログインする。標準テンプレートで Assistance Request を作成する。受け入れ基準の表どおりにステージ / プロセス / ステップとペルソナを追加する。
+  以下ではこれを 9 つの小さな手順に分けます。<b>順番どおりに進めることをおすすめします</b>。まず骨組み（ステージ）を作り、次に中身（プロセス、ステップ）を埋め、最後に人（ペルソナ）を付けます。02 モジュールで学んだ「まずステージを分ける」と同じ考え方です。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 ログインしてケースタイプを作成</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、インスタンスの初期化が終わるのを待って、<code>author@gogoroad</code> / <code>pega123!</code> でログインします。ログイン後に開くのは <b>App Studio</b> です。</li>
+    <li>左のナビゲーションで <b>Case Types</b> をクリックし、右上の <span class="kbd">New</span>（または <span class="kbd">+ Add</span>）をクリックします。</li>
+    <li>ケースタイプ名に <code>Assistance Request</code> を入力し、テンプレートは <b>Standard</b>（標準テンプレート）を選んで送信します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Case Type（ケースタイプ）</b>：ある種類の業務トランザクションのテンプレートです。ここでは「Assistance Request」が「ロードサービス依頼」という業務の設計図です。顧客から依頼が来るたびに、システムはこれをもとにケースを 1 件作ります。</li>
+    <li><b>App Studio</b>：ローコードの設計環境です。この Challenge はすべてここで完結し、Dev Studio に入る必要はありません。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足：ケースタイプを新規作成するときに見えるもの</b>
+    <ul>
+      <li>Pega Platform '25 の新規作成ダイアログには、Standard のほかに GenAI / Autopilot でライフサイクルを生成する選択肢が出ることがあります。Challenge では <b>Standard</b> を使うよう明記されています。自分で一歩ずつ組み立てることが目的だからです。</li>
+      <li>作成が終わると、ケースタイプの <b>Workflow</b> タブが自動で開き、中央は <b>Life Cycle</b> ビューです。この時点ですでに <b>Create</b> ステージが 1 つあり、その中に既定のプロセス（既定の名前も Create）、プロセスの中に既定のフォームステップが 1 つあります。これが 02 モジュールの Topic 3 で学んだ「Create プロセスはそれ自体が Multi-step Form である」ということです。</li>
+      <li>ケースタイプ名は業務の名詞句にすることをおすすめします。Pega はこれをもとに内部の識別子（ケース ID のプレフィックスなど）を自動で作るので、後から名前を変えるのは少し面倒です。</li>
+    </ul>
+  </div>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 まずステージの骨組みを作る</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Life Cycle ビューで、Create ステージの右側に <span class="kbd">+ Stage</span>（または Add stage）ボタンがあります。1 回クリックするとステージが 1 つ増えるので、既定の名前を <code>Validation</code> に変えます。</li>
+    <li>これをもう 2 回繰り返し、<code>Service</code> と <code>Resolution</code> を順に追加します。</li>
+    <li>4 つのステージが左から Create → Validation → Service → Resolution の順になっていることを確認します。順番が違ったら、ステージをドラッグして並べ替えられます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Primary Stage（プライマリーステージ）</b>：ケースが通常どおり進むときに通る段階で、上部に 1 行のメインラインとして並びます。この 4 つはすべてプライマリーステージです。</li>
+    <li><b>Create Stage</b>：システムが自動で作る最初のステージで、ケースの作成に必要な情報を集めます。削除できず、ステージの遷移も設定できません。</li>
+  </ul>
+  <div class="box tip">
+    <b>先に骨組みを作る理由</b>
+    ステージは業務担当者に見せるマイルストーンです。先に 4 つのステージを並べてからプロセスを埋めていけば、いつでも「シナリオの背景」の説明と照らし合わせられます。4 つの説明が 4 つのステージに対応し、多くも少なくもありません。これでステップを埋めるときに迷わずに済みます。
+  </div>
+  <div class="box extra">
+    <b>補足：ステージのプロパティパネル</b>
+    どれかのステージをクリックすると、右側に<b>プロパティパネル</b>（contextual properties pane）が開きます。ここでステージ名を変えたり、ステージが終わった後のケースの行き先（自動で次のステージへ / ユーザーの操作を待つ / ケースを解決する）を設定したりできます。
+    この Challenge の受け入れ基準では行き先の設定は求められていないので、既定のままで構いません。ただし Pega の標準的なやり方では、最後のステージ <b>Resolution</b> の行き先は <b>Resolve the case</b> にします。そうしないと、Resolution を終えてもケースが本当には終わりません。より完全にしたいならついでに設定してもよく、採点には影響しません。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 Create ステージ：2 つのプロセス</h3>
+  <p>Create ステージにはプロセスを 2 つ置きます。1 つ目は 4 画面の Multi-step Form、2 つ目は支払い情報を集めるステップ 1 つだけのプロセスです。なぜ支払いもフォームに入れずに 2 つのプロセスに分けるのでしょうか。業務上「ロードサービスの内容を説明する」ことと「支払う」ことは別の作業なので、分けたほうがわかりやすく、将来支払いの流れだけを変えることもできるからです。</p>
+
+  <h4>操作手順 A：既定のプロセスを Create request（Multi-step Form）にする</h4>
+  <ol>
+    <li>Create ステージにある既定のプロセス（名前はたいてい Create）をクリックし、名前を <code>Create request</code> に変えます。</li>
+    <li>このプロセスにはすでに既定のフォームステップが 1 つあります。その名前を <code>Identify issue</code> に変えます。</li>
+    <li>プロセスの下にある <span class="kbd">+ Form Step</span>（または Add step）をクリックしてステップをさらに 3 つ追加し、順に <code>Identify customer</code>、<code>Identify location</code>、<code>Identify vehicle</code> と名付けます。</li>
+    <li>プロセスをクリックすると、右側のプロパティパネルの <b>General</b> タブに <b>Template</b>（ナビゲーションの形式）があり、既定は Horizontal です。4 画面のフォームなら Horizontal でも Vertical でも適しているので、既定のままで構いません。</li>
+  </ol>
+
+  <h4>操作手順 B：Enter payment information（通常のプロセス）を追加する</h4>
+  <ol>
+    <li>Create ステージにマウスを合わせ、ステージ名の右にある <span class="kbd">⋮ More</span> → <b>Add Process</b> → <b>New Process</b> をクリックします（New Multi-step Form は選ばないでください）。</li>
+    <li>新しいプロセスに <code>Enter payment information</code> と名付けます。</li>
+    <li>このプロセスで <span class="kbd">+ Step</span> をクリックし、<b>Collect information</b> を選んで、ステップに <code>Enter payment information</code> と名付けます（プロセスと同じ名前です。受け入れ基準の表がそう求めています）。</li>
+  </ol>
+
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">概念</th><th>何か</th><th>この手順での表れ</th></tr>
+    <tr><td><b>Multi-step Form</b><br>マルチステップフォーム</td><td><b>プロセスの種類</b>の 1 つです。1 つのアサインメントを複数のビューに分け、同じユーザーが順に入力していきます。</td><td>Create request というプロセス。CSR が 1 人で電話を受け、問題・顧客・場所・車両を一気に入力します。</td></tr>
+    <tr><td><b>Form Step</b></td><td>Multi-step Form の中の 1 画面です。ライフサイクルでは<b>独立したステップとは数えず</b>、フォームの 1 ページにすぎません。</td><td>Identify issue / customer / location / vehicle の 4 画面。</td></tr>
+    <tr><td><b>Collect information</b><br>情報の収集</td><td>最もよく使う<b>ステップの種類</b>です。実行時にフォームを生成し、ユーザーが入力して送信するのを待ちます。アサインメント（人が行うステップ）に属します。</td><td>Enter payment information というステップ。</td></tr>
+    <tr><td><b>Sequential Process</b><br>順次プロセス</td><td>同じステージ内の複数のプロセスは、既定では上から下の順に実行され、前のものが終わってから次が始まります。</td><td>Create request を入力し終えてから Enter payment information に進みます。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>02 モジュールとのつながり：Multi-step Form を使うか、ステップを分けるか</b>
+    02 モジュール Topic 3 の判断基準は「<b>担当者が変わるならステップを分け、同じ人が入力する量が多すぎるなら Multi-step Form を使う</b>」でした。ここでは 4 画面とも CSR が入力するので、1 つの Multi-step Form にまとめます。
+    支払い情報も CSR が入力しますが、業務上は独立した作業なので、別のプロセスにします。この手順では 2 つのやり方が 1 回ずつ登場するので、ちょうど比べられます。
+  </div>
+  <div class="box extra">
+    <b>補足：ステップの種類のメニューはどんな形か</b>
+    プロセスで <span class="kbd">+ Step</span> をクリックすると、グループ分けされたメニューが開きます。よく見るグループは <b>Collect information</b>、<b>Approve/Reject</b>、<b>Create Case</b>、それに折りたたまれた <b>Automations</b> グループ（中に Send email、Send notification、Change stage、Attach content など数十種類）です。
+    この Challenge で使うのは最初の 2 グループから 1 つずつと、Automations の Send email だけです。メニューのほかの項目は今は気にしなくて構いません。<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> で全 18 項目を用途別に 6 グループに分けています。
+  </div>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 Validation ステージ：承認ステップ</h3>
+  <p>この段階では担当者が変わります。<b>マネージャー</b>が、顧客が GoGoRoad の会員かどうかを確認します。マネージャーの動作は承認か却下の 2 つだけです。これがまさに Approve/Reject というステップの種類の用途です。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Validation ステージで <span class="kbd">+ Step</span> をクリックし、<b>Approve/Reject</b> を選びます。</li>
+    <li>ステップに <code>Validate request information</code> と名付けます。</li>
+    <li>システムがこのステップのためにプロセスを 1 つ自動で作ります。プロセス名をクリックし、<code>Validate request</code> に変えます。</li>
+    <li>このステップをクリックし、右側のプロパティパネルを <b>Flow</b> タブに切り替えます：
+      <ul>
+        <li><b>If approved then</b> は <b>Continue</b> のままにします（承認されたらメインラインを進む）。</li>
+        <li><b>If rejected then</b> で <b>Change Stage</b> を選び、<b>To</b> で <b>Approval Rejection</b> を選びます（却下されたら代替ステージへ移る）。</li>
+      </ul>
+    </li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Approve/Reject ステップ</b>：アサインメントの一種で、実行時に指定されたユーザーにケースの情報と <span class="kbd">Approve</span> / <span class="kbd">Reject</span> の 2 つのボタンを表示します。</li>
+    <li><b>Flow タブ</b>：2 つの分岐それぞれの行き先を定義します。Continue（次のステップへ）、Change Stage（あるステージへ移る）、Resolve（そのままケースを完了）から選べます。</li>
+    <li><b>Alternate Stage（代替ステージ）</b>：公式ドキュメントには、Approve/Reject ステップを追加するとライフサイクルに代替ステージが<b>自動で</b>作られ、却下の経路を受け持つと明記されています。これが受け入れ基準の表にある Approval Rejection の出どころです。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足：自動で作られる代替ステージはどんな形か</b>
+    Pega Platform '25 の標準的な動作では、Approve/Reject ステップを追加すると、メインラインの下に <b>Approval Rejection</b> という名前の代替ステージが現れます。この名前は受け入れ基準の表と同じなので、<b>変えないでください</b>。
+    ただし、中にある既定のプロセスとステップの名前や数は受け入れ基準の表と一致するとは限らず、1.7 で手で揃える必要があります。インスタンスにこのステージが自動で現れなかった場合は、手で追加します。メインラインの下の <span class="kbd">+ Add alternate stage</span> をクリックし、Approval Rejection と名付けます。
+  </div>
+  <div class="box">
+    <b>注意：Route to は変えなくてよい</b>
+    プロパティパネルの General タブには <b>Route to</b>（タスクを誰に割り当てるか）があります。この Challenge では「この段階はマネージャーが担当する」ことをペルソナで表すので（1.8 を参照）、Route to の設定は求められていません。既定の Current user のままで構いません。
+    Route to とペルソナの違いは、第 2 節の紛らわしい点のカードを参照してください。
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 Service ステージ：サービス業者の選択</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Service ステージで <span class="kbd">+ Step</span> → <b>Collect information</b> をクリックし、<code>Select service provider</code> と名付けます。</li>
+    <li>自動で作られたプロセスの名前を <code>Assign service provider</code> に変えます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <p>これは Challenge 全体でいちばん簡単な手順で、ステージ 1 つ、プロセス 1 つ、Collect information ステップ 1 つです。この手順の価値は、3 層構造の最小の形がはっきり見えることです：<b>どんなに単純なステージでも、ステップはプロセスに包まれていなければならず</b>、ステップをステージの直下に置くことはできません。</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Stage：Service</div></div>
+    <div class="lvl process"><div class="t">Process：Assign service provider</div></div>
+    <div class="lvl step"><div class="t">Step：Select service provider</div><div class="d">Collect information · アサインメント · CSR が担当</div></div>
+  </div>
+
+  <!-- 1.6 -->
+  <h3 id="t1-6">1.6 Resolution ステージ：請求とメール送信</h3>
+  <p>最後の段階には 2 つの動作があります。CSR がサービスの概要を<b>確認</b>し（人が行う）、それから<b>請求書を顧客に送ります</b>（システムが行う）。人と機械が 1 つずつで、02 モジュールで学んだ 2 大分類のステップにちょうど当たります。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Resolution ステージで <span class="kbd">+ Step</span> → <b>Collect information</b> をクリックし、<code>Review service summary</code> と名付けます。</li>
+    <li>自動で作られたプロセスの名前を <code>Invoice customer</code> に変えます。</li>
+    <li>同じプロセスでもう一度 <span class="kbd">+ Step</span> をクリックし、<b>Automations</b> を開いて <b>Send email</b> を選び、<code>Send receipt to customer</code> と名付けます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">Step</th><th>種類</th><th>誰が実行するか</th><th>実行時のふるまい</th></tr>
+    <tr><td>Review service summary</td><td>Collect information</td><td>人（CSR）</td><td>フォームが表示され、CSR が入力して送信するのを待つ</td></tr>
+    <tr><td>Send receipt to customer</td><td>Send email（Automation）</td><td>システム</td><td>ケースがここに来ると自動でメールを 1 通送り、止まらない</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足：Send email ステップのプロパティパネル</b>
+    Send email ステップをクリックすると、右側で <b>Send to</b>（宛先。ケースのメールアドレス項目か固定のアドレスを選べる）、<b>Subject</b>（件名）、<b>Message</b>（本文。ケースの項目を差し込める）の入力を求められます。
+    受け入れ基準が確認するのはステップがあることと種類が正しいことだけなので、宛先と本文は空のままでも、仮の値を入れておいても構いません。インスタンスには通常、本物のメールサーバーも設定されていません。空のままだとライフサイクルの図にエラーのマークが表示されますが、これは 02 モジュール Topic 4 で学んだ「ドラフトモードでは許される設定エラー」で、この Challenge の採点には影響しません。
+  </div>
+
+  <!-- 1.7 -->
+  <h3 id="t1-7">1.7 Approval Rejection：代替ステージ</h3>
+  <p>1.4 でマネージャーが Reject をクリックすると、ケースはこの代替ステージに移ります。業務上は 2 つのことを行います。CSR が却下の理由を記録し、それからシステムが顧客に却下のメールを送ります。構造は Resolution ステージと同じで、人が行うステップとシステムが行うステップが 1 つずつです。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>メインラインの下にある <b>Approval Rejection</b> ステージ（1.4 で自動で作られたもの、または手で追加したもの）を見つけます。</li>
+    <li>その中のプロセスの名前を <code>Reject request</code> に変えます。プロセスにすでに既定のステップがあればその名前を変え、なければ追加します。</li>
+    <li>プロセスに 2 つのステップがあるようにします：<b>Collect information</b> 型の <code>Identify reason for rejection</code> と、<b>Automations → Send email</b> 型の <code>Send rejection email</code> です。</li>
+    <li>余分な既定のステップは削除します。ステップの数が受け入れ基準の表と合わなくても不正解になります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>代替ステージ</b>はメインライン上になく、条件（ここでは「マネージャーが却下した」）を満たしたときだけ入ります。これによりメインラインはすっきり保たれ、例外の経路は別の 1 行になります。</li>
+    <li>代替ステージに入れるのは、1.4 の Flow タブの <b>Change Stage → Approval Rejection</b> があるからです。どちらか一方の設定が欠けると、却下の経路は途切れてしまいます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足：Approval Rejection が終わった後、ケースはどこへ行くか</b>
+    受け入れ基準では求められていませんが、Pega の標準的なやり方では、却下の経路を終えたら<b>ケースを完了</b>させます。Approval Rejection ステージをクリックし、プロパティパネルでステージ完了後の行き先を <b>Resolve the case</b> にします。ステータスは Resolved-Rejected を選べます。
+    そうしないと、ケースはこのステージで止まり、誰かが手で処理するのを待つことになります。この点は 02 モジュール Topic 2 の「補足：プロパティパネルの 3 つの遷移オプション」で学びました。
+  </div>
+
+  <!-- 1.8 -->
+  <h3 id="t1-8">1.8 各ステージにペルソナを設定</h3>
+  <p>ライフサイクルは組み上がりましたが、図からはまだ「どの段階を誰が担当するか」がわかりません。ペルソナは、設計図の上に参加者を示すためのものです。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Life Cycle ビューでは、各ステージのブロックの下に <b>Personas &amp; Channels</b> という領域があり、その中に <span class="kbd">+ Add Persona</span> があります。</li>
+    <li>Create ステージの下の Add Persona をクリックし、一覧から <b>CSR</b> を選びます。一覧に CSR がなければ <b>New Persona</b> を選び、名前に <code>CSR</code> を入力してアイコンを選び、送信します。</li>
+    <li>Validation ステージでは <b>Manager</b> を選びます（同じく、なければ新規作成します）。</li>
+    <li>Service、Resolution、Approval Rejection の 3 つのステージでは、すべて <b>CSR</b> を選びます。</li>
+    <li><span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Persona（ペルソナ）</b>：アプリケーションでのユーザーの種類で、たとえば CSR や Manager です。「この種類の人は流れの中でどんな役割を担い、どのチャネルを使えるか」に答えます。</li>
+    <li><b>ペルソナとステージの関連付け</b>：公式ドキュメントはこれを「<b>ドラフトの関係（draft relationship）</b>」と呼んでいます。役割は、ライフサイクルの図に各段階の参加者をわかりやすく表示することと、既定でペルソナをアプリケーションの先頭の web チャネルに結び付けることです。この種類のユーザーが本当にログインして操作できるようにするには、後でペルソナにチャネルを許可する必要があります。</li>
+  </ul>
+  <div class="box tip">
+    <b>03 モジュールとのつながり</b>
+    03 モジュールで学んだのは「実在の人をアプリケーションに招待し、ペルソナを指定する」ことでした。この Challenge はその逆で、<b>ケースタイプを設計するときに</b>、各ステージをどのペルソナが担当するかを先に宣言します。2 つを合わせて初めて完全になります。設計図で Validation は Manager が担当すると決め、それから実際のマネージャーを招待して Manager ペルソナを与えると、その人がログインして Validation 段階のタスクを処理できるようになります。
+    Dev Studio では、ペルソナは <b>Access Group</b> に当たります。
+  </div>
+
+  <!-- 1.9 -->
+  <h3 id="t1-9">1.9 保存・プレビュー・トラブル対応</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>右上の <span class="kbd">Save</span> をクリックします。保存時に App Studio は、設定エラーのないプロセスのドラフトモードを自動で解除します。</li>
+    <li>実行結果を見たいときは <span class="kbd">Preview</span> をクリックしてケースを一通り進めます。まず Create request の 4 画面のフォーム、次に支払い情報が表示され、その後ケースは Validation に入って承認待ちになります。</li>
+    <li>Challenge のページに戻り、Acceptance criteria の名前と種類を 1 行ずつ照らし合わせてから、Challenge を提出します。</li>
+  </ol>
+  <div class="box">
+    <b>注意：Save and run は使わない</b>
+    公式ドキュメントは特に注意しています。<b>Save and run</b> を頻繁に使うとケースタイプが何度も保存され、チーム開発ではほかの人の変更を上書きしてしまうおそれがあります。テストには <b>Preview</b> を使います。この Challenge は 1 人用のインスタンスですが、習慣にしておくことが大切です。
+  </div>
+  <div class="box extra">
+    <b>補足：よくあるエラーの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">現象</th><th>原因と対処</th></tr>
+      <tr><td>Approval Rejection が自動で現れない</td><td>メインラインの下の Add alternate stage をクリックして手で追加します。名前は完全に一致させる必要があります。</td></tr>
+      <tr><td>Identify customer などがフォームの 1 画面ではなく、独立したステップとして作られた</td><td>プロセスの外で + Step をクリックしてしまっています。Multi-step Form の内側の + Form Step をクリックするのが正しいやり方です。削除して追加し直してください。</td></tr>
+      <tr><td>Send email ステップに赤いエラーマークがある</td><td>宛先か本文が空です。ドラフトモードでは許され、採点には影響しません。消したいなら仮の値を入れます。</td></tr>
+      <tr><td>ペルソナの一覧に CSR / Manager がない</td><td>New Persona で新規作成します。名前は受け入れ基準の表と一致させます。</td></tr>
+      <tr><td>プロセス名とステップ名が同じ（例：Enter payment information）</td><td>これは受け入れ基準の表の要件で、エラーではありません。プロセスとステップは別の層なので、同じ名前でも構いません。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 確認テスト -->
+  <h3 id="t1-q">1.10 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Identify issue、Identify customer、Identify location、Identify vehicle の 4 つは、ケースライフサイクルでいくつのステップと数えますか？それはなぜですか？</summary>
+    <div class="ans"><b>1 つ</b>と数えます。これらは同じ Multi-step Form（Create request）の中の 4 画面の Form Step で、同じ CSR が一度に入力し、ライフサイクルでは 1 つのアサインメントに当たるからです。</div></details>
+  <details class="quiz"><summary>Q2. 受け入れ基準の表で、システムが実行するステップはどの 2 つですか？その種類は何と呼びますか？</summary>
+    <div class="ans"><b>Send receipt to customer</b> と <b>Send rejection email</b> で、種類はどちらも <b>Send email</b> です。Automations（自動化ステップ）に属し、実行時に止まらず、人の操作を必要としません。</div></details>
+  <details class="quiz"><summary>Q3. Approval Rejection というステージはどうやってできたのですか？どの種類のステージに属しますか？</summary>
+    <div class="ans"><b>Approve/Reject</b> ステップを追加したときにシステムが<b>自動で作った</b>もの（手で追加することもできる）で、<b>代替ステージ</b>に属します。マネージャーが Reject をクリックし、かつ Flow タブで Change Stage → Approval Rejection が設定されているときだけ入ります。</div></details>
+  <details class="quiz"><summary>Q4. Validation ステージはマネージャーが担当します。この Challenge ではそれをどう表しますか？どこで設定しますか？</summary>
+    <div class="ans"><b>ペルソナ</b>で表します。Life Cycle ビューの Validation ステージの下にある <b>Personas &amp; Channels</b> 領域で Add Persona をクリックし、<b>Manager</b> を選びます。ステップの Route to で表すのではありません。</div></details>
+  <details class="quiz"><summary>Q5.（補足）ケースタイプをテストするとき、Save and run ではなく Preview を使うよう勧められるのはなぜですか？</summary>
+    <div class="ans">Save and run は毎回<b>ケースタイプを保存する</b>ので、チーム開発ではほかの開発者の変更を上書きしてしまうおそれがあるからです。Preview は実行するだけで保存しません。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Challenge</td><td>チャレンジ</td><td>Academy の、実際の Pega インスタンスで手を動かして完成させ、受け入れ基準で自動採点される演習。</td></tr>
+    <tr><td>Acceptance criteria</td><td>受け入れ基準</td><td>Challenge の採点の根拠。名前と種類は完全に一致させる必要がある。</td></tr>
+    <tr><td>Case Type</td><td>ケースタイプ</td><td>ある種類の業務トランザクションのテンプレート。今回は Assistance Request。</td></tr>
+    <tr><td>Standard template</td><td>標準テンプレート</td><td>ケースタイプを新規作成するとき、GenAI で生成せず空のライフサイクルから始める。</td></tr>
+    <tr><td>Life Cycle（ビュー）</td><td>ライフサイクルビュー</td><td>App Studio のケースタイプの Workflow タブにある、ステージ / プロセス / ステップを描くキャンバス。</td></tr>
+    <tr><td>Primary Stage</td><td>プライマリーステージ</td><td>メインライン上の段階：Create、Validation、Service、Resolution。</td></tr>
+    <tr><td>Alternate Stage</td><td>代替ステージ</td><td>例外の経路の段階：Approval Rejection。</td></tr>
+    <tr><td>Process</td><td>プロセス</td><td>ステージ内の、関連するステップのまとまり。</td></tr>
+    <tr><td>Multi-step Form</td><td>マルチステップフォーム</td><td>プロセスの種類の 1 つ。複数画面、1 人、1 つのアサインメント。</td></tr>
+    <tr><td>Form Step</td><td>フォームの画面</td><td>Multi-step Form の中の 1 画面。独立したステップとは数えない。</td></tr>
+    <tr><td>Collect information</td><td>情報の収集</td><td>最もよく使うステップの種類。フォームを生成してユーザーの入力を待つ。</td></tr>
+    <tr><td>Approve/Reject</td><td>承認 / 却下</td><td>ステップの種類。ユーザーに Approve / Reject の 2 つのボタンを示し、2 つの分岐それぞれの行き先を設定する。</td></tr>
+    <tr><td>Send email</td><td>メール送信</td><td>Automations グループのステップの種類。システムが自動でメールを送る。</td></tr>
+    <tr><td>Automation</td><td>自動化</td><td>システムが実行し、人の操作を必要としないステップの総称。</td></tr>
+    <tr><td>Assignment</td><td>アサインメント</td><td>人が完了させる必要があるステップの総称。Collect information も Approve/Reject もこれに当たる。</td></tr>
+    <tr><td>Flow（タブ）</td><td>フロー</td><td>Approve/Reject ステップのプロパティパネルで「承認 / 却下の後にどこへ行くか」を定義するタブ。</td></tr>
+    <tr><td>Change Stage</td><td>ステージの変更</td><td>Flow の選択肢の 1 つ。ケースを指定のステージへ送る。</td></tr>
+    <tr><td>Route to</td><td>割り当て先</td><td>ステップのプロパティで、実行時にどのユーザー / キューが処理するかを指定する。この Challenge では設定不要。</td></tr>
+    <tr><td>Persona</td><td>ペルソナ</td><td>アプリケーションでのユーザーの種類。ステージに付けると、その段階の参加者を表す。</td></tr>
+    <tr><td>Personas &amp; Channels</td><td>ペルソナとチャネル</td><td>Life Cycle ビューで各ステージの下にある領域。ここで Add Persona する。</td></tr>
+    <tr><td>Preview</td><td>プレビュー</td><td>保存せずにケースタイプをそのまま実行して結果を見る。</td></tr>
+    <tr><td>Draft mode</td><td>ドラフトモード</td><td>プロセスの既定の状態。設定エラーがあっても実行できる。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Form Step vs Collect information ステップ</h4>
+      <p>Form Step は Multi-step Form の中の 1 画面で、複数の画面を合わせて初めて 1 つのステップになります。Collect information は独立したステップで、1 つがそのまま 1 つのアサインメントです。Create request の 4 つは前者、Enter payment information は後者です。</p>
+    </div>
+    <div class="card">
+      <h4>Approve/Reject ステップ vs Approval Rejection ステージ</h4>
+      <p>前者は Validation ステージの中のステップで、マネージャーがここでボタンを押します。後者は代替ステージで、Reject が押された後にケースが移る先です。一方は「決定」、もう一方は「決定の後の行き先」です。</p>
+    </div>
+    <div class="card">
+      <h4>Persona vs Route to</h4>
+      <p>ペルソナはステージに付ける<b>設計図上の注記</b>で、この段階にどの種類の人が参加するかを示します。Route to はステップに設定する<b>実行時の割り当てルール</b>で、タスクが実際に誰のワークリストに入るかを決めます。この Challenge で求められているのは前者だけです。</p>
+    </div>
+    <div class="card">
+      <h4>Preview vs Save and run</h4>
+      <p>Preview は実行するだけで保存せず、いつでも使えます。Save and run は毎回ケースタイプを保存するので、チーム開発ではほかの人の作業を上書きするおそれがあります。公式ドキュメントは Preview を使うよう明確に勧めています。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Self-check</span></h2>
+  <p>Challenge は自動採点なので、提出の前にこのリストで一通り確認しましょう。どの項目も Life Cycle ビューで直接確かめられます。</p>
+
+  <h3>構造の確認</h3>
+  <ul>
+    <li>☐ Case Types の一覧に <b>Assistance Request</b> があり、Standard テンプレートで作られている。</li>
+    <li>☐ メインラインに左から右へちょうど 4 つのステージ <b>Create → Validation → Service → Resolution</b> があり、余分なステージがない。</li>
+    <li>☐ メインラインの下に代替ステージが 1 つあり、名前は <b>Approval Rejection</b>。</li>
+    <li>☐ Create ステージに 2 つのプロセスがある：<b>Create request</b>（Multi-step Form）と <b>Enter payment information</b>。</li>
+    <li>☐ Create request には Identify issue、Identify customer、Identify location、Identify vehicle の 4 画面だけがあり、順番も正しい。</li>
+    <li>☐ Enter payment information プロセスに、同じ名前の Collect information ステップが 1 つある。</li>
+    <li>☐ Validation ステージのプロセスは <b>Validate request</b>、ステップは <b>Validate request information</b> で、種類は Approve/Reject。</li>
+    <li>☐ Service ステージのプロセスは <b>Assign service provider</b>、ステップは <b>Select service provider</b>。</li>
+    <li>☐ Resolution ステージのプロセスは <b>Invoice customer</b> で、Review service summary（Collect information）と Send receipt to customer（Send email）を含む。</li>
+    <li>☐ Approval Rejection のプロセスは <b>Reject request</b> で、Identify reason for rejection（Collect information）と Send rejection email（Send email）を含む。</li>
+  </ul>
+
+  <h3>ペルソナの確認</h3>
+  <ul>
+    <li>☐ Create、Service、Resolution、Approval Rejection の 4 つのステージの下に、すべて <b>CSR</b> が表示されている。</li>
+    <li>☐ Validation ステージの下に <b>Manager</b> が表示されている。</li>
+  </ul>
+
+  <h3>つながりと保存</h3>
+  <ul>
+    <li>☐ Validate request information の Flow タブ：If rejected then = Change Stage → Approval Rejection。</li>
+    <li>☐ Save をクリック済みで、右上に未保存の表示がない。</li>
+    <li>☐（任意）Preview で一通り進め、4 画面のフォームと支払いのフォームが表示され、その後ケースが Validation で承認待ちになることを確認した。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>つづりの落とし穴</b>
+    採点では大文字・小文字とスペースが区別されます。間違えやすいのは <b>Approval Rejection</b>（2 語とも大文字で始まる）、<b>Identify vehicle</b>（vehicle は小文字）、<b>Send receipt to customer</b>（Send invoice ではない）です。受け入れ基準の表から直接コピー＆ペーストすることをおすすめします。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="04.Pega-Center-out-architecture.ja.html">04. Module "Pega Center-out architecture"</a>。そこで学ぶ「まず中心のケースを作り、それから外側の UI と連携をつなぐ」という考え方が、今回まずライフサイクルを組み立て、画面の項目は後回しにする理由です。</li>
+    <li><b>ルートの次の項目</b>：<a href="06.Pega-GenAI-in-Pega-Platform.ja.html">06. Module "Pega GenAI in Pega Platform"</a>（この Challenge の Standard と Autopilot による生成の比較は、そのページの <a href="06.Pega-GenAI-in-Pega-Platform.ja.html#t2-5">2.5</a> にあります）。Pega の GenAI 機能を紹介するモジュールで、1.1 の補足枠で触れた「GenAI でケースタイプを生成する」選択肢もそこに含まれます。</li>
+    <li><b>この Challenge が属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（この Challenge の理論の土台：3 層構造、プライマリー / 代替ステージ、Multi-step Form、ドラフトモード）、
+      <a href="03.Inviting-users-to-an-application.ja.html">03. Inviting users to an application</a>（ペルソナとは何か、実在の人をどうペルソナに結び付けるか。このページの 1.8 とつながる）、
+      <a href="04.Pega-Center-out-architecture.ja.html">04. Pega Center-out architecture</a>（なぜケースがアプリケーションの中心なのか）、
+      <a href="01.Low-code-defined.ja.html">01. Low-code defined</a>（App Studio とローコード開発の位置付け）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a> と <a href="14.Creating-Views.ja.html">14. Challenge "Creating Views"</a>（今回作ったステップに項目と画面を加える）、<a href="16.Routing-Assignments-to-users.ja.html">16. Routing Assignments to users</a>（Route to の本当の使い方）、<a href="17.Designing-an-approval-Process.ja.html">17. Designing an approval Process</a>（Approve/Reject の完全な設定）、<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29. Automation shapes in the Case Life Cycle</a>（Automations メニューにある全 18 ステップの用途と使用例）、<a href="30.Automating-workflow-decisions.ja.html">30. Automating workflow decisions</a>（このページ 1.3 の Create ステージのフロー図が、そのページでフローアクションを説明する例になっている）。</li>
+    <li><b>このディレクトリで後から作成した関連ノート</b>：
+      <a href="10.The-Data-Model.ja.html">10. The Data Model</a>（Identify customer、Identify vehicle の裏で必要になる Customer、Vehicle の 2 つの data object）、
+      <a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（これらの data object を Assistance Request にどうつなぐか）、
+      <a href="12.Designing-the-Data-Model.ja.html">12. Designing the Data Model</a>（GoGoRoad 3 部作の第 2 部。今回作った Assistance Request にそのままデータモデルを加える）、
+      <a href="13.Application-user-interface-design.ja.html">13. Application user interface design</a>（今回の各ステップに自動で付く同名の Form View を、そこで詳しく説明）、
+      <a href="25.Streamlining-Case-Workflows.ja.html">25. Challenge "Streamlining Case Workflows"</a>（GoGoRoad 3 部作の第 3 部：今回 1.4 で残した Route to = Current user をマネージャーのワークキューに変え、Validate request と Select service provider の 2 つのステップに SLA を設定する）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    一度終えて採点結果が出たら、<b>インスタンスを起動し直して 2 回目をやってみてください。今度はこのページを見ず、受け入れ基準の表だけを見ます</b>。2 回目の目的は「どこで何をクリックするか」を体で覚えることです。ステージの + はどこか、Multi-step Form と通常のプロセスはどのメニューから入るか、ペルソナの領域はステージのどちら側にあるか。
+    この後の Challenge（12、14、25）はすべて同じ GoGoRoad アプリケーションの上に作るので、これらの操作は何度も出てきます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Building a Case Life Cycle」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

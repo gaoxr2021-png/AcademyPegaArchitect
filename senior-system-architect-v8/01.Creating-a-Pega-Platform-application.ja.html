@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a Pega Platform application</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a Pega Platform application</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="01.Creating-a-Pega-Platform-application.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Class hierarchy structure</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 1 つの企業、たくさんの切り口</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 クラス構造はよい設計の結果</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 5 つの層：具体から汎用へ</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Constellation：カスタマイズから設定へ</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Constellation の 4 つの構成要素</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Modular architecture and Enterprise reuse</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Enterprise reuse と 5 つのメリット</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ルール → モジュール</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 2 つの取りこみ方と「1 か所の変更が全体に及ぶ」</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Modular Situational Layer Cake</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 2 枚の 5 層図をくらべる</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 モジュールのベストプラクティス</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li><a href="#t3">3. New Pega Platform applications</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 まず設計のビジョンを持つ</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Pega Blueprint とは</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 New Application wizard の入口</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Build from a Blueprint の 5 ステップ</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 ★ ビルトオンアプリケーションとルールセットのロック</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 テンプレートの再利用とその効果</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">5. モジュール総合問題</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a Pega Platform application</h1>
+  <div class="cn">Pega Platform のアプリケーションを作る：階層化、再利用、新規作成ウィザード —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">約 50 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Enterprise Application Development</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>これは SSA ルートの最初のモジュールです。このモジュールが答える問いは：<b>1 つの企業がたくさんのアプリケーションを作るとき、どうすれば新しいアプリケーションが初日から決まりを守り、保守しやすく、再利用できるものになるか</b>、です。答えは 3 段になっています：業務と同じ形の<b>クラス階層（Class hierarchy）</b>で「汎用」と「特殊」を分けて置く。<b>モジュール化アーキテクチャ（Modular architecture）</b>で再利用できる機能をモジュールにまとめる。<b>New Application wizard</b>（<b>Pega Blueprint</b> から始めることもできる）で、こうした標準に合ったアプリケーションの骨組みを一度に作る。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>クラス階層（Class hierarchy structure）がもたらすメリットを説明する。</li>
+    <li>モジュール化アーキテクチャと企業全体での再利用（Modular architecture and Enterprise reuse）の目的を説明する。</li>
+    <li>New Application wizard で Constellation のアプリケーションを作る。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/creating-pega-platform-application/v8/in/92306/92331" target="_blank">Module: Creating a Pega Platform application (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Class hierarchy structure</td><td><a href="https://academy.pega.com/topic/class-hierarchy-structure/v1/in/92306/92331/93151" target="_blank">Topic: Class hierarchy structure (v1)</a></td><td>10 min</td></tr>
+    <tr><td>2. Modular architecture and Enterprise reuse</td><td><a href="https://academy.pega.com/topic/modular-architecture-and-enterprise-reuse/v1/in/92306/92331/93151" target="_blank">Topic: Modular architecture and Enterprise reuse (v1)</a></td><td>15 min</td></tr>
+    <tr><td>3. New Pega Platform applications</td><td><a href="https://academy.pega.com/topic/new-pega-platform-applications/v1/in/92306/92331/93151" target="_blank">Topic: New Pega Platform applications (v1)</a></td><td>20 min</td></tr>
+    <tr><td>3.4 / 3.5 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-new-application-blueprint.html" target="_blank">Docs: Creating a new application from a Blueprint ('25)</a>（Topic の本文の Note で名指しされたドキュメント。検索で追加取得）</td><td>—</td></tr>
+    <tr><td>5. モジュール総合問題</td><td>Module Quiz（Academy でオンライン受験が必要）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚で全体をつかむ</h3>
+  <p>このモジュール全体は「設計 → 生成 → 層に分けて再利用」という 1 本の鎖です：まず業務をはっきり言葉にし、ウィザードがそれをもとにアプリケーションを作り、作られたクラスとルールが自動で正しい層に置かれ、次のアプリケーションがそれを再利用できます。</p>
+  <div class="flow">
+    <div class="st">Blueprint<br><small>自然言語で業務を説明する</small></div><div class="arrow">→</div>
+    <div class="st">New Application wizard<br><small>設計を取りこみ、再利用を選ぶ</small></div><div class="arrow">→</div>
+    <div class="st process">クラス階層<br><small>層ごとに自動で作られる</small></div><div class="arrow">→</div>
+    <div class="st process">モジュール / ビルトオン<br><small>再利用できる機能</small></div><div class="arrow">→</div>
+    <div class="st res">次のアプリケーション<br><small>継承し、再利用し、作り直しを減らす</small></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">このモジュールには「5 層図」が 2 枚あります（1.3 のクラス階層と、2.4 の Modular Situational Layer Cake）。名前が似ていて層の名前がちがうので、2.5 で 1 つの表にまとめてくらべます。</p>
+
+  <div class="box tip">
+    <b>CSA ルートとのつながり</b>
+    このモジュールは CSA のいくつかのモジュールの「上級版」です：Topic 2 の階層ケーキは CSA 26 で 4 層版を学びました（<a href="../system-architect-v8/26.Modular-architecture-and-enterprise-reuse.ja.html#t1-5">26 の 1.5 4 つの層の分け方</a>）。ここではモジュールを中心にした 5 層版に変わります。Topic 3 の Blueprint は CSA 07 / 08 で一通り練習しました（<a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t3-2">07 の 3.2 4 つの扱い方</a>）。クラスと継承の基礎は <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t4-1">CSA 27 の 4 節</a>にあります。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    このページの紫の補足の枠は 3 か所です：補足 1（1.3）原ページは「番号と画像を対応させる」形式で、図の中のクラス名の例（<code>TGB-HRApps-Work-…</code> など）は本文に書かれていないため、Pega の標準の命名規則にそって補いました。補足 2（2.4）も原ページは番号付きの図で、各層が HRApps の場面でどう見えるかを補いました。補足 3（2.6）原文は Configuration Sets の名前を挙げているだけなので、CSA 41 の Configuration settings との関係を補いました。3.4、3.5 の 5 ステップと「ルールセットはロックしておく必要がある」は公式ドキュメントによるもので、原文の根拠に数えます。各 Topic の最後の "Check your knowledge" のインタラクティブな問題は取得できないため、このページの確認テストは同じ知識点にそって作ったものです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Class hierarchy structure <span class="en">クラス階層</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Class hierarchy structure / Constellation architecture
+    <a href="https://academy.pega.com/topic/class-hierarchy-structure/v1/in/92306/92331/93151" target="_blank">原ページ ↗</a></div>
+
+  <p>この節では「大企業のアプリケーションはなぜ手に負えなくなりやすいのか」を扱います：業務にはたくさんの切り口があり、アプリケーションをその切り口にそって組み立てないと、コピー＆ペーストするしかなくなります。Pega のやり方は、アプリケーションの構造を業務の構造にそのまま対応させることです。</p>
+
+  <h3 id="t1-1">1.1 1 つの企業、たくさんの切り口</h3>
+  <p>原文の例：ある家電の小売業者が、スマートフォンとノートパソコンを売り（<b>製品</b>）、店舗、オンラインストア、ソーシャルメディアで売り（<b>チャネル</b>）、顧客は複数の国にいて（<b>地域</b>）、それぞれの法域の法規を守る必要があります（<b>コンプライアンス</b>）。</p>
+  <div class="two">
+    <div class="card"><h4>層に分けないときの 2 つの悪い結果</h4><p>① 製品 / 地域 / チャネルごとにアプリケーションを 1 つずつコピーする：同じルールを N 回直すことになり、いつかずれる。② 全部を 1 つのアプリケーションに詰めこむ：if-else だらけになり、直すほど直しにくくなる。どちらのやり方も<b>規模を広げられない（do not scale）</b>。</p></div>
+    <div class="card"><h4>Pega の考え方</h4><p>業務と<b>同じ切り口</b>でアプリケーションを組み立てる：共通の方針やプロセスは汎用の層に置いて<b>再利用</b>し、製品、地域、チャネル、顧客セグメントのあいだの<b>ちがい</b>はより具体的な層に置く。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 クラス構造はよい設計の結果</h3>
+  <p>原文には覚えておきたい一文があります：<b>目標はクラス構造を作ることではなく、クラス構造はよい設計から「自然に育つ」もの</b>だ、というものです。App Studio でアプリケーション、データオブジェクト（data object）、ケースを正しく設計すれば、システムが自動でふさわしいクラス構造を作ります。</p>
+  <ul>
+    <li>だれが担当するか：システム全体のアーキテクチャの設計は、ふつう <b>Lead System Architect（LSA）</b>が担当します。SSA はそれを読み解き、正しい層にものを置けるようになる必要があります。</li>
+    <li>すでに知っていることとの関係：CSA でケースタイプやデータオブジェクトを作ったとき、システムはうしろで <code>…-Work-…</code>、<code>…-Data-…</code> のクラスを作っていました。これが「クラス構造を自動で作る」ということです。</li>
+  </ul>
+  <div class="box tip">
+    <b>CSA 27 とのつながり</b>
+    Work / Integration / Data の 3 種類のクラス、親クラスと子クラス、2 種類の継承（Pattern / Directed）は <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t4-1">CSA 27 の 4.1</a> と <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t5-1">5.1</a> で学びました。この節の「層」は、クラス名の接頭辞（pattern inheritance）で 1 段ずつつながっています。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 5 つの層：具体から汎用へ</h3>
+  <p>原ページは番号付きの図で 5 つの層を紹介しています。番号 1 がいちばん上（いちばん具体的）、5 がいちばん下（いちばん汎用）です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">層</th><th style="width:10%">任意？</th><th>何を置くか</th><th style="width:30%">原文の例</th></tr>
+    <tr><td><b>1. Implementation Layer</b><br>実装層</td><td>必須</td><td>ある事業部 / 事業ラインのためにカスタマイズした 1 つ以上のアプリケーション</td><td>アパレルの小売業者に 2 つのブランドがあり、ブランドごとに実装層を作り、ブランド専用のスタイルと方針を置く</td></tr>
+    <tr><td><b>2. Unit Layer</b><br>ユニット層</td><td>任意</td><td>ユニット全体で共用する資産。<b>Division Layer を有効にしたときだけ有効にできる</b></td><td>—</td></tr>
+    <tr><td><b>3. Division Layer</b><br>ディビジョン層</td><td>任意</td><td>ディビジョン全体で共用する資産。ディビジョンは事業ライン、地域、ブランドのどれでもよい</td><td>「顧客の苦情への期待される応答時間」という SLA のルールをここに置き、ディビジョン内のすべてのアプリケーションが使えるようにする</td></tr>
+    <tr><td><b>4. Organization Layer</b><br>組織層</td><td>必須</td><td>企業全体で共用する資産</td><td>外部の顧客データベースにアクセスする連携ポイント</td></tr>
+    <tr><td><b>5. Pega Platform Layer</b><br>プラットフォーム層</td><td>必須</td><td>ケースなどの仕事を処理するのに必要な組みこみの資産。Pega Platform 自身が使う資産もふくむ</td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原文の Note：組織、ディビジョン、ユニットの層の資産はアプリケーション（application）としてまとめられ、パッケージ化やデプロイがしやすくなります。</p>
+  <div class="box tip">
+    <b>覚え方</b>
+    上に行くほど具体的、下に行くほど汎用です。<b>ものを置くときは「ほかにだれが使うか」を考えます</b>：このアプリケーションだけが使う → 実装層。ディビジョン全体が使う → Division。全社が使う → Organization。Unit は Division に付属していて、単独では有効にできません。
+  </div>
+  <div class="box extra">
+    <b>補足 1：図のクラス名はどんな形か（原ページはここが番号と図の対応）</b>
+    Pega Platform の標準の命名規則では、それぞれの層がクラス名の中の接頭辞の一部に当たり、ハイフンでつながります：組織層は <code>TGB-</code>、ディビジョン層（有効にした場合）は <code>TGB-HR-</code>、実装層のケースのクラスは <code>TGB-HRApps-Work-Onboarding</code> のような形、データのクラスは <code>TGB-Data-Customer</code> のような形です。プラットフォーム層は Pega にもともとある <code>Work-</code>、<code>Data-</code>、<code>@baseclass</code> です。実行時にはルールをいちばん具体的なクラスから上へ探していくので（これが SSA <a href="09.Rule-resolution.ja.html">09 Rule resolution</a> で扱う内容です）、「どの層に置くか」がそのまま「だれが再利用できるか」を決めると考えられます。具体的なクラス名は練習のインスタンスを正とします。
+  </div>
+
+  <h3 id="t1-4">1.4 Constellation：カスタマイズから設定へ</h3>
+  <p>Constellation のアーキテクチャも「規模を広げられ、再利用できる」ことのためにあります。その要になるやり方は<b>まずデータモデルを定義する</b>ことです：データを先に整理してこそ、どのデータが複数のプロセスのあいだで再利用できるかが見えてきます。</p>
+  <ul>
+    <li><b>customization（カスタマイズ）から configuration（設定）へ</b>：あなたがデータモデルを設定すると、Constellation がそれをもとに UI と操作をふくむ「あらかじめ決められた（prescriptive）」エンドツーエンドの体験を作ります。</li>
+    <li>メリット：開発の時間が短くなり、チャネルをこえて体験がそろい、アップグレードがしやすくなり、保守の手間が最小になります。</li>
+    <li>Constellation にはあらかじめ設定された UI のテンプレートと、あらかじめ決められたナビゲーション、ワークフロー、情報アーキテクチャがあり、そのうしろには Pega が 40 年にわたって企業のアプリケーションを作ってきた経験があります。</li>
+  </ul>
+  <div class="box tip">
+    <b>CSA 13 とのつながり</b>
+    「データモデルが先、UI はテンプレートから作る」は、<a href="../system-architect-v8/13.Application-user-interface-design.ja.html">CSA 13 Application user interface design</a> で Center-out を実際に形にしたものです。ここではそれをアーキテクチャの面から見ます：カスタマイズが少ない = 保守が少ない = アップグレードしやすい。
+  </div>
+
+  <h3 id="t1-5">1.5 Constellation の 4 つの構成要素</h3>
+  <p>原ページの 2 枚めの番号付きの図：</p>
+  <div class="flow">
+    <div class="st">1. Constellation design system<br><small>React ベースの作り置きの UI コンポーネントとパターンのライブラリー</small></div><div class="arrow">→</div>
+    <div class="st">2. Constellation architecture<br><small>コンポーネントとバックエンドの API をつなぐ新しい UI のアーキテクチャとモデリングの体験</small></div><div class="arrow">→</div>
+    <div class="st process">3. Constellation DX API<br><small>モデル駆動の API エンドポイント</small></div><div class="arrow">→</div>
+    <div class="st res">4. Pega engine<br><small>業務ロジックを動かす</small></div>
+  </div>
+  <p>DX API は 2 種類のフロントエンドをどちらも支えます：すぐに使える Constellation の体験と、顧客が自分で作るフロントエンドです（これは SSA <a href="50.Exploring-the-DX-API.ja.html">50 Exploring the DX API</a> の内容で、DX API そのものは <a href="48.Extending-UI-options.ja.html#t5">48 の 5 節</a>にあります）。</p>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 原文は「目標はクラス構造を作ることではない」と言っています。では、クラス構造はどこから来るのですか？</summary>
+    <div class="ans"><b>よい設計の結果</b>です：App Studio でアプリケーション、データオブジェクト、ケースを正しく設計すると、システムがふさわしいクラス構造を<b>自動で作ります</b>。全体のアーキテクチャはふつう <b>LSA</b> が担当します。</div></details>
+  <details class="quiz"><summary>Q2. 5 つの層を具体から汎用の順に並べてください。任意の層はどの 2 つですか？</summary>
+    <div class="ans">Implementation → Unit → Division → Organization → Pega Platform です。<b>Division と Unit</b> が任意で、Unit は先に Division を有効にしないと有効にできません。</div></details>
+  <details class="quiz"><summary>Q3. 「顧客の苦情への応答時間」の SLA を同じディビジョンのすべてのアプリケーションで共用したい。どの層に置きますか？ 外部の顧客データベースにつなぐ連携はどの層ですか？</summary>
+    <div class="ans">SLA は <b>Division Layer</b> に置きます。企業全体で共用する連携は <b>Organization Layer</b> に置きます。</div></details>
+  <details class="quiz"><summary>Q4. 正しいか判断してください：Constellation の考え方は、いろいろなチャネルに合わせるため、開発者がなるべく多くのカスタム UI を書くことだ。</summary>
+    <div class="ans">まちがいです。Constellation は<b>カスタマイズから設定へ</b>の転換です：データモデルを設定し、それがあらかじめ決められたエンドツーエンドの体験を作ることで、一貫性、アップグレードのしやすさ、少ない保守を手に入れます。</div></details>
+  <details class="quiz"><summary>Q5.（補足）クラス名 <code>TGB-HRApps-Work-Onboarding</code> のどの部分が組織層に当たりますか？ なぜ「どの層に置くか」が再利用に影響するのですか？</summary>
+    <div class="ans"><code>TGB-</code> が組織層の接頭辞です。実行時はクラス名の接頭辞にそって<b>具体から汎用へルールを探す</b>ので、汎用の層に置くほど、多くのアプリケーションがそれを見つけられます。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Modular architecture and Enterprise reuse <span class="en">モジュール化アーキテクチャと企業全体での再利用</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 15 分 · 原ページの小見出し：Enterprise reuse / Modules and reuse explained / Modular Situational Layer Cake / Module best practices
+    <a href="https://academy.pega.com/topic/modular-architecture-and-enterprise-reuse/v1/in/92306/92331/93151" target="_blank">原ページ ↗</a></div>
+
+  <p>Topic 1 は「層に分けて置く」話でしたが、この節は「かたまりに分ける」話です：機能を再利用できるモジュールに分け、モジュールを中心にした 5 層のケーキでそれらを並べます。</p>
+
+  <h3 id="t2-1">2.1 Enterprise reuse と 5 つのメリット</h3>
+  <p><b>Enterprise reuse（企業全体での再利用）</b>：同じソフトウェアの部品（ルール、データ構造、プロセス）を、組織の中の複数のアプリケーションで使うことです。原文は 5 つのメリットを挙げていて、まとめるとより高い <b>ROI</b> になります：</p>
+  <ol>
+    <li>市場に早く出せる（Faster time to market）</li>
+    <li>作業量とコストが減る</li>
+    <li>品質と一貫性が上がる</li>
+    <li>俊敏さとコントロールが強まる</li>
+    <li>チームやプロジェクトのあいだの足並みがそろう</li>
+  </ol>
+  <p>Pega Platform は設計の段階から再利用を考えています：データタイプ、データページ、フローのルール、連携といった資産は、はじめからまとめて再利用できます。</p>
+
+  <h3 id="t2-2">2.2 ルール → モジュール</h3>
+  <div class="hier">
+    <div class="lvl top">モジュール：自己完結したアプリケーションで、業務 / 連携 / ユーティリティの機能を 1 つ届ける
+      <div class="lvl stage">関係するルールのまとまり
+        <div class="lvl process">ルール：いちばん基本の再利用できる部品で、アプリケーションのふるまいを決める</div>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li><b>ルール</b>は再利用のいちばん小さい単位です。再利用をうながすため、関係するルールを<b>モジュール</b>にまとめます。</li>
+    <li>モジュールは<b>自己完結したアプリケーション（self-contained application）</b>で、ほかのアプリケーションから独立しているので、保守も更新もしやすいです。</li>
+    <li><b>パラメーター（parameters）</b>、<b>拡張ポイント（extension points）</b>、<b>Configuration Sets</b> を使えば、コピーして書きかえなくても、モジュールを具体的な場面に合わせられます。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 2 つの取りこみ方と「1 か所の変更が全体に及ぶ」</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">やり方</th><th>説明</th></tr>
+    <tr><td>モジュールを <b>built-on application</b> として加える</td><td>あなたのアプリケーションがモジュールの「上に建ち」、その資産をそのまま継承する</td></tr>
+    <tr><td><b>New Application wizard</b> を使う</td><td>新しいアプリケーションを作るときに、再利用するアプリケーションを選ぶ（3.4、3.5 を参照）</td></tr>
+  </table>
+  </div>
+  <p>原文は 2 つの点を強調しています：① <b>どちらのやり方を選ぶかで、これらの資産をどこまで変えられるかが決まる</b>。② モジュールはもともと再利用のために作られているので、<b>モジュールの中の機能を 1 つ変えると、それを再利用しているすべてのアプリケーションにその変更が見える</b>。</p>
+  <div class="box">
+    <b>注意</b>
+    「1 か所の変更が全体に及ぶ」は再利用のメリットであると同時にリスクでもあります：モジュールを変える前に、影響の範囲をよく考える必要があります。これこそ 2.6 で、モジュールの中のほとんどのルールを Final にする理由です。
+  </div>
+
+  <h3 id="t2-4">2.4 Modular Situational Layer Cake</h3>
+  <p><b>Situational Layer Cake™</b> は、層を使ってクラスとルールを整理し、再利用、特化、拡張を支えます。Pega がすすめるのはそのモジュール版です：<b>Enterprise 層は軽く保ち</b>、組織全体で共有するものだけを置き、いちばん再利用しやすい機能はモジュールに入れます。原ページの番号付きの図（1 がいちばん具体的）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">層</th><th>何を置くか</th></tr>
+    <tr><td><b>1. Innovation applications</b></td><td>いちばん具体的な層：地域のちがい、各事業ユニットの方針、製品ラインのバリエーション、顧客セグメントなどのための特化したアプリケーション</td></tr>
+    <tr><td><b>2. Business applications</b></td><td>アプリケーションのより大きな業務の背景に合わせてカスタマイズしたケース、モジュール、ルール</td></tr>
+    <tr><td><b>3. Modular applications</b></td><td>企業全体での再利用のために設計した戦略的な資産。プロジェクトの IT チームが作る企業専用のアプリケーションや、エンジニアが作るアクセラレーター（accelerator）のアプリケーションでもよい</td></tr>
+    <tr><td><b>4. Enterprise layer</b></td><td>すべてのアプリケーションに共通の資産だけを置く：シングルサインオン（SSO）の連携、会社全体のブランドに関係するルール</td></tr>
+    <tr><td><b>5. Pega Platform</b></td><td>すべての部分がプラットフォームとその基礎のルールの層の上に建っている。すぐに使えるワークフローの自動化機能をふくむ</td></tr>
+  </table>
+  </div>
+  <p>原文の結論：各層と、<b>層どうしがどう継承し合うか</b>を理解することは、Pega で開発するうえでの基本です。この整理のしかたはルールの再利用を高め、いくつかの要素をより大きくカスタマイズできるようにもします。</p>
+  <div class="box extra">
+    <b>補足 2：HRApps の場面で見てみる（原ページはここが番号と図の対応）</b>
+    SSA の練習の場面（TGB 社の HR アプリケーション）から類推すると：Enterprise 層には TGB の SSO ログインとブランドのテーマを置きます。Modular 層には「Customer / Employee のデータのモジュール」「身元調査の連携のモジュール」（練習に出てくる CreditCheck のような連携の機能）があると考えられます。Business 層は HRApps そのもので、採用や入社手続きといったケースタイプを置きます。Innovation 層は、ある地域や子会社のための HRApps の特化版です。これは理解を助けるための類推にすぎず、練習のインスタンスの実際の構造は Dev Studio の Application Structure のページを正とします（次のモジュール 02 でこのページを開きます）。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ 2 枚の 5 層図をくらべる</h3>
+  <p>Topic 1 と Topic 2 にはそれぞれ 5 層図が 1 枚あり、初心者はいちばん層の名前を混同しやすいところです。2 枚が答えているのは別々の問いです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">位置</th><th style="width:34%">Class hierarchy structure（1.3）</th><th style="width:34%">Modular Situational Layer Cake（2.4）</th></tr>
+    <tr><td>答える問い</td><td>企業の<b>組織の構造</b>をどうクラスに対応させるか</td><td>一群の<b>アプリケーション</b>のあいだでどう分担し、だれがだれを再利用するか</td></tr>
+    <tr><td>1（いちばん具体的）</td><td>Implementation Layer</td><td>Innovation applications</td></tr>
+    <tr><td>2</td><td>Unit Layer（任意）</td><td>Business applications</td></tr>
+    <tr><td>3</td><td>Division Layer（任意）</td><td>Modular applications</td></tr>
+    <tr><td>4</td><td>Organization Layer</td><td>Enterprise layer</td></tr>
+    <tr><td>5（いちばん汎用）</td><td>Pega Platform Layer</td><td>Pega Platform</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">共通点：どちらも「上が具体、下が汎用」で、いちばん下はどちらも Pega Platform、Organization / Enterprise 層はどちらも全社で共用するものを置きます。ちがい：前者は組織（ディビジョン、ユニット）で切り、後者は機能（モジュール、業務、イノベーション）で切ります。この対照表はこのページでまとめたもので、原文の表ではありません。</p>
+  <div class="box tip">
+    <b>CSA 26 とのつながり</b>
+    CSA 26 で学んだ Situational Layer Cake は 4 層版で、要点は「バランスを取るべき 2 つの力」（<a href="../system-architect-v8/26.Modular-architecture-and-enterprise-reuse.ja.html#t1-4">26 の 1.4</a>）とモジュールとビルトオン（<a href="../system-architect-v8/26.Modular-architecture-and-enterprise-reuse.ja.html#t1-6">26 の 1.6</a>）でした。SSA のこの版はモジュールを独立した 1 つの層にし、Enterprise 層を軽くすることを強調しています。
+  </div>
+
+  <h3 id="t2-6">2.6 モジュールのベストプラクティス</h3>
+  <p>まず業務の要求を理解し、それからモジュールを適切な粒度で設計します。アプリケーションが複数あるときは、それらのアプリケーションのあいだで<b>変わらない</b>要素を見つけて再利用します。よくある 3 種類のモジュール：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">種類</th><th>焦点</th><th style="width:30%">例</th></tr>
+    <tr><td><b>Data object Module</b></td><td><b>1 つの実体</b>を中心にした再利用できる資産</td><td>顧客、口座、注文。Customer Module は顧客データの検索、取得、更新を支える</td></tr>
+    <tr><td><b>Integration Module</b></td><td><b>1 つのシステムとの連携</b>を中心にした再利用できる資産</td><td>ある外部システムとの接続</td></tr>
+    <tr><td><b>Utility Module</b></td><td><b>ユーティリティの機能</b>を実行する</td><td>文書管理。Messaging Module は決まったメッセージを送ったり編集したりする</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原文は Data object Module の説明を "Business Modules include…" と書いていますが、同じ種類を指しています。</p>
+  <ul>
+    <li><b>モジュールにはふつうケースタイプを入れません</b>：ケースタイプは具体的なワークフローと結びついていて、拡張しないと再利用しにくく、入れると更新の管理が難しくなります。</li>
+    <li><b>モジュールの中のほとんどのルールを Final にして</b>、変えられないようにします。</li>
+    <li>どうしてもカスタマイズが必要なふるまいは、<b>Configuration Sets</b> で支えます。</li>
+  </ul>
+  <div class="box tip">
+    <b>覚え方</b>
+    モジュールの 3 つの「しない」：<b>ケースタイプを入れない、自由に変えさせない（Final）、コピーしてカスタマイズしない（Configuration Sets を使う）</b>。
+  </div>
+  <div class="box extra">
+    <b>補足 3：Configuration Sets とは</b>
+    原文は名前を挙げているだけです。Pega Platform の標準の動きでは、Configuration Set は <b>Configuration setting</b>（スイッチ、しきい値、URL のようなアプリケーションの単位で設定できるパラメーター）のまとまりで、再利用する側はモジュールのルールを変えず、パラメーターの値を変えるだけでふるまいを調整できると考えられます。CSA 41 で Configuration settings の作り方と Condition Builder での参照のしかたを学びました（<a href="../system-architect-v8/41.Creating-and-setting-application-variables.ja.html#t1-1">41 の 1.1</a>、<a href="../system-architect-v8/41.Creating-and-setting-application-variables.ja.html#t1-3">1.3 Configurations landing page</a>）。
+  </div>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ルールとモジュールはどんな関係ですか？ モジュールはなぜ保守しやすいのですか？</summary>
+    <div class="ans">ルールはいちばん基本の再利用の部品で、関係するルールをモジュールにまとめます。モジュールは<b>自己完結したアプリケーション</b>で、<b>ほかのアプリケーションから独立している</b>ので、保守も更新もしやすいです。</div></details>
+  <details class="quiz"><summary>Q2. モジュールの資産を自分のアプリケーションに取りこむやり方は 2 つ、何ですか？ どちらを選ぶかで何が変わりますか？</summary>
+    <div class="ans"><b>built-on application</b> として加えるか、<b>New Application wizard</b> を使うかです。選んだやり方で、<b>これらの資産をどこまで変えられるか</b>が決まります。</div></details>
+  <details class="quiz"><summary>Q3. Modular Situational Layer Cake で、SSO ログインの連携と会社のブランドのルールはどの層に置きますか？ なぜこの層は「軽く」するのですか？</summary>
+    <div class="ans"><b>Enterprise layer</b> に置きます。この層はすべてのアプリケーションに継承されるので、本当に全社共通のものだけを置くべきです。再利用できる業務の機能は <b>Modular applications</b> の層に置きます。</div></details>
+  <details class="quiz"><summary>Q4. 正しいか判断してください：再利用を最大にするため、ケースタイプもモジュールに入れるべきだ。</summary>
+    <div class="ans">まちがいです。ケースタイプは具体的なワークフローと結びついていて、拡張しないと再利用しにくく、モジュールに入れると更新の管理が難しくなります。だから<b>モジュールにはふつうケースタイプを入れません</b>。</div></details>
+  <details class="quiz"><summary>Q5.（補足）あるモジュールのほとんどのルールが Final になっていますが、再利用する側はあるふるまいを調整したいと考えています。どうしますか？</summary>
+    <div class="ans"><b>Configuration Sets</b>（Configuration settings のまとまり）で調整できるパラメーターを出し、再利用する側はルールではなくパラメーターの値を変えます。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. New Pega Platform applications <span class="en">Pega Platform のアプリケーションを新しく作る</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 20 分 · 原ページの小見出し：Pega Blueprint overview / Using Blueprint to create an application / Reusing application designs / Impact of using Blueprint · 3.4、3.5 は公式ドキュメントによる
+    <a href="https://academy.pega.com/topic/new-pega-platform-applications/v1/in/92306/92331/93151" target="_blank">原ページ ↗</a></div>
+
+  <p>前の 2 つの節は「アプリケーションはどんな形であるべきか」の話でしたが、この節は「そういうアプリケーションをどう早く作るか」の話です：まず Blueprint で設計をはっきりさせ、それから New Application wizard で作ります。</p>
+
+  <h3 id="t3-1">3.1 まず設計のビジョンを持つ</h3>
+  <p>原文の最初の見方：新しいアプリケーションは<b>はっきりした設計のビジョン（design vision）</b>から始まります。Blueprint は共同作業の場を用意し、チームが早い段階で足並みをそろえ、業務の要求を記録し、アイデアを再利用できる設計に変えるのを助けます。<b>数時間のうちに</b>構想から最初のアプリケーションの構造まで進め、前もっての設計の作業量も減ります。</p>
+
+  <h3 id="t3-2">3.2 Pega Blueprint とは</h3>
+  <ul>
+    <li>生成 AI と業界のベストプラクティスでアプリケーションの設計を速める <b>SaaS のツール</b>です。</li>
+    <li>テンプレートを提案し、カスタマイズした設計を作ります：<b>ケースタイプ、ケースライフサイクル、データモデル、データオブジェクト、ペルソナ</b>。</li>
+    <li><b>Pega のインスタンスもログインも要らず</b>、業務と IT がいっしょに業務の目標を決められます。</li>
+    <li>設計は編集でき、企業の中で共有でき、<b>Pega Platform にそのまま書き出して</b>開発の出発点にできます。</li>
+    <li>Blueprint は App Studio を補うもので、早い段階の共同作業をよくし、機能するアプリケーションをより早く形にします。</li>
+  </ul>
+  <div class="box tip">
+    <b>CSA 07 / 08 とのつながり</b>
+    Blueprint の 6 つのステップ（Application Context → Workflows → Workflow Details → Data → Personas → Summary）は <a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-1">CSA 07 の 2.1</a> で学び、<a href="../system-architect-v8/08.Building-an-application-with-Blueprint.ja.html">CSA 08</a> で一通り練習しました。この節の重点は Blueprint の中身ではなく、「プラットフォームに取りこむ」側にあります。
+  </div>
+
+  <h3 id="t3-3">3.3 New Application wizard の入口</h3>
+  <p>App Studio で <b>New Application wizard</b> を使って新しいアプリケーションを作ります。原文が示すパスはナビゲーションメニューの <span class="kbd">Application</span> › <span class="kbd">New Application</span> です。公式ドキュメントの書き方は「App Studio のヘッダーでアプリケーション名をクリックし、<span class="kbd">New Application</span> をクリックする」で、同じ入口です。選択肢は 2 つ：</p>
+  <div class="two">
+    <div class="card"><h4>Build with an existing Blueprint</h4><p>Blueprint の設計がすでにあり、アップロードするか選ぶかして、それをもとにアプリケーションを作る（ドキュメントではボタン名が <b>Build from a Blueprint</b>）。</p></div>
+    <div class="card"><h4>Create your own Blueprint</h4><p>まだ設計がないので、まず Blueprint で自然言語で業務を説明し、Pega GenAI に提案のケースタイプ、データモデル、ペルソナを作ってもらう。</p></div>
+  </div>
+  <p>Blueprint から始める価値：わかりやすい言葉で要求を説明し、AI が作った設計の提案を受け取って、すばやく試作し、業務と IT の足並みをそろえ、すばやく改善をくり返せます。ワークフローはチャネルをこえて再利用できる設計になります。</p>
+
+  <h3 id="t3-4">3.4 Build from a Blueprint の 5 ステップ</h3>
+  <p>以下は公式ドキュメント Creating a new application from a Blueprint にそって整理したものです。前提：Blueprint で設計を作り、<code>.blueprint</code> のファイルをダウンロードしてあること。</p>
+  <div class="flow">
+    <div class="st">Step 1<br><small>Select a Blueprint</small></div><div class="arrow">→</div>
+    <div class="st">Step 2<br><small>Case Types</small></div><div class="arrow">→</div>
+    <div class="st">Step 3<br><small>Data Objects</small></div><div class="arrow">→</div>
+    <div class="st">Step 4<br><small>Personas</small></div><div class="arrow">→</div>
+    <div class="st res">Step 5<br><small>Configurations</small></div>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">ステップ</th><th>すること</th></tr>
+    <tr><td>Step 1 Select a Blueprint</td><td>新しいファイルをアップロードする（Select a Blueprint to upload）か、システムにアップロード済みのものを選ぶ。<b>Application name</b> を変えられる。<b>Built-on application</b> の一覧で、資産を再利用するアプリケーションを 1 つ選べる</td></tr>
+    <tr><td>Step 2 Case Types</td><td>ケースタイプごとに Build action を選ぶ：<code>Build from Blueprint</code>（設計どおりに新しく作る）/ <code>Inherit from existing</code>（ビルトオンアプリケーションのケースタイプを継承する）/ <code>Do not build</code>。Clone an existing Case Type もできる</td></tr>
+    <tr><td>Step 3 Data Objects</td><td>上と同じで、<code>Reuse from existing</code> が 1 つ増える：ビルトオンアプリケーションのデータオブジェクトに直接リンクし、<b>新しいアプリケーションには自分のクラスを作らない</b>。Add an existing data object もできる</td></tr>
+    <tr><td>Step 4 Personas</td><td><code>Build from Blueprint</code> / <code>Do not build</code> の 2 種類だけ</td></tr>
+    <tr><td>Step 5 Configurations</td><td>新しいアプリケーションの基本の設定と構造（クラスの層など）を確かめ、確認したら送信する</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px"><code>Inherit from existing</code>、<code>Reuse from existing</code>、Clone は、Step 1 で別のビルトオンアプリケーションを選んだときにだけ出てきます。これが 2.3 の「選んだやり方でどこまで変えられるかが決まる」です：Inherit は自分のクラスを持つので上書きでき、Reuse は自分のクラスを持ちません。</p>
+
+  <h3 id="t3-5">3.5 ★ ビルトオンアプリケーションとルールセットのロック</h3>
+  <p>ドキュメントは Step 1 に <b>IMPORTANT</b> を 1 つ書いています：ビルトオンアプリケーションを選んだときは、<b>ビルトオンアプリケーションのすべてのルールセットがロック（locked）されていることを確かめる</b>こと。そうでないと、App Studio でルールを保存するときにエラーになります。ブランチの設定（branch preferences）が既定で有効になっているからです。</p>
+  <ul>
+    <li>理由：再利用されるアプリケーションは「ほかの人の完成品」です。そのルールセットが開いていると、新しいアプリケーションでの変更がそこに書きこまれ、それを再利用するすべてのアプリケーションに影響しかねません（2.3 の「1 か所の変更が全体に及ぶ」）。ロックしておけば、変更は自分のルールセットかブランチにしか入りません。</li>
+    <li>ルールセットのバージョンのロックと Lock and Roll は、まさに次のモジュール <a href="02.Application-versioning.ja.html">02 Application versioning</a> の内容で、セットの Challenge <a href="03.Skimming-a-Ruleset.ja.html">03 Skimming a Ruleset</a> で実際に操作します。</li>
+  </ul>
+  <div class="box tip">
+    <b>CSA 07 / 23 とのつながり</b>
+    Build / Inherit / Reuse / 作らない、の 4 つの扱い方は <a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t3-2">CSA 07 の 3.2</a> ですでにくらべました。Submit したあと内容がブランチに入ることは <a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t3-4">07 の 3.4</a>、ブランチそのものは <a href="../system-architect-v8/23.Team-application-development.ja.html#t2-3">CSA 23 の 2.3</a> にあります。
+  </div>
+
+  <h3 id="t3-6">3.6 テンプレートの再利用とその効果</h3>
+  <p><b>Reusing application designs</b>：アプリケーションは<b>テンプレート（template）</b>として保存できます。ほかの人がテンプレートから新しいアプリケーションを作ると、すでにあるロジック、データ、ペルソナを継承します。再利用できる Blueprint のテンプレートがあれば、組織は毎回ゼロから始めるのではなく、実績のある設計の上に広げていけます。</p>
+  <p>原文が挙げる 4 つの効果：</p>
+  <ul>
+    <li>アプリケーションの設計と試作が速くなる</li>
+    <li>業務と IT が早い段階で足並みをそろえられる</li>
+    <li>設計を再利用でき、書き出せるので、開発が速くなる</li>
+    <li>ベストプラクティスを保ちながら、リリースまでの時間を縮める</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">ドキュメントの Before you begin にも書かれています：既存のアプリケーションをテンプレートとして使いたいときは、先にそのビルトオンアプリケーションを再利用できるように設定しておく必要があります（Configuring applications for reuse）。</p>
+
+  <h3 id="t3-q">3.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Pega Blueprint は Pega Platform の機能のページの 1 つですか？ 使うにはインスタンスへのログインが必要ですか？</summary>
+    <div class="ans">ちがいます。<b>SaaS のツール</b>で、<b>Pega のインスタンスもログインも要りません</b>。設計ができたら書き出して Pega Platform に取りこめます。</div></details>
+  <details class="quiz"><summary>Q2. New Application wizard の入口はどこですか？ 選択肢は何と何ですか？</summary>
+    <div class="ans">App Studio の <b>Application › New Application</b>（ドキュメントでは：ヘッダーでアプリケーション名をクリック › New Application）です。選択肢は <b>Build with an existing Blueprint</b> と <b>Create your own Blueprint</b> です。</div></details>
+  <details class="quiz"><summary>Q3. Step 3 Data Objects で、Inherit from existing と Reuse from existing のちがいは何ですか？</summary>
+    <div class="ans">Inherit：新しいアプリケーションに<b>自分のクラスがあり</b>、ビルトオンアプリケーションのデータオブジェクトを継承し、上書きできます。Reuse：ビルトオンアプリケーションのデータオブジェクトに<b>リンク</b>してその資産を再利用し、<b>新しいアプリケーションには自分のクラスがありません</b>。どちらも Step 1 でビルトオンアプリケーションを選んでいることが条件です。</div></details>
+  <details class="quiz"><summary>Q4. ビルトオンアプリケーションを選んだのに、そのルールセットがロックされていないと、どうなりますか？</summary>
+    <div class="ans">App Studio でルールを保存するときに<b>エラーになります</b>。ブランチの設定が既定で有効だからです。だから先に<b>ビルトオンアプリケーションのすべてのルールセットをロック</b>しておきます。</div></details>
+  <details class="quiz"><summary>Q5. アプリケーションをテンプレートとして保存すると、どんなメリットがありますか？</summary>
+    <div class="ans">ほかの人がテンプレートをもとに新しいアプリケーションを作り、<b>すでにあるロジック、データ、ペルソナを継承</b>できます。ゼロから始めずに、実績のある設計の上に広げていけます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Class hierarchy structure</td><td>クラス階層</td><td>業務の切り口で組み立てたクラスの層。よい設計の結果で、システムが自動で作る</td></tr>
+    <tr><td>Implementation / Unit / Division / Organization Layer</td><td>実装層 / ユニット層 / ディビジョン層 / 組織層</td><td>具体から汎用へ。Unit と Division は任意で、Unit は Division に付属する</td></tr>
+    <tr><td>Pega Platform Layer</td><td>プラットフォーム層</td><td>ケースを処理するのに必要な組みこみの資産</td></tr>
+    <tr><td>Lead System Architect（LSA）</td><td>リードシステムアーキテクト</td><td>ふつうシステム全体のアーキテクチャの設計を担当する</td></tr>
+    <tr><td>Constellation design system</td><td>Constellation のデザインシステム</td><td>React ベースの作り置きの UI コンポーネントのライブラリー</td></tr>
+    <tr><td>Constellation DX API</td><td>DX API</td><td>モデル駆動の API で、すぐに使える UI と自作のフロントエンドを支える</td></tr>
+    <tr><td>Enterprise reuse</td><td>企業全体での再利用</td><td>同じ部品を組織の中の複数のアプリケーションで使い、ROI を高める</td></tr>
+    <tr><td>Module</td><td>モジュール</td><td>自己完結したアプリケーションで、業務 / 連携 / ユーティリティの機能を 1 つ届ける</td></tr>
+    <tr><td>Modular Situational Layer Cake</td><td>モジュール版の階層ケーキ</td><td>Innovation / Business / Modular / Enterprise / Platform の 5 層</td></tr>
+    <tr><td>Built-on application</td><td>ビルトオンアプリケーション</td><td>あなたのアプリケーションがその上に建ち、その資産を継承する</td></tr>
+    <tr><td>Final</td><td>最終（上書き不可）</td><td>ルールの利用可能性の 1 つで、付けるとほかの場所で上書きできない</td></tr>
+    <tr><td>Configuration Sets</td><td>構成セット</td><td>調整できるパラメーターのまとまりで、再利用する側がルールを変えずにふるまいをカスタマイズできる</td></tr>
+    <tr><td>Pega Blueprint</td><td>Blueprint</td><td>GenAI で動く SaaS の設計ツールで、プラットフォームに書き出せる</td></tr>
+    <tr><td>New Application wizard</td><td>新規アプリケーションのウィザード</td><td>App Studio でアプリケーションを作る入口で、Blueprint から始められる</td></tr>
+    <tr><td>Build from Blueprint / Inherit from existing / Reuse from existing / Do not build</td><td>設計どおりに作る / 継承する / 再利用する / 作らない</td><td>ウィザードでケースタイプ、データオブジェクトごとに選ぶ Build action</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Class hierarchy の 5 層 vs Modular Layer Cake の 5 層</h4><p>前者は<b>組織の構造</b>で切り（ディビジョン、ユニット）、後者は<b>機能</b>で切る（モジュール、業務、イノベーション）。どちらも上が具体で下が汎用、いちばん下はプラットフォーム。</p></div>
+    <div class="card"><h4>Organization Layer vs Enterprise layer</h4><p>位置は同じくらいで、どちらも全社で共用するものを置く。Layer Cake は Enterprise 層を<b>軽く</b>することを特に強調し、再利用できる機能は Modular 層にまかせる。</p></div>
+    <div class="card"><h4>Inherit from existing vs Reuse from existing</h4><p>Inherit は<b>自分のクラス</b>があり上書きできる。Reuse は<b>リンク</b>するだけで、自分のクラスがない。ペルソナにはどちらもない。</p></div>
+    <div class="card"><h4>Blueprint vs New Application wizard</h4><p>Blueprint はプラットフォームの外にある <b>SaaS の設計ツール</b>。ウィザードはプラットフォームの中（App Studio）にある<b>アプリケーションを作る入口</b>で、設計を取りこむ役目。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy でオンライン受験が必要です。ここでは場面を変えます：ある保険グループに自動車保険と生命保険の 2 つの事業部があり、3 つの国で営業しています。</p>
+  <details class="quiz"><summary>Q1. グループは自動車保険の請求と生命保険の請求の 2 つのアプリケーションを作ります。「グループ全体で統一した顧客マスターデータへのアクセス」は、クラス階層のどの層に置きますか？</summary>
+    <div class="ans"><b>Organization Layer</b> です。企業全体で共用します。</div></details>
+  <details class="quiz"><summary>Q2. 自動車保険の事業部の中のすべてのアプリケーションで共用する「請求受付の期限の SLA」はどの層に置きますか？ Division Layer を有効にしていなかったら？</summary>
+    <div class="ans"><b>Division Layer</b> に置きます。Division を有効にしていなければこの層はなく（Unit も有効にできない）、Organization 層か各アプリケーションの実装層に置くしかありません。前者だと生命保険からも見え、後者だと重複します。これはまさに、層は業務の切り口にそって設計すべきだということを示しています。</div></details>
+  <details class="quiz"><summary>Q3. IT チームは「外部の車両評価システムとの接続」を再利用できる機能にしたいと考えています。どの種類のモジュールにしますか？ Layer Cake のどの層に置きますか？</summary>
+    <div class="ans"><b>Integration Module</b> にして、<b>Modular applications</b> の層に置きます。</div></details>
+  <details class="quiz"><summary>Q4. 2 つの事業部で再利用しやすいように、「請求」のケースタイプもこのモジュールに入れようと言う人がいます。どう答えますか？</summary>
+    <div class="ans">すすめません。ケースタイプは具体的なワークフローと結びついていて、拡張しないと再利用しにくく、更新の管理も難しくなります。<b>モジュールにはふつうケースタイプを入れず</b>、請求のケースタイプは Business 層のそれぞれのアプリケーションに置きます。</div></details>
+  <details class="quiz"><summary>Q5. モジュールの中の評価のルールはすでに Final ですが、ある国ではちがう評価のインターフェースのアドレスを使いたい。どうしますか？</summary>
+    <div class="ans"><b>Configuration Sets</b> でインターフェースのアドレスを設定できるパラメーターにし、その国のアプリケーションはパラメーターの値を変えるだけにします。</div></details>
+  <details class="quiz"><summary>Q6. 業務の側はまだ何の設計もなく、今日から始めたいと考えています。新しいアプリケーションはどこから始めますか？</summary>
+    <div class="ans">New Application wizard で <b>Create your own Blueprint</b> を選び、自然言語で要求を説明して、Pega GenAI にケースタイプ、データモデル、ペルソナの提案を作ってもらい、それをプラットフォームに取りこみます。</div></details>
+  <details class="quiz"><summary>Q7. Blueprint で生命保険の請求のアプリケーションを作り、自動車保険の請求のアプリケーションをビルトオンに選びました。Step 3 で「顧客」のデータオブジェクトは自動車保険のアプリケーションのものをそのまま使い、自分のクラスを作りたくない。何を選びますか？ 前提は何ですか？</summary>
+    <div class="ans"><b>Reuse from existing</b> を選びます。前提：Step 1 でビルトオンアプリケーションを選んでいて、かつビルトオンアプリケーションの<b>ルールセットがすべてロックされている</b>こと。そうでないとルールの保存でエラーになります。</div></details>
+  <details class="quiz"><summary>Q8. だれかがモジュールの中の評価のルールを変えたら、次の日に生命保険のアプリケーションのふるまいも変わりました。これは何を示していますか？</summary>
+    <div class="ans">モジュールは再利用のために作られていて、<b>変更はそれを再利用するすべてのアプリケーションに見えます</b>。これは再利用の価値であると同時にリスクでもあるので、モジュールのルールはなるべく Final にし、変える前に影響の範囲を見積もり、バージョン管理（次のモジュール）でリリースをコントロールします。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：ありません。これが SSA ルートの 01 番めの項目です（前提は CSA ルートで、<a href="../system-architect-v8/index.ja.html">CSA の進捗表</a>）。</li>
+    <li><b>ルートの次の項目</b>：<a href="02.Application-versioning.ja.html">02. Module "Application versioning"</a>（3.5 でふれた「ルールセットのロック」をそこで詳しく扱う）、続いて <a href="03.Skimming-a-Ruleset.ja.html">03. Challenge "Skimming a Ruleset"</a>。このモジュールの原ページにはセットの Challenge がありません。</li>
+    <li><b>このモジュールが属する Mission</b>：Application Development Intermediate v6（SSA ルートの最初の入れ子の Mission）。</li>
+    <li><b>CSA ルートの関連ノート</b>：
+      <a href="../system-architect-v8/26.Modular-architecture-and-enterprise-reuse.ja.html">CSA 26 Modular architecture and enterprise reuse</a>（4 層版の階層ケーキ、2.5 とくらべる）、
+      <a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.ja.html">CSA 07 Accelerating application building with Pega Blueprint</a>（Blueprint の 6 ステップとウィザードの 4 つの扱い方）、
+      <a href="../system-architect-v8/08.Building-an-application-with-Blueprint.ja.html">CSA 08 Building an application with Blueprint</a>（実際の練習）、
+      <a href="../system-architect-v8/27.Creating-a-Rule.ja.html">CSA 27 Creating a Rule</a>（クラス、継承、ルールセットの基礎）、
+      <a href="../system-architect-v8/41.Creating-and-setting-application-variables.ja.html">CSA 41 Creating and setting application variables</a>（Configuration settings、補足 3 とくらべる）。</li>
+    <li><b>あとで詳しく学ぶモジュール</b>：<a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>（ルールセットがアプリケーションの中でどう整理されるか。1.2 で、ウィザードが作るのは 2 つのアプリケーションと 2 つの組織のルールセットだと確かめる）、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（層にそってルールを探す完全なアルゴリズム）、<a href="48.Extending-UI-options.ja.html">48 Extending UI options</a> と <a href="50.Exploring-the-DX-API.ja.html">50 Exploring the DX API</a>（1.5 の DX API。もとは 48 と書いていたのは 2026-12-05 の 2 回の追加登録の前の古い番号で、2026-12-06 に直した）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    どれかの練習のインスタンスにログインしたら、Dev Studio で Configure › Application › Structure を開き、このページの 1.3 の 5 層の表と照らし合わせて、今のアプリケーションのクラスの接頭辞がそれぞれどの層に当たるかを見つけましょう。次のモジュール 02 は同じページの Ruleset Stack タブから始まります。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating a Pega Platform application」モジュール (v8) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

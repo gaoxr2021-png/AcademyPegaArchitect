@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building an application with Blueprint</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Building an application with Blueprint</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="08.Building-an-application-with-Blueprint.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Building an Application with Blueprint</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂功能描述</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并打开 Blueprint</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Application Context</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Workflows：只留两个</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 生命周期</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Case 设置与附件分类</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ SLA 与 Assignment 路由</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 业务洞察与报表预览</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 ★ Case Data Model</a></li>
+    <li class="lvl2"><a href="#t1-10">1.10 Data &amp; Integrations</a></li>
+    <li class="lvl2"><a href="#t1-11">1.11 Personas 的三个标签</a></li>
+    <li class="lvl2"><a href="#t1-12">1.12 预览与 Dark fancy 主题</a></li>
+    <li class="lvl2"><a href="#t1-13">1.13 Summary、History、导出</a></li>
+    <li class="lvl2"><a href="#t1-q">1.14 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Building an application with Blueprint</h1>
+  <div class="cn">用 Blueprint 设计一个应用 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task（验收分 3 组）</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Blueprint</span>
+    <span class="tag">场景：U+ Hotels（TMCS）</span>
+  </div>
+
+  <p>这是路线上第一个"设计"类 Challenge：不在 App Studio 里搭东西，而是在 <b>Pega Blueprint</b> 里，把一段业务需求描述变成一份完整的应用设计，最后导出 <b>PDF</b> 和 <b>Blueprint 文件</b>。它把 <a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2">07 的 Topic 2</a> 六个步骤全部走一遍。和以往的 GoGoRoad 不同，这次的场景是酒店业的 U+ Hotels。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>你是 U+ Hotels（酒店和旅行服务商）的 <b>Solution Designer</b>（方案设计师）。真实项目里你会和干系人开会、在 Blueprint 里边谈边改；这个 Challenge 省去了开会，直接给你一份<b>汇总后的功能描述</b>（Consolidated Functional Description），作为 Blueprint 的输入。描述的要点：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">描述里的段落</th><th>讲了什么</th></tr>
+    <tr><td><b>Objective</b></td><td>用一个统一的全渠道 Pega 应用，管好住客从预订前咨询到离店后互动的全过程，并加快新合作物业的接入。<b>这一版只做两个初始工作流</b>。</td></tr>
+    <tr><td><b>Core Case Types</b></td><td>两个：<b>Complaint Resolution</b>（投诉处理：SLA 监控、根因分析、跨部门协作）和 <b>Partner Onboarding</b>（合作伙伴接入：合规验证、合同管理、初始库存同步）。</td></tr>
+    <tr><td><b>Comprehensive Data Objects</b></td><td>五个：Guest Profiles、Reservation Records、Service Request Logs、Property Asset Management、Partner Profiles（各自内容见 1.1）。</td></tr>
+    <tr><td><b>Omnichannel Experience</b></td><td>坐席用统一桌面；住客用自助门户和聊天机器人（网页、移动、社交）。市场部批准使用开箱即用的 <b>"Dark fancy"</b> 主题。</td></tr>
+    <tr><td><b>Automation and Management</b></td><td>四项：智能路由与升级、自动识别住客与下一最佳行动、自适应的服务补救（按严重度、会员等级给补偿）、对接 PMS / GDS / 中央预订库 / 老 CRM 的集成框架。</td></tr>
+    <tr><td><b>Expected Outcomes</b></td><td>提升 NPS / CSAT、缩短平均处理时长（AHT）、加快合作物业上线、提高首次解决率（FCR）。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>功能描述原文请到 Academy 页面复制</b>
+    1.3 要把这段描述<b>完整粘贴</b>进 Blueprint 的 Functional description。本页只做了中文拆解，没有转载原文：请打开 <a href="https://academy.pega.com/challenge/building-application-blueprint/v2/in/96211" target="_blank">Challenge 原页面</a>，从 "Objective" 复制到 "Expected Outcomes" 最后一条。
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Role</th><th>User name</th><th>Password</th></tr>
+    <tr><td>Solution Designer</td><td><code>author@tmcs.com</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>先点 Log In 等实例初始化</b>
+    这个 Challenge 要你自己启动 Pega 实例，初始化最多 5 分钟。注意账号是 <b>tmcs</b> 域，不是前面 Challenge 的 gogoroad。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>用 Pega Blueprint 这类 Pega GenAI 工具加速应用开发。</li>
+    <li>设计一份高保真（high-fidelity）的 Blueprint。</li>
+    <li>把 Blueprint 同时导出为 PDF 和 Blueprint 文件。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">本页章节</th><th>原页面 / 官方文档</th></tr>
+    <tr><td>0. 概览、验收、1.1</td><td><a href="https://academy.pega.com/challenge/building-application-blueprint/v2/in/96211" target="_blank">Challenge: Building an application with Blueprint (v2)</a></td></tr>
+    <tr><td>Journey map 文档合集</td><td><a href="https://docs.pega.com/category/pa-psda-building-app-with-blueprint" target="_blank">docs.pega.com: Building an application with Blueprint</a>（15 篇，下面挑了 10 篇）</td></tr>
+    <tr><td>1.3</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/application-context.html" target="_blank">Defining the context of your application</a></td></tr>
+    <tr><td>1.4</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/blueprint-case-types.html" target="_blank">Configuring Case Types</a></td></tr>
+    <tr><td>1.5</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configure-case-lifecycles.html" target="_blank">Configuring the Case Lifecycles</a></td></tr>
+    <tr><td>1.6</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/defining-attachment-categories.html" target="_blank">Defining attachment categories</a>（合集里没有，是 Case Lifecycles 那篇的子页）</td></tr>
+    <tr><td>1.7、1.8、1.12</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/blueprint-whats-new.html" target="_blank">Pega Blueprint release notes</a>（合集里的说明页都没写 SLA、路由、报表、主题，只有 release notes 提到）</td></tr>
+    <tr><td>1.9</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configure-data-model-case-types.html" target="_blank">Configuring the Data Model for your Case Types</a></td></tr>
+    <tr><td>1.10</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configure-data-model.html" target="_blank">Configuring Data Objects and integrations</a>、<a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configuring-data-model-data-objects.html" target="_blank">Configuring the Data Model for your Data Objects</a></td></tr>
+    <tr><td>1.11</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/blueprint-personas.html" target="_blank">Defining the Personas for your business process</a>、<a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configuring-access-rights-persona.html" target="_blank">Configuring the access rights of a Persona</a></td></tr>
+    <tr><td>1.13</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/blueprint-summary.html" target="_blank">Downloading your Blueprint</a>、<a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/viewing-changelog.html" target="_blank">Viewing the changelog</a></td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <p>原页面写 "1 Task"，但验收标准分成三组，相当于三个阶段。英文原样保留，判分按它。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">组</th><th>Acceptance criteria</th><th style="width:12%">本页</th></tr>
+    <tr><td rowspan="2"><b>Task 1</b><br>建 Blueprint</td><td>The application purpose is selected as <code>Travel Management Customer Support</code>, the provided functional description is entered, and the organization name is entered as <code>UPlus Hotels</code>.</td><td><a href="#t1-3">1.3</a></td></tr>
+    <tr><td>Blueprint workflows are generated from the provided details.</td><td><a href="#t1-3">1.3</a> / <a href="#t1-4">1.4</a></td></tr>
+    <tr><td rowspan="8"><b>Task 2</b><br>细化</td><td>Blueprint-generated Case Types for TMCS display with valid lifecycles (Stages and Steps).</td><td><a href="#t1-5">1.5</a></td></tr>
+    <tr><td>Case Types have complete details and relevant settings, such as attachment categories.</td><td><a href="#t1-6">1.6</a></td></tr>
+    <tr><td>Case Types have clear Service-Level Agreement (SLA) expectations and assignment routing in Steps.</td><td><a href="#t1-7">1.7</a></td></tr>
+    <tr><td>Workflow details include business insight requirements and preview the expected report outcomes in live preview contexts.</td><td><a href="#t1-8">1.8</a></td></tr>
+    <tr><td>The Data Model displays fields and relationships relevant to TMCS, including calculated values.</td><td><a href="#t1-9">1.9</a></td></tr>
+    <tr><td>Data Objects and integrations are available with defined sources, and you can review or edit them.</td><td><a href="#t1-10">1.10</a></td></tr>
+    <tr><td>Personas display with configurable settings, and are assigned to Case Types, Data Objects, and channels.</td><td><a href="#t1-11">1.11</a></td></tr>
+    <tr><td>The application preview reflects the configured TMCS solution and the approved theme.</td><td><a href="#t1-12">1.12</a></td></tr>
+    <tr><td rowspan="3"><b>Task 3</b><br>收尾</td><td>The summary page displays the correct application context along with the workflows, Data Objects, and Personas.</td><td><a href="#t1-13">1.13</a></td></tr>
+    <tr><td>The Blueprint history shows revisions.</td><td><a href="#t1-13">1.13</a></td></tr>
+    <tr><td>The Blueprint is exported as both a PDF and a Blueprint file after the validation checks pass.</td><td><a href="#t1-13">1.13</a></td></tr>
+  </table>
+  </div>
+
+  <h3>13 条验收 → 其实是 Blueprint 的六个步骤</h3>
+  <p>按"在 Blueprint 的哪一步做"重新归组，就能看出这其实是把 07 讲的六个步骤各走一遍，每一步多做一点细化：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">Blueprint 步骤</th><th>要做的事</th><th style="width:12%">验收条</th><th style="width:22%">背后的模块概念</th></tr>
+    <tr><td>Application Context</td><td>Industry 选 Other，目的、描述、组织名填对，生成</td><td>Task 1 两条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-2">07 的 2.2</a></td></tr>
+    <tr><td>Workflows</td><td>确认只有两个 Case Type</td><td>Task 1 第二条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-3">07 的 2.3</a></td></tr>
+    <tr><td rowspan="4">Workflow Details</td><td>生命周期合格</td><td>Task 2 第 1 条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-4">07 的 2.4</a>、<a href="02.Defining-a-Case-Lifecycle.html#t2-1">02 的 2.1</a></td></tr>
+    <tr><td>Settings：附件分类等</td><td>第 2 条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-4">07 的 2.4</a> 末段</td></tr>
+    <tr><td>Step 上的 SLA 和路由；报表需求和预览</td><td>第 3、4 条</td><td><a href="19.Completing-work-on-time.html#t1-2">19 的 1.2</a>、<a href="16.Routing-Assignments-to-users.html">16</a></td></tr>
+    <tr><td>Case Data Model：字段、关系、计算值</td><td>第 5 条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-5">07 的 2.5</a>、<a href="11.Creating-a-data-relationship.html">11</a></td></tr>
+    <tr><td>Data &amp; Integrations</td><td>五个 Data Object 都有来源</td><td>第 6 条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-5">07 的 2.5</a>、<a href="10.The-Data-Model.html#t2-5">10 的 2.5</a></td></tr>
+    <tr><td>Personas</td><td>Settings 里配 Case / Data / Channels</td><td>第 7 条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-6">07 的 2.6</a></td></tr>
+    <tr><td>Preview</td><td>预览体现方案，主题是 Dark fancy</td><td>第 8 条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t4-3">07 的 4.3</a></td></tr>
+    <tr><td>Summary</td><td>核对汇总、看 History、导出两种文件</td><td>Task 3 三条</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-7">07 的 2.7</a></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">全部在 Blueprint 里完成，不进 App Studio，也不做导入（导入是 07 的 Topic 3，本题不考）。</p>
+
+  <h3>做完之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">Blueprint：UPlus Hotels · Travel Management Customer Support</div><div class="d">Industry = Other；功能描述 = Academy 给的全文</div></div>
+    <div class="lvl stage"><div class="t">Workflows（2）：Complaint Resolution、Partner Onboarding</div><div class="d">各有完整的 Stage / Step、附件分类、Step 上的 SLA 和路由、报表需求、Case 字段（含计算字段和引用字段）</div></div>
+    <div class="lvl process"><div class="t">Data Objects（5）+ Integrations</div><div class="d">Guest Profiles、Reservation Records、Service Request Logs、Property Asset Management、Partner Profiles，每个都有来源（Pega(Local) 或外部系统）</div></div>
+    <div class="lvl alt"><div class="t">Personas</div><div class="d">每个都配了 Case Access、Data Access、Channels</div></div>
+    <div class="lvl step"><div class="t">Summary → History 有记录 → Download PDF + Download Blueprint</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>和 06、07 模块的衔接</b>
+    第 1 组对应 <a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-2">07 的 2.2</a>（行业不在列表就选 Other、把描述写详细）；第 2 组对应 07 的 <a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-3">2.3</a> 到 <a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-6">2.6</a>；第 3 组对应 <a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-7">2.7</a>。"AI 出初稿、人审改"的原则来自 <a href="06.Pega-GenAI-in-Pega-Platform.html#t1-3">06 的 1.3</a>：本题判的不是 AI 生成了什么，而是你有没有把它改到符合描述。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以 Journey map 的官方文档为准（2026-08 更新）。但有四条验收在合集的说明页里<b>找不到操作说明</b>：Step 上的 SLA 和路由（1.7）、报表预览（1.8）、主题（1.12）、导出前的 validation checks（1.13）。前三项在 <b>release notes</b> 里有原话可以证明功能存在，位置和按钮名是推断；第四项连 release notes 都没提。这些推断全部放在紫色框，并标<b>"待截图核实"</b>，共 5 处：补充一（1.2 从实例打开 Blueprint）、补充二（1.7 SLA 和路由的入口）、补充三（1.8 报表的位置）、补充四（1.12 主题设置）、补充五（1.13 validation checks）。另外 1.1、1.9 到 1.11 里"哪个 Data Object 接哪个系统、建哪些 Persona"是按描述给出的设计建议，不是标准答案。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Building an Application with Blueprint <span class="en">用 Blueprint 设计 TMCS 应用</span></h2>
+  <div class="meta">对应 Task 1 · 约 20 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：06、07，以及 02、10、11、16、19
+    <a href="https://academy.pega.com/challenge/building-application-blueprint/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 有 13 步，基本就是把验收条换成动词。本页按 Blueprint 的步骤顺序拆成 12 节。建议<b>先读 1.1</b>，把描述拆清楚，后面每一步审 AI 建议时都拿它对照。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂功能描述：每一段落到 Blueprint 的哪一步</h3>
+  <p>功能描述不只是"粘进去就完事"的输入。Task 2 的每条验收，其实都在检查 Blueprint 的产出是否<b>体现了描述里的某一段</b>。下面这张对照表是做这道题的地图：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">描述里说了什么</th><th style="width:22%">落到 Blueprint 的哪里</th><th>审 AI 建议时检查什么</th></tr>
+    <tr><td>只做两个工作流：Complaint Resolution、Partner Onboarding</td><td>Workflows</td><td>Case Type 恰好这两个，多的删掉（1.4）</td></tr>
+    <tr><td>投诉：SLA 监控、根因分析、跨部门协作</td><td>生命周期 + Step 的 SLA</td><td>有根因分析的 Step、有分派给其他部门的 Step、Step 上有 SLA（1.5、1.7）</td></tr>
+    <tr><td>接入：合规验证、合同管理、初始库存同步</td><td>生命周期</td><td>三件事各有 Stage 或 Step；合规不过要有例外路径（1.5）</td></tr>
+    <tr><td>五个 Data Object 及其内容</td><td>Data &amp; Integrations</td><td>五个都在；各自字段贴合描述（1.10）</td></tr>
+    <tr><td>Guest Profiles 里的"计算出的客户终身价值"</td><td>Data Object 字段</td><td>有一个 <b>Calculated</b> 字段（1.9、1.10）</td></tr>
+    <tr><td>智能路由：按技能、空闲、VIP 身份派给最合适的坐席</td><td>Step 的路由</td><td>投诉的处理 Step 路由不是"随便派"（1.7）</td></tr>
+    <tr><td>服务补救：按严重度、会员等级、运营约束给补偿</td><td>生命周期的 Decision / 审批</td><td>有决定补偿方式的 Step（1.5）</td></tr>
+    <tr><td>对接 PMS、GDS、中央预订库、老 CRM</td><td>Integrations</td><td>相应 Data Object 的来源是外部系统（1.10）</td></tr>
+    <tr><td>坐席桌面、住客自助门户、聊天机器人，网页 / 移动 / 社交</td><td>Personas › Channels</td><td>坐席和住客的渠道不同（1.11）</td></tr>
+    <tr><td>"Dark fancy" 主题</td><td>Preview</td><td>预览里用的是它（1.12）</td></tr>
+    <tr><td>Expected Outcomes：NPS、AHT、FCR……</td><td>报表需求</td><td>报表能回答这些指标（1.8）</td></tr>
+  </table>
+  </div>
+  <p>描述里的生命周期线索不多，但足够判断 AI 给的初稿有没有漏东西。下面两条是按描述里的关键词排出来的"应该出现的事"，不是标准答案：</p>
+  <div class="flow">
+    <div class="st"><div class="name">受理投诉</div><div class="who">识别住客、记录渠道和类别</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">分级与路由</div><div class="who">紧急度、情绪、VIP</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">调查</div><div class="who">根因分析、跨部门协作</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">服务补救</div><div class="who">按严重度和会员等级定补偿</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">解决</div><div class="who">回访、关闭</div></div>
+  </div>
+  <div class="flow">
+    <div class="st"><div class="name">受理申请</div><div class="who">合作物业资料</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">合规验证</div><div class="who">资质、证照</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">合同管理</div><div class="who">起草、审批、签署</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">库存同步</div><div class="who">房间库存初始同步</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">上线</div><div class="who">激活合作伙伴</div></div>
+    <div class="arrow">↘</div>
+    <div class="st alt"><div class="name">合规未通过</div><div class="who">例外路径</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">Primary Stage 线索</span>
+    <span style="--c:#c2255c">Alternate Stage 线索</span>
+    <span style="--c:#495057">Resolution</span>
+  </div>
+
+  <h3 id="t1-2">1.2 登录并打开 Blueprint</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Challenge 页点 Log In，等实例初始化。</li>
+    <li>User name 填 <code>author@tmcs.com</code>，Password 填 <code>pega123!</code>。</li>
+    <li>在页头点<b>应用名</b>，选 <b>Create new Application from Blueprint</b>（Directions 原文）。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：从实例里打开 Blueprint（待截图核实）</b>
+    07 和官方文档的入口都是 pega.com/blueprint 的 Dashboard（<span class="kbd">Build a Blueprint</span> → <span class="kbd">Create a Blueprint</span>）。这个 Challenge 的 Directions 却让你从 Pega 实例的页头进入，说明练习实例集成了 Blueprint。按 Directions 的措辞推断：点完后打开的是同一套 Blueprint 界面，后面的六个步骤和文档一致。如果打开的是 Dashboard，就再点 Create a Blueprint。以实际界面为准，截图后可以把这里改成正文。
+  </div>
+
+  <h3 id="t1-3">1.3 Application Context（Task 1 判分）</h3>
+  <p>为什么要选 Other：酒店业不在 Blueprint 的行业磁贴里，07 的 2.2 说过，这时选 Other，靠<b>功能描述</b>提供上下文。这也是这段描述写得这么长的原因。</p>
+  <h4>操作步骤（文档 + Directions）</h4>
+  <ol>
+    <li>Industry 点 <b>Other</b> 磁贴（Directions 原文 "Set the industry to Other"），点 <span class="kbd">Next</span>。Other 下若还要选子行业或部门，选最接近的即可，验收不看。</li>
+    <li><b>Application purpose</b> 选 <code>Travel Management Customer Support</code>。</li>
+    <li><b>Functional description</b> 粘贴从 Academy 复制的全文（见概览的灰框）。</li>
+    <li><b>Organization name</b> 填 <code>UPlus Hotels</code>。<b>Language</b> 保持英语。</li>
+    <li>点 <span class="kbd">Next</span>，Blueprint 生成工作流（验收 "Blueprint workflows are generated from the provided details"）。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Application purpose 是"选"不是"写"</b>：验收原文是 "is selected as"。它可能出现在建议列表里（选了 Other 后 Blueprint 会按上下文给几个目的选项），点它即可。如果列表里没有，再手工输入同样的文字。</li>
+    <li>选了预置目的后，Blueprint 可能先<b>自动建议</b>一段描述（文档原话）。那段要整个<b>替换</b>成 Academy 给的描述，否则生成的工作流不会是投诉和接入。</li>
+    <li>组织名写 <b>UPlus</b>，不是 U+。描述正文里写 U+ Hotels，但验收要的是 UPlus Hotels。</li>
+    <li>如果之后回来改这一步，会出现 <b>Regenerate Blueprint</b>，点了会重新生成全部资产，后面的细化全没了（<a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-2">07 的 2.2</a>）。所以这一步一次填对。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Workflows：只留两个 Case Type</h3>
+  <p>描述明确说 "This version of the application will tackle only two initial workflows"。GenAI 看到"全生命周期""预订""服务请求"这些词，很可能多建议几个 Case Type（比如预订修改、服务请求）。验收第一条写的是 "Blueprint-generated Case Types for TMCS"，按描述就是这两个。</p>
+  <h4>操作步骤（文档）</h4>
+  <ol>
+    <li>在导航路径点 <b>Workflows</b>（生成后通常已经在这一步）。</li>
+    <li>核对清单：应有 <code>Complaint Resolution</code> 和 <code>Partner Onboarding</code>（名字可能略有不同，如 Guest Complaint Resolution，意思对即可）。</li>
+    <li>多出来的 Case Type：磁贴 <b>More › Delete</b>。缺了某个：<span class="kbd">Add a Case Type</span>，名字和描述照功能描述写。</li>
+    <li>点磁贴检查描述。描述要能看出 SLA 监控、根因分析、跨部门协作（投诉）和合规、合同、库存同步（接入）。改描述后点 <span class="kbd">Save and Regenerate Case Lifecycle</span>，让生命周期按新描述生成；没改内容就点 <span class="kbd">Save</span>。</li>
+    <li><b>不要</b>点底部的 Generate More。</li>
+    <li>点 <span class="kbd">Next</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>Case Type = 一类可重复的业务流程的模板（<a href="02.Defining-a-Case-Lifecycle.html#t1-2">02 的 1.2</a>）。投诉和接入是两类完全不同的工作，各自一个 Case Type。</li>
+    <li>Save 和 Save and Regenerate 的区别见 <a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t2-3">07 的 2.3</a>：现在还没手工改生命周期，Regenerate 没有损失；1.5 之后就别再用了。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 Workflow Details ①：生命周期</h3>
+  <p>"valid lifecycles (Stages and Steps)" 的意思是：每个 Case Type 都有一条从受理到解决的完整主线，Stage 和 Step 都有、命名合规、有例外路径。用 1.1 的两条线索对照 AI 的初稿。</p>
+  <h4>操作步骤（文档）</h4>
+  <ol>
+    <li>导航路径点 <b>Workflow Details</b>，在 <b>Define workflow details for:</b> 列表选 Complaint Resolution。</li>
+    <li>在 <b>Case Lifecycle</b> 标签逐个检查 Stage、Process、Step。</li>
+    <li>缺 Stage：生命周期右侧 Add Stage 图标 → 选 <b>Primary</b> 或 <b>Alternate</b> → 填名 → Save。</li>
+    <li>缺 Process：Stage 栏 <b>Actions › Add Process</b>。</li>
+    <li>缺 Step：Process 里 <span class="kbd">Add Step</span> → 选 <b>Type</b>；展开 Step，<b>Name</b> 用动词开头，<b>Notes</b> 写这一步做什么。</li>
+    <li>对 Partner Onboarding 重复。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">描述里的事</th><th style="width:22%">适合的 Step Type</th><th>为什么</th></tr>
+    <tr><td>受理投诉、填写物业资料</td><td>Collect information</td><td>人填表单</td></tr>
+    <tr><td>合同审批、大额补偿审批</td><td>Approve/Reject</td><td>经理决定通过与否（<a href="17.Designing-an-approval-Process.html">17</a>）</td></tr>
+    <tr><td>按严重度和会员等级决定补偿</td><td>Decision</td><td>描述里叫 automated decision matrix，可引用 Business Rule（<a href="30.Automating-workflow-decisions.html">30</a>）</td></tr>
+    <tr><td>同步房间库存</td><td>Automation 或 Robotic Automation</td><td>系统自动完成，不派给人</td></tr>
+    <tr><td>通知住客处理结果</td><td>Send notification</td><td>多渠道通知</td></tr>
+    <tr><td>等合作方签回合同</td><td>Wait</td><td>暂停到某事发生（<a href="39.Pausing-and-resuming-Case-processing.html">39</a>）</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 02、05 的衔接</b>
+    检查标准和你在 <a href="05.Building-a-Case-Life-Cycle.html">05</a> 手工搭的一样：Stage 是名词、Step 是动词 + 名词（<a href="02.Defining-a-Case-Lifecycle.html#t1-4">02 的 1.4</a>）；主线走到 Resolution，例外放 Alternate Stage（<a href="02.Defining-a-Case-Lifecycle.html#t2-1">02 的 2.1</a>）。07 的 2.4 第 3 条最佳实践原话就是"有清楚的起点、Resolution Stage 和例外路径"。
+  </div>
+
+  <h3 id="t1-6">1.6 Workflow Details ②：Case 设置与附件分类</h3>
+  <p>"complete details and relevant settings, such as attachment categories"：Case Type 的描述要完整，Settings 里的附件分类要贴合业务。投诉要收照片、收据；接入要收证照、合同。</p>
+  <h4>操作步骤（文档 Defining attachment categories）</h4>
+  <ol>
+    <li>Workflow Details 里选 Case Type，点 <span class="kbd">Settings</span>。</li>
+    <li>在 <b>Settings: &lt;Case Type 名&gt;</b> 对话框点 <b>Attachments</b> 标签。</li>
+    <li>每个分类点一次 <b>Add attachment category</b>，输入名字。</li>
+    <li>点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Case Type</th><th>可以加的附件分类（建议）</th></tr>
+    <tr><td>Complaint Resolution</td><td>Guest evidence（照片、视频）、Receipts and invoices、Correspondence、Compensation records</td></tr>
+    <tr><td>Partner Onboarding</td><td>Property licenses、Compliance certificates、Signed contracts、Inventory files</td></tr>
+  </table>
+  </div>
+  <p>文档里同一个 Workflow Details 还有几项设置：<b>Case creation fields</b>（建 Case 时就要的字段，如投诉渠道、住客）、<b>Case hierarchy</b>（子 Case Type）、<b>release planning</b>。验收说 "such as"，附件分类是必做的例子；顺手把 Case creation fields 也配上，"complete details" 更稳。</p>
+
+  <h3 id="t1-7">1.7 ★ SLA 与 Assignment 路由</h3>
+  <p>这条验收是描述里"SLA 监控"和"智能路由与升级"的落地。两件事都挂在<b>人工 Step（Assignment）</b>上：自动化 Step 没有人要催，也没有人要派。</p>
+  <h4>功能是怎么来的（release notes 原文要点）</h4>
+  <ul>
+    <li><b>Support for SLAs</b>：AI Assistant 能为 Assignment 定义<b>目标完成时间</b>（target）和<b>最长允许完成时间</b>（maximum），并为每个目标配升级动作：<b>提高紧急度、发通知、转派 Assignment</b>。</li>
+    <li><b>Support for all Assignment routing options</b>：Blueprint 支持全部的 Assignment 路由选项。</li>
+  </ul>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>打开 <b>Blueprint AI Assistant</b>（合集里的 Conversational application design with Blueprint AI Assistant），用自然语言描述，例如：为 Complaint Resolution 的处理 Step 设 SLA，目标 4 小时、最长 24 小时，超过目标提高紧急度，超过最长时间转给主管；路由给有对应技能的客服坐席队列，VIP 住客优先。</li>
+    <li>审核 AI Assistant 改出来的结果，对不对的标准见下表。</li>
+    <li>Partner Onboarding 的合规审核、合同审批 Step 同样设一次（时间可以长些，比如以天计）。</li>
+    <li>每个人工 Step 都要有明确的路由去向（某个 Persona、某个 Work Queue 或某个人）。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：SLA 和路由的入口（待截图核实）</b>
+    合集里的说明页都没写这两项在 Step 上的哪个面板，只有 release notes 说 AI Assistant 能配。按 Blueprint 的界面推断：展开 Step 后，除 Name 和 Notes 外可能还有 SLA 和 Routing 两块可以手工设；如果没有，就用 AI Assistant。最保底的做法是 07 的 2.4 第 4 条最佳实践：<b>用 Notes 把路由和 SLA 写下来</b>。不过验收写的是 "clear SLA expectations and assignment routing in Steps"，最好让它们成为 Step 的设置，而不只是一段说明。
+  </div>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Blueprint 的说法</th><th style="width:22%">平台里的名字</th><th>在哪学过</th></tr>
+    <tr><td>target completion time</td><td>Goal</td><td><a href="19.Completing-work-on-time.html#t1-2">19 的 1.2</a></td></tr>
+    <tr><td>maximum allowed completion time</td><td>Deadline</td><td><a href="19.Completing-work-on-time.html#t1-2">19 的 1.2</a></td></tr>
+    <tr><td>urgency increase</td><td>Urgency 增量</td><td><a href="19.Completing-work-on-time.html#t1-4">19 的 1.4</a></td></tr>
+    <tr><td>notification / assignment transfer</td><td>Escalation actions</td><td><a href="19.Completing-work-on-time.html#t1-5">19 的 1.5</a>、<a href="20.Escalating-late-work.html">20</a></td></tr>
+    <tr><td>assignment routing</td><td>路由到 worklist / work queue</td><td><a href="16.Routing-Assignments-to-users.html">16</a></td></tr>
+  </table>
+  </div>
+  <p>描述里的"按技能、空闲、VIP 身份"是三种路由思路：按技能对应<b>技能路由</b>，按空闲对应<b>负载均衡</b>，VIP 则是用条件决定路由去向或提高紧急度。Blueprint 里写清楚意图即可，具体规则导入后在平台里实现。</p>
+
+  <h3 id="t1-8">1.8 业务洞察与报表预览</h3>
+  <p>验收原文 "include business insight requirements and preview the expected report outcomes in live preview contexts" 和 release notes 里一段话几乎一字不差：Blueprint 新增了报表功能，让团队提前看到报表需求，把 Case 设计和业务洞察需求对齐，包括在 live preview 里预览报表结果。配图标题是 Reports 标签概览、报表配置、live preview 区。</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Workflow Details 里找 <b>Reports</b> 标签（与 Case Lifecycle、Case Data Model 并列）。</li>
+    <li>按描述的 Expected Outcomes 加报表需求，例如：投诉按严重度和类别的数量、平均解决时长（对应 AHT）、SLA 达成率、补偿金额汇总；合作物业从申请到上线的天数。</li>
+    <li>打开 live preview，在报表 / dashboard 区看预期的报表结果。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：报表的位置（待截图核实）</b>
+    release notes 只说有 "Reports tab"，没说它在 Blueprint 的哪一步。按验收把它叫 "Workflow details include business insight requirements" 推断，它在 Workflow Details 里，每个 Case Type 各有一份。07 的 4.3 视频里，客服预览的 dashboard 标签会显示 GenAI 模拟的报表，那就是"预览报表结果"的地方。
+  </div>
+  <h4>涉及的概念</h4>
+  <p>报表要能回答描述里的指标。NPS / CSAT 需要 Case 里有满意度字段，AHT 需要开始和结束时间，FCR 需要"是否一次解决"字段。<b>报表需求反过来决定 Data Model 要收什么字段</b>，这是 1.9 加字段的一个依据。</p>
+
+  <h3 id="t1-9">1.9 ★ Case Data Model：字段、关系、计算值</h3>
+  <p>这条验收有三个关键词：<b>fields</b>（字段贴合业务）、<b>relationships</b>（Case 引用 Data Object）、<b>calculated values</b>（至少有计算字段）。AI 初稿通常有前者，后两者常常要自己加。</p>
+  <h4>操作步骤（文档）</h4>
+  <ol>
+    <li>Workflow Details 里选 Complaint Resolution，点 <b>Case Data Model</b> 标签。</li>
+    <li>检查字段清单。缺的点 <span class="kbd">Add a Field</span>；改的点那一行的 <b>More › Edit</b>。</li>
+    <li><b>加关系字段</b>：Field Type 选 <b>Data › Guest Profiles</b>，<b>Number of Records</b> 选 <b>Single</b>（一个投诉对应一位住客）；再加 <b>Data › Reservation Records</b>（Single，投诉针对哪次预订）。</li>
+    <li><b>加计算字段</b>：例如 Resolution time (hours)，类型 Decimal，<b>How is this field captured?</b> 选 <b>Calculated</b>，Description 写算法（关闭时间减受理时间）。</li>
+    <li><b>加 Picklist</b>：例如 Severity，选 <b>Picklist</b> 并给至少两个选项（Low / Medium / High / Critical）。补偿方式也可以做成 Picklist（Loyalty points / Statement credit / Meal voucher），这三个选项就是描述里的例子。</li>
+    <li>关键字段勾 <b>Primary</b>（如 Severity、Guest），导入后用来生成默认 View。</li>
+    <li>对 Partner Onboarding 同样处理：引用 <b>Data › Partner Profiles</b>（Single）和 <b>Data › Property Asset Management</b>（Multiple，一家物业多类资产）；计算字段如 Days to onboard。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Blueprint 里的选择</th><th>等于平台里的什么</th><th style="width:16%">在哪学过</th></tr>
+    <tr><td>Field Type = Data › 某 Data Object</td><td>data relationship 字段（Data reference）</td><td><a href="11.Creating-a-data-relationship.html">11</a></td></tr>
+    <tr><td>Number of Records = Single / Multiple</td><td>Single record / List of records</td><td><a href="11.Creating-a-data-relationship.html">11</a></td></tr>
+    <tr><td>Calculated</td><td>计算字段（导入后在平台里补公式或 Declare Expression）</td><td><a href="09.Capturing-and-presenting-data.html">09</a>、<a href="33.Using-Decision-tables-and-Decision-trees.html">33</a></td></tr>
+    <tr><td>Primary</td><td>Primary Fields</td><td><a href="14.Creating-Views.html#t1-3">14 的 1.3</a></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Blueprint 里的 Calculated 只是标记"这个值是算出来的"并写清算法，不会真的写公式。公式在导入后用平台的计算字段实现。</p>
+
+  <h3 id="t1-10">1.10 Data &amp; Integrations：每个 Data Object 都有来源</h3>
+  <p>"available with defined sources"：五个 Data Object 都在，而且每个都说清楚数据从哪来。描述里点名了四个外部系统，这一步把它们接上。</p>
+  <h4>操作步骤（文档）</h4>
+  <ol>
+    <li>导航路径点 <b>Data &amp; Integrations</b>。</li>
+    <li>在 <b>Integrations</b> 区点 <span class="kbd">Add System</span>，按需加 PMS、GDS、Central Reservation Database、Legacy CRM（AI 可能已经建议了）。</li>
+    <li>在 <b>Application Data</b> 区核对五个 Data Object。缺的点 <span class="kbd">Add</span>：<b>Details</b> 标签填名字和描述 → <b>Data Model</b> 标签加字段 → <span class="kbd">Next</span> → <b>Integrations</b> 标签。</li>
+    <li>已有的点磁贴打开 <b>Edit Data Object</b>，在 <b>Integrations</b> 标签的 <b>Integration System</b> 选来源：<b>Pega(Local)</b> 或某个外部系统；选外部系统时再选 <b>Resource</b>，在 <b>Field mappings</b> 里把字段对上。</li>
+    <li>给 Guest Profiles 加 <b>Customer lifetime value</b>（Currency，<b>Calculated</b>），以及 Loyalty tier（Picklist）。</li>
+  </ol>
+  <h4>涉及的概念：一种合理的来源分配（设计建议，非标准答案）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Data Object</th><th style="width:26%">来源</th><th>理由</th></tr>
+    <tr><td>Guest Profiles</td><td>Legacy CRM</td><td>住客主数据、会员等级在 CRM 里；终身价值在 Pega 里计算</td></tr>
+    <tr><td>Reservation Records</td><td>Central Reservation Database / GDS</td><td>预订由预订系统和全球分销系统管理</td></tr>
+    <tr><td>Property Asset Management</td><td>PMS</td><td>房间库存、设施、维修状态在物业管理系统</td></tr>
+    <tr><td>Service Request Logs</td><td>Pega(Local)</td><td>服务请求的审计记录本来就由这个应用产生</td></tr>
+    <tr><td>Partner Profiles</td><td>Pega(Local)</td><td>合作伙伴接入流程本身在这个应用里，没有现成的外部系统</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 10 模块的衔接</b>
+    Pega(Local) 就是 <a href="10.The-Data-Model.html#t2-4">10 的 2.4</a> 的本地存储，外部系统就是 <a href="10.The-Data-Model.html#t2-5">2.5</a> 的外部数据源。在 Blueprint 里先把"谁是记录系统"定下来，导入后 Data Page 怎么取数就有了依据（07 的 2.4 第 7 条最佳实践："写明来源或记录系统"）。
+  </div>
+  <p>同一步还有 <b>Inbound Events</b> 区（文件、邮件、API、MCP、Kafka 等进来时触发哪个工作流）。描述里说"入站咨询和服务请求自动分析后路由"，可以加一个 <b>Email received</b>，触发 Complaint Resolution 并允许 Create new Cases。验收没点名，做了更完整。</p>
+
+  <h3 id="t1-11">1.11 Personas：Case Access、Data Access、Channels</h3>
+  <p>"assigned to Case Types, Data Objects, and channels" 正好对应 Persona Settings 对话框的三个标签，<b>三个都要配</b>。</p>
+  <h4>操作步骤（文档）</h4>
+  <ol>
+    <li>导航路径点 <b>Personas</b>，核对清单。缺的点 <span class="kbd">Add a Persona</span>，填 <b>Persona name</b> 和 <b>Persona description</b>。</li>
+    <li>在 Persona 磁贴点 <b>Actions › Settings</b>。</li>
+    <li><b>Case Access</b> 标签：<b>Add Case Type</b> 选 Case Type（默认得到 read），再勾 create / edit。可先点 <span class="kbd">Generate with AI</span> 让 AI 建议，再审改。</li>
+    <li><b>Data Access</b> 标签：<b>Add Data Object</b>（默认 read），再勾 create / edit / delete。</li>
+    <li><b>Channels</b> 标签：勾 <b>Web</b>、<b>Mobile</b>、<b>Web Self Service</b>。</li>
+    <li>每个 Persona 重复，然后点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念：一种合理的 Persona 配置（设计建议）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Persona</th><th>Case Access</th><th>Data Access</th><th style="width:18%">Channels</th></tr>
+    <tr><td>Guest（住客）</td><td>Complaint Resolution：create、read</td><td>Guest Profiles、Reservation Records：read</td><td>Web Self Service、Mobile</td></tr>
+    <tr><td>Service Agent（坐席）</td><td>Complaint Resolution：create、read、edit</td><td>Guest Profiles、Reservation Records、Service Request Logs：read、edit</td><td>Web</td></tr>
+    <tr><td>Guest Relations Manager</td><td>Complaint Resolution：read、edit（审批补偿）</td><td>同坐席</td><td>Web、Mobile</td></tr>
+    <tr><td>Partner Onboarding Specialist</td><td>Partner Onboarding：create、read、edit</td><td>Partner Profiles、Property Asset Management：create、read、edit</td><td>Web</td></tr>
+    <tr><td>Property Partner（合作物业）</td><td>Partner Onboarding：create、read</td><td>Partner Profiles：read、edit</td><td>Web Self Service</td></tr>
+  </table>
+  </div>
+  <p>判断原则：<b>外部的人</b>（住客、合作物业）用 Web Self Service，只看自己的数据；<b>内部的人</b>用 Web（坐席统一桌面）。描述里的"聊天机器人"在 live preview 的渠道里体现，不是一个 Persona。</p>
+  <div class="box tip">
+    <b>和 03、52 的衔接</b>
+    Persona 的含义见 <a href="03.Inviting-users-to-an-application.html#t1-2">03 的 1.2</a>，渠道见 <a href="03.Inviting-users-to-an-application.html#t1-3">1.3</a>。这里勾的 create / read / edit 导入后会变成平台的访问控制，<a href="52.Managing-application-access.html#t2-3">52 的 2.3</a> 是平台那一侧的同一件事。
+  </div>
+
+  <h3 id="t1-12">1.12 预览与 Dark fancy 主题</h3>
+  <p>"The application preview reflects the configured TMCS solution and the approved theme"：预览里能看到你配的两个工作流、字段、渠道，并且主题是市场部批准的 <b>Dark fancy</b>。</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 <b>Preview my app</b>（07 的 2.4 第 5 条最佳实践里的按钮名）打开 live preview。</li>
+    <li>在预览里找主题设置，选 <code>Dark fancy</code>。也可以让 <b>AI Assistant</b> 改，如 "Apply the Dark fancy theme"。</li>
+    <li>逐个渠道看一遍：坐席的桌面、住客的自助门户 / 移动端、聊天模拟；确认两个工作流能启动，1.9 加的字段出现在表单里。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充四：主题设置的位置（待截图核实）</b>
+    release notes 里的线索：AI Assistant 能在 live preview 里直接改主题（字体、颜色、圆角、间距），也能一句话重置为默认；其他视觉属性要在 <b>Theme settings</b> 面板里手工配；live preview 使用 Constellation 组件，Power User 渠道有 <b>Design</b> 标签。按这些推断，"Dark fancy"是 Theme settings 里的一个预置主题，从 Design 标签或主题面板进入。AI Assistant 支持的是"按属性改"，选预置主题最好手工在面板里选。
+  </div>
+  <h4>涉及的概念</h4>
+  <p>预览能在你没画任何界面时就渲染出各渠道，是因为 Constellation 的界面由 Case 模型推出（<a href="04.Pega-Center-out-architecture.html#t1-5">04 的 1.5</a>、<a href="07.Accelerating-application-building-with-Pega-Blueprint.html#t4-3">07 的 4.3</a>）。主题只改外观，不改结构，所以放在最后设也不会影响前面的工作。</p>
+
+  <h3 id="t1-13">1.13 Summary、History、导出（Task 3）</h3>
+  <h4>操作步骤（文档）</h4>
+  <ol>
+    <li>Personas 步骤点 <span class="kbd">Next</span>，或导航路径点 <b>Summary</b>。</li>
+    <li>核对汇总：应用上下文（UPlus Hotels、Travel Management Customer Support）、两个工作流、五个 Data Object、各 Persona（验收第 1 条）。</li>
+    <li>点 <span class="kbd">History</span>，在 <b>Blueprint History</b> 对话框里看到你改过的记录（验收第 2 条）。前面每次改 Case Type、字段、Data Object、Persona 都会留记录，所以只要前面做了细化，这里自然有内容。</li>
+    <li>运行 validation checks（见补充五），全部通过。</li>
+    <li>点 <span class="kbd">Download PDF</span> 保存 PDF；点 <span class="kbd">Download Blueprint</span> 保存 <code>.blueprint</code> 文件（验收第 3 条，<b>两个都要</b>）。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充五：validation checks（待截图核实）</b>
+    验收说导出要在 "validation checks pass" 之后，但合集文档 Downloading your Blueprint 只写了 Summary 和两个下载按钮，release notes 也没提校验。按 Blueprint 的流程推断：Summary 页或点下载时会检查必填项（如每个 Case Type 有生命周期、每个 Data Object 有来源、每个 Persona 有权限），有问题会列出来，改完才能下载。如果实例里报某项没通过，按提示回到对应步骤补齐，这些通常就是 Task 2 的验收条。
+  </div>
+  <div class="box extra">
+    <b>补充：常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:36%">现象</th><th>原因与处理</th></tr>
+      <tr><td>生成的 Case Type 是预订、客房服务之类，没有投诉和接入</td><td>Functional description 里留着 Blueprint 自动建议的那段，没换成 Academy 给的全文。回 Application Context 替换，点 Regenerate Blueprint（这时还没细化，没有损失）。</td></tr>
+      <tr><td>Task 1 判组织名不对</td><td>填成了 U+ Hotels。应为 <code>UPlus Hotels</code>。</td></tr>
+      <tr><td>Case Type 多于两个</td><td>点了 Generate More，或 AI 初稿就多。按 1.4 删掉多余的。</td></tr>
+      <tr><td>细化好的生命周期全没了</td><td>改描述后点了 Save and Regenerate Case Lifecycle，或改了 Application Context 后点 Regenerate Blueprint。只能重做；以后改描述用 Save。</td></tr>
+      <tr><td>Data Model 判不过</td><td>只有用户输入字段，缺 <b>Calculated</b> 字段或缺引用 Data Object 的关系字段（1.9）。</td></tr>
+      <tr><td>Data Object 判不过</td><td>某个 Data Object 的 Integration System 没选，来源未定义（1.10）。</td></tr>
+      <tr><td>Persona 判不过</td><td>只建了 Persona，没进 Settings；或只配了 Case Access，漏了 Data Access / Channels（1.11）。</td></tr>
+      <tr><td>预览里主题不对</td><td>主题没改，还是默认主题（1.12）。</td></tr>
+      <tr><td>只导出了一个文件</td><td>验收要 PDF 和 Blueprint 文件<b>两个</b>（1.13）。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.14 自测</h3>
+  <details class="quiz"><summary>Q1. 酒店业不在行业磁贴里。Industry 选什么？这对 Functional description 有什么要求？</summary>
+    <div class="ans">选 <b>Other</b>。这时 Blueprint 主要靠功能描述理解业务，所以要把 Academy 给的<b>完整描述</b>粘进去，替换掉 Blueprint 自动建议的那段。</div></details>
+  <details class="quiz"><summary>Q2. AI 生成了四个 Case Type。为什么要删到两个？</summary>
+    <div class="ans">描述原文说这一版<b>只做两个初始工作流</b>（Complaint Resolution、Partner Onboarding）。审 AI 建议的标准是需求描述，不是 AI 给了多少。</div></details>
+  <details class="quiz"><summary>Q3. Blueprint 里 SLA 的 target 和 maximum 完成时间，对应平台里 SLA 的哪两个时间点？升级动作有哪三种？</summary>
+    <div class="ans">对应 <b>Goal</b> 和 <b>Deadline</b>。升级动作：<b>提高紧急度</b>、<b>发通知</b>、<b>转派 Assignment</b>。</div></details>
+  <details class="quiz"><summary>Q4. Data Model 这条验收要求 "relationships" 和 "calculated values"。各举一个本题里的例子，并说出在哪里设。</summary>
+    <div class="ans">关系：Complaint Resolution 的字段 Field Type 选 <b>Data › Guest Profiles</b>，Number of Records 选 Single。计算值：Guest Profiles 的 Customer lifetime value，<b>How is this field captured?</b> 选 <b>Calculated</b>。前者在 Workflow Details 的 Case Data Model 标签，后者在 Data &amp; Integrations 里该 Data Object 的 Data Model 标签。</div></details>
+  <details class="quiz"><summary>Q5. Persona 这条验收要你在 Settings 里配哪三个标签？导出要哪两种文件？</summary>
+    <div class="ans">Persona：<b>Case Access</b>、<b>Data Access</b>、<b>Channels</b>。导出：<b>Download PDF</b> 和 <b>Download Blueprint</b>（.blueprint 文件），在 validation checks 通过之后。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Solution Designer</td><td>方案设计师</td><td>本题中你的角色，在 Blueprint 里设计应用</td></tr>
+    <tr><td>Consolidated Functional Description</td><td>汇总后的功能描述</td><td>干系人讨论的结论，作为 Blueprint 的输入</td></tr>
+    <tr><td>TMCS</td><td>旅行管理客户支持</td><td>Travel Management Customer Support，本题的应用目的</td></tr>
+    <tr><td>Complaint Resolution / Partner Onboarding</td><td>投诉处理 / 合作伙伴接入</td><td>本题的两个 Case Type</td></tr>
+    <tr><td>PMS / GDS</td><td>物业管理系统 / 全球分销系统</td><td>酒店业的两个外部系统</td></tr>
+    <tr><td>Next-Best-Action</td><td>下一最佳行动</td><td>按决策规则给坐席的情境化建议</td></tr>
+    <tr><td>Service recovery</td><td>服务补救</td><td>出问题后按严重度和会员等级给补偿</td></tr>
+    <tr><td>AHT / FCR / NPS / CSAT</td><td>平均处理时长 / 首次解决率 / 净推荐值 / 满意度</td><td>Expected Outcomes 里的指标</td></tr>
+    <tr><td>Attachment category</td><td>附件分类</td><td>Case Type Settings › Attachments 标签里定义</td></tr>
+    <tr><td>Blueprint AI Assistant</td><td>Blueprint AI 助手</td><td>用对话方式修改设计，如 SLA、路由、主题</td></tr>
+    <tr><td>Live preview</td><td>实时预览</td><td>在各渠道预览应用、报表和主题</td></tr>
+    <tr><td>Dark fancy</td><td>—</td><td>开箱即用的主题名，本题的判分依据</td></tr>
+    <tr><td>Validation checks</td><td>校验</td><td>导出前要通过的检查</td></tr>
+    <tr><td>Blueprint History</td><td>蓝图历史</td><td>Summary › History 里的修改记录</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Case Data Model 字段 vs Data Object 字段</h4><p>投诉的严重度、处理时长属于 <b>Case</b>，在 Workflow Details 改；住客的会员等级、终身价值属于 <b>Guest Profiles</b>，在 Data &amp; Integrations 改。判断：这个值离开这次投诉还有没有意义。</p></div>
+    <div class="card"><h4>Persona vs Channel</h4><p>Persona 是<b>谁</b>（坐席、住客），Channel 是<b>从哪进</b>（Web、Mobile、Web Self Service）。聊天机器人是渠道体验，不是 Persona。</p></div>
+    <div class="card"><h4>Pega(Local) vs 外部系统</h4><p>数据由这个应用产生、没有别处可取，选 Pega(Local)；已经在 CRM、PMS 里有主数据，就选外部系统，不要在 Pega 里再存一份。</p></div>
+    <div class="card"><h4>SLA vs 路由</h4><p>SLA 回答<b>多久必须做完、晚了怎么办</b>；路由回答<b>交给谁做</b>。两者都挂在人工 Step 上，描述里分别是"SLA 监控"和"智能路由与升级"。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Task 1：建 Blueprint</h3>
+  <ul>
+    <li>☐ Industry 是 <b>Other</b></li>
+    <li>☐ Application purpose 是 <b>Travel Management Customer Support</b></li>
+    <li>☐ Functional description 是 Academy 给的<b>全文</b>，不是自动建议的那段</li>
+    <li>☐ Organization name 是 <b>UPlus Hotels</b></li>
+  </ul>
+  <h3>Task 2：细化</h3>
+  <ul>
+    <li>☐ Workflows 恰好两个：<b>Complaint Resolution</b>、<b>Partner Onboarding</b></li>
+    <li>☐ 两个生命周期都有 Primary Stage 主线、Resolution、至少一个 Alternate Stage 或例外路径</li>
+    <li>☐ 两个 Case Type 的 <b>Settings › Attachments</b> 都有附件分类</li>
+    <li>☐ 人工 Step 上有 SLA（target / maximum + 升级动作）和路由去向</li>
+    <li>☐ 有报表需求，并在 live preview 里看过报表</li>
+    <li>☐ Case Data Model 有引用 Data Object 的字段和至少一个 <b>Calculated</b> 字段</li>
+    <li>☐ 五个 Data Object 都在，每个的 <b>Integration System</b> 都已选定</li>
+    <li>☐ 每个 Persona 的 <b>Case Access</b>、<b>Data Access</b>、<b>Channels</b> 都配过</li>
+    <li>☐ 预览里主题是 <b>Dark fancy</b></li>
+  </ul>
+  <h3>Task 3：收尾</h3>
+  <ul>
+    <li>☐ Summary 显示的上下文、工作流、Data Object、Persona 都对</li>
+    <li>☐ <b>History</b> 里有修改记录</li>
+    <li>☐ validation checks 通过</li>
+    <li>☐ 已下载 <b>PDF</b> 和 <b>.blueprint</b> 两个文件</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    组织名 <code>UPlus Hotels</code>（描述正文写 U+ Hotels，验收要 UPlus）；应用目的 <code>Travel Management Customer Support</code>（简称 TMCS）；主题 <code>Dark fancy</code>（第二个词小写）；账号 <code>author@tmcs.com</code>（不是 gogoroad）。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="07.Accelerating-application-building-with-Pega-Blueprint.html">07. Module "Accelerating application building with Pega Blueprint"</a>。本题的每一步都在它的 Topic 2 里讲过；它的 Topic 3（导入）本题不考，但导出的 .blueprint 文件就是给那一步用的。再往前是 <a href="06.Pega-GenAI-in-Pega-Platform.html">06. Module "Pega GenAI in Pega Platform"</a>。</li>
+    <li><b>路线上的下一项</b>：<a href="09.Capturing-and-presenting-data.html">09. Module "Capturing and presenting data"</a>。从这里回到 App Studio 的 GoGoRoad 场景，开始细讲字段。本题在 Blueprint 里标的 Calculated，09 讲平台里计算字段怎么实现。</li>
+    <li><b>本 Challenge 所属 Mission</b>：System Architect v8、Innovation with Pega GenAI v5。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（审生命周期的标准），
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（同样搭生命周期，手工版），
+      <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（关系字段、Single / Multiple），
+      <a href="16.Routing-Assignments-to-users.html">16. Routing Assignments to users</a>（路由），
+      <a href="19.Completing-work-on-time.html">19. Completing work on time</a>（SLA 的 Goal / Deadline / 升级），
+      <a href="52.Managing-application-access.html">52. Managing application access</a>（Persona 权限在平台里怎么落地）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    下载的 PDF 不要扔。路线后面学到路由（16）、SLA（19）、数据关系（11）、权限（52）时，翻出这份 PDF 看看你当时在 Blueprint 里怎么写的，再想想在平台里分别要配哪些 Rule。这是把"设计"和"实现"连起来最好的练习。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Building an application with Blueprint」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Blueprint
+</footer>
+
+</main>
+</div>
+</body>
+</html>

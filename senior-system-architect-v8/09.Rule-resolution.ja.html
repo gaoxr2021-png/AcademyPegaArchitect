@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rule resolution</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Rule resolution</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="09.Rule-resolution.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Rule resolution</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ルール解決とは</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 何が対象になるか：ルールとレコード</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ アルゴリズムの 6 つの入力</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Rule availability の予告</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Rules cache の埋め方</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Rule filtering by purpose</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 purpose で候補を集める</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Not Available を除く</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Ruleset list で絞りこむ</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 クラスの継承で絞りこむ</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Remaining Rule candidates and ranking</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ 6 つの並べかえのキー</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Withdrawn の影響を受けるものを除く</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ Default Rule candidate</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Rules cache に入れる</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. The Rule resolution process</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 全体の流れの 6 段階</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ★ First, best match</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 Blocked を調べる</a></li>
+    <li class="lvl2"><a href="#t4-4">4.4 ユーザーの権限を調べる</a></li>
+    <li class="lvl2"><a href="#t4-5">4.5 ★ 練習：PurchaseRequest の表</a></li>
+    <li class="lvl2"><a href="#t4-q">4.6 確認テスト</a></li>
+    <li><a href="#t5">5. Rule resolution process and Rule availability</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 5 種類の availability の一覧表</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 Available と Final</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 Not Available</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 ★ Blocked</a></li>
+    <li class="lvl2"><a href="#t5-5">5.5 ★ Withdrawn</a></li>
+    <li class="lvl2"><a href="#t5-6">5.6 どこで設定するか：Availability と Status</a></li>
+    <li class="lvl2"><a href="#t5-q">5.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">6. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">7. モジュール総合問題</a></li>
+    <li><a href="#next">8. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Rule resolution</h1>
+  <div class="cn">ルール解決：同じ名前のたくさんのルールのうち、実行時にどれを使うのか —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">約 1 時間</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>これまでのモジュールは「同じ名前のルール」を次々に作ってきました：バージョン管理（02）で同じルールが 01-01-01 と 01-02-01 にそれぞれ 1 つずつでき、Ruleset list（04）でいくつかのルールセットが重なり、クラスの継承（CSA 27）で親クラスにも子クラスにも同じ名前のルールがありえ、サーカムスタンス（06）で同じルールに条件付きのバリエーションが加わりました。<b>Rule resolution（ルール解決）</b>は、これらをすべて集め、絞りこみ、並べかえ、最後に<b>ただ 1 つ</b>を選んで実行するアルゴリズムです。このモジュールはそれを 5 つの段階に分けて説明し、<b>利用可能性（availability）</b>で結果にどう影響を与えるかを説明します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Pega Platform のルール解決のプロセスを説明する。</li>
+    <li>Rule availability がルール解決にどう影響するかを知る。</li>
+    <li>Rule availability を調整して、ルール解決の結果に影響を与える。</li>
+    <li>ルール解決でアプリケーションがどのルールを使うかを判断する。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/rule-resolution/v8/in/92306/92331" target="_blank">Module: Rule resolution (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Rule resolution</td><td><a href="https://academy.pega.com/topic/rule-resolution/v7/in/92306/92331/94086" target="_blank">Topic: Rule resolution (v7)</a></td><td>10 min</td></tr>
+    <tr><td>2. Rule filtering by purpose</td><td><a href="https://academy.pega.com/topic/rule-filtering-purpose/v6/in/92306/92331/94086" target="_blank">Topic: Rule filtering by purpose (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. Remaining Rule candidates and ranking</td><td><a href="https://academy.pega.com/topic/remaining-rule-candidates-and-ranking/v6/in/92306/92331/94086" target="_blank">Topic: Remaining Rule candidates and ranking (v6)</a></td><td>5 min</td></tr>
+    <tr><td>4. The Rule resolution process</td><td><a href="https://academy.pega.com/topic/rule-resolution-process/v7/in/92306/92331/94086" target="_blank">Topic: The Rule resolution process (v7)</a></td><td>15 min</td></tr>
+    <tr><td>5. Rule resolution process and Rule availability</td><td><a href="https://academy.pega.com/topic/rule-resolution-process-and-rule-availability/v7/in/92306/92331/94086" target="_blank">Topic: Rule resolution process and Rule availability (v7)</a></td><td>10 min</td></tr>
+    <tr><td>1.1 / 5.6 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/rule-resolution.html" target="_blank">Docs: Rule resolution</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/setting-rule-status-availability.html" target="_blank">Docs: Setting Rule status and availability</a>（Topic 1、5 の Note が名指し、検索で追加取得）</td><td>—</td></tr>
+    <tr><td>7. モジュール総合問題</td><td>Module Quiz（Academy でオンライン受験が必要）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚で全体をつかむ</h3>
+  <p>5 つの Topic は 1 本のパイプラインに対応します：前半（Topic 2、3）は、あるルールが<b>はじめて</b>使われるときに候補を計算して <b>Rules cache</b> に入れます。後半（Topic 4）は、そのルールが使われる<b>たびに</b> cache から選びます。Topic 5 は、availability がそれぞれの段階でどんな役割を持つかを説明します。</p>
+  <div class="flow">
+    <div class="st">① purpose で集める<br><small>同じ名前 + 同じルールの種類</small></div><div class="arrow">→</div>
+    <div class="st">② Not Available を除く</div><div class="arrow">→</div>
+    <div class="st process">③ Ruleset list で絞る<br><small>major が同じ、minor ≤</small></div><div class="arrow">→</div>
+    <div class="st process">④ クラスの継承で絞る</div><div class="arrow">→</div>
+    <div class="st alt">⑤ 並べかえ + Withdrawn を除く<br><small>+ default の候補を決める</small></div><div class="arrow">→</div>
+    <div class="st res">Rules cache</div>
+  </div>
+  <div class="flow">
+    <div class="st">参照のたびに：cache を見る</div><div class="arrow">→</div>
+    <div class="st alt">First, best match<br><small>circumstance / 日付 / default</small></div><div class="arrow">→</div>
+    <div class="st process">Blocked か？</div><div class="arrow">→</div>
+    <div class="st process">ユーザーに権限があるか？</div><div class="arrow">→</div>
+    <div class="st res">このルールを実行</div>
+  </div>
+  <div class="legend"><span style="--c:#2f9e44">絞りこみ：除くだけで並べない</span><span style="--c:#c2255c">並べかえと選択：circumstance、バージョンを見る</span></div>
+
+  <div class="box tip">
+    <b>CSA 27、このルートの 02 / 04 / 06 とのつながり</b>
+    クラスの継承（パターン継承、Directed inheritance）は <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t5-3">CSA 27 の 5.3</a> で説明しました。そこでは「実際のルール解決ではルールセット、Availability、Circumstance も見る。SSA に回す」と言っていましたが、それがこのモジュールです。2.3 の Ruleset list は <a href="04.Application-Rulesets.ja.html#t3-3">04 の 3.3</a> で組み立てたあの一覧です。3.1 の circumstance の並べかえのキーは <a href="06.Circumstancing-Case-processing.ja.html#t2-2">06 の 4 種類の条件</a>に対応します。5.5 の Withdrawn は <a href="02.Application-versioning.ja.html#t1-8">02 の 1.8</a>（skim のときに持っていくかどうか）と <a href="06.Circumstancing-Case-processing.ja.html#t3-4">06 の 3.4</a>（バリエーションを上書きする）にそれぞれ 1 回出てきました。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    このページの紫の補足の枠は 3 か所です：補足 1（2.3）原ページの候補の表は段階的にハイライトされる画像なので、例の候補の表を 1 つ補い、絞りこみの過程を見くらべられるようにしました。補足 2（4.5）原ページは練習の表を出していますが、答えはインタラクティブな問題の中にあって取得できないので、Topic 3、4 のルールにそって解答を書きました。補足 3（5.1）5 種類の availability のふるまいを 1 枚の一覧表にまとめました。そのうち「コピーできるか」の列は、一部がドキュメントによるもの、一部が推測です。5.6 の設定手順と Status の 4 つの値は公式ドキュメント Setting Rule status and availability（Topic 1、5 の Note が名指し）によるもので、原文の根拠に数えます。各 Topic の最後の "Check your knowledge" のインタラクティブな問題は取得できないため、このページの確認テストは同じ知識点にそって作ったものです。
+    <br>用語：Rule resolution は「ルール解決」、Record は「レコード」と書きます。Ruleset list、Rules cache、purpose、availability の 5 つの値（Available など）は英語のままです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Rule resolution <span class="en">ルール解決とは</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Rules subject to Rule resolution / Inputs to the Rule resolution algorithm / Rule availability / Populate the Rules cache
+    <a href="https://academy.pega.com/topic/rule-resolution/v7/in/92306/92331/94086" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ルール解決とは</h3>
+  <p><b>Rule resolution（ルール解決）</b>は 1 つの<b>探索アルゴリズム</b>で、どんな場合でも、いちばんふさわしく実行できるルールのインスタンス（instance）を見つけます。ケースの処理であるルールが必要になるたびに、ルール解決が 1 回起こります。原文の例：開発者が SLA のルールを更新すると、ルール解決が正しい 1 つを見つけ、ケースが最新の業務方針で処理されるようにします。</p>
+  <p>ドキュメント Rule resolution は、それがもたらす利点を並べています。「なぜ同じ名前のルールの存在を許すのか」を理解する助けになります：</p>
+  <ul>
+    <li>複数のアプリケーション、複数の組織がルールを<b>共有</b>できる。</li>
+    <li>より具体的な階層で定義したルールが、より一般的な階層の同じ名前のルールを<b>上書き</b>できる（再利用性を少しゆずって柔軟性を得る）。</li>
+    <li>ルールが<b>複数のバージョン</b>を持て、システムがいちばんふさわしいものを自動で選ぶので、人が選ばなくてよい。</li>
+    <li>1 つのシステムに、複数のアプリケーション、複数の組織、同じアプリケーションの複数のバージョンを同時にのせても、たがいに干渉しない。</li>
+    <li>共通のルールをロックしたあと、それに依存するいくつかのアプリケーションがそれぞれ独立に開発できる。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 何が対象になるか：ルールとレコード</h3>
+  <p>ルール解決は、<b>Rule- の基本クラス</b>から派生したクラスのインスタンスにだけはたらきます：</p>
+  <div class="two">
+    <div class="card"><h4>ルール解決の対象（ルール）</h4><p>ケースタイプ（Rule-Obj-CaseType）、プロパティ（Rule-Obj-Property）、Declare Expression（Rule-Declare-Expression）、データページ（Rule-Declare-Pages）など。</p></div>
+    <div class="card"><h4>対象外（レコード）</h4><p>Data- / System- / Work- などの基本クラスの下のインスタンス：Operator ID（Data-Admin-Operator-ID）、Email listener（Data-Admin-Connect-EmailListener）、オペレーターのお気に入り（System-User-MyRules）、ルールのチェックインのフロー（Work-RuleCheckIn）。</p></div>
+  </div>
+  <ul>
+    <li>原文の Note：<b>レコード（Record）</b>は Pega のルール、プロパティ、その他のオブジェクトを広く指します。<b>すべてのルールはレコードですが、すべてのレコードがルールなわけではありません。</b></li>
+    <li>原文の Tip：ルールの種類は、それがどのクラスから派生したかで決まります。Rule-Obj-Property から派生したものはプロパティのルール、Data-Admin-Operator-ID から派生したものは Operator ID のルールと呼びます（口ではそう呼びますが、ルール解決の対象にはなりません）。</li>
+  </ul>
+  <div class="box tip">
+    <b>CSA 27 とのつながり</b>
+    「ルールの種類はテンプレート、ルールはインスタンス」は <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t1-2">CSA 27 の 1.2</a> を見てください。Operator ID、アクセスグループのような Data- のレコードにはルールセットのバージョンも availability もないので、このモジュールの流れを通りません。これらがアプリケーションといっしょにどう移行されるかは <a href="10.Application-migration.ja.html#t1-6">10 の 1.6</a>（データのインスタンスをルールセットに関連づける）を見てください。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ アルゴリズムの 6 つの入力</h3>
+  <p>ルール解決は、ルールの鍵となる部分を入力として使い、いちばんふさわしいインスタンスを見つけます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:34%">入力</th><th>どの段階で使うか（このページ）</th></tr>
+    <tr><td>1</td><td>あらかじめ決まった<b>ルールのキー</b>：Apply to のクラス、ルール名、ルールの種類</td><td>名前 + 種類 = purpose（2.1）。クラスは継承での絞りこみ（2.4）と並べかえ（3.1）に使う</td></tr>
+    <tr><td>2</td><td>ユーザーの <b>Ruleset list</b></td><td>絞りこみ（2.3）、並べかえ（3.1）</td></tr>
+    <tr><td>3</td><td>そのルールの<b>クラス階層</b></td><td>絞りこみ（2.4）、並べかえ（3.1）</td></tr>
+    <tr><td>4</td><td><b>Circumstance</b>：プロパティの値、日時の制限</td><td>並べかえ（3.1）、選択（4.2）</td></tr>
+    <tr><td>5</td><td>ルールの <b>availability</b></td><td>2.2、3.2、4.3、5 節</td></tr>
+    <tr><td>6</td><td>ユーザーのアクセスグループにある<b>アクセスロールと権限</b></td><td>最後の段階の権限チェック（4.4）</td></tr>
+  </table>
+  </div>
+  <p>出力は：<b>すべての入力の条件を満たす最初のルール</b>です。つまり、ルールの鍵となる部分（どのクラスに置くか、どのルールセットか、circumstance を加えるか）を決めるとき、じつはルール解決がそれをどう見つけるかを決めているのです。</p>
+
+  <h3 id="t1-4">1.4 Rule availability の予告</h3>
+  <p>ルール解決の対象になるルールには、どれも <b>availability（利用可能性）</b>の設定があり、ルールのフォームで名前や説明の横に表示されます。これは 2 つのことを決めます：</p>
+  <ul>
+    <li>ルール解決のとき、このルールが<b>使えるかどうか</b>。</li>
+    <li>開発者がこのルールを<b>見る、コピーする、編集する</b>ことができるかどうか。</li>
+  </ul>
+  <p>値は 5 つです：<b>Available、Not Available、Blocked、Final、Withdrawn</b>。くわしくは 5 節で説明します。</p>
+
+  <h3 id="t1-5">1.5 ★ Rules cache の埋め方</h3>
+  <p>効率のため、Pega は <b>Rules cache</b> というキャッシュを使います。アプリケーションがあるルールを参照すると、まず cache の中を探し、cache になければ、そのときはじめて多段階の流れを 1 回走らせて cache に入れます。原ページの番号付きの図の 6 段階：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:28%">段階</th><th>何をするか</th><th style="width:12%">このページ</th></tr>
+    <tr><td>1</td><td>Correct purpose</td><td>参照されたルールと <b>purpose が同じ</b>ルールをすべて並べる（purpose = ルール名 + ルールの種類）</td><td>2.1</td></tr>
+    <tr><td>2</td><td>Not Available Rules</td><td>Not Available になっている候補を除く</td><td>2.2</td></tr>
+    <tr><td>3</td><td>Ruleset list access</td><td>オペレーターの Ruleset list にもとづき、その人がアクセスできない候補を除く</td><td>2.3</td></tr>
+    <tr><td>4</td><td>Inheritance path</td><td>クラス階層にない候補を除く</td><td>2.4</td></tr>
+    <tr><td>5</td><td>Ranking（多段階）</td><td>残った候補に順位を付ける。図では青い + のアイコンで、これがサブプロセスであることを表している</td><td>3 節</td></tr>
+    <tr><td>6</td><td>Rules cache</td><td>残った候補を Rules cache に入れる</td><td>3.4</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 覚え方：先に除き、あとで並べる</b>
+    2 から 4 の段階は<b>除くだけで並べません</b>（使えないもの、アクセスできないもの、家系にないもの）。5 の段階ではじめて<b>並べかえ</b>ます。cache に入っているのは「並べかえずみの候補の一覧」で、最終的な結果ではありません。最終的にどれを使うかは、4 節の、参照のたびに選ぶ段階で決まります。
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ルール解決をひとことで言うと何ですか？</summary>
+    <div class="ans">1 つの<b>探索アルゴリズム</b>で、ルールが必要になるたびに、同じ名前のたくさんの候補からいちばんふさわしく実行できるインスタンスを 1 つ見つけます。</div></details>
+  <details class="quiz"><summary>Q2. Operator ID はルール解決を通りますか？なぜですか？</summary>
+    <div class="ans">通りません。Operator ID は <b>Data-Admin-Operator-ID</b> のインスタンスで、Data- の基本クラスから派生しており、ルールではなくレコードです。ルール解決の対象は Rule- から派生したクラスだけです。</div></details>
+  <details class="quiz"><summary>Q3. ルール解決の 6 つの入力は何ですか？</summary>
+    <div class="ans">ルールのキー（Apply to のクラス、ルール名、ルールの種類）、ユーザーの Ruleset list、クラス階層、circumstance、availability、アクセスグループのアクセスロールと権限です。</div></details>
+  <details class="quiz"><summary>Q4. ルールの "purpose" は何でできていますか？</summary>
+    <div class="ans"><b>ルール名 + ルールの種類</b>です。たとえば CreateRequest という名前のすべての Flow Action は、同じ purpose とみなされます。</div></details>
+  <details class="quiz"><summary>Q5. Rules cache に入っているのは、最終的に実行するルール 1 つですか？</summary>
+    <div class="ans">ちがいます。入っているのは絞りこみと順位付けを終えた<b>候補の一覧</b>で、参照のたびにその中から first, best match を選びます（4 節）。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Rule filtering by purpose <span class="en">目的で候補を絞りこむ</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Rule filtering by purpose / Rules marked Not Available / Rules in inapplicable Rulesets / Rules outside the class hierarchy
+    <a href="https://academy.pega.com/topic/rule-filtering-purpose/v6/in/92306/92331/94086" target="_blank">原ページ ↗</a></div>
+
+  <p>この節は 1.5 の 1 から 4 の段階そのものです。原ページは購買のアプリケーションを例にしています：参照されるのはクラス <code>TGB-Purchasing-Work-PurchaseRequest</code> にある <b>CreateRequest</b> という名前の Flow Action で、原ページは段階的にハイライトされる画像で、各段階でどの行が除かれるかを示しています。</p>
+
+  <h3 id="t2-1">2.1 purpose で候補を集める</h3>
+  <p>1 つめの段階：<b>ルール名 + ルールの種類</b>が参照されたルールと同じルールをすべて集めます。CreateRequest という名前のすべての Flow Action が同じ purpose とみなされ、すべて最初の候補の一覧に入ります。</p>
+  <p>最初の一覧には多くの行がありえます。インスタンスごとに<b>ルールセットとルールセットのバージョン</b>（と Apply to のクラス）がちがいうるからです。この段階では<b>クラスを見ない</b>ことに注意してください：ほかのクラスにある同じ名前の Flow Action も集められ、2.4 になってはじめて除かれます。</p>
+
+  <h3 id="t2-2">2.2 Not Available を除く</h3>
+  <p>2 つめの段階：availability が <b>Not Available</b> の候補を除きます。原ページの例では 3 行が Not Available で、そのまま一覧から取りのぞかれます。</p>
+  <p style="color:var(--muted);font-size:14px">Not Available はいちばん最初に除かれるので、あとの並べかえには<b>まったく影響しません</b>。この点は Withdrawn（3.2、低いバージョンも巻きこんで除く）とも Blocked（4.3、一覧には残るが選ばれるとエラーになる）ともちがいます。</p>
+
+  <h3 id="t2-3">2.3 ★ Ruleset list で絞りこむ</h3>
+  <p>3 つめの段階：<b>オペレーターの Ruleset list</b> を使って、その人がどの候補にアクセスできるかを判断します。原文の Tip：Ruleset list の各項目は<b>ルールセット名 + Major-Minor のバージョン番号</b>です（たとえば <code>Purchasing:02-01</code>。patch の桁はない）。候補が残るには、次をすべて満たす必要があります：</p>
+  <ol>
+    <li>それがあるルールセットが<b>一覧にある</b>。</li>
+    <li><b>major のバージョン番号が同じ</b>。</li>
+    <li><b>minor のバージョン番号が</b>一覧に書かれた minor <b>以下</b>。</li>
+  </ol>
+  <p>原ページの例：オペレーターの Ruleset list には <code>Purchasing:02-01</code> と <code>TGB:03-01</code> があります。</p>
+  <div class="box extra">
+    <b>補足 1：例の候補の表（原文の説明にそって整理）</b>
+    原ページは段階的にハイライトされる画像です（取得できない）。原文がそれぞれの種類の除外について説明していることにそって、このような表にまとめられます（クラスと具体的なバージョン番号はこのページで補ったもので、ルールを示すためのものです）：
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">候補があるルールセットのバージョン</th><th style="width:12%">残す / 除く</th><th>理由</th></tr>
+      <tr><td>Purchasing:01-01-01（3 行）</td><td>除く</td><td>major が 01 で、一覧は 02 を求めている</td></tr>
+      <tr><td>Purchasing:02-01-01、02-01-05、02-01-10</td><td>残す</td><td>major 02 が同じで、minor 01 ≤ 01</td></tr>
+      <tr><td>Purchasing:02-02-01</td><td>除く</td><td>minor 02 &gt; 一覧の 01</td></tr>
+      <tr><td>TGB:03-01-xx（1 行）</td><td>残す</td><td>原文：TGB の数行のうち、いまの major 03 に合うのは 1 行だけ</td></tr>
+      <tr><td>TGB のほかのバージョン（02-xx、04-xx など）</td><td>除く</td><td>major が 03 ではない</td></tr>
+      <tr><td>Quoting、SAE の 2 つのルールセットにあるもの</td><td>除く</td><td>この 2 つのルールセットはそもそも一覧にない</td></tr>
+    </table>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>★ 02、04 とのつながり</b>
+    「major が同じ、minor ≤」こそ、<a href="02.Application-versioning.ja.html#t1-8">02 の 1.8</a> で major skim と minor skim のちがいがあれほど大きいと言った理由です：major を上げると、古い major にあるルールは新しい一覧からは<b>まったく見えなく</b>なります。一覧そのものの組み立て方は <a href="04.Application-Rulesets.ja.html#t3-3">04 の 3.3</a>、<a href="04.Application-Rulesets.ja.html#t3-4">3.4</a> を見てください。
+  </div>
+
+  <h3 id="t2-4">2.4 クラスの継承で絞りこむ</h3>
+  <p>4 つめの段階：残った候補の <b>Apply to のクラス</b>が、参照されたルールの<b>継承の階層（ancestor tree）</b>にあるかを見ます。<b>パターン継承か Directed inheritance</b> でたどり着けるクラスにある候補だけが残ります。</p>
+  <p>原ページの例：参照されたルールは <code>TGB-Purchasing-Work-PurchaseRequest</code> にあり、ある候補のクラスがこの祖先の鎖にないので除かれます。</p>
+  <div class="box">
+    <b>注意：この段階には前提がある</b>
+    原文の Caution：ルールの種類のクラス定義で <b>Use class-based inheritance to arrive at the correct Rule to execute?</b> にチェックが入っているものだけが、この段階の絞りこみを行います（3.1 のクラスによる並べかえも同じ）。よく使うルールの種類はほとんどチェックが入っています。チェックのないルールの種類は、クラスの継承で探しません。
+  </div>
+  <div class="box tip">
+    <b>CSA 27 とのつながり</b>
+    パターン継承（名前の最後の部分を 1 段ずつ取っていく）と Directed inheritance（指名した親クラス）は <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t5-1">CSA 27 の 5.1</a>、<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t5-2">5.2</a> を見てください。この 2 つがどう組み合わさって 1 本の探索の道すじになるかは <a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t5-3">5.3</a> を見てください。
+  </div>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 最初の候補の一覧は何で集めますか？ほかのクラスにある同じ名前のルールも入りますか？</summary>
+    <div class="ans"><b>purpose（ルール名 + ルールの種類）</b>で集めます。ほかのクラスにある同じ名前・同じ種類のルールも入り、4 つめの段階になってはじめてクラスの継承で除かれます。</div></details>
+  <details class="quiz"><summary>Q2. オペレーターの Ruleset list に <code>Purchasing:02-01</code> があります。Purchasing:02-01-15 にある候補は残りますか？Purchasing:02-02-01 はどうですか？</summary>
+    <div class="ans">02-01-15 は<b>残ります</b>（major が同じ、minor 01 ≤ 01、patch は問わない）。02-02-01 は<b>除かれます</b>（minor 02 &gt; 01）。</div></details>
+  <details class="quiz"><summary>Q3. 同じ条件で、Purchasing:01-05-01 にある候補はどうですか？</summary>
+    <div class="ans"><b>除かれます</b>。major 01 が一覧の 02 とちがい、minor がいくつでも関係ありません。</div></details>
+  <details class="quiz"><summary>Q4. クラスの継承で絞りこむ段階は、どんなときに行いませんか？</summary>
+    <div class="ans">そのルールの種類のクラス定義で <b>Use class-based inheritance to arrive at the correct Rule to execute?</b> にチェックが入っていないときです。</div></details>
+  <details class="quiz"><summary>Q5. 2 から 4 の段階の順番は何ですか？</summary>
+    <div class="ans">Not Available を除く → Ruleset list で絞る → クラスの継承で絞る、です。3 つとも除くだけで並べかえません。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Remaining Rule candidates and ranking <span class="en">残った候補の順位付け</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 5 分 · 原ページの小見出し：Rule sort order / Removal of Rule candidates with an availability set to Withdrawn / Default Rule candidate determination / Remaining Rule candidates and the Rules cache
+    <a href="https://academy.pega.com/topic/remaining-rule-candidates-and-ranking/v6/in/92306/92331/94086" target="_blank">原ページ ↗</a></div>
+
+  <p>これは 1.5 の 5 つめの段階の、+ の付いたサブプロセスで、3 つの小さな段階に分かれます：<b>並べかえ → Withdrawn の影響を受けるものを除く → default の候補を決める</b>。</p>
+
+  <h3 id="t3-1">3.1 ★ 6 つの並べかえのキー</h3>
+  <p>残った候補は、次の順番で並べかえます（前のキーが優先）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:22%">並べかえのキー</th><th style="width:18%">グループ</th><th>どう並べるか</th></tr>
+    <tr><td>1</td><td><b>Class</b></td><td rowspan="2">基本</td><td>参照されたルールの Apply to のクラスに<b>近いほど前</b></td></tr>
+    <tr><td>2</td><td><b>Ruleset</b></td><td>同じクラスの中では、オペレーターの Ruleset list の順番</td></tr>
+    <tr><td>3</td><td><b>Circumstance</b>（Property または Template）</td><td rowspan="3">限定条件（qualifier）</td><td rowspan="3">候補をさらに細かくする / 特殊化する：条件付きのものが条件なしのものより前</td></tr>
+    <tr><td>4</td><td><b>Circumstance Date</b></td></tr>
+    <tr><td>5</td><td><b>Date/Time Range</b></td></tr>
+    <tr><td>6</td><td><b>Version</b></td><td>バージョン</td><td>あるルールセットのバージョンの順</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li>原文の Caution：class-based inheritance にチェックのないルールの種類は<b>クラスで並べません</b>。</li>
+    <li>なぜ Version がいちばん最後なのか：<b>ベースルールが新しいルールセットのバージョンで更新されたあと、バリエーションが自動で上書きされないようにする</b>ためです。つまり、01-01-01 にある Silver のバリエーションは、01-01-05 に新しいベースルールがあるからといって無効にはなりません。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    まず「<b>自分にどれだけ近いか</b>」（クラス、ルールセット）、次に「<b>条件がどれだけ具体的か</b>」（circumstance）、最後にようやく「<b>どれだけ新しいか</b>」（バージョン）を見ます。だから「新しい」が勝つとはかぎらず、「具体的」が先に勝つことが多いのです。これが <a href="06.Circumstancing-Case-processing.ja.html#t3-3">06 の 3.3</a> の説明になります：新しいバージョンで古いバリエーションをおさえたいなら、わざわざ Base Rule にチェックを入れる必要があります。
+  </div>
+
+  <h3 id="t3-2">3.2 Withdrawn の影響を受けるものを除く</h3>
+  <p>並べかえたあと、<b>どれかの Withdrawn のルールの影響を受ける</b>候補をすべて除きます：</p>
+  <ul>
+    <li>Not Available とちがい、Withdrawn は<b>より低いルールセットのバージョンにあるルールにも影響します</b>。</li>
+    <li>巻きこまれて除かれる条件：より低いルールセットのバージョンにあり、かつ <b>Apply to のクラス、purpose、限定条件（qualifier）がすべてその Withdrawn のルールと同じ</b>であること。</li>
+  </ul>
+  <p>原ページの例：Purchasing:02-01-10 にある CreateRequest の Flow Action が Withdrawn になっています。同じクラス、同じ purpose で、より低い Purchasing のバージョンにある 2 つの候補も除かれます。<b>ほかのクラス、ほかのルールセットにある CreateRequest は残ります</b>。原文の Note：このあと<b>より高い</b> Purchasing のバージョンに Available の CreateRequest を保存すれば、それは影響を受けず、ふつうに候補になります。</p>
+
+  <h3 id="t3-3">3.3 ★ Default Rule candidate</h3>
+  <p>順位付けの最後の段階：<b>default Rule candidate（デフォルトの候補）</b>を決めます。</p>
+  <ul>
+    <li>定義：一覧で<b>順位がいちばん高く、限定条件（qualifier）を何も持たない</b>候補です。</li>
+    <li>これは「最後の受け皿」で、どんな場合でもマッチするので、かならず選ばれえます。</li>
+    <li><b>それより下にある候補はすべて捨てられます</b>。けっして順番が回ってこないからです。</li>
+  </ul>
+  <p>原ページの例：default の候補は Purchasing:02-01-05 にある <code>TGB-Purchasing-Work-CreateRequest</code> で、その下の 2 つの候補が除かれます。</p>
+  <div class="box tip">
+    <b>06 とのつながり</b>
+    <a href="06.Circumstancing-Case-processing.ja.html#t4-5">06 の 4.5</a> で NY + Silver にマッチする definition がなく「いちばん高いルールに解決される」と言った、その「いちばん高いルール」がここでの <b>default Rule candidate</b> です。
+  </div>
+
+  <h3 id="t3-4">3.4 Rules cache に入れる</h3>
+  <p>残った候補（default の候補と、その上にある条件付きの候補）を Rules cache に入れます。次にこのルールが参照されるときは、cache から始めます（4 節）。</p>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 6 つの並べかえのキーを順番に言うと何ですか？</summary>
+    <div class="ans">Class → Ruleset → Circumstance → Circumstance Date → Date/Time Range → Version です。</div></details>
+  <details class="quiz"><summary>Q2. なぜ Version がいちばん最後なのですか？</summary>
+    <div class="ans">新しいバージョンでベースルールを変えたとき、すでにある<b>バリエーションが自動で上書きされない</b>ようにするためです。</div></details>
+  <details class="quiz"><summary>Q3. Purchasing:02-01-10 にある CreateRequest を Withdrawn にしました。02-01-05 にある同じクラス・同じ名前・条件なしの CreateRequest はどうなりますか？TGB にある CreateRequest はどうですか？</summary>
+    <div class="ans">02-01-05 のものは<b>除かれます</b>（より低いバージョン、同じクラス、同じ purpose、同じ qualifier）。TGB にあるものは<b>残ります</b>（ちがうルールセット）。</div></details>
+  <details class="quiz"><summary>Q4. default Rule candidate とは何ですか？</summary>
+    <div class="ans">順位がいちばん高く、<b>限定条件を何も持たない</b>候補です。かならずマッチする最後の受け皿で、それより下の候補はすべて捨てられます。</div></details>
+  <details class="quiz"><summary>Q5. 正誤：バージョン番号が高ければ、かならず前に並ぶ。</summary>
+    <div class="ans">誤りです。バージョンは<b>最後</b>の並べかえのキーです。クラスがより近いもの、ルールセットが一覧でより前にあるもの、circumstance の付いた候補は、どれもより高いバージョンより前に並びます。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. The Rule resolution process <span class="en">参照のたびの選択の流れ</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 15 分 · 原ページの小見出し：Rule candidates in the Rules cache / Rule candidate best match / Rule availability / User authorization
+    <a href="https://academy.pega.com/topic/rule-resolution-process/v7/in/92306/92331/94086" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 全体の流れの 6 段階</h3>
+  <p>あるルールが参照されると、ルール解決はまず Rules cache でそのインスタンスを探し、それから多段階の流れで、このユーザー、この用途にいちばん合う 1 つを選びます。原ページの番号付きの図の 6 段階：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:28%">段階</th><th>何をするか</th></tr>
+    <tr><td>1</td><td>Find Rule in Rules Cache</td><td>cache で、参照されたルールのインスタンスを探す</td></tr>
+    <tr><td>2</td><td>Find best match</td><td>見つかったら、その中からいちばんよいものを選ぶ（4.2）</td></tr>
+    <tr><td>3</td><td>Populate Rules Cache</td><td>見つからなければ、1 から 3 節のサブプロセスを走らせて cache を埋める</td></tr>
+    <tr><td>4</td><td>Rule blocked?</td><td>選んだルールが使えることを確かめる（4.3）</td></tr>
+    <tr><td>5</td><td>User has access?</td><td>ユーザーに使う権限があることを確かめる（4.4）</td></tr>
+    <tr><td>6</td><td>Error</td><td>選んだルールが Blocked か、ユーザーに権限がなければ、エラーを返す</td></tr>
+  </table>
+  </div>
+  <p>原文の例：参照されるのは Purchase Request のケースにある CreateRequest という名前の <b>Section</b> です。いまのユーザーの Ruleset stack には Purchasing:02-01-05 があります。前に一度解決しているので、cache には 3 つの候補があります。</p>
+
+  <h3 id="t4-2">4.2 ★ First, best match</h3>
+  <p>cache の候補の一覧を<b>上から下へ</b>見て、「最初の、いちばんよいマッチ」を探します：</p>
+  <ul>
+    <li><b>プロパティの circumstance か日付の circumstance を正確に満たす</b>候補、または</li>
+    <li>どれも満たさないときは <b>default Rule</b>（限定条件のないもの）。</li>
+  </ul>
+  <p>1 つマッチを見つけたら、<b>次の候補も同じように正しいか</b>を見ます：そうなら、Pega は「重複したルール」を報告して処理を止めます。そうでなければ、これを使う準備をします。</p>
+  <p>原文の例をたどってみます（ケースの <code>.Supplier</code> = Open、システムの日付は 2019 年 8 月 15 日）：</p>
+  <div class="flow">
+    <div class="st">候補 1<br><small>.Supplier = Restricted</small></div><div class="arrow">✗</div>
+    <div class="st">候補 2<br><small>日付：2019-06-01 より前</small></div><div class="arrow">✗</div>
+    <div class="st res">候補 3<br><small>限定条件なし → 選ばれる</small></div>
+  </div>
+
+  <h3 id="t4-3">4.3 Blocked を調べる</h3>
+  <p>選んだあと、その availability が <b>Blocked</b> かどうかを調べます。そうなら<b>実行は止まり</b>、ログにエラーを 1 件書きます。原文の例で選ばれた候補は Available なので、実行できます。</p>
+  <p>原文の Note：ルールのフォームを開いて <span class="kbd">Actions</span> › <span class="kbd">View Siblings</span> をクリックすると、<b>同じ名前で、ルール解決がいまのものの代わりに選ぶかもしれない</b>すべてのルール（兄弟のルール）が見られます。「なぜ自分が変えたものが動かないのか」を調べるときに役立ちます。</p>
+
+  <h3 id="t4-4">4.4 ユーザーの権限を調べる</h3>
+  <p>最後の段階：ユーザーが選んだルールにアクセスする権限を持っているかを確かめます。ユーザーがこのルールの求める<b>すべての権限（privilege）</b>を持っていればルールは実行され、1 つでも欠けていれば、Pega は「実行の権限がない」というメッセージを返します。原文の例で選ばれたルールは権限を何も求めないので、そのまま実行されます。</p>
+  <p style="color:var(--muted);font-size:14px">これが 1.3 の 6 つめの入力です。Privilege とアクセスロールは、あとの 31 Access control の内容です。</p>
+
+  <h3 id="t4-5">4.5 ★ 練習：PurchaseRequest の表</h3>
+  <p>原ページはこの Topic の最後に練習の表を 1 つ出しています（ABC 社の Plumbing のアプリケーション。すべてクラス <code>ABC-Plumbing-Work</code>、ルールセット Plumbing、Rule-HTML-Section の名前は PurchaseRequest）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>Availability</th><th>バージョン</th><th>限定条件</th></tr>
+    <tr><td>A</td><td>Not Available</td><td>02-01-05</td><td>.Product = Available</td></tr>
+    <tr><td>B</td><td>Available</td><td>02-01-05</td><td>.Product = Not Available</td></tr>
+    <tr><td>C</td><td>Blocked</td><td>02-01-10</td><td>.Product = Available</td></tr>
+    <tr><td>D</td><td>Available</td><td>02-01-10</td><td>.Product = Restricted</td></tr>
+    <tr><td>E</td><td>Available</td><td>02-01-15</td><td>.Product = Available</td></tr>
+    <tr><td>F</td><td>Available</td><td>02-01-20</td><td>なし</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">A から F の番号はこのページで付けたものです。表の .Product の値はたまたま Available / Not Available という名前ですが、それは<b>プロパティの値</b>で、ルールの availability とは別のものです。見まちがえないようにします。</p>
+  <div class="box extra">
+    <b>補足 2：このモジュールのルールによる解答（もとのインタラクティブな問題の答えは取得できない）</b>
+    <ol>
+      <li><b>cache を埋める</b>：A は Not Available なので、2 つめの段階で除かれます。クラスもルールセットも同じなので、circumstance で並べます：条件付きの B、C、D、E が前で、同じ条件の中ではバージョンの高いものが前（E 02-01-15 が C 02-01-10 より前）。F は条件なしの default の候補で、いちばん最後です。Withdrawn はないので、cache には E、C、B、D、F の行が入ります（条件付きのグループどうしの相対的な順番は結果に影響しません）。</li>
+      <li><b>.Product = Available</b>：上から下へ見て最初に満たすのは <b>E</b>（02-01-15、Available）→ E を実行します。C もマッチしますが、E より後ろにあって順番が回ってこないので、その Blocked ははたらきません。</li>
+      <li><b>.Product = Restricted</b>：<b>D</b> にマッチし、Available → D を実行します。</li>
+      <li><b>.Product = Not Available</b>：<b>B</b> にマッチ → B を実行します。</li>
+      <li><b>.Product = ほかの値</b>（Open など）：マッチする条件がない → default の <b>F</b> を使います。</li>
+      <li><b>もし E がなければ</b>：.Product = Available のとき C にマッチし、C は Blocked → <b>実行が止まり、エラーのログを書きます</b>。F に戻って使うことはありません。これがまさに Blocked と Not Available のちがいです（5.4）。</li>
+    </ol>
+  </div>
+
+  <h3 id="t4-q">4.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. あるルールを参照したとき、cache にその候補がなければ、何が起こりますか？</summary>
+    <div class="ans">まず Populate Rules Cache のサブプロセス（purpose で集める → Not Available を除く → Ruleset list で絞る → クラスの継承で絞る → 並べかえ）を走らせて候補を cache に入れ、それから best match を選びます。</div></details>
+  <details class="quiz"><summary>Q2. "First, best match" とは何を指しますか？</summary>
+    <div class="ans">cache の一覧を上から下へ見て、プロパティ / 日付の circumstance を正確に満たす<b>最初の</b>候補です。どれも満たさないときは <b>default Rule</b> を使います。</div></details>
+  <details class="quiz"><summary>Q3. マッチを見つけたあと、次の候補も同じように正しかったら、どうなりますか？</summary>
+    <div class="ans">Pega は<b>重複したルール</b>のメッセージを出して処理を止めます。</div></details>
+  <details class="quiz"><summary>Q4. ほかにどんな同じ名前のルールが選ばれうるかを知りたいとき、ルールのフォームでどこをクリックしますか？</summary>
+    <div class="ans"><span class="kbd">Actions</span> › <span class="kbd">View Siblings</span> です。</div></details>
+  <details class="quiz"><summary>Q5. 選ばれたルールが、ユーザーの持っていない privilege を求めていたら、結果はどうなりますか？</summary>
+    <div class="ans">実行されず、Pega は「ルールの実行の権限がない」というメッセージを返します（全体の流れの 6 つめの段階 Error）。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Rule resolution process and Rule availability <span class="en">availability が解決にどう影響するか</span></h2>
+  <div class="meta">Topic 5 に対応 · 約 10 分 · 原ページの小見出し：Availability = Available / Final / Not Available / Blocked / Withdrawn · 5.6 は公式ドキュメントによる
+    <a href="https://academy.pega.com/topic/rule-resolution-process-and-rule-availability/v7/in/92306/92331/94086" target="_blank">原ページ ↗</a></div>
+
+  <p>ルールの availability は、ルールのフォームで名前や説明の横に表示されます（ドキュメント：角かっこの中）。これは、ルール解決のときに使えるかどうかと、見る・コピーする・編集することができるかどうかを決めます。</p>
+
+  <h3 id="t5-1">5.1 5 種類の availability の一覧表</h3>
+  <div class="box extra">
+    <b>補足 3：5 種類の availability の対照</b>
+    原文は 5 つの小見出しに分けて説明しています。ここでは 1 枚の表にまとめました。「コピーできるか」の列：Final は原文によるもので（同じ名前の別のルールセットにコピーできない）、ほかの種類は原文に "can be viewed, copied, or edited" と書いてあるか、何も書いていません。Available は「見る、コピー、編集、実行ができる」として書きました。
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:15%">Availability</th><th style="width:16%">ルール解決の対象か？</th><th style="width:15%">実行できるか？</th><th style="width:20%">見る / コピー / 編集ができるか？</th><th>ルール解決での効果</th></tr>
+      <tr><td><b>Available</b></td><td>はい</td><td>はい</td><td>すべてできる</td><td>ふつうの候補。新しく作ったルールの初期値</td></tr>
+      <tr><td><b>Final</b></td><td>はい</td><td>はい</td><td>見られるが、変えられず、別のルールセットにコピーできない</td><td>ふつうの候補。同じルールセットのより高いバージョンでしか上書きできない</td></tr>
+      <tr><td><b>Not Available</b></td><td>いいえ</td><td>いいえ</td><td>すべてできる</td><td>2 つめの段階で除かれ、次に高いバージョンの同じ名前のルールが代わりに候補になる</td></tr>
+      <tr><td><b>Blocked</b></td><td>はい</td><td>いいえ</td><td>すべてできる</td><td>候補に残る。選ばれたとたん、実行が止まりエラーのログを書く</td></tr>
+      <tr><td><b>Withdrawn</b></td><td>いいえ（巻きこんで隠す）</td><td>いいえ</td><td>すべてできる</td><td>同じクラス、同じ purpose、同じ major で、<b>同じかより低い</b>バージョンの同じ名前のルールもいっしょに隠す</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t5-2">5.2 Available と Final</h3>
+  <ul>
+    <li><b>Available</b>：ルール解決の対象になれます。見る、コピー、編集、実行ができます。原文の Tip：<b>新しく作ったルールは初期値で Available です</b>。</li>
+    <li><b>Final</b>：ルール解決の対象になれ、見る、実行ができますが、<b>編集できず</b>、<b>同じ名前の別のルールセットにコピーすることもできません</b>。唯一の上書きの方法は、<b>同じルールセットのより高いバージョン</b>に 1 つ保存することです。原文の Note：Pega は、「あとのバージョンで変わるかもしれない」Pega 標準のルールに Final の印を付け、上書きしないよう注意をうながしています。</li>
+  </ul>
+  <p>ドキュメント Troubleshooting final Rules はひとこと補っています：ルールを Final にすると、それがあるルールセット以外では、同じ visible key（見えるキー）のルールをもう作れません。そのルールセットのバージョンがロックされていれば、そのより高いバージョンでしか作れません。</p>
+
+  <h3 id="t5-3">5.3 Not Available</h3>
+  <p>ルール解決の対象になれません。Not Available のルールに出会ったら、<b>次に高いバージョンにあるものを考えます</b>。原文の例：Purchasing:02-01-10 にある CreateRequest を Not Available にすると、02-01-05 にあるものが代わりに候補になります。</p>
+  <p>使いどころ：<b>開発の初め</b>に Not Available で保存しておくと、<b>保存のときに検証を行いません</b>（ドキュメント：disable validation logic）。ルールがまだ書き終わっておらず、まちがいがあっても保存できます。見る、コピー、編集はできますが、実行はされません。</p>
+
+  <h3 id="t5-4">5.4 ★ Blocked</h3>
+  <p>ルール解決の対象には<b>なります</b>が、<b>実行されません</b>：ルール解決が Blocked のルールを選ぶと、実行が止まり、ログにエラーが 1 件加わります。見る、コピー、編集はできます。ドキュメント：Blocked のルールのフォームは、色が緑から灰色に変わります。</p>
+  <p>原文の例：Purchasing:02-01-10 にあるいちばん高いバージョンの CreateRequest を Blocked にしました。より高いバージョンがないので、この Flow Action は<b>表示されません</b>。</p>
+  <p>使いどころ：あるルールを<b>すぐに止めなければならない</b>が、代わりのバージョンを開発してリリースするにはまだ時間がいるとき。</p>
+  <div class="box tip">
+    <b>★ Not Available vs Blocked</b>
+    Not Available は「<b>自分はいないものとして</b>」：飛ばされ、次のものが代わりに出ます。Blocked は「<b>自分のところで止まる</b>」：飛ばされず、選ばれたらエラーになり、低いバージョンも代わりに出てきません。「古いバージョンに戻したい」なら Not Available（または Withdrawn）、「だれにも使わせたくない」なら Blocked を使います。
+  </div>
+  <p style="color:var(--muted);font-size:14px">原文の Note：Blocked にしたのが<b>バリエーション</b>のときは、それはルール解決の対象にならず、いまのバージョンのルールセットにあるほかのインスタンスはふつうに対象になります（06 の 3.4 で Withdrawn のバリエーションを説明したときと同じ文です）。つまり、バリエーションを 1 つ止めるだけではルール全体は止まらず、条件を満たすケースはベースルールに戻ります。</p>
+
+  <h3 id="t5-5">5.5 ★ Withdrawn</h3>
+  <p>Withdrawn にすると、<b>いまのバージョンとそれ以前のバージョン</b>のルールセットにある、purpose が同じで Apply to のクラスが同じルールがすべて隠され、availability を調べたあとはもう対象になりません。ドキュメントの言い方：このルールと、<b>同じ major のバージョン</b>のそれ以前のバージョンにある同じ名前のすべてのインスタンスを除外します。</p>
+  <p>Withdrawn に出会うと、システムは<b>親クラス</b>か、アプリケーションの Ruleset stack で<b>次に高い</b>ルールセットを探します。原文の例：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">CreateRequest があるところ</th><th>結果</th></tr>
+    <tr><td>Purchasing:02-01-10（<b>Withdrawn</b>）</td><td>それ自身と、同じルールセットで同じかより低いバージョン、同じ purpose・同じクラスのルールは、もう考えない</td></tr>
+    <tr><td>Purchasing:02-01-15</td><td><b>対象になる</b>（Withdrawn のものよりバージョンが高い）</td></tr>
+    <tr><td>02-01-15 がなければ</td><td>親クラス <code>TGB-Purchasing-Work</code> にある CreateRequest を選ぶ</td></tr>
+  </table>
+  </div>
+  <p>見る、コピー、編集はできますが、実行はされません。Blocked と同じく、Withdrawn にしたのがバリエーションのときは、いまのバージョンにあるほかのインスタンスはふつうに対象になります。ドキュメント Documenting changes in Rule availability：Withdrawn や Blocked に変えるときは理由（justification）を書き、代わりのルールを書きそえることができます。</p>
+  <div class="box tip">
+    <b>02、06 とのつながり</b>
+    Withdrawn は同じ major の中でしかはたらかないので、<a href="02.Application-versioning.ja.html#t1-8">02 の 1.8</a> は、major skim では Withdrawn を持っていかず（新しい major では低いバージョンはもともと見えないので、いらない）、minor skim では持っていく、と言っています。<a href="06.Circumstancing-Case-processing.ja.html#t3-4">06 の 3.4</a> の 2 つの Withdrawn の場合は、ここでの一般的なルールをバリエーションにあてはめたものです。
+  </div>
+
+  <h3 id="t5-6">5.6 どこで設定するか：Availability と Status</h3>
+  <h4>操作手順（ドキュメント Setting Rule status and availability）</h4>
+  <ol>
+    <li>Dev Studio のナビゲーションパネルで <b>Records</b> をクリックし、カテゴリーを開いてサブカテゴリーを選び（例：Process › Service-Level Agreement）、ルールを開きます。</li>
+    <li>フォームのヘッダーの短い説明の横にある <b>Rule availability のラベル</b>（角かっこの中のもの）をクリックします。</li>
+    <li><b>Availability</b> の一覧で 5 つの値の 1 つを選びます。（変えられないルールの種類もあります。たとえばクラスとルールセットで、これらはつねに使えます。）</li>
+    <li><b>Status</b> の一覧で、ユーザーがこのルールとどう関わるかを選びます：<b>API</b>（標準の入力パラメーターと戻り値を持つ）、<b>Deprecated</b>（プラットフォームがもうサポートしない）、<b>Extension</b>（上書きして独自の機能を加えられる）、<b>Template</b>（新しいルールを作るときの出発点にできる）。</li>
+    <li><span class="kbd">OK</span>、<span class="kbd">Save</span>。</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px">同じダイアログには、06 の 3.3 で説明した <b>Base Rule</b> のチェックボックスもあります（ドキュメント：Rule availability のダイアログ）。Status は開発者向けのラベルで、ルール解決を変えません。ルール解決を変えるのは Availability です。ドキュメントは <b>extension point</b> にも触れています：上書きされるために作られたルール（よくあるのは中身が空の Activity）で、それを上書きするルールはふつう派生クラスに置きます。</p>
+
+  <h3 id="t5-q">5.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 新しく作ったルールの初期値の availability は何ですか？</summary>
+    <div class="ans"><b>Available</b> です。</div></details>
+  <details class="quiz"><summary>Q2. ルールをまだ書き終えておらず、保存すると検証のエラーになりますが、とりあえず保存したいとき、どの availability を使いますか？</summary>
+    <div class="ans"><b>Not Available</b> です：保存のときに検証を行わず、ルール解決の対象にもなりません。</div></details>
+  <details class="quiz"><summary>Q3. 02-01-10 が Blocked、02-01-05 が Available で、どちらも条件なしです。実行時に 02-01-05 が使われますか？</summary>
+    <div class="ans">使われません。Blocked は候補に残り、前に並ぶ 02-01-10 が選ばれる → 実行が止まり、エラーのログを書きます。02-01-05 を代わりに出したいなら、Not Available か Withdrawn を使います（隠したい範囲によって選ぶ）。</div></details>
+  <details class="quiz"><summary>Q4. Purchasing:02-01-10 の CreateRequest を Withdrawn にしました。Purchasing:02-01-15 と親クラスにそれぞれ CreateRequest があります。どれが使われますか？</summary>
+    <div class="ans"><b>02-01-15</b> のものが使われます（Withdrawn のものよりバージョンが高く、影響を受けない）。02-01-15 がないときだけ、親クラス TGB-Purchasing-Work を探します。</div></details>
+  <details class="quiz"><summary>Q5. Final のルールを変えたいとき、唯一の方法は何ですか？</summary>
+    <div class="ans"><b>同じルールセットのより高いバージョン</b>に 1 つ保存することです。別のルールセットに同じ visible key のルールを作ることはできません。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>6. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Rule resolution</td><td>ルール解決</td><td>同じ名前の候補から、実行するただ 1 つのルールを選ぶ探索アルゴリズム</td></tr>
+    <tr><td>Record</td><td>レコード</td><td>Pega のすべてのオブジェクトの総称。ルールはそのうち解決の対象になる種類</td></tr>
+    <tr><td>Rule- base class</td><td>Rule- の基本クラス</td><td>これから派生したクラスのインスタンスだけがルール解決の対象になる</td></tr>
+    <tr><td>Purpose</td><td>目的</td><td>ルール名 + ルールの種類</td></tr>
+    <tr><td>Rule candidate</td><td>候補のルール</td><td>まだ一覧にあって、選ばれる可能性のあるインスタンス</td></tr>
+    <tr><td>Rules cache</td><td>ルールのキャッシュ</td><td>あるルールの、絞りこみと並べかえを終えた候補の一覧をしまう</td></tr>
+    <tr><td>Ancestor tree</td><td>祖先の木</td><td>あるクラスからパターン継承 / Directed inheritance でたどり着けるすべての親クラス</td></tr>
+    <tr><td>Qualifier</td><td>限定条件</td><td>circumstance、circumstance date、date/time range</td></tr>
+    <tr><td>Default Rule candidate</td><td>デフォルトの候補</td><td>順位がいちばん高い、限定条件のない候補。その下はすべて捨てる</td></tr>
+    <tr><td>First, best match</td><td>最初のいちばんよいマッチ</td><td>上から下へ見て最初に条件を満たす候補。なければ default</td></tr>
+    <tr><td>View Siblings</td><td>兄弟のルールを見る</td><td>Actions のメニューにあり、選ばれうる同じ名前のルールを並べる</td></tr>
+    <tr><td>Availability</td><td>利用可能性</td><td>Available / Final / Not Available / Blocked / Withdrawn</td></tr>
+    <tr><td>Status</td><td>状態</td><td>API / Deprecated / Extension / Template。開発者向けのラベル</td></tr>
+    <tr><td>Use class-based inheritance…?</td><td>クラスの継承で探す</td><td>ルールの種類のクラス定義にあるチェックボックス。2.4、3.1 のクラスによる処理を行うかを決める</td></tr>
+    <tr><td>Extension point</td><td>拡張ポイント</td><td>上書きされるために作られたルール</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Not Available vs Withdrawn</h4><p>Not Available は<b>自分だけ</b>を対象から外します。Withdrawn は自分<b>と、同じ major でより低いバージョン</b>の、同じクラス・同じ名前のルールをいっしょに外します。前者は 2 つめの段階で除き、後者は並べかえのあとで除きます。</p></div>
+    <div class="card"><h4>Not Available vs Blocked</h4><p>Not Available は飛ばされ、次のものが代わりに出ます。Blocked は一覧に残り、選ばれると止まってエラーになります。</p></div>
+    <div class="card"><h4>Final vs Blocked</h4><p>Final は実行できるが変えられない。Blocked は変えられるが実行できない。</p></div>
+    <div class="card"><h4>cache を埋める vs 毎回の選択</h4><p>cache を埋める（1 から 3 節）のは cache にないときに 1 回だけで、できるのは並べかえずみの候補の一覧です。選択（4 節）は参照のたびに行い、circumstance、Blocked、権限を見ます。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>7. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy でオンライン受験する必要があります。ここでは場面を変えます：ある銀行のローンのアプリケーションで、ルールセットは Loans、オペレーターの Ruleset list には <code>Loans:03-02</code> があります。参照されるのは、クラス <code>BNK-Loans-Work-Mortgage</code> にある SLA <b>ReviewSLA</b> です。</p>
+  <details class="quiz"><summary>Q1. 次の候補のうち、Ruleset list の絞りこみを通るのはどれですか：Loans:03-01-07、Loans:03-02-01、Loans:03-03-01、Loans:02-09-01？</summary>
+    <div class="ans"><b>03-01-07</b> と <b>03-02-01</b> が残ります（major 03 が同じで、minor ≤ 02）。03-03-01（minor 03 &gt; 02）と 02-09-01（major がちがう）は除かれます。</div></details>
+  <details class="quiz"><summary>Q2. <code>BNK-Loans-Work</code> と <code>BNK-Loans-Work-Mortgage</code> にそれぞれ条件なしの ReviewSLA があり、どちらも Loans:03-01-01 にあります。どちらが使われますか？</summary>
+    <div class="ans"><b>BNK-Loans-Work-Mortgage</b> のものです。並べかえの最初のキーは Class で、参照されたクラスに近いほど前に並びます。これが default の候補になり、親クラスのものは捨てられます。</div></details>
+  <details class="quiz"><summary>Q3. Mortgage のクラスで、Loans:03-01-01 に .CustomerTier = "Gold" のバリエーションがあり、Loans:03-02-01 に新しい条件なしの ReviewSLA があります。Gold のお客さまにはどれが使われますか？</summary>
+    <div class="ans"><b>03-01-01 の Gold のバリエーション</b>です。Circumstance は Version より前に並ぶので、新しいベースルールがすでにあるバリエーションを自動で上書きすることはありません。</div></details>
+  <details class="quiz"><summary>Q4. 新しい ReviewSLA の 03-02-01 に重大な問題があり、すぐに全員を 03-01-01 の古いバージョンに戻したいです。何にしますか？</summary>
+    <div class="ans">03-02-01 のものを <b>Not Available</b> にします：これは飛ばされ、03-01-01 のものが代わりに出ます。Blocked は使えません（そのままエラーになる）。Withdrawn だと 03-01-01 もいっしょに隠してしまいます。</div></details>
+  <details class="quiz"><summary>Q5. コンプライアンス部門が、代わりの方法が見つかるまで ReviewSLA を<b>だれにも使わせない</b>、エラーになってもかまわない、と求めています。何にしますか？</summary>
+    <div class="ans"><b>Blocked</b> です：候補に残り、選ばれたら止まってエラーのログを書き、低いバージョンも代わりに出てきません。</div></details>
+  <details class="quiz"><summary>Q6. 業務の判断で、Mortgage のクラス専用の ReviewSLA はもういらなくなり、これからは親クラス BNK-Loans-Work の共通版を使うことになりました。いちばんすっきりしたやり方は何ですか？</summary>
+    <div class="ans">Mortgage のクラスで、Loans のいまのバージョンに <b>Withdrawn</b> の ReviewSLA を保存します：同じクラス・同じ purpose・同じ major で、同じかより低いバージョンのものがすべて隠され、ルール解決は親クラスを探します。</div></details>
+  <details class="quiz"><summary>Q7. 開発者が ReviewSLA を変えましたが、実行時にはいつも別のバージョンが動きます。まずルールのフォームで何をすべきですか？</summary>
+    <div class="ans"><span class="kbd">Actions</span> › <span class="kbd">View Siblings</span> をクリックして、ほかにどの同じ名前のルールが選ばれうるかを見て、クラス、Ruleset list、circumstance、バージョンを 1 つずつ照らし合わせて調べます。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>8. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="08.Circumstancing-Rules-on-multiple-variables.ja.html">08. Challenge "Circumstancing Rules on multiple variables"</a>（同じ名前の 4 つの WelcomeEmail から、実行時にこのモジュールの 4.2 が 1 つを選ぶ）。</li>
+    <li><b>ルートの次の項目</b>：<a href="10.Application-migration.ja.html">10. Module "Application migration"</a>（2 Topics、20 min）：バージョンとルールセットを整えたあと、どうパッケージにして別のシステムへエクスポートするか。そのあとは <a href="11.Exporting-an-application.ja.html">11. Challenge "Exporting an application"</a> です。</li>
+    <li><b>このモジュールが属する Mission</b>：Application Development Intermediate v6。原ページでは Application Development Advanced v1 にも属すると表示されています。このモジュールにはセットの Challenge がありません。</li>
+    <li><b>このディレクトリにある関連ノート</b>：<a href="02.Application-versioning.ja.html">02 Application versioning</a>（バージョン番号、Withdrawn と skim）、<a href="04.Application-Rulesets.ja.html">04 Application Rulesets</a>（Ruleset list）、<a href="06.Circumstancing-Case-processing.ja.html">06 Circumstancing Case processing</a>（circumstance、Base Rule のチェック、default の候補）。</li>
+    <li><b>CSA ルートの関連ノート</b>：<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t5-3">CSA 27 の 5.3</a>（2 種類の継承がどう組み合わさって探索するか。このモジュールの 2.4 の土台）、<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t2-3">27 の 2.3</a>（Ruleset stack の入門版）。</li>
+    <li><b>あとでくわしく扱うモジュール</b>：31 Access control（4.4 の権限チェック）。</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="19.Flow-Action-processing.ja.html#t1-6">19 Flow Action processing</a>（1.6：ケースタイプに Flow Action を特殊化するのは、クラスの継承での絞りこみによる）、<a href="20.Configuring-Flow-Action-post-processing.ja.html#t2-3">20</a>（2.3：もう使わない古いバージョンのルールは Withdraw する）</li>
+    <li><b>このディレクトリにあとから作られた関連ノート</b>：<a href="45.Debugging-system-performance.ja.html#t2-3">45 の 2.3</a>（ルールのキャッシュと Ruleset list のキャッシュ：ルールセットの組み合わせが多いほどキャッシュも増える）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    4.5 の練習の表を紙に写し、補足 2 を見ずに、「除く → 並べる → default を決める → 上から下へ選ぶ → Blocked を調べる」の順に 4 種類の .Product の値で自分でたどってみます。ひとりで正しくできれば、Module Quiz の計算問題は大丈夫です。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Rule resolution」モジュール (v8) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Data Model</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">The Data Model</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="10.The-Data-Model.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data modeling</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 データモデルとは何か、何に役立つか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Conceptual Data Model</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Logical Data Model</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Physical Data Model</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Data Records</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 データレコードとは</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 データレコードで選択肢を制限する</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 レコードを変える vs フィールドを変える</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ローカル保存：Records タブ</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 外部データソース</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li><a href="#t3">3. Data Pages &amp; Visual Data Model</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 データページとは</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 分離：このモジュールでいちばん大切な考え方</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Visual Data Model</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 3 つの既定のデータページ</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 Simulated Data Page</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 確認テスト</a></li>
+    <li><a href="#t4">4. Integration Designer</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 Integration Designer とは</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Integration Map</a></li>
+    <li class="lvl2"><a href="#t4-q">4.3 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>The Data Model</h1>
+  <div class="cn">データモデル —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics + Quiz</span>
+    <span class="tag">約 50 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>09 モジュールで扱ったのは<b>1 つのフィールド</b>でした。どう定義し、どう計算し、どうビューに置くか。しかし実際のアプリケーションにはフィールドが何百もあり、ばらばらに置くと収拾がつかなくなります。
+  このモジュールが答える中心の問いは：<b>これらのフィールドをどのような構造にまとめ、データはどこから持ってくるべきか？</b>
+  答えは 2 つに分かれます。<b>data object（データオブジェクト）</b>で関連するフィールドを業務上の実体としてまとめ、<b>Data Page（データページ）</b>で「データがどこから来るか」と「アプリケーションがデータをどう使うか」を完全に切り離します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>アプリケーションのデータモデリングができる。</li>
+    <li>アプリケーションの中でデータレコードが果たす役割を言える。</li>
+    <li>データオブジェクトにデータレコードを追加できる。</li>
+    <li>ケースタイプとデータオブジェクトの関係を見分けられる。</li>
+    <li>データオブジェクト、データページ、system of record（記録システム）の 3 つの関係を説明できる。</li>
+    <li>Integration Designer の用途を言える。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/data-model/v4/in/96211" target="_blank">Module: The Data Model (v4)</a></td><td>—</td></tr>
+    <tr><td>1. Data modeling</td><td><a href="https://academy.pega.com/topic/data-modeling/v4/in/96211/66521" target="_blank">Topic: Data modeling (v4)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Data modeling / The Conceptual Data Model / The Logical Data Model / The Physical Data Model</span></td><td>15 min</td></tr>
+    <tr><td>2. Data Records</td><td><a href="https://academy.pega.com/topic/data-records/v6/in/96211/66521" target="_blank">Topic: Data Records (v6)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Data Records / Data Records and data objects / Local data storage / External data sources</span></td><td>10 min</td></tr>
+    <tr><td>3. Data Pages &amp; Visual Data Model</td><td><a href="https://academy.pega.com/topic/data-pages-and-visual-data-model/v4/in/96211/66521" target="_blank">Topic: Data Pages and the Visual Data Model (v4)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Data Pages and the Visual Data Model / Default Data Pages for data objects / Simulated Data Pages</span></td><td>10 min</td></tr>
+    <tr><td>4. Integration Designer</td><td><a href="https://academy.pega.com/topic/integration-designer/v7/in/96211/66521" target="_blank">Topic: Integration Designer (v7)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Integration Designer / Integration Map</span></td><td>5 min</td></tr>
+    <tr><td>6. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 2 枚で全体をつかむ</h3>
+  <p><b>1 枚目：データの 4 層構造。</b>上から下へ読み、下に行くほど具体的になります。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Data Model（データモデル）</div>
+      <div class="d">組織の<b>すべてのデータ要素とそのつながり</b>を視覚的に表したもの。アプリケーション全体のデータの設計図です。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">data object（データオブジェクト）</div>
+      <div class="d"><b>1 つの業務上の実体</b>を表す構造で、関連するフィールドをひとまとめにします。例：Customer。<b>アプリケーションのすべてのケースタイプで再利用できます。</b></div>
+    </div>
+    <div class="lvl process">
+      <div class="t">field（フィールド）</div>
+      <div class="d">実体の<b>1 つの属性</b>を表し、名前と Field Type でできています。例：First name、Last name、Email、Phone。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Data Record（データレコード）</div>
+      <div class="d">これらのフィールドに<b>それぞれ値を入れたもの</b>で、データオブジェクトの<b>1 つのインスタンス</b>になります。ローカルに保存するとき、1 件のデータレコードはデータベースのテーブルの<b>1 行</b>です。</div>
+    </div>
+  </div>
+
+  <p><b>2 枚目：データモデルの 3 つの段階。</b>同じ業務データでも、プロジェクトの段階によって 3 通りの表し方があります。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">① Conceptual</div><div class="who">概念モデル · Business Architect + 関係者</div>
+      <ul><li>業務の言葉で：entity（実体）、attribute（属性）</li><li>成果物は業務担当者に見せる図</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② Logical</div><div class="who">論理モデル · Pega に置き換える</div>
+      <ul><li>entity → <b>data object</b></li><li>attribute → <b>field</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ Physical</div><div class="who">物理モデル · データを実際にどう保存し、どう取得するか</div>
+      <ul><li>連携の設定、Pega のローカルデータベース、外部の system of record</li><li><b>Integration Designer</b> で見る</li></ul></div>
+  </div>
+  <p>このモジュールの 4 つの Topic は、ちょうどこの流れに沿って進みます。Topic 1 は 3 つの段階、Topic 2 はデータそのもの（データレコード）、Topic 3 はデータをどう取り込むか（データページ）、Topic 4 は全体をどこで見渡すか（Integration Designer）を扱います。</p>
+
+  <div class="box tip">
+    <b>09 モジュールとのつながり：フィールドの定義がここでもう一度出てくる</b>
+    原ページは Logical Data Model の説明で、フィールドをもう一度定義しています：<b>再利用できる UI 部品で、名前と Field Type でできている。Field Type が入力できるデータの形式を決め、各フィールドは 1 件のケースに 1 つの値を保存する</b>。
+    これは <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a> の説明とまったく同じです。
+    違うのは視点です。09 は「画面で何を集めるか」という立場からフィールドを見て、このモジュールは「データをどう組み立てるか」という立場からフィールドを見ます。同じものを 2 つの見方で見ているのです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    このモジュールはインタラクティブな図が特に多く、とくに Topic 3 と Topic 4 は本文がわずか数段落で、知識の大半が「click the + icons」の図の中にあり、取得できません。
+    このページでは<b>紫の「補足」枠</b>でその箇所を示し、Pega Platform の標準的な動作から図にあるはずの内容を補って書いています。全部で 7 か所です：
+    概念モデルから論理モデルへの対応、データオブジェクトとフィールドの組み合わせ方、ローカルのデータレコードの置き場所、Visual Data Model 上の要素、3 つの既定のデータページの名前と用途、Integration Designer のランディングページの内容、Integration Map の要素。
+    各 Topic の最後には本来オンラインの小テスト（Check your knowledge）が 1 つあり、このページの確認テストで代わりにしています。それ以外の内容はすべて原ページの本文に対応しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data modeling <span class="en">データモデリング</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Data modeling / The Conceptual Data Model / The Logical Data Model / The Physical Data Model
+    <a href="https://academy.pega.com/topic/data-modeling/v4/in/96211/66521" target="_blank">原ページ ↗</a></div>
+
+  <p>この節は操作ではなく方法論の話です。アプリケーションのデータ構造を、<b>業務の話し合いから一歩ずつシステムの設定へとどう変えていくか</b>を扱います。</p>
+
+  <h3 id="t1-1">1.1 データモデルとは何か、何に役立つか</h3>
+
+  <div class="box tip">
+    <b>定義</b>
+    Data Model（データモデル）は、組織の<b>すべてのデータ要素</b>と<b>それらのつながり</b>を<b>視覚的に表したもの</b>です。
+  </div>
+
+  <h4>よく設計されたデータモデルがもたらす 3 つの利点</h4>
+  <ul>
+    <li><b>効率的な再利用（efficient reuse）</b>：1 つの Customer オブジェクトを、すべてのケースタイプで使えます。</li>
+    <li><b>保守のしやすさ（easy maintenance）</b>：1 か所を変えれば、参照しているすべての場所が変わります。</li>
+    <li><b>高い適応性と拡張性（adaptability and scalability）</b>：業務が変わっても構造が持ちこたえます。</li>
+  </ul>
+
+  <h4>主な用途</h4>
+  <p>データモデルの<b>主な目的</b>は、アプリケーションが<b>業務の成果を達成する</b>ために必要なデータを定義することです。</p>
+  <p>しかし、それと同じくらい大切な役割がもう 1 つあり、原ページはそれを特に強調しています。データモデルは 2 種類の人をつなぐ<b>コミュニケーションの重要な道具</b>です。</p>
+  <div class="two">
+    <div class="card">
+      <h4>業務の関係者（business stakeholders）</h4>
+      <p><b>要件</b>を定義します。業務プロセスにどんなデータが必要で、どんなデータが生まれるか。</p>
+    </div>
+    <div class="card">
+      <h4>System Architect</h4>
+      <p><b>要件をもとに</b>アプリケーションを構築します。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>原ページのプロセス上の要求</b>
+    <b>Lead System Architect（リードシステムアーキテクト）は、データオブジェクトやフィールドを作る前に、データモデルを確認すべきです。</b>
+    つまり、モデリングは設定に手をつける前の関門であって、設定が終わってから書き足す文書ではありません。
+  </div>
+
+  <h4>Pega が使う 3 種類のデータモデル</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">種類</th><th style="width:22%">誰が行うか</th><th>何に注目するか</th></tr>
+    <tr><td><b>Conceptual</b><br>概念データモデル</td><td>Business Architect とさまざまな関係者</td><td>業務がどんな<b>実体と属性</b>で仕事を処理するか、そしてそれらの関係。</td></tr>
+    <tr><td><b>Logical</b><br>論理データモデル</td><td>Pega Platform へ置き換えて詳しくする</td><td>実体は <b>data object</b> に、属性は <b>field</b> になる。</td></tr>
+    <tr><td><b>Physical</b><br>物理データモデル</td><td>—</td><td>データがアプリケーションの中で<b>実際にどう保存され、どうアクセスされるか</b>。つまり連携の設定。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-2">1.2 Conceptual Data Model 概念データモデル</h3>
+  <p>チームの <b>Business Architect</b> とさまざまな関係者が一緒に作ります。アプリケーションの概念データモデルを記録するには、<b>3 つのことを理解するところから始めます</b>：</p>
+  <ol>
+    <li>業務が仕事を処理するときに使う<b>データの実体（data entities）</b>。</li>
+    <li>それらの実体の<b>属性（attributes）</b>。</li>
+    <li>これらのデータ要素どうしの<b>関係（relationship）</b>。</li>
+  </ol>
+
+  <h4>原ページの例：倉庫の書籍在庫</h4>
+  <p>原ページの図は、書籍倉庫の在庫モデルの主な要素について、基本的な実体、属性、関係を示しています。分解すると：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">役割</th><th style="width:24%">例では何か</th><th>説明</th></tr>
+    <tr><td><b>entity（実体）</b></td><td><b>Warehouse</b>（倉庫）</td><td>業務の中で単独で話題にできる「もの」。</td></tr>
+    <tr><td><b>attribute（属性）</b></td><td><b>Name</b>、<b>City</b>、<b>Capacity</b></td><td>その実体を表す 1 つ 1 つの情報。</td></tr>
+    <tr><td><b>relationship（関係）</b></td><td>Warehouse は <b>Address</b>、<b>Inventory</b> と直接の関係がある</td><td>実体どうしがどう結び付いているか。</td></tr>
+  </table>
+  </div>
+
+  <h4>どう使うか</h4>
+  <ul>
+    <li><b>「生きた文書」（living document）として扱います</b>。</li>
+    <li>業務の関係者とプロセスの設計を話し合うときに使います。業務担当者が<b>あなたの見つけたデータの実体を目で見られる</b>ようになり、<b>プロセスやデータの抜け</b>に気付きやすくなります。</li>
+    <li><b>業務の成果に必要なデータを 1 件残らず作る必要はありません。</b>しかしプロジェクトの初期にデータ設計に時間をかけておくと、後になって「業務のデータの要件がそもそもはっきりしていなかった」とわかったときに、多くの時間を節約できます。</li>
+    <li>全体としての価値は<b>手戻りのリスクを下げる</b>ことです。手戻りの多くは、プロジェクト初期の誤解から生まれます。</li>
+    <li>プロジェクトが進み、チームが新しいことを理解するにつれて、概念データモデルは<b>変わることがあります</b>。それでも、アプリケーション開発の話し合いの<b>しっかりした出発点</b>であることに変わりはありません。</li>
+  </ul>
+  <div class="box tip">
+    <b>覚え方</b>
+    概念モデルは<b>業務担当者に見せるための図</b>で、システムに見せるための図ではありません。判断の基準は簡単です：Pega を知らない業務のマネージャーが、この図を指さして「ここが足りない」と言えるかどうか。言えるなら合格です。
+  </div>
+
+  <h3 id="t1-3">1.3 Logical Data Model 論理データモデル</h3>
+  <div class="box tip">
+    <b>定義</b>
+    論理データモデルは、<b>概念データモデルを Pega Platform へ置き換えて詳しくしたもの</b>です。
+  </div>
+
+  <h4>2 つの変換</h4>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">entity（実体）</div><div class="who">概念モデルの「もの」。例：Warehouse</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">data object（データオブジェクト）</div><div class="who">Pega の構造</div></div>
+  </div>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">attribute（属性）</div><div class="who">概念モデルの情報の項目。例：Name、City</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">field（フィールド）</div><div class="who">Pega のフィールド</div></div>
+  </div>
+
+  <h4>2 つの用語の正式な定義</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">用語</th><th>原ページの定義</th></tr>
+    <tr><td><b>field</b><br>フィールド</td><td>Pega では、フィールドは<b>再利用できる UI 部品</b>で、1 つの<b>名前</b>と 1 つの <b>Field Type</b> でできています。Field Type が、そのフィールドに入力できるデータの形式を決めます。各フィールドは<b>ケースに関連付いた</b>値を 1 つ保存します。</td></tr>
+    <tr><td><b>data object</b><br>データオブジェクト</td><td><b>実体を表すための構造</b>で、<b>関連するフィールドをひとまとめにする</b>ことで作ります。データオブジェクトは<b>アプリケーションのすべてのケースタイプで再利用できます</b>。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原ページの Note</b>
+    フィールドとデータオブジェクトは、この Mission の後の内容でさらに詳しく扱います。フィールドは <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a> ですでに扱いました。データオブジェクトどうしの関係は、次のモジュール 11. Creating a data relationship の主題です。
+  </div>
+
+  <div class="box extra">
+    <b>補足 1：概念モデルはどうやって論理モデルになるか（原ページではここが「縦線をドラッグして比べる」左右の比較図）</b>
+    <p>原ページでは図の中央の縦線をドラッグして、倉庫の場面で左右を比べます。画像の内容は取得できませんが、上の変換ルールから、左右はおおよそ次のようになります：</p>
+    <div class="two">
+      <div class="card">
+        <h4>左：Conceptual（概念モデル）</h4>
+        <ul>
+          <li>実体の枠：<b>Warehouse</b></li>
+          <li>属性：Name、City、Capacity</li>
+          <li>線：Warehouse → <b>Address</b>、Warehouse → <b>Inventory</b></li>
+          <li>言葉は業務の言葉で、Pega の概念は一切ない</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>右：Logical（論理モデル）</h4>
+        <ul>
+          <li>data object：<b>Warehouse</b></li>
+          <li>fields：Name（Text）、City（Text）、Capacity（Integer）</li>
+          <li><b>Address</b>、<b>Inventory</b> の 2 つのデータオブジェクトと関係を持つ</li>
+          <li>どの属性にも具体的な <b>Field Type</b> が割り当てられている</li>
+        </ul>
+      </div>
+    </div>
+    <b>置き換えのときに本当にすべき判断</b>：各属性にどの Field Type を使うか（これは 09 モジュールの内容）、そしてある属性をこのオブジェクトの中に残すか、新しいデータオブジェクトとして独立させるか、です。
+    判断の基準は「それ自体が複数の属性を持つか？」。Address は番地、市区町村、郵便番号など複数の項目を持つので独立したオブジェクトにします。Capacity はただの数値なので、Warehouse の中のフィールドにします。
+  </div>
+
+  <div class="box extra">
+    <b>補足 2：データオブジェクトとフィールドはどう組み合わさって論理モデルになるか（原ページではここが「+ アイコンをクリック」するインタラクティブな図）</b>
+    <p>原ページでは + アイコンをクリックして組み合わせ方を学びます。Pega Platform の標準的な動作では、論理モデルは次の要素で組み立てられます：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">要素</th><th>役割</th><th>倉庫の例</th></tr>
+      <tr><td><b>data object</b></td><td>1 つの業務上の実体の入れ物</td><td>Warehouse、Address、Inventory、Book</td></tr>
+      <tr><td><b>field</b></td><td>オブジェクトの中の 1 つの属性で、Field Type を持つ</td><td>Warehouse.Name（Text）、Warehouse.Capacity（Integer）</td></tr>
+      <tr><td><b>data relationship</b><br>データリレーションシップ</td><td>あるデータオブジェクトを別のオブジェクトやケースタイプに結び付ける。「1 件」と「リスト」の 2 種類がある</td><td>Warehouse に Address を 1 件関連付ける。Warehouse に Inventory のリストを関連付ける</td></tr>
+      <tr><td><b>ケースタイプの data model</b></td><td>ケース自身のフィールドに、ケースが参照する各データオブジェクトを加えたもの</td><td>「補充」ケースが Warehouse オブジェクトを参照し、自身でも補充数量などのフィールドを持つ</td></tr>
+    </table>
+    </div>
+    ポイントは<b>再利用の向き</b>です。データオブジェクトは一度定義され、複数のケースタイプから参照されます。ケースタイプがデータオブジェクトから参照されることはありません。<b>データが中心にあり、プロセスはその外側にある</b>。これはまさに 04 モジュールの center-out アーキテクチャが形になったものです。
+  </div>
+
+  <h3 id="t1-4">1.4 Physical Data Model 物理データモデル</h3>
+  <div class="box tip">
+    <b>定義</b>
+    物理データモデルは、データが<b>アプリケーションの中で実際に保存され、アクセスされる姿</b>を表します。
+  </div>
+  <ul>
+    <li>注目するのは、<b>組織のデータにアクセスするために必要な連携の設定（integration settings）</b>です。</li>
+    <li>これには 2 種類のソースが含まれます。<b>Pega データベースへのローカル保存</b>と、組織が使っているあらゆる<b>外部の system of record（記録システム）</b>です。</li>
+    <li>物理データモデルの詳細は、App Studio の <b>Integration Designer のランディングページ</b>で見られます。</li>
+  </ul>
+  <p>原ページはここで Integration Designer の定義も示しています（Topic 4 でもう一度扱います）。Integration Designer は App Studio の中に<b>1 つのまとまった場所</b>を提供し、アプリケーションの <b>data object</b>、<b>データオブジェクト間の依存関係</b>、<b>system of record</b> にアクセスでき、物理データモデルを定義するこれらの実体が<b>どうつながっているか</b>を見渡せます。</p>
+
+  <div class="box tip">
+    <b>3 つの層を一言で区別する（試験のポイント）</b>
+    <b>Conceptual は「業務にどんなものがあるか」、Logical は「Pega でどう表すか」、Physical は「データが実際にどこにあり、どう取るか」に答えます。</b>
+    左から右へ進むにつれて、関わる人は業務側から技術側へ移り、内容は業務の言葉から連携の設定へと移っていきます。
+  </div>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. データモデルの定義は何ですか？よく設計されると、どんな 3 つの利点がありますか？</summary>
+    <div class="ans">組織の<b>すべてのデータ要素とそれらのつながり</b>を<b>視覚的に表したもの</b>です。3 つの利点は、<b>効率的な再利用</b>、<b>保守のしやすさ</b>、<b>高い適応性と拡張性</b>です。</div></details>
+  <details class="quiz"><summary>Q2. 概念データモデルは誰が作りますか？いちばんの価値は何ですか？</summary>
+    <div class="ans">チームの <b>Business Architect</b> とさまざまな関係者が作ります。いちばんの価値は<b>コミュニケーション</b>です。業務担当者が見つかったデータの実体を目で見られるようになり、プロセスやデータの抜けに気付きやすくなるので、<b>初期の誤解による手戻りのリスクが下がります</b>。</div></details>
+  <details class="quiz"><summary>Q3. 概念モデルから論理モデルへ移るとき、entity と attribute はそれぞれ何になりますか？</summary>
+    <div class="ans">entity（実体）→ <b>data object</b>、attribute（属性）→ <b>field</b> です。</div></details>
+  <details class="quiz"><summary>Q4. データオブジェクトの定義の中で、再利用の範囲を示しているのはどの一文ですか？</summary>
+    <div class="ans">「データオブジェクトは<b>アプリケーションのすべてのケースタイプで再利用できる</b>」です。だからこそモデリングに時間をかける価値があります。1 つのオブジェクトをきちんと定義すれば、アプリケーション全体がその恩恵を受けます。</div></details>
+  <details class="quiz"><summary>Q5.（補足）Lead System Architect はいつデータモデルを確認すべきですか？そのタイミングが重要なのはなぜですか？</summary>
+    <div class="ans"><b>データオブジェクトやフィールドを作る前</b>です。いったん設定を始めると、構造上の誤りが各ケースタイプやビューに広がり、直す手間は設計図の段階で直すよりはるかに大きくなるからです。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Data Records <span class="en">データレコード</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Data Records / Data Records and data objects / Local data storage / External data sources
+    <a href="https://academy.pega.com/topic/data-records/v6/in/96211/66521" target="_blank">原ページ ↗</a></div>
+
+  <p>Topic 1 は「構造」の話でした。この節は「構造に入る具体的なデータ」の話です。このモジュールでいちばんケースのデータと混同しやすい節なので、2.3 をしっかり読んでください。</p>
+
+  <h3 id="t2-1">2.1 データレコードとは</h3>
+
+  <h4>まずデータオブジェクトの定義を広げる</h4>
+  <p>原ページはここで、データオブジェクトについてより完全な説明をしています。データオブジェクトは<b>再利用できる構成要素（reusable building blocks）</b>で、<b>フィールド、データページ、ビュー、そのほかの要素</b>を集めて整理します。
+  Topic 1 の定義より 2 つ増えていることに注意してください。データオブジェクトの中にはフィールドだけでなく、データを取るためのデータページと、表示するためのビューも入っています。</p>
+
+  <div class="box tip">
+    <b>データレコードの定義</b>
+    ケースの処理中に、あるデータオブジェクトに関連付いた各要素に<b>値が入ります</b>。
+    この<b>フィールドと値の一意の組み合わせ</b>が、そのデータオブジェクトの<b>1 つのインスタンス</b>になり、このインスタンスを <b>Data Record（データレコード）</b>と呼びます。
+  </div>
+  <ul>
+    <li>データが<b>Pega データベースにローカル保存</b>されるとき、<b>1 件のデータレコードはデータベースのテーブルの 1 行</b>です。</li>
+    <li>データオブジェクトにデータレコードを加えると、<b>フォームやビュー</b>の中でそれらのレコードを参照できます。</li>
+  </ul>
+
+  <h4>データオブジェクトとデータレコードの関係</h4>
+  <p>データオブジェクトは<b>主要な業務上の実体</b>を表し、その実体を表すのに必要な<b>すべてのフィールド</b>を含みます。原ページの例：First name、Last name、Email、Phone の各フィールドは 1 人の顧客を表すので、<b>Customer データオブジェクト</b>に置かれます。</p>
+  <p>そしてデータオブジェクトのデータレコードは、<b>そのオブジェクトを表す各フィールドにそれぞれ値を入れた 1 組</b>です。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%"></th><th>Customer データオブジェクト（構造）</th><th>3 件のデータレコード（データ）</th></tr>
+    <tr><td>フィールド</td><td>First name / Last name / Email / Phone</td><td>—</td></tr>
+    <tr><td>レコード 1</td><td rowspan="3" style="vertical-align:middle;color:var(--muted)">構造は 1 つだけ、<br>レコードは何千何万件にもなり得る</td><td>太郎 / 山田 / yamada@example.com / 090…</td></tr>
+    <tr><td>レコード 2</td><td>花子 / 佐藤 / sato@example.com / 080…</td></tr>
+    <tr><td>レコード 3</td><td>健 / 鈴木 / suzuki@example.com / 070…</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>09 モジュールとのつながり：3 つの「インスタンス」の考え方をつなげる</b>
+    <b>ケースタイプ → ケース</b>はプロセスのテンプレートとインスタンス（02 モジュール）、<b>data object → Data Record</b> はデータのテンプレートとインスタンス（このモジュール）、
+    <b>field → data element</b> はフィールドとそこに保存された値（09 モジュール）です。3 組とも「一度定義して、インスタンスはたくさん」という形です。この型を覚えておけば、この先の概念はどれも理解しやすくなります。
+  </div>
+
+  <h3 id="t2-2">2.2 データレコードで選択肢を制限する</h3>
+  <ul>
+    <li>データレコードの一覧は、<b>あるビューのフィールドの「許可される値」を定義するのに使えます</b>。</li>
+    <li>ただし注意してください。<b>すべてのフィールドがデータレコードで制限されるわけではありません</b>。ユーザーに自由に入力してもらうフィールドもあります。</li>
+    <li>データレコードで入力値を有効な選択肢に限ると、<b>誤りが減り</b>、<b>自動化しやすくなる</b>という利点があります。</li>
+  </ul>
+
+  <h4>原ページの例：旅行アプリケーションの空港のドロップダウン</h4>
+  <p>ある旅行アプリケーションは、ドロップダウンのコントロールで空港の一覧を表示し、ユーザーがフライトを検索できるようにしています。</p>
+  <ul>
+    <li>そのケースタイプには <b>airport データオブジェクト</b>が関連付いています。</li>
+    <li>各空港は <b>code（コード）、city（都市）、country（国）</b>の 3 項目でそれぞれ表されます。</li>
+    <li><b>ある空港を表す値の 1 組が、1 件のデータレコードです。</b></li>
+    <li>空港のデータは<b>ケースごとに変わらない</b>ので、データレコードを使うことで<b>データの一貫性（data consistency）</b>が保たれます。</li>
+  </ul>
+
+  <h4>データレコードは画面でどう表示されるか</h4>
+  <ul>
+    <li>データレコードは<b>既定では選択できる一覧（selectable list）</b>として表示されます。</li>
+    <li><b>一覧にどのフィールドを表示するかを選べます</b>。</li>
+    <li>ユーザーが選ぶと、<b>残りのデータがフォームに表示されます</b>。</li>
+    <li>原ページの図：ドロップダウンメニューには<b>空港コード</b>が表示され、ユーザーがコードを選ぶと<b>city と country の値がそれに合わせて更新されます</b>。</li>
+  </ul>
+  <div class="flow">
+    <div class="st"><div class="name">① ドロップダウン</div><div class="who">表示するフィールドは 1 つだけ：Airport code</div><ul><li>PEK</li><li>PVG</li><li>CAN</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② ユーザーが PVG を選ぶ</div><div class="who">1 件のデータレコードを選択</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ フォームの残りが自動で埋まる</div><div class="who">City = Shanghai<br>Country = China</div></div>
+  </div>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>見せるのはフィールド 1 つ、選べばレコードが丸ごと手に入る。</b>これがデータレコードのドロップダウンとふつうの Picklist のいちばん大きな違いです。Picklist は値を 1 つくれるだけですが、データレコードは 1 行丸ごとくれます。
+  </div>
+
+  <h3 id="t2-3">2.3 レコードを変える vs フィールドを変える（この節でいちばん大切な判断）</h3>
+  <p>原ページは一段落で、見落とされがちですが実際のプロジェクトでは毎日のように判断が必要な問題を扱っています：<b>どんなデータの変化なら業務プロセスを変える必要があり、どんな変化なら必要ないのか。</b></p>
+  <div class="two">
+    <div class="card">
+      <h4>データレコードを変える —— 通常、業務プロセスを変える<b>必要はない</b></h4>
+      <p>原ページの趣旨：データレコードを変更しても、一般に業務プロセスそのものを変える必要はありません。</p>
+      <p><b>例</b>：顧客を 1 人追加する、ある顧客の電話番号を更新する。これは<b>企業が顧客データを処理するやり方を変えません</b>。</p>
+    </div>
+    <div class="card">
+      <h4>データオブジェクトのフィールドを変える —— 業務のやり方の変化を<b>意味する</b></h4>
+      <p>Customer データオブジェクトの中に<b>保存されるフィールド</b>を変更することは、企業の<b>情報を処理するやり方が変わった</b>ことを意味します。</p>
+      <p><b>例</b>：企業がサービスにサブスクリプションのランクを加えたいので、<b>Subscription level</b> フィールドを追加し、すべての新規顧客に口座開設時に<b>サブスクリプションのランクを必ず選んでもらう</b>ことにする。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>なぜこの区別が重要なのか</b>
+    この区別で、変更にどれだけ重いプロセスが必要かが決まります。レコードの追加は<b>日常のデータ保守</b>で、業務担当者が自分でできます。フィールドの追加はビュー、検証ルール、下流のレポートに波及するので、<b>アプリケーションの変更</b>として開発とテストを経る必要があります。
+    「何かを追加できますか」という要望を受けたら、まずこう問いましょう：<b>1 行増えるのか、1 列増えるのか？</b>
+  </div>
+
+  <h3 id="t2-4">2.4 ローカル保存：Records タブ</h3>
+  <p>Pega のアプリケーションでは、データレコードを作って情報にアクセスする方法がいくつかあります。1 つ目は<b>Pega 自身のデータベースに保存する</b>方法です。</p>
+  <ul>
+    <li>データレコードは<b>データオブジェクトの Records タブから直接入力できます</b>。</li>
+    <li>これで<b>データを直接アプリケーションに入力</b>し、<b>Pega データベースのテーブルにローカル保存</b>できます。<b>データベースに直接アクセスする必要は一切ありません</b>。</li>
+  </ul>
+
+  <div class="box extra">
+    <b>補足 3：ローカルのデータレコードは App Studio でどう見えるか（原ページではここが「+ アイコンをクリック」するインタラクティブな図）</b>
+    <p>Pega Platform の標準的な動作では、ローカルに保存されたデータレコードは App Studio で次のように整理されています：</p>
+    <ul>
+      <li><b>入口</b>：App Studio → 左側の <b>Data</b> → データオブジェクトを 1 つ選ぶ → 上部の <b>Records</b> タブ。隣には通常 Data model（フィールドを管理）や Sources / Integration（データソースを管理）などのタブもあります。</li>
+      <li><b>画面</b>：1 つの表で、<b>列がそのデータオブジェクトのフィールド、行が 1 件 1 件のデータレコード</b>です。「1 件のレコードはテーブルの 1 行」ということがひと目でわかります。</li>
+      <li><b>操作</b>：1 件ずつ追加、編集、削除でき、通常は<b>一括インポート</b>にも対応しています（たとえば空港の一覧の表ファイルをアップロードする）。</li>
+      <li><b>何を置くのに向いているか</b>：件数が限られ、あまり変わらず、アプリケーション全体で共有する<b>参照データ</b>。たとえば空港の一覧、国の一覧、サービスの種類、優先度のランクなど。</li>
+    </ul>
+    <b>区別に注意</b>：ここに保存するのは<b>参照データ</b>で、ケースのデータではありません。顧客がある予約でどの空港を選んだかはケースのデータで、空港の一覧そのものがデータレコードです。
+  </div>
+
+  <h3 id="t2-5">2.5 外部データソース</h3>
+  <p>2 つ目の方法は、データオブジェクトを<b>外部のデータソースからデータを取る</b>ように設定することです。たとえばデータベースや Web サービスです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%"></th><th>ローカル保存</th><th>外部データソース</th></tr>
+    <tr><td>各行のデータはデータレコードと呼べるか</td><td>呼べる</td><td><b>それでも呼べる</b></td></tr>
+    <tr><td>データはどこにあるか</td><td>Pega データベースのテーブル</td><td><b>Pega Platform の中にはない</b></td></tr>
+    <tr><td>ケースはどうやって値を得るか</td><td>ローカルのテーブルから直接読む</td><td>そのデータオブジェクトに関連付いた<b>連携の設定とデータページ</b>で、設定済みの外部データソースを参照し、そこからフィールドの値をもらう</td></tr>
+    <tr><td>典型的な場面</td><td>空港の一覧、国の一覧</td><td>原ページの例：<b>オンラインの食料品配達アプリケーション</b>が、スーパーマーケットの<b>外部の商品データベース</b>を参照して、注文できる商品の一覧を取ってくる</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原ページの Note</b>
+    外部データソースの設定について詳しくは、公式ドキュメント About the Connector and Metadata wizard を参照してください。このモジュールでは深入りせず、Topic 3 でデータページがそこで果たす役割を扱います。
+  </div>
+  <div class="box tip">
+    <b>04 モジュールとのつながり</b>
+    <a href="04.Pega-Center-out-architecture.ja.html">04. Pega Center-out architecture</a> で「下側では記録システムと連携し、連携層は取り替えられる」と学びました。
+    ここがその原則の具体的な仕組みです。<b>データが Pega の中にあるかどうかは、アプリケーションにとって違いがあってはならない</b>。間にデータページがあるからです。次の節はまさにこの話です。
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. データレコードの定義は何ですか？ローカル保存のとき、データベースの何に当たりますか？</summary>
+    <div class="ans">データオブジェクトの<b>インスタンス</b>を構成する、<b>フィールドと値の一意の組み合わせ</b>です。Pega データベースにローカル保存するとき、1 件のデータレコードはテーブルの<b>1 行</b>です。</div></details>
+  <details class="quiz"><summary>Q2. 空港のドロップダウンには空港コードだけが表示され、選ぶと都市と国が自動で出てきます。これはデータレコードのどんな性質を示していますか？</summary>
+    <div class="ans">データレコードは<b>既定で選択できる一覧として表示</b>され、<b>一覧にどのフィールドを表示するかを指定できます</b>。ユーザーが選ぶと、<b>残りのフィールドの値がフォームでそれに合わせて更新されます</b>。選んでいるのはレコード 1 件丸ごとで、値 1 つだけではありません。</div></details>
+  <details class="quiz"><summary>Q3. 「顧客を 1 人追加する」と「Customer オブジェクトに Subscription level フィールドを追加する」のうち、業務の情報処理のやり方の変化を表すのはどちらですか？</summary>
+    <div class="ans">後者です。<b>データレコードを変える</b>（顧客を 1 人追加する）のは、通常業務プロセスを変える必要がありません。<b>データオブジェクトのフィールドを変える</b>（Subscription level を追加する）のは、企業の情報を処理するやり方が変わったことを表し、新規顧客に口座開設時のサブスクリプションのランクの選択を必須にすることにもつながります。</div></details>
+  <details class="quiz"><summary>Q4. データオブジェクトを外部データベースからデータを取るように設定した後も、そのデータはデータレコードと呼べますか？ケースは何を使って値を得ますか？</summary>
+    <div class="ans"><b>それでも</b>データレコードです。ただ<b>Pega Platform の中には保存されません</b>。ケースは、そのデータオブジェクトに関連付いた<b>連携の設定とデータページ</b>で外部データソースを参照し、フィールドの値を得ます。</div></details>
+  <details class="quiz"><summary>Q5.（補足）空港の一覧はどこに入力すべきですか？ある予約でユーザーが選んだ空港は、どんなデータに当たりますか？</summary>
+    <div class="ans">空港の一覧は<b>参照データ</b>で、airport データオブジェクトの <b>Records タブ</b>に入力し、Pega データベースにローカル保存します。一方、ユーザーがある予約で<b>選んだ空港</b>は<b>そのケースのデータ</b>です。同じ空港の情報でも、一方は一覧、もう一方は選択の結果なので、混同しないようにしましょう。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Data Pages and the Visual Data Model <span class="en">データページと Visual Data Model</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 10 分 · 原ページの小見出し：Data Pages and the Visual Data Model / Default Data Pages for data objects / Simulated Data Pages
+    <a href="https://academy.pega.com/topic/data-pages-and-visual-data-model/v4/in/96211/66521" target="_blank">原ページ ↗</a></div>
+
+  <p>この節はモジュール全体の<b>考え方の中心</b>です。前の 2 節は「データとは何か」、この節は「データがどうアプリケーションに入ってくるか」と、なぜこの中間層がそれほど重要なのかを扱います。</p>
+
+  <h3 id="t3-1">3.1 データページとは</h3>
+  <div class="box tip">
+    <b>定義</b>
+    App Studio で、<b>Data Page（データページ）</b>はアプリケーションが<b>データをどう使うか</b>を示し、<b>あるデータオブジェクトに関連付いたデータを定義します</b>。
+    役割を一言で言うと：<b>データページは、データレコードとアプリケーションの間の接続を提供します。</b>
+  </div>
+
+  <h4>原ページの例：オンライン注文</h4>
+  <p><b>Online Order</b> ケースタイプは、Web サイトからの注文を処理します。アプリケーションは <b>Customer データオブジェクト</b>を通じて、<b>外部の system of record</b> から顧客情報を取得します。</p>
+  <p>Customer データオブジェクトのために定義されたデータページは、2 つのことを担当します：</p>
+  <ol>
+    <li><b>その system of record にどう接続するか</b>（接続の方法）。</li>
+    <li><b>どのフィールドをデータオブジェクトにマッピングするか</b>（フィールドのマッピング）。原ページの例では、<b>Customer query フィールドが Customer データオブジェクトにマッピングされます</b>。</li>
+  </ol>
+  <p>こうして次の効果が生まれます：<b>データページによって、アプリケーションはソースのデータでデータ参照を埋められる</b>（この例では詳しい顧客情報）。しかも<b>開発者は、そのデータがどう保存され、どこにあるのかを一切知る必要がありません</b>。</p>
+
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">外部の system of record</div><div class="who">顧客マスターのデータベース</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Data Page</div><div class="who">どう接続するか + どのフィールドをマッピングするか</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">Customer データオブジェクト</div><div class="who">アプリケーションから見た統一の構造</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#1c7ed6"><div class="name">ビュー / ケース</div><div class="who">ユーザーが顧客情報を見る</div></div>
+  </div>
+
+  <h3 id="t3-2">3.2 分離：このモジュールでいちばん大切な考え方</h3>
+  <p>原ページは一段落をまるごと使ってこのことを強調しています：<b>データの連携をアプリケーション本体から切り離す</b>ことで、開発者は<b>アプリケーションがそのデータを使うやり方に影響を与えずに、あるデータオブジェクトのデータソースを更新できる</b>。</p>
+  <h4>原ページの場面</h4>
+  <p>Online Order の例で、Orders データのデータソースを取り替える必要があるとします。</p>
+  <ul>
+    <li><b>データページでデータソースを変えるだけ</b>で済みます。</li>
+    <li>返ってきたデータをユーザーに表示する <b>ビュー</b>を<b>更新する必要はありません</b>。</li>
+    <li>そのため、会社の要件にもっと合う新しいデータソースがあれば、<b>データページでソースをそのまま取り替えられ</b>、ビューは 1 行も触りません。</li>
+  </ul>
+  <div class="box tip">
+    <b>一言で覚える</b>
+    <b>データページは「防火壁」：左側でデータソースを取り替えても、右側の画面は何も感じない。</b>
+    これはこのモジュールで最も試験に出やすい一文であり、Pega のデータアーキテクチャの土台でもあります。
+  </div>
+  <div class="box tip">
+    <b>04 / 01 モジュールとのつながり</b>
+    <a href="04.Pega-Center-out-architecture.ja.html">04. Pega Center-out architecture</a> で「中心は動かさず、上下は取り替えられる」と学んだときは、やや抽象的でした。ここで具体的な実装がわかります。
+    下側で記録システムを取り替えられるのはデータページの層があるからで、上側で画面を取り替えられるのはビューの層があるからです。
+    <a href="01.Low-code-defined.ja.html">01. Low-code defined</a> の U-Plus Bank が連携層を切り離した事例も、同じことを言っています。
+  </div>
+
+  <h3 id="t3-3">3.3 Visual Data Model</h3>
+  <div class="box tip">
+    <b>定義</b>
+    <b>Visual Data Model</b> は、データページが提供するこれらの接続を表示する<b>図</b>で、<b>アプリケーションのデータモデルと各実体の関係を見渡せる</b>ようにします。
+  </div>
+  <p>見るだけの画面ではありません。<b>Visual Data Model を見ながら、フィールドの更新、追加、削除ができます。</b></p>
+
+  <div class="box extra">
+    <b>補足 4：Visual Data Model にはどんな要素があるか（原ページではここが「+ アイコンをクリック」するインタラクティブな図）</b>
+    <p>原ページでは + アイコンをクリックして、図に表示されるさまざまな実体とその操作方法を学びます。Pega Platform の標準的な動作では、この図には通常次のものが含まれます：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">図の要素</th><th>何を表すか</th><th>何ができるか</th></tr>
+      <tr><td><b>ケースタイプのノード</b></td><td>アプリケーションの 1 つのケースタイプ。例：Online Order</td><td>どのデータオブジェクトを参照しているかを見る</td></tr>
+      <tr><td><b>データオブジェクトのノード</b></td><td>1 つの業務上の実体。例：Customer、Orders</td><td>展開してフィールドの一覧を見る</td></tr>
+      <tr><td><b>フィールドの一覧</b></td><td>そのオブジェクトの中の各フィールドとその Field Type</td><td><b>図の上で直接フィールドを追加、変更、削除する</b></td></tr>
+      <tr><td><b>線</b></td><td>データリレーションシップ、またはデータページが提供するデータ取得の接続</td><td>どのオブジェクトがどのソースからデータをもらっているかを見る</td></tr>
+      <tr><td><b>データソースの印</b></td><td>そのオブジェクトがローカル保存か、外部の system of record から来ているか</td><td>その経路に連携の設定が必要かを判断する</td></tr>
+    </table>
+    </div>
+    実際に使うときのいちばんの価値は、<b>「このフィールドはどこから来ているのか」に答えられる</b>ことです。オブジェクトが何十もあるアプリケーションでは、設定をめくるよりこの図を見るほうがずっと速く済みます。
+  </div>
+
+  <h3 id="t3-4">3.4 3 つの既定のデータページ</h3>
+  <p>原ページの説明ははっきりしています：<b>Pega Platform は、system of record に設定されたデータオブジェクトに 3 つの既定のデータページを用意します。</b>
+  たとえば <b>Request</b> データオブジェクトには、3 つのデータページが自動で作られます。</p>
+
+  <div class="box extra">
+    <b>補足 5：3 つの既定のデータページはそれぞれ何か（原ページではここが「+ アイコンをクリック」するインタラクティブな図）</b>
+    <p>原ページでは + アイコンで 3 つのデータページを 1 つずつ紹介していますが、画像の内容は取得できません。Pega Platform の標準的な動作では、system of record につながったデータオブジェクトに自動で作られる 3 つのデータページは、次の 3 つの役割をそれぞれ担います：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">種類</th><th style="width:26%">何をするか</th><th>典型的な用途</th></tr>
+      <tr><td><b>リスト型</b><br>（list / 複数件を返す）</td><td>そのオブジェクトの<b>レコードをまとめて</b>取得する</td><td>ドロップダウン、表、検索結果を埋める。例：「すべての Request を取得する」。</td></tr>
+      <tr><td><b>1 件型</b><br>（single record / キーで 1 件取る）</td><td>識別子で<b>ある 1 件のレコードの詳細</b>を取得する</td><td>ユーザーが一覧で 1 件選んだ後、その全フィールドを読み込む。</td></tr>
+      <tr><td><b>保存型</b><br>（savable）</td><td>データを system of record に<b>書き戻す</b></td><td>レコードを新規作成または更新するとき、ケースの値を外部システムに保存する。</td></tr>
+    </table>
+    </div>
+    覚え方：<b>1 つは複数件を読み、1 つは 1 件を読み、1 つは書き込む。</b>読み込みと書き込みを分けることが、この 3 つのデータページの設計の意図です。
+    具体的な命名規則や設定の詳細は、後の <a href="48.Accessing-sourced-data-in-a-Case.ja.html">48（Accessing sourced data in a Case）</a>と <a href="49.Saving-data-to-a-system-of-record.ja.html">49（Saving data to a system of record）</a>の 2 つのモジュールの内容で、このモジュールでは「3 つあって、それぞれ役割を分担している」とわかれば十分です。<br><b>2026-09-24 追記：</b>48、49 の原文で、この表の 3 つの概念が裏付けられました。List の構造（<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t1-3">48 の 1.3</a>）、キーで 1 件を取る Lookup（<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t2-1">48 の 2.1</a>、<a href="49.Saving-data-to-a-system-of-record.ja.html#t1-5">49 の 1.5</a>）、Savable モードでの書き戻し（<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t1-5">48 の 1.5</a>、<a href="49.Saving-data-to-a-system-of-record.ja.html#t1-2">49 の 1.2</a>）です。ただし、どちらのモジュールも「既定で作られる 3 つのデータページの名前」は挙げておらず、名前は引き続き実際のインスタンスで確認が必要です。
+    実際のインスタンスで外部ソースにつながるデータオブジェクトを 1 つ作り、Data の領域で自動作成された 3 つのデータページを見て、この表と照らし合わせて確かめることをおすすめします。
+  </div>
+
+  <h3 id="t3-5">3.5 Simulated Data Page</h3>
+  <p>データページは、データソースの状態によって <b>production-ready（本番で使える）</b> にも <b>simulated（シミュレーション）</b> にもなります。</p>
+  <div class="two">
+    <div class="card">
+      <h4>Simulated Data Page</h4>
+      <p><b>一時的なデータソース</b>を作り、<b>最終のデータソースが準備できるまで</b>使います。</p>
+      <p>開発とテストの段階では、シミュレーションのデータソースを安心して使えます。</p>
+    </div>
+    <div class="card">
+      <h4>本番に出す前に</h4>
+      <p><b>最終のデータソースへの接続を必ず設定しておく</b>必要があり、それでデータページは本番で使える状態になります。</p>
+      <p>これは 02 モジュールで学んだ draft mode と同じ種類の「まず動かし、本番前に片付ける」仕組みです。</p>
+    </div>
+  </div>
+  <p>App Studio では、アプリケーションのデータページを<b>作成したり確認したり</b>でき、<b>データソースの追加や置き換え</b>もできます。</p>
+  <div class="box tip">
+    <b>この仕組みが実用的な理由</b>
+    実際のプロジェクトでは、外部システムのインターフェースはフロントエンドの開発より何週間も遅れて用意されることがよくあります。シミュレーションのデータページがあれば、画面、プロセス、検証を先に作ってテストでき、インターフェースができたらデータソースを取り替えるだけで、ほかは一切変えません。
+    これはまさに 3.2 の「防火壁」がもたらす直接の恩恵です。
+  </div>
+
+  <h3 id="t3-q">3.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. データページの役割を一言で説明してください。</summary>
+    <div class="ans">データページは<b>データレコードとアプリケーションの間の接続を提供します</b>。<b>データソースにどう接続するか</b>と<b>どのフィールドをデータオブジェクトにマッピングするか</b>を定義し、アプリケーションがソースのデータでデータ参照を埋められるようにします。開発者はデータがどこにあり、どう保存されているかを知る必要がありません。</div></details>
+  <details class="quiz"><summary>Q2. Orders のデータを別のデータソースに取り替えるとき、そのデータを表示しているビューを変更する必要はありますか？それはなぜですか？</summary>
+    <div class="ans"><b>必要ありません</b>。データの連携とアプリケーションが<b>切り離されている</b>からです。<b>データページでデータソースを取り替える</b>だけで済み、アプリケーションがそのデータを使うやり方には影響しません。</div></details>
+  <details class="quiz"><summary>Q3. Visual Data Model は「見る」以外に何ができますか？</summary>
+    <div class="ans"><b>フィールドの更新、追加、削除</b>もできます。直接編集できる図であって、見るだけの模式図ではありません。</div></details>
+  <details class="quiz"><summary>Q4. Pega はどんなデータオブジェクトに既定のデータページを自動で作りますか？いくつ作りますか？</summary>
+    <div class="ans"><b>system of record に設定されたデータオブジェクト</b>に作り、既定のデータページは全部で <b>3 つ</b>です。原ページの例は Request データオブジェクトです。</div></details>
+  <details class="quiz"><summary>Q5. 外部のインターフェースがまだできていないとき、フロントエンドを先に開発できますか？どんな仕組みを使いますか？</summary>
+    <div class="ans">できます。<b>Simulated Data Page（シミュレーションのデータページ）</b>で<b>一時的なデータソース</b>を作り、開発とテストに使います。ただし<b>本番に出す前に、最終のデータソースへの接続を必ず設定する</b>必要があります。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Integration Designer <span class="en">インテグレーションデザイナー</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 5 分 · 原ページの小見出し：Integration Designer / Integration Map · 原ページの形式：本文はごく短く、主な内容は 2 つのインタラクティブな図の中
+    <a href="https://academy.pega.com/topic/integration-designer/v7/in/96211/66521" target="_blank">原ページ ↗</a></div>
+
+  <p>最後の節は 5 分だけで、<b>物理データモデル全体をどこでひと目で見渡せるか</b>を扱います。Topic 1 の 1.4 で一度触れたので、ここで補います。</p>
+
+  <h3 id="t4-1">4.1 Integration Designer とは</h3>
+  <div class="box tip">
+    <b>定義</b>
+    Integration Designer は App Studio の中に<b>1 つのまとまった場所</b>を提供し、アプリケーションの<b>すべてのデータオブジェクト、データページ、オブジェクトの依存関係、外部システム</b>を見られるようにして、
+    これらの実体が<b>どうつながっているか</b>を見渡せるようにします。
+  </div>
+  <p>前の 3 つの節とつなげて見ると：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">知りたいこと</th><th>どこで見るか</th></tr>
+    <tr><td>この業務上の実体にどんなフィールドがあるか</td><td>データオブジェクトの <b>Data model</b> タブ</td></tr>
+    <tr><td>これらのフィールドに具体的にどんな値があるか</td><td>データオブジェクトの <b>Records</b> タブ（ローカル保存のとき）</td></tr>
+    <tr><td>あるオブジェクトのデータがどこから来て、どうマッピングされているか</td><td>その<b>データページ</b></td></tr>
+    <tr><td>アプリケーション全体のデータソースの全体像</td><td><b>Integration Designer</b></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原ページの Note</b>
+    シミュレーションのデータソースについて詳しくは、公式ドキュメント Simulating data を参照してください。これは 3.5 の Simulated Data Page に呼応しています。Integration Designer では、どのデータソースがまだシミュレーションの状態かを見られます。
+  </div>
+
+  <div class="box extra">
+    <b>補足 6：Integration Designer のランディングページには何があるか（原ページではここが「+ アイコンをクリック」するインタラクティブな図）</b>
+    <p>この Topic の本文は 2 段落だけで、内容の大部分はこのインタラクティブな図の中にあり、取得できません。Pega Platform の標準的な動作では、ランディングページには通常次のものが表示されます：</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">領域 / 列</th><th>何が表示されるか</th><th>何ができるか</th></tr>
+      <tr><td><b>データオブジェクトの一覧</b></td><td>アプリケーションのすべてのデータオブジェクトを名前で一覧にしたもの</td><td>開いてフィールド、レコード、データソースを見る</td></tr>
+      <tr><td><b>データソース / system of record</b></td><td>各オブジェクトのデータがどこから来ているか：Pega のローカルか、ある外部システムか</td><td><b>データソースの追加や置き換え</b></td></tr>
+      <tr><td><b>データページ</b></td><td>そのオブジェクトのために作成または設定されたデータページ</td><td>接続の設定とフィールドのマッピングを見る</td></tr>
+      <tr><td><b>依存関係（dependencies）</b></td><td>どのケースタイプやほかのオブジェクトがそれを参照しているか</td><td>変更の影響範囲を評価する</td></tr>
+      <tr><td><b>状態の印</b></td><td>データソースが <b>simulated（シミュレーション）</b>か本番で使えるか</td><td>本番前にシミュレーションのソースを 1 つずつ片付ける</td></tr>
+    </table>
+    </div>
+    実務でいちばんよく使う用途は 2 つです：<b>本番前のチェック</b>（シミュレーションのデータソースが残っていないか）と<b>影響分析</b>（このオブジェクトを変えると誰に波及するか）。
+  </div>
+
+  <h3 id="t4-2">4.2 Integration Map</h3>
+  <div class="box tip">
+    <b>定義</b>
+    <b>Integration Map</b> は、アプリケーションの<b>データオブジェクト、ケース、system of record</b> と、<b>それぞれのデータソース</b>を描いた図です。
+    <b>Integration Designer の上部に表示するかどうかを選べます</b>。
+  </div>
+
+  <div class="box extra">
+    <b>補足 7：Integration Map の要素（原ページではここも「+ アイコンをクリック」するインタラクティブな図）</b>
+    <p>Pega Platform の標準的な動作では、この図はさまざまなノードと線でデータの流れを表します：</p>
+    <div class="flow">
+      <div class="st"><div class="name">ケースタイプのノード</div><div class="who">例：Online Order</div><ul><li>データを使う側</li></ul></div>
+      <div class="arrow">←</div>
+      <div class="st" style="background:#2b8a3e"><div class="name">データオブジェクトのノード</div><div class="who">例：Customer、Orders</div><ul><li>データを整理する中間層</li></ul></div>
+      <div class="arrow">←</div>
+      <div class="st" style="background:#868e96"><div class="name">system of record のノード</div><div class="who">外部システムまたは Pega のローカルデータベース</div><ul><li>データの本当の出どころ</li></ul></div>
+    </div>
+    <p>矢印の向きは<b>データがどこからどこへ流れるか</b>を表します。ノードをクリックすると、通常は対応するデータオブジェクトやデータページに移動して詳細を見られます。</p>
+    <b>Integration Designer と Integration Map の分担</b>：Designer は<b>一覧形式</b>で、1 項目ずつ確認して変更するのに向いています。Map は<b>図の形式</b>で、全体をすばやく理解したり、ほかの人にアーキテクチャを説明したりするのに向いています。どちらも同じデータを見ています。
+  </div>
+
+  <h3 id="t4-q">4.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Integration Designer は App Studio で何を提供しますか？どの 4 種類のものを見られますか？</summary>
+    <div class="ans"><b>1 つのまとまった場所</b>を提供し、アプリケーションの<b>データオブジェクト、データページ、オブジェクトの依存関係、外部システム</b>を見て、それらがどうつながっているかを示します。</div></details>
+  <details class="quiz"><summary>Q2. Integration Designer は 3 種類のデータモデルのどれに対応しますか？</summary>
+    <div class="ans"><b>Physical Data Model（物理データモデル）</b>です。Topic 1 ではっきり述べられていたように、物理データモデルの詳細は App Studio の Integration Designer のランディングページで見られます。</div></details>
+  <details class="quiz"><summary>Q3. Integration Map は何を描いていますか？どこに表示されますか？</summary>
+    <div class="ans">アプリケーションの<b>データオブジェクト、ケース、system of record</b> と、それらのデータソースを描いています。<b>Integration Designer の上部に表示するかどうかを選べます</b>。</div></details>
+  <details class="quiz"><summary>Q4.（補足）アプリケーションの本番リリースが近く、シミュレーションのデータソースが残っていないか確かめたいとき、どこを見ますか？</summary>
+    <div class="ans"><b>Integration Designer</b> です。各データオブジェクトのデータソースとその状態を一覧にしていて、どれがまだ <b>simulated</b> かがわかります。原ページの Note も、シミュレーションのデータソースの説明をこの節に置いています。</div></details>
+  <details class="quiz"><summary>Q5.（補足）Integration Designer と Integration Map はどう分担していますか？</summary>
+    <div class="ans">見ているのは<b>同じデータ</b>で、形が違います。Designer は<b>一覧形式</b>で、1 項目ずつ確認して設定を変えるのに向いています。Map は<b>図の形式</b>で、全体のデータの流れをすばやくつかむのに向いており、ほかの人への説明にも便利です。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Data Model</td><td>データモデル</td><td>組織のすべてのデータ要素とそのつながりを視覚的に表したもの。</td></tr>
+    <tr><td>Conceptual Data Model</td><td>概念データモデル</td><td>Business Architect と関係者が作り、業務の言葉で実体、属性、関係を表す。</td></tr>
+    <tr><td>Logical Data Model</td><td>論理データモデル</td><td>概念モデルを Pega に置き換えたもの：実体はデータオブジェクトに、属性はフィールドになる。</td></tr>
+    <tr><td>Physical Data Model</td><td>物理データモデル</td><td>データを実際にどう保存し、どう取るか。連携の設定に注目する。</td></tr>
+    <tr><td>entity</td><td>実体</td><td>概念モデルで業務が単独で話題にできる「もの」。例：Warehouse。</td></tr>
+    <tr><td>attribute</td><td>属性</td><td>実体を表す 1 つの情報。例：Name、City、Capacity。</td></tr>
+    <tr><td>data object</td><td>データオブジェクト</td><td>関連するフィールドをまとめて実体を表す構造。すべてのケースタイプで再利用できる。</td></tr>
+    <tr><td>field</td><td>フィールド</td><td>再利用できる UI 部品で、名前と Field Type でできており、ケースに値を 1 つ保存する。</td></tr>
+    <tr><td>Data Record</td><td>データレコード</td><td>フィールドと値の一意の組み合わせ。データオブジェクトの 1 つのインスタンスで、ローカル保存ではテーブルの 1 行。</td></tr>
+    <tr><td>Records タブ</td><td>レコードのタブ</td><td>データオブジェクトの中で、ローカルのデータレコードを直接入力する場所。</td></tr>
+    <tr><td>data consistency</td><td>データの一貫性</td><td>データレコードで選択肢を制限することで得られる利点。ケースごとに入力がばらつかない。</td></tr>
+    <tr><td>Data Page</td><td>データページ</td><td>データレコードとアプリケーションの間の接続層。データソースへの接続とフィールドのマッピングを定義する。</td></tr>
+    <tr><td>system of record</td><td>記録システム</td><td>データの正式な出どころ。Pega のローカルデータベースでも外部システムでもよい。</td></tr>
+    <tr><td>Visual Data Model</td><td>ビジュアルデータモデル</td><td>データモデルと実体の関係を示す図。図の上でフィールドを追加・削除・変更できる。</td></tr>
+    <tr><td>Simulated Data Page</td><td>シミュレーションのデータページ</td><td>最終のデータソースが準備できるまで使う一時的なデータソース。本番前に必ず置き換える。</td></tr>
+    <tr><td>production-ready</td><td>本番で使える</td><td>データページが最終のデータソースに接続済みの状態。</td></tr>
+    <tr><td>Integration Designer</td><td>インテグレーションデザイナー</td><td>App Studio で、すべてのデータオブジェクト、データページ、依存関係、外部システムを見渡す場所。</td></tr>
+    <tr><td>Integration Map</td><td>インテグレーションマップ</td><td>データオブジェクト、ケース、system of record とそのソースを描いた図。Designer の上部に表示できる。</td></tr>
+    <tr><td>data relationship</td><td>データリレーションシップ</td><td>あるデータオブジェクトを別のオブジェクトやケースタイプに結び付ける。次のモジュールの主題。</td></tr>
+    <tr><td>Business Architect</td><td>ビジネスアーキテクト</td><td>概念データモデルの主な作成者。</td></tr>
+    <tr><td>Lead System Architect</td><td>リードシステムアーキテクト</td><td>データオブジェクトやフィールドを作る前にデータモデルを確認すべき人。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>data object vs Data Record</h4>
+      <p>構造とインスタンスです。データオブジェクトは「顧客がどんな形をしているか」の定義で、1 つだけです。データレコードは「山田 太郎さんという顧客」の具体的な値で、何千何万件にもなり得ます。ケースタイプとケースの関係とまったく同じ形です。</p>
+    </div>
+    <div class="card">
+      <h4>レコードを変える vs フィールドを変える</h4>
+      <p>1 行増えるのか、1 列増えるのか。顧客を 1 人追加するのはデータレコードの変更で、通常業務プロセスには影響しません。Customer に Subscription level フィールドを加えるのはデータオブジェクトの変更で、業務の情報処理のやり方が変わったことを表します。</p>
+    </div>
+    <div class="card">
+      <h4>Data Page vs data object</h4>
+      <p>データオブジェクトは「データがどんな形か」に答え、データページは「データがどこから来て、どうマッピングされて入ってくるか」に答えます。データソースを取り替えるときはデータページだけを触り、データオブジェクトとビューは変えなくて済みます。</p>
+    </div>
+    <div class="card">
+      <h4>Integration Designer vs Integration Map</h4>
+      <p>同じ情報の 2 つの見せ方です。Designer は一覧で、1 項目ずつ確認して設定を変えるのに向いています。Map は図で、全体のデータの流れを見たりアーキテクチャを説明したりするのに向いています。Map は Designer の上部に表示するかどうかを選べます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で作った練習問題で、場面を<b>病院の診察予約システム</b>に置き換えています。患者がオンラインで診療科、医師、予約の時間帯を選び、医師の情報は病院にすでにある人事システムから来ます。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 業務担当者が「患者が診療科ごとに医師を探せるようにしたい。医師にはそれぞれ氏名、役職、専門分野がある」と言いました。この文の中で、どれが entity で、どれが attribute ですか？Pega に置き換えると、それぞれ何になりますか？</summary>
+    <div class="ans">entity は<b>診療科（Department）</b>と<b>医師（Doctor）</b>、attribute は氏名、役職、専門分野です。Pega に置き換えると、entity は <b>data object</b> に、attribute は <b>field</b> になります。この段階で生まれるのが <b>Logical Data Model</b> です。</div></details>
+
+  <details class="quiz"><summary>2. 上の「診療科—医師—患者」の関係図は、プロジェクトのどの段階で、誰が描くべきですか？描くことのいちばんの価値は何ですか？</summary>
+    <div class="ans">プロジェクトの初期に、<b>Business Architect</b> と関係者が一緒に <b>Conceptual Data Model</b> を作ります。いちばんの価値は<b>コミュニケーション</b>です。業務担当者が見つかったデータの実体を目で見られるようになり、プロセスやデータの抜けに気付きやすくなるので、<b>初期の誤解による手戻りが減ります</b>。プロジェクトが進むにつれて変わっていく「生きた文書」です。</div></details>
+
+  <details class="quiz"><summary>3. 病院には診療科が全部で 28 あります。この診療科の一覧はどう保存すべきですか？「循環器内科」の 1 件は Pega で何と呼びますか？</summary>
+    <div class="ans"><b>Department データオブジェクト</b>を作り、28 の診療科を<b>データレコード</b>としてその <b>Records タブ</b>に入力し、Pega データベースにローカル保存します。「循環器内科」の 1 件は<b>1 件のデータレコード</b>で、データベースのテーブルの<b>1 行</b>に当たります。</div></details>
+
+  <details class="quiz"><summary>4. 予約フォームの診療科のドロップダウンには診療科名だけが表示され、選ぶと「フロア」「電話番号」が自動で出てきます。これはどうやって実現していますか？</summary>
+    <div class="ans">データレコードは<b>既定で選択できる一覧として表示</b>され、<b>一覧にどのフィールドを表示するかを指定できます</b>（ここでは診療科名）。ユーザーが選ぶと、<b>そのレコードの残りのフィールドの値がフォームで自動的に更新されます</b>。選んでいるのはレコード 1 件丸ごとで、値 1 つだけではありません。</div></details>
+
+  <details class="quiz"><summary>5. 医師の情報は病院にすでにある人事システムから来ていて、Pega の中にはありません。このデータはそれでもデータレコードですか？ケースは何を使って値を得ますか？</summary>
+    <div class="ans"><b>それでもデータレコードです</b>。ただ<b>Pega Platform の中には保存されません</b>。ケースは、Doctor データオブジェクトに関連付いた<b>連携の設定とデータページ</b>で外部の人事システムを参照し、フィールドの値を得ます。</div></details>
+
+  <details class="quiz"><summary>6. 病院が人事システムを旧版から新版に切り替えることになり、インターフェースがまったく違います。予約の画面を変更する必要はありますか？それはなぜですか？</summary>
+    <div class="ans"><b>必要ありません</b>。<b>データの連携とアプリケーションが切り離されている</b>からです。<b>データページ</b>でデータソースを取り替えるだけで、アプリケーションがそのデータを使うやり方は影響を受けず、医師の情報を表示する<b>ビューは 1 行も変える必要がありません</b>。これがこのモジュールのいちばん中心の考え方です。</div></details>
+
+  <details class="quiz"><summary>7. 新しい人事システムのインターフェースは、準備できるまでまだ 3 週間かかります。予約のプロセスを先に開発してテストできますか？</summary>
+    <div class="ans">できます。<b>Simulated Data Page</b> で<b>一時的なデータソース</b>を作れば、画面、プロセス、検証を先に作ってテストできます。ただし<b>本番に出す前に、最終のデータソースへの接続を必ず設定しておく</b>必要があり、それでデータページは production-ready になります。</div></details>
+
+  <details class="quiz"><summary>8. 病院から「すべての患者は予約時に保険の種類を必ず入力すること」という要求が来ました。これはデータレコードの変更ですか、データオブジェクトの変更ですか？両者の本質的な違いは何ですか？</summary>
+    <div class="ans"><b>データオブジェクトの変更</b>です。Patient オブジェクトに<b>保険の種類のフィールドを追加</b>する必要があります。これは<b>業務の情報処理のやり方が変わった</b>ことを表し、ビュー、検証、下流のレポートに波及するので、アプリケーションの変更のプロセスを経る必要があります。一方、患者を 1 人追加するのは<b>データレコードの変更</b>にすぎず、通常業務プロセスを変える必要はありません。判断の合言葉は<b>「1 行増えるのか、1 列増えるのか」</b>です。</div></details>
+
+  <details class="quiz"><summary>9. 本番前に「どのデータソースがまだシミュレーションか」「Doctor オブジェクトを変えるとどのケースタイプに影響するか」を確かめたいとき、App Studio のどこを見ますか？それは 3 種類のデータモデルのどれに対応しますか？</summary>
+    <div class="ans"><b>Integration Designer</b> を見ます。すべてのデータオブジェクト、データページ、オブジェクトの依存関係、外部システムと、各データソースの状態を 1 か所にまとめて表示します。対応するのは <b>Physical Data Model（物理データモデル）</b>です。全体のデータの流れを図で見たいときは、その上部に表示される <b>Integration Map</b> を開きます。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>。そこでは 1 つのフィールドをどう定義し、どう計算し、どうビューに置くかを扱いました。このモジュールは、それらのフィールドをどうオブジェクトにまとめ、データがどこから来るかを扱います。</li>
+    <li><b>ルートの次の項目</b>：<a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（2 Topics、30 min）。このページで何度も出てきた<b>データリレーションシップ</b>がその主題です。データオブジェクトをケースタイプや別のオブジェクトにどう結び付けるか、そして「1 件」と「リスト」の 2 種類の関係の違いを扱います。</li>
+    <li><b>すぐ後に続く Challenge</b>：<a href="12.Designing-the-Data-Model.ja.html">12. Challenge "Designing the Data Model"</a>（30 min）。11 の後に、実際に手を動かしてデータモデルを組み立てます。
+      <div class="box" style="margin:8px 0 0">
+        <b>名前が一致しない点、確認済み</b>
+        このモジュールの Academy ページに書かれているおすすめの練習は <b>Creating a Data Model v5</b> ですが、System Architect v8 のルート表の 12 番目の項目は <b>Designing the Data Model</b> という名前です。
+        確認したところ、ルートの 12 番目の実際のリンクのタイトルは Designing the Data Model で、モジュールページに書かれているのはほかの Mission にある版でした。<a href="12.Designing-the-Data-Model.ja.html">12 番のノート</a>に沿って進めれば大丈夫です。
+      </div>
+    </li>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>（フィールドと Field Type の完全な説明。このモジュールの Logical Data Model はその上に成り立っている）、
+      <a href="04.Pega-Center-out-architecture.ja.html">04. Pega Center-out architecture</a>（データページによる分離は、まさに center-out の「下側の連携は取り替えられる」を実現する仕組み）、
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（ケースタイプとケースのテンプレートとインスタンスの関係は、データオブジェクトとデータレコードとまったく同じ形）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（そこで作った Identify customer、Identify vehicle の 2 ステップの裏に必要なのは、まさに Customer と Vehicle の 2 つのデータオブジェクト）、
+      <a href="01.Low-code-defined.ja.html">01. Low-code defined</a>（U-Plus Bank が連携層を切り離した事例）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="48.Accessing-sourced-data-in-a-Case.ja.html">48. Accessing sourced data in a Case</a>（データページの完全な使い方）、<a href="49.Saving-data-to-a-system-of-record.ja.html">49. Saving data to a system of record</a>（保存型のデータページ）、<a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. Challenge "Using Data Pages and Rules in branches"</a>（6 つの Task があり、このモジュールの内容の総仕上げ）、<a href="45.Application-data-manipulation.ja.html">45</a> / <a href="46.Application-data-manipulation-in-Dev-Studio.ja.html">46</a>（データの操作と Data Transform）。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：
+      <a href="13.Application-user-interface-design.ja.html">13. Application user interface design</a>（Details ビューは既定で Primary Fields を表示する。ここが、このページのデータレコードが最終的にユーザーに表示される場所）、
+      <a href="14.Creating-Views.ja.html">14. Creating Views</a>（ドロップダウンの Data page に List Customer を選ぶ。これがこのページの 3.4 で扱った既定のリスト型のデータページ）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールは概念が多く操作は少なめで、いちばん混同しやすいのは 3 組の「テンプレートとインスタンス」です。ページを閉じて、それぞれを一言で説明してみてください：ケースタイプとケース、データオブジェクトとデータレコード、フィールドとそこに保存された値。説明できれば、このモジュールの骨組みはできています。
+    <br>それから 3.2 の一文を覚えておきましょう：<b>左側でデータソースを取り替えても、右側の画面は何も感じない。</b>この後の 11 から 50 までのデータ関連のモジュールは、どれもこの一文を繰り返し裏付けています。
+    <br>手を動かす練習：05 の Challenge で作った Assistance Request に戻り、App Studio の Data 領域で <b>Service type</b> データオブジェクトを作り、「レッカー、タイヤ交換、ジャンプスタート、燃料配達」の 4 件のデータレコードを入力し、Identify issue の画面のサービスの種類のフィールドをそれを参照するように変えてみましょう。10 分で Topic 1 と Topic 2 を一通りたどれます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「The Data Model」モジュール (v4) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

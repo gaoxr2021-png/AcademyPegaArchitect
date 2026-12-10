@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building an application with Blueprint</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Building an application with Blueprint</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="08.Building-an-application-with-Blueprint.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Building an Application with Blueprint</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 機能の説明を読み解く</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ログインして Blueprint を開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Application Context</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Workflows：2 つだけ残す</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ライフサイクル</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ケースの設定と添付ファイルの分類</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ SLA とアサインメントのルーティング</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 ビジネスインサイトとレポートのプレビュー</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 ★ Case Data Model</a></li>
+    <li class="lvl2"><a href="#t1-10">1.10 Data &amp; Integrations</a></li>
+    <li class="lvl2"><a href="#t1-11">1.11 Personas の 3 つのタブ</a></li>
+    <li class="lvl2"><a href="#t1-12">1.12 プレビューと Dark fancy テーマ</a></li>
+    <li class="lvl2"><a href="#t1-13">1.13 Summary、History、エクスポート</a></li>
+    <li class="lvl2"><a href="#t1-q">1.14 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Building an application with Blueprint</h1>
+  <div class="cn">Blueprint でアプリケーションを設計する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task（受け入れ基準は 3 グループ）</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Blueprint</span>
+    <span class="tag">シナリオ：U+ Hotels（TMCS）</span>
+  </div>
+
+  <p>これはルートで最初の「設計」型の Challenge です。App Studio で何かを組み立てるのではなく、<b>Pega Blueprint</b> で業務要件の説明を 1 つの完全なアプリケーション設計にし、最後に <b>PDF</b> と <b>Blueprint ファイル</b>をエクスポートします。<a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2">07 の Topic 2</a> の 6 つのステップをすべて一通りたどります。これまでの GoGoRoad と違い、今回のシナリオはホテル業の U+ Hotels です。</p>
+
+  <h3 style="margin-top:18px">シナリオの背景</h3>
+  <p>あなたは U+ Hotels（ホテルと旅行サービスの事業者）の <b>Solution Designer</b>（ソリューションデザイナー）です。実際のプロジェクトでは関係者と会議をし、Blueprint で話しながら修正していきます。この Challenge では会議を省き、<b>まとめ済みの機能の説明</b>（Consolidated Functional Description）が Blueprint への入力として直接渡されます。説明のポイント：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">説明の段落</th><th>何が書かれているか</th></tr>
+    <tr><td><b>Objective</b></td><td>統一されたオムニチャネルの Pega アプリケーション 1 つで、宿泊客の予約前の問い合わせからチェックアウト後のやり取りまでを管理し、新しい提携施設の受け入れを速める。<b>この版で扱うのは最初の 2 つのワークフローだけ</b>。</td></tr>
+    <tr><td><b>Core Case Types</b></td><td>2 つ：<b>Complaint Resolution</b>（苦情対応：SLA の監視、根本原因の分析、部門をまたいだ協力）と <b>Partner Onboarding</b>（パートナーの受け入れ：コンプライアンスの確認、契約管理、初期在庫の同期）。</td></tr>
+    <tr><td><b>Comprehensive Data Objects</b></td><td>5 つ：Guest Profiles、Reservation Records、Service Request Logs、Property Asset Management、Partner Profiles（それぞれの内容は 1.1 を参照）。</td></tr>
+    <tr><td><b>Omnichannel Experience</b></td><td>オペレーターは統一デスクトップを使い、宿泊客はセルフサービスポータルとチャットボット（Web、モバイル、ソーシャル）を使う。マーケティング部門がすぐ使える <b>「Dark fancy」</b>テーマの使用を承認済み。</td></tr>
+    <tr><td><b>Automation and Management</b></td><td>4 項目：インテリジェントなルーティングとエスカレーション、宿泊客の自動識別と次善のアクション、状況に応じたサービスリカバリー（重大度や会員ランクに応じた補償）、PMS / GDS / 中央予約データベース / 旧 CRM とつなぐ連携の枠組み。</td></tr>
+    <tr><td><b>Expected Outcomes</b></td><td>NPS / CSAT の向上、平均処理時間（AHT）の短縮、提携施設の稼働開始の迅速化、一次解決率（FCR）の向上。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>機能の説明の原文は Academy のページからコピーする</b>
+    1.3 でこの説明を Blueprint の Functional description に<b>そのまま全文貼り付けます</b>。このページでは日本語で要点を分解しただけで、原文は転載していません。<a href="https://academy.pega.com/challenge/building-application-blueprint/v2/in/96211" target="_blank">Challenge の原ページ</a>を開き、「Objective」から「Expected Outcomes」の最後の項目までをコピーしてください。
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Role</th><th>User name</th><th>Password</th></tr>
+    <tr><td>Solution Designer</td><td><code>author@tmcs.com</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>まず Log In をクリックしてインスタンスの初期化を待つ</b>
+    この Challenge では自分で Pega インスタンスを起動する必要があり、初期化には最大 5 分かかります。アカウントは <b>tmcs</b> ドメインで、前の Challenge の gogoroad ではないことに注意してください。
+  </div>
+
+  <h3>終わったときにできるようになること</h3>
+  <ol>
+    <li>Pega Blueprint のような Pega GenAI のツールでアプリケーション開発を加速できる。</li>
+    <li>高い完成度（high-fidelity）の Blueprint を設計できる。</li>
+    <li>Blueprint を PDF と Blueprint ファイルの両方でエクスポートできる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">このページの節</th><th>原ページ / 公式ドキュメント</th></tr>
+    <tr><td>0. 概要、受け入れ基準、1.1</td><td><a href="https://academy.pega.com/challenge/building-application-blueprint/v2/in/96211" target="_blank">Challenge: Building an application with Blueprint (v2)</a></td></tr>
+    <tr><td>Journey map のドキュメント集</td><td><a href="https://docs.pega.com/category/pa-psda-building-app-with-blueprint" target="_blank">docs.pega.com: Building an application with Blueprint</a>（15 本。以下ではそのうち 10 本を選んでいます）</td></tr>
+    <tr><td>1.3</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/application-context.html" target="_blank">Defining the context of your application</a></td></tr>
+    <tr><td>1.4</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/blueprint-case-types.html" target="_blank">Configuring Case Types</a></td></tr>
+    <tr><td>1.5</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configure-case-lifecycles.html" target="_blank">Configuring the Case Lifecycles</a></td></tr>
+    <tr><td>1.6</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/defining-attachment-categories.html" target="_blank">Defining attachment categories</a>（ドキュメント集にはなく、Case Lifecycles のページの子ページ）</td></tr>
+    <tr><td>1.7、1.8、1.12</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/blueprint-whats-new.html" target="_blank">Pega Blueprint release notes</a>（ドキュメント集の説明ページはどれも SLA、ルーティング、レポート、テーマに触れておらず、release notes だけが言及）</td></tr>
+    <tr><td>1.9</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configure-data-model-case-types.html" target="_blank">Configuring the Data Model for your Case Types</a></td></tr>
+    <tr><td>1.10</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configure-data-model.html" target="_blank">Configuring Data Objects and integrations</a>、<a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configuring-data-model-data-objects.html" target="_blank">Configuring the Data Model for your Data Objects</a></td></tr>
+    <tr><td>1.11</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/blueprint-personas.html" target="_blank">Defining the Personas for your business process</a>、<a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/configuring-access-rights-persona.html" target="_blank">Configuring the access rights of a Persona</a></td></tr>
+    <tr><td>1.13</td><td><a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/blueprint-summary.html" target="_blank">Downloading your Blueprint</a>、<a href="https://docs.pega.com/bundle/blueprint/page/platform/blueprint/viewing-changelog.html" target="_blank">Viewing the changelog</a></td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 枚の表を覚える</h3>
+  <p>原ページには「1 Task」とありますが、受け入れ基準は 3 つのグループに分かれていて、実質的に 3 つの段階です。英語はそのまま残しています。採点はこれに沿って行われます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">グループ</th><th>Acceptance criteria</th><th style="width:12%">このページ</th></tr>
+    <tr><td rowspan="2"><b>Task 1</b><br>Blueprint の作成</td><td>The application purpose is selected as <code>Travel Management Customer Support</code>, the provided functional description is entered, and the organization name is entered as <code>UPlus Hotels</code>.</td><td><a href="#t1-3">1.3</a></td></tr>
+    <tr><td>Blueprint workflows are generated from the provided details.</td><td><a href="#t1-3">1.3</a> / <a href="#t1-4">1.4</a></td></tr>
+    <tr><td rowspan="8"><b>Task 2</b><br>詳細化</td><td>Blueprint-generated Case Types for TMCS display with valid lifecycles (Stages and Steps).</td><td><a href="#t1-5">1.5</a></td></tr>
+    <tr><td>Case Types have complete details and relevant settings, such as attachment categories.</td><td><a href="#t1-6">1.6</a></td></tr>
+    <tr><td>Case Types have clear Service-Level Agreement (SLA) expectations and assignment routing in Steps.</td><td><a href="#t1-7">1.7</a></td></tr>
+    <tr><td>Workflow details include business insight requirements and preview the expected report outcomes in live preview contexts.</td><td><a href="#t1-8">1.8</a></td></tr>
+    <tr><td>The Data Model displays fields and relationships relevant to TMCS, including calculated values.</td><td><a href="#t1-9">1.9</a></td></tr>
+    <tr><td>Data Objects and integrations are available with defined sources, and you can review or edit them.</td><td><a href="#t1-10">1.10</a></td></tr>
+    <tr><td>Personas display with configurable settings, and are assigned to Case Types, Data Objects, and channels.</td><td><a href="#t1-11">1.11</a></td></tr>
+    <tr><td>The application preview reflects the configured TMCS solution and the approved theme.</td><td><a href="#t1-12">1.12</a></td></tr>
+    <tr><td rowspan="3"><b>Task 3</b><br>仕上げ</td><td>The summary page displays the correct application context along with the workflows, Data Objects, and Personas.</td><td><a href="#t1-13">1.13</a></td></tr>
+    <tr><td>The Blueprint history shows revisions.</td><td><a href="#t1-13">1.13</a></td></tr>
+    <tr><td>The Blueprint is exported as both a PDF and a Blueprint file after the validation checks pass.</td><td><a href="#t1-13">1.13</a></td></tr>
+  </table>
+  </div>
+
+  <h3>13 の受け入れ基準 → 実は Blueprint の 6 つのステップ</h3>
+  <p>「Blueprint のどのステップで行うか」でグループ分けし直すと、07 で学んだ 6 つのステップをそれぞれ一度たどり、各ステップで少しずつ詳細化するだけだとわかります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">Blueprint のステップ</th><th>すること</th><th style="width:12%">受け入れ基準</th><th style="width:22%">裏にあるモジュールの概念</th></tr>
+    <tr><td>Application Context</td><td>Industry は Other、目的・説明・組織名を正しく入力して生成</td><td>Task 1 の 2 項目</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-2">07 の 2.2</a></td></tr>
+    <tr><td>Workflows</td><td>ケースタイプが 2 つだけであることを確認</td><td>Task 1 の 2 項目め</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-3">07 の 2.3</a></td></tr>
+    <tr><td rowspan="4">Workflow Details</td><td>ライフサイクルが合格</td><td>Task 2 の 1 項目め</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-4">07 の 2.4</a>、<a href="02.Defining-a-Case-Lifecycle.ja.html#t2-1">02 の 2.1</a></td></tr>
+    <tr><td>Settings：添付ファイルの分類など</td><td>2 項目め</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-4">07 の 2.4</a> の最後の段落</td></tr>
+    <tr><td>ステップの SLA とルーティング、レポートの要件とプレビュー</td><td>3、4 項目め</td><td><a href="19.Completing-work-on-time.ja.html#t1-2">19 の 1.2</a>、<a href="16.Routing-Assignments-to-users.ja.html">16</a></td></tr>
+    <tr><td>Case Data Model：フィールド、リレーションシップ、計算値</td><td>5 項目め</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-5">07 の 2.5</a>、<a href="11.Creating-a-data-relationship.ja.html">11</a></td></tr>
+    <tr><td>Data &amp; Integrations</td><td>5 つのデータオブジェクトすべてに出どころがある</td><td>6 項目め</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-5">07 の 2.5</a>、<a href="10.The-Data-Model.ja.html#t2-5">10 の 2.5</a></td></tr>
+    <tr><td>Personas</td><td>Settings で Case / Data / Channels を設定</td><td>7 項目め</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-6">07 の 2.6</a></td></tr>
+    <tr><td>Preview</td><td>プレビューにソリューションが反映され、テーマが Dark fancy</td><td>8 項目め</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t4-3">07 の 4.3</a></td></tr>
+    <tr><td>Summary</td><td>まとめを確認し、History を見て、2 種類のファイルをエクスポート</td><td>Task 3 の 3 項目</td><td><a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-7">07 の 2.7</a></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">すべて Blueprint の中で完結し、App Studio には入らず、インポートも行いません（インポートは 07 の Topic 3 で、この課題では問われません）。</p>
+
+  <h3>終わった後の姿</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">Blueprint：UPlus Hotels · Travel Management Customer Support</div><div class="d">Industry = Other、機能の説明 = Academy が示す全文</div></div>
+    <div class="lvl stage"><div class="t">Workflows（2）：Complaint Resolution、Partner Onboarding</div><div class="d">それぞれに完全なステージ / ステップ、添付ファイルの分類、ステップ上の SLA とルーティング、レポートの要件、ケースのフィールド（計算フィールドと参照フィールドを含む）がある</div></div>
+    <div class="lvl process"><div class="t">Data Objects（5）+ Integrations</div><div class="d">Guest Profiles、Reservation Records、Service Request Logs、Property Asset Management、Partner Profiles。どれにも出どころ（Pega(Local) または外部システム）がある</div></div>
+    <div class="lvl alt"><div class="t">Personas</div><div class="d">どれにも Case Access、Data Access、Channels が設定されている</div></div>
+    <div class="lvl step"><div class="t">Summary → History に記録あり → Download PDF + Download Blueprint</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>06、07 モジュールとのつながり</b>
+    第 1 グループは <a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-2">07 の 2.2</a>（業界が一覧にないときは Other を選び、説明を詳しく書く）、第 2 グループは 07 の <a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-3">2.3</a>～<a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-6">2.6</a>、第 3 グループは <a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-7">2.7</a> に対応します。「AI が下書きを作り、人が確認・修正する」という原則は <a href="06.Pega-GenAI-in-Pega-Platform.ja.html#t1-3">06 の 1.3</a> から来ています。この課題で採点されるのは AI が何を生成したかではなく、あなたがそれを説明に合うように直したかどうかです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は Journey map の公式ドキュメント（2026-08 更新）を正としています。ただし 4 つの受け入れ基準については、ドキュメント集の説明ページに<b>操作の説明が見当たりません</b>：ステップの SLA とルーティング（1.7）、レポートのプレビュー（1.8）、テーマ（1.12）、エクスポート前の validation checks（1.13）です。最初の 3 つは <b>release notes</b> に機能があることを示す原文がありますが、場所とボタン名は推測です。4 つ目は release notes にも記載がありません。これらの推測はすべて紫の枠に入れ、<b>「スクリーンショットで要確認」</b>と記載しています。全部で 5 か所です：補足 1（1.2 インスタンスから Blueprint を開く）、補足 2（1.7 SLA とルーティングの入口）、補足 3（1.8 レポートの場所）、補足 4（1.12 テーマの設定）、補足 5（1.13 validation checks）。また、1.1、1.9～1.11 にある「どのデータオブジェクトをどのシステムにつなぐか、どのペルソナを作るか」は説明に沿った設計の提案で、模範解答ではありません。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Building an Application with Blueprint <span class="en">Blueprint で TMCS アプリケーションを設計する</span></h2>
+  <div class="meta">Task 1 に対応 · 約 20 分 · 原ページの小見出し：Acceptance criteria / Directions · 関連モジュール：06、07、および 02、10、11、16、19
+    <a href="https://academy.pega.com/challenge/building-application-blueprint/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 13 手順あり、ほぼ受け入れ基準を動詞に置き換えただけです。このページでは Blueprint のステップの順に 12 節に分けています。<b>まず 1.1 を読み</b>、説明をはっきり分解しておくことをおすすめします。後のどのステップでも、AI の提案を確認するときはそれと照らし合わせます。</p>
+
+  <h3 id="t1-1">1.1 ★ 機能の説明を読み解く：各段落が Blueprint のどのステップに入るか</h3>
+  <p>機能の説明は「貼り付けたら終わり」の入力ではありません。Task 2 の受け入れ基準の 1 つ 1 つは、Blueprint の成果物が<b>説明のどこかの段落を反映しているか</b>を確かめています。下の対照表が、この課題を解くための地図です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">説明に書かれていること</th><th style="width:22%">Blueprint のどこに入るか</th><th>AI の提案を確認するときに見ること</th></tr>
+    <tr><td>扱うワークフローは 2 つだけ：Complaint Resolution、Partner Onboarding</td><td>Workflows</td><td>ケースタイプがちょうどこの 2 つ。多ければ削除する（1.4）</td></tr>
+    <tr><td>苦情：SLA の監視、根本原因の分析、部門をまたいだ協力</td><td>ライフサイクル + ステップの SLA</td><td>根本原因を分析するステップ、ほかの部門に割り当てるステップがあり、ステップに SLA がある（1.5、1.7）</td></tr>
+    <tr><td>受け入れ：コンプライアンスの確認、契約管理、初期在庫の同期</td><td>ライフサイクル</td><td>3 つそれぞれにステージかステップがある。コンプライアンスで不合格なら例外の経路がある（1.5）</td></tr>
+    <tr><td>5 つのデータオブジェクトとその内容</td><td>Data &amp; Integrations</td><td>5 つともある。それぞれのフィールドが説明に合っている（1.10）</td></tr>
+    <tr><td>Guest Profiles の「計算された顧客生涯価値」</td><td>データオブジェクトのフィールド</td><td><b>Calculated</b> のフィールドが 1 つある（1.9、1.10）</td></tr>
+    <tr><td>インテリジェントなルーティング：スキル、空き状況、VIP であるかによって最適なオペレーターに割り当てる</td><td>ステップのルーティング</td><td>苦情を処理するステップのルーティングが「適当な割り当て」になっていない（1.7）</td></tr>
+    <tr><td>サービスリカバリー：重大度、会員ランク、運用上の制約に応じて補償する</td><td>ライフサイクルの Decision / 承認</td><td>補償の方法を決めるステップがある（1.5）</td></tr>
+    <tr><td>PMS、GDS、中央予約データベース、旧 CRM との連携</td><td>Integrations</td><td>該当するデータオブジェクトの出どころが外部システムになっている（1.10）</td></tr>
+    <tr><td>オペレーターのデスクトップ、宿泊客のセルフサービスポータル、チャットボット、Web / モバイル / ソーシャル</td><td>Personas › Channels</td><td>オペレーターと宿泊客でチャネルが違う（1.11）</td></tr>
+    <tr><td>「Dark fancy」テーマ</td><td>Preview</td><td>プレビューでそれが使われている（1.12）</td></tr>
+    <tr><td>Expected Outcomes：NPS、AHT、FCR……</td><td>レポートの要件</td><td>レポートでこれらの指標がわかる（1.8）</td></tr>
+  </table>
+  </div>
+  <p>説明にあるライフサイクルの手がかりは多くありませんが、AI の下書きに抜けがないかを判断するには十分です。下の 2 本は、説明のキーワードから並べた「出てくるべきこと」で、模範解答ではありません：</p>
+  <div class="flow">
+    <div class="st"><div class="name">苦情の受付</div><div class="who">宿泊客を識別し、チャネルと分類を記録</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">分類とルーティング</div><div class="who">緊急度、感情、VIP</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">調査</div><div class="who">根本原因の分析、部門をまたいだ協力</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">サービスリカバリー</div><div class="who">重大度と会員ランクで補償を決める</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">解決</div><div class="who">フォローアップ、クローズ</div></div>
+  </div>
+  <div class="flow">
+    <div class="st"><div class="name">申請の受付</div><div class="who">提携施設の情報</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">コンプライアンスの確認</div><div class="who">資格、許認可</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">契約管理</div><div class="who">起案、承認、署名</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">在庫の同期</div><div class="who">客室在庫の初期同期</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">稼働開始</div><div class="who">パートナーを有効化</div></div>
+    <div class="arrow">↘</div>
+    <div class="st alt"><div class="name">コンプライアンス不合格</div><div class="who">例外の経路</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">プライマリーステージの手がかり</span>
+    <span style="--c:#c2255c">代替ステージの手がかり</span>
+    <span style="--c:#495057">Resolution</span>
+  </div>
+
+  <h3 id="t1-2">1.2 ログインして Blueprint を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge のページで Log In をクリックし、インスタンスの初期化を待ちます。</li>
+    <li>User name に <code>author@tmcs.com</code>、Password に <code>pega123!</code> を入力します。</li>
+    <li>ヘッダーで<b>アプリケーション名</b>をクリックし、<b>Create new Application from Blueprint</b> を選びます（Directions の原文）。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：インスタンスから Blueprint を開く（スクリーンショットで要確認）</b>
+    07 と公式ドキュメントの入口は、どちらも pega.com/blueprint の Dashboard です（<span class="kbd">Build a Blueprint</span> → <span class="kbd">Create a Blueprint</span>）。ところがこの Challenge の Directions は Pega インスタンスのヘッダーから入るよう指示しているので、練習用インスタンスに Blueprint が組み込まれていると考えられます。Directions の書き方から推測すると、クリック後に開くのは同じ Blueprint の画面で、その後の 6 つのステップはドキュメントと同じです。Dashboard が開いた場合は、続けて Create a Blueprint をクリックします。実際の画面を正とし、スクリーンショットで確認できたらここを本文に書き換えられます。
+  </div>
+
+  <h3 id="t1-3">1.3 Application Context（Task 1 の採点対象）</h3>
+  <p>Other を選ぶ理由：ホテル業は Blueprint の業界タイルにありません。07 の 2.2 で学んだように、このときは Other を選び、<b>機能の説明</b>でコンテキストを与えます。この説明がこれほど長いのもそのためです。</p>
+  <h4>操作手順（ドキュメント + Directions）</h4>
+  <ol>
+    <li>Industry で <b>Other</b> のタイルをクリックし（Directions の原文「Set the industry to Other」）、<span class="kbd">Next</span> をクリックします。Other の下でさらにサブ業界や部門を選ぶよう求められたら、いちばん近いものを選べば十分です。受け入れ基準では見られません。</li>
+    <li><b>Application purpose</b> で <code>Travel Management Customer Support</code> を選びます。</li>
+    <li><b>Functional description</b> に、Academy からコピーした全文を貼り付けます（概要の灰色の枠を参照）。</li>
+    <li><b>Organization name</b> に <code>UPlus Hotels</code> を入力します。<b>Language</b> は英語のままにします。</li>
+    <li><span class="kbd">Next</span> をクリックすると、Blueprint がワークフローを生成します（受け入れ基準「Blueprint workflows are generated from the provided details」）。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Application purpose は「書く」のではなく「選ぶ」</b>：受け入れ基準の原文は「is selected as」です。提案の一覧に出てくる可能性があり（Other を選ぶと Blueprint がコンテキストに沿って目的の選択肢をいくつか出す）、それをクリックします。一覧にないときは、同じ文字列を手で入力します。</li>
+    <li>既成の目的を選ぶと、Blueprint がまず説明文を<b>自動で提案</b>することがあります（ドキュメントの原文）。その文は Academy が示す説明で丸ごと<b>置き換えて</b>ください。そうしないと、生成されるワークフローが苦情対応と受け入れになりません。</li>
+    <li>組織名は <b>UPlus</b> で、U+ ではありません。説明の本文には U+ Hotels とありますが、受け入れ基準が求めるのは UPlus Hotels です。</li>
+    <li>後でこのステップに戻って修正すると <b>Regenerate Blueprint</b> が現れ、クリックするとすべての資産が再生成されて、その後の詳細化がすべて消えます（<a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-2">07 の 2.2</a>）。なので、このステップは一度で正しく入力しましょう。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Workflows：ケースタイプは 2 つだけ残す</h3>
+  <p>説明には「This version of the application will tackle only two initial workflows」とはっきり書かれています。GenAI は「ライフサイクル全体」「予約」「サービスリクエスト」といった言葉を見て、ケースタイプを余分にいくつか提案する可能性があります（予約の変更、サービスリクエストなど）。受け入れ基準の 1 項目めは「Blueprint-generated Case Types for TMCS」で、説明に従えばこの 2 つです。</p>
+  <h4>操作手順（ドキュメント）</h4>
+  <ol>
+    <li>ナビゲーションの経路で <b>Workflows</b> をクリックします（生成後は通常すでにこのステップにいます）。</li>
+    <li>一覧を確認します。<code>Complaint Resolution</code> と <code>Partner Onboarding</code> があるはずです（名前は Guest Complaint Resolution のように少し違うこともありますが、意味が合っていれば構いません）。</li>
+    <li>余分なケースタイプはタイルの <b>More › Delete</b> で削除します。足りないものがあれば <span class="kbd">Add a Case Type</span> で追加し、名前と説明は機能の説明に沿って書きます。</li>
+    <li>タイルをクリックして説明を確認します。説明から、SLA の監視、根本原因の分析、部門をまたいだ協力（苦情）と、コンプライアンス、契約、在庫の同期（受け入れ）が読み取れる必要があります。説明を変えたら <span class="kbd">Save and Regenerate Case Lifecycle</span> をクリックして、新しい説明でライフサイクルを生成させます。内容を変えていなければ <span class="kbd">Save</span> をクリックします。</li>
+    <li>下部の Generate More は<b>クリックしないでください</b>。</li>
+    <li><span class="kbd">Next</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>ケースタイプ = 繰り返し行われる業務の流れの 1 つの種類のテンプレートです（<a href="02.Defining-a-Case-Lifecycle.ja.html#t1-2">02 の 1.2</a>）。苦情対応と受け入れはまったく違う種類の仕事なので、それぞれ 1 つのケースタイプにします。</li>
+    <li>Save と Save and Regenerate の違いは <a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t2-3">07 の 2.3</a> を参照してください。今はまだライフサイクルを手で直していないので Regenerate しても失うものはありませんが、1.5 以降は使わないでください。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 Workflow Details ①：ライフサイクル</h3>
+  <p>「valid lifecycles (Stages and Steps)」の意味は、どのケースタイプにも受付から解決までの完全なメインラインがあり、ステージとステップがそろっていて、命名規則に合い、例外の経路があることです。1.1 の 2 本の手がかりと AI の下書きを照らし合わせます。</p>
+  <h4>操作手順（ドキュメント）</h4>
+  <ol>
+    <li>ナビゲーションの経路で <b>Workflow Details</b> をクリックし、<b>Define workflow details for:</b> の一覧で Complaint Resolution を選びます。</li>
+    <li><b>Case Lifecycle</b> タブで、ステージ、プロセス、ステップを 1 つずつ確認します。</li>
+    <li>ステージが足りない：ライフサイクルの右側の Add Stage アイコン → <b>Primary</b> か <b>Alternate</b> を選ぶ → 名前を入力 → Save。</li>
+    <li>プロセスが足りない：ステージの欄の <b>Actions › Add Process</b>。</li>
+    <li>ステップが足りない：プロセスで <span class="kbd">Add Step</span> → <b>Type</b> を選ぶ。ステップを展開し、<b>Name</b> は動詞で始め、<b>Notes</b> にこのステップで何をするかを書きます。</li>
+    <li>Partner Onboarding でも同じことを繰り返します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">説明にあること</th><th style="width:22%">合うステップの Type</th><th>理由</th></tr>
+    <tr><td>苦情の受付、施設情報の入力</td><td>Collect information</td><td>人がフォームに入力する</td></tr>
+    <tr><td>契約の承認、高額な補償の承認</td><td>Approve/Reject</td><td>マネージャーが可否を決める（<a href="17.Designing-an-approval-Process.ja.html">17</a>）</td></tr>
+    <tr><td>重大度と会員ランクで補償を決める</td><td>Decision</td><td>説明では automated decision matrix と呼ばれていて、Business Rule を参照できる（<a href="30.Automating-workflow-decisions.ja.html">30</a>）</td></tr>
+    <tr><td>客室在庫を同期する</td><td>Automation または Robotic Automation</td><td>システムが自動で行い、人には割り当てない</td></tr>
+    <tr><td>処理結果を宿泊客に通知する</td><td>Send notification</td><td>複数チャネルでの通知</td></tr>
+    <tr><td>パートナーが契約書を返送するのを待つ</td><td>Wait</td><td>何かが起きるまで止まる（<a href="39.Pausing-and-resuming-Case-processing.ja.html">39</a>）</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>02、05 とのつながり</b>
+    確認の基準は <a href="05.Building-a-Case-Life-Cycle.ja.html">05</a> で手作業で組み立てたときと同じです。ステージは名詞、ステップは動詞 + 名詞（<a href="02.Defining-a-Case-Lifecycle.ja.html#t1-4">02 の 1.4</a>）。メインラインは Resolution まで進み、例外は代替ステージに置きます（<a href="02.Defining-a-Case-Lifecycle.ja.html#t2-1">02 の 2.1</a>）。07 の 2.4 の 3 番目のベストプラクティスの原文がまさに「明確な開始点、Resolution ステージ、例外の経路を持たせる」です。
+  </div>
+
+  <h3 id="t1-6">1.6 Workflow Details ②：ケースの設定と添付ファイルの分類</h3>
+  <p>「complete details and relevant settings, such as attachment categories」：ケースタイプの説明が完全で、Settings の添付ファイルの分類が業務に合っている必要があります。苦情では写真や領収書を、受け入れでは許認可や契約書を集めます。</p>
+  <h4>操作手順（ドキュメント Defining attachment categories）</h4>
+  <ol>
+    <li>Workflow Details でケースタイプを選び、<span class="kbd">Settings</span> をクリックします。</li>
+    <li><b>Settings: &lt;ケースタイプ名&gt;</b> ダイアログで <b>Attachments</b> タブをクリックします。</li>
+    <li>分類ごとに <b>Add attachment category</b> を 1 回クリックし、名前を入力します。</li>
+    <li><span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Case Type</th><th>追加できる添付ファイルの分類（提案）</th></tr>
+    <tr><td>Complaint Resolution</td><td>Guest evidence（写真、動画）、Receipts and invoices、Correspondence、Compensation records</td></tr>
+    <tr><td>Partner Onboarding</td><td>Property licenses、Compliance certificates、Signed contracts、Inventory files</td></tr>
+  </table>
+  </div>
+  <p>ドキュメントでは、同じ Workflow Details にほかにもいくつか設定があります：<b>Case creation fields</b>（ケース作成時に必要なフィールド。苦情のチャネル、宿泊客など）、<b>Case hierarchy</b>（子ケースタイプ）、<b>release planning</b>。受け入れ基準は「such as」と書いていて、添付ファイルの分類は必須の例です。ついでに Case creation fields も設定しておくと、「complete details」の点でより確実です。</p>
+
+  <h3 id="t1-7">1.7 ★ SLA とアサインメントのルーティング</h3>
+  <p>この受け入れ基準は、説明の「SLA の監視」と「インテリジェントなルーティングとエスカレーション」を形にしたものです。どちらも<b>人が行うステップ（アサインメント）</b>に付けます。自動化ステップには催促すべき人も、割り当てるべき人もいないからです。</p>
+  <h4>機能の根拠（release notes の原文のポイント）</h4>
+  <ul>
+    <li><b>Support for SLAs</b>：AI Assistant がアサインメントに<b>目標の完了時間</b>（target）と<b>許容される最長の完了時間</b>（maximum）を定義でき、目標ごとにエスカレーションのアクションを設定できます：<b>緊急度を上げる、通知を送る、アサインメントを転送する</b>。</li>
+    <li><b>Support for all Assignment routing options</b>：Blueprint はすべてのアサインメントのルーティングの選択肢に対応しています。</li>
+  </ul>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Blueprint AI Assistant</b>（ドキュメント集の Conversational application design with Blueprint AI Assistant）を開き、自然言語で説明します。例：Complaint Resolution の処理ステップに SLA を設定する。目標 4 時間、最長 24 時間。目標を超えたら緊急度を上げ、最長時間を超えたらスーパーバイザーに転送する。対応するスキルを持つカスタマーサービスのオペレーターのキューにルーティングし、VIP の宿泊客を優先する。</li>
+    <li>AI Assistant が修正した結果を確認します。正しいかどうかの基準は下の表を参照してください。</li>
+    <li>Partner Onboarding のコンプライアンス審査、契約承認のステップにも同じように設定します（時間は日単位など長めでも構いません）。</li>
+    <li>人が行うどのステップにも、明確なルーティング先（あるペルソナ、あるワークキュー、ある人）を持たせます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：SLA とルーティングの入口（スクリーンショットで要確認）</b>
+    ドキュメント集の説明ページはどれも、この 2 つがステップのどのパネルにあるかを書いておらず、release notes だけが AI Assistant で設定できると述べています。Blueprint の画面から推測すると、ステップを展開したとき、Name と Notes のほかに手で設定できる SLA と Routing の 2 つの欄がある可能性があります。なければ AI Assistant を使います。いちばん確実な最低限のやり方は、07 の 2.4 の 4 番目のベストプラクティスにあるように、<b>Notes にルーティングと SLA を書いておく</b>ことです。ただし受け入れ基準は「clear SLA expectations and assignment routing in Steps」なので、単なる説明文ではなく、ステップの設定にしておくのが望ましいです。
+  </div>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Blueprint での言い方</th><th style="width:22%">プラットフォームでの名前</th><th>どこで学んだか</th></tr>
+    <tr><td>target completion time</td><td>Goal</td><td><a href="19.Completing-work-on-time.ja.html#t1-2">19 の 1.2</a></td></tr>
+    <tr><td>maximum allowed completion time</td><td>Deadline</td><td><a href="19.Completing-work-on-time.ja.html#t1-2">19 の 1.2</a></td></tr>
+    <tr><td>urgency increase</td><td>Urgency の増分</td><td><a href="19.Completing-work-on-time.ja.html#t1-4">19 の 1.4</a></td></tr>
+    <tr><td>notification / assignment transfer</td><td>Escalation actions</td><td><a href="19.Completing-work-on-time.ja.html#t1-5">19 の 1.5</a>、<a href="20.Escalating-late-work.ja.html">20</a></td></tr>
+    <tr><td>assignment routing</td><td>ワークリスト / ワークキューへのルーティング</td><td><a href="16.Routing-Assignments-to-users.ja.html">16</a></td></tr>
+  </table>
+  </div>
+  <p>説明の「スキル、空き状況、VIP であるか」は 3 つのルーティングの考え方です。スキルは<b>スキルベースのルーティング</b>、空き状況は<b>負荷分散</b>に当たり、VIP は条件でルーティング先を決めるか緊急度を上げることになります。Blueprint では意図をはっきり書いておけば十分で、具体的なルールはインポート後にプラットフォームで実装します。</p>
+
+  <h3 id="t1-8">1.8 ビジネスインサイトとレポートのプレビュー</h3>
+  <p>受け入れ基準の原文「include business insight requirements and preview the expected report outcomes in live preview contexts」は、release notes のある一節とほぼ一字一句同じです。Blueprint にレポート機能が加わり、チームがレポートの要件を前もって確認し、ケースの設計とビジネスインサイトの要件をそろえられるようになった、live preview でレポートの結果をプレビューすることも含む、という内容です。図のタイトルは Reports タブの概要、レポートの設定、live preview の領域です。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Workflow Details で <b>Reports</b> タブ（Case Lifecycle、Case Data Model と並んでいる）を探します。</li>
+    <li>説明の Expected Outcomes に沿ってレポートの要件を加えます。例：重大度と分類ごとの苦情の件数、平均解決時間（AHT に対応）、SLA の達成率、補償額の合計。提携施設の申請から稼働開始までの日数。</li>
+    <li>live preview を開き、レポート / dashboard の領域で想定されるレポートの結果を見ます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：レポートの場所（スクリーンショットで要確認）</b>
+    release notes は「Reports tab」があるとだけ述べ、それが Blueprint のどのステップにあるかは書いていません。受け入れ基準が「Workflow details include business insight requirements」と呼んでいることから、Workflow Details の中にあり、ケースタイプごとに 1 つずつあると推測されます。07 の 4.3 の動画では、カスタマーサービスのプレビューの dashboard タブに GenAI がシミュレーションしたレポートが表示されます。そこが「レポートの結果をプレビューする」場所です。
+  </div>
+  <h4>関連する概念</h4>
+  <p>レポートは説明の指標に答えられる必要があります。NPS / CSAT にはケースに満足度のフィールドが、AHT には開始と終了の時刻が、FCR には「一度で解決したか」のフィールドが必要です。<b>レポートの要件が、逆にデータモデルで集めるべきフィールドを決めます</b>。これが 1.9 でフィールドを加える根拠の 1 つです。</p>
+
+  <h3 id="t1-9">1.9 ★ Case Data Model：フィールド、リレーションシップ、計算値</h3>
+  <p>この受け入れ基準のキーワードは 3 つです：<b>fields</b>（フィールドが業務に合っている）、<b>relationships</b>（ケースがデータオブジェクトを参照している）、<b>calculated values</b>（計算フィールドが少なくとも 1 つある）。AI の下書きには通常 1 つ目はありますが、残りの 2 つは自分で加える必要があることが多いです。</p>
+  <h4>操作手順（ドキュメント）</h4>
+  <ol>
+    <li>Workflow Details で Complaint Resolution を選び、<b>Case Data Model</b> タブをクリックします。</li>
+    <li>フィールドの一覧を確認します。足りないものは <span class="kbd">Add a Field</span>、直すものはその行の <b>More › Edit</b> をクリックします。</li>
+    <li><b>リレーションシップのフィールドを加える</b>：Field Type で <b>Data › Guest Profiles</b> を選び、<b>Number of Records</b> は <b>Single</b> にします（苦情 1 件に宿泊客 1 人）。さらに <b>Data › Reservation Records</b>（Single。苦情がどの予約に対するものか）を加えます。</li>
+    <li><b>計算フィールドを加える</b>：例として Resolution time (hours) をタイプ Decimal で作り、<b>How is this field captured?</b> で <b>Calculated</b> を選び、Description に計算方法（クローズ時刻 − 受付時刻）を書きます。</li>
+    <li><b>Picklist を加える</b>：例として Severity で <b>Picklist</b> を選び、選択肢を 2 つ以上与えます（Low / Medium / High / Critical）。補償の方法も Picklist にできます（Loyalty points / Statement credit / Meal voucher）。この 3 つの選択肢は説明に出てくる例です。</li>
+    <li>重要なフィールド（Severity、Guest など）に <b>Primary</b> のチェックを入れます。インポート後に既定のビューの生成に使われます。</li>
+    <li>Partner Onboarding も同じように扱います：<b>Data › Partner Profiles</b>（Single）と <b>Data › Property Asset Management</b>（Multiple。1 つの施設に複数の種類の資産がある）を参照し、計算フィールドとして Days to onboard などを作ります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Blueprint での選択</th><th>プラットフォームでの何に当たるか</th><th style="width:16%">どこで学んだか</th></tr>
+    <tr><td>Field Type = Data › あるデータオブジェクト</td><td>データリレーションシップのフィールド（Data reference）</td><td><a href="11.Creating-a-data-relationship.ja.html">11</a></td></tr>
+    <tr><td>Number of Records = Single / Multiple</td><td>Single record / List of records</td><td><a href="11.Creating-a-data-relationship.ja.html">11</a></td></tr>
+    <tr><td>Calculated</td><td>計算フィールド（インポート後にプラットフォームで式や Declare Expression を補う）</td><td><a href="09.Capturing-and-presenting-data.ja.html">09</a>、<a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33</a></td></tr>
+    <tr><td>Primary</td><td>Primary Fields</td><td><a href="14.Creating-Views.ja.html#t1-3">14 の 1.3</a></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Blueprint の Calculated は「この値は計算で求める」という印を付けて計算方法を書くだけで、実際に式を書くわけではありません。式はインポート後にプラットフォームの計算フィールドで実装します。</p>
+
+  <h3 id="t1-10">1.10 Data &amp; Integrations：どのデータオブジェクトにも出どころがある</h3>
+  <p>「available with defined sources」：5 つのデータオブジェクトがすべてあり、どれもデータがどこから来るかがはっきりしていることです。説明では 4 つの外部システムが名指しされているので、このステップでそれらをつなぎます。</p>
+  <h4>操作手順（ドキュメント）</h4>
+  <ol>
+    <li>ナビゲーションの経路で <b>Data &amp; Integrations</b> をクリックします。</li>
+    <li><b>Integrations</b> の領域で <span class="kbd">Add System</span> をクリックし、必要に応じて PMS、GDS、Central Reservation Database、Legacy CRM を加えます（AI がすでに提案していることもあります）。</li>
+    <li><b>Application Data</b> の領域で 5 つのデータオブジェクトを確認します。足りないものは <span class="kbd">Add</span> をクリックし、<b>Details</b> タブで名前と説明を入力 → <b>Data Model</b> タブでフィールドを追加 → <span class="kbd">Next</span> → <b>Integrations</b> タブへ進みます。</li>
+    <li>既存のものはタイルをクリックして <b>Edit Data Object</b> を開き、<b>Integrations</b> タブの <b>Integration System</b> で出どころを選びます：<b>Pega(Local)</b> かどれかの外部システムです。外部システムを選んだときは、さらに <b>Resource</b> を選び、<b>Field mappings</b> でフィールドを対応させます。</li>
+    <li>Guest Profiles に <b>Customer lifetime value</b>（Currency、<b>Calculated</b>）と Loyalty tier（Picklist）を加えます。</li>
+  </ol>
+  <h4>関連する概念：出どころの割り当ての一案（設計の提案で、模範解答ではない）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Data Object</th><th style="width:26%">出どころ</th><th>理由</th></tr>
+    <tr><td>Guest Profiles</td><td>Legacy CRM</td><td>宿泊客のマスターデータと会員ランクは CRM にある。生涯価値は Pega で計算する</td></tr>
+    <tr><td>Reservation Records</td><td>Central Reservation Database / GDS</td><td>予約は予約システムとグローバル流通システムが管理している</td></tr>
+    <tr><td>Property Asset Management</td><td>PMS</td><td>客室在庫、設備、保守の状態は施設管理システムにある</td></tr>
+    <tr><td>Service Request Logs</td><td>Pega(Local)</td><td>サービスリクエストの監査記録は、もともとこのアプリケーションが生み出すもの</td></tr>
+    <tr><td>Partner Profiles</td><td>Pega(Local)</td><td>パートナーの受け入れの流れ自体がこのアプリケーションにあり、既存の外部システムがない</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>10 モジュールとのつながり</b>
+    Pega(Local) は <a href="10.The-Data-Model.ja.html#t2-4">10 の 2.4</a> のローカル保存、外部システムは <a href="10.The-Data-Model.ja.html#t2-5">2.5</a> の外部データソースです。Blueprint で先に「どれが記録システムか」を決めておけば、インポート後にデータページがどうデータを取るかの根拠になります（07 の 2.4 の 7 番目のベストプラクティス：「出どころや記録システムを明記する」）。
+  </div>
+  <p>同じステップには <b>Inbound Events</b> の領域もあります（ファイル、メール、API、MCP、Kafka などが届いたときにどのワークフローを起動するか）。説明には「受信した問い合わせやサービスリクエストを自動で分析してルーティングする」とあるので、<b>Email received</b> を加えて Complaint Resolution を起動し、Create new Cases を許可することもできます。受け入れ基準では名指しされていませんが、やればより完全になります。</p>
+
+  <h3 id="t1-11">1.11 Personas：Case Access、Data Access、Channels</h3>
+  <p>「assigned to Case Types, Data Objects, and channels」は、Persona Settings ダイアログの 3 つのタブにちょうど対応します。<b>3 つとも設定する必要があります</b>。</p>
+  <h4>操作手順（ドキュメント）</h4>
+  <ol>
+    <li>ナビゲーションの経路で <b>Personas</b> をクリックし、一覧を確認します。足りないものは <span class="kbd">Add a Persona</span> をクリックし、<b>Persona name</b> と <b>Persona description</b> を入力します。</li>
+    <li>ペルソナのタイルで <b>Actions › Settings</b> をクリックします。</li>
+    <li><b>Case Access</b> タブ：<b>Add Case Type</b> でケースタイプを選び（既定で read が付く）、さらに create / edit にチェックを入れます。先に <span class="kbd">Generate with AI</span> で AI に提案させてから確認・修正しても構いません。</li>
+    <li><b>Data Access</b> タブ：<b>Add Data Object</b>（既定は read）で追加し、さらに create / edit / delete にチェックを入れます。</li>
+    <li><b>Channels</b> タブ：<b>Web</b>、<b>Mobile</b>、<b>Web Self Service</b> にチェックを入れます。</li>
+    <li>ペルソナごとに繰り返し、<span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念：ペルソナの設定の一案（設計の提案）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Persona</th><th>Case Access</th><th>Data Access</th><th style="width:18%">Channels</th></tr>
+    <tr><td>Guest（宿泊客）</td><td>Complaint Resolution：create、read</td><td>Guest Profiles、Reservation Records：read</td><td>Web Self Service、Mobile</td></tr>
+    <tr><td>Service Agent（オペレーター）</td><td>Complaint Resolution：create、read、edit</td><td>Guest Profiles、Reservation Records、Service Request Logs：read、edit</td><td>Web</td></tr>
+    <tr><td>Guest Relations Manager</td><td>Complaint Resolution：read、edit（補償を承認）</td><td>オペレーターと同じ</td><td>Web、Mobile</td></tr>
+    <tr><td>Partner Onboarding Specialist</td><td>Partner Onboarding：create、read、edit</td><td>Partner Profiles、Property Asset Management：create、read、edit</td><td>Web</td></tr>
+    <tr><td>Property Partner（提携施設）</td><td>Partner Onboarding：create、read</td><td>Partner Profiles：read、edit</td><td>Web Self Service</td></tr>
+  </table>
+  </div>
+  <p>判断の原則：<b>社外の人</b>（宿泊客、提携施設）は Web Self Service を使い、自分のデータだけを見ます。<b>社内の人</b>は Web（オペレーターの統一デスクトップ）を使います。説明にある「チャットボット」は live preview のチャネルとして表れるもので、ペルソナではありません。</p>
+  <div class="box tip">
+    <b>03、52 とのつながり</b>
+    ペルソナの意味は <a href="03.Inviting-users-to-an-application.ja.html#t1-2">03 の 1.2</a>、チャネルは <a href="03.Inviting-users-to-an-application.ja.html#t1-3">1.3</a> を参照してください。ここでチェックした create / read / edit はインポート後にプラットフォームのアクセス制御になり、<a href="52.Managing-application-access.ja.html#t2-3">52 の 2.3</a> がプラットフォーム側の同じ話です。
+  </div>
+
+  <h3 id="t1-12">1.12 プレビューと Dark fancy テーマ</h3>
+  <p>「The application preview reflects the configured TMCS solution and the approved theme」：プレビューで、設定した 2 つのワークフロー、フィールド、チャネルが見え、テーマがマーケティング部門の承認した <b>Dark fancy</b> になっていることです。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Preview my app</b>（07 の 2.4 の 5 番目のベストプラクティスにあるボタン名）をクリックして live preview を開きます。</li>
+    <li>プレビューでテーマの設定を探し、<code>Dark fancy</code> を選びます。<b>AI Assistant</b> に「Apply the Dark fancy theme」のように頼んで変えさせることもできます。</li>
+    <li>チャネルを 1 つずつ確認します：オペレーターのデスクトップ、宿泊客のセルフサービスポータル / モバイル、チャットのシミュレーション。2 つのワークフローが開始でき、1.9 で加えたフィールドがフォームに出ることを確かめます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 4：テーマの設定の場所（スクリーンショットで要確認）</b>
+    release notes にある手がかり：AI Assistant は live preview で直接テーマ（フォント、色、角の丸み、余白）を変えられ、一言で既定に戻すこともできる。ほかの見た目の属性は <b>Theme settings</b> パネルで手で設定する。live preview は Constellation の部品を使い、Power User のチャネルには <b>Design</b> タブがある。これらから推測すると、「Dark fancy」は Theme settings にある既成のテーマの 1 つで、Design タブかテーマのパネルから入ると考えられます。AI Assistant が対応しているのは「属性ごとの変更」なので、既成のテーマを選ぶならパネルで手で選ぶのが確実です。
+  </div>
+  <h4>関連する概念</h4>
+  <p>画面を何も描いていないのにプレビューが各チャネルに描画できるのは、Constellation の画面がケースのモデルから導かれるからです（<a href="04.Pega-Center-out-architecture.ja.html#t1-5">04 の 1.5</a>、<a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html#t4-3">07 の 4.3</a>）。テーマは見た目だけを変え、構造は変えないので、最後に設定しても前の作業には影響しません。</p>
+
+  <h3 id="t1-13">1.13 Summary、History、エクスポート（Task 3）</h3>
+  <h4>操作手順（ドキュメント）</h4>
+  <ol>
+    <li>Personas のステップで <span class="kbd">Next</span> をクリックするか、ナビゲーションの経路で <b>Summary</b> をクリックします。</li>
+    <li>まとめを確認します：アプリケーションのコンテキスト（UPlus Hotels、Travel Management Customer Support）、2 つのワークフロー、5 つのデータオブジェクト、各ペルソナ（受け入れ基準の 1 項目め）。</li>
+    <li><span class="kbd">History</span> をクリックし、<b>Blueprint History</b> ダイアログで自分の修正の記録を確認します（受け入れ基準の 2 項目め）。それまでにケースタイプ、フィールド、データオブジェクト、ペルソナを変えるたびに記録が残るので、前の詳細化をしていれば、ここには自然に内容があります。</li>
+    <li>validation checks を実行し（補足 5 を参照）、すべて合格させます。</li>
+    <li><span class="kbd">Download PDF</span> をクリックして PDF を保存し、<span class="kbd">Download Blueprint</span> をクリックして <code>.blueprint</code> ファイルを保存します（受け入れ基準の 3 項目め。<b>両方とも必要</b>）。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 5：validation checks（スクリーンショットで要確認）</b>
+    受け入れ基準は、エクスポートは「validation checks pass」の後だとしていますが、ドキュメント集の Downloading your Blueprint には Summary と 2 つのダウンロードボタンしか書かれておらず、release notes も検証には触れていません。Blueprint の流れから推測すると、Summary のページかダウンロードをクリックしたときに必須項目（どのケースタイプにもライフサイクルがある、どのデータオブジェクトにも出どころがある、どのペルソナにも権限があるなど）が検査され、問題があれば一覧が出て、直さないとダウンロードできないと考えられます。インスタンスで不合格の項目が出たら、案内に従って該当するステップに戻って補ってください。それらは通常、Task 2 の受け入れ基準の項目です。
+  </div>
+  <div class="box extra">
+    <b>補足：よくあるエラーの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:36%">現象</th><th>原因と対処</th></tr>
+      <tr><td>生成されたケースタイプが予約やルームサービスのようなもので、苦情対応と受け入れがない</td><td>Functional description に Blueprint が自動で提案した文が残っていて、Academy が示す全文に置き換えていません。Application Context に戻って置き換え、Regenerate Blueprint をクリックします（この時点ではまだ詳細化していないので失うものはありません）。</td></tr>
+      <tr><td>Task 1 で組織名が不正解になる</td><td>U+ Hotels と入力しています。<code>UPlus Hotels</code> が正解です。</td></tr>
+      <tr><td>ケースタイプが 2 つより多い</td><td>Generate More をクリックしたか、AI の下書きの時点で多かったかです。1.4 に従って余分なものを削除します。</td></tr>
+      <tr><td>詳細化したライフサイクルがすべて消えた</td><td>説明を変えた後に Save and Regenerate Case Lifecycle をクリックしたか、Application Context を変えた後に Regenerate Blueprint をクリックしました。やり直すしかありません。今後、説明を変えるときは Save を使います。</td></tr>
+      <tr><td>データモデルが不合格になる</td><td>ユーザー入力のフィールドしかなく、<b>Calculated</b> のフィールドか、データオブジェクトを参照するリレーションシップのフィールドが足りません（1.9）。</td></tr>
+      <tr><td>データオブジェクトが不合格になる</td><td>あるデータオブジェクトの Integration System が選ばれておらず、出どころが定義されていません（1.10）。</td></tr>
+      <tr><td>ペルソナが不合格になる</td><td>ペルソナを作っただけで Settings に入っていないか、Case Access だけを設定して Data Access / Channels を忘れています（1.11）。</td></tr>
+      <tr><td>プレビューのテーマが違う</td><td>テーマを変えておらず、既定のテーマのままです（1.12）。</td></tr>
+      <tr><td>ファイルを 1 つしかエクスポートしていない</td><td>受け入れ基準が求めるのは PDF と Blueprint ファイルの<b>2 つ</b>です（1.13）。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.14 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ホテル業は業界タイルにありません。Industry では何を選びますか？そのとき Functional description には何が求められますか？</summary>
+    <div class="ans"><b>Other</b> を選びます。このとき Blueprint は主に機能の説明から業務を理解するので、Academy が示す<b>説明の全文</b>を貼り付け、Blueprint が自動で提案した文を置き換える必要があります。</div></details>
+  <details class="quiz"><summary>Q2. AI がケースタイプを 4 つ生成しました。なぜ 2 つに減らす必要があるのですか？</summary>
+    <div class="ans">説明の原文に、この版では<b>最初の 2 つのワークフローだけを扱う</b>（Complaint Resolution、Partner Onboarding）とあるからです。AI の提案を確認する基準は要件の説明であって、AI がいくつ出したかではありません。</div></details>
+  <details class="quiz"><summary>Q3. Blueprint の SLA の target と maximum の完了時間は、プラットフォームの SLA のどの 2 つの時点に当たりますか？エスカレーションのアクションはどの 3 種類ですか？</summary>
+    <div class="ans"><b>Goal</b> と <b>Deadline</b> に当たります。エスカレーションのアクションは<b>緊急度を上げる</b>、<b>通知を送る</b>、<b>アサインメントを転送する</b>の 3 つです。</div></details>
+  <details class="quiz"><summary>Q4. データモデルの受け入れ基準は「relationships」と「calculated values」を求めています。この課題での例をそれぞれ 1 つ挙げ、どこで設定するかを答えてください。</summary>
+    <div class="ans">リレーションシップ：Complaint Resolution のフィールドで Field Type に <b>Data › Guest Profiles</b>、Number of Records に Single を選びます。計算値：Guest Profiles の Customer lifetime value で、<b>How is this field captured?</b> に <b>Calculated</b> を選びます。前者は Workflow Details の Case Data Model タブ、後者は Data &amp; Integrations にあるそのデータオブジェクトの Data Model タブで設定します。</div></details>
+  <details class="quiz"><summary>Q5. ペルソナの受け入れ基準のために、Settings でどの 3 つのタブを設定しますか？エクスポートにはどの 2 種類のファイルが必要ですか？</summary>
+    <div class="ans">ペルソナ：<b>Case Access</b>、<b>Data Access</b>、<b>Channels</b> です。エクスポート：<b>Download PDF</b> と <b>Download Blueprint</b>（.blueprint ファイル）で、validation checks に合格した後に行います。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Solution Designer</td><td>ソリューションデザイナー</td><td>この課題でのあなたの役割。Blueprint でアプリケーションを設計する</td></tr>
+    <tr><td>Consolidated Functional Description</td><td>まとめ済みの機能の説明</td><td>関係者の議論の結論で、Blueprint への入力になる</td></tr>
+    <tr><td>TMCS</td><td>旅行管理カスタマーサポート</td><td>Travel Management Customer Support。この課題のアプリケーションの目的</td></tr>
+    <tr><td>Complaint Resolution / Partner Onboarding</td><td>苦情対応 / パートナーの受け入れ</td><td>この課題の 2 つのケースタイプ</td></tr>
+    <tr><td>PMS / GDS</td><td>施設管理システム / グローバル流通システム</td><td>ホテル業の 2 つの外部システム</td></tr>
+    <tr><td>Next-Best-Action</td><td>次善のアクション</td><td>意思決定のルールに沿ってオペレーターに出す状況に応じた提案</td></tr>
+    <tr><td>Service recovery</td><td>サービスリカバリー</td><td>問題が起きた後、重大度と会員ランクに応じて補償する</td></tr>
+    <tr><td>AHT / FCR / NPS / CSAT</td><td>平均処理時間 / 一次解決率 / ネットプロモータースコア / 顧客満足度</td><td>Expected Outcomes の指標</td></tr>
+    <tr><td>Attachment category</td><td>添付ファイルの分類</td><td>Case Type Settings › Attachments タブで定義する</td></tr>
+    <tr><td>Blueprint AI Assistant</td><td>Blueprint AI アシスタント</td><td>対話形式で設計を修正する。SLA、ルーティング、テーマなど</td></tr>
+    <tr><td>Live preview</td><td>ライブプレビュー</td><td>各チャネルでアプリケーション、レポート、テーマをプレビューする</td></tr>
+    <tr><td>Dark fancy</td><td>—</td><td>すぐ使えるテーマの名前。この課題の採点の根拠</td></tr>
+    <tr><td>Validation checks</td><td>検証</td><td>エクスポートの前に合格すべき検査</td></tr>
+    <tr><td>Blueprint History</td><td>Blueprint の履歴</td><td>Summary › History にある修正の記録</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Case Data Model のフィールド vs Data Object のフィールド</h4><p>苦情の重大度や処理時間は<b>ケース</b>に属し、Workflow Details で変えます。宿泊客の会員ランクや生涯価値は <b>Guest Profiles</b> に属し、Data &amp; Integrations で変えます。判断の基準は、その値がこの苦情を離れても意味を持つかどうかです。</p></div>
+    <div class="card"><h4>Persona vs Channel</h4><p>ペルソナは<b>誰か</b>（オペレーター、宿泊客）、チャネルは<b>どこから入るか</b>（Web、Mobile、Web Self Service）です。チャットボットはチャネルの体験で、ペルソナではありません。</p></div>
+    <div class="card"><h4>Pega(Local) vs 外部システム</h4><p>データがこのアプリケーションで生まれ、ほかに取れる場所がないなら Pega(Local)。CRM や PMS にすでにマスターデータがあるなら外部システムを選び、Pega にもう 1 つ持たないようにします。</p></div>
+    <div class="card"><h4>SLA vs ルーティング</h4><p>SLA は<b>いつまでに終えるべきか、遅れたらどうするか</b>に答え、ルーティングは<b>誰に任せるか</b>に答えます。どちらも人が行うステップに付けるもので、説明ではそれぞれ「SLA の監視」と「インテリジェントなルーティングとエスカレーション」です。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>Task 1：Blueprint の作成</h3>
+  <ul>
+    <li>☐ Industry が <b>Other</b></li>
+    <li>☐ Application purpose が <b>Travel Management Customer Support</b></li>
+    <li>☐ Functional description が Academy の示す<b>全文</b>で、自動で提案された文ではない</li>
+    <li>☐ Organization name が <b>UPlus Hotels</b></li>
+  </ul>
+  <h3>Task 2：詳細化</h3>
+  <ul>
+    <li>☐ Workflows がちょうど 2 つ：<b>Complaint Resolution</b>、<b>Partner Onboarding</b></li>
+    <li>☐ 2 つのライフサイクルとも、プライマリーステージのメインライン、Resolution、少なくとも 1 つの代替ステージまたは例外の経路がある</li>
+    <li>☐ 2 つのケースタイプとも <b>Settings › Attachments</b> に添付ファイルの分類がある</li>
+    <li>☐ 人が行うステップに SLA（target / maximum + エスカレーションのアクション）とルーティング先がある</li>
+    <li>☐ レポートの要件があり、live preview でレポートを確認した</li>
+    <li>☐ Case Data Model に、データオブジェクトを参照するフィールドと、少なくとも 1 つの <b>Calculated</b> フィールドがある</li>
+    <li>☐ 5 つのデータオブジェクトがすべてあり、どれも <b>Integration System</b> が選ばれている</li>
+    <li>☐ どのペルソナも <b>Case Access</b>、<b>Data Access</b>、<b>Channels</b> を設定済み</li>
+    <li>☐ プレビューのテーマが <b>Dark fancy</b></li>
+  </ul>
+  <h3>Task 3：仕上げ</h3>
+  <ul>
+    <li>☐ Summary に表示されるコンテキスト、ワークフロー、データオブジェクト、ペルソナがすべて正しい</li>
+    <li>☐ <b>History</b> に修正の記録がある</li>
+    <li>☐ validation checks に合格した</li>
+    <li>☐ <b>PDF</b> と <b>.blueprint</b> の 2 つのファイルをダウンロードした</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりの落とし穴</b>
+    組織名は <code>UPlus Hotels</code>（説明の本文は U+ Hotels だが、受け入れ基準は UPlus）、アプリケーションの目的は <code>Travel Management Customer Support</code>（略称 TMCS）、テーマは <code>Dark fancy</code>（2 語めは小文字）、アカウントは <code>author@tmcs.com</code>（gogoroad ではない）です。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="07.Accelerating-application-building-with-Pega-Blueprint.ja.html">07. Module "Accelerating application building with Pega Blueprint"</a>。この課題のどのステップもその Topic 2 で説明済みです。その Topic 3（インポート）はこの課題では問われませんが、エクスポートした .blueprint ファイルはそのステップのためのものです。さらに前は <a href="06.Pega-GenAI-in-Pega-Platform.ja.html">06. Module "Pega GenAI in Pega Platform"</a> です。</li>
+    <li><b>ルートの次の項目</b>：<a href="09.Capturing-and-presenting-data.ja.html">09. Module "Capturing and presenting data"</a>。ここから App Studio の GoGoRoad のシナリオに戻り、フィールドの詳しい説明が始まります。この課題で Blueprint に付けた Calculated を、09 ではプラットフォームの計算フィールドでどう実装するかを説明します。</li>
+    <li><b>この Challenge が属する Mission</b>：System Architect v8、Innovation with Pega GenAI v5。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（ライフサイクルを確認する基準）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（同じくライフサイクルを組み立てる手作業版）、
+      <a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（リレーションシップのフィールド、Single / Multiple）、
+      <a href="16.Routing-Assignments-to-users.ja.html">16. Routing Assignments to users</a>（ルーティング）、
+      <a href="19.Completing-work-on-time.ja.html">19. Completing work on time</a>（SLA の Goal / Deadline / エスカレーション）、
+      <a href="52.Managing-application-access.ja.html">52. Managing application access</a>（ペルソナの権限がプラットフォームでどう形になるか）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ダウンロードした PDF は捨てないでください。ルートの後半でルーティング（16）、SLA（19）、データリレーションシップ（11）、権限（52）を学ぶときにこの PDF を見返し、Blueprint で自分がどう書いたかを確かめ、プラットフォームではそれぞれどのルールを設定すればよいかを考えてみましょう。「設計」と「実装」をつなぐいちばん良い練習になります。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Building an application with Blueprint」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Blueprint
+</footer>
+
+</main>
+</div>
+</body>
+</html>

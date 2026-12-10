@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circumstancing Rules on a single variable</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Circumstancing Rules on a single variable</div>
+  <div class="sub">Senior System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="07.Circumstancing-Rules-on-a-single-variable.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. 概要と確認項目</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create a circumstanced version</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ シナリオを読む：なぜ 1 つの変数でサーカムスタンスするか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ログインして Send Offer Letter を見つける</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 OfferLetterEmail を開く</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Specialize by circumstance</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Create and open</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Define the behavior</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 開いたのがバリエーションかを確かめる</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ メールの本文を変える</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 保存と確認</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Circumstancing Rules on a single variable</h1>
+  <div class="cn">1 つの変数でルールをサーカムスタンスする：カナダの候補者に別の内定メールを送る —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：HRApps / TGB</span>
+  </div>
+
+  <p>これは <a href="06.Circumstancing-Case-processing.ja.html">06 Circumstancing Case processing</a> とセットの 1 つめの練習で、06 の <a href="06.Circumstancing-Case-processing.ja.html#t3-1">3.1</a> をひととおりやります：Correspondence のルール（内定メールのテンプレート）に、<b>1 つのプロパティ</b>でバリエーションを 1 つ作ります。Task 1 でバリエーションを作り、Task 2 でバリエーションの本文を変えます。すべて <b>Dev Studio</b> で行います。</p>
+
+  <h3 style="margin-top:18px">シナリオ</h3>
+  <p>TGB は候補者にメールで内定（offer）を知らせます。会社の方針では、候補者に <b>72 時間</b>以内の返事を求めます。しかしカナダの規定では、カナダの居住者に <b>5 営業日</b>を与えなければなりません。あなたは、カナダの候補者にだけ送る、返事の期限を 5 営業日と書いた内定メールのバージョンを作ります。原ページの注記：このカナダの規定は練習のために作ったものです。</p>
+  <div class="flow">
+    <div class="st">Send Offer Letter のステップ<br><small>OfferLetterEmail を参照</small></div><div class="arrow">→</div>
+    <div class="st process">候補者がカナダでない<br><small>ベースルール：72 時間</small></div><div class="arrow">/</div>
+    <div class="st alt">候補者がカナダ<br><small>バリエーション：5 営業日</small></div><div class="arrow">→</div>
+    <div class="st res">プロセスは 1 か所も変えない</div>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>役割</th><th>ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Senior System Architect</td><td><code>SSA@TGB</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。この Challenge には<b>デモの動画がなく</b>、Detailed Tasks のとおりに進めるしかありません。Task 1 の手順 7 の設定はスクリーンショット 1 枚だけで文章にはないので、このページの 1.4 の値は推測です（補足 2 を参照）。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>ケースタイプのステップから、それが参照する Correspondence のルールを見つける。</li>
+    <li>Specialize by circumstance で、1 つのプロパティによるルールのバリエーションを作る。</li>
+    <li>ベースルールには触らずバリエーションだけを変えて、2 種類の候補者にちがうメールが届くようにする。</li>
+  </ol>
+
+  <h3>どの手順をどこで設定するか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:28%">やること</th><th style="width:30%">どこで</th><th>06 のどこに対応するか</th></tr>
+    <tr><td>1</td><td>メールのテンプレートを見つける</td><td>Dev Studio › Candidate のケースタイプ › Send Offer Letter のステップ</td><td>メールのテンプレートは Correspondence のルール（CSA 21 の 1.5）</td></tr>
+    <tr><td>2</td><td>バリエーションを作る</td><td>OfferLetterEmail のルールのフォーム › Save as ▾ › Specialize by circumstance</td><td><a href="06.Circumstancing-Case-processing.ja.html#t3-1">3.1</a> の手順 2 から 5</td></tr>
+    <tr><td>3</td><td>本文を変える</td><td>新しく作った Correspondence: Offer letter のバリエーションのフォーム</td><td><a href="06.Circumstancing-Case-processing.ja.html#t2-1">2.1</a>：バリエーションには期待とちがう部分だけを書く</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. 概要、1、2</td><td><a href="https://academy.pega.com/challenge/circumstancing-rules-single-variable/v10/in/92306/92331" target="_blank">Challenge: Circumstancing Rules on a single variable (v10)</a></td><td>10 min</td></tr>
+    <tr><td>1.4、1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-rule-specialized-circumstance.html" target="_blank">Docs: Creating a Rule specialized by circumstance</a>（CIRCUMSTANCE BY の区、Property / Value）</td><td>—</td></tr>
+    <tr><td>1.1、2.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/circumstance-rule-examples.html" target="_blank">Docs: Circumstance Rule examples</a>（完全一致、同じ名前のルールは同じプロパティしか使えない）</td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Challenge のページには Journey map の "technical documentation" のリンクがありません。2 本のドキュメントは 06 のモジュールのために検索で追加取得したもので、3 つのページで共用しています。</p>
+
+  <h3>確認項目：達成すべき結果</h3>
+  <p>原ページには Acceptance criteria の表がないので、Scenario と Detailed Tasks にそって整理しました：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">対象</th><th style="width:30%">求められること</th><th>どう確かめるか</th></tr>
+    <tr><td>OfferLetterEmail のバリエーション</td><td>存在し、「候補者の国 = カナダ」という 1 つのプロパティの circumstance をぶら下げている</td><td>Application Explorer で OfferLetterEmail の前に折りたたみの矢印がある。バリエーションのフォームのヘッダーに Circumstanced のリンクがある</td></tr>
+    <tr><td>バリエーションの本文</td><td>返事の期限が <b>five business days</b> と書かれ、ほかの部分は原ページのとおり</td><td>バリエーションを開いて Message の本文を見る</td></tr>
+    <tr><td>ベースルール</td><td>変えず、72 時間のまま</td><td>ベースルールを開いて本文を見る</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表はこのページで整理したもので、原ページの表ではありません。</p>
+
+  <div class="box tip">
+    <b>06 のモジュールとのつながり（このページの読み方）</b>
+    1.4 は <a href="06.Circumstancing-Case-processing.ja.html#t3-1">06 の 3.1</a> の実際の操作です。やり終えたら <a href="06.Circumstancing-Case-processing.ja.html#t3-5">3.5</a> の 2 つの方法でバリエーションを確かめます。なぜここでは 1 つの変数でよく、08 では複数の変数が必要なのかは、<a href="06.Circumstancing-Case-processing.ja.html#t2-4">2.4</a> の「同じ名前のルールは同じプロパティしか使えない」を見てください。★ の付いた 1.1、1.4、2.2 が理解と採点の要です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は Detailed Tasks と上の 2 本の公式ドキュメントにもとづいています。紫の補足の枠は 3 か所で、どれもインスタンスのスクリーンショットでの確認待ちです：補足 1（1.3）「pop-up で OfferLetterEmail を選ぶ」というポップアップは何か。補足 2（1.4）Task 1 の手順 7 のスクリーンショットにある Property と Value の具体的な値。補足 3（2.3）カナダの候補者のケースを動かして効果を見る方法（Challenge は求めていません）。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a circumstanced version of the Offer Letter correspondence Rule <span class="en">内定メールのバリエーションを作る</span></h2>
+  <div class="meta">Task 1 に対応 · 約 6 分 · 原ページの小見出し：Scenario / Detailed Tasks 1 · 関係するモジュール 06 の 3.1
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-single-variable/v10/in/92306/92331" target="_blank">原ページ ↗</a></div>
+
+  <p>Detailed Tasks は全部で 8 手順です：ログイン（1）→ Candidate のケースタイプを開き、ステップを選び、テンプレートを開き、ポップアップでルールを選ぶ（2 から 5）→ Specialize by circumstance を選んでスクリーンショットのとおりに設定する（6、7）→ Create and open（8）。</p>
+
+  <h3 id="t1-1">1.1 ★ シナリオを読む：なぜ 1 つの変数でサーカムスタンスするか</h3>
+  <p>まず、どんなやり方があり、なぜ問題がこれを選んでいるかを整理します：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">やり方</th><th>問題</th></tr>
+    <tr><td>メールの本文に「72 時間（カナダは 5 営業日）」と書く</td><td>すべての候補者が 2 組の決まりを見ることになり、ふさわしくない</td></tr>
+    <tr><td>プロセスに分岐を加え、別のメールを送る Send email のステップをもう 1 つ置く</td><td>プロセスの道が 1 本増える。あとで Send Offer Letter を変える（宛先、添付）ときに 2 か所変える必要があり、まさに 06 の <a href="06.Circumstancing-Case-processing.ja.html#t1-2">1.2</a> が言う問題</td></tr>
+    <tr><td><b>OfferLetterEmail に 1 つの変数のサーカムスタンスをする</b></td><td>プロセスは動かさない。ステップはこれまでどおり OfferLetterEmail を参照し、実行時にカナダの候補者は自動でバリエーションを受け取る</td></tr>
+  </table>
+  </div>
+  <p>どのバージョンを使うかを決める要素は<b>1 つ</b>（候補者がカナダかどうか）だけなので、1 つの変数で足ります（06 の <a href="06.Circumstancing-Case-processing.ja.html#t2-2">2.2</a>：1 つのプロパティなら Single）。</p>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    ベースルール = 72 時間のメール（大多数の人）、バリエーション = 5 営業日のメール（カナダの人）。<b>2 通のメールは同じ名前</b>なので、ステップは 2 通あることを知る必要がありません。
+  </div>
+
+  <h3 id="t1-2">1.2 ログインして Send Offer Letter を見つける</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge の Pega インスタンスで、User name に <code>SSA@TGB</code>、Password に <code>pega123!</code> を入れます。</li>
+    <li>Dev Studio で <b>Candidate</b> のケースタイプを開きます。</li>
+    <li><b>Send Offer Letter</b> のステップを選びます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Send Offer Letter は <b>Send email</b> の種類のステップで、その設定でメールのテンプレート（Correspondence template）を 1 つ参照しています。Send email のステップの設定は <a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html#t1-6">CSA 21 の 1.6</a> で説明しました。</li>
+    <li>サーカムスタンスの対象はステップではなく、ステップが参照する <b>Correspondence のルール</b>です。ステップはルールの名前だけを覚えているので、バリエーションを作ったあともステップを変える必要はありません。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 OfferLetterEmail を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ステップの設定で <b>Offer Letter</b> という Correspondence template を選び、開くをクリックします。</li>
+    <li>ポップアップのウィンドウで <b>OfferLetterEmail</b> のルールを選びます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>「Offer Letter」はテンプレートの <b>Label</b>（表示名）で、<code>OfferLetterEmail</code> はその <b>Identifier</b>（ルール名）です。06 の 3.1 で言ったとおり、Specialize by circumstance のときに Label は変えられますが、Identifier は変わりません。</li>
+    <li>Correspondence のルールの Instance key には、クラスと名前のほかに Correspondence type（Email など）があります。<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t3-3">CSA 27 の 3.3</a> を見てください。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：あのポップアップは何か（スクリーンショットでの確認待ち）</b>
+    Detailed Tasks は "In the pop-up, select the OfferLetterEmail Rule" と言うだけです。Pega の標準の動きでは、開くをクリックしたときに同じ名前 / 同じラベルのレコードが 2 つ以上見つかると（たとえばちがうルールセットのバージョンに 1 つずつある）、まず一覧のポップアップが出てどれを開くかを選ばせると考えられます。ステップの設定にあるテンプレートのプレビューのポップアップであることも考えられます。いずれにしても、ルール名が <code>OfferLetterEmail</code> で、クラスが Candidate のある Work クラスのものを選びます。08 の Challenge で同じポップアップに出会うときは、原文がもっと具体的な Tip（最終更新の日時で古いほうを選ぶ）を出しています。<a href="08.Circumstancing-Rules-on-multiple-variables.ja.html#t3-2">08 の 3.2</a> を見てください。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ Specialize by circumstance</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>OfferLetterEmail のルールのフォームのヘッダーで <span class="kbd">Save as</span> ▾ › <span class="kbd">Specialize by circumstance</span> をクリックします。（ルールがチェックアウトされているときは <span class="kbd">Save</span> ▾ の中の同じ名前の項目です。ドキュメント。）</li>
+    <li>原ページのスクリーンショットのとおりに設定します。ドキュメントにある項目：<b>CIRCUMSTANCE BY</b> の区で <b>Property and Date</b> を選び、<b>Property</b> に評価するプロパティ、<b>Value</b> にくらべる値を入れます。</li>
+    <li>Label は見分けのつく短い説明に変えてかまいません。Identifier は <code>OfferLetterEmail</code> のままにします。</li>
+    <li><b>Context</b> と <b>Add to Ruleset</b> を確かめます：HRApps のアプリケーションの中の、<b>ロックされていない</b>ルールセットのバージョンに入れます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：Property と Value に何を入れるか（スクリーンショットでの確認待ち）</b>
+    手順 7 はスクリーンショットしかありません（取得できません）。シナリオから考えると、Property は<b>候補者の国</b>を記録するプロパティで、Value はカナダを表す値と考えられます。参考までに、08 の Challenge は同じ TGB のインスタンスで <code>.Employee.pyCountryCode</code> を使い、値は ISO の 3 文字のコード（<code>"USA"</code>、<code>"GBR"</code>）で書いているので、この問題は <code>.Candidate.pyCountryCode</code> と <code>CAN</code> である可能性が高いと考えられます。<b>スクリーンショットを正とします</b>：Property の欄には自動補完があるので、<code>.Candidate.</code> と入れて国に関係するプロパティを見てください。Value の書き方（引用符を付けるか、CAN か Canada か）はスクリーンショットのとおり 1 文字もちがえずに入れます。プロパティの条件は<b>完全一致</b>なので（ドキュメント）、1 文字ちがうだけでカナダの候補者はバリエーションを受け取れません。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>CIRCUMSTANCE BY の区には 2 つの選択肢があります：<b>Template</b>（複数の変数、08 で使う）と <b>Property and Date</b>（1 つの変数と日付、この問題で使う）。</li>
+    <li>同じ Property and Date の区には Date property / Start Date / End Date も入れられますが、この問題では入れません（06 の <a href="06.Circumstancing-Case-processing.ja.html#t3-2">3.2</a>）。</li>
+    <li>ドキュメント：同じ名前のルールのプロパティのバリエーションは<b>同じプロパティ</b>を使わなければなりません。あとでアメリカの候補者向けに国で別のメールを作りたいなら、「国 = USA」のバリエーションをもう 1 つ作れます。しかし別のプロパティ（職位など）でさらに分けたいなら、複数の変数に切りかえる必要があります（<a href="06.Circumstancing-Case-processing.ja.html#t2-4">06 の 2.4</a>）。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 Create and open</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><span class="kbd">Create and open</span> をクリックし、新しく作った <b>Correspondence: Offer letter</b> のルールのフォームを開いて、本文を変える準備をします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>Save as の系統の操作は元のルールの中身を新しいルールにコピーするので、開いたときの本文はベースルールと同じです。Task 2 ではちがうところだけを変えれば足ります。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. この問題でサーカムスタンスするのはどのルールですか？ なぜ Send Offer Letter のステップではないのですか？</summary>
+    <div class="ans">Correspondence のルール <b>OfferLetterEmail</b> です。ステップは名前でメールのテンプレートを参照しているだけなので、テンプレートをサーカムスタンスすればステップは変えずにすみ、実行時に自動でバージョンが選ばれます。</div></details>
+  <details class="quiz"><summary>Q2. なぜ複数の変数ではなく 1 つの変数を使うのですか？</summary>
+    <div class="ans">どのメールを使うかを決める要素が<b>1 つ</b>（候補者の国がカナダかどうか）だけだからです。1 つのプロパティなら Single で足ります。</div></details>
+  <details class="quiz"><summary>Q3. Specialize by circumstance はルールのフォームのどこにありますか？</summary>
+    <div class="ans">チェックインされているときは <span class="kbd">Save as</span> ▾ の中、チェックアウトされているときは <span class="kbd">Save</span> ▾ の中です。</div></details>
+  <details class="quiz"><summary>Q4. この問題では CIRCUMSTANCE BY の区でどの選択肢を選びますか？ どの 2 つの欄を入れますか？</summary>
+    <div class="ans"><b>Property and Date</b> を選び、<b>Property</b>（候補者の国のプロパティ）と <b>Value</b>（カナダ）を入れます。</div></details>
+  <details class="quiz"><summary>Q5. バリエーションを作ったあと、Value に空白を 1 つ多く入れてしまっていたら、どうなりますか？</summary>
+    <div class="ans">プロパティの条件は<b>完全一致</b>なので、カナダの候補者の値と合わず、実行時にはベースルールが使われて、72 時間のメールが届きます。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Define the behavior for the circumstance <span class="en">バリエーションの本文を書く</span></h2>
+  <div class="meta">Task 2 に対応 · 約 4 分 · 原ページの小見出し：Detailed Tasks 2
+    <a href="https://academy.pega.com/challenge/circumstancing-rules-single-variable/v10/in/92306/92331" target="_blank">原ページ ↗</a></div>
+
+  <p>Task 2 は 2 文だけです：メールの本文を原ページにある内容に変える。このサーカムスタンスされたルールを保存する。</p>
+
+  <h3 id="t2-1">2.1 開いたのがバリエーションかを確かめる</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>変える前にフォームのヘッダーを見ます：<b>Circumstanced</b> のリンクがあり、開くと 1.4 で入れた条件が見えるはずです（06 の <a href="06.Circumstancing-Case-processing.ja.html#t3-5">3.5</a>）。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>バリエーションとベースルールは<b>同じ名前</b>なので、Application Explorer や Records から開くときにまちがえやすいです。まちがえてベースルールを変えると、すべての候補者に 5 営業日のメールが届いてしまいます。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 ★ メールの本文を変える</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>本文を、原ページの Task 2 にある文章に変えます（原ページのとおり 1 字ずつ入力します）。構成は次のとおりです：</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">段落</th><th style="width:40%">中身</th><th>中にあるプロパティの参照</th></tr>
+    <tr><td>呼びかけ</td><td>Dear + 候補者のフルネーム</td><td><code>&lt;&lt;.Candidate.pyFullName&gt;&gt;</code></td></tr>
+    <tr><td>第 1 段落</td><td>内定した職位、上司、初任給</td><td><code>&lt;&lt;.Position.JobTitle&gt;&gt;</code>、<code>&lt;&lt;.Position.Manager&gt;&gt;</code>、<code>&lt;&lt;.OfferedSalary&gt;&gt;</code></td></tr>
+    <tr><td>第 2 段落 ★</td><td><b>five business days</b> 以内に受けるか断るかを知らせてほしい</td><td>—（ここがベースルールとちがうところ）</td></tr>
+    <tr><td>第 3 段落</td><td>ようこそ、質問があればいつでも連絡を</td><td>—</td></tr>
+    <tr><td>結び</td><td>Regards + 採用担当者</td><td><code>&lt;&lt;.Position.Recruiter&gt;&gt;</code></td></tr>
+  </table>
+  </div>
+  <ol start="2">
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><code>&lt;&lt;.プロパティ&gt;&gt;</code> は Correspondence の中の<b>プロパティの参照</b>で、メールを送るときにケースの実際の値に置きかえられます。<code>.Candidate</code>、<code>.Position</code> はケースの埋め込みページ（候補者、職位）で、<code>.OfferedSalary</code> はケースに直接あります。</li>
+    <li>参照の書き方は原ページと同じにする必要があります（大文字小文字、ドット、二重の山かっこ）。そうしないと、メールを送るときにその部分が空になるか、そのまま出力されます。</li>
+    <li>06 の <a href="06.Circumstancing-Case-processing.ja.html#t2-1">2.1</a>：バリエーションには期待されるふるまいとちがう部分だけを書きます。この問題でちがうのは、第 2 段落の期限の 1 文だけです。</li>
+  </ul>
+  <div class="box tip">
+    <b>手間のかからない変え方</b>
+    1.5 で言ったとおり、新しいルールはベースルールの本文を持っています。ベースの本文が期限以外は原ページと同じなら、第 2 段落だけを変えれば足ります。同じでなければ、原ページのとおりに段落ごと置きかえます。採点は原ページの文章を正とします。
+  </div>
+
+  <h3 id="t2-3">2.3 保存と確認</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>保存したら、Application Explorer で OfferLetterEmail を見つけます：前に<b>折りたたみの矢印</b>が出て、開くとカナダの circumstance が見えるはずです（06 の 3.5）。</li>
+    <li>次にベースルールを開いて、本文が 72 時間のままで変わっていないことを確かめます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：ケースを動かして効果を見る（任意、インスタンスでの確認待ち）</b>
+    Challenge はテストを求めていません。効果を見たいなら、次のようにできると考えられます：Candidate のケースを新しく作り、候補者の情報を集めるときに国をカナダにして（値は 1.4 の Value と完全に一致させる）、Send Offer Letter のあとまで進め、ケースの履歴 / 添付（送ったメールはふつう correspondence としてケースに記録される）でメールの本文を見ると、5 営業日になっているはずです。カナダでない候補者のケースも作ってくらべると、72 時間になっているはずです。送ったメールをどのパネルで見るかは、インスタンスを正とします。
+  </div>
+  <div class="box">
+    <b>よくあるまちがいの対照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">現象</th><th>原因と対処</th></tr>
+      <tr><td>すべての候補者に 5 営業日のメールが届く</td><td>変えたのがバリエーションではなくベースルール（2.1）。ベースを元に戻し、Circumstanced のリンクがあるほうを開きなおす</td></tr>
+      <tr><td>カナダの候補者に 72 時間のメールが届く</td><td>Value がケースの値と合っていない（完全一致）、または Property を選びまちがえている（1.4 の補足 2）</td></tr>
+      <tr><td>Application Explorer に折りたたみの矢印がない</td><td>バリエーションを保存していない、または Add to Ruleset で今のアプリケーションにないルールセットを選んだ</td></tr>
+      <tr><td>メールの職位や給与が空</td><td>プロパティの参照を打ちまちがえている（2.2）。原ページと 1 つずつ照らし合わせる</td></tr>
+      <tr><td>保存のときにルールセットがロックされていると言われる</td><td>Add to Ruleset でロックされたバージョンを選んだ。HRApps のロックされていないバージョンを選びなおす</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t2-q">2.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 本文を変える前に、開いたのがベースルールではなくバリエーションであることをどう確かめますか？</summary>
+    <div class="ans">フォームのヘッダーに <b>Circumstanced</b> のリンクがあり、開くと 1.4 で設定した国の条件が見えるかを確かめます。</div></details>
+  <details class="quiz"><summary>Q2. バリエーションの本文とベースルールの実質的なちがいはどの 1 文ですか？</summary>
+    <div class="ans">返事の期限です：バリエーションは <b>five business days</b>、ベースは 72 時間です。</div></details>
+  <details class="quiz"><summary>Q3. <code>&lt;&lt;.Position.Recruiter&gt;&gt;</code> はメールを送るときに何になりますか？</summary>
+    <div class="ans">ケースの Position の埋め込みページにある Recruiter の実際の値（採用担当者）に置きかえられ、結びになります。</div></details>
+  <details class="quiz"><summary>Q4. やり終えたあと、Application Explorer にどんな変化が見えますか？</summary>
+    <div class="ans">OfferLetterEmail の前に<b>折りたたみの矢印</b>が出て、開くとカナダの circumstance が並びます。</div></details>
+  <details class="quiz"><summary>Q5.（補足）HR がさらに、アメリカの候補者には 7 日にしたいと言いました。1 つの変数のままでできますか？ 「上級の職位には 7 日」だったら？</summary>
+    <div class="ans">アメリカ：できます。<b>同じ国のプロパティ</b>で、値がアメリカのバリエーションをもう 1 つ作ります。上級の職位：別のプロパティで 1 つの変数のバリエーションをさらに作ることはできない（同じ名前のルールは同じプロパティしか使えない）ので、<b>複数の変数</b>（Template + Definition）に切りかえます。つまり 08 のやり方です。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Correspondence / Correspondence template</td><td>通信（メールのテンプレート）</td><td>メールの本文のルール。この問題の OfferLetterEmail</td></tr>
+    <tr><td>Send Offer Letter</td><td>内定通知の送信</td><td>Candidate のケースタイプでテンプレートを参照する Send email のステップ</td></tr>
+    <tr><td>OfferLetterEmail</td><td>内定メール</td><td>ルール名（Identifier）。Label は Offer letter</td></tr>
+    <tr><td>Specialize by circumstance</td><td>状況による特殊化</td><td>Save as ▾ の中にある、バリエーションを作るメニューの項目</td></tr>
+    <tr><td>Property and Date</td><td>プロパティと日付</td><td>CIRCUMSTANCE BY の区で、1 つの変数 / 日付を選ぶ選択肢</td></tr>
+    <tr><td>Property / Value</td><td>プロパティ / 値</td><td>評価するプロパティとくらべる値。完全一致</td></tr>
+    <tr><td>Base Rule</td><td>ベースルール</td><td>72 時間のメール。カナダでない候補者が使う</td></tr>
+    <tr><td>Circumstanced Rule</td><td>バリエーション</td><td>5 営業日のメール。カナダの候補者が使う</td></tr>
+    <tr><td>Property reference <code>&lt;&lt;.X&gt;&gt;</code></td><td>プロパティの参照</td><td>メールを送るときにケースの値に置きかえられる</td></tr>
+    <tr><td>Circumstanced（リンク）</td><td>状況のリンク</td><td>バリエーションのフォームのヘッダーにあり、条件を見る</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>ステップ vs Correspondence のルール</h4><p>ステップは<b>いつ送るか、だれに送るか</b>を決め、Correspondence は<b>何を書くか</b>を決める。サーカムスタンスするのは後者で、前者は動かさない。</p></div>
+    <div class="card"><h4>Label vs Identifier</h4><p>Offer letter は Label で、変えられる。OfferLetterEmail は Identifier で、バリエーションはベースと同じ名前でなければならないので変えられない。</p></div>
+    <div class="card"><h4>ベースルール vs バリエーション</h4><p>名前が同じで、開くときにまちがえやすい。バリエーションのフォームのヘッダーには <b>Circumstanced</b> のリンクがあり、ベースにはない。</p></div>
+    <div class="card"><h4>Template vs Property and Date</h4><p>CIRCUMSTANCE BY の区の 2 つの選択肢。この問題は 1 つのプロパティなので <b>Property and Date</b>、08 は 2 つのプロパティの組み合わせなので <b>Template</b>。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>Task 1：バリエーション</h3>
+  <ul>
+    <li>☐ Candidate のケースタイプの <b>Send Offer Letter</b> のステップから OfferLetterEmail を見つけた</li>
+    <li>☐ <b>Specialize by circumstance</b> で作り、Identifier は <code>OfferLetterEmail</code> のまま</li>
+    <li>☐ CIRCUMSTANCE BY は Property and Date で、Property と Value が原ページのスクリーンショットと一致している</li>
+    <li>☐ HRApps のアプリケーションの、ロックされていないルールセットのバージョンに保存した</li>
+  </ul>
+  <h3>Task 2：本文</h3>
+  <ul>
+    <li>☐ 変えたのは<b>バリエーション</b>（フォームのヘッダーに Circumstanced のリンクがある）</li>
+    <li>☐ 第 2 段落に <b>five business days</b> と書いた</li>
+    <li>☐ 5 つのプロパティの参照（pyFullName、JobTitle、Manager、OfferedSalary、Recruiter）がすべて原ページと一致している</li>
+    <li>☐ 保存した</li>
+  </ul>
+  <h3>確かめる</h3>
+  <ul>
+    <li>☐ Application Explorer で OfferLetterEmail に折りたたみの矢印があり、開くとカナダの circumstance が見える</li>
+    <li>☐ ベースルールの本文が変わっていない（72 時間のまま）</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりのわな</b>
+    ルール名 <code>OfferLetterEmail</code>：Offer、Letter、Email の 3 つの頭文字が大文字で、間に空白はありません。プロパティの参照 <code>pyFullName</code> は py が小文字、F と N が大文字。<code>OfferedSalary</code> は Offer ではなく Offered です。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの 1 つ前の項目</b>：<a href="06.Circumstancing-Case-processing.ja.html">06. Module "Circumstancing Case processing"</a>（この問題のしくみ。とくに 3.1、3.5）。</li>
+    <li><b>ルートの次の項目</b>：<a href="08.Circumstancing-Rules-on-multiple-variables.ja.html">08. Challenge "Circumstancing Rules on multiple variables"</a>（3 Tasks、20 min）：同じく 1 通のメールをサーカムスタンスしますが、「契約社員かどうか + 国」の 2 つのプロパティで分けるので、先に template と definition を作ります。</li>
+    <li><b>属する Mission</b>：Application Development Intermediate v6。</li>
+    <li><b>このディレクトリにある関係するノート</b>：<a href="05.Configuring-application-Rulesets.ja.html">05 Configuring application Rulesets</a>（同じ HRApps のインスタンス。1.4 の Add to Ruleset ではロックされていないバージョンを選ぶ）、<a href="03.Skimming-a-Ruleset.ja.html">03 Skimming a Ruleset</a>（HRApps のルールセットのバージョンはそこで skim して上げた）。</li>
+    <li><b>CSA ルートの関係するノート</b>：<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html#t1-5">CSA 21 の 1.5</a>（メールのテンプレート）、<a href="../system-architect-v8/21.Sending-emails-during-Case-processing.ja.html#t1-6">1.6</a>（Send email のステップ）。</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="12.Application-Development-Intermediate-Mission-Exercise.ja.html#t2">12 Application Development Intermediate Mission Exercise</a>（US-3102 で CountryCode = USA により Correspondence に 1 つの変数のバリエーションを作る。しかも先にベースを変える必要があり、この問題より 1 手順多い）</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="16.Configuring-parallel-processing.ja.html">16 Configuring parallel processing</a>（同じ Candidate のケースタイプで、1 回の面接を Split For Each による複数の面接官の並行処理に変える）</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="20.Configuring-Flow-Action-post-processing.ja.html">20 Configuring Flow Action post-processing</a>（同じ Candidate：候補者を先に関係者として加えてはじめて、offer letter のようなメールがその人に届く）</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のすすめ</b>
+    やり終えたら、次の問いに答えてみましょう：カナダの規定がなくなったら、いちばん手間のかからない対処は何でしょうか？（答え：バリエーションを Withdrawn にする。06 の <a href="06.Circumstancing-Case-processing.ja.html#t3-4">3.4</a>：カナダの候補者はまたベースルールを使い、プロセスは動かさない。）
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Circumstancing Rules on a single variable」Challenge (v10) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

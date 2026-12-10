@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a Pega Platform application</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a Pega Platform application</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="01.Creating-a-Pega-Platform-application.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Class hierarchy structure</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 一个企业，很多维度</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 类结构是好设计的结果</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 五层：从具体到通用</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Constellation：从定制到配置</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Constellation 的四个组成</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Modular architecture and Enterprise reuse</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Enterprise reuse 与五个好处</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Rule → Module</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 两种引入方式与"一改全变"</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Modular Situational Layer Cake</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ 两张五层图对照</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 Module 最佳实践</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li><a href="#t3">3. New Pega Platform applications</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 先有设计愿景</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Pega Blueprint 是什么</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 New Application wizard 的入口</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Build from a Blueprint 五步</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 ★ Built-on 应用与 Ruleset 锁定</a></li>
+    <li class="lvl2"><a href="#t3-6">3.6 模板复用与带来的影响</a></li>
+    <li class="lvl2"><a href="#t3-q">3.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#quiz">5. 模块综合测验</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a Pega Platform application</h1>
+  <div class="cn">创建 Pega Platform 应用：分层、复用与新建向导 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">约 50 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Enterprise Application Development</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>这是 SSA 路线的第一个模块。它回答的问题是：<b>一个企业要做很多应用，怎样让每个新应用从第一天起就守规矩、好维护、能复用？</b>答案分三层：用和业务同构的 <b>类层次结构（Class hierarchy）</b> 把"通用"和"特殊"分开放；用 <b>模块化架构（Modular architecture）</b> 把可复用的能力打包成 Module；用 <b>New Application wizard</b>（可以从 <b>Pega Blueprint</b> 起步）一次生成符合这些标准的应用骨架。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明类层次结构（Class hierarchy structure）带来的好处。</li>
+    <li>说明模块化架构与企业级复用（Modular architecture and Enterprise reuse）的目的。</li>
+    <li>用 New Application wizard 创建一个 Constellation 应用。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/creating-pega-platform-application/v8/in/92306/92331" target="_blank">Module: Creating a Pega Platform application (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Class hierarchy structure</td><td><a href="https://academy.pega.com/topic/class-hierarchy-structure/v1/in/92306/92331/93151" target="_blank">Topic: Class hierarchy structure (v1)</a></td><td>10 min</td></tr>
+    <tr><td>2. Modular architecture and Enterprise reuse</td><td><a href="https://academy.pega.com/topic/modular-architecture-and-enterprise-reuse/v1/in/92306/92331/93151" target="_blank">Topic: Modular architecture and Enterprise reuse (v1)</a></td><td>15 min</td></tr>
+    <tr><td>3. New Pega Platform applications</td><td><a href="https://academy.pega.com/topic/new-pega-platform-applications/v1/in/92306/92331/93151" target="_blank">Topic: New Pega Platform applications (v1)</a></td><td>20 min</td></tr>
+    <tr><td>3.4 / 3.5 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-new-application-blueprint.html" target="_blank">Docs: Creating a new application from a Blueprint ('25)</a>（Topic 正文 Note 里点名的文档，搜索补抓）</td><td>—</td></tr>
+    <tr><td>5. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>整个模块是一条"设计 → 生成 → 分层复用"的链：先把业务讲清楚，向导据此生成应用，生成出来的类与 Rule 自动落进正确的层，下一个应用就能复用。</p>
+  <div class="flow">
+    <div class="st">Blueprint<br><small>用自然语言描述业务</small></div><div class="arrow">→</div>
+    <div class="st">New Application wizard<br><small>导入设计、选复用</small></div><div class="arrow">→</div>
+    <div class="st process">类层次结构<br><small>自动按层生成</small></div><div class="arrow">→</div>
+    <div class="st process">Module / Built-on<br><small>可复用的能力</small></div><div class="arrow">→</div>
+    <div class="st res">下一个应用<br><small>继承、复用、少重做</small></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">本模块有两张"五层图"（1.3 的类层次结构、2.4 的 Modular Situational Layer Cake），名字相近、层名不同，2.5 把它们放在一张表里对照。</p>
+
+  <div class="box tip">
+    <b>和 CSA 路线的衔接</b>
+    本模块是 CSA 几个模块的"升级版"：Topic 2 的分层蛋糕在 CSA 26 讲过四层版（<a href="../system-architect-v8/26.Modular-architecture-and-enterprise-reuse.html#t1-5">26 的 1.5 四层怎么分</a>），这里换成以 Module 为中心的五层版；Topic 3 的 Blueprint 在 CSA 07 / 08 做过完整练习（<a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.html#t3-2">07 的 3.2 四种处理方式</a>）；类与继承的基础在 <a href="../system-architect-v8/27.Creating-a-Rule.html#t4-1">CSA 27 的第 4 节</a>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    本页共 3 处紫色补充框：补充一（1.3）原页面是"按数字对照图片"，图里的类名示例（如 <code>TGB-HRApps-Work-…</code>）没有写进正文，按 Pega 的标准命名规则补写；补充二（2.4）原页面同样是数字对照图，补写了各层在 HRApps 场景下的样子；补充三（2.6）原文只提到 Configuration Sets，补充了它和 CSA 41 的 Configuration settings 的关系。3.4、3.5 的五步和"Ruleset 必须锁定"来自官方文档，算原文依据。各 Topic 末尾"Check your knowledge"的交互题抓不到，本页自测题是按同样知识点自拟的。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Class hierarchy structure <span class="en">类层次结构</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Class hierarchy structure / Constellation architecture
+    <a href="https://academy.pega.com/topic/class-hierarchy-structure/v1/in/92306/92331/93151" target="_blank">原页面 ↗</a></div>
+
+  <p>这一节解决"大企业的应用为什么容易失控"：业务有很多维度，应用如果不按这些维度组织，就只能复制粘贴。Pega 的办法是让应用的结构直接映射业务结构。</p>
+
+  <h3 id="t1-1">1.1 一个企业，很多维度</h3>
+  <p>原文的例子：一家电子产品零售商，卖手机和笔记本（<b>产品</b>），通过门店、网店、社交媒体卖（<b>渠道</b>），客户分布在多个国家（<b>地区</b>），每个司法辖区的法规都要遵守（<b>合规</b>）。</p>
+  <div class="two">
+    <div class="card"><h4>没有分层时的两种坏结果</h4><p>① 每个产品 / 地区 / 渠道复制一份应用：同一条规则改 N 遍，迟早不一致。② 全塞进一个应用：到处是 if-else，越改越难改。两种做法都<b>不能规模化（do not scale）</b>。</p></div>
+    <div class="card"><h4>Pega 的思路</h4><p>按和业务<b>相同的维度</b>组织应用：共同的政策和流程放在通用层<b>复用</b>，产品、地区、渠道、客户分群之间的<b>差异</b>放在更具体的层。</p></div>
+  </div>
+
+  <h3 id="t1-2">1.2 类结构是好设计的结果</h3>
+  <p>原文有一句话值得记住：<b>目标不是去造一个类结构，类结构是好设计"自然长出来"的</b>。你在 App Studio 里把应用、数据对象（data object）和 Case 设计对了，系统会自动生成合适的类结构。</p>
+  <ul>
+    <li>谁负责：通常是 <b>Lead System Architect（LSA）</b> 负责整体系统架构的设计。SSA 要能读懂它、在正确的层里放东西。</li>
+    <li>和你已经会的东西的关系：CSA 里建 Case Type、data object 时，系统在背后生成了 <code>…-Work-…</code>、<code>…-Data-…</code> 类，这就是"自动生成类结构"。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 CSA 27 的衔接</b>
+    Work / Integration / Data 三种 class、父类子类、两种继承（Pattern / Directed）在 <a href="../system-architect-v8/27.Creating-a-Rule.html#t4-1">CSA 27 的 4.1</a> 和 <a href="../system-architect-v8/27.Creating-a-Rule.html#t5-1">5.1</a> 讲过。本节讲的"层"，就是靠类名前缀（pattern inheritance）一层层串起来的。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 五层：从具体到通用</h3>
+  <p>原页面用一张编号图介绍五层，编号 1 在最上面（最具体），5 在最下面（最通用）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">层</th><th style="width:10%">可选？</th><th>放什么</th><th style="width:30%">原文的例子</th></tr>
+    <tr><td><b>1. Implementation Layer</b><br>实现层</td><td>必有</td><td>一个或多个为某个事业部 / 业务线定制的应用</td><td>服装零售商有两个品牌，每个品牌建自己的实现层，放品牌专属的样式和政策</td></tr>
+    <tr><td><b>2. Unit Layer</b><br>单元层</td><td>可选</td><td>整个 Unit 范围共用的资产。<b>只有启用了 Division Layer 才能启用</b></td><td>—</td></tr>
+    <tr><td><b>3. Division Layer</b><br>部门层</td><td>可选</td><td>整个 Division 共用的资产；Division 可以是业务线、地区或品牌</td><td>"客户投诉的预期响应时间"这条 SLA Rule 放在这里，部门内所有应用都能用</td></tr>
+    <tr><td><b>4. Organization Layer</b><br>组织层</td><td>必有</td><td>全企业范围共用的资产</td><td>访问外部客户数据库的集成点</td></tr>
+    <tr><td><b>5. Pega Platform Layer</b><br>平台层</td><td>必有</td><td>处理 Case 等工作所需的内置资产，也包括 Pega Platform 自己用的资产</td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原文 Note：组织、部门、单元这几层的资产可以打包成应用（application），方便打包和部署。</p>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    越往上越具体、越往下越通用；<b>放东西时问一句"还有谁会用它"</b>：只有本应用用 → 实现层；整个部门用 → Division；全公司用 → Organization。Unit 依附于 Division，不能单独开。
+  </div>
+  <div class="box extra">
+    <b>补充一：图里的类名长什么样（原页面这里是数字对照图）</b>
+    按 Pega Platform 的标准命名规则，每一层对应类名里的一段前缀，用连字符连接：组织层是 <code>TGB-</code>，部门层（若启用）是 <code>TGB-HR-</code>，实现层的 Case 类形如 <code>TGB-HRApps-Work-Onboarding</code>，数据类形如 <code>TGB-Data-Customer</code>；平台层是 Pega 自带的 <code>Work-</code>、<code>Data-</code>、<code>@baseclass</code>。运行时找 Rule 从最具体的类往上找（这就是 SSA <a href="09.Rule-resolution.html">09 Rule resolution</a> 要讲的内容），所以"放在哪一层"直接决定了"谁能复用到"。具体类名以练习实例为准。
+  </div>
+
+  <h3 id="t1-4">1.4 Constellation：从定制到配置</h3>
+  <p>Constellation 架构同样服务于"可规模化、可复用"。它的关键做法是<b>先定义 Data Model</b>：数据先理清楚，才能看出哪些数据能在多个流程之间复用。</p>
+  <ul>
+    <li><b>从 customization（定制）转向 configuration（配置）</b>：你配置 Data Model，Constellation 据此生成一套"预设好的（prescriptive）"端到端体验，包括 UI 和操作。</li>
+    <li>好处：开发时间更短、跨渠道体验更一致、升级更容易、维护量最少。</li>
+    <li>Constellation 自带预配置的 UI 模板，以及预设的导航、工作流和信息架构，背后是 Pega 四十年做企业应用的经验。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 CSA 13 的衔接</b>
+    "Data Model 先行、UI 由模板生成"在 <a href="../system-architect-v8/13.Application-user-interface-design.html">CSA 13 Application user interface design</a> 里是 Center-out 的落地；这里把它放到架构层面看：少定制 = 少维护 = 好升级。
+  </div>
+
+  <h3 id="t1-5">1.5 Constellation 的四个组成</h3>
+  <p>原页面第二张编号图：</p>
+  <div class="flow">
+    <div class="st">1. Constellation design system<br><small>基于 React 的预制 UI 组件与模式库</small></div><div class="arrow">→</div>
+    <div class="st">2. Constellation architecture<br><small>连接组件与后端 API 的新 UI 架构和建模体验</small></div><div class="arrow">→</div>
+    <div class="st process">3. Constellation DX API<br><small>模型驱动的 API 端点</small></div><div class="arrow">→</div>
+    <div class="st res">4. Pega engine<br><small>驱动业务逻辑</small></div>
+  </div>
+  <p>DX API 同时支撑两种前端：开箱即用的 Constellation 体验，和客户自建的前端（这是 SSA <a href="50.Exploring-the-DX-API.html">50 Exploring the DX API</a> 的内容，DX API 本身在 <a href="48.Extending-UI-options.html#t5">48 的第 5 节</a>）。</p>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 原文说"目标不是去造一个类结构"，那类结构从哪来？</summary>
+    <div class="ans">是<b>好设计的结果</b>：在 App Studio 里正确设计应用、数据对象和 Case 后，系统<b>自动生成</b>合适的类结构。整体架构通常由 <b>LSA</b> 负责。</div></details>
+  <details class="quiz"><summary>Q2. 五层从具体到通用的顺序是什么？哪两层是可选的？</summary>
+    <div class="ans">Implementation → Unit → Division → Organization → Pega Platform。<b>Division 和 Unit</b> 可选，且 Unit 要先启用 Division 才能启用。</div></details>
+  <details class="quiz"><summary>Q3. 一条"客户投诉响应时间"的 SLA 要让同一部门下所有应用共用，放哪层？连接外部客户数据库的集成放哪层？</summary>
+    <div class="ans">SLA 放 <b>Division Layer</b>；全企业共用的集成放 <b>Organization Layer</b>。</div></details>
+  <details class="quiz"><summary>Q4. 判断：Constellation 的思路是让开发者尽量多写定制 UI，以适应各种渠道。</summary>
+    <div class="ans">错。Constellation 是<b>从定制转向配置</b>：配置 Data Model，由它生成预设的端到端体验，换来一致性、易升级和低维护。</div></details>
+  <details class="quiz"><summary>Q5.（补充）类名 <code>TGB-HRApps-Work-Onboarding</code> 里，哪一段对应组织层？为什么"放在哪层"会影响复用？</summary>
+    <div class="ans"><code>TGB-</code> 是组织层前缀。运行时按类名前缀<b>从具体往通用找 Rule</b>，放在越通用的层，越多的应用能找到它。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Modular architecture and Enterprise reuse <span class="en">模块化架构与企业级复用</span></h2>
+  <div class="meta">对应 Topic 2 · 约 15 分钟 · 原页面小节：Enterprise reuse / Modules and reuse explained / Modular Situational Layer Cake / Module best practices
+    <a href="https://academy.pega.com/topic/modular-architecture-and-enterprise-reuse/v1/in/92306/92331/93151" target="_blank">原页面 ↗</a></div>
+
+  <p>Topic 1 讲"按层放"，这一节讲"按块拆"：把能力拆成可复用的 Module，再用一张以 Module 为中心的五层蛋糕把它们摆好。</p>
+
+  <h3 id="t2-1">2.1 Enterprise reuse 与五个好处</h3>
+  <p><b>Enterprise reuse（企业级复用）</b>：同一批软件组件（Rule、数据结构、流程）在组织内的多个应用里使用。原文列了五个好处，合起来就是更高的 <b>ROI</b>：</p>
+  <ol>
+    <li>更快上市（Faster time to market）</li>
+    <li>更少的工作量和成本</li>
+    <li>更好的质量和一致性</li>
+    <li>更强的敏捷性和掌控力</li>
+    <li>团队与项目之间更好地对齐</li>
+  </ol>
+  <p>Pega Platform 从设计上就考虑复用：Data Type、Data Page、Flow Rule、集成这些资产从一开始就可以打包复用。</p>
+
+  <h3 id="t2-2">2.2 Rule → Module</h3>
+  <div class="hier">
+    <div class="lvl top">Module：自包含的应用，交付一种业务 / 集成 / 工具能力
+      <div class="lvl stage">一组相关的 Rule
+        <div class="lvl process">Rule：最基本的可复用积木，定义应用怎么表现</div>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li><b>Rule</b> 是最小的复用单位；为了鼓励复用，把相关 Rule 归成 <b>Module</b>。</li>
+    <li>Module 是一个<b>自包含的应用（self-contained application）</b>，独立于其他应用，所以好维护、好更新。</li>
+    <li>可以用 <b>参数（parameters）</b>、<b>扩展点（extension points）</b> 和 <b>Configuration Sets</b> 让 Module 适配具体场景，不用复制一份再改。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 两种引入方式与"一改全变"</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">方式</th><th>说明</th></tr>
+    <tr><td>把 Module 加为 <b>built-on application</b></td><td>你的应用"建在"Module 之上，直接继承它的资产</td></tr>
+    <tr><td>用 <b>New Application wizard</b></td><td>建新应用时选择要复用的应用（见 3.4、3.5）</td></tr>
+  </table>
+  </div>
+  <p>原文强调两点：① <b>选哪种方式，决定了你能在多大程度上修改这些资产</b>；② Module 天生为复用而建，<b>改了 Module 里的一个功能，所有复用它的应用都会看到这个变化</b>。</p>
+  <div class="box">
+    <b>注意</b>
+    "一改全变"是复用的好处，也是风险：改 Module 之前要想清楚影响面。这正是 2.6 要把 Module 里的大多数 Rule 标成 Final 的原因。
+  </div>
+
+  <h3 id="t2-4">2.4 Modular Situational Layer Cake</h3>
+  <p><b>Situational Layer Cake™</b> 用层级来组织类和 Rule，支持复用、特化和扩展。Pega 推荐的是它的模块化版本：<b>Enterprise 层保持轻量</b>，只放全组织共享的东西；最可复用的功能放进 Module。原页面编号图（1 最具体）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">层</th><th>放什么</th></tr>
+    <tr><td><b>1. Innovation applications</b></td><td>最具体的一层：为地域差异、各业务单元的政策、产品线变体、客户分群等做的特化应用</td></tr>
+    <tr><td><b>2. Business applications</b></td><td>按应用更大的业务背景定制的 Case、Module 和 Rule</td></tr>
+    <tr><td><b>3. Modular applications</b></td><td>为全企业复用而设计的战略资产；也可以是项目 IT 团队做的企业专属应用，或工程师做的加速器（accelerator）应用</td></tr>
+    <tr><td><b>4. Enterprise layer</b></td><td>只放所有应用共有的资产：单点登录（SSO）集成、公司级品牌相关的 Rule</td></tr>
+    <tr><td><b>5. Pega Platform</b></td><td>所有部分都建在平台及其基础 Rule 层上，包含开箱即用的工作流自动化功能</td></tr>
+  </table>
+  </div>
+  <p>原文结论：理解各层<b>以及它们之间怎么继承</b>，是在 Pega 上做开发的基本功；这种组织方式提高 Rule 复用，也让某些元素可以被更大程度地定制。</p>
+  <div class="box extra">
+    <b>补充二：放到 HRApps 场景里看（原页面这里是数字对照图）</b>
+    按 SSA 练习场景（TGB 公司的 HR 应用）类推：Enterprise 层放 TGB 的 SSO 登录和品牌主题；Modular 层可以有"Customer / Employee 数据 Module""背景调查集成 Module"（如练习里出现的 CreditCheck 这类集成能力）；Business 层是 HRApps 本身，放招聘、入职这些 Case Type；Innovation 层是某个地区或分公司的特化版 HRApps。这只是帮助理解的类推，练习实例的真实结构以 Dev Studio 的 Application Structure 页为准（下一个模块 02 会打开它）。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ 两张五层图对照</h3>
+  <p>Topic 1 和 Topic 2 各有一张五层图，初学者最容易把层名混在一起。它们回答的是两个不同的问题：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">位置</th><th style="width:34%">Class hierarchy structure（1.3）</th><th style="width:34%">Modular Situational Layer Cake（2.4）</th></tr>
+    <tr><td>回答的问题</td><td>一个企业的<b>组织结构</b>怎么映射成类</td><td>一组<b>应用</b>之间怎么分工、谁复用谁</td></tr>
+    <tr><td>1（最具体）</td><td>Implementation Layer</td><td>Innovation applications</td></tr>
+    <tr><td>2</td><td>Unit Layer（可选）</td><td>Business applications</td></tr>
+    <tr><td>3</td><td>Division Layer（可选）</td><td>Modular applications</td></tr>
+    <tr><td>4</td><td>Organization Layer</td><td>Enterprise layer</td></tr>
+    <tr><td>5（最通用）</td><td>Pega Platform Layer</td><td>Pega Platform</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">共同点：都是"上具体、下通用"，最底层都是 Pega Platform，Organization / Enterprise 层都放全公司共用的东西。区别：前者按组织切（部门、单元），后者按能力切（模块、业务、创新）。这张对照表是本页的整理，不是原文的表。</p>
+  <div class="box tip">
+    <b>和 CSA 26 的衔接</b>
+    CSA 26 讲的 Situational Layer Cake 是四层版，重点是"要摆平的两股力"（<a href="../system-architect-v8/26.Modular-architecture-and-enterprise-reuse.html#t1-4">26 的 1.4</a>）和 Module 与 Built-on（<a href="../system-architect-v8/26.Modular-architecture-and-enterprise-reuse.html#t1-6">26 的 1.6</a>）。SSA 这一版把 Module 单独拎成一层，并强调 Enterprise 层要轻。
+  </div>
+
+  <h3 id="t2-6">2.6 Module 最佳实践</h3>
+  <p>先理解业务需求，再把 Module 设计在合适的粒度上；有多个应用时，找出在这些应用之间<b>保持不变</b>的元素来复用。三类常见 Module：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">类型</th><th>关注点</th><th style="width:30%">例子</th></tr>
+    <tr><td><b>Data object Module</b></td><td>围绕<b>单个实体</b>的可复用资产</td><td>客户、账户、订单；Customer Module 支持搜索、取回、更新客户数据</td></tr>
+    <tr><td><b>Integration Module</b></td><td>围绕<b>与单个系统集成</b>的可复用资产</td><td>对接某个外部系统</td></tr>
+    <tr><td><b>Utility Module</b></td><td>执行<b>工具类功能</b></td><td>文档管理；Messaging Module 发送、编辑预定义消息</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原文把 Data object Module 的说明写成了"Business Modules include…"，指的是同一类。</p>
+  <ul>
+    <li><b>Module 通常不放 Case Type</b>：Case Type 跟具体工作流绑定，不扩展就很难复用，放进去会让更新更难管理。</li>
+    <li><b>把 Module 里的大多数 Rule 标成 Final</b>，防止被改。</li>
+    <li>确实需要定制的行为，用 <b>Configuration Sets</b> 来支持。</li>
+  </ul>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    Module 三不：<b>不放 Case Type、不让随便改（Final）、不靠复制定制（用 Configuration Sets）</b>。
+  </div>
+  <div class="box extra">
+    <b>补充三：Configuration Sets 是什么</b>
+    原文只点了名。按 Pega Platform 的标准行为，Configuration Set 是一组 <b>Configuration setting</b>（应用级的可配置参数，如开关、阈值、URL），复用方不改 Module 的 Rule，只改参数值就能调整行为。CSA 41 讲过 Configuration settings 的建法和在 Condition Builder 里的引用（<a href="../system-architect-v8/41.Creating-and-setting-application-variables.html#t1-1">41 的 1.1</a>、<a href="../system-architect-v8/41.Creating-and-setting-application-variables.html#t1-3">1.3 Configurations landing page</a>）。
+  </div>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. Rule 和 Module 是什么关系？Module 为什么好维护？</summary>
+    <div class="ans">Rule 是最基本的复用积木；相关 Rule 归成 Module。Module 是<b>自包含的应用</b>，<b>独立于其他应用</b>，所以好维护、好更新。</div></details>
+  <details class="quiz"><summary>Q2. 把 Module 的资产引入自己的应用有哪两种方式？选哪种会影响什么？</summary>
+    <div class="ans">加为 <b>built-on application</b>，或用 <b>New Application wizard</b>。选择的方式决定<b>你能在多大程度上修改这些资产</b>。</div></details>
+  <details class="quiz"><summary>Q3. Modular Situational Layer Cake 里，SSO 登录集成和公司品牌 Rule 放哪一层？为什么这一层要"轻"？</summary>
+    <div class="ans">放 <b>Enterprise layer</b>。这一层被所有应用继承，只应放真正全公司通用的东西；可复用的业务能力应放进 <b>Modular applications</b> 层。</div></details>
+  <details class="quiz"><summary>Q4. 判断：为了最大化复用，应该把 Case Type 也做进 Module。</summary>
+    <div class="ans">错。Case Type 与具体工作流绑定，不扩展很难复用，放进 Module 会让更新难管理，所以 <b>Module 通常不放 Case Type</b>。</div></details>
+  <details class="quiz"><summary>Q5.（补充）一个 Module 的大多数 Rule 标成了 Final，复用方还想调整某个行为，该怎么办？</summary>
+    <div class="ans">用 <b>Configuration Sets</b>（一组 Configuration settings）暴露可调参数，复用方改参数值，而不是改 Rule。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. New Pega Platform applications <span class="en">新建 Pega Platform 应用</span></h2>
+  <div class="meta">对应 Topic 3 · 约 20 分钟 · 原页面小节：Pega Blueprint overview / Using Blueprint to create an application / Reusing application designs / Impact of using Blueprint · 3.4、3.5 依据官方文档
+    <a href="https://academy.pega.com/topic/new-pega-platform-applications/v1/in/92306/92331/93151" target="_blank">原页面 ↗</a></div>
+
+  <p>前两节讲"应用应该长成什么样"，这一节讲"怎么快速建出这样一个应用"：先用 Blueprint 把设计讲清楚，再用 New Application wizard 生成。</p>
+
+  <h3 id="t3-1">3.1 先有设计愿景</h3>
+  <p>原文开头的判断：新应用从<b>清晰的设计愿景（design vision）</b>开始。Blueprint 提供一个协作空间，帮团队尽早对齐、记录业务需求，把想法变成可复用的设计，<b>几小时内</b>从概念走到初始应用结构，前期设计工作量也更少。</p>
+
+  <h3 id="t3-2">3.2 Pega Blueprint 是什么</h3>
+  <ul>
+    <li><b>SaaS 工具</b>，用生成式 AI 和行业最佳实践加速应用设计。</li>
+    <li>它会建议模板，并生成定制的设计：<b>Case Type、Case Life Cycle、Data Model、data object、Persona</b>。</li>
+    <li><b>不需要 Pega 实例，也不需要登录</b>，业务和 IT 可以一起定义业务目标。</li>
+    <li>设计可以编辑、在企业内共享，并能<b>直接导出到 Pega Platform</b> 作为开发起点。</li>
+    <li>Blueprint 是对 App Studio 的补充：改善早期协作，让功能应用更快成形。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 CSA 07 / 08 的衔接</b>
+    Blueprint 的六个步骤（Application Context → Workflows → Workflow Details → Data → Personas → Summary）在 <a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.html#t2-1">CSA 07 的 2.1</a> 讲过，<a href="../system-architect-v8/08.Building-an-application-with-Blueprint.html">CSA 08</a> 做过完整练习。本节重点不在 Blueprint 内部，而在"导入到平台"这一侧。
+  </div>
+
+  <h3 id="t3-3">3.3 New Application wizard 的入口</h3>
+  <p>在 App Studio 里用 <b>New Application wizard</b> 建新应用。原文给的路径是导航菜单 <span class="kbd">Application</span> › <span class="kbd">New Application</span>；官方文档的写法是"在 App Studio 头部点应用名，再点 <span class="kbd">New Application</span>"，是同一个入口。两个选项：</p>
+  <div class="two">
+    <div class="card"><h4>Build with an existing Blueprint</h4><p>已有 Blueprint 设计，上传或选择后据此生成应用（文档里的按钮叫 <b>Build from a Blueprint</b>）。</p></div>
+    <div class="card"><h4>Create your own Blueprint</h4><p>还没有设计，先去 Blueprint 用自然语言描述业务，让 Pega GenAI 生成建议的 Case Type、Data Model、Persona。</p></div>
+  </div>
+  <p>从 Blueprint 起步的价值：用平实的语言描述需求，得到 AI 生成的设计建议，快速原型、业务与 IT 对齐、快速迭代；工作流变成可跨渠道复用的设计。</p>
+
+  <h3 id="t3-4">3.4 Build from a Blueprint 五步</h3>
+  <p>以下按官方文档 Creating a new application from a Blueprint 整理。前提：已用 Blueprint 做好设计并下载 <code>.blueprint</code> 文件。</p>
+  <div class="flow">
+    <div class="st">Step 1<br><small>Select a Blueprint</small></div><div class="arrow">→</div>
+    <div class="st">Step 2<br><small>Case Types</small></div><div class="arrow">→</div>
+    <div class="st">Step 3<br><small>Data Objects</small></div><div class="arrow">→</div>
+    <div class="st">Step 4<br><small>Personas</small></div><div class="arrow">→</div>
+    <div class="st res">Step 5<br><small>Configurations</small></div>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">步骤</th><th>做什么</th></tr>
+    <tr><td>Step 1 Select a Blueprint</td><td>上传新文件（Select a Blueprint to upload）或选系统里已上传的；可改 <b>Application name</b>；可在 <b>Built-on application</b> 列表里选一个要复用资产的应用</td></tr>
+    <tr><td>Step 2 Case Types</td><td>每个 Case Type 选 Build action：<code>Build from Blueprint</code>（按设计新建）/ <code>Inherit from existing</code>（继承 built-on 应用里的 Case Type）/ <code>Do not build</code>；还可 Clone an existing Case Type</td></tr>
+    <tr><td>Step 3 Data Objects</td><td>同上，多一个 <code>Reuse from existing</code>：直接链接 built-on 应用的 data object，<b>新应用里不建自己的类</b>；还可 Add an existing data object</td></tr>
+    <tr><td>Step 4 Personas</td><td>只有 <code>Build from Blueprint</code> / <code>Do not build</code> 两种</td></tr>
+    <tr><td>Step 5 Configurations</td><td>检查新应用的基本设置和结构（类层等），确认后提交</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px"><code>Inherit from existing</code>、<code>Reuse from existing</code>、Clone 只有在 Step 1 选了另一个 built-on 应用时才出现。这就是 2.3 说的"选择方式决定能改多少"：Inherit 有自己的类可以覆盖，Reuse 没有自己的类。</p>
+
+  <h3 id="t3-5">3.5 ★ Built-on 应用与 Ruleset 锁定</h3>
+  <p>文档在 Step 1 有一条 <b>IMPORTANT</b>：选了 built-on 应用时，<b>确保 built-on 应用里所有 Ruleset 都已锁定（locked）</b>。否则在 App Studio 保存 Rule 会报错，因为分支偏好（branch preferences）默认是开启的。</p>
+  <ul>
+    <li>为什么：被复用的应用是"别人的成品"，它的 Ruleset 开着，你在新应用里的改动就可能写进去，影响所有复用它的应用（2.3 的"一改全变"）。锁住它，改动只能落在你自己的 Ruleset 或分支里。</li>
+    <li>锁定 Ruleset 版本、Lock and Roll 正是下一个模块 <a href="02.Application-versioning.html">02 Application versioning</a> 的内容，配套 Challenge <a href="03.Skimming-a-Ruleset.html">03 Skimming a Ruleset</a> 会实际操作。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 CSA 07 / 23 的衔接</b>
+    Build / Inherit / Reuse / 不建四种处理方式在 <a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.html#t3-2">CSA 07 的 3.2</a> 已对照过；Submit 之后内容落在 Branch 里见 <a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.html#t3-4">07 的 3.4</a>，分支本身见 <a href="../system-architect-v8/23.Team-application-development.html#t2-3">CSA 23 的 2.3</a>。
+  </div>
+
+  <h3 id="t3-6">3.6 模板复用与带来的影响</h3>
+  <p><b>Reusing application designs</b>：应用可以存成<b>模板（template）</b>。别人用模板建新应用时，继承已有的逻辑、数据和 Persona。可复用的 Blueprint 模板让组织在已验证的设计上扩展，而不是每次从零开始。</p>
+  <p>原文列的四点影响：</p>
+  <ul>
+    <li>加快应用设计和原型</li>
+    <li>让业务与 IT 尽早对齐</li>
+    <li>设计可复用、可导出，开发更快</li>
+    <li>缩短上线时间，同时保持最佳实践</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">文档 Before you begin 也提到：想把现有应用当模板用，要先把那个 built-on 应用配置成可复用（Configuring applications for reuse）。</p>
+
+  <h3 id="t3-q">3.7 自测</h3>
+  <details class="quiz"><summary>Q1. Pega Blueprint 是 Pega Platform 的一个功能页吗？用它需要登录实例吗？</summary>
+    <div class="ans">不是，它是 <b>SaaS 工具</b>；<b>不需要 Pega 实例也不需要登录</b>。设计完成后可导出并导入 Pega Platform。</div></details>
+  <details class="quiz"><summary>Q2. New Application wizard 的入口在哪？有哪两个选项？</summary>
+    <div class="ans">App Studio 的 <b>Application › New Application</b>（文档：头部点应用名 › New Application）。选项：<b>Build with an existing Blueprint</b> 与 <b>Create your own Blueprint</b>。</div></details>
+  <details class="quiz"><summary>Q3. Step 3 Data Objects 里，Inherit from existing 和 Reuse from existing 的区别？</summary>
+    <div class="ans">Inherit：新应用里<b>有自己的类</b>，继承 built-on 应用的 data object，可以覆盖；Reuse：<b>链接</b>到 built-on 应用的 data object 并复用其资产，<b>新应用里没有自己的类</b>。两者都要求 Step 1 选了 built-on 应用。</div></details>
+  <details class="quiz"><summary>Q4. 选了 built-on 应用，但它的 Ruleset 没锁，会发生什么？</summary>
+    <div class="ans">在 App Studio 保存 Rule 会<b>报错</b>，因为分支偏好默认开启。所以要先<b>锁定 built-on 应用的所有 Ruleset</b>。</div></details>
+  <details class="quiz"><summary>Q5. 把应用存成模板有什么好处？</summary>
+    <div class="ans">别人可以基于模板建新应用，<b>继承已有的逻辑、数据和 Persona</b>，在已验证的设计上扩展，不用从零开始。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Class hierarchy structure</td><td>类层次结构</td><td>按业务维度组织的类分层；是好设计的结果，由系统自动生成</td></tr>
+    <tr><td>Implementation / Unit / Division / Organization Layer</td><td>实现层 / 单元层 / 部门层 / 组织层</td><td>从具体到通用；Unit、Division 可选，Unit 依附 Division</td></tr>
+    <tr><td>Pega Platform Layer</td><td>平台层</td><td>处理 Case 所需的内置资产</td></tr>
+    <tr><td>Lead System Architect（LSA）</td><td>首席系统架构师</td><td>通常负责整体系统架构设计</td></tr>
+    <tr><td>Constellation design system</td><td>Constellation 设计系统</td><td>基于 React 的预制 UI 组件库</td></tr>
+    <tr><td>Constellation DX API</td><td>DX API</td><td>模型驱动的 API，支撑开箱 UI 和自建前端</td></tr>
+    <tr><td>Enterprise reuse</td><td>企业级复用</td><td>同一组件在组织内多个应用中使用，提高 ROI</td></tr>
+    <tr><td>Module</td><td>模块</td><td>自包含的应用，交付一种业务 / 集成 / 工具能力</td></tr>
+    <tr><td>Modular Situational Layer Cake</td><td>模块化情境分层蛋糕</td><td>Innovation / Business / Modular / Enterprise / Platform 五层</td></tr>
+    <tr><td>Built-on application</td><td>基础应用</td><td>你的应用建在它之上，继承它的资产</td></tr>
+    <tr><td>Final</td><td>最终（不可覆盖）</td><td>Rule 可用性之一，标上后别处不能覆盖</td></tr>
+    <tr><td>Configuration Sets</td><td>配置集</td><td>一组可调参数，让复用方不改 Rule 也能定制行为</td></tr>
+    <tr><td>Pega Blueprint</td><td>Blueprint</td><td>GenAI 驱动的 SaaS 设计工具，可导出到平台</td></tr>
+    <tr><td>New Application wizard</td><td>新建应用向导</td><td>App Studio 里建应用的入口，可从 Blueprint 起步</td></tr>
+    <tr><td>Build from Blueprint / Inherit from existing / Reuse from existing / Do not build</td><td>按设计新建 / 继承 / 复用 / 不建</td><td>向导里每个 Case Type、data object 的 Build action</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Class hierarchy 五层 vs Modular Layer Cake 五层</h4><p>前者按<b>组织结构</b>切（部门、单元），后者按<b>能力</b>切（模块、业务、创新）。都是上具体下通用、底层都是平台。</p></div>
+    <div class="card"><h4>Organization Layer vs Enterprise layer</h4><p>位置相当，都放全公司共用的东西；Layer Cake 特别强调 Enterprise 层要<b>轻</b>，可复用能力交给 Modular 层。</p></div>
+    <div class="card"><h4>Inherit from existing vs Reuse from existing</h4><p>Inherit 有<b>自己的类</b>可覆盖；Reuse 只是<b>链接</b>，没有自己的类。Persona 两者都没有。</p></div>
+    <div class="card"><h4>Blueprint vs New Application wizard</h4><p>Blueprint 是平台外的 <b>SaaS 设计工具</b>；wizard 是平台内（App Studio）的<b>建应用入口</b>，负责把设计导入。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面换一个场景：一家保险集团有车险、寿险两个事业部，在三个国家经营。</p>
+  <details class="quiz"><summary>Q1. 集团要做车险理赔、寿险理赔两个应用。"全集团统一的客户主数据访问"应放在类层次结构的哪一层？</summary>
+    <div class="ans"><b>Organization Layer</b>，全企业共用。</div></details>
+  <details class="quiz"><summary>Q2. 车险事业部内所有应用共用的"理赔受理时效 SLA"放哪层？如果没启用 Division Layer 呢？</summary>
+    <div class="ans">放 <b>Division Layer</b>。没启用 Division 就没有这一层（Unit 也开不了），只能放在 Organization 层或各应用的实现层，前者会让寿险也看到，后者会重复。这正说明分层要按业务维度设计。</div></details>
+  <details class="quiz"><summary>Q3. IT 团队想把"对接外部车辆估价系统"做成可复用能力，该做成哪类 Module？放在 Layer Cake 哪层？</summary>
+    <div class="ans"><b>Integration Module</b>，放在 <b>Modular applications</b> 层。</div></details>
+  <details class="quiz"><summary>Q4. 有人建议把"理赔"Case Type 也做进这个 Module，方便两个事业部复用。你怎么回应？</summary>
+    <div class="ans">不建议。Case Type 与具体工作流绑定，不扩展难复用，更新难管理；<b>Module 通常不放 Case Type</b>，理赔 Case Type 放在 Business 层的各自应用里。</div></details>
+  <details class="quiz"><summary>Q5. Module 里的估价 Rule 已标为 Final，但某国要用不同的估价接口地址。怎么办？</summary>
+    <div class="ans">用 <b>Configuration Sets</b> 把接口地址做成可配置参数，该国应用改参数值即可。</div></details>
+  <details class="quiz"><summary>Q6. 业务方还没有任何设计，想今天就开始。新应用从哪里起步？</summary>
+    <div class="ans">在 New Application wizard 里选 <b>Create your own Blueprint</b>，用自然语言描述需求，由 Pega GenAI 生成 Case Type、Data Model、Persona 建议，再导入平台。</div></details>
+  <details class="quiz"><summary>Q7. 用 Blueprint 建寿险理赔应用，并把车险理赔应用选为 built-on，Step 3 里"客户"data object 想直接用车险应用的、不建自己的类，选什么？前提是什么？</summary>
+    <div class="ans">选 <b>Reuse from existing</b>。前提：Step 1 选了 built-on 应用，并且 built-on 应用的 <b>Ruleset 全部已锁定</b>，否则保存 Rule 会报错。</div></details>
+  <details class="quiz"><summary>Q8. 有人在 Module 里改了估价规则，第二天寿险应用的行为也变了。这说明了什么？</summary>
+    <div class="ans">Module 为复用而建，<b>改动对所有复用它的应用可见</b>。这既是复用的价值也是风险，所以 Module 的 Rule 要尽量 Final、改动前评估影响面、用版本管理（下一个模块）控制发布。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：无，这是 SSA 路线的第 01 项（前置是 CSA 路线，<a href="../system-architect-v8/index.html">CSA 进度表</a>）。</li>
+    <li><b>路线上的下一项</b>：<a href="02.Application-versioning.html">02. Module "Application versioning"</a>（3.5 提到的"锁定 Ruleset"在那里展开），随后是 <a href="03.Skimming-a-Ruleset.html">03. Challenge "Skimming a Ruleset"</a>。本模块原页面没有配套 Challenge。</li>
+    <li><b>本模块所属 Mission</b>：Application Development Intermediate v6（SSA 路线的第一个嵌套 Mission）。</li>
+    <li><b>CSA 路线的相关笔记</b>：
+      <a href="../system-architect-v8/26.Modular-architecture-and-enterprise-reuse.html">CSA 26 Modular architecture and enterprise reuse</a>（四层版分层蛋糕，对照 2.5）、
+      <a href="../system-architect-v8/07.Accelerating-application-building-with-Pega-Blueprint.html">CSA 07 Accelerating application building with Pega Blueprint</a>（Blueprint 六步与向导四种处理方式）、
+      <a href="../system-architect-v8/08.Building-an-application-with-Blueprint.html">CSA 08 Building an application with Blueprint</a>（动手练习）、
+      <a href="../system-architect-v8/27.Creating-a-Rule.html">CSA 27 Creating a Rule</a>（类、继承、Ruleset 基础）、
+      <a href="../system-architect-v8/41.Creating-and-setting-application-variables.html">CSA 41 Creating and setting application variables</a>（Configuration settings，对照补充三）。</li>
+    <li><b>后续会深入的模块</b>：<a href="04.Application-Rulesets.html">04 Application Rulesets</a>（Ruleset 在应用里怎么组织；1.2 证实向导建的是两个应用 + 两个组织 Ruleset）、<a href="09.Rule-resolution.html">09 Rule resolution</a>（按层找 Rule 的完整算法）、<a href="48.Extending-UI-options.html">48 Extending UI options</a> 和 <a href="50.Exploring-the-DX-API.html">50 Exploring the DX API</a>（1.5 的 DX API；原写成 48，是 2026-12-05 两次补录前的旧编号，2026-12-06 改正）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    登录任一练习实例后，在 Dev Studio 打开 Configure › Application › Structure，对着本页 1.3 的五层表，找出当前应用的类前缀分别对应哪一层。下一个模块 02 会从同一个页面的 Ruleset Stack 标签开始。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating a Pega Platform application」模块 (v8) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

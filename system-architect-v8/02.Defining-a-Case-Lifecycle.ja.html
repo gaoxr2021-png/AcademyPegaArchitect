@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Defining a Case Lifecycle</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Defining a Case Lifecycle</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="02.Defining-a-Case-Lifecycle.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Case Lifecycle</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜケースでモデル化するのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ケースタイプとケース</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 3 つの構成要素：Stage / Process / Step</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 命名規則</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Case Lifecycle design</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ステージの種類</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ステージ間の遷移</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ステップ間の遷移</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 確認テスト</a></li>
+    <li><a href="#t3">3. Multi-step Forms</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 課題と定義</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 3 種類のナビゲーションスタイル</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ナビゲーションのルール</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 確認テスト</a></li>
+    <li><a href="#t4">4. Draft mode</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ドラフトモードとは</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 ドラフトモードをオフにする</a></li>
+    <li class="lvl2"><a href="#t4-q">4.3 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Defining a Case Lifecycle</h1>
+  <div class="cn">ケースライフサイクルの定義 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics + Quiz</span>
+    <span class="tag">約 45 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>このモジュールが答える中心的な問いは、<b>Pega では業務プロセスをどうやって「描く」のか</b>です。
+  答えは、顧客の旅（Microjourney、マイクロジャーニー）を<b>ケースタイプ（Case Type）</b>で表し、その旅を
+  <b>Stage（ステージ）→ Process（プロセス）→ Step（ステップ）</b>の並びに分解することです。これがケースのライフサイクル（Case Lifecycle）です。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>ケースライフサイクルの 3 つの構成要素 Stage、Process、Step を挙げ、その階層関係を説明できる。</li>
+    <li>Primary Stage（プライマリーステージ）と Alternate Stage（代替ステージ）を区別できる。</li>
+    <li>実際の業務シナリオについて、ケースタイプのライフサイクルをモデル化できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/defining-case-lifecycle/v8/in/96211" target="_blank">Module: Defining a Case Lifecycle (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Case Lifecycle</td><td><a href="https://academy.pega.com/topic/case-lifecycle/v7/in/96211/66481" target="_blank">Topic: Case Lifecycle (v7)</a></td><td>10 min</td></tr>
+    <tr><td>2. Case Lifecycle design</td><td><a href="https://academy.pega.com/topic/case-lifecycle-design/v6/in/96211/66481" target="_blank">Topic: Case Lifecycle design (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. Multi-step Forms</td><td><a href="https://academy.pega.com/topic/multi-step-forms/v5/in/96211/66481" target="_blank">Topic: Multi-step Forms (v5)</a></td><td>5 min</td></tr>
+    <tr><td>4. Draft mode</td><td><a href="https://academy.pega.com/topic/draft-mode/v5/in/96211/66481" target="_blank">Topic: Draft mode (v5)</a></td><td>10 min</td></tr>
+    <tr><td>6. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>このモジュールは、下の「抽象から具体へ」の鎖だけを軸に進みます。後の内容で迷ったら、ここに戻ってください。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Case Type（ケースタイプ）</div>
+      <div class="d">ある種類の業務トランザクションの<b>抽象モデル / テンプレート</b>。例：「オンライン注文」。1 つのケースライフサイクルを持ちます。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage（ステージ）</div>
+      <div class="d">ライフサイクルの<b>マイルストーン</b>。1 つのケースタイプに複数のステージがあり、順番に並びます。例：Submission → Processing → Delivery</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Process（プロセス）</div>
+      <div class="d"><b>関連するタスクの集まり</b>。1 つのステージに 1 つ以上のプロセスがあります。例：Place order、Process order、Ship items</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Step（ステップ）</div>
+      <div class="d">プロセスの中の<b>最小の作業単位</b>。人が行うもの（Assignment / Task）か、システムが行うもの（Automation）のどちらかです。例：Enter customer details、Check inventory</div>
+    </div>
+  </div>
+  <p>実際に注文が 1 件入るたびに、Pega はこのケースタイプから<b>ケース（Case、ケースのインスタンス）</b>を 1 件作り、番号を振ります。ケースタイプは「設計図」、ケースは「設計図から作られた 1 つの製品」です。</p>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」枠は、原ページがインタラクティブな図（+ アイコンをクリックすると表示される部分）で示していて本文には書かれていない内容を、Pega Platform の標準的な動作に基づいて補ったものです。自習で抜けが出ないようにするためのもので、それ以外の内容はすべて原ページの本文に対応しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Case Lifecycle <span class="en">ケースライフサイクル</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Case Types and Cases / Case Lifecycle / Naming conventions
+    <a href="https://academy.pega.com/topic/case-lifecycle/v7/in/96211/66481" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜケースでモデル化するのか</h3>
+  <p>先に背景を理解してから概念に進むと、後の用語が唐突に感じられません。</p>
+  <div class="two">
+    <div class="card">
+      <h4>従来のやり方の問題</h4>
+      <ul>
+        <li>従来の業務システムは<b>個々のトランザクション</b>を中心に作られ、部門ごとに独立したアプリケーションがありました。</li>
+        <li>その結果、<b>システムのサイロ化</b>が起きます。営業、倉庫、物流がそれぞれ一部分だけを管理し、誰も全体を見られません。</li>
+        <li>部門をまたいだ協力が難しく、業務目標をエンドツーエンドで達成しにくくなります。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Pega の考え方</h4>
+      <ul>
+        <li>顧客と企業のやり取りの 1 つ 1 つを、1 本の<b>旅（journey）</b>として捉えます。</li>
+        <li>その旅を、組織が<b>具体的な目標</b>を達成できる小さな単位に切り分けます。</li>
+        <li><b>アプリケーションの構造は、ユーザーが仕事を説明するときの言い方と一致させるべきです。</b>ユーザーの言い方のとおりにアプリケーションを作ります。</li>
+      </ul>
+    </div>
+  </div>
+  <p>例を挙げます。業務担当者がネット通販の流れを説明すると、たいてい「顧客が注文を<b>提出</b>し、会社が注文を<b>処理</b>して、<b>配送</b>する」と言います。
+  Pega のアプリケーションは、「注文テーブル、在庫テーブル、物流テーブル」のような技術的な視点ではなく、この 3 つの動作の順に作るべきです。</p>
+
+  <h3 id="t1-2">1.2 ケースタイプとケース</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">用語</th><th>意味</th><th>たとえ</th><th>ネット通販の例</th></tr>
+    <tr>
+      <td><b>Case Type</b><br>ケースタイプ</td>
+      <td>ある種類の業務トランザクションの<b>抽象モデル</b>。この種のトランザクションの<b>繰り返し可能な</b>処理方法を表します。</td>
+      <td>テンプレート、設計図、オブジェクト指向の「クラス」</td>
+      <td>「オンライン注文」という種類：提出 → 処理 → 配送</td>
+    </tr>
+    <tr>
+      <td><b>Case</b><br>ケース</td>
+      <td>1 回ごとの<b>具体的な</b>トランザクションのインスタンス。ケースが作られるたびに、Pega が自動で番号を振ります。</td>
+      <td>設計図から作られた 1 つの製品、「オブジェクト」</td>
+      <td>山田さんが今日した注文、番号 O-1001</td>
+    </tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>覚え方</b>
+    ケースタイプは「<b>どう進めるか</b>」を定義し、ケースは「<b>今回はどこまで進んだか</b>」を記録します。App Studio で設計するのはケースタイプ、実行時にユーザーが操作するのはケースです。
+  </div>
+
+  <h3 id="t1-3">1.3 3 つの構成要素：Stage / Process / Step</h3>
+  <p>ケースライフサイクルとは、「この種のトランザクションで最初から最後までに行うことすべて」を<b>ビジュアルに</b>描いたものです。
+  表しているのは<b>エンドツーエンド</b>のワークフロー、つまりケースが「解決（resolution）」に向かう道筋です。3 層の構成要素でできています：</p>
+
+  <h4>① Stage（ステージ）—— 1 層目、まず区切る</h4>
+  <ul>
+    <li>ライフサイクルを設計するとき、<b>最初にやるのは作業をいくつかのステージに区切ること</b>です。ステージは最上位の整理単位です。</li>
+    <li>各ステージは<b>はっきりした段階やマイルストーン</b>を表します。ステージは順番に並び、業務を解決へと進めます。</li>
+    <li>区切り方の基準の 1 つは<b>誰が関わるか</b>です。ネット通販では、注文する顧客、処理する倉庫、配送する物流の 3 種類の人が関わるので、自然に 3 つのステージに分かれます。</li>
+  </ul>
+  <div class="flow">
+    <div class="st"><div class="name">Submission</div><div class="who">参加者：顧客</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Processing</div><div class="who">参加者：倉庫のスタッフ</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Delivery</div><div class="who">参加者：物流のスタッフ</div></div>
+  </div>
+
+  <h4>② Process（プロセス）—— 2 層目、関連するタスクをまとめる</h4>
+  <ul>
+    <li>プロセスには<b>一連のタスク（Task / Step）</b>が入っていて、ユーザーはケースを処理するときに順に完了していきます。</li>
+    <li>1 つのステージには<b>1 つ以上の</b>プロセスを入れられます。</li>
+    <li>プロセスの役割は 2 つです。<b>関連するタスクをまとめる</b>こと、そして<b>順序を決める</b>ことです。今のプロセスのステップが終わらないと、ケースは次のプロセスに進めません。</li>
+    <li>例：Place order（注文する）、Process order（注文を処理する）、Ship items（商品を発送する）はどれもプロセスです。</li>
+  </ul>
+
+  <h4>③ Step（ステップ）—— 3 層目、最小の作業</h4>
+  <ul>
+    <li>ステップはプロセスの中の 1 つの作業で、大きく 2 種類に分かれます：</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">ステップの種類</th><th>誰が行うか</th><th>別名</th><th>例</th></tr>
+    <tr><td><b>ユーザーの作業</b></td><td>人</td><td>Task（タスク）/ Assignment（アサインメント）</td><td>Enter customer details（顧客情報を入力する）</td></tr>
+    <tr><td><b>自動化された作業</b></td><td>システム</td><td>Automation Step</td><td>確認メールの送信、在庫 API の呼び出し、ステージの変更</td></tr>
+  </table>
+  </div>
+  <p>Pega には多くの種類のステップが用意されています。業務プロセスを設計し直すときに、<b>必要な作業をすべて</b>表現でき、どの部分も漏らさないようにするためです。</p>
+
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Stage：Processing（処理）</div></div>
+    <div class="lvl process"><div class="t">Process：Process order（注文を処理する）</div></div>
+    <div class="lvl step"><div class="t">Step：Check inventory（在庫を確認する）</div><div class="d">ユーザーのタスク / アサインメント</div></div>
+    <div class="lvl step"><div class="t">Step：Pack items（商品を梱包する）</div><div class="d">ユーザーのタスク / アサインメント</div></div>
+  </div>
+
+  <h3 id="t1-4">1.4 命名規則</h3>
+  <p>命名は小さなことではありません。ケースライフサイクルはもともと業務担当者が見るためのモデルなので、名前は<b>業務担当者</b>がひと目でわかるものにします。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">対象</th><th style="width:32%">ルール</th><th>良い例</th><th>悪い例</th></tr>
+    <tr>
+      <td><b>Stage</b></td>
+      <td><b>名詞、名詞句、または動名詞（-ing）</b>を使う。できるだけ<b>2 語以内</b>。業務上の意味があること。</td>
+      <td>Processing、Delivery、Approval、Verification</td>
+      <td>Process the order（文であって名詞ではない）、Stage 2（業務上の意味がない）</td>
+    </tr>
+    <tr>
+      <td><b>Process</b></td>
+      <td><b>動詞 + 名詞</b></td>
+      <td>Process order、Place order、Ship items</td>
+      <td>Order、Ordering</td>
+    </tr>
+    <tr>
+      <td><b>Step</b></td>
+      <td><b>動詞 + 名詞</b></td>
+      <td>Check inventory、Pack items、Enter customer details</td>
+      <td>Inventory、Items</td>
+    </tr>
+  </table>
+  </div>
+
+  <h4>ステージ名の「3 つの文テスト」</h4>
+  <p><b>ケースを終わらせない</b>ステージ（解決ステージ以外）については、候補の名前を次の 3 つの文に入れて<b>声に出して読んで</b>みます。読んで不自然なら名前を変えます。</p>
+  <div class="box">
+    <b>&lt;Stage name&gt; を候補の名前に置き換えます：</b>
+    <ol>
+      <li>このケースは今 <b>&lt;Stage name&gt;</b> にある。 —— This Case is in &lt;Stage name&gt;.</li>
+      <li>このケースはいつ <b>&lt;Stage name&gt;</b> に進むか？ —— When does this Case move to &lt;Stage name&gt;?</li>
+      <li><b>&lt;Stage name&gt;</b> にあるケースはいくつあるか？ —— How many Cases are in &lt;Stage name&gt;?</li>
+    </ol>
+  </div>
+  <p>試してみましょう。「This Case is in <b>Processing</b>」は自然ですが、「This Case is in <b>Process the order</b>」は不自然です。だからステージは Processing、プロセスは Process order にします。</p>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 「オンライン注文」と「山田さんの注文 O-1001」は、それぞれ何ですか？</summary>
+    <div class="ans">「オンライン注文」は<b>ケースタイプ</b>（抽象モデル）、「O-1001」は<b>ケース</b>（具体的なインスタンス）です。Pega はケースを 1 件作るたびに番号を振ります。</div></details>
+  <details class="quiz"><summary>Q2. Step、Stage、Process を大きい順に並べてください。</summary>
+    <div class="ans">Stage → Process → Step。ステージはマイルストーン、プロセスは関連するタスクのまとまり、ステップは最小の作業です。</div></details>
+  <details class="quiz"><summary>Q3. 人が行うステップは何と呼びますか？システムが行うステップは？</summary>
+    <div class="ans">人が行うものは <b>Task</b> または <b>Assignment</b>、システムが行うものは <b>Automation Step</b> です。</div></details>
+  <details class="quiz"><summary>Q4. ステージ名に向いているのはどれですか？A. Verify address  B. Verification  C. Verify</summary>
+    <div class="ans"><b>B. Verification</b> です。ステージには名詞 / 動名詞を使います。「Verify address」は動詞 + 名詞なので、プロセスやステップの名前に向いています。</div></details>
+  <details class="quiz"><summary>Q5. ネット通販のケースタイプが Submission、Processing、Delivery の 3 つのステージに分かれるのはなぜですか？</summary>
+    <div class="ans">参加者が 3 種類（顧客、倉庫、物流）いて、それぞれのグループの作業がはっきりしたマイルストーンになるからです。ステージの区切りは技術的なモジュールではなく、業務上の段階を反映させます。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Case Lifecycle design <span class="en">ケースライフサイクルの設計</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Case Lifecycle design / Stage transitions / Step transitions
+    <a href="https://academy.pega.com/topic/case-lifecycle-design/v6/in/96211/66481" target="_blank">原ページ ↗</a></div>
+
+  <p>Topic 1 は「どんなブロックがあるか」の話でした。この節は「ブロックどうしをどうつなぐか」です。ステージにはどんな種類があるか、ケースはあるステージから次のステージへどう進むか、あるステップから次のステップへどう進むかを見ていきます。</p>
+
+  <p>Pega がサポートするこの<b>ケースライフサイクルの設計・モデリング手法</b>の価値の中心は、<b>業務担当者が見るモデルが、頭の中にあるプロセスと同じ形をしている</b>ことです。業務担当者はそのまま読んで理解し、設計に参加できます。</p>
+
+  <h4>この節を通しての例：新入社員の受け入れ（Onboarding）</h4>
+  <p>新入社員が初日から問題なく働き始めるには、<b>HR</b>、<b>Facilities（総務 / 設備）</b>、<b>IT</b> の 3 チームの協力が必要です。HR が人事記録を作り、総務が席と入館証を用意し、IT が PC とアカウントを用意します。こうした業務は Onboarding ケースタイプとして作るのに向いています。</p>
+
+  <h3 id="t2-1">2.1 ステージの種類：Primary と Alternate</h3>
+  <p>業務の複雑さに対応するため、Pega はステージ、プロセス、ステップのそれぞれに異なる種類と設定方法を用意しています。中でも最も重要なのが、ステージの 2 つの大きな種類です：</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">ステージの種類</th><th>意味</th><th>Onboarding の例</th><th>デザイナー上の位置</th></tr>
+    <tr>
+      <td><b>Primary Stage</b><br>プライマリーステージ</td>
+      <td>ケースが<b>通常どおり、想定どおり</b>に進むときに通るステージ。順番に並んで 1 本のメインラインになります。</td>
+      <td>Create → Approval（承認）→ Verification（確認）→ Setup（準備）→ Resolution（完了）</td>
+      <td>上段のメインライン</td>
+    </tr>
+    <tr>
+      <td><b>Alternate Stage</b><br>代替ステージ</td>
+      <td>却下、取り消し、異常など<b>例外的な状況</b>を扱うステージ。メインライン上にはなく、特定の条件を満たしたときだけ入ります。</td>
+      <td>Approval Rejection（承認の却下）</td>
+      <td>メインラインの下の別の段</td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="flow">
+    <div class="st"><div class="name">Create</div><div class="who">Primary · 新入社員の情報を入力</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Approval</div><div class="who">Primary · マネージャーの承認</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Verification</div><div class="who">Primary · HR の確認</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Setup</div><div class="who">Primary · 総務 + IT の準備</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Resolution</div><div class="who">Primary · 完了し、ケースが解決</div></div>
+  </div>
+  <div class="flow">
+    <div class="st alt"><div class="name">Approval Rejection</div><div class="who">Alternate · 承認が却下されたときに入り、IT の選択内容を直した後 Verification に戻れる</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">Primary Stage（メインライン）</span>
+    <span style="--c:#c2255c">Alternate Stage（例外）</span>
+    <span style="--c:#495057">Resolution Stage（終了）</span>
+  </div>
+
+  <div class="box extra">
+    <b>補足：ステージについての基礎知識</b>
+    <ul>
+      <li>どのケースタイプにも、作成時に自動で <b>Create Stage</b> が付いています。最初のプライマリーステージで、ケースの作成に必要な最初の情報を集めます。</li>
+      <li>ケースを終わらせるステージは、一般に <b>Resolution Stage（解決ステージ）</b>と呼ばれます。メインラインの最後のプライマリーステージのこともあれば、代替ステージ（例：「Cancelled」）のこともあります。ケースが終わるとステータスは <code>Resolved-xxx</code>（例：Resolved-Completed、Resolved-Rejected）になります。</li>
+      <li>代替ステージを別の段に置くのは、メインラインをすっきり保つためです。業務担当者はひと目で「通常の道筋」を把握でき、例外の道筋は別に扱えます。</li>
+    </ul>
+  </div>
+
+  <h3 id="t2-2">2.2 ステージ間の遷移（Stage transitions）</h3>
+  <p>ライフサイクルを設計するときは、<b>あるステージの作業が終わったら、ケースはどこへ行くのか</b>を必ず考えます。この動作は、App Studio でステージを選び、右側の<b>プロパティパネル（contextual properties pane）</b>で設定します。</p>
+
+  <div class="box extra">
+    <b>補足：プロパティパネルの 3 つの遷移オプション</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:34%">オプション</th><th>動作</th><th>使う場面</th></tr>
+      <tr><td><b>Automatically move to next stage</b><br>次のステージへ自動で進む</td><td>このステージのプロセスがすべて終わると、ケースはメインライン上の次のステージに自動で進みます。これが<b>既定値</b>です。</td><td>ほとんどのメインラインのステージ。</td></tr>
+      <tr><td><b>Wait for a user action</b><br>ユーザーの操作を待つ</td><td>このステージが終わるとケースは止まり、誰かが次の行き先を手で選ぶのを待ちます（例：Change stage 操作）。</td><td>行き先を人が判断する必要がある箇所。</td></tr>
+      <tr><td><b>Resolve the case</b><br>ケースを解決する</td><td>このステージが終わるとケースはそのまま終了し、解決ステータスが設定されます。</td><td>解決ステージ、および「取り消し」「却下」系の代替ステージ。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <div class="box">
+    <b>注意</b>
+    <b>Create Stage にはステージ遷移を設定できません。</b>動作は固定で、作成が終わると次のステージに進みます。
+  </div>
+
+  <h4>自動化で遷移させる：Change Stage ステップ</h4>
+  <p>ステージのプロパティで設定する以外に、プロセスの中に <b>Change Stage</b> 型の Automation Step を置く方法もあります。プロセスがそのステップまで来ると、ケースは<b>指定したステージへ自動で移ります</b>。</p>
+  <p>この方法がいちばん役立つのは、<b>代替ステージへの出入り</b>です。代替ステージはメインライン上にないので、「次のステージへ自動で進む」という順番どおりの遷移は意味を持ちません。ケースがメインラインのどこに戻るかを明示する必要があります。</p>
+  <div class="box tip">
+    <b>Onboarding の例</b>
+    マネージャーが IT 機器の申請を却下すると、ケースは代替ステージ <b>Approval Rejection</b> に入ります。このステージで申請者が IT 機器の選択内容を直し、続く <b>Change Stage</b> の Automation Step がケースをメインラインの <b>Verification</b> ステージに戻して、確認をやり直します。
+  </div>
+
+  <h3 id="t2-3">2.3 ステップ間の遷移（Step transitions）</h3>
+  <p>ステージ間の遷移が「大きなジャンプ」なら、ステップ間の遷移は「小さな一歩」です。</p>
+  <ul>
+    <li><b>既定の動作</b>：実行時にユーザーが今のステップのフォームで <span class="kbd">Submit</span> をクリックすると、ケースは次のステップに進みます。</li>
+    <li><b>戻れるようにする</b>：App Studio でプロセスの設定を開き、<b>Allow users to go back to the previous step</b>（前のステップに戻ることを許可）にチェックを入れます。チェックすると、実行時のフォームに <span class="kbd">Previous</span> ボタンが追加されます。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th>設計時（App Studio のプロセスの設定）</th><th>実行時（ユーザーに見える画面）</th></tr>
+    <tr><td>「前のステップに戻ることを許可」にチェックなし</td><td><span class="kbd">Submit</span> のみ</td></tr>
+    <tr><td>「前のステップに戻ることを許可」にチェックあり</td><td><span class="kbd">Previous</span> と <span class="kbd">Submit</span></td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-q">2.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Primary Stage と Alternate Stage の本質的な違いは何ですか？</summary>
+    <div class="ans">Primary Stage はケースの<b>通常の想定どおりの道筋</b>上にあるステージで、メインラインに順番に並びます。Alternate Stage は<b>例外</b>（却下、取り消しなど）を扱い、メインライン上にはなく、特定の条件のときだけ入ります。</div></details>
+  <details class="quiz"><summary>Q2. ステージ遷移を設定できないステージはどれですか？</summary>
+    <div class="ans"><b>Create Stage</b> です。</div></details>
+  <details class="quiz"><summary>Q3. ケースを代替ステージからメインラインのあるステージへ自動で戻したいとき、何を使いますか？</summary>
+    <div class="ans">その代替ステージのプロセスに <b>Change Stage</b> の Automation Step を置き、行き先のステージを指定します。</div></details>
+  <details class="quiz"><summary>Q4. 実行時にユーザーに Previous ボタンが見えません。考えられる原因は？</summary>
+    <div class="ans">プロセスの設定で <b>Allow users to go back to the previous step</b> にチェックが入っていません。既定では Submit しかありません。</div></details>
+  <details class="quiz"><summary>Q5.（補足）ステージが終わった後、ケースを止めて行き先を人に決めてもらいたいとき、どの遷移オプションを選びますか？</summary>
+    <div class="ans"><b>Wait for a user action</b> です。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Multi-step Forms <span class="en">マルチステップフォーム</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 5 分 · 原ページの小見出し：Multi-step Forms / Multi-step Form benefits / Multi-step Form navigation
+    <a href="https://academy.pega.com/topic/multi-step-forms/v5/in/96211/66481" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 課題と定義</h3>
+  <h4>解決したい課題</h4>
+  <p><b>フォーム（Form）</b>は、ユーザーからデータを集めて作業の処理を進める画面です。しかしフォームが長く複雑になると、ユーザーはどこまで入力したのか、あとどれくらい残っているのかわからなくなります。
+  典型的な例はネット通販の注文です。連絡先、商品の選択、支払い方法を 1 ページに詰め込むと、とても大変です。</p>
+
+  <h4>Multi-step Form とは</h4>
+  <div class="box tip">
+    <b>定義（3 つのキーワード）</b>
+    <ul>
+      <li><b>1 つのアサインメント</b>：マルチステップフォーム全体は、ライフサイクル上は<b>1 つの</b>ステップ（1 つのアサインメント）で、複数ではありません。</li>
+      <li><b>1 人のユーザー</b>：<b>同じ 1 人</b>が最初から最後まで入力します。</li>
+      <li><b>直線的なガイド</b>：入力する内容を関連する複数の<b>ビュー（View）</b>に分け、決まった順番で 1 画面ずつユーザーを案内します。</li>
+    </ul>
+  </div>
+  <p>「フィールドがぎっしり詰まった大きなフォーム」を「焦点を絞った簡潔なビューいくつか」に変え、1 画面ではユーザーに 1 つのことだけを考えてもらいます。まず連絡先、次に商品、最後に支払い。これがマルチステップフォームの利点です。</p>
+
+  <div class="box">
+    <b>大事な事実</b>
+    どのケースタイプでも、<b>Create Stage</b> にある既定の <b>Create Process</b> は、それ自体がマルチステップフォームです。つまり、ケースタイプを作った時点で、もう使っていることになります。
+  </div>
+
+  <div class="box extra">
+    <b>補足：Multi-step Form と「複数のステップ」はどう違うか</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th></th><th>Multi-step Form（1 つのステップの中の複数のビュー）</th><th>プロセスの中の複数のステップ（複数のアサインメント）</th></tr>
+      <tr><td>ライフサイクル上の数え方</td><td><b>1 つ</b>のステップ</td><td><b>N 個</b>のステップ</td></tr>
+      <tr><td>誰が行うか</td><td>同じ 1 人のユーザー</td><td>ステップごとに別の人に割り当てられる</td></tr>
+      <tr><td>途中で止めて別の人に渡せるか</td><td>できない。最後まで入力してから Submit</td><td>できる。アサインメントごとに割り当てる</td></tr>
+      <tr><td>使う場面</td><td>1 人が入力する情報が多すぎて、画面を分けたい</td><td>異なる役割の人がリレーで処理する</td></tr>
+    </table>
+    </div>
+    判断基準：<b>担当者が変わるなら別のステップに分ける。同じ人が入力する量が多いだけなら Multi-step Form を使う。</b>
+  </div>
+
+  <h3 id="t3-2">3.2 3 種類のナビゲーションスタイル</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">スタイル</th><th>画面にあるもの</th><th>ユーザー体験</th></tr>
+    <tr><td><b>Standard</b><br>標準</td><td><span class="kbd">Previous</span> / <span class="kbd">Next</span> ボタンのみで、ステップの進捗メニューは<b>ない</b></td><td>最もシンプルだが、全部で何ステップあり今が何番目かは見えない</td></tr>
+    <tr><td><b>Horizontal</b><br>水平</td><td>上部に<b>横向き</b>のステップメニューがあり、今のステップが強調表示される</td><td>進捗がはっきり見える。ステップが少ないフォーム向き</td></tr>
+    <tr><td><b>Vertical</b><br>垂直</td><td>横に<b>縦向き</b>のステップメニューがあり、今のステップが強調表示される</td><td>進捗がはっきり見える。ステップ名が長いフォームやステップが多いフォーム向き</td></tr>
+  </table>
+  </div>
+  <p>3 つのスタイルはどれも Next と Previous ボタンでビュー間を移動します。違うのは、<b>「今何ステップ目か」を表示するかどうか、どう表示するか</b>だけです。</p>
+
+  <h3 id="t3-3">3.3 ナビゲーションのルール</h3>
+  <ul>
+    <li><b>推奨される場面</b>：情報を<b>順番に</b>入力しなければならないときにマルチステップフォームを使います。</li>
+    <li><b>行き来できる</b>：ユーザーはビューの間を前後に移動できます。ただし次の 2 つの条件を両方満たす場合です：
+      <ol>
+        <li><b>必須フィールド（required fields）</b>で止められていない。</li>
+        <li>フォームが<b>まだ送信されていない</b>。</li>
+      </ol>
+    </li>
+    <li><b>Submit は最後のビューにだけある</b>。前のビューには Next / Previous しかなく、最後の画面にだけ Submit が出ます。送信するとアサインメント全体が完了し、ケースは次のステップに進みます。</li>
+  </ul>
+
+  <h3 id="t3-q">3.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ビューが 4 つあるマルチステップフォームは、ケースライフサイクル上いくつのステップとして数えますか？</summary>
+    <div class="ans"><b>1 つ</b>です。マルチステップフォームは 1 つのアサインメントで、1 人のユーザーが完了します。</div></details>
+  <details class="quiz"><summary>Q2. ステップの進捗メニューを表示しないナビゲーションスタイルはどれですか？</summary>
+    <div class="ans"><b>Standard</b>（標準）です。Next / Previous ボタンだけがあります。</div></details>
+  <details class="quiz"><summary>Q3. Submit ボタンはどこに表示されますか？</summary>
+    <div class="ans"><b>最後のビュー</b>にだけ表示されます。</div></details>
+  <details class="quiz"><summary>Q4. ユーザーがビュー間を自由に行き来できないのはどんなときですか？</summary>
+    <div class="ans">今のビューに<b>未入力の必須フィールド</b>があるとき、またはフォームが<b>すでに送信された</b>ときです。</div></details>
+  <details class="quiz"><summary>Q5. ケースタイプを新しく作ったとき、既定でマルチステップフォームがあるのはどこですか？</summary>
+    <div class="ans">Create Stage にある既定の <b>Create Process</b> です。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Draft mode <span class="en">ドラフトモード</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 10 分 · 原ページの小見出し：Draft mode / Turn off draft mode / Review Case Type errors
+    <a href="https://academy.pega.com/topic/draft-mode/v5/in/96211/66481" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 ドラフトモードとは</h3>
+  <p>App Studio でケースタイプを作るとき、設定した<b>プロセスはすべて既定で draft mode（ドラフトモード）</b>になっています。</p>
+  <div class="box tip">
+    <b>ドラフトモードの役割</b>
+    設定が<b>まだ終わっていない</b>段階でも、ケースタイプを<b>すぐに実行</b>して、実行時の動作を確かめられるようにします。
+  </div>
+  <p>例：新しいステップを追加したが、まだビュー（画面）を設定していないとします。ライフサイクルの図にはエラーのマークが出ますが、ドラフトモードなので、このケースタイプを<b>そのまま実行</b>して、全体の流れが通るかどうかを確かめられます。</p>
+  <p>これは Pega が勧める反復的な進め方に合っています。すべて設定し終えるまで結果を見られないのではなく、まず骨組みを作って動かし、少しずつ細部を埋めていきます。</p>
+
+  <h3 id="t4-2">4.2 ドラフトモードをオフにする</h3>
+  <h4>オフにしなければならない理由</h4>
+  <ul>
+    <li>プロセスの設定が終わったら、アプリケーションを<b>本番環境にリリースする前に</b>、<b>すべてのプロセスのドラフトモードをオフにする必要があります</b>。</li>
+    <li>オフにしないと <b>Guardrail violation（ガードレール違反の警告）</b>になります。</li>
+  </ul>
+  <div class="box">
+    <b>ガードレール（Guardrail）とは</b>
+    ガードレールは、Pega がまとめた<b>アプリケーション設計のベストプラクティス</b>で、問題を持ち込むリスクを下げるためのものです。ガードレール違反は<b>開発中はいったん無視してもかまいません</b>が、<b>本番にリリースする前には解消しなければなりません</b>。
+  </div>
+
+  <h4>オフにする方法</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">方法</th><th>場所</th><th>説明</th></tr>
+    <tr><td><b>自動でオフ</b></td><td>App Studio</td><td>App Studio で<b>ケースタイプを保存</b>すると、Pega が<b>設定エラーのない</b>プロセスのドラフトモードを自動でオフにします。エラーのあるプロセスはドラフトのままです。</td></tr>
+    <tr><td><b>手動でオフ</b></td><td>Dev Studio</td><td>ドラフトモードの手動の切り替えは <b>Dev Studio でしかできません</b>。App Studio にはこのスイッチがありません。</td></tr>
+  </table>
+  </div>
+
+  <h4>ケースタイプのエラーを確認する</h4>
+  <p>App Studio は、ケースタイプにあるエラーを一覧表示します。<b>これらのエラーを先に解消しないと、ドラフトモードは自動でオフになりません。</b>ライフサイクルのビューで各エラーの詳しい説明を見て、指示に従って直します。</p>
+
+  <h4>全体の流れを 1 枚で</h4>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">① ケースタイプを作成</div><div class="who">すべてのプロセスが既定でドラフトモード</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">② 設定しながら実行</div><div class="who">エラーがあっても動かせるので、流れをすばやく確認できる</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ エラーを確認して直す</div><div class="who">App Studio がエラーの一覧を表示</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">④ ケースタイプを保存</div><div class="who">エラーのないプロセスは自動でドラフトモードを抜ける</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#0f5c8f"><div class="name">⑤ 本番にリリース</div><div class="who">前提：すべてのプロセスのドラフトモードがオフで、ガードレール警告がない</div></div>
+  </div>
+
+  <h3 id="t4-q">4.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ケースタイプを新しく作った後、プロセスは既定でどのモードですか？</summary>
+    <div class="ans"><b>Draft mode（ドラフトモード）</b>です。</div></details>
+  <details class="quiz"><summary>Q2. ドラフトモードの利点は何ですか？</summary>
+    <div class="ans">設定が不完全でも<b>ケースタイプを実行</b>して実行時の動作を確かめられ、すばやい反復を支えます。</div></details>
+  <details class="quiz"><summary>Q3. リリース前にドラフトモードをオフにしないとどうなりますか？</summary>
+    <div class="ans"><b>Guardrail violation</b> が発生します。ガードレール警告は開発中は無視できますが、リリース前には解消が必要です。</div></details>
+  <details class="quiz"><summary>Q4. ドラフトモードを手動でオフにできるのはどこですか？</summary>
+    <div class="ans"><b>Dev Studio</b> だけです。App Studio は、ケースタイプを保存したときにエラーのないプロセスについて自動でオフにするだけです。</div></details>
+  <details class="quiz"><summary>Q5. ケースタイプを保存したのに、あるプロセスがドラフトモードのままです。最も考えられる原因は？</summary>
+    <div class="ans">そのプロセスに<b>設定エラーが残っている</b>（例：ステップにビューが設定されていない）ことです。まず App Studio のエラー一覧で直します。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Case Type</td><td>ケースタイプ</td><td>繰り返し発生する業務トランザクションの抽象モデル（テンプレート）。</td></tr>
+    <tr><td>Case</td><td>ケース</td><td>ケースタイプの具体的なインスタンス。一意の番号を持つ。</td></tr>
+    <tr><td>Case Lifecycle / Life Cycle</td><td>ケースライフサイクル</td><td>ケースが作成から解決までたどるエンドツーエンドの作業の道筋を、ビジュアルにしたモデル。</td></tr>
+    <tr><td>Microjourney</td><td>マイクロジャーニー</td><td>顧客の旅のうち、具体的な目標を達成する小さな区間。1 つのケースタイプに対応する。</td></tr>
+    <tr><td>Stage</td><td>ステージ</td><td>ライフサイクルの最上位のマイルストーン。名詞で名付ける。</td></tr>
+    <tr><td>Primary Stage</td><td>プライマリーステージ</td><td>通常の道筋にあるステージ。</td></tr>
+    <tr><td>Alternate Stage</td><td>代替ステージ</td><td>例外的な状況を扱うステージ。</td></tr>
+    <tr><td>Create Stage</td><td>作成ステージ</td><td>最初のステージ。ケースの作成に必要な最初の情報を集める。ステージ遷移は設定できない。</td></tr>
+    <tr><td>Resolution Stage</td><td>解決ステージ</td><td>ケースを終わらせるステージ。</td></tr>
+    <tr><td>Process</td><td>プロセス</td><td>ステージ内の関連するステップの集まり。動詞 + 名詞で名付ける。</td></tr>
+    <tr><td>Step</td><td>ステップ</td><td>プロセス内の最小の作業。動詞 + 名詞で名付ける。</td></tr>
+    <tr><td>Assignment / Task</td><td>アサインメント / タスク</td><td>人が完了する必要のあるステップ。</td></tr>
+    <tr><td>Automation Step</td><td>自動化ステップ</td><td>システムが自動で実行するステップ。</td></tr>
+    <tr><td>Change Stage</td><td>ステージ変更</td><td>Automation Step の一種。ケースを指定したステージへ自動で送る。</td></tr>
+    <tr><td>Stage transition</td><td>ステージ遷移</td><td>ステージ完了後のケースの行き先の設定。</td></tr>
+    <tr><td>Multi-step Form</td><td>マルチステップフォーム</td><td>1 つのアサインメントを複数のビューに分け、1 人のユーザーが順に入力する。</td></tr>
+    <tr><td>View</td><td>ビュー</td><td>1 画面分の UI。マルチステップフォームは複数のビューでできている。</td></tr>
+    <tr><td>Draft mode</td><td>ドラフトモード</td><td>プロセスの既定の状態。設定が不完全でも実行できる。</td></tr>
+    <tr><td>Guardrail</td><td>ガードレール</td><td>Pega の設計のベストプラクティス。違反すると警告が出る。</td></tr>
+    <tr><td>App Studio / Dev Studio</td><td>—</td><td>ローコードの設計環境 / 開発者向けの完全な設計環境。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Case Type vs Case</h4>
+      <p>ケースタイプはテンプレート、ケースはインスタンスです。設計時に変えるのはケースタイプ、実行時に処理するのはケースです。</p>
+    </div>
+    <div class="card">
+      <h4>Stage vs Process</h4>
+      <p>ステージはマイルストーン（名詞）で「ケースが今どの段階にあるか」に答えます。プロセスはタスクのまとまり（動詞 + 名詞）で「何をしているか」に答えます。</p>
+    </div>
+    <div class="card">
+      <h4>Multi-step Form vs 複数のステップ</h4>
+      <p>前者は 1 つのアサインメント、1 人、複数画面。後者は複数のアサインメントで、複数の人がリレーできます。担当者が変わるならステップを分けます。</p>
+    </div>
+    <div class="card">
+      <h4>ステージ遷移 vs ステップ遷移</h4>
+      <p>ステージ遷移はステージのプロパティパネルか Change Stage ステップで設定します。ステップ遷移は既定では Submit で進み、オプションにチェックを入れると Previous で戻れます。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識範囲で作った練習問題です。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 保険会社の「保険金請求」業務：顧客が請求を提出 → 査定担当が審査 → 経理が支払い。ステージはどう区切り、どう名付けるべきですか？</summary>
+    <div class="ans">3 種類の参加者に対応する 3 つのプライマリーステージを名詞で名付けます。例：<b>Submission → Review → Payment</b>。3 つの文テストで「This Case is in Review」が自然に読めます。</div></details>
+  <details class="quiz"><summary>2. 前の問題で、「審査で却下」はどうモデル化すべきですか？</summary>
+    <div class="ans"><b>代替ステージ</b>（例：Rejection）を作り、その遷移を Resolve the case にします（または Change Stage ステップを置いて、顧客が書類を補った後に Review に戻します）。</div></details>
+  <details class="quiz"><summary>3. Payment ステージで、「口座情報の確認」と「振込の実行」はそれぞれ何にすべきですか？</summary>
+    <div class="ans">どちらも<b>ステップ</b>で、同じプロセス（例：Make payment）に入れられます。「口座情報の確認」は人が行うならアサインメント、「振込の実行」はシステムが API を呼んで行うなら Automation Step です。</div></details>
+  <details class="quiz"><summary>4. 顧客が請求を提出するときに、個人情報、事故の説明、写真のアップロード、銀行口座の入力が必要です。ステップを 4 つ作るべきですか、マルチステップフォームを 1 つ作るべきですか？</summary>
+    <div class="ans">同じ顧客が一度に入力するので、<b>マルチステップフォーム 1 つ</b>にして 4 つのビューに分けます。ライフサイクル上は 1 つのステップです。</div></details>
+  <details class="quiz"><summary>5. ○×問題：Create Stage は完了後に「Wait for a user action」に設定できる。</summary>
+    <div class="ans"><b>×</b>。Create Stage にはステージ遷移を設定できません。</div></details>
+  <details class="quiz"><summary>6. ○×問題：App Studio で、あるプロセスのドラフトモードを手動でオフにできる。</summary>
+    <div class="ans"><b>×</b>。手動でオフにできるのは Dev Studio だけです。App Studio はケースタイプの保存時に、エラーのないプロセスのドラフトモードを自動でオフにします。</div></details>
+  <details class="quiz"><summary>7. ステージ名として適切なのはどれですか？ A. Approval  B. Approve request  C. Delivery  D. Ship the items</summary>
+    <div class="ans"><b>A と C</b> です。B と D は動詞 + 名詞で、プロセスやステップに向いています。</div></details>
+  <details class="quiz"><summary>8. アプリケーションのリリース直前に、Dev Studio にドラフトモード関連の Guardrail violation が 1 件表示されています。どうすべきですか？</summary>
+    <div class="ans">App Studio に戻ってケースタイプのエラー一覧を確認し、設定エラーをすべて直して保存すると、ドラフトモードは自動でオフになります。それでも残るものは Dev Studio で手動でオフにします。ガードレール警告はリリース前に必ず解消します。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge：Designing a Case Life Cycle (v8) に取り組む</b>。Pega のインスタンスで業務シナリオを実際にケースタイプとして作るのが、このモジュールを定着させる最も効果的な方法です。System Architect v8 ルートでは <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a> がこの演習にあたり、このディレクトリにノートがあります。</li>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder v7 / Introduction to Pega Platform v8 / System Architect v8。</li>
+    <li><b>関連する発展トピック</b>：Working with Views（ビューの設計）、ケースタイプの Optional Actions、Service Level Agreement（SLA）。</li>
+    <li><b>このディレクトリで後から作成した関連ノート</b>：
+      <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>（マルチステップフォームの「複数画面」は複数のビューのこと。ステップの裏にはビューが必要）、
+      <a href="10.The-Data-Model.ja.html">10. The Data Model</a>（ケースタイプとケースのテンプレートとインスタンスの関係は、data object と Data Record の関係と同じ形）、
+      <a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（draft object は、このページの draft mode と同じ考え方）、
+      <a href="13.Application-user-interface-design.ja.html">13. Application user interface design</a>（Hierarchical Form とこのページの Multi-step Form の比較、そして「重ねて使わない」というベストプラクティス）、
+      <a href="15.User-guidance.ja.html">15. User guidance</a>（このページで触れた Resolved-Completed、Resolved-Rejected などのステータス値の体系的な説明。Resolution status はステージ遷移の Resolve the case オプションの隣で設定する）、
+      <a href="19.Completing-work-on-time.ja.html">19. Completing work on time</a>（このページの「関連する発展トピック」にある SLA。SLA を付けられる 5 つのレベルは、このページの 4 層構造に承認ステップを加えたもの。Create Stage の 2 つ目の「できない」）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このページを読み終えたら、資料を見ずに、「新入社員の受け入れ」やご自身の仕事のプロセスを紙とペンで Stage → Process → Step の 3 層構造に描いてみてください。そして 3 つの文テストで各ステージの名前を確かめます。描ければ、このモジュールは本当に身についています。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Defining a Case Lifecycle」モジュール (v8) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

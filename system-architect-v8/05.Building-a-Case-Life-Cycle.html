@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building a Case Life Cycle</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Building a Case Life Cycle</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="05.Building-a-Case-Life-Cycle.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Build a Case Life Cycle</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 登录并创建 Case Type</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 先搭 Stage 骨架</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Create Stage：两个 Process</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Validation Stage：审批 Step</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Service Stage：选服务商</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Resolution Stage：开票与发邮件</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Approval Rejection：备选阶段</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 给每个 Stage 配 Persona</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.10 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Building a Case Life Cycle</h1>
+  <div class="cn">动手搭建一个 Case 生命周期 —— 中文学习页（Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是学习路线上的<b>第一个动手挑战</b>。前面 02 模块讲了 Stage → Process → Step 的理论，这一次要在真实的 Pega 实例里，
+  把一个道路救援业务<b>完整地搭成一个 Case Type</b>：4 个主阶段、1 个备选阶段、6 个 Process、11 个 Step，再给每个 Stage 挂上负责的 Persona。
+  做完以后，你会第一次亲眼看到"业务人员口述的流程"变成"App Studio 里能跑的工作流"。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p><b>GoGoRoad</b> 是一家道路救援公司。项目经理希望把救援服务流程理顺，要求先做一个演示应用，让<b>客服代表（CSR，Customer Service Representative）</b>能从头到尾走完一次救援请求。业务是这样描述的：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 创建请求</div><div class="who">CSR 录入：服务类型、客户、位置、车辆，以及付款信息</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② 验证请求</div><div class="who">经理确认客户确实是 GoGoRoad 会员</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 分派服务商</div><div class="who">CSR 选择一家服务提供商</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 结案</div><div class="who">CSR 复核服务摘要，系统给客户发发票邮件</div></div>
+  </div>
+  <p>你的角色是<b>新入职的 System Architect</b>，任务是把这段描述配置成名为 <b>Assistance Request</b> 的 Case Type。Lead System Architect 给了你一组官方技术文档链接作为参考（见下方"对号入座"表）。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    必须先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的 Pega 实例，初始化最多等 5 分钟。实例是临时的，做完不保存也没关系，重开一次就能再练。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>把 Stage、Process、Step 组合起来，搭出一条完整的 Case Life Cycle。</li>
+    <li>理解各种 Step 类型（Collect information、Approve/Reject、Send email）分别对应什么业务动作。</li>
+    <li>把 Persona 关联到 Case Type 的每个 Stage，说明"这一阶段谁在干活"。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 挑战概览与验收标准</td><td><a href="https://academy.pega.com/challenge/building-case-life-cycle/v2/in/96211" target="_blank">Challenge: Building a Case Life Cycle (v2)</a> 的 Scenario 与 Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Build a Case Life Cycle</td><td>同上页面的 Detailed Tasks · Task 1，以及 Journey map 链接的
+      <a href="https://docs.pega.com/category/building-case-life-cycle" target="_blank">官方文档合集「Building a Case Life Cycle」</a></td><td>30 min</td></tr>
+    <tr><td>1.3 Multi-step Form</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-multi-step-form-stage.html" target="_blank">Adding a Multi-Step Form to a Stage</a></td><td>—</td></tr>
+    <tr><td>1.4 审批 Step</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/requesting-approval-users.html" target="_blank">Requesting approval from users</a></td><td>—</td></tr>
+    <tr><td>1.6 自动化 Step</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-automated-step-process.html" target="_blank">Adding an automated Step to a Process</a></td><td>—</td></tr>
+    <tr><td>1.8 Persona</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/associating-personas-case-types.html" target="_blank">Associating Personas with Case Types</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <p>Challenge 的全部要求就是下面两张表。做题时把它们放在旁边逐行核对，<b>名称必须和表里一字不差</b>，因为 Academy 是按名称自动判分的。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Stage</th><th style="width:24%">Process</th><th style="width:30%">Step</th><th>Step 类型</th></tr>
+    <tr><td rowspan="5"><b>Create</b><br><span style="color:var(--muted);font-size:13px">Primary · 第 1 个</span></td>
+        <td rowspan="4">Create request</td><td>Identify issue</td><td>Collect information（在 Multi-step Form 里）</td></tr>
+    <tr><td>Identify customer</td><td>Collect information（在 Multi-step Form 里）</td></tr>
+    <tr><td>Identify location</td><td>Collect information（在 Multi-step Form 里）</td></tr>
+    <tr><td>Identify vehicle</td><td>Collect information（在 Multi-step Form 里）</td></tr>
+    <tr><td>Enter payment information</td><td>Enter payment information</td><td>Collect information</td></tr>
+    <tr><td><b>Validation</b><br><span style="color:var(--muted);font-size:13px">Primary · 第 2 个</span></td><td>Validate request</td><td>Validate request information</td><td>Approve/Reject</td></tr>
+    <tr><td><b>Service</b><br><span style="color:var(--muted);font-size:13px">Primary · 第 3 个</span></td><td>Assign service provider</td><td>Select service provider</td><td>Collect information</td></tr>
+    <tr><td rowspan="2"><b>Resolution</b><br><span style="color:var(--muted);font-size:13px">Primary · 第 4 个</span></td><td rowspan="2">Invoice customer</td><td>Review service summary</td><td>Collect information</td></tr>
+    <tr><td>Send receipt to customer</td><td>Send email（Automation）</td></tr>
+    <tr><td rowspan="2" style="background:#fdf0f5"><b>Approval Rejection</b><br><span style="color:var(--muted);font-size:13px">Alternate · 备选</span></td><td rowspan="2">Reject request</td><td>Identify reason for rejection</td><td>Collect information</td></tr>
+    <tr><td>Send rejection email</td><td>Send email（Automation）</td></tr>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:40%">Stage</th><th>负责的 Persona</th></tr>
+    <tr><td>Create</td><td>CSR</td></tr>
+    <tr><td>Validation</td><td><b>Manager</b></td></tr>
+    <tr><td>Service</td><td>CSR</td></tr>
+    <tr><td>Resolution</td><td>CSR</td></tr>
+    <tr><td>Approval Rejection</td><td>CSR</td></tr>
+  </table>
+  </div>
+
+  <h3>搭完之后的样子：先记住这一张图</h3>
+  <div class="flow">
+    <div class="st"><div class="name">Create</div><div class="who">CSR</div><ul><li>Create request（4 屏表单）</li><li>Enter payment information</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Validation</div><div class="who">Manager</div><ul><li>Validate request → Approve / Reject</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Service</div><div class="who">CSR</div><ul><li>Assign service provider</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Resolution</div><div class="who">CSR</div><ul><li>Invoice customer：复核 + 发邮件</li></ul></div>
+  </div>
+  <div class="flow">
+    <div class="st alt"><div class="name">Approval Rejection</div><div class="who">CSR · 经理点 Reject 时进入</div><ul><li>Reject request：填拒绝原因 + 发拒绝邮件</li></ul></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">Primary Stage（主线）</span>
+    <span style="--c:#c2255c">Alternate Stage（例外）</span>
+    <span style="--c:#495057">Resolution Stage（结束）</span>
+  </div>
+
+  <div class="box tip">
+    <b>和 02 模块的衔接：用命名规范检查一遍验收表</b>
+    02 模块说 Stage 用名词、Process 和 Step 用"动词 + 名词"。对照验收表：Create / Validation / Service / Resolution 全是名词；
+    Create request、Assign service provider、Identify issue、Send receipt to customer 全是动词 + 名词。这张表本身就是命名规范的标准答案。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Challenge 原页面只给了验收标准和三行 Directions，没有逐步操作。本页 1.1 到 1.9 的操作步骤，以 Journey map 链接的官方文档为主要依据；
+    文档没写、按 Pega Platform '25 App Studio 标准行为补写的部分放在紫色"补充"框里，方便你在实例里核对。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Build a Case Life Cycle <span class="en">搭建 Case 生命周期</span></h2>
+  <div class="meta">对应 Task 1 · 约 30 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：02 Defining a Case Lifecycle、03 Inviting users to an application
+    <a href="https://academy.pega.com/challenge/building-case-life-cycle/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Challenge 只给了三句 Directions：登录；用标准模板创建 Assistance Request；按验收表加 Stage / Process / Step 和 Persona。
+  下面把它拆成 9 个小步骤，<b>建议严格按顺序做</b>：先搭骨架（Stage），再填内容（Process、Step），最后挂人（Persona）。这和 02 模块讲的"先划分 Stage"是同一个思路。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 登录并创建 Case Type</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Challenge 页面点 <span class="kbd">Log In</span>，等实例初始化完成，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录。登录后进入的是 <b>App Studio</b>。</li>
+    <li>左侧导航栏点 <b>Case Types</b>，再点右上角 <span class="kbd">New</span>（或 <span class="kbd">+ Add</span>）。</li>
+    <li>Case Type 名称填 <code>Assistance Request</code>，模板选 <b>Standard</b>（标准模板），提交。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Case Type（案例类型）</b>：一类业务事务的模板。这里"Assistance Request"就是"救援请求"这类事务的图纸。以后每来一个客户求助，系统就按它创建一个 Case。</li>
+    <li><b>App Studio</b>：低代码设计环境。整个 Challenge 都在这里完成，不需要进 Dev Studio。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充：新建 Case Type 时会看到什么</b>
+    <ul>
+      <li>Pega Platform '25 的新建对话框里，除了 Standard，还可能出现用 GenAI / Autopilot 生成生命周期的选项。Challenge 明确要求用 <b>Standard</b>，因为要你自己一步步搭。</li>
+      <li>创建完成后自动打开 Case Type 的 <b>Workflow</b> 标签页，中间是 <b>Life Cycle</b> 视图。此时已经自带一个 <b>Create</b> Stage，里面有一个默认的 Process（默认也叫 Create），Process 里有一个默认的表单 Step。这就是 02 模块 Topic 3 说的"Create Process 本身就是一个 Multi-step Form"。</li>
+      <li>Case Type 名称建议用业务名词短语，Pega 会据此自动生成内部标识（Case ID 前缀等），事后改名会比较麻烦。</li>
+    </ul>
+  </div>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 先搭 Stage 骨架</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Life Cycle 视图里，Create Stage 右侧有 <span class="kbd">+ Stage</span>（或 Add stage）按钮。点一次，新增一个 Stage，把默认名改成 <code>Validation</code>。</li>
+    <li>重复两次，依次新增 <code>Service</code> 和 <code>Resolution</code>。</li>
+    <li>确认四个 Stage 从左到右的顺序是 Create → Validation → Service → Resolution。顺序错了可以拖动 Stage 调整。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Primary Stage（主阶段）</b>：Case 正常走完时经历的阶段，排成顶部一行主线。这四个都是 Primary Stage。</li>
+    <li><b>Create Stage</b>：系统自动创建的第一个 Stage，负责收集创建 Case 所需的信息，不能删，也不能配置 Stage 转换。</li>
+  </ul>
+  <div class="box tip">
+    <b>为什么先搭骨架</b>
+    Stage 是给业务人员看的里程碑。先把四个 Stage 摆出来，再往里填 Process，你能随时和"场景背景"那段话对照：四段描述对应四个 Stage，一段不多一段不少。这样后面填 Step 时不会迷路。
+  </div>
+  <div class="box extra">
+    <b>补充：Stage 的属性面板</b>
+    点选任意 Stage，右侧会弹出<b>属性面板</b>（contextual properties pane）。里面能改 Stage 名称，也能设置这个 Stage 完成后 Case 的去向（自动进入下一阶段 / 等待用户操作 / 解决 Case）。
+    本 Challenge 的验收标准不要求配置去向，保持默认即可。但按 Pega 标准做法，最后一个 Stage <b>Resolution</b> 应把去向设为 <b>Resolve the case</b>，否则 Case 走完 Resolution 之后不会真正结束。想做得更完整可以顺手设上，不影响判分。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 Create Stage：两个 Process</h3>
+  <p>Create Stage 里要放两个 Process。第一个是 4 屏的 Multi-step Form，第二个是单独一个收集付款信息的 Step。为什么拆成两个 Process 而不是把付款也塞进表单？因为业务上"描述救援需求"和"付款"是两件事，分开更清楚，将来付款流程还能单独改。</p>
+
+  <h4>操作步骤 A：把默认 Process 改成 Create request（Multi-step Form）</h4>
+  <ol>
+    <li>点 Create Stage 里默认的 Process（名字通常是 Create），把名字改成 <code>Create request</code>。</li>
+    <li>这个 Process 里已经有一个默认的表单 Step。把它改名为 <code>Identify issue</code>。</li>
+    <li>点 Process 下方的 <span class="kbd">+ Form Step</span>（或 Add step），再加三个 Step，依次命名 <code>Identify customer</code>、<code>Identify location</code>、<code>Identify vehicle</code>。</li>
+    <li>点选 Process，在右侧属性面板的 <b>General</b> 标签里可以看到 <b>Template</b>（导航样式），默认是 Horizontal。四屏表单用 Horizontal 或 Vertical 都合适，保持默认即可。</li>
+  </ol>
+
+  <h4>操作步骤 B：新增 Enter payment information（普通 Process）</h4>
+  <ol>
+    <li>把鼠标移到 Create Stage 上，点 Stage 标题右侧的 <span class="kbd">⋮ More</span> → <b>Add Process</b> → <b>New Process</b>（不要选 New Multi-step Form）。</li>
+    <li>把新 Process 命名为 <code>Enter payment information</code>。</li>
+    <li>在这个 Process 里点 <span class="kbd">+ Step</span>，选 <b>Collect information</b>，把 Step 命名为 <code>Enter payment information</code>（和 Process 同名，验收表就是这么要求的）。</li>
+  </ol>
+
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">概念</th><th>它是什么</th><th>在本步里的体现</th></tr>
+    <tr><td><b>Multi-step Form</b><br>多步骤表单</td><td>一种 <b>Process 类型</b>。一个 Assignment 拆成多个 View，由同一个用户按顺序填完。</td><td>Create request 这个 Process。CSR 一个人接电话，一口气填完问题、客户、位置、车辆。</td></tr>
+    <tr><td><b>Form Step</b></td><td>Multi-step Form 里的一屏。它在生命周期里<b>不算独立的 Step</b>，只是表单的一页。</td><td>Identify issue / customer / location / vehicle 四屏。</td></tr>
+    <tr><td><b>Collect information</b><br>收集信息</td><td>最常用的 <b>Step 类型</b>。运行时生成一个表单，等用户填写并提交。属于 Assignment（人做的 Step）。</td><td>Enter payment information 这个 Step。</td></tr>
+    <tr><td><b>Sequential Process</b><br>顺序流程</td><td>同一 Stage 内多个 Process 默认按从上到下的顺序执行，上一个做完才开始下一个。</td><td>先填完 Create request，再进入 Enter payment information。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 02 模块的衔接：什么时候用 Multi-step Form，什么时候拆 Step</b>
+    02 模块 Topic 3 的判断标准是"<b>换人了就拆 Step，同一个人填得太多就用 Multi-step Form</b>"。这里四屏都是 CSR 在填，所以合成一个 Multi-step Form；
+    付款信息虽然也是 CSR 填，但业务上是独立环节，所以单独成一个 Process。两种做法在这一步里各出现一次，正好对比。
+  </div>
+  <div class="box extra">
+    <b>补充：Step 类型菜单长什么样</b>
+    在 Process 里点 <span class="kbd">+ Step</span> 时，会弹出一个分组菜单。常见分组是：<b>Collect information</b>、<b>Approve/Reject</b>、<b>Create Case</b>，以及一个 <b>Automations</b> 折叠组（里面有 Send email、Send notification、Change stage、Attach content 等几十种）。
+    本 Challenge 只用到前两组各一个，加上 Automations 里的 Send email。菜单里的其他项目暂时不用管，<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a> 把全部 18 项按用途分了六组。
+  </div>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 Validation Stage：审批 Step</h3>
+  <p>这一阶段换人了：由<b>经理</b>确认客户是不是 GoGoRoad 会员。经理的动作只有两个，通过或者拒绝。这正是 Approve/Reject 这种 Step 类型的用途。</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Validation Stage 里点 <span class="kbd">+ Step</span>，选 <b>Approve/Reject</b>。</li>
+    <li>把 Step 命名为 <code>Validate request information</code>。</li>
+    <li>系统会为这个 Step 自动创建一个 Process。点 Process 名字，改成 <code>Validate request</code>。</li>
+    <li>点选这个 Step，右侧属性面板切到 <b>Flow</b> 标签：
+      <ul>
+        <li><b>If approved then</b> 保持 <b>Continue</b>（通过就继续走主线）。</li>
+        <li><b>If rejected then</b> 选 <b>Change Stage</b>，<b>To</b> 选 <b>Approval Rejection</b>（拒绝就跳到备选阶段）。</li>
+      </ul>
+    </li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Approve/Reject Step</b>：一种 Assignment，运行时给指定用户显示 Case 信息和两个按钮 <span class="kbd">Approve</span> / <span class="kbd">Reject</span>。</li>
+    <li><b>Flow 标签</b>：定义两个分支各自的去向。可选 Continue（继续下一步）、Change Stage（跳到某个 Stage）、Resolve（直接结案）。</li>
+    <li><b>Alternate Stage（备选阶段）</b>：官方文档明确写道，添加 Approve/Reject Step 会<b>自动</b>在生命周期里创建一个 Alternate Stage，用来承接拒绝路径。这就是验收表里 Approval Rejection 的来源。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充：自动创建的 Alternate Stage 长什么样</b>
+    按 Pega Platform '25 的标准行为，添加 Approve/Reject Step 后，主线下方会出现一个名为 <b>Approval Rejection</b> 的 Alternate Stage。它的名字和验收表一致，<b>不要改</b>。
+    但它里面默认的 Process 和 Step 名称、数量与验收表不一定一致，需要在 1.7 里手动补齐。如果你的实例里没有自动出现这个 Stage，就手动添加：点主线下方的 <span class="kbd">+ Add alternate stage</span>，命名为 Approval Rejection。
+  </div>
+  <div class="box">
+    <b>注意：Route to 不用改</b>
+    属性面板 General 标签里有 <b>Route to</b>（把任务分给谁）。本 Challenge 用 Persona 来表达"经理负责这一阶段"（见 1.8），不要求配置 Route to，保持默认的 Current user 即可。
+    Route to 和 Persona 的区别见第 2 节的易混点卡片。
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 Service Stage：选服务商</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Service Stage 里点 <span class="kbd">+ Step</span> → <b>Collect information</b>，命名为 <code>Select service provider</code>。</li>
+    <li>把自动生成的 Process 改名为 <code>Assign service provider</code>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <p>这是整个 Challenge 里最简单的一步，一个 Stage、一个 Process、一个 Collect information Step。它的价值在于让你看清三层结构的最小形态：<b>再简单的 Stage 也必须有一个 Process 包着 Step</b>，Step 不能直接挂在 Stage 下。</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Stage：Service</div></div>
+    <div class="lvl process"><div class="t">Process：Assign service provider</div></div>
+    <div class="lvl step"><div class="t">Step：Select service provider</div><div class="d">Collect information · Assignment · CSR 来做</div></div>
+  </div>
+
+  <!-- 1.6 -->
+  <h3 id="t1-6">1.6 Resolution Stage：开票与发邮件</h3>
+  <p>最后一段有两个动作：CSR <b>复核</b>服务摘要（人做），然后<b>把发票发给客户</b>（系统做）。一人一机，正好对应 02 模块说的两大类 Step。</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Resolution Stage 里点 <span class="kbd">+ Step</span> → <b>Collect information</b>，命名为 <code>Review service summary</code>。</li>
+    <li>把自动生成的 Process 改名为 <code>Invoice customer</code>。</li>
+    <li>在同一个 Process 里再点 <span class="kbd">+ Step</span>，展开 <b>Automations</b>，选 <b>Send email</b>，命名为 <code>Send receipt to customer</code>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">Step</th><th>类型</th><th>谁执行</th><th>运行时表现</th></tr>
+    <tr><td>Review service summary</td><td>Collect information</td><td>人（CSR）</td><td>出现一个表单等 CSR 填写、提交</td></tr>
+    <tr><td>Send receipt to customer</td><td>Send email（Automation）</td><td>系统</td><td>Case 走到这里时自动发一封邮件，不停顿</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充：Send email Step 的属性面板</b>
+    点选 Send email Step，右侧会要求填 <b>Send to</b>（收件人，可选 Case 里的邮箱字段或固定地址）、<b>Subject</b>（主题）和 <b>Message</b>（正文，可插入 Case 字段）。
+    验收标准只检查 Step 存在且类型正确，收件人和正文可以先不填，或随手填一个占位值；实例里一般也没有配置真实邮件服务器。留空会在生命周期图上显示一个错误标记，属于 02 模块 Topic 4 讲的"草稿模式下允许存在的配置错误"，不影响本 Challenge 判分。
+  </div>
+
+  <!-- 1.7 -->
+  <h3 id="t1-7">1.7 Approval Rejection：备选阶段</h3>
+  <p>1.4 里经理点 Reject 后，Case 跳到这个 Alternate Stage。业务上要做两件事：CSR 记录拒绝原因，然后系统给客户发拒绝邮件。结构和 Resolution Stage 一样，一个人做的 Step 加一个系统做的 Step。</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>找到主线下方的 <b>Approval Rejection</b> Stage（1.4 自动创建的，或手动添加的）。</li>
+    <li>把它里面的 Process 改名为 <code>Reject request</code>。如果 Process 里已有默认 Step，直接改名；没有就新增。</li>
+    <li>确保 Process 里有两个 Step：<b>Collect information</b> 类型的 <code>Identify reason for rejection</code>，以及 <b>Automations → Send email</b> 类型的 <code>Send rejection email</code>。</li>
+    <li>多余的默认 Step 要删掉，Step 数量和验收表对不上也会判错。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Alternate Stage</b> 不在主线上，只有满足条件（这里是"经理拒绝"）才进入。它让主线保持干净，例外路径单独一行。</li>
+    <li>Alternate Stage 之所以能被进入，靠的是 1.4 里 Flow 标签的 <b>Change Stage → Approval Rejection</b>。两边配置缺一个，拒绝路径就断了。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充：Approval Rejection 完成后 Case 去哪</b>
+    验收标准不要求，但按 Pega 标准做法，拒绝路径走完应该<b>结案</b>：点选 Approval Rejection Stage，在属性面板里把 Stage 完成后的去向设为 <b>Resolve the case</b>，状态可选 Resolved-Rejected。
+    否则 Case 会停在这个 Stage 里等人手动处理。这一点在 02 模块 Topic 2 的"补充：属性面板里的三个转换选项"里讲过。
+  </div>
+
+  <!-- 1.8 -->
+  <h3 id="t1-8">1.8 给每个 Stage 配 Persona</h3>
+  <p>生命周期搭完了，但图上还看不出"哪一段是谁干的"。Persona 就是用来在设计图上标出参与者的。</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Life Cycle 视图里，每个 Stage 方块下方有一块 <b>Personas &amp; Channels</b> 区域，里面有 <span class="kbd">+ Add Persona</span>。</li>
+    <li>点 Create Stage 下面的 Add Persona，从列表里选 <b>CSR</b>。列表里如果没有 CSR，选 <b>New Persona</b>，名字填 <code>CSR</code>，挑一个头像，提交。</li>
+    <li>Validation Stage 选 <b>Manager</b>（同样没有就新建）。</li>
+    <li>Service、Resolution、Approval Rejection 三个 Stage 都选 <b>CSR</b>。</li>
+    <li>点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Persona（角色画像）</b>：应用里的一类用户，例如 CSR、Manager。它回答"这类人在流程里扮演什么角色、能用哪些渠道"。</li>
+    <li><b>Persona 与 Stage 的关联</b>：官方文档称之为一种"<b>草稿关系（draft relationship）</b>"，作用是让生命周期图直观显示各阶段的参与者，并默认把 Persona 挂到应用里排第一的 web Channel 上。要让这类用户真的能登录操作，还需要后续给 Persona 授权 Channel。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 03 模块的衔接</b>
+    03 模块讲的是"把真人邀请进应用并指定 Persona"。本 Challenge 反过来，是在<b>设计 Case Type 时</b>先声明每个 Stage 由哪个 Persona 负责。两者合起来才完整：设计图上说 Validation 由 Manager 负责，然后邀请一个真实经理并赋予 Manager Persona，这个人登录后才能处理 Validation 阶段的任务。
+    在 Dev Studio 里，Persona 对应的是 <b>Access Group</b>。
+  </div>
+
+  <!-- 1.9 -->
+  <h3 id="t1-9">1.9 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点右上角 <span class="kbd">Save</span>。保存时 App Studio 会对没有配置错误的 Process 自动关闭草稿模式。</li>
+    <li>想看运行效果，点 <span class="kbd">Preview</span> 走一遍 Case：先看到 Create request 的四屏表单，再是付款信息，然后 Case 进入 Validation 等待审批。</li>
+    <li>回到 Challenge 页面，按 Acceptance criteria 逐行核对名称和类型，然后提交 Challenge。</li>
+  </ol>
+  <div class="box">
+    <b>注意：不要用 Save and run</b>
+    官方文档专门提醒：频繁使用 <b>Save and run</b> 会反复保存 Case Type，在团队开发时可能覆盖别人的改动。测试时用 <b>Preview</b>。虽然本 Challenge 是单人实例，但养成习惯很重要。
+  </div>
+  <div class="box extra">
+    <b>补充：常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>Approval Rejection 没有自动出现</td><td>点主线下方 Add alternate stage 手动添加，名字必须完全一致。</td></tr>
+      <tr><td>Identify customer 等被建成了独立 Step，而不是表单里的一屏</td><td>你在 Process 外面点了 + Step。应该点 Multi-step Form 内部的 + Form Step。删掉重加。</td></tr>
+      <tr><td>Send email Step 上有红色错误标记</td><td>收件人或正文为空。草稿模式下允许存在，不影响判分；想消掉就填一个占位值。</td></tr>
+      <tr><td>Persona 列表里没有 CSR / Manager</td><td>选 New Persona 新建，名字要和验收表一致。</td></tr>
+      <tr><td>Process 名字和 Step 名字重复（如 Enter payment information）</td><td>这是验收表的要求，不是错误。Process 和 Step 是两层，允许同名。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 自测 -->
+  <h3 id="t1-q">1.10 自测</h3>
+  <details class="quiz"><summary>Q1. Identify issue、Identify customer、Identify location、Identify vehicle 四项，在 Case Life Cycle 里算几个 Step？为什么？</summary>
+    <div class="ans">算 <b>1 个</b>。它们是同一个 Multi-step Form（Create request）里的四屏 Form Step，由同一个 CSR 一次填完，对应生命周期里的一个 Assignment。</div></details>
+  <details class="quiz"><summary>Q2. 验收表里哪两个 Step 是系统执行的？它们的类型叫什么？</summary>
+    <div class="ans"><b>Send receipt to customer</b> 和 <b>Send rejection email</b>，类型都是 <b>Send email</b>，属于 Automations（自动化 Step），运行时不停顿、不需要人操作。</div></details>
+  <details class="quiz"><summary>Q3. Approval Rejection 这个 Stage 是怎么来的？它属于哪一类 Stage？</summary>
+    <div class="ans">添加 <b>Approve/Reject</b> Step 时系统<b>自动创建</b>的（也可手动添加），属于 <b>Alternate Stage</b>，只在经理点 Reject 且 Flow 标签配置了 Change Stage → Approval Rejection 时才进入。</div></details>
+  <details class="quiz"><summary>Q4. Validation Stage 要由经理负责，本 Challenge 用什么方式表达？在哪里配置？</summary>
+    <div class="ans">用 <b>Persona</b>。在 Life Cycle 视图中 Validation Stage 下方的 <b>Personas &amp; Channels</b> 区域点 Add Persona，选 <b>Manager</b>。不是通过 Step 的 Route to。</div></details>
+  <details class="quiz"><summary>Q5.（补充）测试 Case Type 时，为什么建议用 Preview 而不是 Save and run？</summary>
+    <div class="ans">Save and run 每次都会<b>保存 Case Type</b>，团队开发时可能覆盖其他开发者的改动。Preview 只运行不保存。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Challenge</td><td>挑战</td><td>Academy 里需要在真实 Pega 实例中动手完成、按验收标准自动判分的练习。</td></tr>
+    <tr><td>Acceptance criteria</td><td>验收标准</td><td>Challenge 判分依据，名称和类型必须完全一致。</td></tr>
+    <tr><td>Case Type</td><td>案例类型</td><td>一类业务事务的模板，本次是 Assistance Request。</td></tr>
+    <tr><td>Standard template</td><td>标准模板</td><td>新建 Case Type 时从空白生命周期开始，而不是用 GenAI 生成。</td></tr>
+    <tr><td>Life Cycle（视图）</td><td>生命周期视图</td><td>App Studio 中 Case Type 的 Workflow 标签下，用来画 Stage / Process / Step 的画布。</td></tr>
+    <tr><td>Primary Stage</td><td>主阶段</td><td>主线上的阶段：Create、Validation、Service、Resolution。</td></tr>
+    <tr><td>Alternate Stage</td><td>备选阶段</td><td>例外路径的阶段：Approval Rejection。</td></tr>
+    <tr><td>Process</td><td>流程</td><td>Stage 内一组相关 Step 的集合。</td></tr>
+    <tr><td>Multi-step Form</td><td>多步骤表单</td><td>一种 Process 类型，多屏、一人、一个 Assignment。</td></tr>
+    <tr><td>Form Step</td><td>表单页</td><td>Multi-step Form 里的一屏，不算独立 Step。</td></tr>
+    <tr><td>Collect information</td><td>收集信息</td><td>最常用的 Step 类型，生成表单等用户填写。</td></tr>
+    <tr><td>Approve/Reject</td><td>审批</td><td>Step 类型，给用户 Approve / Reject 两个按钮，两条分支各自配置去向。</td></tr>
+    <tr><td>Send email</td><td>发送邮件</td><td>Automations 组里的 Step 类型，系统自动发邮件。</td></tr>
+    <tr><td>Automation</td><td>自动化</td><td>由系统执行、不需要人操作的 Step 的统称。</td></tr>
+    <tr><td>Assignment</td><td>分派 / 任务</td><td>需要人完成的 Step 的统称，Collect information 和 Approve/Reject 都是。</td></tr>
+    <tr><td>Flow（标签）</td><td>流向</td><td>Approve/Reject Step 属性面板里定义"通过 / 拒绝之后去哪"的标签页。</td></tr>
+    <tr><td>Change Stage</td><td>变更阶段</td><td>Flow 里的一个选项，把 Case 送到指定 Stage。</td></tr>
+    <tr><td>Route to</td><td>分派给</td><td>Step 属性里指定运行时由哪个用户 / 队列处理，本 Challenge 不要求配置。</td></tr>
+    <tr><td>Persona</td><td>角色画像</td><td>应用中的一类用户；挂在 Stage 上表示这一阶段的参与者。</td></tr>
+    <tr><td>Personas &amp; Channels</td><td>角色与渠道</td><td>Life Cycle 视图中每个 Stage 下方的区域，用来 Add Persona。</td></tr>
+    <tr><td>Preview</td><td>预览</td><td>不保存、直接运行 Case Type 看效果。</td></tr>
+    <tr><td>Draft mode</td><td>草稿模式</td><td>Process 默认状态，有配置错误也能运行。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Form Step vs Collect information Step</h4>
+      <p>Form Step 是 Multi-step Form 里的一屏，多屏合起来才算一个 Step；Collect information 是独立的 Step，一个就是一个 Assignment。Create request 里的四项是前者，Enter payment information 是后者。</p>
+    </div>
+    <div class="card">
+      <h4>Approve/Reject Step vs Approval Rejection Stage</h4>
+      <p>前者是 Validation Stage 里的一个 Step，经理在这里点按钮；后者是一个 Alternate Stage，点了 Reject 之后 Case 跳过去的地方。一个是"决定"，一个是"决定之后的去处"。</p>
+    </div>
+    <div class="card">
+      <h4>Persona vs Route to</h4>
+      <p>Persona 挂在 Stage 上，是<b>设计图上的标注</b>，说明这一阶段由哪类人参与；Route to 配在 Step 上，是<b>运行时的分派规则</b>，决定任务真正落到谁的工作列表。本 Challenge 只要求前者。</p>
+    </div>
+    <div class="card">
+      <h4>Preview vs Save and run</h4>
+      <p>Preview 只运行不保存，随时可用；Save and run 每次都保存 Case Type，团队开发时可能覆盖别人的工作。官方文档明确建议用 Preview。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Self-check</span></h2>
+  <p>Challenge 是自动判分的，提交前对着这张清单过一遍。每一条都能在 Life Cycle 视图里直接看到。</p>
+
+  <h3>结构核对</h3>
+  <ul>
+    <li>☐ Case Types 列表里有 <b>Assistance Request</b>，且是用 Standard 模板建的。</li>
+    <li>☐ 主线上从左到右恰好四个 Stage：<b>Create → Validation → Service → Resolution</b>，没有多余的 Stage。</li>
+    <li>☐ 主线下方有一个 Alternate Stage，名字是 <b>Approval Rejection</b>。</li>
+    <li>☐ Create Stage 里有两个 Process：<b>Create request</b>（Multi-step Form）和 <b>Enter payment information</b>。</li>
+    <li>☐ Create request 里有且只有四屏：Identify issue、Identify customer、Identify location、Identify vehicle，顺序正确。</li>
+    <li>☐ Enter payment information Process 里有一个同名的 Collect information Step。</li>
+    <li>☐ Validation Stage 里 Process 叫 <b>Validate request</b>，Step 叫 <b>Validate request information</b>，类型是 Approve/Reject。</li>
+    <li>☐ Service Stage 里 Process 叫 <b>Assign service provider</b>，Step 叫 <b>Select service provider</b>。</li>
+    <li>☐ Resolution Stage 里 Process 叫 <b>Invoice customer</b>，含 Review service summary（Collect information）和 Send receipt to customer（Send email）。</li>
+    <li>☐ Approval Rejection 里 Process 叫 <b>Reject request</b>，含 Identify reason for rejection（Collect information）和 Send rejection email（Send email）。</li>
+  </ul>
+
+  <h3>Persona 核对</h3>
+  <ul>
+    <li>☐ Create、Service、Resolution、Approval Rejection 四个 Stage 下方都显示 <b>CSR</b>。</li>
+    <li>☐ Validation Stage 下方显示 <b>Manager</b>。</li>
+  </ul>
+
+  <h3>连线与保存</h3>
+  <ul>
+    <li>☐ Validate request information 的 Flow 标签：If rejected then = Change Stage → Approval Rejection。</li>
+    <li>☐ 已点 Save，右上角没有未保存提示。</li>
+    <li>☐（可选）用 Preview 走了一遍，能看到四屏表单和付款表单，之后 Case 停在 Validation 等审批。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    判分对大小写和空格敏感。容易错的几个：<b>Approval Rejection</b>（两个词都大写）、<b>Identify vehicle</b>（vehicle 小写）、<b>Send receipt to customer</b>（不是 Send invoice）。建议直接从验收表复制粘贴。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：04. Module "Pega Center-out architecture"。它讲的"先建中心的 Case，再往外接 UI 和集成"，就是你这次先搭生命周期、暂不管界面字段的原因。</li>
+    <li><b>路线上的下一项</b>：<a href="06.Pega-GenAI-in-Pega-Platform.html">06. Module "Pega GenAI in Pega Platform"</a>（本 Challenge 的 Standard 与 Autopilot 生成的对比在它的 <a href="06.Pega-GenAI-in-Pega-Platform.html#t2-5">2.5</a>）。介绍 Pega 的 GenAI 能力，其中就包括 1.1 补充框里提到的"用 GenAI 生成 Case Type"选项。</li>
+    <li><b>本 Challenge 所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（本 Challenge 的理论基础：三层结构、Primary / Alternate Stage、Multi-step Form、草稿模式），
+      <a href="03.Inviting-users-to-an-application.html">03. Inviting users to an application</a>（Persona 是什么、怎样把真人挂到 Persona 上，与本页 1.8 衔接），
+      <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a>（为什么 Case 是应用的中心），
+      <a href="01.Low-code-defined.html">01. Low-code defined</a>（App Studio 与低代码开发的定位）。</li>
+    <li><b>后续会深入的模块</b>：<a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a> 和 <a href="14.Creating-Views.html">14. Challenge "Creating Views"</a>（给本次建的 Step 加字段和界面）、<a href="16.Routing-Assignments-to-users.html">16. Routing Assignments to users</a>（Route to 的真正用法）、<a href="17.Designing-an-approval-Process.html">17. Designing an approval Process</a>（Approve/Reject 的完整配置）、<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html">29. Automation shapes in the Case Life Cycle</a>（Automations 菜单里全部 18 个 Step 的用途和用例）、<a href="30.Automating-workflow-decisions.html">30. Automating workflow decisions</a>（本页 1.3 Create Stage 的流程图是那页讲 Flow Action 的例子）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：
+      <a href="10.The-Data-Model.html">10. The Data Model</a>（Identify customer、Identify vehicle 背后需要的 Customer、Vehicle 两个 data object），
+      <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（怎样把这些 data object 接到 Assistance Request 上），
+      <a href="12.Designing-the-Data-Model.html">12. Designing the Data Model</a>（GoGoRoad 三部曲第二部，直接在本次建的 Assistance Request 上加数据模型），
+      <a href="13.Application-user-interface-design.html">13. Application user interface design</a>（本次每个 Step 自动带的同名 Form View，在那里有完整讲解），
+      <a href="25.Streamlining-Case-Workflows.html">25. Challenge "Streamlining Case Workflows"</a>（GoGoRoad 三部曲第三部：把本次 1.4 留下的 Route to = Current user 改成经理 Work Queue，并给 Validate request、Select service provider 两个 Step 配 SLA）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做完一遍拿到判分后，<b>重开一个实例再做第二遍，这次不看本页，只看验收表</b>。第二遍的目标是把"在哪里点什么"变成肌肉记忆：Stage 的加号在哪、Multi-step Form 和普通 Process 从哪个菜单进、Persona 区域在 Stage 的哪一侧。
+    后面的 Challenge（12、14、25）都建在同一个 GoGoRoad 应用上，这些操作会反复出现。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Building a Case Life Cycle」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

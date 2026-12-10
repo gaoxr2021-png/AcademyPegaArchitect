@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application Rulesets</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application Rulesets</div>
+  <div class="sub">Senior System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="04.Application-Rulesets.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Application and production Rulesets</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ルールセットとは</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Application Rulesets：ウィザードが何を作るか</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Production Rulesets：本番で直接変える</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 2 か所の設定とその決まり</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Ruleset validation</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 何を、いつ検証するか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Application Validation（AV）</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Ruleset Validation（RV）</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Prerequisites の書き方</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ AV と RV を混ぜる</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ベストプラクティス</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li><a href="#t3">3. The Ruleset list</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 検証は設計時、リストは実行時</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Ruleset list をどこで見るか</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ ログイン時にどう組み立てられるか</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 完全な 8 つの層</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">5. モジュール総合問題</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Application Rulesets</h1>
+  <div class="cn">アプリケーションのルールセット：整理、検証、実行時のリスト —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">約 35 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Installation and Deployment</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>02、03 で扱ったのは「ルールセットのバージョンを上げる」ことでしたが、このモジュールは一歩さがって問います：<b>1 つのアプリケーションには実際どんなルールセットがあり、だれがだれを参照でき、実行時にはどんな順番で探すのか</b>。答えは 3 つの Topic に対応しています：ルールセットには <b>Application Ruleset</b> と、本番で変えられる <b>Production Ruleset</b> がある。設計時は <b>Ruleset validation</b>（AV / RV の 2 つのモード）で参照が空振りしないようにする。実行時はログインのときに組み立てられる <b>Ruleset list</b> がどれを先に探すかを決める。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>ルールセットの用途を説明する。</li>
+    <li>1 つのアプリケーションの中でルールセットがどう整理されているかを説明する。</li>
+    <li>2 つのルールセットの検証のモード（AV / RV）をくらべる。</li>
+    <li>Ruleset list がどう組み立てられるかを言える。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/application-rulesets/v8/in/92306/92331" target="_blank">Module: Application Rulesets (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Application and production Rulesets</td><td><a href="https://academy.pega.com/topic/application-and-production-rulesets/v7/in/92306/92331/93221" target="_blank">Topic: Application and production Rulesets (v7)</a></td><td>15 min</td></tr>
+    <tr><td>2. Ruleset validation</td><td><a href="https://academy.pega.com/topic/ruleset-validation/v6/in/92306/92331/93221" target="_blank">Topic: Ruleset validation (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. The Ruleset list</td><td><a href="https://academy.pega.com/topic/ruleset-list/v6/in/92306/92331/93221" target="_blank">Topic: The Ruleset list (v6)</a></td><td>5 min</td></tr>
+    <tr><td>1.3 / 1.4 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/production-rulesets.html" target="_blank">Docs: Production Rulesets</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-advanced-app-settings.html" target="_blank">Docs: Configuring advanced application settings</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/define-runtime-configuration-for-access-group.html" target="_blank">Docs: Defining a run-time configuration for an Access Group</a>（検索で追加取得、セットの Challenge 05 と共用）</td><td>—</td></tr>
+    <tr><td>2.1 / 2.3 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/ruleset-validation-modes.html" target="_blank">Docs: Ruleset validation modes</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-ruleset-version-settings.html" target="_blank">Docs: Configuring Ruleset version settings</a>（02 番で取得済み）</td><td>—</td></tr>
+    <tr><td>3.4 の補足の根拠</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/ruleset-list-layers.html" target="_blank">Docs: Ruleset list layers</a>（検索で追加取得）</td><td>—</td></tr>
+    <tr><td>5. モジュール総合問題</td><td>Module Quiz（Academy でオンライン受験が必要）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚で全体をつかむ</h3>
+  <p>3 つの Topic は、同じルールセットの群れを 3 つの時点で見たものです：</p>
+  <div class="flow">
+    <div class="st">アプリケーションを作るとき<br><small>ウィザードが Application Rulesets を作る</small></div><div class="arrow">→</div>
+    <div class="st process">開発のとき（保存のたび）<br><small>Ruleset validation：AV / RV</small></div><div class="arrow">→</div>
+    <div class="st alt">ログインのとき<br><small>Ruleset list を組み立てる</small></div><div class="arrow">→</div>
+    <div class="st res">実行のとき<br><small>ルール解決がリストの順番で探す</small></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Production Ruleset は 3 つの時点にまたがります：アプリケーションのレコードに登録し、アクセスグループで権限を与え、ログインのときにリストのいちばん上のいくつかの層に置かれます（3.4 の 4 番めの層）。</p>
+
+  <div class="box tip">
+    <b>CSA 27、このルートの 02 / 03 とのつながり</b>
+    「ルールセットはルールのアルバム」「Ruleset stack が Bob と Tanya に何が見えるかを決める」という入門版は、<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t2-1">CSA 27 の 2.1</a>、<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t2-3">2.3</a> で学びました。このモジュールの Ruleset list は、その stack の完全な組み立て方です。03 の Challenge で skim した HRApps、HRAppsInt、CreditCheck は、1.2 で言うウィザードが作ったものです（<a href="03.Skimming-a-Ruleset.ja.html#t2-3">03 の 2.3</a>）。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    このページの紫の補足の枠は 2 か所です：補足 1（1.3）原文は Production Ruleset が「委任されたルールによく使われる」と言うだけなので、委任されたルールが Production Ruleset に入るまでの全体の流れを補いました。補足 2（3.3）原ページは番号と図の対応なので、HRApps の場面で Operator Profile の Ruleset list がだいたいどう見えるかを補いました。1.4 の 2 か所の設定の場所、2.3 の RV の設定、3.4 の 8 つの層の順番は公式ドキュメントによるもので、原文の根拠に数えます。3 つの Topic の最後の "Check your knowledge" のインタラクティブな問題は取得できないため、このページの確認テストは同じ知識点にそって作ったものです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application and production Rulesets <span class="en">アプリケーションのルールセットと本番のルールセット</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Application Rulesets / Production Rulesets · 1.3、1.4 は公式ドキュメントで補足
+    <a href="https://academy.pega.com/topic/application-and-production-rulesets/v7/in/92306/92331/93221" target="_blank">原ページ ↗</a></div>
+
+  <p>まず 2 種類のルールセットを区別します：1 つはアプリケーションそのもののふるまいを入れ、アプリケーションといっしょに開発、テスト、デプロイされるもの。もう 1 つは、あるルールを本番の環境で直接変えられるように、わざわざ取っておくものです。</p>
+
+  <h3 id="t1-1">1.1 ルールセットとは</h3>
+  <p><b>ルールセット（Ruleset）</b>は関係するルールをまとめて入れる<b>入れもの</b>で、<b>バージョン管理つきのパッケージ</b>のようなものです：その中でアプリケーションのふるまいやロジックを実現するルールを定義し、整理し、管理します。02 のモジュールのバージョン管理も、03 の skim も、操作の対象はこれです。</p>
+  <div class="box tip">
+    <b>覚え方</b>
+    ルールは曲、ルールセットはアルバム、バージョン番号はアルバムの第何版か。アプリケーションが「どのアルバムを、どの版でかけるか」を決めます。
+  </div>
+
+  <h3 id="t1-2">1.2 Application Rulesets：ウィザードが何を作るか</h3>
+  <p><b>Application Ruleset</b> にはアプリケーションのふるまいを決めるルールが入り、関係するルールを開発、テスト、デプロイしやすい論理的な単位にまとめます。<b>New Application wizard はアプリケーションを作るときに、最初の Application Rulesets を作ります</b>（01 のモジュールの <a href="01.Creating-a-Pega-Platform-application.ja.html#t3-4">3.4</a> のウィザード）：既定では<b>2 つのアプリケーションのルールセット + 2 つの組織のルールセット</b>です。ほかのアプリケーションに移して再利用したい機能があれば、ルールセットを別に加えます。</p>
+  <p>原ページの番号付きの図の例（TGB 社の人事のアプリケーション）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">ルールセット</th><th style="width:20%">種類</th><th>何を入れるか</th></tr>
+    <tr><td><code>HRAppsV2</code>、<code>HRAppsV2Int</code></td><td>アプリケーションのルールセット</td><td>アプリケーション自身の設定</td></tr>
+    <tr><td><code>TGB</code>、<code>TGBInt</code></td><td>組織のルールセット</td><td>データ構造など、再利用できる組織の単位の資産</td></tr>
+    <tr><td><code>CreditCheck</code></td><td>ほかの用途のルールセット</td><td>身元調査をするコネクター（connector）の資産</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原文の Tip：ウィザードが作るルールセットのうち、名前が <b>Int</b> で終わるものには連携に関係するルールを入れます。図のアプリケーションは HRAppsV2 という名前ですが、03、05 の 2 つの Challenge のインスタンスではアプリケーションのルールセットは <code>HRApps</code> / <code>HRAppsInt</code> という名前です。インスタンスを正とします。</p>
+  <div class="box tip">
+    <b>01 のモジュールとのつながり</b>
+    組織のルールセットは <a href="01.Creating-a-Pega-Platform-application.ja.html#t1-3">01 の 1.3</a> の Organization Layer（TGB- の接頭辞）に当たり、アプリケーションのルールセットは Implementation Layer に当たります。CreditCheck のような「1 つのコネクターに 1 つのルールセット」というやり方は、01 の 2.6 で言う Integration Module の原型です。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ Production Rulesets：本番で直接変える</h3>
+  <p>なぜ必要か：ふつうのルールは「開発 → テスト → デプロイ」を通るので、割引のしきい値を 1 つ変えるだけでもリリースしなおす必要があります。業務の側がよく調整するルールもあり、リリースを待っていては遅すぎます。</p>
+  <p><b>Production Ruleset</b> は特別なルールセットで、<b>ある種類のルールを、アプリケーションをデプロイしなおさずに本番の環境で直接更新できるようにします</b>。</p>
+  <ul>
+    <li>いちばんよくある用途は<b>委任されたルール（delegated Rules）</b>ですが、本番でルールを変える必要のある場面ならどこでも使えます。</li>
+    <li>オペレーターは自分の<b>アクセスグループ</b>にこの Production Ruleset が並んでいてはじめてアクセスできます。</li>
+    <li>Production Ruleset には本番の環境で<b>少なくとも 1 つのロックされていないバージョン</b>があります。そうでないと変更を保存する場所がありません。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    ふつうのルールセットは本番ではすべてロックされています。<b>Production Ruleset は、本番でわざと鍵をかけずにおいた扉で、扉の鍵はアクセスグループで配ります</b>。
+  </div>
+  <div class="box extra">
+    <b>補足 1：委任されたルールはどうやって Production Ruleset に入るか</b>
+    Pega Platform の標準の動きでは次のように考えられます：開発者がまず委任するルール（よくあるのはデシジョンテーブル、Paragraph、Correspondence のようなもの）を定義し、それをあるアクセスグループに「委任（delegate）」します。業務のマネージャーは自分の画面でその委任されたルールを見て、変更して保存すると、変更はより高いバージョンとして Production Ruleset のロックされていないバージョンに保存されます。実行時には Production Ruleset が Ruleset list でアプリケーションのルールセットより上に並ぶので（3.4 の 4 番めの層）、マネージャーが変えたものが効きます。CSA 27 は Delegation をモジュール化の 3 つの大きなメリットの 1 つに挙げていて（<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t1-4">27 の 1.4</a>）、ここはそれがルールセットの面でどこに落ちつくかを示しています。
+  </div>
+
+  <h3 id="t1-4">1.4 2 か所の設定とその決まり</h3>
+  <p>Production Ruleset は<b>2 か所</b>に登録する必要があり、どちらが欠けてもいけません。以下は公式ドキュメントにそって整理したものです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">どこで</th><th style="width:36%">どう入り、どこに入れるか</th><th>役割</th></tr>
+    <tr><td><b>アプリケーションのレコード</b><br>（Application rule）</td><td>Dev Studio のヘッダーでアプリケーション名をクリック › <span class="kbd">Definition</span> › Definition タブで <b>Advanced</b> の区を開く › <span class="kbd">Add production Ruleset</span> › <b>Production Rulesets (customization)</b> にルールセットを入れる</td><td>「このアプリケーションにはどんな Production Ruleset があるか」を宣言する。<b>アプリケーションのすべての Production Ruleset がここに並ぶ</b></td></tr>
+    <tr><td><b>アクセスグループ</b></td><td>アクセスグループのフォーム › <b>Advanced</b> タブ › <b>Run time configuration</b> の区 › <b>Production Rulesets</b></td><td><b>このアクセスグループに委任された</b>ルールセットをそのメンバーに配る。ふつうはマネージャーに配り、ケースワーカーには配らない</td></tr>
+  </table>
+  </div>
+  <p>ドキュメントにあるいくつかの決まり：</p>
+  <ol>
+    <li><b>アクセスグループで選ぶルールセットのバージョンは、アプリケーションのレコードの Production Rulesets (customization) から選ぶべき</b>です。そのほうが安全で、アクセスグループを保存するときに警告も出ません。</li>
+    <li>Production Ruleset では<b>少なくとも 1 つのバージョンのロックを外しておきます</b>。</li>
+    <li>ベストプラクティス：<b>Work- のクラス（仕事のオブジェクトのクラス）を Production Ruleset に入れない</b>。</li>
+    <li>変えられるルールは<b>2 つ</b>定義します：1 つはふつうの、ロックされたアプリケーションのルールセットに。もう 1 つはより高いバージョンの、ロックされていない Production Ruleset に。実行時には後者が上に並び、優先して効きます。</li>
+    <li>ルールセットの考え方は<b>データのインスタンス（data instances）には当てはまりません</b>。</li>
+    <li>バージョンは全部書いても（<code>MORTGAGE:02-07-20</code>）、前半だけ書いても（<code>MORTGAGE:02-07</code>）かまいません。1 人のユーザーは同じルールセットについて<b>1 つの major バージョンにしかアクセスできません</b>。</li>
+    <li>アクセスグループのこの欄の複数の行には<b>順番があります</b>：ログインのときにこれらの項目が Ruleset list のいちばん上に加えられ、配列の行の順番がそのままリストの中での順番になります。developer などルールを変える人以外では、この欄は空にしておくべきです。</li>
+  </ol>
+  <div class="box">
+    <b>注意：2 本のドキュメントでのタブ名の呼び方</b>
+    Defining a run-time configuration for an Access Group は <b>Advanced</b> タブと書いています。Ruleset list layers はアクセスグループの <b>Layout</b> タブ、アプリケーションのレコードの <b>General</b> タブと書いていて、これは古い版の画面の呼び方です。'25 のセットの Challenge 05 も Advanced タブと Definition タブと書いているので、こちらの組を正とします。
+  </div>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. New Application wizard は既定でどんな種類のルールセットを作りますか？ 名前が Int で終わるものには何を入れますか？</summary>
+    <div class="ans"><b>2 つのアプリケーションのルールセット + 2 つの組織のルールセット</b>（HRAppsV2、HRAppsV2Int、TGB、TGBInt など）で、CreditCheck のようなほかの用途のルールセットがあることもあります。<b>Int</b> で終わるものには<b>連携</b>に関係するルールを入れます。</div></details>
+  <details class="quiz"><summary>Q2. Production Ruleset はどんな問題を解決しますか？ ふつうのアプリケーションのルールセットとのいちばんのちがいは？</summary>
+    <div class="ans">あるルールを<b>本番の環境で直接変え、デプロイしなおさずにすむ</b>ようにします。ちがい：本番で<b>少なくとも 1 つのロックされていないバージョン</b>があり、<b>アクセスグループ</b>を通じて特定の人に権限を与えます。</div></details>
+  <details class="quiz"><summary>Q3. Production Ruleset はどの 2 か所に登録しますか？</summary>
+    <div class="ans"><b>アプリケーションのレコード</b>の Definition タブの Advanced の区にある Production Rulesets (customization) と、<b>アクセスグループ</b>の Advanced タブの Production Rulesets です。</div></details>
+  <details class="quiz"><summary>Q4. 正しいか判断してください：便利なので、ケースタイプの Work- のクラスのルールも Production Ruleset に入れて、マネージャーが本番でフローを変えられるようにしてよい。</summary>
+    <div class="ans">まちがいです。ドキュメントのベストプラクティスは<b>Work- のクラスを Production Ruleset に入れない</b>ことです。</div></details>
+  <details class="quiz"><summary>Q5.（補足）マネージャーが本番で委任されたデシジョンテーブルを変えました。なぜ実行時にはアプリケーションのルールセットの元の版ではなく、マネージャーが変えたものが使われるのですか？</summary>
+    <div class="ans">変更は Production Ruleset のロックされていないバージョンに保存され、Production Ruleset は Ruleset list でアプリケーションのルールセットより<b>上</b>に並ぶ（4 番めの層 vs 5 番めの層）ので、ルール解決が先にそれを見つけるからです。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Ruleset validation <span class="en">ルールセットの検証</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Application validation mode / Ruleset validation mode / Ruleset prerequisites / Mixing application Ruleset validation modes / Ruleset validation best practices
+    <a href="https://academy.pega.com/topic/ruleset-validation/v6/in/92306/92331/93221" target="_blank">原ページ ↗</a></div>
+
+  <p>あるルールが別のルールを参照しているとき、アプリケーションを別のサーバーに移しても、参照されているルールはそこにあるでしょうか。Ruleset validation は、この問いに開発のときに前もって答えるものです。</p>
+
+  <h3 id="t2-1">2.1 何を、いつ検証するか</h3>
+  <ul>
+    <li><b>ルールを保存するたびに</b> Ruleset validation が行われます。</li>
+    <li>これによって、ルールセットが目的のシステムに移される（promote）とき、<b>参照されているルールがそこでも見つかる</b>ことが保証されます。</li>
+    <li><b>設計時にだけ働き、実行時のルール解決には影響しません</b>。</li>
+    <li>選んだモードは<b>そのルールセットのすべてのバージョンに効きます</b>。モードは 2 つ：<b>Application Validation（AV）</b>と <b>Ruleset Validation（RV）</b>です。</li>
+  </ul>
+  <p>ウィザードが作るルールセットには両方のモードがあります：<b>アプリケーションのルールを入れるルールセットは AV</b> で、設計時と実行時のちがいを減らします。<b>組織のルールセットは RV</b> で、移すときに前提のルールセットを厳しく検証します。</p>
+
+  <h3 id="t2-2">2.2 Application Validation（AV）</h3>
+  <p>AV のモードでは、ルールセットの中のルールは次のものを参照できます：<b>同じアプリケーション</b>の中のすべてのルールセットと、<b>どのビルトオンアプリケーション</b>のルールセットでも。今のアプリケーションのスタックの外にあるものや、<b>そのルールを定義したアプリケーションより上の層</b>にあるものは参照<b>できません</b>。</p>
+  <p>原文の例：Loan のアプリケーションは Loan common のアプリケーションの上に建っていて、ルールセットはすべて AV です。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">ルールセット（属するアプリケーション）</th><th>何を参照できるか</th></tr>
+    <tr><td><code>LoanPricing</code>（Loan）</td><td>並んでいるすべてのルールセット</td></tr>
+    <tr><td><code>LoanUnderwriting</code>（Loan）</td><td>並んでいるすべてのルールセット</td></tr>
+    <tr><td><code>LoanCandidate</code>（Loan common）</td><td>LoanCategory。Loan のアプリケーションのルールセットは参照<b>できない</b></td></tr>
+    <tr><td><code>LoanCategory</code>（Loan common）</td><td>LoanCandidate。Loan のアプリケーションのルールセットは参照<b>できない</b></td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>AV では同じアプリケーションの中のルールセットがたがいに依存できます</b>：LoanPricing は LoanUnderwriting を参照でき、その逆もできます。</li>
+    <li>AV のモードでは、<b>どのバージョンにアクセスできるかはアプリケーションが決めます</b>：たとえば LoanPricing:01-01-03 は LoanUnderwriting の 01-01-01 から 01-01-03 と、LoanCandidate、LoanCategory の 01-01-01 から 01-02-10 にアクセスできます。</li>
+    <li>リスク：<b>Application Definition を変えると、ルールが無効になることがあり</b>、無効なルールは実行時に深刻なエラーを起こしかねません。<b>Validation tool</b> でアプリケーションの中の無効なルールをすばやく見つけます。</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">ドキュメント Ruleset validation modes は 2 点を補っています：AV は今のアプリケーションの文脈の中だけで検証し、prerequisites を書く必要がないので、RV より速く検証できます。同じ AV のルールセットを複数のアプリケーションで使いたいときは、まずそれだけで 1 つのアプリケーションの層を作り、それらのアプリケーションをすべてその上に建てます。</p>
+
+  <h3 id="t2-3">2.3 Ruleset Validation（RV）</h3>
+  <p>RV のモードでは、<b>ルールセットのバージョンがそれぞれ、自分がどのルールセットのバージョンに依存するかを宣言します</b>（prerequisites）。前提に並んでいるもの（と前提の前提）だけが参照できます。</p>
+  <p>原文の例：<code>MyCo:01-01-01</code> は <code>MyCoInt:01-01-01</code> と <code>Customer:01-01-01</code> のルールを使っているので、この 2 つは前提に書かなければなりません。MyCo:01-01-01 が <code>Customer:01-01-03</code> を前提に書けば、Customer の 01-01-01 から 01-01-03 まですべて参照できます。</p>
+  <p>どこで設定するか（公式ドキュメント Configuring Ruleset version settings）：ルールセットのフォームを開き、<b>Validation mode</b> の区で <code>Application Validation</code> か <code>Ruleset Validation</code> を選びます。RV を選んだときは <b>Required Rulesets and versions</b> に前提のルールセットを入れます。</p>
+  <div class="two">
+    <div class="card"><h4>AV：アプリケーションが決める</h4><p>だれがだれを参照でき、どのバージョンが見えるかは<b>アプリケーションのレコード</b>（とビルトオンの関係）が決める。柔軟で、1 つのアプリケーションの中だけで使うルールセットに向く。</p></div>
+    <div class="card"><h4>RV：ルールセット自身が決める</h4><p>バージョンごとに<b>依存のリストを持っていて</b>、どのアプリケーションに入れられても同じ。厳しく、持ち運びができ、アプリケーションをまたいで再利用するルールセットに向く。</p></div>
+  </div>
+
+  <h3 id="t2-4">2.4 Prerequisites の書き方</h3>
+  <ul>
+    <li>RV のバージョンに<b>前提がなにもない</b>ときは、プラットフォームの基礎のルールセット <code>Pega-ProcessCommander</code> を前提に書きます。これはすべての製品のルールセットを並べているので、その下の製品のルールセットをさらに並べる必要はありません。</li>
+    <li>製品には既定で Pega-ProcessCommander の <b>99 のパッチバージョン</b>があり、これを前提にします：製品が 07-10-13 から 07-10-18 に上がっても前提を変える必要がなく、99 はその minor の中でいちばん高いパッチを自動で取ります。</li>
+    <li><b>前提は循環してはいけません</b>：Alpha:01-01-01 が Beta:01-01-01 を前提にしたら、Beta はもう Alpha を前提にできません。</li>
+  </ul>
+  <div class="box tip">
+    <b>覚え方</b>
+    RV の前提は 3 つ：<b>依存がなくても ProcessCommander を書く、バージョンは 99、ぐるぐる回さない</b>。2.2 とくらべると：AV はたがいの依存を許し、RV は循環を許しません。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ AV と RV を混ぜる</h3>
+  <p>AV と RV のルールセットは 1 つのアプリケーションのスタックの中に混ぜられます。ルールセットのリストを見るときの見分け方：</p>
+  <ul>
+    <li>名前の横に<b>角かっこが付いている</b>のが RV で、角かっこの中がその前提です。たとえば <code>MyCoPL [MyCo]</code>。</li>
+    <li><b>角かっこが付いていない</b>のが AV です。</li>
+  </ul>
+  <p>大事な決まり：<b>RV のルールセットは、自分の前提にない AV のルールセットを呼び出せません</b>。原ページの混在の例：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">ルールセット</th><th style="width:10%">モード</th><th>何を参照できるか</th></tr>
+    <tr><td><code>LoanPricing</code></td><td>AV</td><td>並んでいるすべてのルールセット</td></tr>
+    <tr><td><code>LoanUnderwriting</code></td><td>AV</td><td>LoanPricing を含むほかのすべてのルールセット</td></tr>
+    <tr><td><code>MyCoPL [MyCo]</code></td><td>RV</td><td>MyCo。LoanUnderwriting、LoanPricing は参照<b>できない</b></td></tr>
+    <tr><td><code>LoanCandidate</code></td><td>AV</td><td>MyCoPL、LoanUnderwriting、LoanPricing は参照<b>できない</b></td></tr>
+    <tr><td><code>LoanCategory</code></td><td>AV</td><td>MyCoPL、LoanUnderwriting、LoanPricing は参照<b>できない</b></td></tr>
+    <tr><td><code>MyCo [PRPC]</code></td><td>RV</td><td>PRPC（プラットフォーム）だけを参照できる</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    この表を読むときに問うのは 2 つだけ：<b>それは AV か RV か</b>（角かっこを見る）。AV なら「同じアプリケーション + 下の層のアプリケーション」を見て、RV なら角かっこの中の連なりだけを見ます。MyCoPL は Loan のアプリケーションに並んでいても RV なので、Loan のルールセットは 1 つも見えません。
+  </div>
+
+  <h3 id="t2-6">2.6 ベストプラクティス</h3>
+  <ol>
+    <li><b>複数のアプリケーションをまたいで使うように作ったルールセットにだけ RV を使う</b>（組織のルールセットなど）。持ち運びやすくなり、特定のアプリケーションへの依存も持ちこみません。</li>
+    <li><b>共通のルールセットのためにアプリケーションを作り</b>、ビルトオンでアプリケーションに取りこみます。</li>
+    <li><b>ロックされていない AV のルールセットは 1 つのアプリケーションにだけ入れる</b>。ほかのアプリケーションにはないルールを参照するのを避けるためです。</li>
+    <li>大事な変更やマイルストーンのあとで <b>Validation tool を 1 回走らせる</b>：アプリケーションのルールセットのリストやビルトオンアプリケーションを変えたとき、そしてロックやエクスポートの前。</li>
+  </ol>
+  <div class="box tip">
+    <b>02 / 03 とのつながり</b>
+    4 番めの「ロックやエクスポートの前」は、まさに 02 の Lock and roll と、あとの 10 / 11 のエクスポートです。03 の Challenge では Application Definition のルールセットのバージョンを変えました（<a href="03.Skimming-a-Ruleset.ja.html#t2-4">03 の 2.4</a>）。2.2 の説明どおりなら、この操作のあとで AV のルールセットの中のルールが無効になることがあるので、実際のプロジェクトでは Validation tool を 1 回走らせるべきです。
+  </div>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Ruleset validation はいつ行われますか？ 実行時にルールを探すことに影響しますか？</summary>
+    <div class="ans"><b>ルールを保存するたびに</b>行われ、<b>設計時</b>にだけ働き、<b>実行時のルール解決には影響しません</b>。</div></details>
+  <details class="quiz"><summary>Q2. ウィザードが作るアプリケーションのルールセットと組織のルールセットは、それぞれどの検証のモードですか？ なぜですか？</summary>
+    <div class="ans">アプリケーションのルールセットは <b>AV</b> で、設計時と実行時のちがいを減らします。組織のルールセットは <b>RV</b> で、移すときに前提を厳しく検証し、アプリケーションをまたいだ再利用をしやすくします。</div></details>
+  <details class="quiz"><summary>Q3. ルールセットのリストに <code>HRUtil [TGB]</code> と出ています。これはどのモードですか？ 同じアプリケーションの HRApps を参照できますか？</summary>
+    <div class="ans">角かっこ付き = <b>RV</b> で、前提は TGB です。HRApps は前提にないので<b>参照できません</b>。</div></details>
+  <details class="quiz"><summary>Q4. 正しいか判断してください：RV のモードでは、Alpha と Beta の 2 つのルールセットがおたがいを前提に書いてよい。</summary>
+    <div class="ans">まちがいです。<b>前提は循環してはいけません</b>。たがいの依存を許すのは AV（同じアプリケーションの中）です。</div></details>
+  <details class="quiz"><summary>Q5. ある RV のルールセットが業務のルールセットにまったく依存していません。前提はどう書きますか？ なぜ 99 のバージョンがすすめられるのですか？</summary>
+    <div class="ans"><b>Pega-ProcessCommander</b> を書き、バージョンは <b>99 のパッチ</b>を使います。99 はその minor の中でいちばん高いパッチを自動で取るので、製品のパッチが上がっても前提を変えずにすみます。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. The Ruleset list <span class="en">ルールセットのリスト</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 5 分 · 原ページの小見出し：The Ruleset list（1 節だけ、番号付きの対応図 1 枚を含む）· 3.4 は公式ドキュメントで補足
+    <a href="https://academy.pega.com/topic/ruleset-list/v6/in/92306/92331/93221" target="_blank">原ページ ↗</a></div>
+
+  <p>Topic 2 は「参照できるか」を扱い、この節は「実行時にどれを先に探すか」を扱います。</p>
+
+  <h3 id="t3-1">3.1 検証は設計時、リストは実行時</h3>
+  <p><b>Ruleset validation</b> はルールの開発とインポートを受けもち、<b>Ruleset list</b>（<b>Ruleset stack</b> とも呼ぶ）はルールの<b>実行時</b>の実行を受けもちます。検証は開発のときにすでに済んでいるので、実行時にシステムがルールセットをもう一度検証する必要はありません。</p>
+  <div class="two">
+    <div class="card"><h4>Ruleset validation</h4><p>設計時、保存のたび。「この参照は将来見つかるか」を問う。ルールセットの AV / RV の設定で決まる。</p></div>
+    <div class="card"><h4>Ruleset list</h4><p>実行時、ログインのたびに 1 回組み立てる。「こんなにあるルールセットのどれを先に探すか」を問う。アクセスグループ → アプリケーションのレコード → ビルトオンの連なりで決まる。</p></div>
+  </div>
+
+  <h3 id="t3-2">3.2 Ruleset list をどこで見るか</h3>
+  <ul>
+    <li><b>Operator › Profile</b>：今のオペレーターのこのセッションで、アプリケーションが使える Ruleset list を表示します。</li>
+    <li>ビルトオンアプリケーションを含む完全なリストは、<b>Ruleset list landing page</b> で見られます（原文の言い方）。</li>
+    <li><b>順番が大事</b>：ルール解決はリストの順番で探し、<b>上にあるほど優先度が高い</b>。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 ★ ログイン時にどう組み立てられるか</h3>
+  <p>Ruleset list は<b>オペレーターのログインのとき</b>にプラットフォームが組み立てます。出発点は<b>オペレーターのアクセスグループが参照しているバージョン付きのアプリケーションのレコード</b>です（少数の構成では、アクセスグループが requestor の定義、organization や division のレコードから来ます）。リストはアプリケーションのフォームで参照されているルールセットでできています。組み立て方は下から上へ積み重ねます：</p>
+  <div class="hier">
+    <div class="lvl top">⑤ Personal Ruleset（いちばん上）：チェックアウトの権限があるときに加わる。名前 = オペレーターの ID（例 SSA@TGB）で、その人がチェックアウトしたルールを入れる
+      <div class="lvl stage">④ 今のアプリケーションのルールセット：先に加わったものの上に積む
+        <div class="lvl process">③ ビルトオンアプリケーション：再帰的に処理し、アプリケーションごとのルールセットを先のものの上に積む
+          <div class="lvl step">② ビルトオンの連なりを下へたどり、PegaRULES のアプリケーションが見つかるまで続ける
+            <div class="lvl alt">① PegaRULES（最初に加わり、いちばん下）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">番号はこのページが「加わる順番」でふったものです：原図は上から下へ Ruleset list / Personal / Application / Built on / PegaRULES の 5 項目の説明です。ビルトオンアプリケーションが複数あるときの扱いは、ドキュメント Application stack hierarchy for multiple built-on applications を見てください。</p>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    <b>先に加わったものが下、あとから加わったものが上</b>：プラットフォームはいちばん先に置かれ、いちばん汎用なので、最後に見つかります。自分がチェックアウトしたものは最後に置かれ、いちばん具体的なので、最初に見つかります。これは 01 のモジュールの「上にいくほど具体的」という層の分け方と同じ向きです。
+  </div>
+  <div class="box extra">
+    <b>補足 2：HRApps の場面ではだいたいこう見える（原ページのここは番号付きの対応図）</b>
+    Pega Platform の標準の動きでは次のように考えられます：SSA@TGB が HRApps にログインすると、Operator › Profile のリストは上から下へだいたい：<code>SSA@TGB</code>（個人のルールセット、バージョンなし）→ Production Ruleset があればここ（05 の Challenge で加える <code>HRDelegatedRules:01-01</code> など）→ <code>HRApps</code>、<code>HRAppsInt</code>、<code>CreditCheck</code>、<code>TGB</code>、<code>TGBInt</code>（今のアプリケーション）→ ビルトオンアプリケーションのルールセット → PegaRULES の Pega- で始まる長い連なりのルールセット。具体的な名前と順番はインスタンスを正とします。
+  </div>
+
+  <h3 id="t3-4">3.4 完全な 8 つの層</h3>
+  <p>公式ドキュメント Ruleset list layers は、完全なリストの層の分け方を示しています（層、サブリスト、サブリストの中の順番のどれにも意味があります）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">層</th><th style="width:22%">種類</th><th>中身</th></tr>
+    <tr><td>1</td><td>Personal</td><td>オペレーターがチェックアウトしたルール。Operator ID の Security タブで <b>Allow Rule Checkout?</b> にチェックが入っている人だけにある。バージョンなしで、ログインのときに暗黙に加わる</td></tr>
+    <tr><td>2</td><td>Localized</td><td>ローカライズしたときだけある。名前に地域の接尾辞が付く（<code>_it_IT</code>、<code>_fr_CA</code> など）。ふつうは field value だけを入れる</td></tr>
+    <tr><td>3</td><td>Mobilized</td><td>モバイル向けの拡張をしたときだけある。名前に <code>_mobile</code> が付く</td></tr>
+    <tr><td>4</td><td><b>Production</b></td><td>アクセスグループの Production Rulesets に並んでいるバージョン</td></tr>
+    <tr><td>5</td><td>Application（current）</td><td>今のアプリケーションのレコードの Application Rulesets。ブランチのルールセットは分かれもとのルールセットのすぐ上に並ぶ。Component and shared Rulesets もある</td></tr>
+    <tr><td>6（複数の層もある）</td><td>Application（built-on）</td><td>今のアプリケーションが参照するビルトオンアプリケーションのルールセット。アプリケーションごとに 1 つの層</td></tr>
+    <tr><td>7</td><td>PegaRULES</td><td>最終的に土台にしている PegaRULES のアプリケーションに並んでいるルールセット（Pega-RULES は含まない）</td></tr>
+    <tr><td>8</td><td>Pega-RULES:NN-NN</td><td>基礎のルールセットのあるバージョン</td></tr>
+  </table>
+  </div>
+  <p>3.3 とくらべると：Academy の 5 項目の説明はこの表の簡略版で、触れていない 2 から 4 番めの層は、ローカライズ、モバイル化、Production Ruleset の設定をしたときだけ空でなくなります。4 番めの層が 5 番めの層より上にあることが、1.3 の「マネージャーが変えたものが優先して効く」理由です。</p>
+  <div class="box tip">
+    <b>CSA 23 とのつながり</b>
+    5 番めの層の「ブランチのルールセットは元のルールセットのすぐ上に並ぶ」は、<a href="../system-architect-v8/23.Team-application-development.ja.html#t2-3">CSA 23 の 2.3</a> のブランチがなぜ本線を上書きできるかを説明しています：同じ名前のルールがブランチにもあり、順位が高いので先に見つかるのです。
+  </div>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Ruleset list はいつ組み立てられますか？ どこから探しはじめますか？</summary>
+    <div class="ans"><b>オペレーターのログインのとき</b>です。オペレーターの<b>アクセスグループ</b>が参照している<b>バージョン付きのアプリケーションのレコード</b>から始めます。</div></details>
+  <details class="quiz"><summary>Q2. PegaRULES、今のアプリケーション、ビルトオンアプリケーション、個人のルールセットは、リストの中で上から下へどう並びますか？</summary>
+    <div class="ans">個人のルールセット → 今のアプリケーション → ビルトオンアプリケーション → PegaRULES。<b>先に加わったものが下</b>で、PegaRULES はいちばん先に加わり、いちばん下です。</div></details>
+  <details class="quiz"><summary>Q3. なぜ実行時に Ruleset validation をもう一度する必要がないのですか？</summary>
+    <div class="ans">検証は<b>開発のとき（保存のたび）</b>にすでに済んでいるので、実行時は Ruleset list が実行の順番を決めれば足りるからです。</div></details>
+  <details class="quiz"><summary>Q4. 正しいか判断してください：すべてのオペレーターのリストのいちばん上に、自分の ID の名前の個人のルールセットがある。</summary>
+    <div class="ans">まちがいです。<b>チェックアウトの権限がある</b>（Operator ID で Allow Rule Checkout? にチェックが入っている）オペレーターだけにあります。</div></details>
+  <details class="quiz"><summary>Q5.（補足）自分のこのセッションの Ruleset list はどこで見られますか？</summary>
+    <div class="ans"><b>Operator › Profile</b> です。ビルトオンを含む完全なリストは Ruleset list landing page でも見られます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Ruleset</td><td>ルールセット</td><td>関係するルールを入れる、バージョン管理つきの入れもの</td></tr>
+    <tr><td>Application Ruleset</td><td>アプリケーションのルールセット</td><td>アプリケーションのふるまいを決めるルールを入れる。ウィザードは既定で 2 つのアプリケーション + 2 つの組織のルールセットを作る</td></tr>
+    <tr><td>Organizational Ruleset</td><td>組織のルールセット</td><td>TGB、TGBInt のようなもので、再利用できる組織の単位の資産を入れる</td></tr>
+    <tr><td>Int suffix</td><td>Int の接尾辞</td><td>連携に関係するルールのルールセット</td></tr>
+    <tr><td>Production Ruleset</td><td>本番のルールセット</td><td>本番でロックされていないバージョンを残し、デプロイしなおさずにルールを直接変えられる</td></tr>
+    <tr><td>Production Rulesets (customization)</td><td>アプリケーションのレコードの本番のルールセットの欄</td><td>Definition タブの Advanced の区。アプリケーションのすべての本番のルールセットを並べる</td></tr>
+    <tr><td>Delegated Rule</td><td>委任されたルール</td><td>業務のユーザーにまかせて保守するルール。本番のルールセットに入れることがいちばん多い</td></tr>
+    <tr><td>Ruleset validation</td><td>ルールセットの検証</td><td>設計時、保存のたびに参照が届くかを確かめる。実行時には影響しない</td></tr>
+    <tr><td>Application Validation（AV）</td><td>アプリケーションの検証のモード</td><td>同じアプリケーションとビルトオンアプリケーションのルールセットを参照できる。たがいの依存を許す</td></tr>
+    <tr><td>Ruleset Validation（RV）</td><td>ルールセットの検証のモード</td><td>自分が宣言した前提だけを参照できる。リストでは角かっこ付き</td></tr>
+    <tr><td>Prerequisite</td><td>前提のルールセット</td><td>RV のバージョンが宣言する依存。循環してはいけない</td></tr>
+    <tr><td>Pega-ProcessCommander（99）</td><td>プラットフォームの基礎のルールセット</td><td>業務の依存がないときの前提。99 のパッチバージョンを使う</td></tr>
+    <tr><td>Validation tool</td><td>検証ツール</td><td>無効なルールをまとめて見つける。アプリケーションのレコードを変えたとき、ロックやエクスポートの前に走らせる</td></tr>
+    <tr><td>Ruleset list / Ruleset stack</td><td>ルールセットのリスト / スタック</td><td>ログインのときに組み立て、実行時に順番にルールを探す。上ほど優先</td></tr>
+    <tr><td>Personal Ruleset</td><td>個人のルールセット</td><td>オペレーターの ID の名前で、チェックアウトしたルールを入れる。リストのいちばん上</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Ruleset validation vs Ruleset list</h4><p>前者は<b>設計時</b>に「参照できるか」を受けもち、後者は<b>実行時</b>に「どれを先に探すか」を受けもつ。前者はルール解決に影響しない。</p></div>
+    <div class="card"><h4>AV vs RV</h4><p>AV は<b>アプリケーション</b>が見える範囲を決め、たがいの依存を許す。RV はルールセットが<b>自分で持つ前提</b>で決まり、循環を許さず、リストでは角かっこ付き。</p></div>
+    <div class="card"><h4>アプリケーションのルールセット vs Production Ruleset</h4><p>アプリケーションのルールセットは本番ではすべてロックされ、リリースとともに更新される。Production Ruleset はロックされていないバージョンを 1 つ残し、アクセスグループで権限を与え、リストではアプリケーションのルールセットより上に並ぶ。</p></div>
+    <div class="card"><h4>アプリケーションのレコードに登録 vs アクセスグループに登録</h4><p>アプリケーションのレコードは<b>アプリケーションにどんな</b>本番のルールセットがあるかを並べる。アクセスグループは<b>このグループの人たちに委任された</b>ものを並べ、前者から選ぶべき。両方の設定が必要。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy でオンライン受験する必要があります。ここでは場面を変えます：ある銀行のクレジットカード審査のアプリケーション CardApp で、組織は BNK です。</p>
+  <details class="quiz"><summary>Q1. New Application wizard で CardApp を作ると、既定でどんなルールセットができますか？</summary>
+    <div class="ans">2 つのアプリケーションのルールセット（<b>CardApp、CardAppInt</b>）と、2 つの組織のルールセット（<b>BNK、BNKInt</b>）です。</div></details>
+  <details class="quiz"><summary>Q2. この 4 つのルールセットの検証のモードはそれぞれ何ですか？</summary>
+    <div class="ans">CardApp、CardAppInt は <b>AV</b>、BNK、BNKInt は <b>RV</b> です。</div></details>
+  <details class="quiz"><summary>Q3. リスク管理部が本番で「自動で却下する信用スコアのしきい値」の表を自分で調整したいと言っています。どんな 3 つのことが必要ですか？</summary>
+    <div class="ans">① Production Ruleset（たとえば CardRisk）を作り、<b>ロックされていないバージョンを残す</b>。② CardApp のアプリケーションのレコードの Definition タブの Advanced の区にある <b>Production Rulesets (customization)</b> にそれを加える。③ リスク管理のマネージャーの<b>アクセスグループ</b>の Advanced タブの Production Rulesets にそれを加える。しきい値の表は、ロックされたアプリケーションのルールセットと Production Ruleset に 1 つずつあります。</div></details>
+  <details class="quiz"><summary>Q4. 審査のケースタイプのフローのルールも、その Production Ruleset に入れたいという人がいます。適切ですか？</summary>
+    <div class="ans">適切ではありません。ベストプラクティスは Production Ruleset に <b>Work- のクラスを入れない</b>ことです。</div></details>
+  <details class="quiz"><summary>Q5. BNK の中のあるルールが CardApp の中の Data Transform を参照しようとして、保存のときにエラーになりました。なぜですか？</summary>
+    <div class="ans">BNK は <b>RV</b> で、前提にあるルールセットしか参照できません。CardApp はその前提にありません（あるべきでもありません。組織の層があるアプリケーションに依存すべきではないからです）。</div></details>
+  <details class="quiz"><summary>Q6. チームが CardApp のビルトオンアプリケーションを別のバージョンに替えました。そのあと何をすべきですか？</summary>
+    <div class="ans"><b>Validation tool</b> を 1 回走らせます。CardApp のルールセットは AV で、見える範囲をアプリケーションが決めるので、アプリケーションのレコードやビルトオンを変えると、ルールが無効になることがあります。</div></details>
+  <details class="quiz"><summary>Q7. リスク管理のマネージャーがログインしたあと、その人の Ruleset list で CardRisk は CardApp の上と下のどちらに並びますか？ なぜですか？</summary>
+    <div class="ans"><b>上</b>です。Production は 4 番めの層で、今のアプリケーションは 5 番めの層です。ログインのときに、アクセスグループの Production Rulesets がリストのいちばん上に加えられます。だから、その人が変えたしきい値の表が先に見つかります。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge をやってみる：<a href="05.Configuring-application-Rulesets.ja.html">05. Configuring application Rulesets</a></b>（1 Task、5 min）：HRApps に Production Ruleset <code>HRDelegatedRules</code> を加え、アプリケーションのレコードとアクセスグループの 2 か所に登録します。ちょうどこのページの 1.4 をひととおりやることになります。</li>
+    <li><b>ルートの 1 つ前の項目</b>：<a href="03.Skimming-a-Ruleset.ja.html">03. Challenge "Skimming a Ruleset"</a>（skim した HRApps、HRAppsInt、CreditCheck が 1.2 のアプリケーションのルールセットです）。</li>
+    <li><b>このモジュールが属する Mission</b>：Application Development Intermediate v6。原ページでは Application Development Advanced v1 にも属すると表示されています。</li>
+    <li><b>このディレクトリにある関係するノート</b>：<a href="01.Creating-a-Pega-Platform-application.ja.html">01 Creating a Pega Platform application</a>（ウィザードと層の分け方、1.2 と対応）、<a href="02.Application-versioning.ja.html">02 Application versioning</a>（ルールセットのバージョン管理。2.6 の「ロックやエクスポートの前に Validation tool を走らせる」）。</li>
+    <li><b>CSA ルートの関係するノート</b>：<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t2-3">CSA 27 の 2.3 Ruleset stack</a>（リストの入門版）、<a href="../system-architect-v8/27.Creating-a-Rule.ja.html#t1-4">27 の 1.4</a>（Delegation）、<a href="../system-architect-v8/23.Team-application-development.ja.html#t2-3">CSA 23 の 2.3</a>（ブランチのルールセットがリストのどこに並ぶか）。</li>
+    <li><b>このあと深く扱うモジュール</b>：<a href="06.Circumstancing-Case-processing.ja.html">06 Circumstancing Case processing</a>（同じ名前のルールが条件によって複数のバージョンを持つ。その 4.5 で言う「いちばん高いルールセット」は 3.3 のリストの中でくらべる）、<a href="09.Rule-resolution.ja.html">09 Rule resolution</a>（3.3 のリストが組み立てられたあと、ルール解決がその中でクラス、バージョン、条件によってどう 1 つのルールを選ぶか）、<a href="10.Application-migration.ja.html">10 Application migration</a>（2.1 で言う「目的のシステムに移す」）。</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="45.Debugging-system-performance.ja.html#t2-6">45 の 2.6</a>（ルールセットをアプリケーションにまとめ、1 つのルールセットを複数のアプリケーションに入れないと、ルールの組み立てが減る）。</li>
+    <li><b>このディレクトリであとから作った関係するノート</b>：<a href="49.Blending-Traditional-UI-and-Constellation.ja.html#t1-3">49 の 1.3</a>（ビルトオンを変えたらログアウトしてログインしなおす。まさに 3.3 の「ログインのときにルールセットのリストを組み立てる」）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のすすめ</b>
+    05 の Challenge をやるときは、設定の前とあとで 1 回ずつ Operator › Profile の Ruleset list を見て（設定のあとはログインしなおす）、HRDelegatedRules がどの層に出てくるかを見つけ、3.4 の表とくらべて 4 番めの層にあることを確かめましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Application Rulesets」モジュール (v8) と公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

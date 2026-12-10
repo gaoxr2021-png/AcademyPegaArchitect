@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application Rulesets</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application Rulesets</div>
+  <div class="sub">Senior System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="04.Application-Rulesets.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Application and production Rulesets</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Ruleset 是什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Application Rulesets：向导建了哪些</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Production Rulesets：生产里直接改</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 两处配置与它们的规矩</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Ruleset validation</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 校验什么、什么时候校验</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Application Validation（AV）</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Ruleset Validation（RV）</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Prerequisites 的写法</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ AV 与 RV 混用</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 最佳实践</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li><a href="#t3">3. The Ruleset list</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 校验管设计时，列表管运行时</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 在哪看 Ruleset list</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 登录时怎么拼出来</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 完整的八层</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#quiz">5. 模块综合测验</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Application Rulesets</h1>
+  <div class="cn">应用的 Ruleset：组织、校验与运行时列表 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">约 35 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Installation and Deployment</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25 / '26</span>
+  </div>
+
+  <p>02、03 讲的是"给 Ruleset 升版本"，这个模块退一步问：<b>一个应用里到底有哪些 Ruleset，它们之间谁能引用谁，运行时又按什么顺序找？</b>答案对应三个 Topic：Ruleset 分 <b>Application Ruleset</b> 和可在生产里改的 <b>Production Ruleset</b>；设计时靠 <b>Ruleset validation</b>（AV / RV 两种模式）保证引用不落空；运行时靠登录时拼出来的 <b>Ruleset list</b> 决定先找谁。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 Ruleset 的用途。</li>
+    <li>说明一个应用里的 Ruleset 是怎么组织的。</li>
+    <li>比较两种 Ruleset 校验模式（AV / RV）。</li>
+    <li>说出 Ruleset list 是怎么拼出来的。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/application-rulesets/v8/in/92306/92331" target="_blank">Module: Application Rulesets (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Application and production Rulesets</td><td><a href="https://academy.pega.com/topic/application-and-production-rulesets/v7/in/92306/92331/93221" target="_blank">Topic: Application and production Rulesets (v7)</a></td><td>15 min</td></tr>
+    <tr><td>2. Ruleset validation</td><td><a href="https://academy.pega.com/topic/ruleset-validation/v6/in/92306/92331/93221" target="_blank">Topic: Ruleset validation (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. The Ruleset list</td><td><a href="https://academy.pega.com/topic/ruleset-list/v6/in/92306/92331/93221" target="_blank">Topic: The Ruleset list (v6)</a></td><td>5 min</td></tr>
+    <tr><td>1.3 / 1.4 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/production-rulesets.html" target="_blank">Docs: Production Rulesets</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-advanced-app-settings.html" target="_blank">Docs: Configuring advanced application settings</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/security/define-runtime-configuration-for-access-group.html" target="_blank">Docs: Defining a run-time configuration for an Access Group</a>（搜索补抓，配套 Challenge 05 共用）</td><td>—</td></tr>
+    <tr><td>2.1 / 2.3 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/ruleset-validation-modes.html" target="_blank">Docs: Ruleset validation modes</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-ruleset-version-settings.html" target="_blank">Docs: Configuring Ruleset version settings</a>（02 号抓过）</td><td>—</td></tr>
+    <tr><td>3.4 补充依据</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/ruleset-list-layers.html" target="_blank">Docs: Ruleset list layers</a>（搜索补抓）</td><td>—</td></tr>
+    <tr><td>5. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>三个 Topic 是同一批 Ruleset 在三个时间点上的样子：</p>
+  <div class="flow">
+    <div class="st">建应用时<br><small>向导生成 Application Rulesets</small></div><div class="arrow">→</div>
+    <div class="st process">开发时（每次保存）<br><small>Ruleset validation：AV / RV</small></div><div class="arrow">→</div>
+    <div class="st alt">登录时<br><small>拼出 Ruleset list</small></div><div class="arrow">→</div>
+    <div class="st res">运行时<br><small>Rule resolution 按列表顺序找</small></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Production Ruleset 横跨三个时间点：在应用记录上登记、在 Access Group 上授权、登录时被放到列表最上面几层（3.4 第 4 层）。</p>
+
+  <div class="box tip">
+    <b>和 CSA 27、本路线 02 / 03 的衔接</b>
+    "Ruleset 是 Rule 的专辑""Ruleset stack 决定 Bob 和 Tanya 看到什么"在 <a href="../system-architect-v8/27.Creating-a-Rule.html#t2-1">CSA 27 的 2.1</a>、<a href="../system-architect-v8/27.Creating-a-Rule.html#t2-3">2.3</a> 讲过入门版。本模块的 Ruleset list 就是那个 stack 的完整拼法；03 Challenge 里撇过的 HRApps、HRAppsInt、CreditCheck，就是 1.2 说的向导建出来的那几个（<a href="03.Skimming-a-Ruleset.html#t2-3">03 的 2.3</a>）。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    本页共 2 处紫色补充框：补充一（1.3）原文只说 Production Ruleset "常用于委托 Rule"，补写了委托 Rule 落到 Production Ruleset 的完整过程；补充二（3.3）原页面是数字对照图，补写了 HRApps 场景下 Operator Profile 里 Ruleset list 的大致样子。1.4 的两处配置位置、2.3 的 RV 设置、3.4 的八层顺序来自官方文档，算原文依据。三个 Topic 末尾的"Check your knowledge"交互题抓不到，本页自测题按同样知识点自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application and production Rulesets <span class="en">应用 Ruleset 与生产 Ruleset</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Application Rulesets / Production Rulesets · 1.3、1.4 依据官方文档补充
+    <a href="https://academy.pega.com/topic/application-and-production-rulesets/v7/in/92306/92331/93221" target="_blank">原页面 ↗</a></div>
+
+  <p>先分清两类 Ruleset：一类装应用本身的行为，随应用开发、测试、部署；另一类专门留出来，让某些 Rule 能在生产环境里直接改。</p>
+
+  <h3 id="t1-1">1.1 Ruleset 是什么</h3>
+  <p><b>Ruleset</b> 是把相关 Rule 装在一起的<b>容器</b>，像一个<b>带版本控制的包</b>：你在里面定义、组织、管理实现应用行为和逻辑的 Rule。02 模块的版本化、03 的 skim，操作对象都是它。</p>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    Rule 是歌，Ruleset 是专辑，版本号是第几版专辑；应用决定"放哪几张专辑、放哪一版"。
+  </div>
+
+  <h3 id="t1-2">1.2 Application Rulesets：向导建了哪些</h3>
+  <p><b>Application Ruleset</b> 装定义应用行为的 Rule，把相关 Rule 组织成便于开发、测试、部署的逻辑单元。<b>New Application wizard 生成应用时会建好初始的 Application Rulesets</b>（01 模块 <a href="01.Creating-a-Pega-Platform-application.html#t3-4">3.4</a> 的那个向导）：默认是<b>两个应用 Ruleset + 两个组织 Ruleset</b>。想迁移到其他应用复用的功能，再另加 Ruleset。</p>
+  <p>原页面编号图里的例子（TGB 公司的人事应用）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Ruleset</th><th style="width:20%">类别</th><th>装什么</th></tr>
+    <tr><td><code>HRAppsV2</code>、<code>HRAppsV2Int</code></td><td>应用 Ruleset</td><td>应用自身的配置</td></tr>
+    <tr><td><code>TGB</code>、<code>TGBInt</code></td><td>组织 Ruleset</td><td>可复用的组织级资产，例如数据结构</td></tr>
+    <tr><td><code>CreditCheck</code></td><td>其他用途的 Ruleset</td><td>一个做背景调查的连接器（connector）的资产</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原文 Tip：向导建的、名字以 <b>Int</b> 结尾的 Ruleset 放集成相关的 Rule。图里的应用叫 HRAppsV2；03、05 两个 Challenge 实例里应用 Ruleset 叫 <code>HRApps</code> / <code>HRAppsInt</code>，以实例为准。</p>
+  <div class="box tip">
+    <b>和 01 模块的衔接</b>
+    组织 Ruleset 对应 <a href="01.Creating-a-Pega-Platform-application.html#t1-3">01 的 1.3</a> 的 Organization Layer（TGB- 前缀），应用 Ruleset 对应 Implementation Layer。CreditCheck 这种"一个连接器一个 Ruleset"的做法，就是 01 的 2.6 说的 Integration Module 的雏形。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ Production Rulesets：生产里直接改</h3>
+  <p>为什么需要：正常的 Rule 要走"开发 → 测试 → 部署"，改一个折扣阈值也得重新发版。有些规则业务方要经常调，等发版太慢。</p>
+  <p><b>Production Ruleset</b> 是特殊的 Ruleset，<b>允许某些类型的 Rule 在生产环境里直接更新，不用重新部署应用</b>。</p>
+  <ul>
+    <li>最常见的用途是<b>委托 Rule（delegated Rules）</b>，但任何需要在生产里改 Rule 的场景都可以用。</li>
+    <li>操作员要在自己的 <b>Access Group</b> 里列出这个 Production Ruleset 才有权访问。</li>
+    <li>Production Ruleset 在生产环境里<b>至少有一个未锁定的版本</b>，否则没地方存改动。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    普通 Ruleset 在生产里全锁着，<b>Production Ruleset 是生产里故意留着的那扇没锁的门</b>，门钥匙发在 Access Group 上。
+  </div>
+  <div class="box extra">
+    <b>补充一：委托 Rule 是怎么落进 Production Ruleset 的</b>
+    按 Pega Platform 的标准行为：开发者先把要委托的 Rule（常见是 Decision Table、Paragraph、Correspondence 一类）定义好，并"委托（delegate）"给某个 Access Group；业务经理在自己的界面里看到这份被委托的 Rule，修改后保存，改动就以更高版本的形式存进 Production Ruleset 那个未锁定的版本里。运行时 Production Ruleset 在 Ruleset list 里排得比应用 Ruleset 高（3.4 第 4 层），所以经理改的那份生效。CSA 27 把 Delegation 列为模块化的三大收益之一（<a href="../system-architect-v8/27.Creating-a-Rule.html#t1-4">27 的 1.4</a>），这里是它在 Ruleset 层面的落点。
+  </div>
+
+  <h3 id="t1-4">1.4 两处配置与它们的规矩</h3>
+  <p>Production Ruleset 要在<b>两个地方</b>登记，缺一不可。以下按官方文档整理：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">在哪</th><th style="width:36%">怎么进、填哪</th><th>作用</th></tr>
+    <tr><td><b>应用记录</b><br>（Application rule）</td><td>Dev Studio 头部点应用名 › <span class="kbd">Definition</span> › Definition 标签展开 <b>Advanced</b> 区 › <span class="kbd">Add production Ruleset</span> › 在 <b>Production Rulesets (customization)</b> 里填 Ruleset</td><td>声明"这个应用有哪些 Production Ruleset"，<b>应用的所有 Production Ruleset 都列在这里</b></td></tr>
+    <tr><td><b>Access Group</b></td><td>Access Group 表单 › <b>Advanced</b> 标签 › <b>Run time configuration</b> 区 › <b>Production Rulesets</b></td><td>把<b>委托给这个 Access Group</b> 的 Ruleset 发给它的成员。通常给经理，不给 Case worker</td></tr>
+  </table>
+  </div>
+  <p>文档里的几条规矩：</p>
+  <ol>
+    <li><b>Access Group 里选的 Ruleset 版本，应当从应用记录的 Production Rulesets (customization) 里挑</b>。这样更安全，保存 Access Group 时也不会出警告。</li>
+    <li>Production Ruleset 里<b>至少解锁一个版本</b>。</li>
+    <li>最佳实践：<b>不要把 Work- 类（工作对象的类）放进 Production Ruleset</b>。</li>
+    <li>可改的 Rule 要定义<b>两份</b>：一份在普通的、已锁定的应用 Ruleset 里；一份在更高版本、未锁定的 Production Ruleset 里。运行时后者排位更高，优先生效。</li>
+    <li>Ruleset 的概念<b>不适用于数据实例（data instances）</b>。</li>
+    <li>版本可以写全（<code>MORTGAGE:02-07-20</code>），也可以只写前半段（<code>MORTGAGE:02-07</code>）。一个用户对同一个 Ruleset <b>只能访问一个 major 版本</b>。</li>
+    <li>Access Group 里这一栏的多行是<b>有顺序的</b>：登录时这些条目被加到 Ruleset list 顶部，数组里的行序就是它们在列表里的顺序。除了 developer 等要改 Rule 的人，这一栏应留空。</li>
+  </ol>
+  <div class="box">
+    <b>注意：两份文档对标签名的叫法</b>
+    Defining a run-time configuration for an Access Group 写的是 <b>Advanced</b> 标签；Ruleset list layers 写的是 Access Group 的 <b>Layout</b> 标签、应用记录的 <b>General</b> 标签，是旧版界面的叫法。'25 的配套 Challenge 05 写的也是 Advanced 标签和 Definition 标签，以这一组为准。
+  </div>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. New Application wizard 默认会建哪几类 Ruleset？名字以 Int 结尾的放什么？</summary>
+    <div class="ans"><b>两个应用 Ruleset + 两个组织 Ruleset</b>（如 HRAppsV2、HRAppsV2Int、TGB、TGBInt），还可能有 CreditCheck 这类其他用途的 Ruleset。<b>Int</b> 结尾的放<b>集成</b>相关 Rule。</div></details>
+  <details class="quiz"><summary>Q2. Production Ruleset 解决什么问题？它和普通应用 Ruleset 最大的区别？</summary>
+    <div class="ans">让某些 Rule <b>在生产环境里直接改、不用重新部署</b>。区别：它在生产里<b>至少有一个未锁定的版本</b>，并通过 <b>Access Group</b> 授权给特定人。</div></details>
+  <details class="quiz"><summary>Q3. Production Ruleset 要在哪两个地方登记？</summary>
+    <div class="ans"><b>应用记录</b> Definition 标签 Advanced 区的 Production Rulesets (customization)，和 <b>Access Group</b> Advanced 标签的 Production Rulesets。</div></details>
+  <details class="quiz"><summary>Q4. 判断：为了方便，可以把 Case Type 的 Work- 类 Rule 也放进 Production Ruleset，让经理在生产里改流程。</summary>
+    <div class="ans">错。文档的最佳实践是<b>不要把 Work- 类放进 Production Ruleset</b>。</div></details>
+  <details class="quiz"><summary>Q5.（补充）经理在生产里改了一张被委托的 Decision Table，为什么运行时用的是他改的那份而不是应用 Ruleset 里的原版？</summary>
+    <div class="ans">改动存进 Production Ruleset 未锁定的版本，而 Production Ruleset 在 Ruleset list 里排在应用 Ruleset <b>上面</b>（第 4 层 vs 第 5 层），Rule resolution 先找到它。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Ruleset validation <span class="en">Ruleset 校验</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Application validation mode / Ruleset validation mode / Ruleset prerequisites / Mixing application Ruleset validation modes / Ruleset validation best practices
+    <a href="https://academy.pega.com/topic/ruleset-validation/v6/in/92306/92331/93221" target="_blank">原页面 ↗</a></div>
+
+  <p>一个 Rule 引用了另一个 Rule，把应用搬到另一台服务器时，被引用的那个还在吗？Ruleset validation 就是在开发时提前回答这个问题。</p>
+
+  <h3 id="t2-1">2.1 校验什么、什么时候校验</h3>
+  <ul>
+    <li><b>每次保存 Rule 时</b>都会做 Ruleset validation。</li>
+    <li>它保证：Ruleset 被推送（promote）到目标系统时，<b>被引用的 Rule 在那边也能找到</b>。</li>
+    <li>它<b>只在设计时生效，不影响运行时的 Rule resolution</b>。</li>
+    <li>选定的模式<b>对这个 Ruleset 的所有版本生效</b>。两种模式：<b>Application Validation（AV）</b> 和 <b>Ruleset Validation（RV）</b>。</li>
+  </ul>
+  <p>向导建的 Ruleset 两种模式都有：<b>装应用 Rule 的 Ruleset 是 AV</b>，减少设计时和运行时的差异；<b>组织 Ruleset 是 RV</b>，迁移时对前提 Ruleset 做严格校验。</p>
+
+  <h3 id="t2-2">2.2 Application Validation（AV）</h3>
+  <p>AV 模式下，Ruleset 里的 Rule 可以引用：<b>同一个应用</b>里的所有 Ruleset，以及<b>任何 built-on 应用</b>里的 Ruleset。<b>不能</b>引用当前应用栈之外的，也不能引用<b>比定义它的应用更上层</b>的。</p>
+  <p>原文例子：Loan 应用建在 Loan common 应用之上，所有 Ruleset 都是 AV。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Ruleset（所在应用）</th><th>能引用谁</th></tr>
+    <tr><td><code>LoanPricing</code>（Loan）</td><td>列出的所有 Ruleset</td></tr>
+    <tr><td><code>LoanUnderwriting</code>（Loan）</td><td>列出的所有 Ruleset</td></tr>
+    <tr><td><code>LoanCandidate</code>（Loan common）</td><td>LoanCategory；<b>不能</b>引用 Loan 应用的 Ruleset</td></tr>
+    <tr><td><code>LoanCategory</code>（Loan common）</td><td>LoanCandidate；<b>不能</b>引用 Loan 应用的 Ruleset</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>AV 允许同一应用内的 Ruleset 互相依赖</b>：LoanPricing 能引用 LoanUnderwriting，反过来也行。</li>
+    <li>AV 模式下，<b>能访问哪些版本由应用决定</b>：例如 LoanPricing:01-01-03 能访问 LoanUnderwriting 的 01-01-01 到 01-01-03，以及 LoanCandidate、LoanCategory 的 01-01-01 到 01-02-10。</li>
+    <li>风险：<b>改了 Application Definition，Rule 可能变成无效</b>，无效 Rule 在运行时可能引发严重错误。用 <b>Validation tool</b> 快速找出应用里的无效 Rule。</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">文档 Ruleset validation modes 补充两点：AV 只在当前应用的上下文里校验，不用写 prerequisites，比 RV 校验得快；想在多个应用里用同一个 AV Ruleset，先单独做一层应用，再让这些应用都 built-on 它。</p>
+
+  <h3 id="t2-3">2.3 Ruleset Validation（RV）</h3>
+  <p>RV 模式下，<b>每个 Ruleset 版本自己声明依赖哪些 Ruleset 版本</b>（prerequisites），只有前提里列出的（以及前提的前提）才能被引用。</p>
+  <p>原文例子：<code>MyCo:01-01-01</code> 用到了 <code>MyCoInt:01-01-01</code> 和 <code>Customer:01-01-01</code> 里的 Rule，这两个就必须写进前提。若 MyCo:01-01-01 把 <code>Customer:01-01-03</code> 写为前提，则 Customer 的 01-01-01 到 01-01-03 都能引用。</p>
+  <p>在哪设（官方文档 Configuring Ruleset version settings）：打开 Ruleset 表单，在 <b>Validation mode</b> 区选 <code>Application Validation</code> 或 <code>Ruleset Validation</code>；选 RV 时在 <b>Required Rulesets and versions</b> 里填前提 Ruleset。</p>
+  <div class="two">
+    <div class="card"><h4>AV：应用说了算</h4><p>谁能引用谁、能看到哪些版本，由<b>应用记录</b>（和 built-on 关系）决定。灵活，适合只在一个应用里用的 Ruleset。</p></div>
+    <div class="card"><h4>RV：Ruleset 自己说了算</h4><p>每个版本<b>自带依赖清单</b>，不管被放进哪个应用都一样。严格、可移植，适合跨应用复用的 Ruleset。</p></div>
+  </div>
+
+  <h3 id="t2-4">2.4 Prerequisites 的写法</h3>
+  <ul>
+    <li>RV 版本<b>没有任何前提</b>时，要把平台基础 Ruleset <code>Pega-ProcessCommander</code> 写为前提。它列出了所有产品 Ruleset，下面的产品 Ruleset 不用再列。</li>
+    <li>产品里默认有 Pega-ProcessCommander 的 <b>99 补丁版本</b>，用它做前提：产品从 07-10-13 升到 07-10-18 时不用改前提，99 会自动取该 minor 下最高的补丁。</li>
+    <li><b>前提不能循环</b>：Alpha:01-01-01 把 Beta:01-01-01 当前提，Beta 就不能再把 Alpha 当前提。</li>
+  </ul>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    RV 前提三句话：<b>没依赖也要写 ProcessCommander，版本写 99，不许绕圈</b>。对比 2.2：AV 允许互相依赖，RV 不允许循环。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ AV 与 RV 混用</h3>
+  <p>AV 和 RV 的 Ruleset 可以混在一个应用栈里。看 Ruleset 列表时有个识别方法：</p>
+  <ul>
+    <li>名字旁边<b>带方括号</b>的是 RV，方括号里是它的前提，例如 <code>MyCoPL [MyCo]</code>。</li>
+    <li><b>不带方括号</b>的是 AV。</li>
+  </ul>
+  <p>关键规则：<b>RV 的 Ruleset 不能调用不在自己前提里的 AV Ruleset</b>。原页面混用例子：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">Ruleset</th><th style="width:10%">模式</th><th>能引用谁</th></tr>
+    <tr><td><code>LoanPricing</code></td><td>AV</td><td>列出的所有 Ruleset</td></tr>
+    <tr><td><code>LoanUnderwriting</code></td><td>AV</td><td>所有其他 Ruleset，包括 LoanPricing</td></tr>
+    <tr><td><code>MyCoPL [MyCo]</code></td><td>RV</td><td>MyCo；<b>不能</b>引用 LoanUnderwriting、LoanPricing</td></tr>
+    <tr><td><code>LoanCandidate</code></td><td>AV</td><td><b>不能</b>引用 MyCoPL、LoanUnderwriting、LoanPricing</td></tr>
+    <tr><td><code>LoanCategory</code></td><td>AV</td><td><b>不能</b>引用 MyCoPL、LoanUnderwriting、LoanPricing</td></tr>
+    <tr><td><code>MyCo [PRPC]</code></td><td>RV</td><td>只能引用 PRPC（平台）</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    读这张表只问两件事：<b>它是 AV 还是 RV</b>（看方括号）；AV 就看"同应用 + 下层应用"，RV 就只看方括号里那一串。MyCoPL 虽然排在 Loan 应用里，因为是 RV，Loan 的 Ruleset 它一个都看不见。
+  </div>
+
+  <h3 id="t2-6">2.6 最佳实践</h3>
+  <ol>
+    <li><b>只对设计成跨多个应用使用的 Ruleset 用 RV</b>（例如组织 Ruleset），让它好移植，也不会引入对某个应用的依赖。</li>
+    <li><b>给公共 Ruleset 建应用</b>，用 built-on 把它们带进应用。</li>
+    <li><b>未锁定的 AV Ruleset 只放进一个应用</b>，避免它引用在别的应用里不存在的 Rule。</li>
+    <li>关键变更或里程碑之后<b>跑一次 Validation tool</b>：改了应用的 Ruleset 列表或 built-on 应用，以及锁定、导出之前。</li>
+  </ol>
+  <div class="box tip">
+    <b>和 02 / 03 的衔接</b>
+    第 4 条的"锁定、导出之前"正是 02 的 Lock and roll 和后面 10 / 11 的导出。03 Challenge 里改了 Application Definition 的 Ruleset 版本（<a href="03.Skimming-a-Ruleset.html#t2-4">03 的 2.4</a>），按 2.2 的说法，这一步之后 AV Ruleset 里的 Rule 可能失效，实际项目里应跟一次 Validation tool。
+  </div>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. Ruleset validation 在什么时候执行？会不会影响运行时找 Rule？</summary>
+    <div class="ans"><b>每次保存 Rule</b> 时执行，只在<b>设计时</b>生效，<b>不影响运行时 Rule resolution</b>。</div></details>
+  <details class="quiz"><summary>Q2. 向导建的应用 Ruleset 和组织 Ruleset 分别是什么校验模式？为什么？</summary>
+    <div class="ans">应用 Ruleset 是 <b>AV</b>，减少设计时与运行时的差异；组织 Ruleset 是 <b>RV</b>，迁移时严格校验前提，便于跨应用复用。</div></details>
+  <details class="quiz"><summary>Q3. 在 Ruleset 列表里看到 <code>HRUtil [TGB]</code>，它是什么模式？能引用同应用里的 HRApps 吗？</summary>
+    <div class="ans">带方括号 = <b>RV</b>，前提是 TGB。HRApps 不在它的前提里，<b>不能引用</b>。</div></details>
+  <details class="quiz"><summary>Q4. 判断：RV 模式下，Alpha 和 Beta 两个 Ruleset 可以互相把对方写为前提。</summary>
+    <div class="ans">错。<b>前提不能循环</b>。允许互相依赖的是 AV（同一应用内）。</div></details>
+  <details class="quiz"><summary>Q5. 一个 RV Ruleset 没有依赖任何业务 Ruleset，前提怎么写？为什么推荐 99 版本？</summary>
+    <div class="ans">写 <b>Pega-ProcessCommander</b>，版本用 <b>99 补丁</b>。99 自动取该 minor 下最高补丁，产品升级补丁时不用改前提。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. The Ruleset list <span class="en">Ruleset 列表</span></h2>
+  <div class="meta">对应 Topic 3 · 约 5 分钟 · 原页面小节：The Ruleset list（单节，含一张数字对照图）· 3.4 依据官方文档补充
+    <a href="https://academy.pega.com/topic/ruleset-list/v6/in/92306/92331/93221" target="_blank">原页面 ↗</a></div>
+
+  <p>Topic 2 管"能不能引用"，这一节管"运行时先找谁"。</p>
+
+  <h3 id="t3-1">3.1 校验管设计时，列表管运行时</h3>
+  <p><b>Ruleset validation</b> 管 Rule 的开发和导入；<b>Ruleset list</b>（也叫 <b>Ruleset stack</b>）管 Rule 在<b>运行时</b>的执行。因为校验在开发时已经做过，运行时系统不需要再校验 Ruleset。</p>
+  <div class="two">
+    <div class="card"><h4>Ruleset validation</h4><p>设计时、每次保存；问"这个引用将来找得到吗"；由 Ruleset 的 AV / RV 设置决定。</p></div>
+    <div class="card"><h4>Ruleset list</h4><p>运行时、每次登录拼一次；问"这么多 Ruleset 先找哪个"；由 Access Group → 应用记录 → built-on 链决定。</p></div>
+  </div>
+
+  <h3 id="t3-2">3.2 在哪看 Ruleset list</h3>
+  <ul>
+    <li><b>Operator › Profile</b>：显示当前操作员这次会话里应用可用的 Ruleset list。</li>
+    <li>带 built-on 应用的完整列表，可以在 <b>Ruleset list landing page</b> 上看（原文提法）。</li>
+    <li><b>顺序很重要</b>：Rule resolution 按列表顺序找，<b>越靠上优先级越高</b>。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 ★ 登录时怎么拼出来</h3>
+  <p>Ruleset list 是<b>操作员登录时</b>由平台拼出来的。起点是<b>操作员 Access Group 上引用的那个带版本的应用记录</b>（少数配置里 Access Group 来自 requestor 定义、organization 或 division 记录）。列表由应用表单上引用的 Ruleset 组成。拼法是从底往上叠：</p>
+  <div class="hier">
+    <div class="lvl top">⑤ Personal Ruleset（最上）：有签出权限时加入，名字 = 操作员 ID（如 SSA@TGB），装他签出的 Rule
+      <div class="lvl stage">④ 当前应用的 Ruleset：叠在之前加入的之上
+        <div class="lvl process">③ Built-on 应用：递归处理，每个应用的 Ruleset 叠在之前的之上
+          <div class="lvl step">② 一直往下走 built-on 链，直到找到 PegaRULES 应用
+            <div class="lvl alt">① PegaRULES（最先加入，在最底）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">编号是本页按"加入顺序"排的：原图从上到下是 Ruleset list / Personal / Application / Built on / PegaRULES 五项说明。多个 built-on 应用时的处理见文档 Application stack hierarchy for multiple built-on applications。</p>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    <b>先加的在下面，后加的在上面</b>：平台最先放、最通用，所以最后才被找到；你自己签出的最后放、最具体，所以最先被找到。这和 01 模块"越上越具体"的分层是同一个方向。
+  </div>
+  <div class="box extra">
+    <b>补充二：HRApps 场景下大致长这样（原页面这里是数字对照图）</b>
+    按 Pega Platform 的标准行为，SSA@TGB 登录 HRApps 后，Operator › Profile 里的列表从上往下大致是：<code>SSA@TGB</code>（个人 Ruleset，无版本）→ 若有 Production Ruleset 则在这里（如 05 Challenge 加的 <code>HRDelegatedRules:01-01</code>）→ <code>HRApps</code>、<code>HRAppsInt</code>、<code>CreditCheck</code>、<code>TGB</code>、<code>TGBInt</code>（当前应用）→ built-on 应用的 Ruleset → PegaRULES 的一长串 Pega- 开头的 Ruleset。具体名字和顺序以实例为准。
+  </div>
+
+  <h3 id="t3-4">3.4 完整的八层</h3>
+  <p>官方文档 Ruleset list layers 给出了完整列表的分层（层、子列表、子列表内部的顺序都有意义）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">层</th><th style="width:22%">类型</th><th>内容</th></tr>
+    <tr><td>1</td><td>Personal</td><td>操作员签出的 Rule。只有 Operator ID 的 Security 标签勾了 <b>Allow Rule Checkout?</b> 的人才有；无版本，登录时隐式加入</td></tr>
+    <tr><td>2</td><td>Localized</td><td>本地化后才有，名字带地区后缀（如 <code>_it_IT</code>、<code>_fr_CA</code>），通常只放 field value</td></tr>
+    <tr><td>3</td><td>Mobilized</td><td>做了移动端扩展才有，名字带 <code>_mobile</code></td></tr>
+    <tr><td>4</td><td><b>Production</b></td><td>Access Group 上 Production Rulesets 里列的版本</td></tr>
+    <tr><td>5</td><td>Application（current）</td><td>当前应用记录的 Application Rulesets；分支 Ruleset 紧挨在它分出来的那个 Ruleset 上面；还有 Component and shared Rulesets</td></tr>
+    <tr><td>6（可多层）</td><td>Application（built-on）</td><td>当前应用引用的 built-on 应用的 Ruleset，每个应用一层</td></tr>
+    <tr><td>7</td><td>PegaRULES</td><td>最终所基于的 PegaRULES 应用里列的 Ruleset（不含 Pega-RULES）</td></tr>
+    <tr><td>8</td><td>Pega-RULES:NN-NN</td><td>基础 Ruleset 的某个版本</td></tr>
+  </table>
+  </div>
+  <p>对照 3.3：Academy 的五项说明是这张表的简化版，没提的第 2 到第 4 层只有在本地化、移动化、配了 Production Ruleset 时才非空。第 4 层排在第 5 层上面，就是 1.3"经理改的那份优先生效"的原因。</p>
+  <div class="box tip">
+    <b>和 CSA 23 的衔接</b>
+    第 5 层"分支 Ruleset 紧挨在原 Ruleset 上面"解释了 <a href="../system-architect-v8/23.Team-application-development.html#t2-3">CSA 23 的 2.3</a> 的分支为什么能盖住主线：同名 Rule 在分支里有一份，排位更高，先被找到。
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. Ruleset list 什么时候拼出来？从哪里开始找？</summary>
+    <div class="ans"><b>操作员登录时</b>。从操作员 <b>Access Group</b> 上引用的那个<b>带版本的应用记录</b>开始。</div></details>
+  <details class="quiz"><summary>Q2. PegaRULES、当前应用、built-on 应用、个人 Ruleset，在列表里从上到下怎么排？</summary>
+    <div class="ans">个人 Ruleset → 当前应用 → built-on 应用 → PegaRULES。<b>先加入的在下面</b>，PegaRULES 最先加入、在最底。</div></details>
+  <details class="quiz"><summary>Q3. 为什么运行时不需要再做 Ruleset validation？</summary>
+    <div class="ans">校验在<b>开发时（每次保存）</b>已经做过，运行时由 Ruleset list 决定执行顺序即可。</div></details>
+  <details class="quiz"><summary>Q4. 判断：所有操作员的列表顶部都有一个以自己 ID 命名的个人 Ruleset。</summary>
+    <div class="ans">错。只有<b>有签出权限</b>（Operator ID 勾了 Allow Rule Checkout?）的操作员才有。</div></details>
+  <details class="quiz"><summary>Q5.（补充）在哪里能看到自己这次会话的 Ruleset list？</summary>
+    <div class="ans"><b>Operator › Profile</b>；带 built-on 的完整列表也可以在 Ruleset list landing page 看。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Ruleset</td><td>规则集</td><td>装相关 Rule 的、带版本控制的容器</td></tr>
+    <tr><td>Application Ruleset</td><td>应用 Ruleset</td><td>装定义应用行为的 Rule；向导默认建两个应用 + 两个组织 Ruleset</td></tr>
+    <tr><td>Organizational Ruleset</td><td>组织 Ruleset</td><td>TGB、TGBInt 这类，放可复用的组织级资产</td></tr>
+    <tr><td>Int suffix</td><td>Int 后缀</td><td>集成相关 Rule 的 Ruleset</td></tr>
+    <tr><td>Production Ruleset</td><td>生产 Ruleset</td><td>生产里保留未锁定版本，可直接改 Rule、不用重新部署</td></tr>
+    <tr><td>Production Rulesets (customization)</td><td>应用记录上的生产 Ruleset 栏</td><td>Definition 标签 Advanced 区，列应用的全部生产 Ruleset</td></tr>
+    <tr><td>Delegated Rule</td><td>委托 Rule</td><td>交给业务用户维护的 Rule，最常放在生产 Ruleset 里</td></tr>
+    <tr><td>Ruleset validation</td><td>Ruleset 校验</td><td>设计时每次保存检查引用是否可达，不影响运行时</td></tr>
+    <tr><td>Application Validation（AV）</td><td>应用校验模式</td><td>可引用同应用和 built-on 应用的 Ruleset；允许互相依赖</td></tr>
+    <tr><td>Ruleset Validation（RV）</td><td>Ruleset 校验模式</td><td>只能引用自己声明的前提；列表里带方括号</td></tr>
+    <tr><td>Prerequisite</td><td>前提 Ruleset</td><td>RV 版本声明的依赖；不能循环</td></tr>
+    <tr><td>Pega-ProcessCommander（99）</td><td>平台基础 Ruleset</td><td>没有业务依赖时的前提，用 99 补丁版本</td></tr>
+    <tr><td>Validation tool</td><td>校验工具</td><td>批量找无效 Rule；改应用记录、锁定导出前跑</td></tr>
+    <tr><td>Ruleset list / Ruleset stack</td><td>Ruleset 列表 / 栈</td><td>登录时拼出，运行时按序找 Rule，越上越优先</td></tr>
+    <tr><td>Personal Ruleset</td><td>个人 Ruleset</td><td>以操作员 ID 命名，装签出的 Rule，在列表最顶</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Ruleset validation vs Ruleset list</h4><p>前者在<b>设计时</b>管"能不能引用"；后者在<b>运行时</b>管"先找哪个"。前者不影响 Rule resolution。</p></div>
+    <div class="card"><h4>AV vs RV</h4><p>AV 由<b>应用</b>决定可见范围、允许互相依赖；RV 由 Ruleset <b>自带的前提</b>决定、不许循环、列表里带方括号。</p></div>
+    <div class="card"><h4>应用 Ruleset vs Production Ruleset</h4><p>应用 Ruleset 在生产里全锁、随发版更新；Production Ruleset 留一个未锁版本、经 Access Group 授权、在列表里排在应用 Ruleset 上面。</p></div>
+    <div class="card"><h4>应用记录上登记 vs Access Group 上登记</h4><p>应用记录列<b>应用有哪些</b>生产 Ruleset；Access Group 列<b>委托给这群人的</b>那几个，应从前者里挑。两处都要配。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面换一个场景：一家银行的信用卡审批应用 CardApp，组织叫 BNK。</p>
+  <details class="quiz"><summary>Q1. 用 New Application wizard 建 CardApp，默认会得到哪些 Ruleset？</summary>
+    <div class="ans">两个应用 Ruleset（<b>CardApp、CardAppInt</b>）和两个组织 Ruleset（<b>BNK、BNKInt</b>）。</div></details>
+  <details class="quiz"><summary>Q2. 这四个 Ruleset 的校验模式分别是什么？</summary>
+    <div class="ans">CardApp、CardAppInt 是 <b>AV</b>；BNK、BNKInt 是 <b>RV</b>。</div></details>
+  <details class="quiz"><summary>Q3. 风控部要在生产里自己调"自动拒绝的信用分阈值"表。需要做哪三件事？</summary>
+    <div class="ans">① 建一个 Production Ruleset（如 CardRisk）并<b>保留未锁定版本</b>；② 在 CardApp 应用记录 Definition 标签 Advanced 区的 <b>Production Rulesets (customization)</b> 里加上它；③ 在风控经理的 <b>Access Group</b> Advanced 标签的 Production Rulesets 里加上它。阈值表在锁定的应用 Ruleset 和 Production Ruleset 各有一份。</div></details>
+  <details class="quiz"><summary>Q4. 有人想把审批 Case Type 的流程 Rule 也放进那个 Production Ruleset。合适吗？</summary>
+    <div class="ans">不合适。最佳实践是 Production Ruleset <b>不放 Work- 类</b>。</div></details>
+  <details class="quiz"><summary>Q5. BNK 里的一个 Rule 想引用 CardApp 里的数据转换，保存时报错。为什么？</summary>
+    <div class="ans">BNK 是 <b>RV</b>，只能引用前提里的 Ruleset；CardApp 不在它的前提里（也不应该在，组织层不该依赖某个应用）。</div></details>
+  <details class="quiz"><summary>Q6. 团队把 CardApp 的 built-on 应用换了一个版本，之后应该做什么？</summary>
+    <div class="ans">跑一次 <b>Validation tool</b>。CardApp 的 Ruleset 是 AV，可见范围由应用决定，改了应用记录或 built-on，Rule 可能变成无效。</div></details>
+  <details class="quiz"><summary>Q7. 风控经理登录后，他的 Ruleset list 里 CardRisk 排在 CardApp 的上面还是下面？为什么？</summary>
+    <div class="ans"><b>上面</b>。Production 是第 4 层，当前应用是第 5 层；登录时 Access Group 的 Production Rulesets 被加到列表顶部。所以他改的阈值表先被找到。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：<a href="05.Configuring-application-Rulesets.html">05. Configuring application Rulesets</a></b>（1 Task，5 min）：给 HRApps 加一个 Production Ruleset <code>HRDelegatedRules</code>，在应用记录和 Access Group 两处登记，正好把本页 1.4 做一遍。</li>
+    <li><b>路线上的上一项</b>：<a href="03.Skimming-a-Ruleset.html">03. Challenge "Skimming a Ruleset"</a>（撇过的 HRApps、HRAppsInt、CreditCheck 就是 1.2 的应用 Ruleset）。</li>
+    <li><b>本模块所属 Mission</b>：Application Development Intermediate v6；原页面显示也属于 Application Development Advanced v1。</li>
+    <li><b>本目录已有的相关笔记</b>：<a href="01.Creating-a-Pega-Platform-application.html">01 Creating a Pega Platform application</a>（向导与分层，对照 1.2）、<a href="02.Application-versioning.html">02 Application versioning</a>（Ruleset 版本化；2.6 的"锁定导出前跑 Validation tool"）。</li>
+    <li><b>CSA 路线的相关笔记</b>：<a href="../system-architect-v8/27.Creating-a-Rule.html#t2-3">CSA 27 的 2.3 Ruleset stack</a>（列表的入门版）、<a href="../system-architect-v8/27.Creating-a-Rule.html#t1-4">27 的 1.4</a>（Delegation）、<a href="../system-architect-v8/23.Team-application-development.html#t2-3">CSA 23 的 2.3</a>（分支 Ruleset 在列表里的位置）。</li>
+    <li><b>后续会深入的模块</b>：<a href="06.Circumstancing-Case-processing.html">06 Circumstancing Case processing</a>（同名 Rule 按条件有多个版本；其 4.5 说的"最高 Ruleset"就是在 3.3 的列表里比）、<a href="09.Rule-resolution.html">09 Rule resolution</a>（3.3 的列表拼好之后，Rule resolution 怎样在里面按类、版本、条件挑出唯一一个 Rule）、<a href="10.Application-migration.html">10 Application migration</a>（2.1 说的"推送到目标系统"）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="45.Debugging-system-performance.html#t2-6">45 的 2.6</a>（把 Ruleset 分组成应用、别把一个 Ruleset 加进多个应用，能减少 Rule 装配）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="49.Blending-Traditional-UI-and-Constellation.html#t1-3">49 的 1.3</a>（改了 built-on 要登出再登录，正是 3.3 的"登录时拼 Ruleset 列表"）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做 05 Challenge 时，配置前后各看一次 Operator › Profile 的 Ruleset list（配置后要重新登录），找到 HRDelegatedRules 出现在哪一层，对照 3.4 的表确认它在第 4 层。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Application Rulesets」模块 (v8) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>
