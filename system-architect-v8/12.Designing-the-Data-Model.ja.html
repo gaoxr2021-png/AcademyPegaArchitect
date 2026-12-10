@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Designing the Data Model</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Designing the Data Model</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="12.Designing-the-Data-Model.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Design the Data Model</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ログインして Data 領域を開く</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Customer：6 つのふつうのフィールド</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Customer：計算フィールド Full name</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Customer：データレコードを 3 件入力</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Payment information：3 つのフィールド</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Case Type：Customer ID（Data reference）</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Case Type：Payment information（Embedded data）</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 Case Type：Service type（Picklist）</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 保存、確認、トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.10 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Designing the Data Model</h1>
+  <div class="cn">データモデルを実際に設計する —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これはデータに関する一連の学習の<b>実習のまとめ</b>です。09 はフィールドと計算、10 はデータオブジェクトとデータレコード、11 はデータリレーションシップの 2 つの選択を扱いました。この Challenge では、3 つのモジュールの内容を<b>一度にすべて</b>行います。2 つのデータオブジェクトにフィールドを加え（そのうち 1 つは計算フィールド）、Customer にテスト用のレコードを 3 件入力し、Data reference と Embedded data の 2 つの方法でそれらを Assistance Request につなぎ、最後に Picklist を 1 つ加えます。
+  終わると、05 の Challenge で空っぽだったステップに、ようやくビューに置けるフィールドがそろいます。</p>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>Lead System Architect（LSA）から、<b>GoGoRoad</b> アプリケーションのデータモデルの要素をいくつか作るよう頼まれました。業務の要件は次のとおりです：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Customer オブジェクト</div><div class="who">顧客を識別するフィールド：First name、Last name、Full name、Email など</div><ul><li>開発段階のテスト用に<b>データレコード</b>も用意する</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② Payment information オブジェクト</div><div class="who">クレジットカードの支払い情報：Card type、Card number、Expiration date</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ Assistance Request につなぐ</div><div class="who">2 つの Field Type を 1 回ずつ使う</div><ul><li>Customer にはデータレコードがある → <b>Data reference</b></li><li>Payment information は CSR がその場で入力する → <b>Embedded data</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ Service type フィールド</div><div class="who">Picklist：CSR がサービスの種類をすばやく選べるようにする</div></div>
+  </div>
+  <p>2 つのデータオブジェクトはどちらも <b>GoGoRoad アプリケーションのレベル</b>で作ります。こうすると、アプリケーションのすべてのケースタイプが必要に応じて使えます。これは 10 モジュールの「データオブジェクトはすべてのケースタイプで再利用できる」をそのまま形にしたものです。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">ロール</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。インスタンスは一時的なものなので、間違えたら開き直せば大丈夫です。
+  </div>
+
+  <h3>終わった後にできるようになること</h3>
+  <ol>
+    <li>データオブジェクトにフィールドを加える。</li>
+    <li>計算フィールドを 1 つ設定する。</li>
+    <li>データオブジェクトにデータレコードを加える。</li>
+    <li>Embedded data フィールドと Data reference フィールドを作り、ケースタイプでデータオブジェクトを参照する。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. Challenge の概要と受け入れ基準</td><td><a href="https://academy.pega.com/challenge/designing-data-model/v2/in/96211" target="_blank">Challenge: Designing the Data Model (v2)</a> の Scenario と Acceptance Criteria</td><td>—</td></tr>
+    <tr><td>1. Design the Data Model</td><td>同じページの Detailed Tasks · Task 1、および Journey map からリンクされた<a href="https://docs.pega.com/category/designing-data-model" target="_blank">公式ドキュメント集「Designing the Data Model」</a></td><td>30 min</td></tr>
+    <tr><td>1.2 / 1.5 フィールドの追加</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-fields.html" target="_blank">Configuring fields in the UI</a>（Constellation の「トップダウン」のデータモデリングの説明を含む）</td><td>—</td></tr>
+    <tr><td>1.3 計算フィールド</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/creating-calculated-field.html" target="_blank">Creating a calculated field</a></td><td>—</td></tr>
+    <tr><td>1.4 データレコード</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/adding-records-data-object.html" target="_blank">Adding records to a Data Object</a></td><td>—</td></tr>
+    <tr><td>1.6 / 1.7 データリレーションシップ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-fields-associated-with-data-objects.html" target="_blank">Configuring fields associated with Case and Data Objects</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 4 つの表を押さえる</h3>
+  <p>Academy は名前、タイプ、選択肢で自動採点します。<b>名前は一字一句同じでなければなりません</b>。Picklist の選択肢も 1 つずつ一致させる必要があります。作業中はこれらの表をそばに置いて、1 行ずつ照らし合わせることをおすすめします。</p>
+
+  <h4>表 1：Customer データオブジェクトのフィールド</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Name</th><th style="width:24%">Type</th><th>Options</th></tr>
+    <tr><td><code>Account ID</code></td><td>Text (single line)</td><td>—</td></tr>
+    <tr><td><code>Coverage level</code></td><td>Picklist</td><td>Display as: <b>Drop-down list</b><br>Choices: <code>Gold</code>、<code>Standard</code></td></tr>
+    <tr><td><code>Email address</code></td><td>Email</td><td>—</td></tr>
+    <tr><td><code>Enrollment</code></td><td>Boolean</td><td>—</td></tr>
+    <tr><td><code>First name</code></td><td>Text (single line)</td><td>—</td></tr>
+    <tr><td><code>Last name</code></td><td>Text (single line)</td><td>—</td></tr>
+    <tr><td><code>Full name</code></td><td>Text (single line)</td><td><b>Calculated</b>: Expression <code>.FirstName + " " + .LastName</code></td></tr>
+  </table>
+  </div>
+
+  <h4>表 2：Customer データオブジェクトのデータレコード</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Account ID</th><th>Coverage level</th><th>Email address</th><th>Enrollment</th><th>First name</th><th>Last name</th></tr>
+    <tr><td><code>fjames@example.com</code></td><td>Standard</td><td><code>fjames@example.com</code></td><td>True</td><td>Francis</td><td>James</td></tr>
+    <tr><td><code>hthomas@example.com</code></td><td>Standard</td><td><code>hthomas@example.com</code></td><td>True</td><td>Howard</td><td>Thomas</td></tr>
+    <tr><td><code>jmitchell@example.com</code></td><td>Gold</td><td><code>jmitchell@example.com</code></td><td>True</td><td>Jane</td><td>Mitchell</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">2 つ注意してください。Account ID の値はメールアドレスそのものなので、そのまま写してください。勝手に番号に変えないでください。また表には<b>Full name の列がありません</b>。計算フィールドなので、レコードの入力時に入れる必要はなく、システムが自分で計算します。</p>
+
+  <h4>表 3：Payment information データオブジェクトのフィールド</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Name</th><th style="width:24%">Type</th><th>Options</th></tr>
+    <tr><td><code>Card type</code></td><td>Picklist</td><td>Display as: <b>Radio-buttons</b><br>Choices: <code>MasterCard</code>、<code>Visa</code></td></tr>
+    <tr><td><code>Card number</code></td><td>Text (single line)</td><td>—</td></tr>
+    <tr><td><code>Expiration date</code></td><td>Date only</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h4>表 4：Assistance Request ケースタイプの Data Model のフィールド</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Name</th><th style="width:24%">Type</th><th>Options</th></tr>
+    <tr><td><code>Customer ID</code></td><td><b>Data Reference</b></td><td>Data object: <b>Customer</b><br><b>Single record</b></td></tr>
+    <tr><td><code>Payment information</code></td><td><b>Embedded Data</b></td><td>Data object: <b>Payment information</b><br><b>Single record</b></td></tr>
+    <tr><td><code>Service type</code></td><td>Picklist</td><td>Display as: <b>Drop-down list</b><br>Choices: <code>Flat tire</code>、<code>Dead battery</code>、<code>Locked out</code>、<code>Out of gas</code></td></tr>
+  </table>
+  </div>
+
+  <h3>完成した姿：まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Case Type：Assistance Request</div>
+      <div class="d">Data model に 3 つのフィールドを追加します。2 つはデータリレーションシップ、1 つは Picklist です。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Customer ID　· Data reference · Single record　→ Customer オブジェクトを指す</div>
+      <div class="d">Customer にはすでにデータレコードがあり、ケースは 3 人の顧客から<b>1 人を選ぶ</b>だけです。実行時は選択できる一覧になります（10 モジュールの空港のドロップダウン）。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Payment information　· Embedded data · Single record　→ Payment information オブジェクトを指す</div>
+      <div class="d">カードの情報は CSR が<b>毎回その場で入力</b>し、この救援依頼だけのもので、ケースの中に保存されます。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Service type　· Picklist（Drop-down list）</div>
+      <div class="d">ケースタイプ自身のふつうのフィールドで、選択肢は 4 つ。データリレーションシップではありません。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">data object：Customer（アプリケーションのレベル）</div>
+      <div class="d">7 つのフィールドで、そのうち Full name は計算フィールド。データレコードは 3 件。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">data object：Payment information（アプリケーションのレベル）</div>
+      <div class="d">3 つのフィールドで、Card type はラジオボタン。カードは毎回その場で入力するので、データレコードはありません。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>11 モジュールとのつながり：Scenario の原文がすでに 2 つの選択の理由を述べている</b>
+    11 モジュールで学んだ Field Type の判断基準は「データはもともとあるか」でした。この Challenge の Scenario の原文は、ほぼその基準どおりに書かれています：<b>「Customer オブジェクトにはデータレコードがあるので、Data reference を使う」</b>、<b>「CSR が Payment information のフィールドにデータを入力するので、Embedded data を使う」</b>。
+    どちらも Single record です。1 件の救援依頼には顧客が 1 人、カードが 1 枚だけだからです。これは 11 モジュールのスーパーマーケットの注文の Ordering customer、Payment information の 2 つの例とまったく同じ形で、フィールド名まで同じです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Challenge の原ページにあるのは受け入れ基準の表と 6 行の Directions だけです。このページの 1.1 から 1.9 の操作手順は、Journey map からリンクされた 4 本の公式ドキュメントを主な根拠にしています。ドキュメントに書かれておらず、Pega Platform '25 の App Studio の標準的な動作から補ったものは紫の「補足」枠に入れています。全部で 4 か所です：
+    補足 1（1.2）Picklist の選択肢と Display as をどこで設定するか、補足 2（1.3）フィールド名と式の中のプロパティ名の対応のルール、補足 3（1.4）Records タブで入力するときの Boolean と Picklist の列の見た目、補足 4（1.6）Data reference フィールドでデータページを選ぶときの選び方。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Design the Data Model <span class="en">データモデルの設計</span></h2>
+  <div class="meta">Task 1 に対応 · 約 30 分 · 原ページの小見出し：Acceptance Criteria / Directions · 関わるモジュール：09 Capturing and presenting data、10 The Data Model、11 Creating a data relationship
+    <a href="https://academy.pega.com/challenge/designing-data-model/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 6 行だけです：ログインする、Data 領域で Customer にフィールドを加える、Payment information にフィールドを加える、Assistance Request の Data Model に 3 つのフィールドを加える。このページでは 9 ステップに分けています。<b>順番が大切です</b>。まず 2 つのデータオブジェクトを完成させてから、ケースタイプでそれらを参照します。逆にすると、参照するときにドロップダウンでオブジェクトを選べなかったり、フィールドがそろっていなかったりします。</p>
+  <div class="box">
+    <b>この順番の理由を説明する公式ドキュメントの一文</b>
+    Constellation は<b>トップダウン</b>のデータモデルを使います：<b>まずアプリケーションのレベルの Data Model でデータオブジェクトを作り、それからケースタイプの Data Model でフィールドとデータリレーションシップを作る</b>。これは、従来の UI の「使うときにその場でプロパティを作る」やり方とは違い、データを使う前に構造をよく考えておくことを求めます。この Challenge の 1.2 から 1.5 が前半、1.6 から 1.8 が後半です。
+  </div>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 ログインして Data 領域を開く</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、インスタンスの初期化を待って、<code>author@gogoroad</code> / <code>pega123!</code> でログインし、App Studio に入ります。</li>
+    <li>左側のナビゲーションで <b>Data</b> をクリックします。ここにアプリケーションのレベルのすべてのデータオブジェクトが並んでいます。</li>
+    <li>一覧に <b>Customer</b> と <b>Payment information</b> の 2 つのオブジェクトがすでにあることを確かめます。Directions の言い方は「Customer データオブジェクトにフィールドを加える」なので、オブジェクトそのものは前もって作られていて、中身を加えるだけだとわかります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Data 領域</b>：App Studio でアプリケーションのレベルのデータオブジェクトを管理する場所。10 モジュールの Topic 2 の Records タブも、Topic 4 の Integration Designer も、ここから入ります。</li>
+    <li><b>アプリケーションのレベル vs ケースタイプのレベル</b>：ここで作るオブジェクトは GoGoRoad アプリケーション全体のもので、どのケースタイプからも参照できます。ケースタイプ自身の Data model タブで作るフィールドは、そのケースタイプだけのものです。この Challenge では両方を操作するので、混同しないようにしましょう。</li>
+  </ul>
+  <div class="box">
+    <b>一覧にこの 2 つのオブジェクトがないとき</b>
+    Data 領域の右上の <span class="kbd">New</span> または <span class="kbd">+ Add</span> をクリックし、名前にそれぞれ <code>Customer</code> と <code>Payment information</code> を入力し、データソースは既定のローカル保存のままにします。名前の大文字・小文字とスペースは受け入れ基準の表と一致させてください。
+  </div>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 Customer：6 つのふつうのフィールド</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Customer</b> オブジェクトを開き、<b>Data model</b> タブに切り替えます。</li>
+    <li><span class="kbd">+ Add field</span> をクリックし、表 1 のとおり 1 つずつ加えます。各フィールドで入力するのは <b>Field name</b> と <b>Type</b> の 2 項目です。</li>
+    <li>まずそのまま入れられる 5 つを加えます：
+      <ul>
+        <li><code>Account ID</code> → Text (single line)</li>
+        <li><code>Email address</code> → Email</li>
+        <li><code>Enrollment</code> → Boolean</li>
+        <li><code>First name</code> → Text (single line)</li>
+        <li><code>Last name</code> → Text (single line)</li>
+      </ul>
+    </li>
+    <li>次に <code>Coverage level</code> → Picklist を加えます。Picklist を選ぶとダイアログに選択肢の領域が広がります。<b>Display as</b> で <b>Drop-down list</b> を選び、Choices に <code>Gold</code> と <code>Standard</code> の 2 つを加えます。</li>
+    <li>各フィールドを送信する前に、<b>Type のドロップダウンを一度見て</b>、システムがタイプを間違えて推測していないか確かめます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">フィールド</th><th style="width:22%">Field Type</th><th>なぜこれを選ぶか（09 モジュールに戻って）</th></tr>
+    <tr><td>Account ID</td><td>Text (single line)</td><td>口座番号は算術計算をしないので Text。受け入れ基準の表ではその値がメールアドレスなので、なおさら数値のタイプは使えません。</td></tr>
+    <tr><td>Email address</td><td>Email</td><td>アクション型のコントロールで、実行時はリンクとして表示され、@ が必須のチェックがかかります。</td></tr>
+    <tr><td>Enrollment</td><td>Boolean</td><td>「会員に加入しているか」で答えは 2 つ。実行時はチェックボックスです。</td></tr>
+    <tr><td>Coverage level</td><td>Picklist</td><td>あらかじめ決められた限られた選択肢（Gold / Standard）で、自由に入力させません。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>09 モジュールとのつながり</b>
+    09 モジュール 1.3 の「17 種類の Simple Field Type」の表のうち、この Challenge では Text、Email、Boolean、Picklist、Date only の 5 種類を使います。09 モジュールで特に注意した「システムは名前からタイプを推測するので、送信前に確認する」は、ここで実際に起こります：<code>Email address</code> はたいてい Email と推測されて正しいのですが、<code>Account ID</code> はほかのタイプと推測される可能性があるので、一度見てから送信しましょう。
+  </div>
+  <div class="box extra">
+    <b>補足 1：Picklist の選択肢はどこで設定するか（公式ドキュメントは「Picklist を設定する」と言うだけで、ダイアログの詳細は書いていない）</b>
+    Pega Platform '25 の App Studio の標準的な画面では、Type で Picklist を選ぶと、Add field ダイアログの下に次の項目が出てきます：
+    <ul>
+      <li><b>Display as</b>：Drop-down list（ドロップダウン）、Radio-buttons（ラジオボタン）、Auto-complete など。Coverage level は Drop-down list、1.5 の Card type は Radio-buttons で、受け入れ基準の表がそれぞれ指定しています。</li>
+      <li><b>Picklist options / Choices</b>：既定は「Local list」（ローカルのリスト）で、<span class="kbd">+ Add</span> をクリックして選択肢のテキストを 1 つずつ入力します。選択肢のテキストそのものが保存される値なので、大文字・小文字を受け入れ基準の表と一致させてください：<code>gold</code> ではなく <code>Gold</code> です。</li>
+      <li>選択肢のソースにはデータページやデータレコードも選べますが、この Challenge では使わないので、Local list のままにします。</li>
+    </ul>
+    選択肢の順番はふつう採点に影響しませんが、照らし合わせやすいよう受け入れ基準の表の順番で入力することをおすすめします。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 Customer：計算フィールド Full name</h3>
+  <p>この Challenge で式を書く必要があるのはここだけで、いちばん間違えやすいステップでもあります。公式ドキュメント Creating a calculated field の手順は次のとおりです。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>引き続き Customer の Data model タブで、<span class="kbd">+ Add field</span> をクリックします。</li>
+    <li>Field name に <code>Full name</code> を入力し、Type で <b>Text (single line)</b> を選びます。</li>
+    <li>ダイアログの下の <b>Advanced</b> 領域を開き、<b>This is a calculated field (read-only)</b> にチェックを入れます。公式ドキュメントの説明では、このチェックボックスは<b>計算に対応するタイプのときだけ表示されます</b>。Text は対応しています。</li>
+    <li>チェックを入れると <b>Calculation</b> 領域が出てきます。<b>Function</b> のドロップダウンで <b>Use Expression</b> を選びます。</li>
+    <li>テキストボックスに式を入力します：<code>.FirstName + " " + .LastName</code>。真ん中の二重引用符の中は<b>スペース 1 つ</b>であることに注意してください。</li>
+    <li><span class="kbd">Submit</span> をクリックし、続いて <span class="kbd">Save</span> します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>計算フィールド（calculated field）</b>：値は人が入力するのではなく、システムがほかのフィールドから計算し、画面では読み取り専用です。09 モジュール Topic 2 の 3 つの計算方法のうち、ここで使うのは <b>Expression</b> です。</li>
+    <li><b>文字列の連結（concatenation）</b>：<code>+</code> でフィールドの参照と二重引用符で囲んだ固定のテキストをつなぎます。09 モジュール 2.4 の鑑定会社の例がこの書き方で、ここはいちばん簡単な形です。2 つのフィールドの間にスペースを 1 つはさむだけです。</li>
+    <li><b>Use Expression / Use decision table / Sum of など</b>：公式ドキュメントは Function のドロップダウンのすべての選択肢を挙げています。式は計算に対応するすべてのタイプで使えます。Sum of のような集計関数は数値のタイプだけで使え、入力として Embedded data のリストが必要です。</li>
+  </ul>
+  <div class="box tip">
+    <b>11 モジュールとのつながり：なぜ Full name をケースタイプではなく Customer オブジェクトに作るのか</b>
+    11 モジュール 1.2 では、データオブジェクトは「そのオブジェクトに関連する計算」を持てると述べ、Candidate オブジェクトの「フルネーム = 名 + 姓」の例を挙げました。この Challenge では同じことを自分の手で行います。Customer オブジェクトに作る利点は、<b>Customer を参照するどのケースタイプでも自動で Full name が使える</b>ことで、ケースタイプごとに計算する必要がありません。
+  </div>
+  <div class="box extra">
+    <b>補足 2：なぜ式には <code>.FirstName</code> と書き、フィールド名は「First name」なのか</b>
+    初心者がいちばんつまずきやすいところです。Pega Platform の標準的な動作では：
+    <ul>
+      <li>App Studio で入力する <b>Field name</b>（例：「First name」）は<b>表示用のラベル</b>で、スペースを含めてかまいません。</li>
+      <li>システムは同時に<b>プロパティの識別子（property ID）</b>を作り、そのルールは<b>スペースを取り除き、大文字・小文字はそのまま</b>です：「First name」→ <code>FirstName</code>、「Last name」→ <code>LastName</code>。</li>
+      <li><b>式の中で参照するのはプロパティの識別子</b>で、前にドットを付けます：<code>.FirstName</code>。そのため受け入れ基準の表の式とフィールド名が「合っていない」ように見えますが、実際は同じフィールドの 2 つの書き方です。</li>
+      <li>式を入力するときに <code>.</code> を打つと、App Studio が今のオブジェクトのすべてのフィールドのプロパティの識別子を一覧で出してくれます。一覧から直接選ぶほうが、手で打つより間違えにくくなります。これが 09 モジュール 2.4 で学んだ<b>ドット演算子</b>です。</li>
+    </ul>
+    Full name を先に作ってから First name、Last name を作ると、プロパティが見つからないため式がエラーになります。だから 1.2 は必ず 1.3 の前に行います。
+  </div>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 Customer：データレコードを 3 件入力</h3>
+  <h4>操作手順（公式ドキュメント Adding records to a Data Object）</h4>
+  <ol>
+    <li>引き続き Customer オブジェクトの中で、<b>Records</b> タブに切り替えます。</li>
+    <li><span class="kbd">+ Add record</span> をクリックすると、表に空の行が 1 行出てきます。<b>列はさっき作ったフィールドです</b>。</li>
+    <li>表 2 のとおり 1 マスずつ入力します。3 行はそれぞれ Francis James（Standard）、Howard Thomas（Standard）、Jane Mitchell（Gold）です。Account ID と Email address の 2 列には同じメールアドレスを入れます。Enrollment は 3 行とも True です。</li>
+    <li><span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>データレコード</b>：10 モジュール Topic 2 の定義で、フィールドと値の一意の組み合わせ、つまりデータオブジェクトの 1 つのインスタンスです。ローカル保存では、Records タブの 1 行がデータベースのテーブルの 1 行です。</li>
+    <li><b>なぜ Customer にはレコードが必要で、Payment information には必要ないのか</b>：Scenario によれば、Customer のレコードは「開発段階のテストを支える」ためのもので、参照データに当たります。クレジットカードの情報は毎回 CSR がその場で入力するので、前もって入力できる一覧がありません。これがまさに 11 モジュールの「Data reference vs Embedded data」の判断の材料であるデータソースです。</li>
+  </ul>
+  <div class="box tip">
+    <b>10 モジュールとのつながり：これが「列はフィールド、行はレコード」の表</b>
+    10 モジュール 2.4 の補足枠で Records タブの見た目を説明しました。今回は自分の目で確かめられます：<b>1.2 で作った各フィールドが 1 列になり、1.4 で入力した各顧客が 1 行になります</b>。Full name の列はグレーの読み取り専用で、First name と Last name を入れると自動で値が出てきます。これで 1.3 の式が正しく書けたことも確かめられます。
+  </div>
+  <div class="box extra">
+    <b>補足 3：Records タブの Boolean と Picklist の列はどんな見た目か</b>
+    Pega Platform '25 の標準的な表示では、入力時の各列のコントロールはフィールドのタイプと一致します：
+    <ul>
+      <li><b>Enrollment（Boolean）</b>：チェックボックスで、チェックを入れると True。受け入れ基準の表は True なので、3 行ともチェックします。</li>
+      <li><b>Coverage level（Picklist）</b>：ドロップダウンで、選択肢は 1.2 で設定した Gold / Standard。ここでドロップダウンが空なら、1.2 の Choices が保存できていないので、戻って補います。</li>
+      <li><b>Email address（Email）</b>：ふつうの入力欄ですが、形式のチェックがあり、@ がないと保存できません。</li>
+      <li><b>Full name（計算フィールド）</b>：読み取り専用で、自動で埋まります。空白なら 1.3 の式を確認してください。</li>
+    </ul>
+    3 行を入力したら、ある行を開いて詳細を見て、Full name が「Francis James」のようにスペース入りで表示されることを確かめましょう。「FrancisJames」と表示されたら、式の <code>" "</code> のスペースが抜けています。
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 Payment information：3 つのフィールド</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Data 領域に戻り、<b>Payment information</b> オブジェクトを開いて、<b>Data model</b> タブに切り替えます。</li>
+    <li><span class="kbd">+ Add field</span> をクリックし、表 3 のとおり加えます：
+      <ul>
+        <li><code>Card type</code> → Picklist、<b>Display as で Radio-buttons を選び</b>、Choices に <code>MasterCard</code>、<code>Visa</code> を加えます。</li>
+        <li><code>Card number</code> → Text (single line)。</li>
+        <li><code>Expiration date</code> → Date only。</li>
+      </ul>
+    </li>
+    <li>保存します。このオブジェクトには<b>データレコードを入力する必要はありません</b>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">フィールド</th><th style="width:22%">Field Type</th><th>なぜこれを選ぶか</th></tr>
+    <tr><td>Card type</td><td>Picklist · Radio-buttons</td><td>選択肢が 2 つだけのときは、ラジオボタンのほうがドロップダウンよりクリックが 1 回少なく、ひと目で全部見えます。同じ Challenge の中で Display as の 2 つの見せ方を比べられます。</td></tr>
+    <tr><td>Card number</td><td>Text (single line)</td><td>カード番号は計算をせず、先頭がゼロのこともあるので、09 モジュールで学んだとおり Integer は絶対に使えません。</td></tr>
+    <tr><td>Expiration date</td><td>Date only</td><td>どの日に期限が切れるかだけが大事で、時刻はいりません。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>Coverage level と Card type はどちらも Picklist なのに、なぜ一方はドロップダウンで、もう一方はラジオボタンなのか？</b>
+    受け入れ基準の表がそう指定しているので、そのとおりにします。ただ、その裏にある設計の考え方は覚えておく価値があります：<b>選択肢が少なく（2～3 個）ひと目で全部見せたいときは Radio-buttons、選択肢が多いか将来増えるときは Drop-down list</b>。09 モジュール Topic 3 のビュー設計の 6 つの決定のうち、「ユーザーがどの種類の値を入力するか」には、このようなコントロールの見せ方の選択も含まれます。
+  </div>
+
+  <!-- 1.6 -->
+  <h3 id="t1-6">1.6 Case Type：Customer ID（Data reference）</h3>
+  <p>2 つのオブジェクトができたので、ここで<b>ケースタイプのレベル</b>に切り替え、それらを Assistance Request につなぎます。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li>左側のナビゲーションで <b>Case Types</b> → <b>Assistance Request</b> をクリックし、上部で <b>Data model</b> タブに切り替えます。ここに並んでいるのはケースタイプ自身のフィールドです。</li>
+    <li><span class="kbd">+ Add field</span> をクリックします。Field name に <code>Customer ID</code> を入力します。</li>
+    <li>Type のドロップダウンを下へ送り、Text や Date などのシンプルなタイプを過ぎて、<b>Data reference</b> を選びます。</li>
+    <li>選ぶと <b>Data object</b> のドロップダウンが出てくるので、<b>Customer</b> を選びます。</li>
+    <li><b>Single record</b> を選びます（List of records ではありません）。</li>
+    <li>データページの選択肢が出てきたら、既定のままにします（補足 4 を参照）。送信します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Data reference</b>：公式ドキュメントの定義は「<b>選んだデータページから取得した</b>レコードを保存し、実行時はコンテキストのリンクとして表示する」です。つまり Data reference の裏では必ずデータページがデータを取っています。これが 10 モジュール Topic 3 で学んだ層です。</li>
+    <li><b>なぜ Data reference か</b>：Scenario の原文は「Customer オブジェクトにはデータレコードがあるので」。顧客のデータは<b>もともとあり</b>（1.4 で入力した 3 件）、ケースはそこから 1 人を選ぶだけで、新しく作りません。</li>
+    <li><b>なぜ Single record か</b>：1 件の救援依頼で助けを求める顧客は 1 人だけです。</li>
+    <li><b>フィールド名が Customer ではなく Customer ID なのはなぜか</b>：受け入れ基準の表がそう求めています。この名前は Data reference の本質も示しています。ケースに保存されるのは<b>ある顧客のレコードへの参照（キー）</b>で、顧客の情報を 1 部コピーして取り込むわけではありません。</li>
+  </ul>
+  <div class="box tip">
+    <b>05 の Challenge とのつながり</b>
+    05 の Create request の Multi-step Form には <b>Identify customer</b> という画面があり、そのときは空でした。Customer ID フィールドができたので、次（14 の Challenge Creating Views）ではそれをその画面にドラッグします。実行時、CSR にはドロップダウンに 3 人の顧客が並んで見え、選ぶと Full name、Coverage level などが自動で出てきます。まさに 10 モジュールの空港のドロップダウンの効果です。
+  </div>
+  <div class="box extra">
+    <b>補足 4：Data reference フィールドのデータページの選択肢</b>
+    Pega Platform '25 の App Studio の標準的な動作では、Type で Data reference を選び Customer オブジェクトを選ぶと、ダイアログには通常 <b>Data page</b>（または Source）のドロップダウンが出てきて、既定で Customer オブジェクトの<b>リスト型の既定のデータページ</b>（10 モジュール 3.4 の補足 5 で扱った 3 つの既定のデータページの 1 つで、名前は <code>D_CustomerList</code> のような形）が選ばれています。
+    この Challenge では既定のままでよく、変える必要はありません。このデータページが、実行時のドロップダウンに出る 3 人の顧客のソースです。ドロップダウンが空か「Select」しかない場合は、1.4 のレコードが保存できていません。
+  </div>
+
+  <!-- 1.7 -->
+  <h3 id="t1-7">1.7 Case Type：Payment information（Embedded data）</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>引き続き Assistance Request の Data model タブで、<span class="kbd">+ Add field</span> をクリックします。</li>
+    <li>Field name に <code>Payment information</code> を入力します（データオブジェクトと同じ名前で、受け入れ基準の表がそう求めています）。</li>
+    <li>Type で <b>Embedded data</b> を選びます。</li>
+    <li>Data object で <b>Payment information</b> を選びます。</li>
+    <li><b>Single record</b> を選びます。送信します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Embedded data</b>：公式ドキュメントの定義は「<b>ユーザーが提供したデータ</b>を保持し、ケースまたはワークオブジェクトの<b>内部</b>に保存する」です。クレジットカードの情報は CSR が毎回その場で入力し、この依頼だけのものなので、定義に合います。</li>
+    <li><b>なぜ Data reference ではないのか</b>：Payment information オブジェクトには<b>データレコードがなく</b>、選べる既存の一覧がありません。11 モジュールの判断基準「データはもともとあるか」の答えは「ない」なので、Embedded data を使います。</li>
+    <li><b>なぜ Single record か</b>：Scenario では CSR が支払い情報を 1 回、カード 1 枚分受け取ります。</li>
+    <li><b>フィールドとオブジェクトが同じ名前</b>：ケースタイプのフィールド Payment information とデータオブジェクト Payment information は別の階層のものなので、同じ名前でもかまいません。05 の Challenge で Enter payment information のプロセスとステップが同じ名前だったのと同じ状況です。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>1.6 Customer ID</h4>
+      <p><b>Data reference</b> · Single。顧客は<b>もともと</b> 3 件のレコードの中にいて、ケースはそのうち 1 件を指します。実行時：ドロップダウンで選ぶ。</p>
+    </div>
+    <div class="card">
+      <h4>1.7 Payment information</h4>
+      <p><b>Embedded data</b> · Single。カードの情報は<b>その場で入力</b>し、今回だけのものです。実行時：3 つの入力コントロール（ラジオボタン、テキスト、日付）。</p>
+    </div>
+  </div>
+  <p>2 つのフィールドを並べて見ると、Field Type が違う以外は設定がまったく同じです。これがこの Challenge で体感してほしい中心の違いです。</p>
+
+  <!-- 1.8 -->
+  <h3 id="t1-8">1.8 Case Type：Service type（Picklist）</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>引き続き Assistance Request の Data model タブで、<span class="kbd">+ Add field</span> をクリックします。</li>
+    <li>Field name に <code>Service type</code> を入力し、Type で <b>Picklist</b> を選びます。</li>
+    <li>Display as で <b>Drop-down list</b> を選びます。</li>
+    <li>Choices に <code>Flat tire</code>、<code>Dead battery</code>、<code>Locked out</code>、<code>Out of gas</code> を順に加えます。</li>
+    <li>送信し、続いてケースタイプ全体を <span class="kbd">Save</span> します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>これはケースタイプ<b>自身のふつうのフィールド</b>で、どのデータオブジェクトも指しません。1.6、1.7 と一緒にしているのは、<b>すべてのフィールドをデータリレーションシップにする必要はない</b>ことを区別してもらうためです。</li>
+    <li>Scenario で挙げられている選択肢は 2 つ（out of gas、locked out）だけですが、受け入れ基準の表には 4 つあります。<b>受け入れ基準の表を正としてください</b>。</li>
+  </ul>
+  <div class="box tip">
+    <b>10 モジュールとのつながり：Picklist か、データレコードか？</b>
+    10 モジュール 2.2 では、データレコードでフィールドの選択肢を制限できると述べました。では Service type をなぜ Service type データオブジェクト + データレコードにして、Data reference で参照しないのでしょうか？
+    どちらのやり方でも構いません。<b>Picklist は選択肢が少なく、付随する属性がなく、めったに変わらない場合に向いています</b>。将来サービスごとに料金や所要時間の目安などの情報を持たせたい場合や、業務担当者に一覧を自分で保守してもらいたい場合は、データオブジェクト + データレコードに格上げすべきです。11 モジュール 1.5 の「まず簡単なものを使い、足りなければ広げる」はここでも当てはまります。
+  </div>
+
+  <!-- 1.9 -->
+  <h3 id="t1-9">1.9 保存、確認、トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Customer、Payment information の 2 つのオブジェクトと Assistance Request ケースタイプをすべて <span class="kbd">Save</span> したことを確かめます。</li>
+    <li>Data → Customer → Records に戻り、3 行すべてがあり、Full name の列に値があってスペースが入っていることを確かめます。</li>
+    <li>Assistance Request → Data model に戻り、Customer ID、Payment information、Service type の 3 つのフィールドが一覧にあり、タイプの列にそれぞれ Data reference、Embedded data、Picklist と表示されていることを確かめます。</li>
+    <li>Challenge のページに戻り、4 つの受け入れ基準の表で 1 行ずつ確認してから送信します。</li>
+  </ol>
+  <div class="box extra">
+    <b>よくある間違いの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">症状</th><th>原因と対処</th></tr>
+      <tr><td>Full name の式が「プロパティが見つからない」というエラーになる</td><td>First name、Last name をまだ作っていないか、別のオブジェクトに作っている。1.2 を先に、1.3 を後に行う。</td></tr>
+      <tr><td>Full name が「FrancisJames」とスペースなしで表示される</td><td>式の <code>" "</code> の二重引用符の間のスペースが抜けている。<code>.FirstName + " " + .LastName</code> に直す。</td></tr>
+      <tr><td>Advanced 領域に「calculated field」のチェックボックスがない</td><td>Type に計算に対応しないタイプ（Email、Picklist など）を選んでいる。Full name は Text (single line) を選ぶ。</td></tr>
+      <tr><td>Records タブで Coverage level のドロップダウンが空</td><td>1.2 の Picklist の Choices が保存されていない。Data model に戻って Coverage level を編集し、Gold、Standard を補う。</td></tr>
+      <tr><td>ケースタイプで Data object のドロップダウンに Customer が見つからない</td><td>オブジェクトを保存していないか、間違った場所に作っている。Data 領域に戻ってオブジェクトがあり、Save 済みであることを確かめる。</td></tr>
+      <tr><td>Customer ID を Embedded data で作ってしまった</td><td>タイプの選び間違い。削除して作り直し、Type で Data reference を選ぶ。受け入れ基準はタイプで採点し、タイプは変えられないので作り直すしかない。</td></tr>
+      <tr><td>Service type に選択肢を 2 つしか加えていない</td><td>Scenario の 2 つの例に引きずられている。受け入れ基準の表は 4 つなので、Flat tire、Dead battery を補う。</td></tr>
+      <tr><td>フィールド名のスペースが多い・少ない、大文字・小文字が違う</td><td>採点は名前の完全一致で行われる。<code>Card Type</code> ではなく <code>Card type</code>。<code>Customer ID</code> の ID は 2 文字とも大文字。受け入れ基準の表からコピーすることをおすすめします。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 確認テスト -->
+  <h3 id="t1-q">1.10 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜ先に Data 領域で 2 つのデータオブジェクトを完成させてから、ケースタイプに Data reference と Embedded data のフィールドを加えるのですか？</summary>
+    <div class="ans">Constellation が<b>トップダウン</b>のデータモデルだからです。まずアプリケーションのレベルのデータオブジェクトを作り、それからケースタイプで参照します。逆にすると、ケースタイプにフィールドを加えるときに Data object のドロップダウンでオブジェクトを選べなかったり、オブジェクトのフィールドがそろっていなかったりします。</div></details>
+  <details class="quiz"><summary>Q2. Customer ID はなぜ Data reference で、Payment information はなぜ Embedded data なのですか？Scenario の原文で答えてください。</summary>
+    <div class="ans">Scenario の原文：<b>「Customer オブジェクトにはデータレコードがあるので」</b>、顧客のデータはもともとあり、ケースは 1 人を選ぶだけなので Data reference。<b>「CSR が Payment information のフィールドにデータを入力するので」</b>、カードの情報はその場で入力し、この依頼だけのものなので Embedded data です。</div></details>
+  <details class="quiz"><summary>Q3. フィールド名は「First name」なのに、式ではなぜ <code>.FirstName</code> と書くのですか？</summary>
+    <div class="ans">Field name は表示用のラベルで、スペースを含めてかまいません。システムは<b>スペースを取り除いた</b>プロパティの識別子 <code>FirstName</code> を作り、<b>式が参照するのはプロパティの識別子</b>です。<code>.</code> を打ってから出てくる一覧で選ぶほうが、手で打つより確実です。</div></details>
+  <details class="quiz"><summary>Q4. 受け入れ基準の表の Customer のデータレコードに、なぜ Full name の列がないのですか？</summary>
+    <div class="ans">Full name が<b>計算フィールド</b>だからです。読み取り専用で、<code>.FirstName + " " + .LastName</code> で自動的に計算されるので、レコードの入力時に入れる必要はなく、入れることもできません。First name と Last name を入力すると、自動で値が出てきます。</div></details>
+  <details class="quiz"><summary>Q5.（補足）Coverage level と Card type はどちらも Picklist なのに、なぜ一方はドロップダウン、もう一方はラジオボタンとして表示されるのですか？</summary>
+    <div class="ans">受け入れ基準の表がそれぞれ <b>Display as: Drop-down list</b> と <b>Display as: Radio-buttons</b> を指定しているからです。設計上の考え方は、選択肢が 2～3 個だけでひと目で全部見せたいときはラジオボタン、選択肢が多いか将来増えるときはドロップダウンです。Display as は Picklist フィールドの設定項目の 1 つで、保存される値には影響しません。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Data 領域（App Studio）</td><td>データ領域</td><td>左側のナビゲーションの Data。アプリケーションのレベルのデータオブジェクトを管理し、Data model と Records のタブがある。</td></tr>
+    <tr><td>application-level data object</td><td>アプリケーションのレベルのデータオブジェクト</td><td>Data 領域に作り、すべてのケースタイプから参照できるオブジェクト。この Challenge の Customer と Payment information。</td></tr>
+    <tr><td>Case Type Data Model</td><td>ケースタイプのデータモデル</td><td>ケースタイプ自身の Data model タブで、そのケースタイプ固有のフィールドとデータリレーションシップを置く。</td></tr>
+    <tr><td>top-down Data Model</td><td>トップダウンのデータモデル</td><td>Constellation のやり方：まずオブジェクトを作り、それからケースタイプで参照する。その場でプロパティを作らない。</td></tr>
+    <tr><td>Field name</td><td>フィールド名</td><td>App Studio で表示されるラベル。スペースを含めてよい。例：First name。</td></tr>
+    <tr><td>property ID</td><td>プロパティの識別子</td><td>システムがフィールド名からスペースを取り除いて作り、式ではこれを参照する。例：<code>.FirstName</code>。</td></tr>
+    <tr><td>calculated field</td><td>計算フィールド</td><td>「This is a calculated field (read-only)」にチェックを入れたフィールドで、値は式、デシジョンテーブル、関数で計算される。</td></tr>
+    <tr><td>Use Expression</td><td>式を使う</td><td>Calculation 領域の Function のドロップダウンの選択肢の 1 つで、計算に対応するすべてのタイプで使える。</td></tr>
+    <tr><td>concatenation</td><td>文字列の連結</td><td><code>.FirstName + " " + .LastName</code>。固定のテキストは二重引用符で囲む。</td></tr>
+    <tr><td>Picklist</td><td>選択リスト</td><td>あらかじめ決められた限られた選択肢のフィールドタイプ。この Challenge では 3 回使う。</td></tr>
+    <tr><td>Display as</td><td>表示方法</td><td>Picklist の見せ方：Drop-down list、Radio-buttons など。保存される値には影響しない。</td></tr>
+    <tr><td>Choices / Local list</td><td>選択肢 / ローカルのリスト</td><td>Picklist の選択肢の既定のソースで、1 つずつ手で入力する。</td></tr>
+    <tr><td>Records タブ</td><td>レコードのタブ</td><td>データオブジェクトの中でデータレコードを入力する場所。列はフィールド、行はレコード。</td></tr>
+    <tr><td>Data Record</td><td>データレコード</td><td>データオブジェクトの 1 つのインスタンス。この Challenge では顧客を 3 人入力した。</td></tr>
+    <tr><td>Data reference</td><td>データ参照</td><td>データページから取得したレコードへの参照を保存する。Customer ID に使う。</td></tr>
+    <tr><td>Embedded data</td><td>埋め込みデータ</td><td>ユーザーが提供し、ケースの内部に保存されるデータを保持する。Payment information に使う。</td></tr>
+    <tr><td>Single record</td><td>1 件のレコード</td><td>この Challenge の 2 つのデータリレーションシップはどちらも 1 件。</td></tr>
+    <tr><td>Data Page</td><td>データページ</td><td>Data reference の裏でデータを取る仕組み。既定ではオブジェクトのリスト型のデータページが選ばれる。</td></tr>
+    <tr><td>contextual link</td><td>コンテキストのリンク</td><td>公式ドキュメントが述べる Data reference の実行時の表示形式。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>アプリケーションのレベルの Data model vs ケースタイプの Data model</h4>
+      <p>どちらも Data model タブという名前ですが、場所が違います。Data → あるオブジェクト → Data model で作るのは<b>オブジェクトのフィールド</b>（1.2 から 1.5）。Case Types → あるケースタイプ → Data model で作るのは<b>ケース自身のフィールドとデータリレーションシップ</b>（1.6 から 1.8）です。場所を間違えると採点で認められません。</p>
+    </div>
+    <div class="card">
+      <h4>Field name vs property ID</h4>
+      <p>「First name」は人に見せるラベル、<code>FirstName</code> は式で使う識別子です。システムがスペースを取り除いて自動で作ります。受け入れ基準の表のフィールドの一覧では前者を、式では後者を使います。</p>
+    </div>
+    <div class="card">
+      <h4>Data reference vs Embedded data</h4>
+      <p>「このデータはもともとあるか」と問いましょう。Customer には既存のレコードが 3 件あり、ケースは 1 人を選ぶ → Data reference。カードの情報は毎回新しく入力し、今回だけのもの → Embedded data。それ以外の設定はまったく同じです。</p>
+    </div>
+    <div class="card">
+      <h4>Picklist vs データレコードによる制限</h4>
+      <p>どちらも選択肢を制限できます。選択肢が少なく、付随する属性がなく、めったに変わらない → Picklist（Service type）。選択肢に属性があり、業務担当者が保守し、複数の場所から参照される → データオブジェクト + データレコードにして Data reference を使う（Customer）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Self-check</span></h2>
+  <p>Challenge は自動採点なので、送信する前にこの一覧で一通り確認しましょう。</p>
+
+  <h3>Customer オブジェクト</h3>
+  <ul>
+    <li>☐ Data model に 7 つのフィールドがある：<b>Account ID、Coverage level、Email address、Enrollment、First name、Last name、Full name</b>。タイプは表 1 と一致している。</li>
+    <li>☐ Coverage level は Picklist で、Display as は <b>Drop-down list</b>、選択肢はちょうど <b>Gold、Standard</b> の 2 つ。</li>
+    <li>☐ Full name は calculated field にチェックが入っており、式は <code>.FirstName + " " + .LastName</code> で、二重引用符の中にスペースが 1 つある。</li>
+    <li>☐ Records に <b>3 行</b>ある：Francis James、Howard Thomas、Jane Mitchell。Account ID と Email address はどちらもメールアドレスで、Enrollment はすべて True、Coverage level はそれぞれ Standard、Standard、Gold。</li>
+    <li>☐ Records の Full name の列に、スペース入りのフルネームが自動で表示されている。</li>
+  </ul>
+
+  <h3>Payment information オブジェクト</h3>
+  <ul>
+    <li>☐ Data model に 3 つのフィールドがある：<b>Card type、Card number、Expiration date</b>。</li>
+    <li>☐ Card type は Picklist で、Display as は <b>Radio-buttons</b>、選択肢はちょうど <b>MasterCard、Visa</b>。</li>
+    <li>☐ Expiration date は Date &amp; time ではなく <b>Date only</b>。</li>
+    <li>☐ データレコードは入力していない（必要ない）。</li>
+  </ul>
+
+  <h3>Assistance Request ケースタイプ</h3>
+  <ul>
+    <li>☐ Data model に 3 つのフィールドが追加されている：<b>Customer ID、Payment information、Service type</b>。</li>
+    <li>☐ Customer ID のタイプは <b>Data reference</b> で、Data object は Customer、<b>Single record</b>。</li>
+    <li>☐ Payment information のタイプは <b>Embedded data</b> で、Data object は Payment information、<b>Single record</b>。</li>
+    <li>☐ Service type は Picklist で、Display as は Drop-down list、選択肢はちょうど <b>Flat tire、Dead battery、Locked out、Out of gas</b> の 4 つ。</li>
+    <li>☐ 3 か所とも Save をクリック済みで、未保存の表示がない。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>つづりの落とし穴</b>
+    採点は大文字・小文字とスペースを区別します。今回間違えやすいのは：<b>Customer ID</b>（ID はすべて大文字）、<b>Card type</b>（type は小文字）、<b>MasterCard</b>（真ん中の C が大文字、スペースなし）、<b>Email address</b>（address は小文字）、<b>Dead battery</b>（battery は小文字）。Picklist の選択肢のテキストも完全一致です。すべて受け入れ基準の表からコピー＆ペーストすることをおすすめします。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>。この Challenge の 1.6 と 1.7 は、そのモジュールの 2 つのユースケースの GoGoRoad 版で、フィールド名 Payment information まで同じです。</li>
+    <li><b>ルートの次の項目</b>：<a href="13.Application-user-interface-design.ja.html">13. Module "Application user interface design"</a>（5 Topics、1 h 10 min）。データモデルができたので、次はこれらのフィールドを使いやすい画面にどう並べるかを扱います。その後は <a href="14.Creating-Views.ja.html">14. Challenge "Creating Views"</a> で、今回作った Customer ID、Payment information、Service type を、05 の Challenge で残った空のビューにドラッグします。</li>
+    <li><b>この Challenge が属する Mission</b>：System Architect v8。</li>
+    <li><b>名前について</b>：10 と 11 の 2 つのモジュールのページでおすすめされている練習は、それぞれ「Creating a Data Model v5」と「Creating data relationships in Views v4」ですが、ルートのこの項目は「Designing the Data Model (v2)」という名前です。このページはルートページの実際のリンクに沿って作っており、番号は 12 です。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>（今回使う 5 種類の Field Type、「送信前にタイプを確認する」、式の連結とドット演算子）、
+      <a href="10.The-Data-Model.ja.html">10. The Data Model</a>（Records タブ、データレコードの定義、Data reference の裏にあるデータページ）、
+      <a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（Data reference と Embedded data の判断基準、オブジェクトに計算を持たせるやり方）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（Assistance Request のライフサイクルはそこで作り、今回それにデータを加える）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="13.Application-user-interface-design.ja.html">13. Application user interface design</a> と <a href="14.Creating-Views.ja.html">14. Challenge "Creating Views"</a>（フィールドを画面に置く）、<a href="42.Validating-data-against-business-logic.ja.html">42</a> / <a href="43.Validating-data-in-Dev-Studio.ja.html">43</a>（Card number、Email address に検証を加える）、<a href="48.Accessing-sourced-data-in-a-Case.ja.html">48. Accessing sourced data in a Case</a>（Data reference の裏にあるデータページの完全な使い方）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    この Challenge は手順が多いものの、どの手順も短めです。いちばん価値があるのは <b>1.6 と 1.7 を並べて行う</b>ときの感覚です。同じダイアログ、同じ Single record で、Type を 1 つ変えるだけで実行時のふるまいがまったく違います。終わったらこのページを見ずに、Customer ID と Payment information がそれぞれどのタイプで、それはなぜかを言ってみてください。言えれば、データに関する一連のモジュールがすべてつながっています。
+    <br>ついでにもう 1 ステップ：受け入れ基準をこなしたら、Assistance Request の Life Cycle を開き、Identify customer の画面の <span class="kbd">Configure View</span> をクリックして、Customer ID をドラッグして入れ、Preview で一度動かしてみましょう。ドロップダウンに 3 人の顧客が出て、選ぶと Full name が自動で出てくるのが見えます。これが 14 の Challenge でやることで、先に効果を一度見ておくと理解がずっと深まります。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Designing the Data Model」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

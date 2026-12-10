@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modular architecture and enterprise reuse</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Modular architecture and enterprise reuse</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="26.Modular-architecture-and-enterprise-reuse.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Modular reuse architecture</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 什么是模块化企业复用</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 五个阶段各省什么</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 复用程序的五项指导原则</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Situational Layer Cake：要摆平的两股力</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 四层怎么分，运行时怎么选</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 规范化设计、Module 与 Built-on 应用</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. Studio interoperability and the Reuse Library</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 两个 Studio 的分工</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 互操作：一个造零件，一个装零件</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Relevant records：零件怎么"上架"</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Reuse Library：企业级零件仓库</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 治理：复用程序要做的五件事</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Modular architecture and enterprise reuse</h1>
+  <div class="cn">模块化架构与企业级复用 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">架构 · 复用</span>
+    <span class="tag">App Studio + Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>前面 15 到 25 都在<b>一个应用里</b>做事：路由、审批、SLA。从本模块起视角抬高一层：<b>一家企业有几十个 Pega 应用时，怎么让它们共用零件而不是各写各的？</b>这个问题 Pega 的答案分三块：一套思想（模块化企业复用及其五项原则）、一个架构（Situational Layer Cake，情境分层蛋糕）、一组工具（Dev Studio 造零件、App Studio 装零件、Reuse Library 存零件）。本模块是纯概念课，没有动手操作，但它是 27 到 28 学 Rule 与 relevant records 的前提，考试也直接考这里的原则与层次名称。</p>
+
+  <div class="box tip">
+    <b>和已有笔记的衔接</b>
+    本模块把三处旧笔记里"点到为止"的东西正式展开：<a href="01.Low-code-defined.html#t3-4">01 的 3.4 "模块化设计：Rule 与 Layer"</a>（那里画了三层，本页画四层并解释运行时怎么选）、<a href="04.Pega-Center-out-architecture.html#t1-3">04 的 1.3 第五项原则 "Manage variations"</a>（那里的紫色补充框预告了 Situational Layer Cake，本页是正文）、<a href="01.Low-code-defined.html#t4-4">01 的 4.4 "提升复用范围"</a>（Dev Studio 与 App Studio 分工，本页给出机制：relevant records）。
+  </div>
+
+  <h3 style="margin-top:18px">学完本模块你应该能够</h3>
+  <ol>
+    <li>说出模块化复用在应用开发中的好处（按生命周期五个阶段）。</li>
+    <li>说出模块化企业复用的<b>五项指导原则</b>。</li>
+    <li>说明 Situational Layer Cake 和规范化设计（prescriptive design）如何支撑模块化复用。</li>
+    <li>说出 Dev Studio 与 App Studio 在<b>Studio 互操作</b>中各自的角色。</li>
+    <li>说明 Reuse Library 如何帮助管理可复用资产。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/modular-architecture-and-enterprise-reuse/v1/in/96211" target="_blank">Module: Modular architecture and enterprise reuse (v1)</a></td><td>—</td></tr>
+    <tr><td>1. Modular reuse architecture</td><td><a href="https://academy.pega.com/topic/modular-reuse-architecture/v1/in/96211/102526" target="_blank">Topic: Modular reuse architecture</a>（小节：Modular reuse architecture / Situational Layer Cake / Situational Layer Cake organization；含 Don Schuerman 4 分 50 秒视频）</td><td>5 min</td></tr>
+    <tr><td>2. Studio interoperability and the Reuse Library</td><td><a href="https://academy.pega.com/topic/studio-interoperability-and-reuse-library/v1/in/96211/102526" target="_blank">Topic: Studio interoperability and the Reuse Library</a>（小节：Studio interoperability / Relevant records / Reuse Library）</td><td>10 min</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：Situational Layer Cake 的四层</h3>
+  <p>整个模块围绕这张图展开。越往下越通用、被越多应用共用；越往上越具体、只为某个场景服务。运行时系统<b>从上往下找"最具体的那一份"</b>。</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Enterprise Layer（企业层）</div><div class="d">平台核心功能 + 全企业共用资产。例：全公司统一的身份认证模块</div></div>
+    <div class="lvl process"><div class="t">Division Layer（事业部层）</div><div class="d">某个事业部内部复用的组件。例：保险事业部的理赔流程，该部门所有应用共用</div></div>
+    <div class="lvl step"><div class="t">Application Layer（应用层）</div><div class="d">具体应用自己的实现，调用下面两层的资产再加自己的工作流。例：客服应用</div></div>
+    <div class="lvl" style="background:#e67700;margin-left:84px"><div class="t">Implementation Layer（实施层）</div><div class="d">针对某个部署场景的定制，不改基础应用。例：客服应用的某地区版本，只调语言和当地法规</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">四层的英文名和顺序是考点，例子也是原页面给的，记例子比记定义好用。</p>
+
+  <div class="box">
+    <b>关于本页标注</b>
+    正文以两个 Topic 的文字和视频文字稿为依据。Topic 1 的 Meeting 模块示意图和 Topic 2 的"App Studio / Dev Studio 互操作"编号图是交互图，抓不到，1.6 和 2.2 里按文字稿和平台标准行为补写，标为紫色补充框。Topic 2 里两处"对通过认证考试很重要"的延伸 Topic（<i>Relevant records and Studio interoperability</i>、<i>Reusable assets and the Reuse Library</i>）需要登录才能看到链接，本页没有抓；其中 relevant records 是路线第 28 项的整个主题，到时再展开。1.5 末尾把四层名和 01 模块里的 Organization / Framework 叫法做了对照，属于补充。
+  </div>
+</header>
+
+<!-- ================= 1. Modular reuse architecture ================= -->
+<section class="topic" id="t1">
+  <h2>1. Modular reuse architecture <span class="en">模块化复用架构</span></h2>
+  <div class="meta">对应 Topic 1 · 约 5 分钟 · 原页面小节：Modular reuse architecture / Situational Layer Cake（视频）/ Situational Layer Cake organization · 原页面形式：正文 + 视频文字稿 + 一张架构示意图 + 交互练习
+    <a href="https://academy.pega.com/topic/modular-reuse-architecture/v1/in/96211/102526" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 什么是模块化企业复用</h3>
+  <p><b>Modular enterprise reuse（模块化企业复用）</b>是一种开发方式：用<b>标准化、可复用的组件</b>拼装应用，而不是每个应用从零写。开发者拿的是<b>预先做好、预先测过</b>的模块，好处是快，而且全企业的应用行为一致。</p>
+  <p>类比：造房子。传统做法是每栋房子现场砌墙、现场浇楼板；模块化做法是工厂预制墙板和楼板，工地只做拼装。预制件质量统一、有人专门维护，第二栋房子比第一栋快得多。Pega 里的"预制件"是什么？原页面点名：<b>workflows（工作流）、data（数据）、Decisions（决策）、Case Types，以及其他 Rule</b>，把它们打包成低代码模块。</p>
+  <div class="box tip">
+    <b>这句话和 01 的关系</b>
+    <a href="01.Low-code-defined.html#t3-4">01 的 3.4</a> 已经说过：Rule 组织进 Layer 是为了跨应用复用，Ruleset 是复用的粒度单位。本模块讲的是<b>怎么把这种复用做成企业级的常态</b>，而不是某个团队偶然复用一下。所以关键词从 Rule / Ruleset 升到了"模块""治理""目录"。
+  </div>
+
+  <h3 id="t1-2">1.2 五个阶段各省什么</h3>
+  <p>原页面按应用开发生命周期的五个阶段列出复用带来的好处。考试可能问"某个阶段复用的好处是什么"，所以每个阶段的一句话要对得上。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">阶段</th><th style="width:36%">原文要点</th><th>为什么会这样</th></tr>
+    <tr><td><b>Design</b> 设计</td><td>现成组件缩短规划时间</td><td>不用从头讨论"审批流该长什么样"，直接选一个企业已有的审批模块。</td></tr>
+    <tr><td><b>Development</b> 开发</td><td>构建更快，编码工作量最小化</td><td>装配比制造快。</td></tr>
+    <tr><td><b>Testing</b> 测试</td><td>预测试的模块<b>减少缺陷、缩小测试范围</b></td><td>模块在别处已经跑过，你只需测"接口接对了没"，不用重测模块内部。</td></tr>
+    <tr><td><b>Deployment</b> 部署</td><td>标准化组件让实施更简单</td><td>组件的部署方式已知，没有一次性的手工步骤。</td></tr>
+    <tr><td><b>Maintenance</b> 维护</td><td>共享模块更新后，<b>所有用到它的应用自动获得更新</b></td><td>这是复用最大的长期收益：修一处，处处生效。也是 1.5 里"改下层、上层跟着变"的直接结果。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-3">1.3 复用程序的五项指导原则</h3>
+  <p>原页面说：要建立一个<b>成功的复用程序（reuse program）</b>，遵循五项指导原则。注意主语是"复用程序"，也就是企业推行复用这件事，不是某个应用。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:26%">原则</th><th>含义</th><th style="width:30%">反面是什么样</th></tr>
+    <tr><td>1</td><td><b>Interoperable</b><br>可互操作</td><td>跨应用、<b>跨开发环境</b>使用一致的构建块。"跨开发环境"指 App Studio 和 Dev Studio 里用的是同一批零件，这是 Topic 2 的全部内容。</td><td>A 团队在 Dev Studio 做的东西，B 团队在 App Studio 里看不见、用不了。</td></tr>
+    <tr><td>2</td><td><b>Updateable</b><br>可更新</td><td>能单独更新一个组件，<b>不打断整个应用</b>。</td><td>改一个共用的地址校验，要把用到它的十个应用全部重新发布。</td></tr>
+    <tr><td>3</td><td><b>Configurable</b><br>可配置</td><td>通过配置调整行为，<b>不重写业务逻辑</b>。</td><td>换个部门用，就得复制一份改代码。</td></tr>
+    <tr><td>4</td><td><b>Modular</b><br>模块化</td><td>避免又大又难维护的<b>单体层（monolithic layer）</b>。一层里塞几百个不相关的 Rule，等于没有分层。</td><td>"企业层"什么都往里放，最后谁也不敢改。</td></tr>
+    <tr><td>5</td><td><b>Governed</b><br>受治理</td><td>建立治理机构，原页面举例 <b>Pega Center of Excellence（CoE，卓越中心）</b>，负责管理、演进、保证可复用资产的质量。</td><td>人人可以往公共库里扔东西，没人负责下架和升级，库很快变垃圾场。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>易混警告：这五项不是 04 模块的那五项</b>
+    <a href="04.Pega-Center-out-architecture.html#t1-3">04 的 1.3</a> 讲的是 <b>Center-out 业务架构的五项原则</b>（Manage intelligence centrally / Focus on outcomes / Connect up to Channels / Connect down to data / Manage variations），说的是<b>一个应用内部逻辑该放哪</b>。本页这五项是<b>模块化企业复用的五项指导原则</b>，说的是<b>企业推行复用要守什么规矩</b>。考题里两组都可能出现，看题干是 "Center-out" 还是 "reuse program / modular reuse" 来分辨。唯一的交叉点：Center-out 第五条 Manage variations 的实现手段，就是本页 1.4 的 Situational Layer Cake。
+  </div>
+  <div class="box tip">
+    <b>记法</b>
+    前四条是对<b>零件</b>的要求：能互通（Interoperable）、能单换（Updateable）、能调参（Configurable）、别太大（Modular）。第五条是对<b>人</b>的要求：有人管（Governed）。
+  </div>
+
+  <h3 id="t1-4">1.4 Situational Layer Cake：要摆平的两股力</h3>
+  <p>原页面用一段 Pega CTO Don Schuerman 的视频讲 Situational Layer Cake。这是 Pega 的<b>专利架构</b>，名字听着像烘焙，但它解决的是数字化转型里最实际的矛盾。视频的逻辑分三步。</p>
+
+  <h4>第一步：业务里有两股相反的力</h4>
+  <div class="two">
+    <div class="card">
+      <h4>力量一：复用（Reuse）</h4>
+      <p>想要<b>规模经济和一致性</b>。全公司的客户入驻流程最好只有一套，改一次全公司生效。</p>
+    </div>
+    <div class="card">
+      <h4>力量二：差异（Variation）</h4>
+      <p>业务必须有<b>差异</b>：卖不同产品、在不同地区运营、要遵守各地不同的监管要求。一刀切的流程跑不通。</p>
+    </div>
+  </div>
+
+  <h4>第二步：传统做法两头都不讨好</h4>
+  <div class="two">
+    <div class="card">
+      <h4>死路一：全塞进一个应用</h4>
+      <p>用大量 <code>if-then-else</code> 处理差异，结果是<b>意大利面条式代码</b>（spaghetti code）：逻辑纠缠，改一处怕牵一处。</p>
+    </div>
+    <div class="card">
+      <h4>死路二：每种差异一个应用</h4>
+      <p>最后有 <b>50 到 100 个应用</b>，做的事大部分一样，却要分别维护。视频里的真实案例：保险公司 AIG 曾有 <b>52 套理赔系统</b>。</p>
+    </div>
+  </div>
+
+  <h4>第三步：分层，运行时动态拼装</h4>
+  <p>把应用按层建：底下是<b>企业层</b>，放全企业可复用的东西（数据结构与接口、关键安全定义、可复用组件库，例如"生成一份文档""往事件队列发布消息"）。往上是<b>某个业务应用</b>，比如"新客户入驻"，在这里定义 Case Lifecycle。再往上是<b>产品差异</b>：银行的"贷款版入驻"不重写整个应用，只定义贷款特有的部分（放款要哪些文件、要做哪些核保决策）。再往上是<b>地区差异</b>：贷款业务进入英国，只加一层"英国需要在开头多收的信息"。</p>
+  <p>运行时，系统<b>扫过所有层，找到最具体的那一份</b>，为"一个在英国办贷款的用户"动态拼出正确流程。开发者<b>没有写任何 if-then-else</b>，也<b>没有为每层部署单独的应用</b>。AIG 用这套架构把 52 套理赔系统合成了一套，叫 One Claim。</p>
+  <div class="box tip">
+    <b>把 1.4 和 04 接上</b>
+    04 模块说 Center-out 的第五原则是"Manage variations to be scale-ready"，并预告 Situational Layer Cake 是它的实现。现在可以把话说全：<b>Center-out 决定逻辑放在中心</b>，<b>Situational Layer Cake 决定中心里的逻辑按情境分成几层</b>。前者是"放哪"，后者是"怎么叠"。
+  </div>
+
+  <h3 id="t1-5">1.5 四层怎么分，运行时怎么选</h3>
+  <p>视频讲的是思路，原页面正文给了<b>标准的四层名称</b>，每层一个例子。四层从下往上：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">层</th><th style="width:38%">放什么</th><th>原页面例子</th></tr>
+    <tr><td><b>Enterprise Layer</b><br>企业层</td><td>Pega Platform 核心功能 + <b>全企业</b>可复用资产</td><td>全公司所有应用共用的<b>身份认证模块</b></td></tr>
+    <tr><td><b>Division Layer</b><br>事业部层</td><td><b>某个事业部</b>内部复用的组件</td><td>为保险事业部定制的<b>理赔处理流程</b>，该事业部的多个应用共用</td></tr>
+    <tr><td><b>Application Layer</b><br>应用层</td><td>具体应用的实现，<b>调用下层资产</b>再加自己的东西</td><td>一个<b>客服应用</b>，用共享的认证和理赔组件，再加自己的工作流</td></tr>
+    <tr><td><b>Implementation Layer</b><br>实施层</td><td>针对<b>某个部署场景</b>的定制，<b>不改基础应用</b></td><td>把客服应用<b>本地化到某个地区</b>：调整语言和当地监管规则</td></tr>
+  </table>
+  </div>
+
+  <h4>两条运作规则</h4>
+  <ol>
+    <li><b>改上层不影响下层。</b>要定制某个组件，在<b>合适的那一层</b>改，保持基础层完整。这样核心组件一更新，所有依赖它的应用都拿到更新（这就是 1.2 里 Maintenance 阶段那条好处的来源）。</li>
+    <li><b>运行时找最具体的。</b>同一个东西在多层都有定义时，系统用<b>最上层（最具体）</b>的那份。企业层有一份通用地址校验，英国实施层有一份英国邮编校验，英国用户跑到的就是后者，其他地区用户跑到的是前者。</li>
+  </ol>
+  <div class="box">
+    <b>常见误解</b>
+    "上层覆盖下层"不等于"上层复制一份下层再改"。上层<b>只放有差异的那几条 Rule</b>，没差异的部分不存在于上层，运行时自然落到下层。所以一个实施层可能只有十几条 Rule，却能让一个几千条 Rule 的应用在某个地区正确运行。
+  </div>
+  <div class="box extra">
+    <b>补充：这四层和 01 模块画的三层怎么对上</b>
+    <a href="01.Low-code-defined.html#t3-4">01 的 3.4</a> 画的是"应用层 / Framework 与 Organization 层 / Pega Platform 层"，那是从 Ruleset 归属角度讲的传统叫法。对照本页四层：Pega Platform 层被并进 Enterprise Layer 的"平台核心功能"里；Organization 层 ≈ Enterprise Layer 的企业资产部分；Division 层两边同名；Framework 层 ≈ Application Layer（可复用的应用骨架）；Implementation 层两边同名。两套名字都会在文档里遇到，记住对应关系即可，不必纠结哪套"更对"。这段对照是本页推断，原页面没有写。
+  </div>
+
+  <h3 id="t1-6">1.6 规范化设计、Module 与 Built-on 应用</h3>
+  <p>原页面最后一段引入三个词，它们说的是"层"在 Pega 产品里的具体形态。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">词</th><th>含义</th></tr>
+    <tr><td><b>Prescriptive design</b><br>规范化设计</td><td>Pega 的低代码方式是"规范化"的：平台<b>预先给出标准化、可互操作的组件</b>，开发者按规范拼装，而不是自由手写。规范化换来的是速度和一致性。这也是 <a href="04.Pega-Center-out-architecture.html#t1-5">04 的 1.5</a> 讲模型驱动 UI 与 Pattern 时的同一思路。</td></tr>
+    <tr><td><b>Module application</b><br>模块应用</td><td>把一组可复用功能<b>封装成一个独立的应用</b>，专门供别人叠在上面用。它本身不直接面向最终用户。</td></tr>
+    <tr><td><b>Built-on application</b><br>构建在其上的应用</td><td>把一个或多个 module application <b>叠起来</b>形成的应用。"built on" 是 Pega 里的固定说法，<a href="01.Low-code-defined.html#t3-5">01 的 3.5</a> 提到 Dev Studio 的 Application Definition 里有 <b>Build on applications</b> 一栏，看的就是这个应用叠在哪些应用之上。</td></tr>
+  </table>
+  </div>
+  <p>原页面的例子：多个业务流程都需要"安排会议"，就做一个可复用的 <b>smart shape（智能形状）</b>处理它，再封装进一个 <b>Meeting 模块</b>。原页面接着给了一张"多个应用复用 Meeting 模块"的业务架构图，抓不到，按文字补写如下。</p>
+  <div class="box extra">
+    <b>补充一：Meeting 模块示意图大概长什么样</b>
+    底部一个 <b>Meeting module</b>（模块应用），里面是安排会议的 Case Type、数据和流程形状。上面并排三个业务应用，例如 <b>Sales（销售）</b>、<b>HR（人力）</b>、<b>Customer Service（客服）</b>，每个都 built on Meeting module。三个应用里的"安排面试""安排客户回访""安排销售拜访"都直接调用同一个 Meeting 流程，Meeting 模块升级一次，三个应用同时生效。这正好演示 1.2 里 Maintenance 阶段那条好处，以及 1.3 里 Modular 原则：Meeting 只管会议，不掺别的。
+  </div>
+  <div class="box tip">
+    <b>和 05 / 25 已做过的东西接上</b>
+    你在 GoGoRoad 里搭的 Assistance Request 是一个 Case Type，只属于 GoGoRoad 这个应用。如果 GoGoRoad 公司再做一个"车辆年检预约"应用，也需要"通知客户""指派服务商"这两个步骤，模块化的做法是把它们抽成一个 module application，两个应用都 built on 它，而不是在第二个应用里再画一遍。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 模块化企业复用的核心做法是什么？它复用的对象在 Pega 里包括哪些？</summary>
+    <div class="ans">用标准化、预先测过的可复用组件<b>拼装</b>应用，而不是从零写。复用对象包括 workflows、data、Decisions、Case Types 及其他 Rule，打包成低代码模块。</div></details>
+  <details class="quiz"><summary>Q2. 在 Testing 阶段和 Maintenance 阶段，模块化复用各带来什么好处？</summary>
+    <div class="ans">Testing：模块已预先测过，<b>缺陷更少、测试范围更小</b>。Maintenance：共享模块更新后，<b>所有使用它的应用自动获得更新</b>。</div></details>
+  <details class="quiz"><summary>Q3. 列出复用程序的五项指导原则，并说明 Governed 举的例子是什么。</summary>
+    <div class="ans">Interoperable、Updateable、Configurable、Modular、Governed。Governed 的例子是 <b>Pega Center of Excellence</b>，负责管理、演进和保证可复用资产的质量。</div></details>
+  <details class="quiz"><summary>Q4. Situational Layer Cake 要平衡的两股力是什么？传统做法的两条死路分别是什么？</summary>
+    <div class="ans">两股力：<b>复用</b>（规模经济、一致性）与<b>差异</b>（产品、地区、监管）。两条死路：全塞进一个应用导致 if-then-else 意大利面条代码；每种差异一个应用导致 50 到 100 个几乎相同的应用。</div></details>
+  <details class="quiz"><summary>Q5. 四层从下到上叫什么？"客服应用本地化到某地区，只调语言和法规"属于哪一层？</summary>
+    <div class="ans">Enterprise → Division → Application → Implementation。本地化定制属于 <b>Implementation Layer</b>，特点是不改基础应用。</div></details>
+</section>
+
+<!-- ================= 2. Studio interoperability and the Reuse Library ================= -->
+<section class="topic" id="t2">
+  <h2>2. Studio interoperability and the Reuse Library <span class="en">Studio 互操作与复用库</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Studio interoperability / Relevant records / Reuse Library · 原页面形式：正文 + 一张编号交互图 + 交互练习
+    <a href="https://academy.pega.com/topic/studio-interoperability-and-reuse-library/v1/in/96211/102526" target="_blank">原页面 ↗</a></div>
+
+  <p>Topic 1 讲了"零件要分层放"，Topic 2 回答三个实际问题：<b>零件在哪造</b>（Dev Studio）、<b>零件在哪装</b>（App Studio）、<b>造好的零件怎么让装配的人找到</b>（relevant records 和 Reuse Library）。</p>
+
+  <h3 id="t2-1">2.1 两个 Studio 的分工</h3>
+  <p>原页面开头一句话：Pega 从一开始就是<b>模型驱动</b>的，并且持续把更高级的开发能力<b>以简化的方式暴露出来</b>。App Studio 和 Dev Studio 合起来是一套"策划过的"低代码体验：<b>在合适的工作区、用合适的方式、做合适的事</b>。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">App Studio</th><th>Dev Studio</th></tr>
+    <tr><td><b>体验</b></td><td>更<b>简化、协作、包容</b></td><td>更<b>强大</b>的低代码开发能力</td></tr>
+    <tr><td><b>给谁</b></td><td><b>广泛的低代码实践者</b>：业务人员、分析师、公民开发者，都能读懂、解释、编写流程和应用</td><td><b>有经验的 Pega 架构师</b></td></tr>
+    <tr><td><b>做什么</b></td><td>隐藏复杂性；提高各类干系人的 <b>Case Type 素养</b>，让他们更好地表达需求、反馈和诉求</td><td>配置<b>集成、复杂决策、安全、高级功能</b>；创建<b>可复用模块</b>；把 Rule 标记为 <b>relevant records</b> 供 App Studio 装配</td></tr>
+    <tr><td><b>一句话</b></td><td>装配车间</td><td>零件加工厂</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 01 的衔接</b>
+    <a href="01.Low-code-defined.html#t2-1">01 的 2.1</a> 讲四个 Studio 分别给谁用，<a href="01.Low-code-defined.html#t4-2">01 的 4.2</a> 用 SLA 举例说明 Dev Studio 多出哪些能力。本页新增的是<b>两个 Studio 之间的通道</b>：Dev Studio 做出来的东西，通过 relevant records 出现在 App Studio 的 Case Designer 里。01 里那句"提升复用范围"的机制就在这。
+  </div>
+
+  <h3 id="t2-2">2.2 互操作：一个造零件，一个装零件</h3>
+  <p><b>Studio interoperability（Studio 互操作）</b>：两个 Studio 不是二选一，而是<b>配合使用</b>，让所有低代码项目成员都能高效协作，并最终<b>都能在 App Studio 里工作</b>。原页面用一张编号图说明分工，正文给出了每个编号的文字，整理如下。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Dev Studio 里能建</div><div class="who">有经验的架构师</div><ul><li><b>高级应用与可复用组件</b>：用平台高级功能、传统 UI 编写、自动化单元测试</li><li><b>可复用模块</b>，并把 Rule 标记为 <b>relevant records</b>，供 App Studio 装配</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">App Studio 里能配</div><div class="who">全体低代码成员</div><ul><li><b>不写一行代码</b>配出应用</li><li>依靠：<b>AI 辅助开发</b>、<b>规范化 UI</b>（prescriptive UI）、<b>relevant records</b>、<b>Configuration Sets</b></li></ul></div>
+  </div>
+  <div class="box extra">
+    <b>补充二：编号图上大致是什么</b>
+    原页面是一张两栏图，左栏 Dev Studio、右栏 App Studio，中间用箭头连接，编号标出上面 flow 里的四个要点。图的重点是<b>箭头方向</b>：从 Dev Studio 指向 App Studio，表示零件单向"上架"；App Studio 里新建的 Field / View / Process 会自动成为 relevant record，所以 App Studio 里也在产出零件，只是不需要人工标记。<b>Configuration Sets</b> 是 '25 平台的新概念（把一组配置项打包，让业务人员在 App Studio 里调参而不碰逻辑），对应 1.3 的 Configurable 原则；本路线后面没有专门模块讲它，考试若出现，记"App Studio 里不写代码调整行为的手段"即可。
+  </div>
+
+  <h3 id="t2-3">2.3 Relevant records：零件怎么"上架"</h3>
+  <p>原页面用加粗强调：<b>Relevant records 使 Studio 互操作成为可能</b>。这是本 Topic 的核心机制，也是原页面点名"对通过认证考试很重要"的内容。</p>
+
+  <h4>它是什么</h4>
+  <p>Dev Studio 里能造出很多 Rule，但 App Studio 的 Case Designer 不可能把系统里成千上万条 Rule 全列出来让业务人员挑，那样等于把复杂性又暴露回来了。<b>Relevant record（相关记录）</b>就是一个标记：给某条 Rule 打上它，这条 Rule 就会<b>出现在 App Studio 的选择列表里</b>，可以被拖进 Case Type 装配。原页面的定义：relevant records 描述的是那些<b>细化一个 Case Type 或 Data Type 的行为、表现和定义</b>的 Rule。</p>
+  <p>类比：Dev Studio 是仓库，里面什么都有；relevant record 是把某个零件<b>摆上货架</b>。App Studio 的用户只看货架，不进仓库。</p>
+
+  <h4>哪些 Rule 类型可以标记</h4>
+  <p>原页面列了 13 类，按功能分组更好记（分组是本页整理，原页面是平铺的列表）。括号里是 App Studio 里的叫法。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">组</th><th>Rule 类型</th><th style="width:34%">你在前面模块见过的</th></tr>
+    <tr><td><b>数据与校验</b></td><td>Properties（App Studio 叫 <b>Fields</b>）、Data Transforms、Validate Rules、When Rules</td><td>09 到 12 里建的每个字段都是 Property</td></tr>
+    <tr><td><b>流程与动作</b></td><td>Processes（也叫 <b>Flows</b>）、User actions（也叫 <b>Flow Actions</b>）</td><td>02 / 05 里画的 Process；17 里的 Approve/Reject 就是一种 Flow Action</td></tr>
+    <tr><td><b>决策</b></td><td>Decision Tables、Strategies</td><td>31 / 32 会专门学 Decision Table</td></tr>
+    <tr><td><b>时间与通知</b></td><td>Service-level Agreements、Notifications、Correspondences、Pulse Feed Rules</td><td>19 / 20 / 25 配的 SLA；21 讲的邮件（Correspondence）</td></tr>
+    <tr><td><b>文本</b></td><td>Paragraphs</td><td>可复用的一段格式化文字，例如免责声明</td></tr>
+  </table>
+  </div>
+
+  <h4>一条省事的规则</h4>
+  <div class="box">
+    <b>App Studio 里建的东西自动就是 relevant record</b>
+    你在 App Studio 里新建的 <b>Fields、Views、Processes、User actions</b>，平台<b>自动</b>标记为 relevant record。所以你在 05 / 12 / 14 里建的字段、视图、流程，从建好那一刻起就在"货架"上。需要<b>手动</b>标记的是在 Dev Studio 里建的那些，因为 Dev Studio 默认认为你可能只是在做内部零件。
+  </div>
+  <div class="box tip">
+    <b>预告 28</b>
+    路线第 28 项 Module "Promoting rule reuse with relevant records" 整个模块就讲这一个概念：在 Dev Studio 里具体怎么标、标在哪个 Case Type 或 Data Type 上、标错了怎么办。本页只需记住定义、13 类列表和"App Studio 自动标记"这三点。
+  </div>
+
+  <h3 id="t2-4">2.4 Reuse Library：企业级零件仓库</h3>
+  <p><b>Reuse Library（复用库）</b>是 App Studio 里的一个<b>集中式仓库</b>，装着企业里<b>全部可复用资产</b>。它的服务对象是<b>各种技能水平的开发者</b>，目的是让他们<b>发现、理解、使用</b>可复用组件。</p>
+  <p>它和 relevant records 的关系：relevant record 解决的是"某条 Rule 能不能在<b>这个 Case Type</b> 的装配列表里出现"，是 Case Type 级的；Reuse Library 解决的是"<b>整个企业</b>有哪些可复用的 Case Type、Data Type、流程可以拿来 built on"，是企业级的目录。前者是货架，后者是整个仓储系统的总目录。</p>
+  <div class="box tip">
+    <b>和 01 的衔接</b>
+    <a href="01.Low-code-defined.html#t2-4">01 的 2.4</a> 列过 App Studio 导航栏的五个入口，其中 <b>Library</b> 那一项的说明就是 Reuse Library：可复用资产（Case Type、数据、逻辑）的集中入口。本页解释了它为什么存在。
+  </div>
+  <p>原页面接着说：<b>结构良好的 Reuse Library + 强治理</b>，才能加速开发、提升质量、增强业务敏捷性。光有库不够，成功的复用程序依赖一个清晰的<b>治理框架</b>，保证有领导、有协调、有优先级。这就引出 2.5。</p>
+
+  <h3 id="t2-5">2.5 治理：复用程序要做的五件事</h3>
+  <p>1.3 的第五项原则 Governed 说"要有人管"，这一节说<b>管什么</b>。原页面列了五项，要为它们建立流程和工具。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">事项</th><th>要做什么</th><th style="width:30%">解决什么问题</th></tr>
+    <tr><td><b>Lifecycle management</b><br>生命周期管理</td><td>定义角色和流程管理资产的生命周期（提出、评审、发布、升级、下架）。在<b>集中式（centralized）</b>和<b>联邦式（federated）</b>两种模式里选一种。</td><td>谁有权往库里放、谁负责升级和下架</td></tr>
+    <tr><td><b>Reuse catalog</b><br>复用目录</td><td>用<b>标签和搜索</b>组织资产，放在一个中央的、受治理的目录里，分散的团队都能访问。</td><td>零件很多，找不到等于没有</td></tr>
+    <tr><td><b>Deployment and maintenance</b><br>部署与维护</td><td>追踪每个可复用资产<b>部署到了哪些地方</b>。</td><td>升级前要知道影响面；不知道谁在用就不敢动</td></tr>
+    <tr><td><b>Value measurements</b><br>价值度量</td><td>用仪表盘和报表监控资产<b>使用情况和投资回报（ROI）</b>，按资产、按使用它的应用两个维度看。</td><td>向管理层证明复用程序值得投入</td></tr>
+    <tr><td><b>Education and advocacy</b><br>培训与倡导</td><td>持续培训开发者做可复用组件；<b>表彰贡献</b>；宣传复用程序的收益，培育复用文化。</td><td>没人愿意多花时间做"别人也能用"的东西</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>集中式与联邦式</b>
+    原页面只点名没解释。<b>集中式</b>：一个团队（通常是 CoE）负责全部可复用资产的审核和维护，质量统一但可能成为瓶颈。<b>联邦式</b>：各事业部各管自己那层的资产，CoE 只定标准，速度快但一致性靠标准约束。对应到 Situational Layer Cake：Enterprise Layer 的资产适合集中管，Division Layer 的资产适合联邦管。这段对照是本页推断。
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. App Studio 和 Dev Studio 在互操作中各扮演什么角色？</summary>
+    <div class="ans">Dev Studio：建高级应用与可复用组件、可复用模块，并把 Rule 标记为 relevant records。App Studio：不写代码配置应用，依靠 AI 辅助、规范化 UI、relevant records 和 Configuration Sets 装配 Dev Studio 提供的零件。</div></details>
+  <details class="quiz"><summary>Q2. 什么是 relevant record？它为什么是 Studio 互操作的关键？</summary>
+    <div class="ans">给某条 Rule 打的标记，让它出现在 App Studio 的 Case Designer 装配列表里。它描述的是细化 Case Type 或 Data Type 行为、表现和定义的 Rule。没有它，Dev Studio 做的东西在 App Studio 里不可见，两个 Studio 就无法配合。</div></details>
+  <details class="quiz"><summary>Q3. 在 App Studio 里新建一个 Field，需要手动标记为 relevant record 吗？为什么？</summary>
+    <div class="ans">不需要。App Studio 里创建的 Fields、Views、Processes、User actions 会被平台<b>自动</b>标记为 relevant record。需要手动标记的是 Dev Studio 里建的 Rule。</div></details>
+  <details class="quiz"><summary>Q4. Reuse Library 是什么？它和 relevant records 的层级有什么不同？</summary>
+    <div class="ans">App Studio 里的集中式仓库，装着企业全部可复用资产，帮各技能水平的开发者发现、理解、使用组件。relevant record 是 Case Type 级的"能否出现在装配列表"，Reuse Library 是企业级的资产目录。</div></details>
+  <details class="quiz"><summary>Q5. 复用治理要建立流程和工具的五件事是什么？其中哪一项要在集中式和联邦式之间选择？</summary>
+    <div class="ans">Lifecycle management、Reuse catalog、Deployment and maintenance、Value measurements、Education and advocacy。<b>Lifecycle management</b> 要在集中式和联邦式之间选。</div></details>
+</section>
+
+<!-- ================= 3. 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:20%">中文</th><th>一句话</th></tr>
+    <tr><td><b>Modular enterprise reuse</b></td><td>模块化企业复用</td><td>用标准化、预测试的模块拼装应用，全企业范围推行</td></tr>
+    <tr><td><b>Reuse program</b></td><td>复用程序</td><td>企业推行复用这件事本身，五项指导原则的主语</td></tr>
+    <tr><td><b>Interoperable / Updateable / Configurable / Modular / Governed</b></td><td>可互操作 / 可更新 / 可配置 / 模块化 / 受治理</td><td>复用程序的五项指导原则</td></tr>
+    <tr><td><b>Pega Center of Excellence（CoE）</b></td><td>Pega 卓越中心</td><td>治理机构的例子，管理、演进、保证可复用资产质量</td></tr>
+    <tr><td><b>Situational Layer Cake</b></td><td>情境分层蛋糕</td><td>Pega 专利架构，按情境分层，运行时选最具体的一层</td></tr>
+    <tr><td><b>Enterprise / Division / Application / Implementation Layer</b></td><td>企业层 / 事业部层 / 应用层 / 实施层</td><td>Layer Cake 的四层，从通用到具体</td></tr>
+    <tr><td><b>Prescriptive design</b></td><td>规范化设计</td><td>平台预先给标准化组件，开发者按规范拼装</td></tr>
+    <tr><td><b>Module application</b></td><td>模块应用</td><td>封装一组可复用功能、专供叠放的应用</td></tr>
+    <tr><td><b>Built-on application</b></td><td>构建在其上的应用</td><td>叠在一个或多个 module application 之上形成的应用</td></tr>
+    <tr><td><b>Smart shape</b></td><td>智能形状</td><td>流程里封装了某个功能的可复用形状，例如安排会议</td></tr>
+    <tr><td><b>Studio interoperability</b></td><td>Studio 互操作</td><td>Dev Studio 造零件、App Studio 装零件的配合</td></tr>
+    <tr><td><b>Relevant record</b></td><td>相关记录</td><td>让一条 Rule 出现在 App Studio 装配列表里的标记</td></tr>
+    <tr><td><b>Configuration Set</b></td><td>配置集</td><td>App Studio 里不碰逻辑、只调参数的手段</td></tr>
+    <tr><td><b>Reuse Library</b></td><td>复用库</td><td>App Studio 里企业全部可复用资产的集中仓库</td></tr>
+    <tr><td><b>Centralized / Federated</b></td><td>集中式 / 联邦式</td><td>资产生命周期管理的两种模式</td></tr>
+  </table>
+  </div>
+
+  <h3>易混点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>04 的五项原则 vs 本页的五项原则</h4>
+      <p><b>Center-out 五原则</b>：Manage intelligence centrally / Focus on outcomes / Connect up / Connect down / Manage variations，讲<b>一个应用的逻辑放哪</b>。<b>复用程序五原则</b>：Interoperable / Updateable / Configurable / Modular / Governed，讲<b>企业推行复用守什么规矩</b>。看题干关键词。</p>
+    </div>
+    <div class="card">
+      <h4>Relevant record vs Reuse Library</h4>
+      <p>前者是<b>一条 Rule 的标记</b>，作用范围是某个 Case Type 或 Data Type 的装配列表；后者是<b>企业级目录</b>，列全部可复用资产。前者是货架，后者是总目录。</p>
+    </div>
+    <div class="card">
+      <h4>Module application vs Built-on application</h4>
+      <p>Module application 是<b>被叠的</b>（提供零件，不直接面向用户）；built-on application 是<b>叠上去的</b>（面向用户，Application Definition 里 Build on applications 一栏写着它叠在谁之上）。</p>
+    </div>
+    <div class="card">
+      <h4>Application Layer vs Implementation Layer</h4>
+      <p>Application Layer 是<b>应用本身的实现</b>（客服应用的工作流）；Implementation Layer 是<b>某个部署场景的定制</b>（同一个客服应用在某地区的语言和法规调整），关键词是"不改基础应用"。</p>
+    </div>
+    <div class="card">
+      <h4>手动标记 vs 自动标记</h4>
+      <p>App Studio 里建的 Fields / Views / Processes / User actions <b>自动</b>是 relevant record；Dev Studio 里建的 Rule 要<b>手动</b>标。</p>
+    </div>
+    <div class="card">
+      <h4>Governed 原则 vs 五件治理事项</h4>
+      <p>Governed 是 1.3 五项原则里的<b>一条</b>，说"要有人管"；2.5 的五件事（生命周期、目录、部署追踪、价值度量、培训）是<b>管什么</b>。前者是原则，后者是清单。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4. 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样知识点自拟练习题，场景换成一家<b>跨国物流公司</b>：总部有统一的客户主数据和身份认证；快递、仓储、货运代理三个事业部各有自己的作业流程；每个事业部的应用在日本、德国、巴西三国部署，各国海关规则不同。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>Q1. 三个事业部的应用都要用总部的客户主数据结构和身份认证。按 Situational Layer Cake，这些资产应放在哪一层？</summary>
+    <div class="ans"><b>Enterprise Layer</b>。全企业共用、与任何事业部无关的资产放最底层。</div></details>
+  <details class="quiz"><summary>Q2. 货运代理事业部有一套"报关单据核对"流程，该部门的三个应用都要用，但快递和仓储不用。放哪一层？</summary>
+    <div class="ans"><b>Division Layer</b>。只在一个事业部内部复用的组件放事业部层，原页面的例子正是"保险事业部的理赔流程"。</div></details>
+  <details class="quiz"><summary>Q3. 巴西海关要求货运申报多填两个字段、走一道额外审核。团队想复制一份货运应用改成"巴西版"。按本模块原则，问题在哪？应该怎么做？</summary>
+    <div class="ans">复制整个应用走的是视频里的第二条死路，最后会有多个几乎相同的应用要分别维护。正确做法：在 <b>Implementation Layer</b> 加一层巴西定制，<b>只放</b>多出来的两个字段和那道审核，其余部分运行时自动落到下层的货运应用。</div></details>
+  <details class="quiz"><summary>Q4. 总部升级了身份认证模块。按模块化复用的好处，这属于生命周期哪个阶段的收益，具体表现是什么？</summary>
+    <div class="ans"><b>Maintenance</b> 阶段。共享模块更新后，所有 built on 它的应用（三个事业部在三国的全部部署）自动获得更新，不需要逐个应用改。</div></details>
+  <details class="quiz"><summary>Q5. 公司把所有可复用资产都塞进一个叫 "Common" 的层，两年后有八百多条 Rule，没人敢改。这违反了哪项指导原则？</summary>
+    <div class="ans"><b>Modular</b>：避免又大又难维护的单体层。同时也暴露 <b>Governed</b> 缺位，没有治理机构负责拆分和下架。</div></details>
+  <details class="quiz"><summary>Q6. 架构师在 Dev Studio 里写了一条"海关编码校验"的 Validate Rule，希望业务分析师能在 App Studio 里把它加到货运 Case Type 上。架构师需要做什么？</summary>
+    <div class="ans">把这条 Validate Rule 标记为 <b>relevant record</b>。Validate Rules 在可标记的 13 类里。Dev Studio 里建的 Rule 不会自动出现在 App Studio 装配列表中。</div></details>
+  <details class="quiz"><summary>Q7. 业务分析师在 App Studio 里给货运 Case Type 新建了一个 "预计到港日期" 字段。这个字段需要架构师去 Dev Studio 标记才能在 App Studio 里复用吗？</summary>
+    <div class="ans">不需要。App Studio 里新建的 <b>Fields</b>（以及 Views、Processes、User actions）平台自动标记为 relevant record。</div></details>
+  <details class="quiz"><summary>Q8. 仓储事业部新来一位公民开发者，想知道公司里有没有现成的"温控货物入库" Case Type 可以 built on。应该去哪里找？</summary>
+    <div class="ans">App Studio 的 <b>Reuse Library</b>。它是企业全部可复用资产的集中仓库，面向各技能水平的开发者，用于发现、理解、使用可复用组件。</div></details>
+  <details class="quiz"><summary>Q9. 公司想知道"报关单据核对"模块到底被哪些应用用了，升级前好评估影响。这属于复用治理五件事中的哪一件？</summary>
+    <div class="ans"><b>Deployment and maintenance</b>：追踪每个可复用资产部署到了哪些地方。</div></details>
+  <details class="quiz"><summary>Q10. 以下哪句话正确描述了 App Studio 与 Dev Studio 的关系？A. 二选一，项目开始时决定用哪个；B. Dev Studio 造可复用模块并标记 relevant records，App Studio 用它们装配应用；C. App Studio 是 Dev Studio 的简化版，功能完全是子集；D. 只有 Dev Studio 能建 relevant record。</summary>
+    <div class="ans"><b>B</b>。A 错在两者是配合使用；C 错在 App Studio 有自己独有的能力（AI 辅助、规范化 UI、Configuration Sets）；D 错在 App Studio 里建的 Fields 等会自动成为 relevant record。</div></details>
+</section>
+
+<!-- ================= 5. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="27.Creating-a-Rule.html">27. Module "Creating a Rule"</a>（5 Topics，45 min）。本页说 Dev Studio 是"零件加工厂"，27 开始进车间：Rule 的类型、命名、Ruleset、在 Dev Studio 里怎么建。27 的 4.3 原文给出了本页 1.5 补充框里那两套层名的对照。</li>
+    <li><b>紧接着</b>：<a href="28.Promoting-rule-reuse-with-relevant-records.html">28. Module "Promoting rule reuse with relevant records"</a>（1 Topic，15 min）。本页 2.3 的定义在那里变成操作步骤；那页按 v7 Topic 列了 18 类可标记 Rule，比本页多 5 类，差别见那页概览。</li>
+    <li><b>路线上的上一项</b>：<a href="25.Streamlining-Case-Workflows.html">25. Challenge "Streamlining Case Workflows"</a>。那是"一个应用内部怎么自动流转"的收尾，本页是"多个应用之间怎么共用"的开头。</li>
+    <li><b>本页展开的旧笔记</b>：
+      <a href="01.Low-code-defined.html#t3-4">01 的 3.4 "模块化设计：Rule 与 Layer"</a>（三层图与 Ruleset，本页 1.5 的补充框做了两套层名对照）、
+      <a href="01.Low-code-defined.html#t4-4">01 的 4.4 "提升复用范围"</a>（Dev Studio 与 App Studio 分工，本页 2.2 / 2.3 给出机制）、
+      <a href="04.Pega-Center-out-architecture.html#t1-3">04 的 1.3 "五项原则"</a>（第五条 Manage variations 的实现就是本页 1.4 / 1.5；两组"五项原则"的区分见本页 1.3 的注意框）、
+      <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（那里"下一步"预告本模块讲"继承与复用的完整体系"；数据对象跨 Case Type 复用是本页 1.1 里"data 也是可复用模块"的具体形态）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8（同时也在 Business Architect v8 路线里）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Modular architecture and enterprise reuse」模块 (v1) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

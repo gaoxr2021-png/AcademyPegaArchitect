@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application user interface design</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application user interface design</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="13.Application-user-interface-design.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Views in Constellation</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 View 是干什么的</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 四种 View</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Full Page View 的三栏</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 在哪里建 View</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 最佳实践、自动保存、复用</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. UI configuration in App Studio</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 关注点分离</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 三种 UI 元素：View、Template、Widget</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 自动生成的 View 与模板</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Full Page View 与 Summary panel</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Details 与 Pulse</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 Promoted Action</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li><a href="#t3">3. Form Views</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 两种建法：Workflow 标签 vs UX 标签</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 模板对照表</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 布局：几列、谁占两列</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Instructions</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 Hierarchical Form</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 自测</a></li>
+    <li><a href="#t4">4. Exploring Fields</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 字段设置</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Primary Fields</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 Field Groups</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 自测</a></li>
+    <li><a href="#t5">5. Model-driven UI Controls</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 UI 由 Data Model 决定</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 Picklist 的三种显示</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 级联下拉</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 各 Field Type 对应的控件</a></li>
+    <li class="lvl2"><a href="#t5-q">5.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">6. 术语表与易混点</a></li>
+    <li><a href="#quiz">7. 模块综合测验</a></li>
+    <li><a href="#next">8. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Application user interface design</h1>
+  <div class="cn">应用用户界面设计 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics + Quiz</span>
+    <span class="tag">约 1 小时 10 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>数据模型建完了（09 到 12），现在轮到<b>界面</b>。这个模块是目前最长的一个，但核心只有一句话：<b>在 Constellation 里，你不"画"界面，你配置数据模型，界面自己长出来。</b>
+  要回答的问题是：Pega 一共有哪几种 View、它们默认长什么样、哪里能改、字段怎样决定控件。学完后你会明白，为什么 05 Challenge 建的每个 Step 一点开就已经有一张表单。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>描述不同的 View 类型和模板如何在 Case 处理过程中管理 UI 元素。</li>
+    <li>解释 Full Page View 中各可定制区域的用途。</li>
+    <li>区分默认表单（default form）和层级表单（hierarchical form）的角色。</li>
+    <li>分析通用字段设置、Primary Fields 和 Field Groups 如何促成一致高效的 UI 设计。</li>
+    <li>解释级联下拉列表、条件建议值等模式如何实现动态字段行为。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/application-user-interface-design/v1/in/96211" target="_blank">Module: Application user interface design (v1)</a></td><td>—</td></tr>
+    <tr><td>1. Views in Constellation</td><td><a href="https://academy.pega.com/topic/views-constellation/v2/in/96211/102646" target="_blank">Topic: Views in Constellation (v2)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：The four types of Views / The Full Page View / Creating Views / Best practices for configuring Views / Saving Views / Design for reuse</span></td><td>10 min</td></tr>
+    <tr><td>2. UI configuration in App Studio</td><td><a href="https://academy.pega.com/topic/ui-configuration-app-studio/v5/in/96211/102646" target="_blank">Topic: UI configuration in App Studio (v5)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Principle of Separation of Concerns / UI elements / Automatically-generated Views / Full Page View / The Summary panel / Promoted Actions</span></td><td>20 min</td></tr>
+    <tr><td>3. Form Views</td><td><a href="https://academy.pega.com/topic/form-views/v3/in/96211/102646" target="_blank">Topic: Form Views (v3)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Form View configuration / Form View configuration options / Hierarchical Forms</span></td><td>10 min</td></tr>
+    <tr><td>4. Exploring Fields</td><td><a href="https://academy.pega.com/topic/exploring-fields/v1/in/96211/102646" target="_blank">Topic: Exploring Fields (v1)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Field settings / Primary Fields / Field Groups</span></td><td>10 min</td></tr>
+    <tr><td>5. Model-driven UI Controls</td><td><a href="https://academy.pega.com/topic/model-driven-ui-controls/v2/in/96211/102646" target="_blank">Topic: Model-driven UI Controls (v2)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：The Picklist Field Type / The Cascading-dropdown pattern / Additional Field Types and UI control relationships</span></td><td>10 min</td></tr>
+    <tr><td>7. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一个 Case 的界面是分层的。从外到内：整页 → 页内的各种 View → View 里的字段 → 字段渲染出的控件。本模块五个 Topic 就是从外往里一层层讲。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Full Page View（整页视图）</div>
+      <div class="d">一个 Case 的主界面，<b>三栏布局</b>。左上是 Summary panel（含 Details、Pulse），中间是工作区，Case 头部可放一个 Promoted Action。<b>Topic 1、2</b></div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">四种 View：Full Page / Partial / List / Form</div>
+      <div class="d">Form View 是用户填写的表单，每个 Step 自动生成一个；另外三种<b>都是只读</b>。用模板控制布局。<b>Topic 1、3</b></div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Field（字段）与字段设置</div>
+      <div class="d">标签、可编辑性、必填、提示文字。<b>Primary Fields</b> 自动进 Create / Edit / Details / List 四种 View；<b>Field Group</b> 把相关字段归组。<b>Topic 4</b></div>
+    </div>
+    <div class="lvl step">
+      <div class="t">UI 控件（由 Field Type 决定）</div>
+      <div class="d">Picklist → 下拉 / 搜索框 / 单选；Location → 地图；Data reference 列表 → 表格 / 组合框 / 复选组。<b>你不选控件，Field Type 替你选。</b> <b>Topic 5</b></div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 09 模块的衔接：那一节的"View"在这里展开成一整个模块</b>
+    <a href="09.Capturing-and-presenting-data.html">09 模块</a> Topic 3 只用了 5 分钟讲 View：可复用的 UI 配置、form 是 View 的一种、六个设计决定。本模块把它铺开：四种 View 各是什么、默认长什么样、在哪里配、字段设置有哪些项。09 说"View 决定怎么显示，Data model 决定存什么"，本模块 Topic 5 会告诉你两者的关系比这更紧：<b>Data model 直接决定了 View 里能放什么控件</b>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过交互图片表达、文字里没有直接写出的知识点，按 Pega Platform '25 的标准行为补写。本页共 5 处：
+    补充一（1.3）Full Case Page 三栏各放什么；补充二（2.2）View、Template、Widget 三种 UI 元素的定义；补充三（2.4）在 App Studio 里编辑 Full Page View 时能改什么；补充四（5.3）级联下拉在 App Studio 里的具体配置位置；补充五（5.4）模块简介里提到、Topic 正文没展开的"条件建议值"与 When Rule。
+    每个 Topic 末尾的在线小测（Check your knowledge）已用本页自测题替代。其余内容均对应原页面正文。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Views in Constellation <span class="en">Constellation 里的 View</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：The four types of Views / The Full Page View / Creating Views / Best practices for configuring Views / Saving Views / Design for reuse
+    <a href="https://academy.pega.com/topic/views-constellation/v2/in/96211/102646" target="_blank">原页面 ↗</a></div>
+
+  <p>这一节是全模块的地图：View 有哪几种、在哪建、有什么规矩。后面四个 Topic 都是对这一节某一项的展开。</p>
+
+  <h3 id="t1-1">1.1 View 是干什么的</h3>
+  <ul>
+    <li>View 用来<b>收集</b>和<b>展示</b>与 Case 解决相关的信息。</li>
+    <li>用户就是<b>通过 View 与应用交互</b>的。View 是生命周期里<b>每个 Assignment 的界面</b>，也是<b>每个 data object 的界面</b>。</li>
+    <li>三个例子：收集用户信息的<b>表单</b>、展示列表数据的<b>表格</b>、把主要信息放在手边的<b>只读标签页</b>。</li>
+    <li>View 里能放的 UI 元素：文本框、复选框、列表、以及<b>其他 View</b>。</li>
+  </ul>
+  <div class="box">
+    <b>原页面反复强调的前提</b>
+    <b>你能往 View 里放什么，由 Data Model 决定。</b>所以必须先把 Data Model 配好，再配 View。这就是为什么路线把 09 到 12 放在本模块之前。
+  </div>
+
+  <h3 id="t1-2">1.2 四种 View</h3>
+  <p>Constellation 应用里有四种主要的 View。先看表，再记口诀。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">View 类型</th><th>是什么</th><th style="width:14%">可编辑？</th></tr>
+    <tr><td><b>Full Page View</b><br>整页视图</td><td>用户处理 Case 工作、或查看 data object 信息的<b>主界面</b>。系统为<b>每个 Case 或 data object 创建一个</b>。</td><td>只读</td></tr>
+    <tr><td><b>Partial View</b><br>局部视图</td><td>为特定 Case 或对象创建、用来<b>展示数据</b>的 View。包括你开发时自建的，也包括系统默认创建的 <b>Details</b> 和 <b>Preview</b>；启用后 <b>Confirmation</b> View 也出现在列表里。</td><td>只读</td></tr>
+    <tr><td><b>List View</b><br>列表视图</td><td><b>依赖一个数据源</b>的 View。可以显示成表格、时间线、或卡片画廊。每个 Case 默认带两个列表：<b>open Cases</b> 和 <b>Primary Fields</b>。data object 不支持时间线。</td><td>只读</td></tr>
+    <tr><td><b>Form View</b><br>表单视图</td><td>用户<b>处理 Case 时交互</b>的 View。从 Workflow 标签配置 View 时，系统为<b>每个 Step 创建一个</b> Form View。<b>Create</b> 和 <b>Edit</b> 两个 View 自动出现在 Form 列表里：Create 是应用的开场表单，Edit 是 Case 头部编辑按钮连着的表单。Form 列表还含默认的 Case history 列表。Form View 用默认表单模板或简单的列模板。</td><td><b>可编辑</b>和只读</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>四种 View，只有 Form 能填，其他三种都是看的。</b>Full Page 是整页，Partial 是页里的一块，List 是一张表，Form 是一张让人填的单。
+  </div>
+
+  <h3 id="t1-3">1.3 Full Page View 的三栏</h3>
+  <p>Full Page View 也叫 <b>Full Case View</b>，代表 Pega 里的<b>一个 Case</b>。它的<b>三栏布局</b>几乎适合任何 Case 或业务对象，能容纳大量信息，而且<b>大部分不用滚动、不用切页</b>就能看到。</p>
+  <div class="box extra">
+    <b>补充一：三栏里各放什么（原页面这里是"点击 + 图标"的交互图）</b>
+    <p>图片内容抓不到。结合 Topic 2 的正文和 Pega Platform '25 Constellation 的标准布局，三栏大致是：</p>
+    <div class="flow">
+      <div class="st" style="background:#868e96"><div class="name">左栏：Summary panel</div><div class="who">摘要面板</div><ul><li>Case 的关键信息，位于<b>左上角</b></li><li>默认含 <b>Details</b> View 和 <b>Pulse</b> View</li><li>大小形状仿手机屏，折叠后进入响应式模式</li></ul></div>
+      <div class="arrow">|</div>
+      <div class="st"><div class="name">中栏：工作区</div><div class="who">Assignment 表单与标签页</div><ul><li>当前 Step 的 <b>Form View</b></li><li>Case 的各个标签页（Details、Attachments、History 等 Partial / List View）</li></ul></div>
+      <div class="arrow">|</div>
+      <div class="st" style="background:#2b8a3e"><div class="name">右栏：Utilities</div><div class="who">工具栏</div><ul><li>附件、参与者、关联 Case、标签等小组件（widget）</li><li>可以增删和排序</li></ul></div>
+    </div>
+    <p>页面顶部还有 <b>Case 头部（Case header）</b>：显示 Case ID、状态、编辑按钮，以及 2.6 讲的 Promoted Action 按钮。</p>
+  </div>
+
+  <h3 id="t1-4">1.4 在哪里建 View</h3>
+  <p>View 既能为 data object 建，也能为 Case 建。两边的入口不同。</p>
+
+  <h4>data object 的 View</h4>
+  <ul>
+    <li>入口：data object 菜单的 <b>UX</b> 标签页。</li>
+    <li>与 Full Page View 相关的元素在 <b>Full Page View</b> 标签；Partial、List、Form 三种在 <b>Other Views</b> 标签。</li>
+    <li>可以用该对象的字段和该对象已有的其他 View 来搭。</li>
+    <li><b>data object 的 View 默认全部只读。</b></li>
+    <li>当 data object 通过 data relationship 关联到 Case Type 后，<b>Case Type 就能访问该对象的全部字段和全部 View</b>。</li>
+  </ul>
+
+  <h4>Case 的 View：两条路</h4>
+  <div class="two">
+    <div class="card">
+      <h4>路一：从 Step 进</h4>
+      <p>在生命周期里选中一个 Step，右侧属性面板出现 <span class="kbd">Configure Views</span> 按钮，点它就为这个 Step 建 View。</p>
+      <p><b>默认行为</b>：Pega 为<b>每个 Step 自动生成一个 Form View</b>（Automation Step 除外，它们不需要界面），<b>View 名 = Step 名</b>。这些顶层 View 在 Other Views 标签的 Form 区里。</p>
+    </div>
+    <div class="card">
+      <h4>路二：从 UX 标签进</h4>
+      <p>点生命周期设计器主菜单的 <b>UX</b> 标签，进入 Views 列表，可以创建前面说的任何一种 View。</p>
+      <p><b>限制</b>：从 UX 标签建的 Form View <b>不能直接挂到 Step 上</b>。只能把它<b>嵌入</b>到那个 Step 的顶层表单里。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>和 05 Challenge 的衔接</b>
+    你在 <a href="05.Building-a-Case-Life-Cycle.html">05</a> 里建了 Identify issue、Identify customer 等 Step。按上面"路一"的默认行为，<b>每个 Step 建好的那一刻就已经有了一个同名的 Form View</b>，只是里面还没放字段。14 Challenge 要做的，就是点 Configure Views 把 12 里建的字段放进去。
+  </div>
+
+  <h3 id="t1-5">1.5 最佳实践、自动保存、复用</h3>
+
+  <h4>最佳实践：从最底层往上搭</h4>
+  <ul>
+    <li>用 App Studio 建 View 时，Rule 的创建和类的处理<b>全部自动完成</b>，你不用管。</li>
+    <li>但有个副作用：当你把一个<b>字段</b>直接嵌进 Case 的 View（Work- 类）时，系统会在<b>数据类</b>里自动生成一个 View，并按顶层 View 命名。开发久了，会积累一堆<b>名字相似的 View</b>，很难维护。</li>
+    <li><b>最佳实践</b>：<b>从最底层的嵌入级别往上搭</b>。想复用字段时，先在<b>目标类</b>里直接建一个 View 把字段装进去，再把这个 View 嵌到上层。从维护角度，<b>嵌 View 优于嵌字段</b>。</li>
+    <li>原页面的例子：Account 对象上建一个 <b>Company Bank Details</b> View，再把这个 View 嵌进 Case 的某个 Step（Capture-Contact details-PI）。</li>
+  </ul>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>先在对象里建 View，再往 Case 里嵌 View；不要把散字段直接扔进 Case 的表单。</b>14 Challenge 里的 Request review 就是这个做法。
+  </div>
+
+  <h4>自动保存</h4>
+  <p>Constellation 的 View 修改<b>默认自动保存</b>，改了就实时生效。配置 View 时<b>没有保存、取消、还原按钮</b>。这和 Case Type 本身需要点 Save 不同，注意区分。</p>
+
+  <h4>为复用而设计</h4>
+  <p>View 在有多个 Case Type 的应用里可以复用。例如一个展示零售商品的 View（Product name、Description、SKU、Price），可以用在一家制造企业的一系列销售和分销 Case Type 里。</p>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 四种 View 里哪一种可编辑？其余三种共同点是什么？</summary>
+    <div class="ans">只有 <b>Form View</b> 可编辑（也可只读）。Full Page、Partial、List 三种<b>全部只读</b>。</div></details>
+  <details class="quiz"><summary>Q2. 建好一个 Step 之后，它的 Form View 是怎么来的？名字叫什么？</summary>
+    <div class="ans">Pega <b>自动为每个 Step 生成一个 Form View</b>（Automation Step 除外），<b>View 名与 Step 名相同</b>，放在 Other Views 标签的 Form 区。</div></details>
+  <details class="quiz"><summary>Q3. 从 UX 标签建的 Form View 能直接挂到 Step 上吗？</summary>
+    <div class="ans"><b>不能</b>。只能把它<b>嵌入</b>到那个 Step 的顶层表单里。要直接挂到 Step，得从 Step 的 Configure Views 进。</div></details>
+  <details class="quiz"><summary>Q4. 想在多个 Case 表单里复用 Account 对象的几个字段，最佳做法是什么？为什么？</summary>
+    <div class="ans">先在 <b>Account 对象里建一个 View</b> 装这些字段，再把这个 <b>View 嵌进</b>各 Case 表单。因为直接嵌字段会让系统自动生成一堆名字相似的 View，难以维护；<b>嵌 View 优于嵌字段</b>。</div></details>
+  <details class="quiz"><summary>Q5.（补充）改完一个 View 找不到保存按钮，是不是漏了什么？</summary>
+    <div class="ans">没漏。Constellation 的 View 修改<b>自动保存、实时生效</b>，本来就没有保存、取消、还原按钮。但 Case Type 本身的改动仍要点右上角 Save。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. UI configuration in App Studio <span class="en">App Studio 里的 UI 配置</span></h2>
+  <div class="meta">对应 Topic 2 · 约 20 分钟 · 原页面小节：Principle of Separation of Concerns / UI elements / Automatically-generated Views / Full Page View / The Summary panel / Promoted Actions
+    <a href="https://academy.pega.com/topic/ui-configuration-app-studio/v5/in/96211/102646" target="_blank">原页面 ↗</a></div>
+
+  <p>本模块最长的一节。它从一条软件设计原则出发，解释 Pega 为什么要用"模板自动生成 View"这套做法，然后把 Full Page View 的各个区域拆开讲。</p>
+
+  <h3 id="t2-1">2.1 关注点分离</h3>
+  <p>Pega 应用的 UI 配置模型，重点是<b>在工作流里捕获业务意图</b>，然后<b>把这个意图解释到多个数字渠道</b>上。</p>
+  <div class="box tip">
+    <b>Principle of Separation of Concerns（关注点分离原则）</b>
+    一条软件设计原则：应用应被划分为<b>彼此独立的部分，每一部分只处理一个特定的关注点</b>，以此促进模块化。Pega 的 UI 层遵循这条原则，让开发者能高效地把前端组件和后端 API 连起来。
+  </div>
+  <div class="box tip">
+    <b>和 04 模块的衔接</b>
+    <a href="04.Pega-Center-out-architecture.html">04 模块</a>讲"中心不动、上下可换"，UI 层是"向上"那一侧。关注点分离就是它的理论根据：<b>业务意图写一次（Case 与 Data Model），渠道随便换（Web、移动、聊天）</b>。
+  </div>
+
+  <h3 id="t2-2">2.2 三种 UI 元素：View、Template、Widget</h3>
+  <p>Pega 用一套由 <b>View、template（模板）、widget（小组件）</b>组成的 UI 模型，解决"UI 不必要地复杂、又不一致"的问题。</p>
+  <div class="box extra">
+    <b>补充二：三种元素各是什么（原页面这里是"点击 + 图标"的交互图）</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">元素</th><th>作用</th><th>例子</th></tr>
+      <tr><td><b>View</b></td><td>内容的容器：放哪些字段、哪些子 View</td><td>Identify customer 表单、Details 局部视图</td></tr>
+      <tr><td><b>Template</b></td><td>布局骨架：几列、怎么换行、怎么响应屏幕宽度</td><td>Default form、Details (Two column)、Table</td></tr>
+      <tr><td><b>Widget</b></td><td>预制的功能块，放进 Full Page View 的某个区域</td><td>Attachments、Pulse、Related Cases、Case participants</td></tr>
+    </table>
+    </div>
+    三者关系：<b>Template 决定 View 的形状，View 装字段和子 View，Widget 是可以直接拖进整页的成品块。</b>
+  </div>
+
+  <h3 id="t2-3">2.3 自动生成的 View 与模板</h3>
+  <ul>
+    <li>新建应用时，系统<b>自动生成一组 View</b>，让你可以立刻在 App Studio 里开始配置 UI。</li>
+    <li>这些 View 是<b>用 Template 生成</b>的。Pega 提供多种 View 类型，每种配不同的模板。</li>
+    <li>模板负责 View 的<b>布局和响应式</b>：断点（breakpoint）、留白管理、换行，保证开箱即符合最新的无障碍标准。</li>
+    <li><b>每种 View 类型用不同的模板</b>；根据 View 的类型和位置，可用模板及其行为会有差别。</li>
+  </ul>
+  <div class="box">
+    <b>认证考点</b>
+    原页面明确说"Templates for Views"这篇官方文档<b>对理解 View 模板和通过认证考试很重要</b>。3.2 有一张模板对照表，建议重点记。
+  </div>
+
+  <h3 id="t2-4">2.4 Full Page View 与 Summary panel</h3>
+  <h4>Full Page View</h4>
+  <ul>
+    <li>新建 Case Type 或 data object 时，Pega <b>自动添加</b>一个 Full Page View，作为处理 Case 所需信息的<b>视觉框架</b>。</li>
+    <li>三栏布局，大部分信息不滚动、不切页就能看到。</li>
+    <li>编辑位置：Case Type 或 data object 的 <b>UX</b> 标签页。</li>
+    <li><b>注意</b>：在 App Studio 里编辑 Full Page View 时，Preview 区<b>只显示占位文字</b>。要看带数据的效果，得<b>运行一个 Case 实例</b>。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：编辑 Full Page View 时能改什么（原页面这里是"点击 + 图标"的交互图）</b>
+    按 Pega Platform '25 App Studio 的标准行为，UX 标签的 Full Page View 编辑器里通常能做这些事：
+    <ul>
+      <li><b>Summary panel 区</b>：勾选或取消 Details、Pulse 等默认 View；调整它们的顺序。</li>
+      <li><b>Utilities 区</b>：添加、移除、排序右栏的 widget（Attachments、Participants、Related Cases、Followers 等）。</li>
+      <li><b>标签页区</b>：为中栏添加自定义的 Partial View 或 List View 作为新标签页。</li>
+      <li><b>Case 头部</b>：配置 2.6 讲的 Promoted Action。</li>
+    </ul>
+    编辑器里看到的都是占位文字，改完后用 Preview 跑一个 Case 才能看到真实数据。
+  </div>
+
+  <h4>Summary panel（摘要面板）</h4>
+  <ul>
+    <li>显示 Case 的<b>关键信息</b>。放在<b>主窗口左上角</b>，因为从左到右阅读的用户<b>本能地先看左上</b>来确定自己在哪。</li>
+    <li>它的<b>大小和形状故意做得像一台手机</b>。在 Full Case View 里把它折叠起来，显示就切换到<b>响应式模式</b>，这种模式常用于小屏设备。</li>
+    <li>默认包含两个 View：<b>Details</b> 和 <b>Pulse</b>。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 Details 与 Pulse</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Details View</h4>
+      <p>一个<b>默认的、可选的</b> View，渲染<b>只读</b>的 Case 数据，例如重要字段。</p>
+      <p><b>默认配置为显示 Primary Fields。</b>这一点是 Topic 4 和 14 Challenge 的关键。</p>
+    </div>
+    <div class="card">
+      <h4>Pulse View</h4>
+      <p>一个<b>默认的、可选的</b> View，显示 Pulse。用户可以在这个 Case 的上下文里<b>发帖、查看、回复消息</b>。</p>
+      <p>相当于挂在 Case 上的讨论区。<a href="24.Collaboration-with-users.html">24 模块 Collaboration with users</a> 会专门讲。</p>
+    </div>
+  </div>
+
+  <h3 id="t2-6">2.6 Promoted Action</h3>
+  <p>在 Full Page View 里可以配置一个 <b>promoted Action（提升的操作）</b>，让用户<b>快速触达常用操作</b>，例如 Change Stage。</p>
+  <ul>
+    <li>它显示为 <b>Case 头部的一个按钮</b>。</li>
+    <li>这是一个<b>默认配置模式</b>，<b>不需要</b>自己搭建或添加按钮组件。</li>
+    <li><b>每个 Case Type 只支持一个</b> promoted Action。</li>
+    <li>被提升的是<b>第一个 Case 级操作（Case-wide Action）</b>。</li>
+    <li>原页面的例子：一个叫 <b>Change stage</b> 的 promoted Action。</li>
+  </ul>
+  <div class="box">
+    <b>认证考点</b>
+    原页面明确说"Configuring promoted Actions on a Full Case View"对理解 promoted Action 和通过认证考试很重要。记住三个数字：<b>一个 Case Type、一个按钮、排第一的 Case-wide Action。</b>
+  </div>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. 关注点分离原则说的是什么？它和 Pega 的 UI 层有什么关系？</summary>
+    <div class="ans">应用应划分为<b>彼此独立的部分，每部分只处理一个特定关注点</b>。Pega 的 UI 层遵循这条原则：业务意图在工作流里捕获一次，再解释到多个数字渠道。</div></details>
+  <details class="quiz"><summary>Q2. 模板（template）在 View 里负责什么？</summary>
+    <div class="ans">负责 View 的<b>布局和响应式</b>：断点、留白、换行，并保证符合无障碍标准。每种 View 类型用不同的模板。</div></details>
+  <details class="quiz"><summary>Q3. Summary panel 为什么放在左上角、为什么做成手机形状？</summary>
+    <div class="ans">左上角是因为从左到右阅读的用户<b>本能地先看左上</b>来确定上下文。手机形状是因为<b>折叠它就进入响应式模式</b>，这个模式用于小屏设备。</div></details>
+  <details class="quiz"><summary>Q4. Details View 默认显示什么？Summary panel 默认还有哪个 View？</summary>
+    <div class="ans">Details 默认显示 <b>Primary Fields</b>。Summary panel 默认还包含 <b>Pulse</b> View。</div></details>
+  <details class="quiz"><summary>Q5. 关于 promoted Action，每个 Case Type 能有几个？它是哪个操作？显示在哪？</summary>
+    <div class="ans"><b>一个</b>。它是<b>第一个 Case-wide Action</b>。显示为 <b>Case 头部的一个按钮</b>，不需要自己加按钮组件。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Form Views <span class="en">表单视图</span></h2>
+  <div class="meta">对应 Topic 3 · 约 10 分钟 · 原页面小节：Form View configuration / Form View configuration options / Hierarchical Forms
+    <a href="https://academy.pega.com/topic/form-views/v3/in/96211/102646" target="_blank">原页面 ↗</a></div>
+
+  <p>四种 View 里唯一能填的那种，单独一节。原页面开头的例子：贷款应用里建一个采集"第二申请人"信息的 View，需要时在应用各处复用。</p>
+
+  <h3 id="t3-1">3.1 两种建法：Workflow 标签 vs UX 标签</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Workflow 标签</h4>
+      <p>在生命周期设计器里为某个 Step 配置 View 时，系统<b>自动创建一个 Form View</b>。</p>
+      <p>这是 1.4 说的"路一"。</p>
+    </div>
+    <div class="card">
+      <h4>UX 标签</h4>
+      <p>在 UX 标签的 <b>Other Views</b> 面板里，可以创建三种 View：<b>List、Partial、Form</b>。</p>
+      <p>模板和配置选项<b>取决于你建的是哪种 View</b>。</p>
+    </div>
+  </div>
+
+  <h3 id="t3-2">3.2 模板对照表</h3>
+  <p>创建或配置 Form View 时，系统显示布局和说明选项。Form View 默认用 <b>Default form</b> 模板。想用别的模板，就得在 UX 标签建<b>别的类型</b>的 View。下表是原页面给的完整对照，<b>认证考点</b>：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">View 类型</th><th>可用模板</th></tr>
+    <tr><td><b>Form</b></td><td>Default form</td></tr>
+    <tr><td><b>List</b></td><td>Table</td></tr>
+    <tr><td rowspan="7"><b>Partial</b></td><td>Details (One column)</td></tr>
+    <tr><td>Details (Two column)</td></tr>
+    <tr><td>Details (Three column)</td></tr>
+    <tr><td>Details (Sub tabs)</td></tr>
+    <tr><td>Details (Narrow-wide)</td></tr>
+    <tr><td>Details (Wide-narrow)</td></tr>
+    <tr><td>Dynamic tabs (list)</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的 Note</b>
+    <b>Partial View 里的所有字段都是只读的。</b>所以 Details (One column) 这类模板做出来的一定是展示页，不是表单。14 Challenge 的 Request review 用的就是它。
+  </div>
+
+  <h3 id="t3-3">3.3 布局：几列、谁占两列</h3>
+  <ul>
+    <li>配置表单布局时，你设定表单<b>有几列</b>。Constellation 的表单可以是 <b>1 到 3 列</b>，<b>最佳实践是大多数场合用两列</b>。</li>
+    <li>字段会按设计标准<b>自动调整尺寸和宽度</b>：</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">在两列模板里</th><th>哪些输入</th></tr>
+    <tr><td><b>只占一列</b></td><td>Text (single line)、Currency 这类窄输入</td></tr>
+    <tr><td><b>横跨两列</b></td><td>更宽或高度不定的输入：Rich Text Editor、Text area、Radio group、Checkbox、Boolean、Attachment</td></tr>
+  </table>
+  </div>
+  <p>这样调整提高了可用性，并保证 <b>Tab 键是从左到右</b>而不是从上到下移动。</p>
+
+  <h3 id="t3-4">3.4 Instructions</h3>
+  <p>Form View 默认显示你在生命周期里为 Step 配置的 <b>Step instructions（步骤说明）</b>。在 Form View 里可以选择<b>用自定义文字覆盖</b>，或者<b>隐藏</b>步骤说明。</p>
+  <div class="box">
+    <b>原页面的 Note</b>
+    表单文案的写法见官方文档 Text guidelines for form authoring。本模块不展开，15 模块 User guidance 会讲。
+  </div>
+
+  <h3 id="t3-5">3.5 Hierarchical Form</h3>
+  <div class="box tip">
+    <b>定义</b>
+    <b>Hierarchical Form（层级表单）</b>把一个采集很多字段的复杂 Assignment，拆成<b>更小的、相关的字段组</b>，分布在<b>同一个 Form View 的多个标签页</b>里。每个标签页叫一个 <b>Form group</b>。
+  </div>
+  <ul>
+    <li>好处：<b>减少滚动</b>，优化窗口空间。</li>
+    <li><b>推荐场景</b>：用户可以<b>按任意顺序</b>填写信息时。</li>
+    <li><b>配置</b>：选 Hierarchical Form 模板，定义各个 Form group，每个 group 在 Constellation UI 里显示为一个标签页，再往每个 group 里放字段和 UI 元素。</li>
+    <li><b>限制</b>：Form group <b>不是独立的 View</b>，<b>不可复用</b>，<b>不会出现在 Views 列表里</b>。</li>
+  </ul>
+  <div class="box">
+    <b>原页面的最佳实践（考点）</b>
+    <b>不要在 Multi-step Form 里使用 Hierarchical Form。</b>两层导航叠在一起，用户会搞不清 Next 按钮到底是翻标签还是翻步骤。
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>Multi-step Form（02 模块）</h4>
+      <p>多个 View <b>按固定顺序</b>一屏一屏走，Next / Previous 导航。适合<b>必须按顺序填</b>。</p>
+    </div>
+    <div class="card">
+      <h4>Hierarchical Form（本节）</h4>
+      <p>一个 View 里<b>多个标签页</b>，可随意切换。适合<b>任意顺序填</b>。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>和 02 模块的衔接</b>
+    <a href="02.Defining-a-Case-Lifecycle.html">02 模块</a> Topic 3 讲的 Multi-step Form 和这里的 Hierarchical Form 解决同一个问题：字段太多一屏放不下。判断标准就一条：<b>业务上要不要强制顺序</b>。要，用 Multi-step；不要，用 Hierarchical。两者不要叠用。
+  </div>
+
+  <h3 id="t3-q">3.6 自测</h3>
+  <details class="quiz"><summary>Q1. Form View 默认用哪个模板？想用 Details (Two column) 该怎么做？</summary>
+    <div class="ans">默认 <b>Default form</b>。Details 系列模板属于 <b>Partial View</b>，得在 UX 标签建一个 Partial View 才能选。</div></details>
+  <details class="quiz"><summary>Q2. 两列表单里，Text (single line) 和 Checkbox 各占几列？为什么这样设计？</summary>
+    <div class="ans">Text (single line) <b>占一列</b>，Checkbox <b>横跨两列</b>。目的是提高可用性，并让 <b>Tab 键从左到右</b>移动。</div></details>
+  <details class="quiz"><summary>Q3. Hierarchical Form 推荐用在什么场景？它的 Form group 能复用吗？</summary>
+    <div class="ans">用户可以<b>按任意顺序</b>填写时。Form group <b>不是独立 View，不可复用，不出现在 Views 列表</b>。</div></details>
+  <details class="quiz"><summary>Q4. 判断题：可以在 Multi-step Form 的某一屏里用 Hierarchical Form 模板。</summary>
+    <div class="ans"><b>不推荐</b>。原页面的最佳实践明确说不要这样做，会让用户搞不清 Next 按钮的导航含义。</div></details>
+  <details class="quiz"><summary>Q5.（补充）Partial View 里能放可编辑字段吗？</summary>
+    <div class="ans"><b>不能</b>。原页面 Note：Partial View 里的所有字段都是只读的。要让人填，只能用 Form View。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Exploring Fields <span class="en">深入字段</span></h2>
+  <div class="meta">对应 Topic 4 · 约 10 分钟 · 原页面小节：Field settings / Primary Fields / Field Groups
+    <a href="https://academy.pega.com/topic/exploring-fields/v1/in/96211/102646" target="_blank">原页面 ↗</a></div>
+
+  <p>从 View 下到字段。这一节的三个概念里，<b>Primary Fields</b> 是 14 Challenge 的核心，务必看懂。</p>
+
+  <h3 id="t4-1">4.1 字段设置</h3>
+  <p>原页面先重申模型驱动的思路：用 App Studio、先规划 Data Model，在应用级和 Case Type 级<b>尽早</b>定义 data object、字段和关系。字段为应用的数据建模，并<b>控制 Case 处理过程中向用户显示什么</b>。</p>
+  <ul>
+    <li>你通过配置<b>开箱即用的字段和字段设置</b>来定义 UI 的呈现。这种<b>规定式（prescribed）</b>做法让系统<b>基于数据结构自动生成 View</b>，开发团队只需专注业务逻辑，不用管样式。</li>
+    <li>例子：招聘流程里建 name、surname（两个 Text）和 interview date（Date）三个字段。放进可编辑 View 时，系统渲染成<b>两个文本框和一个日历控件</b>。还可以把每个字段的 Required 设为 <b>Always</b>。</li>
+  </ul>
+  <h4>大多数字段共有的基本设置</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">设置项</th><th>管什么</th></tr>
+    <tr><td><b>Field Type</b></td><td>字段类型，决定控件（Topic 5）</td></tr>
+    <tr><td><b>Label settings</b></td><td>标签文字、是否显示标签</td></tr>
+    <tr><td><b>Editing options</b></td><td>可编辑 / 只读</td></tr>
+    <tr><td><b>Additional text</b></td><td>帮助文字、占位提示</td></tr>
+    <tr><td><b>Form messages</b></td><td>警告等表单消息</td></tr>
+    <tr><td><b>Field behavior</b></td><td>包括 <b>required 状态</b>（必填 / 选填 / 按条件）</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>认证考点</b>
+    原页面说官方文档"Configuring common field settings"对理解通用字段设置和控件、通过认证考试很重要。09 模块 Topic 3 讲 View 设计的六个决定，其中四个（可编辑、可见、必填、类型）都对应这张表里的设置项。
+  </div>
+
+  <h3 id="t4-2">4.2 Primary Fields</h3>
+  <div class="box tip">
+    <b>定义与作用</b>
+    <b>Primary Fields（主要字段）</b>是你在 data object 和 Case Type Data Model 里<b>指定</b>的"最相关的字段"。系统<b>自动把它们加进 Create、Edit、Details、List 四种 View</b>，你不用逐个 View 手动添加。
+  </div>
+  <ul>
+    <li>两个好处：<b>减少 UI 配置量</b>；保证用户在整个生命周期里<b>一致地</b>看到最重要的信息，加快 Case 解决。</li>
+    <li><b>默认值</b>：Case Type 的 Data Model 自动把 <b>Label</b> 和 <b>Description</b> 两个字段设为 Primary。</li>
+    <li>原页面的例子：一个采集客户信息的 Case Type，把 Name、Email、Address 设为 Primary Fields；再进入 Address data object，把 Street、City、Country 设为它的 Primary Fields。系统就自动把这些字段加进 Create View。</li>
+  </ul>
+  <div class="flow">
+    <div class="st"><div class="name">① 在 Data Model 里指定 Primary Fields</div><div class="who">Case Type 级 + data object 级各指定一次</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② 系统自动生成 Primary Fields View</div><div class="who">不用手动配</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ 自动出现在四种 View</div><div class="who">Create · Edit · Details · List</div></div>
+  </div>
+  <div class="box tip">
+    <b>和 12 Challenge 的衔接，以及 14 Challenge 的预告</b>
+    <a href="12.Designing-the-Data-Model.html">12</a> 里你给 Customer 对象建了 7 个字段，但一个都没设 Primary。14 Challenge 的第一件事就是把 Full name、Enrollment、Coverage level 设为 Customer 的 Primary Fields，把 Service type、Customer ID 等设为 Case Type 的 Primary Fields，并<b>删掉默认的 Description</b>。做完后 Details View 自动变样，一行界面配置都不用写。
+  </div>
+
+  <h3 id="t4-3">4.3 Field Groups</h3>
+  <ul>
+    <li>配置 View 时，可以把<b>多个字段聚成一组</b>，把相关数据放在一起展示。</li>
+    <li>Field Group 让你把字段组织在<b>一个标题</b>下，还能<b>添加说明文字</b>，或把字段放进<b>可折叠区域</b>暂时隐藏。</li>
+    <li>原页面的例子：商品退货应用的 Product Details View 里，建一个叫 <b>Select product</b> 的 Field Group，把 Product、Cost (Product)、Proof 三个字段归进去。</li>
+    <li><b>运行时的样子</b>：Field Group 里的字段<b>左侧有一条竖线</b>，帮用户把成组字段和独立字段区分开。原页面另一个例子叫 Main info。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>Field Group（本节）</h4>
+      <p>一个 View 里的<b>视觉分组</b>：加标题、加说明、可折叠。字段还在同一屏。</p>
+    </div>
+    <div class="card">
+      <h4>Form group（3.5）</h4>
+      <p>Hierarchical Form 里的<b>一个标签页</b>。字段分到不同标签，切换才能看到。</p>
+    </div>
+  </div>
+
+  <h3 id="t4-q">4.4 自测</h3>
+  <details class="quiz"><summary>Q1. 列出大多数字段共有的六项基本设置。</summary>
+    <div class="ans"><b>Field Type、Label settings、Editing options、Additional text、Form messages、Field behavior（含 required 状态）</b>。</div></details>
+  <details class="quiz"><summary>Q2. Primary Fields 会自动出现在哪四种 View 里？</summary>
+    <div class="ans"><b>Create、Edit、Details、List</b>。</div></details>
+  <details class="quiz"><summary>Q3. 新建一个 Case Type，它默认有哪两个 Primary Field？</summary>
+    <div class="ans"><b>Label</b> 和 <b>Description</b>。</div></details>
+  <details class="quiz"><summary>Q4. 运行时怎么一眼分辨一组字段是不是 Field Group？</summary>
+    <div class="ans">Field Group 里的字段<b>左侧有一条竖线</b>，并且共用一个标题。</div></details>
+  <details class="quiz"><summary>Q5.（补充）Field Group 和 Hierarchical Form 的 Form group 有什么区别？</summary>
+    <div class="ans">Field Group 是<b>同一屏内的视觉分组</b>（标题、说明、可折叠）；Form group 是 Hierarchical Form 里的<b>一个标签页</b>，字段分散到不同标签。前者用于 View 内部组织，后者用于把大表单拆成多页。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Model-driven UI Controls <span class="en">模型驱动的 UI 控件</span></h2>
+  <div class="meta">对应 Topic 5 · 约 10 分钟 · 原页面小节：The Picklist Field Type / The Cascading-dropdown pattern / Additional Field Types and UI control relationships
+    <a href="https://academy.pega.com/topic/model-driven-ui-controls/v2/in/96211/102646" target="_blank">原页面 ↗</a></div>
+
+  <p>最后一节把整个模块收拢到一句话：<b>UI 由 Data Model 决定</b>。你不在 View 里挑控件，Field Type 已经替你挑好了。</p>
+
+  <h3 id="t5-1">5.1 UI 由 Data Model 决定</h3>
+  <ul>
+    <li>在 Constellation 里，UI <b>主要由 Data Model 决定</b>。</li>
+    <li>这个 Data Model 包括：应用级定义的 data object；把它们关联到 Case Type 的四种 data relationship Field Type（Embedded Data、Data Reference、Case Reference、Query）；以及 Case Type Data Model 里定义的简单字段和 Field Type。</li>
+    <li><b>配置 View 时你能用的 UI 控件，由字段决定，更准确地说由字段的 Field Type 决定。</b></li>
+  </ul>
+  <div class="box tip">
+    <b>原页面结尾的一句话，值得背下来</b>
+    "如果你把 data object、字段和 Field Type 设计好、建模好，以最好地达成预期业务成果，<b>你的 UI 基本上会自己建出来</b>。"
+  </div>
+
+  <h3 id="t5-2">5.2 Picklist 的三种显示</h3>
+  <p>Case Type Data Model 里有一个 Picklist 类型的字段。<b>选了 Picklist 这个 Field Type，就决定了它的 UI 显示选项</b>只有三种：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">显示方式</th><th>最适合的场合</th></tr>
+    <tr><td><b>Drop-down list</b><br>下拉列表</td><td>可选记录<b>数量有限</b>，且希望<b>一次只看一条</b>。</td></tr>
+    <tr><td><b>Search box</b><br>搜索框</td><td>需要<b>显示不止一个属性</b>，且可选记录<b>很多</b>。</td></tr>
+    <tr><td><b>Radio buttons</b><br>单选按钮</td><td>可选记录<b>数量有限</b>。</td></tr>
+  </table>
+  </div>
+  <p>原页面的例子是一个 Incident Type 字段。12 Challenge 里 Coverage level 用下拉、Card type 用单选，就是在这三个选项里挑。</p>
+
+  <h3 id="t5-3">5.3 级联下拉</h3>
+  <p>业务上经常要求<b>一个字段的选项受前一个字段的选择限制</b>。原页面的例子：Industry name（行业名）的选项取决于先选的 Industry sector（行业大类）。</p>
+  <div class="two">
+    <div class="card">
+      <h4>传统架构的做法</h4>
+      <p>开发者定义一个 <b>Section Rule</b>，在里面组合一个 <b>On Change 事件</b>和一个 <b>Action set</b>，手工造出这个控件行为。</p>
+    </div>
+    <div class="card">
+      <h4>Constellation 的做法</h4>
+      <ol>
+        <li>定义 Industry sector 字段，Picklist 类型。</li>
+        <li>配置一个 <b>Data Page</b>，带一个 <b>Industry Sector 参数</b>。</li>
+        <li>定义第二个字段 Industry，也是 Picklist，<b>引用第一个字段的值</b>作为参数。</li>
+      </ol>
+      <p>第二个字段随第一个字段的选择<b>动态更新</b>。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>原页面点出的"Constellation 优势"</b>
+    <b>最常见的 Case 管理模式已经内置在 Data Model 的配置选项里。</b>级联下拉不用写事件、不用写动作，配两个 Picklist 加一个带参数的 Data Page 就完事。这样配置更简单，也和 Data Model 保持一致。
+  </div>
+  <div class="box">
+    <b>认证考点</b>
+    原页面明确说官方文档"Configuring dynamic field behavior"对理解动态字段模式和通过 System Architect 认证很重要。
+  </div>
+  <div class="box extra">
+    <b>补充四：级联下拉在 App Studio 里具体配在哪</b>
+    原页面只给了思路，没给点击路径。按 Pega Platform '25 的标准做法：
+    <ol>
+      <li>第一个 Picklist（Industry sector）：普通配置，选项来源可以是 Local list 或一个 Data Page。</li>
+      <li>为第二个字段准备一个 <b>Data Page</b>，其参数（如 Sector）用来过滤返回的行业名清单。这个 Data Page 通常挂在一个存行业清单的 data object 上。</li>
+      <li>第二个 Picklist（Industry）：选项来源选 <b>Data page</b>，选中上一步的 Data Page；在参数映射处，把参数 Sector 的值设为 <b>引用字段 Industry sector</b>（下拉里选 "Field" 再选该字段）。</li>
+      <li>在 View 里把两个字段放在一起，Preview 时改第一个，第二个的选项立刻变。</li>
+    </ol>
+    Data Page 的参数配置属于 48 模块（Accessing sourced data in a Case）的内容，这里知道"第二个字段的选项来源是带参数的 Data Page"就够了。
+  </div>
+
+  <h3 id="t5-4">5.4 各 Field Type 对应的控件</h3>
+  <p>"Data Model 决定 UI 控件"不只适用于 Picklist。<b>每种 Field Type 都有自己对应的控件</b>。原页面列了这些：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Field Type</th><th>对应的 UI 控件 / 使用要点</th></tr>
+    <tr><td><b>Location</b></td><td>存位置数据。配置 View 时控件是一张<b>嵌入的 Google Map</b>。</td></tr>
+    <tr><td><b>Currency</b></td><td>涉及钱时用它而<b>不用 Decimal</b>，因为它带<b>货币代码</b>和相应的小数、千位分隔符。</td></tr>
+    <tr><td><b>Text (single line)</b></td><td>用于<b>不想要千位分隔符的数字型字段</b>，如 Account number、Customer number。邮箱和网址则用 <b>Email、URL</b> 类型而不用 Text，因为它们自带格式校验。</td></tr>
+    <tr><td><b>Embedded Data</b></td><td>建立 data object 与 Case Type 的关系，用户录入的记录关联到 Case 实例。支持 <b>Single record / List of records</b>。列表模式的控件是<b>表格</b>或 <b>Field Group</b>。表格在 Editable 和 Read-only 两种状态下显示不同。<b>表格适合简单数据，Field Group 适合每条记录字段很多的复杂结构。</b></td></tr>
+    <tr><td><b>Case Reference</b></td><td>在当前 Case 里方便地选一个已有 Case，建立 Case 到 Case 的关系。控件选项：<b>Autocomplete、Dropdown、Table</b>。</td></tr>
+    <tr><td><b>Data Reference</b></td><td>搜索并选择一个 data object 的记录，记录可来自 Pega 数据库或外部系统。支持三种模式：<b>Single record、List of records、Many to Many</b>。每种模式有自己的控件；列表模式支持 <b>Table、Simple Table、Combobox、Checkbox Group</b>。</td></tr>
+    <tr><td><b>Query</b></td><td>从 Case 之外的 Data Page 或 View 抓取单条或多条记录。Data Page 定义参数，Query 关系配置成使用这些参数。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 09、11 模块的衔接</b>
+    这张表把前面两个模块的内容在"控件"这一维度上重新排了一遍：<a href="09.Capturing-and-presenting-data.html">09</a> 讲的 simple Field Type 里，Currency vs Decimal、Text vs Integer、Email 自带校验，在这里从 UI 角度再说了一次；<a href="11.Creating-a-data-relationship.html">11</a> 讲的四种 data relationship Field Type，在这里各自配上了控件。
+    Data Reference 多出一个 11 模块没提的 <b>Many to Many</b> 模式，先知道有它。
+  </div>
+  <div class="box extra">
+    <b>补充五：模块简介里的"条件建议值"和 When Rule，Topic 正文没有展开</b>
+    模块页的学习目标写了"级联下拉列表、<b>条件建议值（conditional suggested values）</b>"，模块描述还提到 <b>When Rule</b>，但五个 Topic 的文字里只讲了级联下拉。按 Pega Platform 的标准含义补一下，方便你对上考题：
+    <ul>
+      <li><b>条件建议值</b>：给 Text 等字段配置"建议值"（用户输入时弹出的候选列表），且候选来源是一个<b>带参数的 Data Page</b>，参数引用另一个字段。机制和级联下拉一样，只是控件从下拉换成了带建议的输入框。</li>
+      <li><b>When Rule（条件规则）</b>：一个返回真或假的规则。在 View 里，字段的<b>可见性、必填、只读</b>都可以设成"按条件"，条件就是一个 When Rule 或 App Studio 里现场写的 Condition。09 模块 Topic 3 说的"可见还是隐藏、必填还是选填"按条件时，背后就是它。</li>
+    </ul>
+    这两项在 Academy 的在线小测里可能出现，正文没讲的部分以官方文档 Configuring dynamic field behavior 为准。
+  </div>
+
+  <h3 id="t5-q">5.5 自测</h3>
+  <details class="quiz"><summary>Q1. 配置 View 时，你能用哪些 UI 控件是由什么决定的？</summary>
+    <div class="ans">由字段决定，更准确地说由字段的 <b>Field Type</b> 决定。Constellation 的 UI 主要由 Data Model 决定。</div></details>
+  <details class="quiz"><summary>Q2. Picklist 的三种显示方式各适合什么场合？</summary>
+    <div class="ans"><b>Drop-down list</b>：记录有限、一次看一条；<b>Search box</b>：要显示多个属性、记录很多；<b>Radio buttons</b>：记录有限。</div></details>
+  <details class="quiz"><summary>Q3. Constellation 里怎样实现级联下拉？和传统做法比省了什么？</summary>
+    <div class="ans">两个 Picklist 字段，第二个的选项来源是一个<b>带参数的 Data Page</b>，参数引用第一个字段的值。省掉了传统架构里 Section Rule 的 <b>On Change 事件 + Action set</b>。</div></details>
+  <details class="quiz"><summary>Q4. 为什么金额用 Currency 不用 Decimal？账号用 Text 不用 Integer？</summary>
+    <div class="ans">Currency 带<b>货币代码和正确的分隔符</b>；账号不想要<b>千位分隔符</b>，且可能有前导零，所以用 Text (single line)。</div></details>
+  <details class="quiz"><summary>Q5. Data Reference 支持哪三种模式？列表模式有哪些控件？</summary>
+    <div class="ans"><b>Single record、List of records、Many to Many</b>。列表模式的控件：<b>Table、Simple Table、Combobox、Checkbox Group</b>。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>6. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>View</td><td>视图</td><td>收集和展示 Case 信息的可复用 UI 配置；每个 Assignment 和 data object 的界面。</td></tr>
+    <tr><td>Full Page View / Full Case View</td><td>整页视图</td><td>一个 Case 的主界面，三栏布局，每个 Case 或对象一个，只读。</td></tr>
+    <tr><td>Partial View</td><td>局部视图</td><td>展示数据的只读 View，含自建的和默认的 Details、Preview、Confirmation。</td></tr>
+    <tr><td>List View</td><td>列表视图</td><td>依赖数据源，显示为表格、时间线或卡片；只读。</td></tr>
+    <tr><td>Form View</td><td>表单视图</td><td>用户填写的 View，每个 Step 自动生成一个，唯一可编辑的类型。</td></tr>
+    <tr><td>Create / Edit View</td><td>创建 / 编辑视图</td><td>自动出现在 Form 列表的两个表单：开场表单、Case 头部编辑按钮连着的表单。</td></tr>
+    <tr><td>Template</td><td>模板</td><td>决定 View 的布局与响应式：列数、断点、留白、换行。</td></tr>
+    <tr><td>Widget</td><td>小组件</td><td>放进 Full Page View 的预制功能块，如 Attachments、Pulse。</td></tr>
+    <tr><td>Summary panel</td><td>摘要面板</td><td>Full Page View 左上角，手机形状，默认含 Details 与 Pulse。</td></tr>
+    <tr><td>Details View</td><td>详情视图</td><td>默认的只读 Partial View，默认显示 Primary Fields。</td></tr>
+    <tr><td>Pulse</td><td>—</td><td>Case 内的消息讨论区，默认在 Summary panel 里。</td></tr>
+    <tr><td>Promoted Action</td><td>提升的操作</td><td>Case 头部的一个按钮，每个 Case Type 一个，是第一个 Case-wide Action。</td></tr>
+    <tr><td>Configure Views</td><td>配置视图</td><td>选中 Step 后属性面板里的按钮，从这里进建的 Form View 直接挂在 Step 上。</td></tr>
+    <tr><td>UX 标签</td><td>—</td><td>Case Type 或 data object 的 UI 入口，含 Full Page View 和 Other Views 两个子标签。</td></tr>
+    <tr><td>Default form</td><td>默认表单模板</td><td>Form View 的唯一模板。</td></tr>
+    <tr><td>Details (One / Two / Three column)</td><td>详情模板</td><td>Partial View 的列式模板，全部只读。</td></tr>
+    <tr><td>Hierarchical Form</td><td>层级表单</td><td>一个 Form View 内多个标签页（Form group），适合任意顺序填写；不要与 Multi-step Form 叠用。</td></tr>
+    <tr><td>Form group</td><td>表单组</td><td>Hierarchical Form 的一个标签页，不是独立 View，不可复用。</td></tr>
+    <tr><td>Step instructions</td><td>步骤说明</td><td>生命周期里为 Step 配的说明文字，Form View 默认显示，可覆盖或隐藏。</td></tr>
+    <tr><td>Field settings</td><td>字段设置</td><td>Field Type、标签、可编辑性、附加文字、表单消息、字段行为六项。</td></tr>
+    <tr><td>Primary Fields</td><td>主要字段</td><td>在 Data Model 里指定，自动进 Create、Edit、Details、List 四种 View；Case Type 默认 Label 与 Description。</td></tr>
+    <tr><td>Field Group</td><td>字段组</td><td>View 内的视觉分组，一个标题、可加说明、可折叠，运行时左侧有竖线。</td></tr>
+    <tr><td>Cascading drop-down</td><td>级联下拉</td><td>第二个 Picklist 的选项由带参数的 Data Page 按第一个字段的值过滤。</td></tr>
+    <tr><td>Section Rule / On Change / Action set</td><td>—</td><td>传统架构实现级联下拉的三样东西，Constellation 里不再需要。</td></tr>
+    <tr><td>Many to Many</td><td>多对多</td><td>Data Reference 的第三种模式，本模块首次提到。</td></tr>
+    <tr><td>Principle of Separation of Concerns</td><td>关注点分离原则</td><td>应用分成独立部分、各管一个关注点；Pega UI 层的理论基础。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Form View vs 其他三种 View</h4>
+      <p>只有 Form 能填。Full Page、Partial、List 都是只读。看到"用户在这里录入"就一定是 Form View；看到 Details 模板就一定只读。</p>
+    </div>
+    <div class="card">
+      <h4>Multi-step Form vs Hierarchical Form</h4>
+      <p>都解决字段太多。Multi-step 是多个 View 按固定顺序走（Next / Previous）；Hierarchical 是一个 View 里多个标签页可随意切。要强制顺序用前者，不要叠用。</p>
+    </div>
+    <div class="card">
+      <h4>Field Group vs Form group</h4>
+      <p>Field Group 是同一屏内的视觉分组，带标题竖线可折叠；Form group 是 Hierarchical Form 的一个标签页，不是独立 View 也不可复用。</p>
+    </div>
+    <div class="card">
+      <h4>Configure Views（Step）vs UX 标签</h4>
+      <p>从 Step 的 Configure Views 建的 Form View 直接挂在 Step 上；从 UX 标签建的 Form View 不能直接挂 Step，只能嵌进顶层表单。Partial 和 List 只能从 UX 标签建。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>7. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>公司内部的会议室预订应用</b>。员工预订会议室，行政审批，涉及楼层、房间、设备清单和参会人。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 预订 Case Type 建好后，员工填预订信息那一步的界面是哪种 View？它是怎么来的？</summary>
+    <div class="ans"><b>Form View</b>。为 Step 配置 View 时系统<b>自动生成</b>，名字与 Step 同名，放在 Other Views 的 Form 区。这是四种 View 里唯一可编辑的。</div></details>
+
+  <details class="quiz"><summary>2. 行政审批时要看一屏只读的"预订摘要"。应该建哪种 View、用什么模板、从哪里建？</summary>
+    <div class="ans">建 <b>Partial View</b>，模板选 <b>Details 系列</b>（如 Details (One column)），只能从 <b>UX 标签的 Other Views</b> 建。Partial View 里所有字段只读，正好符合"只看不改"。</div></details>
+
+  <details class="quiz"><summary>3. 希望 Case 打开时左上角就能看到会议主题、日期、房间三项。最省事的做法是什么？</summary>
+    <div class="ans">在 Case Type 的 Data Model 里把这三个字段设为 <b>Primary Fields</b>。系统自动把它们加进 <b>Details View</b>（在 Summary panel 左上角），同时也进 Create、Edit、List View，一行 UI 配置都不用写。</div></details>
+
+  <details class="quiz"><summary>4. 设备清单有二十多项（投影仪、白板、视频会议……），员工可以按任意顺序勾选各类设备信息。这一屏用什么模板？能不能放进多步骤表单里？</summary>
+    <div class="ans">用 <b>Hierarchical Form</b>，把设备按类别分成几个 Form group（标签页），适合<b>任意顺序填写</b>。<b>不要</b>放进 Multi-step Form 里，两层 Next 导航会让用户混乱。</div></details>
+
+  <details class="quiz"><summary>5. "房间"字段的选项要随"楼层"字段的选择而变。在 Constellation 里怎么做？</summary>
+    <div class="ans"><b>级联下拉</b>：楼层和房间都建成 Picklist；为房间准备一个<b>带楼层参数的 Data Page</b>；房间字段的选项来源选这个 Data Page，参数引用楼层字段。不需要传统架构的 Section Rule、On Change、Action set。</div></details>
+
+  <details class="quiz"><summary>6. "楼层"只有 5 层，"参会人"要从几百名员工里选。两个字段各用什么显示方式？</summary>
+    <div class="ans">楼层：Picklist 用 <b>Drop-down list</b> 或 <b>Radio buttons</b>（记录有限）。参会人：应该是 <b>User reference</b> 或 Data reference，如果是 Picklist 则用 <b>Search box</b>（记录多、要显示多个属性）。</div></details>
+
+  <details class="quiz"><summary>7. 预订表单里有会议主题（Text）、是否需要餐饮（Boolean）、备注（Text area）。两列布局下它们各占几列？</summary>
+    <div class="ans">会议主题 <b>占一列</b>；是否需要餐饮（Boolean）和备注（Text area）<b>各横跨两列</b>。系统按输入类型自动调整，保证 Tab 键从左到右。</div></details>
+
+  <details class="quiz"><summary>8. 行政希望 Case 头部有一个"取消预订"按钮一键操作。用什么机制？有什么限制？</summary>
+    <div class="ans">配置 <b>Promoted Action</b>。它显示为 Case 头部的按钮，不用自己加按钮组件。限制：<b>每个 Case Type 只有一个</b>，且是<b>第一个 Case-wide Action</b>。</div></details>
+
+  <details class="quiz"><summary>9. 想把"参会人信息"的几个字段在预订、变更、取消三个 Case Type 里都复用。最佳实践是什么？</summary>
+    <div class="ans">先在 <b>参会人 data object 里建一个 View</b> 装这些字段，再把这个 <b>View 嵌进</b>三个 Case Type 的表单。<b>嵌 View 优于嵌字段</b>，避免系统自动生成一堆同名 View。</div></details>
+
+  <details class="quiz"><summary>10. 改完预订表单的字段顺序后找不到保存按钮，切到 Case Type 又提示未保存。怎么回事？</summary>
+    <div class="ans">两回事。<b>View 的修改自动保存</b>，本来就没有保存按钮；提示未保存的是 <b>Case Type 本身</b>的其他改动（如 Primary Fields、Step 配置），要点右上角 Save。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>8. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="12.Designing-the-Data-Model.html">12. Challenge "Designing the Data Model"</a>。那里建的字段和 data relationship，就是本模块 Topic 5 说的"决定 UI 控件的 Data Model"。</li>
+    <li><b>路线上的下一项</b>：<a href="14.Creating-Views.html">14. Challenge "Creating Views"</a>（1 Task，30 min）。本模块页面上推荐的练习也叫 Creating Views v2，这次名字和路线表一致。把 12 建的字段放进 05 留下的空 View，设 Primary Fields，建一个 Details (One column) 的 Partial View 并嵌进审批表单。本模块的 1.4、3.2、4.2 三节直接对应它的三个任务块。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>（View 的初步定义、六个设计决定、Field Type 与控件的第一次对应），
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（Multi-step Form，与本模块 Hierarchical Form 对照），
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（每个 Step 自动生成的同名 Form View 就是在那里产生的），
+      <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（四种 data relationship Field Type，本模块 5.4 给它们各配了控件），
+      <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a>（关注点分离与"向上换渠道"）。</li>
+    <li><b>后续会深入的模块</b>：<a href="15.User-guidance.html">15. User guidance</a>（Step instructions 与表单文案，3.4 那个 Instructions 下拉框的来源）、<a href="24.Collaboration-with-users.html">24. Collaboration with users</a>（Pulse）、<a href="35.Adding-optional-Actions-to-a-workflow.html#t1-4">35. Adding optional Actions to a workflow</a>（Promoted Action 提升的就是 Case-wide Action）、<a href="48.Accessing-sourced-data-in-a-Case.html#t5-2">48. Accessing sourced data in a Case</a>（级联下拉背后的带参数 Data Page）、<a href="54.Configuring-UI-elements.html">54</a> / <a href="55.Configuring-Portal-content.html">55</a>（Configuring UI elements、Configuring Portal content；54 的 1.2 把 5.1 / 5.4 的"Field Type 决定控件"再讲一遍，55 的 Topic 4 展开 2.2 的 Widget）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块信息量大，但考点集中在四张表：1.2 四种 View、3.2 模板对照、4.1 六项字段设置、5.2 Picklist 三种显示。合上页面各默写一遍。
+    <br>再记三个"一"：Full Page View 每个 Case <b>一</b>个；Promoted Action 每个 Case Type <b>一</b>个；Form View 每个 Step <b>一</b>个。
+    <br>动手：打开 05 建的 Assistance Request，点 UX 标签，把 Full Page View、Other Views 里的 Form / Partial / List 三个区各看一眼，对照 1.2 的表认一认哪些是系统自动生成的（Create、Edit、Details、Preview、Case history）。认全了再做 14。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Application user interface design」模块 (v1) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

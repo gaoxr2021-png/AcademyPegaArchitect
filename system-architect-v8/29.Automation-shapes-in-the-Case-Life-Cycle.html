@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automation shapes in the Case Life Cycle</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Automation shapes in the Case Life Cycle</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Automation shapes</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 什么是 Automation，为什么用</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 在哪里加：两个入口</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 全部 18 个 Automation shape</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 用例一：Send email</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 用例二：Run Data Transform</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 选哪个：按业务需求反查</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Automation shapes in the Case Life Cycle</h1>
+  <div class="cn">Case 生命周期里的自动化形状 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>你在 <a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 号 Challenge 的 1.6</a> 加过一个 Send email 步骤，当时 Step 菜单里的 <b>Automations</b> 折叠组还有二十来项没管。本模块把那一组全部打开：每个 <b>Automation shape（自动化形状）</b>叫什么、干什么、什么时候用。这是一个"目录型"模块，内容是一张表加两个用例，学法是<b>记住表的分组</b>，考试考"某个业务需求该用哪个形状"。</p>
+
+  <div class="box tip">
+    <b>和已有笔记的衔接</b>
+    Step 分三大类：<b>Collect information</b>（要人填表）、<b>Approve/Reject</b>（要人拍板）、<b>Automations</b>（系统自己做）。前两类在 <a href="02.Defining-a-Case-Lifecycle.html#t1-3">02 的 1.3</a> 和 <a href="17.Designing-an-approval-Process.html">17</a> 讲过，本页是第三类。<a href="02.Defining-a-Case-Lifecycle.html#t2-2">02 的 2.2</a> 讲的 Stage transitions 在本页 1.3 里对应三个 Change to Stage 形状。<a href="27.Creating-a-Rule.html#t1-3">27 的 1.3</a> 说 Process 背后是 Flow Rule，本页每个 Automation 在 Flow Rule 里都是一个黄色矩形形状，<a href="30.Automating-workflow-decisions.html#t1-2">30 的 1.2</a> 会讲颜色。
+  </div>
+
+  <h3 style="margin-top:18px">学完本模块你应该能够</h3>
+  <ol>
+    <li>描述各种 Automation shape。</li>
+    <li>说出给 Case 加 Automation 的好处。</li>
+    <li>识别不同 Automation shape 的使用场景。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/automation-shapes-case-life-cycle/v5/in/96211" target="_blank">Module: Automation shapes in the Case Life Cycle (v5)</a></td><td>—</td></tr>
+    <tr><td>1. Automation shapes</td><td><a href="https://academy.pega.com/topic/automation-shapes/v4/in/96211/67006" target="_blank">Topic: Automation shapes (v4)</a>（小节：Automation shapes / Send email Automation use case / Run Data Transform Automation use case）</td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：18 个形状分六组</h3>
+  <p>原页面是一张按字母排序的 18 行表。按"它对什么东西动手"分成六组，记起来容易得多。</p>
+  <div class="flow">
+    <div class="st"><div class="name">跳 Stage</div><div class="who">3 个</div><ul><li>Change to a Stage</li><li>Change to next Stage</li><li>Change to the previous Stage</li></ul></div>
+    <div class="st alt"><div class="name">动 Case</div><div class="who">4 个</div><ul><li>Create Case</li><li>Update a Case</li><li>Persist Case</li><li>Search duplicate Cases</li></ul></div>
+    <div class="st" style="background:#2b8a3e"><div class="name">发消息</div><div class="who">4 个</div><ul><li>Send email</li><li>Send notification</li><li>Push notification</li><li>Post to pulse</li></ul></div>
+    <div class="st" style="background:#e67700"><div class="name">生成附件</div><div class="who">3 个</div><ul><li>Attach content</li><li>Create PDF</li><li>Generate document</li></ul></div>
+    <div class="st res"><div class="name">动数据 / 等</div><div class="who">2 个</div><ul><li>Run Data Transform</li><li>Wait</li></ul></div>
+    <div class="st" style="background:#6741d9"><div class="name">其他</div><div class="who">2 个</div><ul><li>Connect Generative AI</li><li>Questionnaire</li></ul></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">分组是本页整理，原页面没有分组。Questionnaire 严格说要用户填问卷，不是纯自动，但原页面把它列在 Automations 表里。</p>
+
+  <div class="box">
+    <b>关于本页标注</b>
+    原页面正文完整，18 行表的"Image"列是图标（抓不到，本页省略）。"在线书商发发票邮件"的配置例子是加号交互图，1.2 按正文和 App Studio 标准操作补写为补充一。1.6 的"按需求反查"表是本页整理，不是原文。原页面两条 Note（Create PDF 在 Constellation 不开箱支持、Connect Generative AI 要先启用）照录在 1.3 表里。
+  </div>
+</header>
+
+<!-- ================= 1. Automation shapes ================= -->
+<section class="topic" id="t1">
+  <h2>1. Automation shapes <span class="en">自动化形状</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Automation shapes（概念 + 18 行表）/ Send email Automation use case / Run Data Transform Automation use case · 原页面形式：正文 + 一张加号交互图 + 表格
+    <a href="https://academy.pega.com/topic/automation-shapes/v4/in/96211/67006" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 什么是 Automation，为什么用</h3>
+  <p>Case 里的 Step 分两种：有的<b>需要人做</b>，例如向客户收集身份信息；有的<b>系统能自己做</b>，例如给客户发确认邮件。Pega 提供 <b>Automations（自动化）</b>来自动执行特定动作。原页面例子：用 Automation 给求职者发录用邮件。</p>
+  <p>原页面列了三条好处，考试可能直接问：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">好处</th><th>原文要点</th></tr>
+    <tr><td><b>省时间、更高效</b></td><td>用现成的 Automation 节省开发时间，业务流程设计更高效。不用自己写"发邮件"的逻辑。</td></tr>
+    <tr><td><b>灵活</b></td><td>每个 Automation 有<b>自己独有的参数</b>，按业务需求配置。Send email 配收件人和正文，Wait 配等多久或等什么条件。</td></tr>
+    <tr><td><b>减少人为错误</b></td><td>减少人工交互，就减少了人会犯的错。系统发邮件不会忘、不会发错人。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 25 / 26 的衔接</b>
+    <a href="25.Streamlining-Case-Workflows.html">25</a> 的标题就叫 Streamlining，两个任务分别用路由和 SLA 减少人工干预。Automation 是第三种减少人工干预的手段：前两者让人<b>更快接到活</b>，Automation 让某些活<b>根本不需要人</b>。<a href="26.Modular-architecture-and-enterprise-reuse.html#t1-6">26 的 1.6</a> 提到"安排会议做成可复用的 smart shape"，smart shape 是 Automation shape 的旧称。
+  </div>
+
+  <h3 id="t1-2">1.2 在哪里加：两个入口</h3>
+  <p>原页面的 Note 给了两条路径，对应你在 App Studio 里编辑 Process 的两个层级：</p>
+  <div class="two">
+    <div class="card">
+      <h4>在 Case Life Cycle 视图</h4>
+      <p>点某个 Process 下方的 <span class="kbd">+ Step</span>，在弹出菜单里 <span class="kbd">More</span> › <span class="kbd">Automations</span>，选一个形状。这是你在 05 号加 Send email 的路径。</p>
+    </div>
+    <div class="card">
+      <h4>在 Process Modeler（流程图）</h4>
+      <p>点 <span class="kbd">Add</span> › <span class="kbd">Automations</span>，选形状后放到图上，再连线。这是 <a href="30.Automating-workflow-decisions.html#t1-3">30 的 1.3</a> 要讲的 Process diagram 视图，能画分支。</p>
+    </div>
+  </div>
+  <p>原页面的场景：<b>在线书商</b>，客户下单后公司要发一封带发票摘要的邮件。</p>
+  <div class="box extra">
+    <b>补充一：书商例子在 App Studio 里怎么配</b>
+    原页面是加号交互图，按正文和标准操作写出来：① 在 Order Case Type 的 Lifecycle 里，下单信息收集完的那个 Process 末尾点 <span class="kbd">+ Step</span> › More › Automations › <b>Send email</b>；② 右侧面板给 Step 起名（如 Send invoice summary）；③ <b>Send to</b> 选收件人来源，通常是 Case 上的客户邮箱字段（Field）或某个 Participant（如 Customer）；④ <b>Subject</b> 写主题，可以拼字段；⑤ <b>Message</b> 里写正文，可以插入字段值（订单号、金额）；⑥ Save。这个 Step 前面必须已经有收集订单信息的 Collect information Step，否则字段是空的。<a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 的 1.6</a> 里 Resolution Stage 的 Send email 就是同一套面板。
+  </div>
+
+  <h3 id="t1-3">1.3 全部 18 个 Automation shape</h3>
+  <p>原页面说：Automation shape 在流程里代表<b>用户或应用作为业务流程一部分完成的一项 Task</b>。下表是 App Studio 里全部可用的 Automation，按概览图的六组排，英文名照原页面（判分和界面都用英文名）。</p>
+
+  <h4>跳 Stage（3 个）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">形状</th><th>做什么</th><th style="width:34%">用在哪</th></tr>
+    <tr><td><b>Change to a Stage</b></td><td>跳到<b>指定的</b>某个 Stage</td><td>审批被拒 → 跳到 Approval Rejection 备选阶段（<a href="02.Defining-a-Case-Lifecycle.html#t2-2">02 的 2.2</a>）</td></tr>
+    <tr><td><b>Change to next Stage</b></td><td>自动进入<b>下一个</b> Stage</td><td>某个 Process 完成后不等人，直接推进</td></tr>
+    <tr><td><b>Change to the previous Stage</b></td><td>回到<b>上一个访问过的</b> Stage</td><td>资料不全打回重填</td></tr>
+  </table>
+  </div>
+
+  <h4>动 Case（4 个）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">形状</th><th>做什么</th><th style="width:34%">用在哪</th></tr>
+    <tr><td><b>Create Case</b></td><td>从当前 Case 创建<b>一个或多个</b> Case</td><td>入职 Case 里为每个部门开一个子 Case（<a href="02.Defining-a-Case-Lifecycle.html#t1-3">02</a> 的 Create Case Step 就是它）</td></tr>
+    <tr><td><b>Update a Case</b></td><td>更新当前 Case，或<b>全部子 Case 及后代</b></td><td>父 Case 状态变了，把所有子 Case 一起改</td></tr>
+    <tr><td><b>Persist Case</b></td><td>把<b>临时 Case</b> 转成数据库里的永久对象</td><td>先让用户填几步再决定要不要真正建 Case，避免存一堆废单</td></tr>
+    <tr><td><b>Search duplicate Cases</b></td><td>按设定条件<b>自动查重</b></td><td>同一客户同一天重复提交救援请求</td></tr>
+  </table>
+  </div>
+
+  <h4>发消息（4 个）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">形状</th><th>做什么</th><th style="width:34%">用在哪</th></tr>
+    <tr><td><b>Send email</b></td><td>给<b>自定义收件人</b>发格式化邮件</td><td>1.4 专讲</td></tr>
+    <tr><td><b>Send notification</b></td><td>通过<b>多个 Channel</b> 给收件人发通知</td><td>邮件 + 站内 + 手机一起发；25 号 SLA 的 Notify 用的就是通知机制</td></tr>
+    <tr><td><b>Push notification</b></td><td>给 <b>iOS / Android</b> 设备推送，提示有 Case 需要处理</td><td>外勤人员手机上收到新任务</td></tr>
+    <tr><td><b>Post to pulse</b></td><td>建一条消息发到 <b>Pulse</b> 社交流</td><td>Case 里自动记一条"已派单"给团队看</td></tr>
+  </table>
+  </div>
+
+  <h4>生成附件（3 个）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">形状</th><th>做什么</th><th style="width:34%">用在哪</th></tr>
+    <tr><td><b>Attach content</b></td><td>给 Case 附上<b>文件、URL 或备注</b></td><td>自动附上服务条款链接</td></tr>
+    <tr><td><b>Create PDF</b></td><td>把指定的 <b>View</b> 生成 PDF 附到 Case</td><td>把表单存档。<b>原页面 Note：Constellation 应用不开箱支持 PDF 生成，需要变通方案</b>（见 Generating PDF in Constellation 文档）</td></tr>
+    <tr><td><b>Generate document</b></td><td>在生命周期中生成 Case <b>文档</b></td><td>按模板生成合同、通知书</td></tr>
+  </table>
+  </div>
+
+  <h4>动数据 / 等（2 个）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">形状</th><th>做什么</th><th style="width:34%">用在哪</th></tr>
+    <tr><td><b>Run Data Transform</b></td><td>运行一个 <b>Data Transform</b></td><td>1.5 专讲</td></tr>
+    <tr><td><b>Wait</b></td><td>暂停 Case 直到<b>指定条件满足</b>：计时器、Case 状态等</td><td>等 48 小时冷静期；等子 Case 全部结束再继续</td></tr>
+  </table>
+  </div>
+
+  <h4>其他（2 个）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">形状</th><th>做什么</th><th style="width:34%">用在哪</th></tr>
+    <tr><td><b>Connect Generative AI</b></td><td>调用自定义的 Pega GenAI Rule：定义发给 GenAI 的<b>提示词</b>和期望的<b>响应结构</b></td><td>自动摘要客户描述。<b>原页面 Note：要先在应用设置里启用并配置生成式 AI</b>（Pega Cloud 上连接 GenAI 提供方）</td></tr>
+    <tr><td><b>Questionnaire</b></td><td>让用户完成一份<b>问卷</b></td><td>满意度调查、资格预审</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>记法</b>
+    问自己"这个形状<b>对谁动手</b>"：对 Stage（跳）、对 Case（建/改/存/查重）、对人（四种发法）、对附件（三种生成）、对数据（Transform）、对时间（Wait）。剩两个：AI 和问卷。
+  </div>
+
+  <h3 id="t1-4">1.4 用例一：Send email</h3>
+  <p><b>Send email</b> Automation 用于给所有相关方发自动邮件。原页面场景：在线购物网站，用 Send email 给客户发新优惠通知，<b>不需要任何人工操作</b>。可以配置<b>应用怎么确定收件人</b>，以及<b>邮件内容</b>。</p>
+  <div class="box tip">
+    <b>和 05 / 21 / 25 的衔接</b>
+    05 号你已经配过一次（Resolution Stage 的确认邮件）。25 号 SLA 里的 Notify 动作也会发邮件，但那是 SLA 触发的，不是流程里的一个 Step；本页的 Send email 是流程走到这一步<b>必然</b>发。<a href="21.Sending-emails-during-Case-processing.html">21 号模块 "Sending emails during Case processing"</a> 讲的是收件人（Field / User reference / Participant，那页 1.2 到 1.4）、模板和 Case 级通知的更多配置。
+  </div>
+
+  <h3 id="t1-5">1.5 用例二：Run Data Transform</h3>
+  <p><b>Run Data Transform</b> 在运行时执行选定的 Data Transform Rule。原页面场景：购物应用的结账流程，客户填了<b>收货地址</b>，接着要填<b>账单地址</b>。如果两者相同，用 Data Transform <b>把收货地址复制到账单地址</b>比让客户再填一遍高效得多。</p>
+  <div class="box">
+    <b>Data Transform 是什么</b>
+    原页面只给了一个链接。一句话：<b>Data Transform（数据转换）是一条 Rule，定义"把哪些字段的值设成什么"</b>，可以是常量、另一个字段、表达式。它是 Pega 里最常用的赋值工具，除了这里的 Automation 步骤，还会在 Case 创建时设默认值、在字段间同步。它在 <a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-4">28 的 1.4</a> 的 18 类可标记 Rule 里，所以 Dev Studio 建好标记后，这个 Automation 的下拉里才选得到。
+  </div>
+  <div class="box tip">
+    <b>和 09 的衔接</b>
+    <a href="09.Capturing-and-presenting-data.html#t2-2">09 的 2.2</a> 讲的三种计算方式（Functions / Expressions / Decision tables）是让<b>字段自己算</b>，声明式、随时生效。Data Transform 是<b>流程走到这一步时执行一次</b>的赋值，过程式。"账单地址 = 收货地址"用 Data Transform 而不用计算字段，因为客户可能之后手动改账单地址，计算字段会把它又覆盖回去。
+  </div>
+
+  <h3 id="t1-6">1.6 选哪个：按业务需求反查</h3>
+  <p>考试题的形式通常是给一个业务需求，问用哪个 Automation。下表是本页整理的反查表。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:52%">业务需求</th><th>用哪个</th></tr>
+    <tr><td>子 Case 都完成之后父 Case 才继续</td><td><b>Wait</b>（条件：子 Case 状态）</td></tr>
+    <tr><td>客户提交后 24 小时内可以撤回，之后再处理</td><td><b>Wait</b>（计时器）</td></tr>
+    <tr><td>每个入职员工要给 IT、HR、财务各开一个任务</td><td><b>Create Case</b>（多个子 Case）</td></tr>
+    <tr><td>父 Case 取消时所有子 Case 一起取消</td><td><b>Update a Case</b>（子 Case 及后代）</td></tr>
+    <tr><td>同一车牌一天内第二次报修要提醒客服</td><td><b>Search duplicate Cases</b></td></tr>
+    <tr><td>客户填完表先别存库，等确认再存</td><td><b>Persist Case</b>（放在确认之后）</td></tr>
+    <tr><td>用户填的收货地址自动填到账单地址</td><td><b>Run Data Transform</b></td></tr>
+    <tr><td>审批通过后给客户发邮件、给经理发站内通知</td><td><b>Send notification</b>（多 Channel）；只发邮件用 <b>Send email</b></td></tr>
+    <tr><td>外勤人员手机上收到新派单</td><td><b>Push notification</b></td></tr>
+    <tr><td>把填好的申请表存成 PDF 归档</td><td><b>Create PDF</b>（注意 Constellation 限制）；按模板出正式文书用 <b>Generate document</b></td></tr>
+    <tr><td>资料审核不通过退回上一阶段</td><td><b>Change to the previous Stage</b></td></tr>
+    <tr><td>拒绝后进入专门的拒绝处理阶段</td><td><b>Change to a Stage</b></td></tr>
+    <tr><td>把客户的长篇描述自动总结成三句话</td><td><b>Connect Generative AI</b>（需先启用）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 原页面列的 Automation 三条好处是什么？</summary>
+    <div class="ans">省开发时间、流程设计更高效；每个 Automation 有独有参数可按需配置，灵活；减少人工交互从而减少人为错误。</div></details>
+  <details class="quiz"><summary>Q2. 在 App Studio 里加 Automation 的两条路径分别是什么？</summary>
+    <div class="ans">Case Life Cycle 视图：Step › More › Automations。Process Modeler：Add › Automations。</div></details>
+  <details class="quiz"><summary>Q3. 三个 Change to Stage 形状的区别？</summary>
+    <div class="ans">Change to a Stage 跳到<b>指定</b>阶段；Change to next Stage 进<b>下一个</b>；Change to the previous Stage 回<b>上一个访问过的</b>。</div></details>
+  <details class="quiz"><summary>Q4. Constellation 应用里用 Create PDF 要注意什么？Connect Generative AI 呢？</summary>
+    <div class="ans">Create PDF 在 Constellation <b>不开箱支持</b>，需要变通方案。Connect Generative AI 要先在应用设置里<b>启用并配置</b>生成式 AI。</div></details>
+  <details class="quiz"><summary>Q5. 收货地址复制到账单地址，为什么用 Run Data Transform 而不是让客户再填一遍？</summary>
+    <div class="ans">效率：客户不用重复输入，也不会填错。Data Transform 在流程走到这一步时执行一次复制。</div></details>
+</section>
+
+<!-- ================= 2. 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:22%">中文</th><th>一句话</th></tr>
+    <tr><td><b>Automation</b></td><td>自动化</td><td>系统自动执行的 Step，不需要人</td></tr>
+    <tr><td><b>Automation shape</b></td><td>自动化形状</td><td>流程图里代表一项自动 Task 的形状；旧称 smart shape</td></tr>
+    <tr><td><b>Data Transform</b></td><td>数据转换</td><td>定义字段赋值的 Rule</td></tr>
+    <tr><td><b>Pulse</b></td><td>Pulse 动态流</td><td>Pega 内置的协作消息流</td></tr>
+    <tr><td><b>Push notification</b></td><td>推送通知</td><td>发到 iOS / Android 设备</td></tr>
+    <tr><td><b>Persist</b></td><td>持久化</td><td>把临时 Case 写入数据库成为永久对象</td></tr>
+    <tr><td><b>Temporary Case</b></td><td>临时 Case</td><td>尚未写库的 Case，Persist 之前的状态</td></tr>
+    <tr><td><b>Descendants</b></td><td>后代 Case</td><td>子 Case 的子 Case，Update a Case 可以一起更新</td></tr>
+    <tr><td><b>Pega GenAI</b></td><td>Pega 生成式 AI</td><td>Connect Generative AI 调用的服务，需先启用</td></tr>
+  </table>
+  </div>
+
+  <h3>易混点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Send email vs Send notification vs Push notification</h4>
+      <p>Send email 只发<b>邮件</b>；Send notification 走<b>多个 Channel</b>（邮件、站内、手机等按用户偏好）；Push notification 只推到<b>手机 App</b>。要"一次通知到所有渠道"选 Send notification。</p>
+    </div>
+    <div class="card">
+      <h4>Create PDF vs Generate document</h4>
+      <p>Create PDF 是把一个 <b>View 截成 PDF</b>；Generate document 是<b>按文档模板生成</b>正式文书。Constellation 下前者不开箱支持。</p>
+    </div>
+    <div class="card">
+      <h4>Change to a Stage vs Change to next Stage</h4>
+      <p>前者要<b>指定目标</b>，能跳到任意 Stage（包括 Alternate Stage）；后者不用指定，顺序进下一个 Primary Stage。</p>
+    </div>
+    <div class="card">
+      <h4>Run Data Transform vs 计算字段</h4>
+      <p>Data Transform 是流程<b>走到这一步执行一次</b>的赋值；<a href="09.Capturing-and-presenting-data.html#t2-2">09</a> 的计算字段是<b>声明式、随依赖字段变化自动重算</b>。会被用户手动改的值用前者，永远由公式决定的值用后者。</p>
+    </div>
+    <div class="card">
+      <h4>Wait vs SLA</h4>
+      <p>Wait 是<b>主动暂停</b>流程等条件满足；SLA（19 / 20）是<b>计时催办</b>，流程不停，只是超时后触发动作。"等 48 小时"用 Wait，"48 小时没处理就升级"用 SLA。</p>
+    </div>
+    <div class="card">
+      <h4>Automation 里的 Send email vs SLA 的 Notify</h4>
+      <p>前者是流程里的一个 Step，<b>走到就发</b>；后者是 SLA 到期<b>才</b>触发的升级动作。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样知识点自拟练习题，场景是 <b>GoGoRoad</b> 要给 Assistance Request 加更多自动化。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>Q1. 服务商派出后，客户手机 App 上要立刻收到"技师已出发"。用哪个 Automation？</summary>
+    <div class="ans"><b>Push notification</b>。只推到 iOS / Android 设备。</div></details>
+  <details class="quiz"><summary>Q2. 同一客户同一车辆两小时内第二次提交救援请求，系统要自动标记为疑似重复。用哪个？</summary>
+    <div class="ans"><b>Search duplicate Cases</b>，条件设为客户 ID + 车牌 + 时间窗。</div></details>
+  <details class="quiz"><summary>Q3. 客户在 App 上填了三步信息才提交，公司不想为中途放弃的客户存一堆空 Case。怎么设计？</summary>
+    <div class="ans">让 Case 先以<b>临时 Case</b> 运行，在客户确认提交的 Step 之后放一个 <b>Persist Case</b>，此时才写库。</div></details>
+  <details class="quiz"><summary>Q4. 服务完成后，要同时给客户发邮件、给经理发站内提醒、给财务发短信。一个 Step 能搞定吗？</summary>
+    <div class="ans">能，用 <b>Send notification</b>，它通过多个 Channel 发。如果只需要邮件才用 Send email。</div></details>
+  <details class="quiz"><summary>Q5. 拖车请求要等保险公司回传授权号才能继续，可能要几小时。用哪个形状？和 SLA 有什么不同？</summary>
+    <div class="ans"><b>Wait</b>，条件设为"授权号字段非空"或某个状态。SLA 不会让流程停下等，只会在超时后催办；这里需要的是真正暂停。</div></details>
+  <details class="quiz"><summary>Q6. 客户填的联系地址要自动填到服务地址，但客户可以再手动改服务地址。用 Run Data Transform 还是计算字段？为什么？</summary>
+    <div class="ans"><b>Run Data Transform</b>。它执行一次复制，之后客户改服务地址不会被覆盖。计算字段会持续把它重算回联系地址。</div></details>
+  <details class="quiz"><summary>Q7. 团队想在 Constellation 应用里把完工单存成 PDF 附到 Case。直接拖 Create PDF 就行吗？</summary>
+    <div class="ans">不行。原页面 Note：Constellation 应用<b>不开箱支持</b> PDF 生成，需要按 Generating PDF in Constellation 文档做变通。</div></details>
+  <details class="quiz"><summary>Q8. 一位开发者在 Dev Studio 建了一个 Data Transform，但 App Studio 里 Run Data Transform 的下拉选不到它。原因？</summary>
+    <div class="ans">没标为 <b>relevant record</b>。Data transforms 在 28 模块的 18 类清单里，Dev Studio 建的要手动标。</div></details>
+  <details class="quiz"><summary>Q9. 审批被拒后，Case 要进入 Approval Rejection 这个 Alternate Stage。用哪个形状？在 App Studio 里其实还有更简单的配法吗？</summary>
+    <div class="ans"><b>Change to a Stage</b>，目标选 Approval Rejection。更简单的配法：<a href="17.Designing-an-approval-Process.html#t1-5">17 的 1.5</a> 讲过，Approve/Reject Step 的 Flow 面板里直接设"拒绝后 Change stage"，本质上就是这个形状。</div></details>
+  <details class="quiz"><summary>Q10. 以下哪句话正确？A. Update a Case 只能更新当前 Case；B. Change to next Stage 需要指定目标 Stage；C. 每个 Automation 都有自己独有的可配置参数；D. Connect Generative AI 开箱即用无需配置。</summary>
+    <div class="ans"><b>C</b>。A 错：Update a Case 可以更新全部子 Case 及后代。B 错：next Stage 不用指定。D 错：要先在应用设置里启用 GenAI。</div></details>
+</section>
+
+<!-- ================= 4. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="30.Automating-workflow-decisions.html">30. Module "Automating workflow decisions"</a>（1 Topic，20 min）。本页 1.2 说 Automation 也能在 Process Modeler 里加，30 就讲这个流程图视图：形状颜色、Decision 分支、Flow Action。本页的 Automation 在那里是黄色矩形。</li>
+    <li><b>路线上的上一项</b>：<a href="28.Promoting-rule-reuse-with-relevant-records.html">28. Module "Promoting rule reuse with relevant records"</a>。Dev Studio 建的 Data Transform 要标 relevant record，本页 1.5 的 Run Data Transform 才选得到。</li>
+    <li><b>本页展开的旧笔记</b>：
+      <a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 的 1.6 "Resolution Stage：开票与发邮件"</a>（那里的 Send email 是本页 18 个形状之一；05 的补充框说"Automations 组其他项后面 29 会讲"，就是本页）、
+      <a href="02.Defining-a-Case-Lifecycle.html#t2-2">02 的 2.2 "Stage transitions"</a>（三个 Change to Stage 形状是它的自动化实现）、
+      <a href="09.Capturing-and-presenting-data.html#t2-2">09 的 2.2 "三种计算方式"</a>（与本页 Run Data Transform 的区别见易混点）。</li>
+    <li><b>后来补上的相关模块</b>：<a href="21.Sending-emails-during-Case-processing.html">21. Sending emails during Case processing</a>（Send email 的收件人与模板细节）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8（同时也在 Low-Code App Builder Extended v7 路线里）。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="06.Pega-GenAI-in-Pega-Platform.html#t1-5">06. Pega GenAI in Pega Platform 的 1.5</a>（本页"其他"一组里的 Connect Generative AI：Prompt、三种响应结构、目标字段要放进 UI）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Automation shapes in the Case Life Cycle」模块 (v5) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

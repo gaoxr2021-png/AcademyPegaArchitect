@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Routing Assignments to users</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Routing Assignments to users</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="16.Routing-Assignments-to-users.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Routing work</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜルーティングが必要か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Route to の 4 つの選択肢の全体像</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Current user</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Specific user とワークリスト</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ワークキューとワークグループ</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Business logic による条件付きルーティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Routing Assignments to users</h1>
+  <div class="cn">アサインメントをユーザーにルーティングする —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 25 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>05 の Challenge では、どのステップのプロパティパネルにも <b>Route to</b> という項目があり、そのときは既定の Current user のまま触らないようにしました。15 モジュールでは、ケースが Pending のとき「誰かを待っている」と学びました。では、<b>その誰かとはいったい誰で、システムはどうやってその人にタスクを届けるのか？</b>これがこのモジュールの問いです。
+  答えは Route to の 4 つの選択肢 <b>Current user、Specific user、Work Queue、Business logic</b> と、タスクを入れる 2 つの入れ物 <b>ワークリスト（個人のもの）</b>と<b>ワークキュー（チームのもの）</b>です。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>タスクをユーザーに割り当て、ルーティングすることの価値を説明できる。</li>
+    <li>ワークリストとワークキューを区別できる。</li>
+    <li>タスクを 1 人または複数のユーザーにルーティングできる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/routing-assignments-users/v8/in/96211" target="_blank">Module: Routing Assignments to users (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Routing work</td><td><a href="https://academy.pega.com/topic/routing-work/v7/in/96211/66656" target="_blank">Topic: Routing work (v7)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Routing work / Routing options（Current user、Specific user、Work Queue、Business logic の 4 段を含む）</span></td><td>15 min</td></tr>
+    <tr><td>1.2 Route to パネルのすべての選択肢</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-multi-step-form-stage.html" target="_blank">Adding a Multi-Step Form to a Stage</a>（公式ドキュメント。Route to の一覧を 1 項目ずつ説明。05 の Challenge のときに取得）</td><td>—</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>原ページの例は<b>経費精算</b>です。社員が申請を作り、マネージャーが承認し、給与部門が支払います。3 つのロールが同じケースをリレーのように処理し、ステップごとに Route to の選び方が違います。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">① 社員が経費精算を入力</div><div class="who">Route to: <b>Current user</b></div><ul><li>始めた人が入力し、タスクは自分の手元に残る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② マネージャーが承認</div><div class="who">Route to: <b>Specific user</b></div><ul><li>このマネージャーの<b>ワークリスト</b>に入る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ 給与部門が支払い</div><div class="who">Route to: <b>Work Queue</b></div><ul><li>給与グループの<b>ワークキュー</b>に入り、グループの誰でも引き受けられる</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">特別な場合</div><div class="who">Route to: <b>Business logic</b></div><ul><li>条件でどのキューに送るかを決める</li></ul></div>
+  </div>
+
+  <h4>判断の表：まず「誰ができるか」を問う</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:38%">このステップは誰ができるか？</th><th style="width:22%">Route to の選択肢</th><th>タスクがどこに届くか</th></tr>
+    <tr><td>前のステップを終えたばかりの人が続けて行う</td><td><b>Current user</b></td><td>現在のユーザーで、担当は変わらない</td></tr>
+    <tr><td><b>ある特定の 1 人</b>でなければならない</td><td><b>Specific user</b></td><td>その人の<b>ワークリスト</b></td></tr>
+    <tr><td>あるチームの<b>誰でも</b>よい</td><td><b>Work Queue</b></td><td>チームの<b>ワークキュー</b>で、誰かが引き受ける</td></tr>
+    <tr><td><b>状況に応じて</b>誰に送るかを決める必要がある</td><td><b>Business logic</b></td><td>条件によって別々の人やキューにルーティング</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>03 モジュールとのつながり：ワークキューはそこで見たことがある</b>
+    <a href="03.Inviting-users-to-an-application.ja.html">03 モジュール</a>では、ペルソナを新しく作るとシステムがワークキューを 1 つ自動で作ると学び、その古い名前 Workbasket にも触れました。そのときはこのキューが何に使われるのかわかりませんでした。このモジュールで答えがわかります：<b>Route to で Work Queue を選ぶと、タスクはこのキューに入り、そのペルソナの人なら誰でも引き受けられる。</b>
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」枠の内容は、原ページがスクリーンショットやインタラクティブな図で示していて、文章には直接書かれていない知識で、Pega Platform '25 の App Studio の標準的な動作から補足しています。このページには 3 か所あります：
+    補足 1（1.4）ユーザーがポータルのどこでワークリストとワークキューを見るか、補足 2（1.5）ワークグループとワークキューの Dev Studio での対応する名前と、マネージャーがタスクを転送する操作、補足 3（1.6）Business logic の設定ダイアログの構成、つまり原ページの「縦線をドラッグ」で条件 1 つと複数の条件を比べる図。
+    1.2 の Route to のすべての選択肢は、05 の Challenge のときに取得した公式ドキュメントによるもので、原文の根拠として扱います。2 か所のオンラインの小テスト（Check your knowledge）は、このページの確認テストで代わりにしています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Routing work <span class="en">作業のルーティング</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Routing work / Routing options
+    <a href="https://academy.pega.com/topic/routing-work/v7/in/96211/66656" target="_blank">原ページ ↗</a></div>
+
+  <p>このモジュールには Topic が 1 つしかないので、このページでは 6 つの節に分けます。まず理由を説明し、それから 4 つのルーティングの方法を 1 つずつ扱います。</p>
+
+  <h3 id="t1-1">1.1 なぜルーティングが必要か</h3>
+  <ul>
+    <li>1 つのケースに<b>複数のオペレーター（operator）</b>が関わるとき、プロセスをモデル化する段階で<b>各アサインメントを誰が行うか</b>を定義する必要があります。</li>
+    <li>よく設計されたルーティングは<b>業務の効率を上げます</b>。アサインメントが、<b>それを最もうまく終えられる個人やグループ</b>に届くからです。</li>
+  </ul>
+  <p>原ページの例：経費精算のプロセスでは、<b>社員</b>が申請を作り、<b>マネージャー</b>が承認し、<b>給与部門</b>が支払います。3 つのロールのうち、個人のものもあればチームのものもあり、同じケースの上でそれぞれ自分の部分を担当します。</p>
+  <div class="box tip">
+    <b>02 モジュールとのつながり</b>
+    <a href="02.Defining-a-Case-Lifecycle.ja.html">02 モジュール</a>では、ステージを分ける基準の 1 つは「<b>誰が関わるか</b>」だと学びました。ルーティングは、その分け方を各ステップに落とし込むものです。ステージは「この区間はおおよそ誰のものか」を示し、Route to は「このステップを誰に送るか」まで正確に決めます。
+  </div>
+
+  <h3 id="t1-2">1.2 Route to の 4 つの選択肢の全体像</h3>
+  <p>アサインメントは、<b>現在のユーザー、特定のユーザー、ワークキュー</b>にルーティングでき、<b>業務ロジックで</b>決めることもできます。原ページのスクリーンショットは、Review request というアサインメントのプロパティパネルにある Route to の一覧です。</p>
+  <p>下の表は、原ページの 4 つの選択肢と公式ドキュメントにある下位の選択肢をまとめたものです。下位の選択肢は、05 の Challenge のときに取得したドキュメント Adding a Multi-Step Form to a Stage によるもので、そのドキュメントは Route to の一覧を 1 項目ずつ書いています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Route to の選択肢</th><th style="width:34%">下位の選択肢（公式ドキュメント）</th><th>いつ使うか</th></tr>
+    <tr><td><b>Current user</b><br>現在のユーザー</td><td>—</td><td>前のアサインメントを終えた人が、続けてこのアサインメントを行う。</td></tr>
+    <tr><td><b>Specific user</b><br>特定のユーザー</td><td><b>ユーザー名</b>で、<b>ユーザー参照フィールド</b>で、<b>前のステップの操作者のレポート先マネージャー</b>で、または <b>Case participant</b>（ケースの参加者）で指定</td><td>ある 1 人が必ず行う必要がある。</td></tr>
+    <tr><td><b>Work Queue</b><br>ワークキュー</td><td>一覧から既存のキューを選ぶか、<b>Define new Queue</b> でその場で新しく作る（新しいキューの組織情報はアプリケーションからコピーされる）</td><td>チームの誰でも行える。</td></tr>
+    <tr><td><b>Custom</b><br>カスタム</td><td>ワークリストまたはチームを指定する</td><td>上のどれも合わないときに手で指定する。原ページでは扱っておらず、ドキュメントにある。</td></tr>
+    <tr><td><b>Use business logic</b><br>業務ロジック</td><td><b>Configure business logic</b> をクリックして条件を定義する</td><td>空き状況、スキル、作業量、または任意の業務条件で、誰に送るかを自動で決める。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>05 / 14 とのつながり：ずっと既定のままだった Route to</b>
+    <a href="05.Building-a-Case-Life-Cycle.ja.html">05 の Challenge</a> では、Validate request の Route to を Current user のままにし、ペルソナで「マネージャーが担当する」ことを表しました。これは採点を通すためにすぎません。実際のアプリケーションでは、Validate request は <b>Route to: Specific user → 前のステップの操作者のレポート先マネージャー</b>、または <b>Work Queue → マネージャーのグループのキュー</b>にすべきです。そうしないと、<a href="14.Creating-Views.ja.html">14</a> で設定した承認フォームが、マネージャーのワークリストにまったく出てきません。このページの 1.4、1.5 で扱うのがこの 2 つのやり方です。
+  </div>
+
+  <h3 id="t1-3">1.3 Current user</h3>
+  <p><b>前のアサインメントを終えたユーザー</b>が続けて今のタスクを終える必要があるなら、現在のユーザーにルーティングします。</p>
+  <p>これが<b>既定値</b>で、最もよくある場面です。Multi-step Form の何画面かを同じ人が入力する。顧客が申請を送信した直後に、システムがもう一度確認させる。担当が変わらないので、<b>どの一覧にも入らず</b>、ユーザーはそのまま次の画面を見ます。</p>
+
+  <h3 id="t1-4">1.4 Specific user とワークリスト</h3>
+  <ul>
+    <li><b>ある特定の個人</b>がそのアサインメントを必ず終える必要があるなら、特定のユーザーにルーティングします。</li>
+    <li><b>ワークリスト（Worklist）</b>：<b>ある特定のユーザー</b>の、終わっていないアサインメントすべての一覧で、<b>重要度の順に並んで</b>います。</li>
+    <li>原ページの例：<b>メンテナンスのマネージャー</b>がサービス依頼を承認する必要があるアサインメントは、メンテナンスのマネージャーのワークリストにルーティングします。</li>
+    <li>原ページのスクリーンショットは、現在のユーザーのワークリストを表示している <b>My Work</b> のランディングページです。</li>
+  </ul>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>ワークリストは「私のやること一覧」。</b>1 人に 1 つで、自分にしか見えず、ほかの人が代わりに引き受けることはできません。
+  </div>
+  <div class="box extra">
+    <b>補足 1：ユーザーはポータルのどこでこの 2 つの一覧を見るか（原ページではここが My Work のページのスクリーンショット）</b>
+    Pega Platform '25 の Constellation のポータルの標準的なレイアウトでは：
+    <ul>
+      <li><b>My Work</b>：左側のナビゲーションの項目の 1 つで、<b>自分個人にルーティングされた</b>すべてのアサインメントを並べます。これが自分のワークリストです。1 件クリックすると、そのステップのフォームに直接入ります。</li>
+      <li><b>Work Queues</b>（またはキューの名前）：別のナビゲーションの項目で、<b>自分が属している各ワークキュー</b>のアサインメントを並べます。合うものを見つけたら <b>Get next work</b> をクリックするか直接開くと、タスクはキューから自分のワークリストに移り、ほかの人には見えなくなります。</li>
+      <li>ケースのヘッダーの <b>Assigned to</b> フィールドに、今のステップが誰の手元にあるか、どのキューにあるかが表示されます。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-5">1.5 ワークキューとワークグループ</h3>
+  <p>この節には新しい言葉が 2 つあるので、まず区別しておきます：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Work Group（ワークグループ）</h4>
+      <p><b>部門をまたいだチーム</b>を表し、そのチームは<b>1 つのワークキューを使って作業を割り振ります</b>。</p>
+      <p>ワークグループを作る目的は、<b>業務の範囲の中でリソースを共有する</b>ことです。原ページの例：Accounting と Onboarding の 2 つのワークグループで、メンバーは組織のさまざまな部門、さまざまなロールから来ています。</p>
+    </div>
+    <div class="card">
+      <h4>Work Queue（ワークキュー）</h4>
+      <p><b>ユーザーのグループ</b>の、終わっていないアサインメントすべての一覧で、<b>重要度の順に並んで</b>います。</p>
+      <p>アサインメントは、次のどちらかが起きるまで<b>ずっとキューに残ります</b>：① そのキューに関連付いたユーザーの誰かがそれを<b>選ぶ</b>。② マネージャーがそれを特定のユーザーに<b>転送する</b>。</p>
+    </div>
+  </div>
+  <ul>
+    <li><b>いつワークキューにルーティングするか</b>：ワークグループの<b>誰でも</b>そのアサインメントを終えられるとき。原ページの例：支払いのタスクは給与部門のワークキューにルーティングします。グループの誰でも支払いを作成して送れるからです。</li>
+    <li><b>1 人が複数のグループに属することができる</b>：原ページのスクリーンショットには、Accounting と Onboarding の 2 つのグループに同時に属している「共有ユーザー」がいて、その人には<b>両方のワークキューのタスクが見えます</b>。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%"></th><th>ワークリスト</th><th>ワークキュー</th></tr>
+    <tr><td>誰のものか</td><td><b>1 人</b></td><td><b>人のグループ</b>（1 つのワークグループ）</td></tr>
+    <tr><td>Route to で何を選ぶか</td><td>Specific user</td><td>Work Queue</td></tr>
+    <tr><td>誰に見えるか</td><td>本人だけ</td><td>グループの全員</td></tr>
+    <tr><td>タスクがどう処理され始めるか</td><td>本人がそのまま行う</td><td>誰かが<b>引き受ける</b>か、マネージャーが誰かに<b>転送する</b></td></tr>
+    <tr><td>並び順</td><td>重要度の順</td><td>重要度の順</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>ワークリストは私のやること一覧、ワークキューは私たちのやること置き場。</b>置き場のタスクは先に取った人が行い、取られたらその人のワークリストに入ります。
+  </div>
+  <div class="box extra">
+    <b>補足 2：Dev Studio での対応する名前と、マネージャーの転送のしかた</b>
+    <ul>
+      <li>App Studio の <b>Work Queue</b> は、Dev Studio では <b>Workbasket</b> と呼ばれます（<a href="03.Inviting-users-to-an-application.ja.html">03 モジュール</a>で触れました）。<b>Work Group</b> はどちらでも Work Group です。<b>ワークリスト</b>は独立したルールではなく、オペレーターのレコードに付いているアサインメントの並びそのものです。</li>
+      <li>原ページは「マネージャーはキューのアサインメントを特定のユーザーに送れる」と述べています。標準的なポータルの動作では、キューの一覧であるタスクに対して <b>Transfer</b>（転送）をクリックし、ユーザーを選ぶと、タスクはキューからその人のワークリストに入ります。マネージャー自身のワークリストのタスクも、ほかの人に Transfer できます。</li>
+      <li>03 モジュールでは、ペルソナを新しく作るとワークキューが 1 つ自動で作られると学びました。そのキューのワークグループは、既定でそのペルソナに対応するグループです。だから GoGoRoad で Manager のペルソナを新しく作った時点で「マネージャーのキュー」はもうあり、Route to でそれを選ぶだけで済みます。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-6">1.6 Business logic による条件付きルーティング</h3>
+  <p>作業を誰に送るかを<b>条件で</b>決めたいときは、業務ロジックで<b>条件付きルーティング</b>を設定します。</p>
+  <h4>原ページの例：保険の引き受け審査</h4>
+  <ul>
+    <li><b>条件 1 つ</b>：キャンピングカー（RV）は特別な考慮が必要です。顧客が <b>Are you insuring an RV?</b> のチェックボックスにチェックを入れると、見積もりの依頼は <b>RVUnderwriters</b> グループのワークキューにルーティングされます。そうでなければ、ふつうの <b>Underwriting</b> グループのワークキューにルーティングされます。</li>
+    <li><b>複数の条件</b>：さらに条件を加えることもできます。例えば Bentley Arnage、Lotus Esprit のような<b>高級車</b>の見積もりは、<b>高級車を担当する副社長</b>の承認が必要です。</li>
+  </ul>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">見積もりの依頼が引き受け審査のステップに入る</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">条件 ①：高級車か？</div><div class="who">はい → 高級車担当の副社長のワークリスト</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">条件 ②：キャンピングカーか？</div><div class="who">はい → RVUnderwriters のキュー</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">それ以外</div><div class="who">Underwriting のふつうのキュー</div></div>
+  </div>
+  <div class="box extra">
+    <b>補足 3：Business logic のダイアログはどんな見た目か（原ページではここが「縦線をドラッグ」で条件 1 つと複数の条件を比べる図）</b>
+    Pega Platform '25 の App Studio の標準的な画面では、Route to で Use business logic を選んで <span class="kbd">Configure business logic</span> をクリックすると、開くダイアログは<b>上から下へ評価されるルールの表</b>です：
+    <ul>
+      <li>各行は <b>When（条件）→ Route to（送り先）</b>です。条件はその場で書けます（フィールド、比較の記号、値を選ぶ。例：InsuringRV = true）。送り先は Specific user か Work Queue にできます。</li>
+      <li><span class="kbd">+ Add condition</span> をクリックして行を加えます。<b>上から順に照合し、最初に当てはまった行で止まる</b>ので、より特殊な条件（高級車）は、より一般的な条件（キャンピングカー）の上に置きます。</li>
+      <li>いちばん下には <b>Otherwise（それ以外）</b>の行が必ずあり、どの条件にも当てはまらないときの既定の送り先です。例ではふつうの Underwriting のキューです。</li>
+    </ul>
+    原ページの「縦線をドラッグ」の左右は、この表が 1 行 + Otherwise の場合と、2 行 + Otherwise の場合の比較です。
+  </div>
+  <div class="box">
+    <b>公式ドキュメントが補っている一言</b>
+    05 の Challenge のときに取得したドキュメントには、business logic のルーティングの典型的な使い方は「<b>空き状況、スキル、作業量</b>で適切なユーザーに自動で割り当てる」ことだとあります。つまり、条件はケースのフィールドだけでなく、人の状態も見られます。これはもっと後で扱う内容なので、このモジュールではこういう機能があることを知っておけば十分です。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. どんなときにルーティングの設定が必要ですか？ルーティングをうまく設計すると、どんな価値がありますか？</summary>
+    <div class="ans">1 つのケースに<b>複数のオペレーターが関わる</b>とき、各アサインメントを誰が行うかを定義する必要があります。価値は<b>業務の効率を上げる</b>ことです。タスクが、それを最もうまく終えられる個人やグループに届きます。</div></details>
+  <details class="quiz"><summary>Q2. ワークリストとワークキューの定義はそれぞれ何ですか？いちばん根本的な違いは何ですか？</summary>
+    <div class="ans">ワークリストは<b>ある特定のユーザー</b>の終わっていないアサインメントの一覧、ワークキューは<b>ユーザーのグループ</b>の終わっていないアサインメントの一覧です。どちらも重要度の順に並びます。根本的な違いは、<b>1 人のものか、人のグループのものか</b>です。</div></details>
+  <details class="quiz"><summary>Q3. 支払いのタスクを給与部門のワークキューにルーティングし、マネージャーの承認をマネージャーのワークリストにルーティングするのはなぜですか？</summary>
+    <div class="ans">給与部門では<b>誰でも</b>支払いを作成して送れるので、ワークキューに入れてグループの人に引き受けてもらいます。承認は<b>ある 1 人のマネージャー</b>が必ず行う必要があるので、Specific user でその人のワークリストに入れます。判断の基準は「誰ができるか」です。</div></details>
+  <details class="quiz"><summary>Q4. ワークキューのアサインメントは、いつキューを離れますか？</summary>
+    <div class="ans">2 つの場合があります。そのキューに関連付いたユーザーの誰かがそれを<b>選んだ</b>とき。または、マネージャーがそれを特定のユーザーに<b>転送した</b>とき。それまではずっとキューに残ります。</div></details>
+  <details class="quiz"><summary>Q5.（補足）業務ロジックのルーティングで、「高級車は副社長へ」と「キャンピングカーは RV グループへ」の 2 つの条件は、どちらを上に置くべきですか？それはなぜですか？</summary>
+    <div class="ans"><b>高級車の条件を上に置きます</b>。ルールの表は上から順に照合し、当てはまった時点で止まるので、より特殊な条件をより一般的な条件の前に置く必要があります。そうしないと、高級なキャンピングカーがキャンピングカーの条件で先に取られてしまいます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Routing</td><td>ルーティング</td><td>各アサインメントを誰が終えるかを定義し、タスクを最も適した人やグループに届ける。</td></tr>
+    <tr><td>Route to</td><td>ルーティング先</td><td>ステップのプロパティパネルのドロップダウンで、4 つの主な選択肢と Custom がある。</td></tr>
+    <tr><td>operator</td><td>オペレーター</td><td>Pega での「ユーザーアカウント」の正式な呼び方。</td></tr>
+    <tr><td>Current user</td><td>現在のユーザー</td><td>前のステップを終えた人が続けて行う。既定値で、どの一覧にも入らない。</td></tr>
+    <tr><td>Specific user</td><td>特定のユーザー</td><td>1 人を指定する。下位の選択肢はユーザー名、ユーザー参照フィールド、レポート先マネージャー、Case participant。</td></tr>
+    <tr><td>Worklist</td><td>ワークリスト</td><td>1 人のユーザーの終わっていないアサインメントの一覧で、重要度の順。ポータルの My Work。</td></tr>
+    <tr><td>Work Queue</td><td>ワークキュー</td><td>ユーザーのグループの終わっていないアサインメントの一覧。Dev Studio では Workbasket。</td></tr>
+    <tr><td>Work Group</td><td>ワークグループ</td><td>1 つのワークキューで作業を割り振る、部門をまたいだチーム。1 人が複数のグループに属せる。</td></tr>
+    <tr><td>Define new Queue</td><td>キューの新規作成</td><td>Route to で Work Queue を選んだときにその場でキューを作る。組織情報はアプリケーションからコピーされる。</td></tr>
+    <tr><td>Business logic</td><td>業務ロジック</td><td>条件でルーティング先を決める。ダイアログは上から下への条件の表 + Otherwise。</td></tr>
+    <tr><td>Configure business logic</td><td>業務ロジックの設定</td><td>条件付きルーティングのダイアログを開くボタン。</td></tr>
+    <tr><td>Transfer</td><td>転送</td><td>1 件のアサインメントを、キューや誰かのワークリストから別の人に移す。</td></tr>
+    <tr><td>My Work</td><td>—</td><td>Constellation のポータルで、現在のユーザーのワークリストを表示するランディングページ。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>ワークリスト vs ワークキュー</h4>
+      <p>私のやること一覧 vs 私たちのやること置き場。ワークリストは 1 人に 1 つで本人だけが見ます。ワークキューは人のグループに 1 つで、取った人が行います。Route to ではそれぞれ Specific user と Work Queue に対応します。</p>
+    </div>
+    <div class="card">
+      <h4>ワークグループ vs ワークキュー</h4>
+      <p>ワークグループは「人の集まり」（チーム）、ワークキューは「タスクの集まり」（キュー）です。1 つのワークグループが 1 つのワークキューで作業を割り振ります。ルーティングの送り先はキューで、グループではありません。</p>
+    </div>
+    <div class="card">
+      <h4>Current user vs Specific user</h4>
+      <p>Current user は「前のステップに続く人」で、動的に決まり、一覧に入りません。Specific user は「ある人を指定する」もので、固定かルールで計算され、その人のワークリストに入ります。Multi-step Form の各画面には前者を使います。</p>
+    </div>
+    <div class="card">
+      <h4>ペルソナ（03）vs Route to（このモジュール）</h4>
+      <p>ペルソナはステージに付き、設計図の上で「この区間に誰が関わるか」を示す印です。Route to はステップに設定し、実行時にタスクが実際に誰の手元に届くかのルールです。05 の Challenge では前者しかしていませんが、実際のアプリケーションでは両方が必要です。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で作った練習問題で、場面を新しく<b>病院の検査予約システム</b>にしています。患者が予約し、トリアージの看護師が最初の確認をし、担当の診療科の医師が日程を組み、特殊な検査には部長の承認が必要です。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 患者が予約の情報を入力し終えると、システムが費用をもう一度確認させます。このステップの Route to は何を選びますか？</summary>
+    <div class="ans"><b>Current user</b> です。前のステップを終えた人が続けて行い、担当は変わらず、どの一覧にも入りません。</div></details>
+  <details class="quiz"><summary>2. トリアージの看護師は 5 人いて、誰でも最初の確認ができます。このステップはどうルーティングしますか？タスクはどこに届きますか？</summary>
+    <div class="ans"><b>Route to: Work Queue</b> で、トリアージのグループのワークキューを選びます。タスクは、看護師の誰かが引き受けるか、看護師長が誰かに転送するまでキューに残ります。</div></details>
+  <details class="quiz"><summary>3. 日程を組むのは、患者が選んだその医師本人でなければなりません。どうルーティングしますか？医師はポータルのどこで見ますか？</summary>
+    <div class="ans"><b>Route to: Specific user</b> で、ケースに保存した医師のユーザー参照フィールドで指定します。タスクはその医師の<b>ワークリスト</b>に入り、ポータルの <b>My Work</b> のページで見ます。</div></details>
+  <details class="quiz"><summary>4. 前の問題を「現在の操作者のレポート先マネージャーが確認する」に変えたら、Route to はどう選びますか？</summary>
+    <div class="ans">やはり <b>Specific user</b> で、下位の選択肢で<b>前のステップの操作者のレポート先マネージャー</b>（reporting manager）を選びます。公式ドキュメントにある 4 つの指定のしかたの 1 つで、特定の人の名前を固定で書く必要はありません。</div></details>
+  <details class="quiz"><summary>5. 造影 CT には放射線科の部長の承認が必要、ふつうの CT は放射線科の医師なら誰でも日程を組める、ほかの検査は担当の診療科が日程を組みます。どう設定しますか？条件の順番に注意点はありますか？</summary>
+    <div class="ans"><b>Route to: Use business logic</b> です。条件の表：① 検査の種類 = 造影 CT → 部長のワークリスト。② 検査の種類 = ふつうの CT → 放射線科のワークキュー。<b>Otherwise</b> → 担当の診療科のワークキュー。<b>順番には注意が必要です</b>：上から順に当てはまった時点で止まるので、より特殊な「造影 CT」を上に置きます。</div></details>
+  <details class="quiz"><summary>6. ある医師が放射線科のグループと救急のグループに同時に属しています。この医師にはワークキューがいくつ見えますか？</summary>
+    <div class="ans"><b>2 つ</b>です。原ページの「共有ユーザー」の例のとおり、1 人が複数のワークグループに属せ、両方のワークキューのタスクが見えます。</div></details>
+  <details class="quiz"><summary>7. 正誤問題：ワークグループはタスクの集まりで、Route to でワークグループを直接選べる。</summary>
+    <div class="ans"><b>誤り</b>です。ワークグループは<b>人</b>の集まり（チーム）で、タスクの集まりはワークキューです。Route to の送り先は <b>Work Queue</b> です。1 つのワークグループが 1 つのワークキューで作業を割り振ります。</div></details>
+  <details class="quiz"><summary>8. GoGoRoad の Validate request は、05 の Challenge で Route to を Current user のままにしました。実際のアプリケーションではどう変えるべきですか？</summary>
+    <div class="ans"><b>Specific user → 前のステップの操作者のレポート先マネージャー</b>、または <b>Work Queue → Manager のペルソナで自動で作られたキュー</b>に変えます。そうしないと承認のタスクが CSR 自身の手元に残り、マネージャーの My Work にはいつまでも出てきません。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="15.User-guidance.ja.html">15. User guidance</a>。そこではケースが Pending のとき「誰かを待っている」と学びました。このモジュールで、その誰かが誰で、タスクがどうその人に届くのかがわかりました。</li>
+    <li><b>ルートの次の項目</b>：<a href="17.Designing-an-approval-Process.ja.html">17. Designing an approval Process</a>（1 Topic、15 min）。Approve/Reject ステップの Routing で使うのは、このモジュールの 4 つの選択肢そのもので、そのページの 1.3 はこのページを直接参照しています。</li>
+    <li><b>このモジュールのページでおすすめされている Challenge</b>：Routing work to users v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>ルート表にこの Challenge はない</b>
+        System Architect v8 のルートでは、16 の次はすぐ 17 モジュールで、Routing work to users はこのモジュールが属するほかの Mission のものです。練習したい場合は Academy で検索して自分でやってみてください。このディレクトリでは番号を付けません。
+      </div>
+    </li>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="03.Inviting-users-to-an-application.ja.html">03. Inviting users to an application</a>（ペルソナでワークキューが自動で作られる、Workbasket という古い名前）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（Route to を既定のままにしたステップと、Route to のすべての選択肢を取得した公式ドキュメント）、
+      <a href="14.Creating-Views.ja.html">14. Creating Views</a>（Validate request の承認フォームは設定済みで、ルーティングが正しければマネージャーに見える）、
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（参加者でステージを分けるのは、ルーティングの粗い粒度版）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="18.Cascading-approvals.ja.html">18. Cascading approvals</a>（多段階の承認のルーティング。Workgroup Manager はワークグループの Manager フィールドそのもの）、<a href="22.Creating-and-managing-teams-of-users.ja.html">22. Creating and managing teams of users</a>（ワークグループとチームの管理全体）、<a href="19.Completing-work-on-time.ja.html">19</a> / <a href="20.Escalating-late-work.ja.html">20</a>（タスクがキューで長く待ちすぎたらどうするか。一覧の「重要度の順」はそこでの Urgency）。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="25.Streamlining-Case-Workflows.ja.html">25. Challenge "Streamlining Case Workflows"</a>（このモジュールの唯一の実習：Validate request をマネージャーのワークキューにルーティングし、さらに CSR のキューを新しく作る。1.5 で扱った 2 つのキューの場面をそれぞれ 1 回ずつ行う）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールの中心は 1 つの判断の表だけです：<b>誰ができるか → Route to で何を選ぶか → タスクがどこに届くか</b>。ページを閉じて 4 行を書き出してみましょう。
+    <br>手を動かす：GoGoRoad に戻り、Validate request の Route to を Work Queue に変えて Manager のキューを選びます。Preview で author のアカウントで依頼を送信した後、マネージャーの視点に切り替えて、Work Queues のページにこのタスクが出てきたかを確かめます。これができれば、05 から 16 までの内容がすべてつながり、2 つのロールがリレーで処理できるアプリケーションになります。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Routing Assignments to users」モジュール (v8) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

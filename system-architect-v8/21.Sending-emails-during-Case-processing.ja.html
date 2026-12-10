@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sending emails during Case processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Sending emails during Case processing</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="21.Sending-emails-during-Case-processing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Email correspondence</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 3 つの問い：誰に、何を、いつ</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 誰に その 1：固定のアドレス vs フィールド</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 誰に その 2：User reference</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 誰に その 3：Participants</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 何を：リッチテキストとテンプレート</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 いつ その 1：Send email Automation</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 いつ その 2：Case-level notifications</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Sending emails during Case processing</h1>
+  <div class="cn">ケースの処理中にメールを送る —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>組織は、タイミングのよいコミュニケーションによって、1 件の取引や 1 つのタスクについて関係者全員が同じ理解を持てるようにしています。このモジュールでは、Pega がケースのライフサイクルの中で<b>自動でメールを送り</b>、ケースの変化を顧客やユーザーに知らせる方法を扱います。原ページは全体を 3 つの問いにまとめています：<b>誰に送るか、どう書くか、いつ送るか</b>。このページもこの 3 つの問いに沿って分けます。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>プロセスの中で自動化されたメール（correspondence）を送れる。</li>
+    <li>ケースのレベルのメール通知（Case-level notifications）を設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/sending-emails-during-case-processing/v7/in/96211" target="_blank">Module: Sending emails during Case processing (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Email correspondence</td><td><a href="https://academy.pega.com/topic/email-correspondence/v6/in/96211/66721" target="_blank">Topic: Email correspondence (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>3 つの問いにはそれぞれいくつかの答えがあり、メールを設定するときは上から順に 1 つずつ選びます：</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">誰に送るか（With whom）</div>
+      <div class="d">固定のアドレス（おすすめしない）/ <b>Field</b>（フィールドに入ったアドレス）/ <b>User reference</b>（あるユーザー）/ <b>Participant</b>（Owner、Customer、Interested、または参加者全員）</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">どう書くか（How composed）</div>
+      <div class="d">リッチテキストエディターでケースのフィールドを差し込める。または既製のテンプレートを使う（.pyID、.pyStatusWork などのケースのデータが入っている）</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">いつ送るか（When）</div>
+      <div class="d"><b>Send email Automation</b>：プロセスがこのステップに来たら送る ／ <b>Case-level notification</b>：アサインメントがワークリストにルーティングされたときに、ワークリストの持ち主へ自動で送る</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>05 / 29 モジュールとのつながり</b>
+    <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-6">05 の 1.6</a> では Resolution ステージに Send email を 1 つ設定し、<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-4">29 の 1.4</a> では Send email を 18 種類の Automation の 1 つとしてパネルを説明しました。この 2 つのページはどちらも「設定できる」ことが目的でした。このページが補うのは「なぜそう選ぶか」です：受信者をなぜ固定のアドレスにすべきでないか、フィールドではなく Participant を使うべきなのはどんなときか、そして Send email のほかにケースのレベルの通知というもう 1 つの道があること。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページの本文は 3 つの問いの答えをすべて文章で書いていて、「Check your knowledge」のインタラクティブな問題が 2 か所あるだけで、インタラクティブな図はありません。そのため補足枠は 1 つだけです：1.7 の Case-level notification を App Studio のどこで設定するか。原ページは入口の場所を書いていないので、プラットフォームの一般的な動作から推測しており、<b>スクリーンショットでの確認待ち</b>です。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Email correspondence <span class="en">メールによるコレスポンデンス</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Identify users with whom to communicate / Identify how to compose the correspondence / Identify when to communicate with users
+    <a href="https://academy.pega.com/topic/email-correspondence/v6/in/96211/66721" target="_blank">原ページ ↗</a></div>
+
+  <p>Topic は 1 つだけなので、原ページの 3 つの問いに沿って 7 つの節に分けます：1.2 から 1.4 が「誰に送るか」、1.5 が「どう書くか」、1.6 と 1.7 が「いつ送るか」です。</p>
+
+  <h3 id="t1-1">1.1 3 つの問い：誰に、何を、いつ</h3>
+  <p>Pega は関係者全員に<b>自動でメールを送る</b>ことができます（correspondence、コレスポンデンス）。原ページの例：自動車保険の請求のアプリケーションで、請求が<b>正常に送信されたとき</b>に顧客にメールを 1 通送り、その後は請求の<b>ステータスが変わるたびに</b>もう 1 通送ります。</p>
+  <p>コミュニケーションをうまく行うには、まず 3 つの問いに答えます：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① With whom</div><div class="who">誰とコミュニケーションをとるか？</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② How composed</div><div class="who">内容をどう組み立てるか？</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">③ When</div><div class="who">いつ送るか？</div></div>
+  </div>
+
+  <h3 id="t1-2">1.2 誰に その 1：固定のアドレス vs フィールド</h3>
+  <p>いちばん直接的なやり方は、<b>固定のメールアドレス</b>を書くことです。問題は、そのアドレスがずっと変わらないことに頼っている点です。アドレスが変わったらアプリケーションを直さなければならず、そうしないと届くべき人にメールが届きません。</p>
+  <p>何度もアドレスを直さずに済むように、Pega は受信者を「間接的に」指定する 3 つのやり方を用意しています：<b>フィールド（Fields）</b>、<b>ユーザー参照（User references）</b>、<b>参加者（Participants）</b>です。</p>
+  <p><b>フィールド</b>：あるフィールドの値にもとづいてメールを送ります。例：新しい顧客がアカウントを登録し、<b>Customer email</b> フィールドにアドレスを入力しました。送信後、Pega はこのフィールドの値を使って確認のメールを送ります。アドレスは各ケースのデータと一緒に動くので、人が変わってもアドレスが変わっても、アプリケーションを直す必要はありません。</p>
+
+  <h3 id="t1-3">1.3 誰に その 2：User reference</h3>
+  <p>アプリケーションの<b>あるユーザー</b>に送りたいときは、<b>user reference（ユーザー参照）</b>フィールドを使います。この種類のフィールドは、ケースタイプとそれに関連するデータオブジェクトに定義され、ケースタイプのデータモデルで新しく作れます。</p>
+  <p>例：IT 部門の責任者が、優先度の高い問題のステータスの変化を受け取る必要があります。データモデルに <b>IT Manager</b> という user reference フィールドを定義すれば、メールはこのフィールドが指すユーザーに送られます。</p>
+  <div class="box">
+    <b>最初からある 2 つの user reference</b>
+    ケースタイプに関連する<b>すべての</b>データタイプについて、データモデルには 2 つの user reference フィールドが自動で定義されます：<b>Create Operator</b>（作成者）と <b>Update Operator</b>（最後の更新者）です。原ページの例：あるアプリケーションには Request、Results、Terms of use の 3 つのデータタイプがあり、それぞれの下にそれぞれの Create Operator と Update Operator が並んでいます。そのため「このレコードを作った人に知らせる」のに、フィールドを新しく作る必要はありません。
+  </div>
+  <div class="box tip">
+    <b>09 モジュールとのつながり</b>
+    <a href="09.Capturing-and-presenting-data.ja.html#t1-3">09 の 1.3</a> では、User reference を Field Type の 1 つとして挙げました：選ぶのはシステムにすでにいるオペレーターで、ただのテキストではありません。文字列ではなく 1 人のユーザーを指しているからこそ、メールはそのユーザーの今のアドレスを見つけられます。
+  </div>
+
+  <h3 id="t1-4">1.4 誰に その 3：Participants</h3>
+  <p><b>Case participant（ケースの参加者）</b>は、ケースに関わる人、企業、組織です。参加者をきちんと管理すれば、ケースとの関係を定め、大事な更新を知らせることができます。Pega は参加者の情報から受信者のアドレスを見つけ、選んだ参加者に関連する<b>すべての</b>ユーザーにメールを送ります。</p>
+  <p>例：あなたの会社は、ある組織の社員に自動車ローンを提供しています。ローンの進み具合をその組織の主要なメンバーに知らせるには、彼らを Car Loan ケースの参加者に加えます。</p>
+  <p>既定で使える参加者は 3 種類です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Participant</th><th>誰か</th></tr>
+    <tr><td><b>Owner</b></td><td>このケースを作った人。</td></tr>
+    <tr><td><b>Customer</b></td><td>ケースがその人のために処理される人。ケースを処理しないかもしれないが、変化があるたびに知りたい、または知る必要がある。</td></tr>
+    <tr><td><b>Interested</b></td><td>進み具合を追っているが、ケースは処理しない人。</td></tr>
+  </table>
+  </div>
+  <p>このうちの 1 つを選ぶほかに、<b>参加者全員に送る</b>ことも選べます。</p>
+  <div class="box">
+    <b>3 つの受信者の指定方法からどう選ぶか</b>
+    ケースのデータに入力されたアドレスに送りたい → <b>Field</b>。システムの特定のユーザー（マネージャー、承認者）に送りたい → <b>User reference</b>。ケースと関係のある人のまとまり（顧客、関心のある人、1 人とは限らない）に送りたい → <b>Participant</b>。3 つとも固定のアドレスよりよいのは、人やアドレスが変わってもアプリケーションを直さなくて済むからです。
+  </div>
+
+  <h3 id="t1-5">1.5 何を：リッチテキストとテンプレート</h3>
+  <p>受信者が決まったら、次に自分に問います：<b>内容をどう組み立てるか？</b></p>
+  <ul>
+    <li><b>リッチテキストエディター（rich text editor）</b>：書式付きのメールを書け、<b>ケースのデータを再利用</b>できます。例えば、あいさつ文で顧客の名と姓を記録したフィールドを参照し、「○○ 様」と書けます。</li>
+    <li><b>既製のコレスポンデンスのテンプレート</b>：Pega にはいくつかのテンプレートがあり、ケースの処理のデータを使っています。例えばケース ID（<code>.pyID</code>）やケースのステータス（<code>.pyStatusWork</code>）です。</li>
+  </ul>
+  <div class="box tip">
+    <b>27 モジュールとのつながり</b>
+    メールのテンプレートは、Dev Studio では <b>Correspondence</b> Rule です。<a href="27.Creating-a-Rule.ja.html#t3-3">27 の 3.3</a> で Instance key を説明したときに、ちょうどこれを例にしました：Correspondence のキーには correspondence type が 1 つ多く含まれるので、同じ名前・同じクラスのメールのテンプレートと SMS のテンプレートが並存できます。
+  </div>
+
+  <h3 id="t1-6">1.6 いつ その 1：Send email Automation</h3>
+  <p>最後の問い：<b>いつ送るか？</b>1 つ目の答えは、ケースに <b>Send email</b> Automation を加えることです。ケースがこの Send email ステップに来ると、選んだ受信者にメールが<b>自動で</b>送られます。</p>
+  <div class="flow">
+    <div class="st"><div class="name">商品を選ぶ</div><div class="who">Place order プロセス</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">配送先を入力</div><div class="who"></div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">支払い方法を選ぶ</div><div class="who"></div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">注文を確認</div><div class="who">ユーザーが確認</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Send confirmation</div><div class="who">Send email ステップで、確認のメールを自動で送る</div></div>
+  </div>
+  <p>これは原ページの Place order の例です：メールを送るタイミングは、プロセスの中でのステップの<b>位置</b>で決まります。「注文を確認」の後に置くからこそ、メールに注文の情報がすべて入ります。</p>
+  <div class="box tip">
+    <b>練習用のインスタンスにすでに 1 つある</b>
+    GoGoRoad '25 の練習用のインスタンスでは、Service ステージに Send email ステップが 1 つ用意されていて、名前は <b>Notify customer of assignment</b> です（<a href="40.Configuring-and-automating-child-Cases.ja.html">40 番</a>のスクリーンショットで見たもの）。これがこの節の「プロセスがここに来たら送る」メールです。開いて、このページの 1.2 から 1.5 と照らし合わせながら、受信者と本文がどう設定されているかを見てみましょう。
+  </div>
+
+  <h3 id="t1-7">1.7 いつ その 2：Case-level notifications</h3>
+  <p>2 つ目の答えは、<b>ケースのレベル</b>でメール通知を設定することです：ケースの中のある<b>アサインメントがワークリストにルーティングされた</b>ときに、自動で通知を送ります。ケースのレベルの通知は、<b>そのワークリストの持ち主</b>に自動で送られます。</p>
+  <div class="two">
+    <div class="card">
+      <h4>Send email Automation</h4>
+      <p>プロセスの中の<b>1 つのステップ</b>で、受信者は自分で選び（フィールド / ユーザー / 参加者）、そこに来たら送ります。「ある業務の節目で誰かに知らせる」のに向いています。</p>
+    </div>
+    <div class="card">
+      <h4>Case-level notification</h4>
+      <p>プロセスの中に位置を持たず、<b>ケースのレベル</b>に付いています。きっかけは「アサインメントが誰かのワークリストに入った」ことで、受信者はその人に決まっています。「新しいタスクが来たので担当者に知らせる」のに向いています。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>16 モジュールとのつながり</b>
+    「ワークリストにルーティングする」とは、<a href="16.Routing-Assignments-to-users.ja.html#t1-4">16 の 1.4</a> の Route to Specific user のことです。そのため Case-level notification はルーティングについていきます：タスクが割り当てられた人がメールを受け取ります。ワークキューにルーティングするとき（<a href="16.Routing-Assignments-to-users.ja.html#t1-5">16 の 1.5</a>）は、タスクはまだ誰のワークリストにも入っていません。この場合に通知が送られるかどうかは原ページに書かれていないので、思い込まないようにしましょう。
+  </div>
+  <div class="box extra">
+    <b>補足：Case-level notification はどこで設定するか（スクリーンショットでの確認待ち）</b>
+    原ページは「ケースのレベルで設定する」としか書いておらず、入口は書いていません。Pega プラットフォームの一般的な動作では、App Studio でケースタイプを開き、<b>Settings</b> タブに入ると左側に <b>Notifications</b>（通知）という項目があり、そこで「アサインメントがワークリストにルーティングされたときに通知する」をオンにしてテンプレートを選びます。メニュー名はインスタンスを正としてください。対応する Challenge を行うときにスクリーンショットで確認してください。
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 原ページによると、メールを設定する前に答えるべき 3 つの問いは何ですか？</summary>
+    <div class="ans"><b>誰に送るか</b>（With whom）、<b>どう書くか</b>（How composed）、<b>いつ送るか</b>（When）です。</div></details>
+  <details class="quiz"><summary>Q2. メールに固定のアドレスを書くのがおすすめされないのはなぜですか？代わりになる 3 つのやり方は何ですか？</summary>
+    <div class="ans">アドレスが変わるとアプリケーションを直さなければならず、そうしないとメールが違う人に送られたり届かなかったりするからです。代わりのやり方：<b>Field</b>、<b>User reference</b>、<b>Participant</b>。</div></details>
+  <details class="quiz"><summary>Q3. 「この Request のレコードを作った人」に知らせたいとき、まず user reference フィールドを新しく作る必要がありますか？</summary>
+    <div class="ans"><b>必要ありません</b>。ケースタイプに関連するデータタイプには、どれも <b>Create Operator</b> と <b>Update Operator</b> の 2 つの user reference フィールドが自動であります。</div></details>
+  <details class="quiz"><summary>Q4. Owner、Customer、Interested の 3 種類の既定の参加者は、それぞれ誰ですか？</summary>
+    <div class="ans">Owner = <b>ケースを作った人</b>。Customer = <b>ケースがその人のために処理される人</b>で、処理はしないかもしれないが変化を知る必要がある。Interested = <b>進み具合を追っているが処理はしない</b>人。</div></details>
+  <details class="quiz"><summary>Q5. Send email Automation と Case-level notification のきっかけは、それぞれ何ですか？</summary>
+    <div class="ans">Send email：ケースが<b>このステップに来た</b>ときに送る。Case-level notification：<b>アサインメントがワークリストにルーティングされた</b>ときに、そのワークリストの持ち主に送る。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Correspondence</td><td>コレスポンデンス</td><td>システムが自動で送るメールなどの通信の内容。Dev Studio では Correspondence Rule。</td></tr>
+    <tr><td>User reference</td><td>ユーザー参照</td><td>システムのあるユーザーを指すフィールドで、メールはこのユーザーに送られる。</td></tr>
+    <tr><td>Create Operator / Update Operator</td><td>作成者 / 更新者</td><td>関連する各データタイプに自動である 2 つの user reference フィールド。</td></tr>
+    <tr><td>Case participant</td><td>ケースの参加者</td><td>ケースに関わる人、企業、組織。</td></tr>
+    <tr><td>Owner / Customer / Interested</td><td>所有者 / 顧客 / 関心のある人</td><td>3 種類の既定の参加者：作成者 / 処理の対象 / 追っているが処理しない人。</td></tr>
+    <tr><td>Rich text editor</td><td>リッチテキストエディター</td><td>書式付きのメールを書き、ケースのフィールドを差し込むエディター。</td></tr>
+    <tr><td>.pyID / .pyStatusWork</td><td>ケース ID / ケースのステータス</td><td>既製のテンプレートでよく使う 2 つのケースのデータ。</td></tr>
+    <tr><td>Send email Automation</td><td>メール送信の Automation</td><td>プロセスの中のステップで、そこに来たら送る。</td></tr>
+    <tr><td>Case-level notification</td><td>ケースのレベルの通知</td><td>アサインメントがワークリストにルーティングされたときに、そのワークリストの持ち主へ自動で送る。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 3 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Field vs User reference</h4>
+      <p>Field に入っているのは<b>メールアドレスの文字列</b>（顧客が自分で入力したもの）です。User reference は<b>システムの 1 人のユーザー</b>を指し、アドレスはユーザーのレコードから取ります。</p>
+    </div>
+    <div class="card">
+      <h4>User reference vs Participant</h4>
+      <p>User reference は<b>1 人</b>の特定のユーザーです。Participant は<b>関係の種類</b>（顧客、関心のある人）で、複数の人にあたることがあり、メールは関連するユーザー全員に送られます。</p>
+    </div>
+    <div class="card">
+      <h4>Send email vs Case-level notification</h4>
+      <p>前者はプロセスの中のステップで、<b>受信者を自分で選びます</b>。後者はケースのレベルに付いていて、<b>受信者はワークリストの持ち主に決まっており</b>、ルーティングについていきます。</p>
+    </div>
+    <div class="card">
+      <h4>Customer の参加者 vs Owner の参加者</h4>
+      <p>Owner はケースを<b>作った</b>人（多くはカスタマーサービス担当者）です。Customer はケースが<b>その人のために処理される</b>人（顧客本人）です。顧客が自分で注文するときは、2 人が同じ人になることがあります。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で作った問題で、場面をある<b>家電修理の会社</b>の修理受付のアプリケーションにしています。カスタマーサービスが顧客の代わりに受付票を作り、技術者が訪問して修理し、地域のマネージャーが高額の受付票に関心を持っています。</p>
+
+  <details class="quiz"><summary>1. 顧客が修理受付のフォームに自分のアドレスを入力し、送信後に受付の確認のメールを受け取る必要があります。受信者はどのやり方で指定しますか？</summary>
+    <div class="ans"><b>Field</b> です：フォームの Customer email のようなフィールドの値を使います。</div></details>
+  <details class="quiz"><summary>2. 高額の修理の受付票を「その地域を担当するマネージャー」に知らせる必要があり、マネージャーはシステムのユーザーです。受信者はどのやり方で指定しますか？</summary>
+    <div class="ans"><b>User reference</b> です：データモデルに Region Manager のような user reference フィールドを定義し、それが指すユーザーにメールを送ります。</div></details>
+  <details class="quiz"><summary>3. カスタマーサービスが顧客の代わりに受付票を作ります。Owner の参加者と Customer の参加者は、それぞれ誰ですか？</summary>
+    <div class="ans">Owner = <b>受付票を作ったカスタマーサービス担当者</b>。Customer = <b>修理を申し込んだ顧客</b>で、ケースは処理しないが進み具合を知る必要があります。</div></details>
+  <details class="quiz"><summary>4. 修理が終わったら、顧客と、この受付票に関心を持っている営業の両方に「完了しました」というメールを送ります。受信者のいちばん手間のかからない選び方は？</summary>
+    <div class="ans"><b>Participant</b> を使い、「参加者全員に送る」を選ぶか、Customer と Interested をそれぞれ選びます。</div></details>
+  <details class="quiz"><summary>5. メールの本文に「お客様の修理受付票 R-1023 の現在のステータス：処理中」と書きたいとします。この 2 つの値はどこから来ますか？</summary>
+    <div class="ans">リッチテキストエディターか既製のテンプレートでケースのデータを参照します：受付票の番号は <b>.pyID</b>、ステータスは <b>.pyStatusWork</b> です。</div></details>
+  <details class="quiz"><summary>6. ある技術者のワークリストに修理のタスクが割り当てられるたびに、その技術者に催促のメールを送りたいとします。Send email ステップと Case-level notification のどちらを使いますか？</summary>
+    <div class="ans"><b>Case-level notification</b> です：きっかけがまさにアサインメントのワークリストへのルーティングで、受信者は自動でそのワークリストの持ち主になるので、割り当ての箇所ごとに Send email を置く必要がありません。</div></details>
+  <details class="quiz"><summary>7. 「顧客が修理の方法を確認したら、方法の確認のメールを送る」。このメールはプロセスのどこに置くべきですか？</summary>
+    <div class="ans"><b>Send email ステップ</b>を使い、「顧客が方法を確認する」ステップの<b>後</b>に置きます。そうすれば、確認済みの方法の内容をメールに入れられます。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Sending emails during Case processing v8"</b> ですが、このルート（System Architect v8）で 21 から 24 の後にある Challenge は <a href="25.Streamlining-Case-Workflows.ja.html">25. "Streamlining Case Workflows"</a> で、その問題で問われるのはルーティングと SLA であり、メールではありません。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>ルートの前の項目</b>：<a href="20.Escalating-late-work.ja.html">20. Escalating late work</a>。そこでのエスカレーションのアクションが送るのはシステムの通知で、このページで扱うのは自分で設定するメールです。</li>
+    <li><b>ルートの次の項目</b>：<a href="22.Creating-and-managing-teams-of-users.ja.html">22. Creating and managing teams of users</a>（同じ回に作成）。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-6">05 の 1.6</a>（初めて Send email を設定した）、
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-4">29 の 1.4</a>（Send email のパネル）、
+      <a href="16.Routing-Assignments-to-users.ja.html#t1-4">16 の 1.4</a>（ワークリスト、Case-level notification のきっかけの対象）、
+      <a href="09.Capturing-and-presenting-data.ja.html#t1-3">09 の 1.3</a>（User reference の Field Type）、
+      <a href="19.Completing-work-on-time.ja.html#t1-5">19 の 1.5</a>（SLA のエスカレーションのアクションの通知で、通知を送るもう 1 つの道）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールの試験のポイントは、1.4 の 3 種類の参加者と 1.7 の 2 つの送るタイミングに集中しています。練習のしかた：業務の場面を 1 つ思い浮かべ、「誰に → どう書くか → いつ」の 3 つの問いにそれぞれ答えを 1 つ選び、なぜほかを選ばないのかを言ってみましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Sending emails during Case processing」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

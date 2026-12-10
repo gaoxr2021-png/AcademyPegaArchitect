@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streamlining Case Workflows</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Streamlining Case Workflows</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="25.Streamlining-Case-Workflows.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Streamline a Case Workflow</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ログインして 2 つのアサインメントを見つける</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Validation ステージに Manager ペルソナを関連付ける</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Validate request → GoGoRoad:Managers キュー</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 CSR キューを作って Select service provider をルーティング</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 保存、プレビュー、トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Configure an SLA</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 まず受け入れ表の 8 つの数字を読み解く</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Validate request の Custom SLA</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Select service provider の Custom SLA</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Action：Notify で誰に知らせるか</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 保存、プレビュー、トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Streamlining Case Workflows</h1>
+  <div class="cn">ワークフローを自動で進める：ルーティング + SLA —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは、ルートの 15 から 24 までのひとまとまりのモジュールの中で<b>唯一の実習</b>です。16 でルーティング、17 で承認、19 と 20 で SLA を扱いましたが、その間に Challenge はありません。このページでは、それらのモジュールの中心となる操作を 2 つのタスクに詰め込みます：<b>Task 1 で 2 つのアサインメントを正しい人に届け</b>（ペルソナ + ワークキュー）、<b>Task 2 でこの 2 つのアサインメントにアラームを付けます</b>（Custom SLA）。これを終えると、<a href="05.Building-a-Case-Life-Cycle.ja.html">05</a> で作った Assistance Request が初めて「タスクが自動で流れ、時間を過ぎたら自動で催促する」力を持ちます。</p>
+  <div class="box tip">
+    <b>このページの書き方：モジュールを飛ばして直接問題に取り組む読者のために</b>
+    16 / 17 / 19 / 20 をざっと見ただけでこの Challenge に来た場合でも、このページの各操作の節の「関連する概念」で、<b>その手順に必ず必要な概念を 1 つ</b>しっかり説明しています。リンクを示すだけではありません。★ の付いた節は、採点と理解でいちばん大事なところです：<b>1.3（ペルソナとルーティングは別物）、2.1（SLA の数字を読み解く）、2.4（Notify で誰に知らせるか）</b>。ほかの手順はそのとおりにクリックすれば大丈夫です。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>Lead System Architect から、<b>GoGoRoad</b> の Assistance Request ケースタイプにいくつかの自動化を設定するよう頼まれました。理由は 2 つです：<b>タスクを自動で振り分ける</b>ことで、作業がいちばんふさわしい人の手に届くようにする。<b>SLA を設ける</b>ことで、作業が約束の時間内に終わるようにする。具体的には 3 つのことです：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Validate request はマネージャーが承認</div><div class="who">マネージャーは救援の依頼を承認する権限を持つ</div><ul><li>GoGoRoad のチームの<b>マネージャーたちのワークキュー</b>にルーティング</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② CSR 用のワークキューを作る</div><div class="who">Select service provider は CSR のチームの担当</div><ul><li><b>CSR</b> キューを新しく作り、ステップをそこへルーティング</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 2 つのアサインメントに SLA を付ける</div><div class="who">goal / deadline / Urgency / 通知</div><ul><li>マネージャーは 15 分以内に承認、30 分で期限</li><li>CSR は 10 分以内に選び、15 分で期限</li></ul></div>
+  </div>
+  <p>①② が Task 1、③ が Task 2 です。① と ② は同じことの 2 つの場合であることに注意してください：マネージャーのキューは<b>すでにある</b>ので選ぶだけ、CSR のキューは<b>まだない</b>のでその場で作ります。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。インスタンスは<b>あらかじめ作られた</b> GoGoRoad で、Assistance Request のライフサイクルはすでに入っており、ゼロから始めるわけではありません。間違えたらインスタンスを開き直せば大丈夫です。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>Service-Level Agreement（SLA）で、作業が時間どおりに終わるようにできる。</li>
+    <li>アサインメントを、それを終えるのにいちばんふさわしいユーザーやチームに自動でルーティングできる。</li>
+    <li>大事な判断の箇所で、Approve/Reject ステップによってワークフローを自動で分岐させられる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. Challenge の概要と受け入れ基準</td><td><a href="https://academy.pega.com/challenge/streamlining-case-workflows/v2/in/96211" target="_blank">Challenge: Streamlining Case Workflows (v2)</a> の Scenario と 2 つの Task の Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Streamline a Case Workflow</td><td>Task 1 の Journey map のリンク <a href="https://docs.pega.com/category/streamlining-case-workflows" target="_blank">公式ドキュメント集「Streamlining Case Workflows」</a>（ペルソナ 5 本 + ルーティング 2 本 + 承認 3 本）</td><td>15 min</td></tr>
+    <tr><td>1.2 ペルソナ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/associating-personas-case-types.html" target="_blank">Associating Personas with Case Types</a></td><td>—</td></tr>
+    <tr><td>1.3 / 1.4 ルーティングとワークキュー</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/assigning-tasks-users.html" target="_blank">Assigning tasks to users</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/requesting-approval-users.html" target="_blank">Requesting approval from users</a></td><td>—</td></tr>
+    <tr><td>2. Configure an SLA</td><td>Task 2 の Journey map のリンク <a href="https://docs.pega.com/category/configuring-an-sla" target="_blank">公式ドキュメント集「Configuring an SLA」</a>（ケースのレベル 2 本 + ほかのレベル 4 本）</td><td>15 min</td></tr>
+    <tr><td>2.2 / 2.3 Custom SLA</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/setting-sla-stages-processes-steps.html" target="_blank">Setting SLAs for Stages, Processes, and Steps</a></td><td>—</td></tr>
+    <tr><td>2.4 エスカレーションのアクション</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-escalation-incomplete-assignment.html" target="_blank">Defining an escalation Action for an incomplete Assignment</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">この Challenge には "technical documentation" のリンクが<b>2 つ</b>あり、Task ごとに 1 つずつ、別々のドキュメント集を指しています。Directions には「ドキュメントは必要な量より多いかもしれない」とあり、このページでは受け入れ表に直接関係する 5 本だけを取得しました。</p>
+
+  <h3>受け入れ基準：まずこの 3 つの表を覚える</h3>
+  <p>Academy は<b>名前、ルーティング先、SLA の数値</b>で自動採点します。受け入れ表の英語はすべてそのまま残し、日本語では説明だけをしています。</p>
+
+  <h4>表 1（Task 1）：ルーティングとペルソナ</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">対象</th><th style="width:30%">要件</th><th>説明</th></tr>
+    <tr><td>Stage <code>Validation</code></td><td>Persona <b>Manager</b> を関連付ける</td><td>設計の上で「この段階はマネージャーの担当」と宣言する。1.2 を参照。</td></tr>
+    <tr><td>Step <code>Validate request</code></td><td>Route to → Work Queue <code>GoGoRoad:Managers</code></td><td>実行の上で承認のタスクをマネージャーのキューに送る。キューは<b>すでにある</b>ので、一覧から選ぶ。1.3 を参照。</td></tr>
+    <tr><td>Work Queue <code>CSR</code></td><td>このキューが存在する</td><td><b>その場で新しく作る</b>必要がある。1.4 を参照。</td></tr>
+    <tr><td>Step <code>Select service provider</code></td><td>Route to → Work Queue <code>CSR</code></td><td>サービス業者を選ぶタスクを CSR のキューに送る。1.4 を参照。</td></tr>
+  </table>
+  </div>
+
+  <h4>表 2（Task 2）：Validate request の Custom SLA</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%"></th><th style="width:39%">Goal</th><th>Deadline</th></tr>
+    <tr><td>Days</td><td><code>0</code></td><td><code>0</code></td></tr>
+    <tr><td>HH:MM:SS</td><td><code>00:15:00</code>（15 分）</td><td><code>00:30:00</code>（30 分）</td></tr>
+    <tr><td>Increase urgency by</td><td><code>15</code></td><td><code>25</code></td></tr>
+    <tr><td>Action</td><td>Notify <b>Assignee</b></td><td>Notify <b>Assignee and Manager</b></td></tr>
+  </table>
+  </div>
+
+  <h4>表 3（Task 2）：Select service provider の Custom SLA</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%"></th><th style="width:39%">Goal</th><th>Deadline</th></tr>
+    <tr><td>Days</td><td><code>0</code></td><td><code>0</code></td></tr>
+    <tr><td>HH:MM:SS</td><td><code>00:10:00</code>（10 分）</td><td><code>00:15:00</code>（15 分）</td></tr>
+    <tr><td>Increase urgency by</td><td><code>10</code></td><td><code>20</code></td></tr>
+    <tr><td>Action</td><td>Notify <b>Assignee</b></td><td>Notify <b>Assignee and Manager</b></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">2 つの SLA の表は同じ構成で、数字だけが違います。<b>時間は Days ではなく HH:MM:SS に入れます</b>。<code>00:15:00</code> は 15 分で、<code>15:00:00</code> と書くと 15 時間になります。2 つの SLA の Action のパターンは同じです：goal では本人だけに知らせ、deadline ではマネージャーにも一緒に知らせます。</p>
+
+  <h3>終えた後の姿：まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Case Type：Assistance Request（05 で作ったライフサイクル。今回は 2 つのステップのプロパティだけを変える）</div>
+      <div class="d">Create → <b>Validation</b> → <b>Service</b> → Resolution、代替の Approval Rejection。今回はステージ、プロセス、ステップを 1 つも追加・削除しない。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Validation　· Personas &amp; Channels：<b>Manager</b></div>
+      <div class="d">ペルソナはステージに付き、「誰がこの段階に関わるか」を設計の上で宣言する。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Step：Validate request（Approve/Reject）</div>
+      <div class="d">General：Route to = <b>Work Queue · GoGoRoad:Managers</b>　｜　Goal &amp; deadline：Custom SLA、15 min / 30 min、+15 / +25、Notify Assignee / Assignee and Manager</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Service　· Personas &amp; Channels：CSR（05 で設定済み。今回は触らない）</div>
+      <div class="d"></div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Step：Select service provider（Collect information）</div>
+      <div class="d">General：Route to = <b>Work Queue · CSR</b>（新しく作る）　｜　Goal &amp; deadline：Custom SLA、10 min / 15 min、+10 / +20、Notify Assignee / Assignee and Manager</div>
+    </div>
+  </div>
+  <p>一言で覚えましょう：<b>各アサインメントで 2 か所を変える</b>。General タブで「誰に」を、Goal &amp; deadline タブで「どれくらいで」を変えます。Task 1 が前者、Task 2 が後者です。</p>
+
+  <div class="box tip">
+    <b>05 の Challenge とのつながり：そのとき残した 2 つの「既定値」を埋める</b>
+    <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-4">05 の 1.4</a> で Validate request を作ったとき、Route to は Current user のままにしました。<a href="16.Routing-Assignments-to-users.ja.html#t1-2">16 の 1.2</a> で触れたとおり、それは採点を通すためだけで、本物のアプリケーションでは承認は必ずマネージャーに届ける必要があります。この Challenge は、その既定値を変えるものです。同じように、05 ではどのステップにも SLA がなかったので、Task 2 で補います。そのためこのページでは何も作り直さず、既存のステップのプロパティパネルで設定を変えるだけです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Challenge の原ページには、受け入れ表と数行の Directions しかありません。このページの操作手順は、2 つの Journey map のドキュメント集にある 5 本の公式ドキュメントを根拠にしています。ドキュメントに書かれておらず、Pega Platform '25 の App Studio の標準的な動作から補ったものは紫の「補足」枠に入れており、4 か所あります：
+    補足 1（1.3）Route to で Work Queue を選ぶと、一覧になぜすでに GoGoRoad:Managers があるのか、補足 2（1.4）キューを新しく作るダイアログの見た目と、2 本のドキュメントで同じボタンの呼び方が違うこと、補足 3（2.2）ステップのレベルの Goal &amp; deadline パネルの上から下へのレイアウト、補足 4（2.4）Notify の "Manager" は何をもとに見つけるのか。
+    ほかに 2.4 で公式ドキュメントにもとづいて 1 か所を確認しました：<b>アサインメントのレベルのパネルの Action のドロップダウンには Notify / Reassign to / Resolve の 3 つがある</b>。<a href="19.Completing-work-on-time.ja.html#t2-1">19 ページの補足 3</a> はもともと「Reassign、Resolve は見えない」と書いていたので、あわせて訂正しました。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Streamline a Case Workflow <span class="en">2 つのアサインメントを正しい人に届ける</span></h2>
+  <div class="meta">Task 1 に対応 · 約 15 分 · 原ページの小見出し：Acceptance criteria / Directions · 関係するモジュール：03 Inviting users、16 Routing Assignments to users、17 Designing an approval Process
+    <a href="https://academy.pega.com/challenge/streamlining-case-workflows/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 1 文だけです：「受け入れ基準に沿って、アサインメントのステップをワークキューとペルソナに関連付ける」。このページでは 4 つの手順に分けます：まず 2 つのステップを見つけ、次にペルソナを設定し、続いてルーティングを 2 回行い（1 回は既存のキューを選び、1 回はキューを新しく作る）、最後に保存してプレビューします。<b>ペルソナとルーティングは別々のことです</b>。受け入れ表がこの 2 つを並べているのは、違いを自分の手で感じてほしいからで、これが Task 1 でいちばん大事な点です。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 ログインして 2 つのアサインメントを見つける</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、<code>author@gogoroad</code> / <code>pega123!</code> でログインして、App Studio に入ります。</li>
+    <li>左側のナビゲーションで <b>Case Types</b> → <b>Assistance Request</b> をクリックします。</li>
+    <li><b>Workflow</b> タブで <b>Lifecycle</b> をクリックします（公式ドキュメントでは Life Cycle / Lifecycle と書かれていますが、同じビューです）。</li>
+    <li>Validation ステージで Approve/Reject の種類のステップ <code>Validate request</code> を、Service ステージで Collect information の種類のステップ <code>Select service provider</code> を見つけます。どちらかのステップをクリックすると、右側に<b>プロパティパネル</b>が開き、上部に General、Flow（承認のステップだけにある）、Goal &amp; deadline などのタブがあります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>アサインメント（Assignment）</b>：人が行う必要があるステップで、実行時にはそこで止まって人を待ちます。Collect information と Approve/Reject はどちらもアサインメントなので、どちらにも「誰に」と「どれくらいで」を設定できます。Automation の種類のステップ（Send email など）はアサインメントではなく、プロパティパネルに Route to がありません。</li>
+    <li><b>プロパティパネルの 2 つのタブ</b>：<b>General</b> には Route to があり、Task 1 で使います。<b>Goal &amp; deadline</b> で SLA を設定し、Task 2 で使います。2 つの Task では、同じパネルでタブを何度も切り替えます。</li>
+  </ul>
+  <div class="box">
+    <b>ステップの名前は 05 で作ったものと完全には同じではない。インスタンスを正とする</b>
+    <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-4">05</a> では承認のステップを Validate request information、プロセスを Validate request と名付けました。この Challenge のインスタンスは Academy があらかじめ用意したもので、受け入れ表にはステップ <code>Validate request</code> と書かれています。名前を変える必要はなく、どちらが正しいかで悩む必要もありません：<b>Validation ステージにある Approve/Reject のステップがそれです</b>。
+  </div>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 Validation ステージに Manager ペルソナを関連付ける</h3>
+  <h4>操作手順（公式ドキュメント Associating Personas with Case Types）</h4>
+  <ol>
+    <li>Lifecycle のビューで、<b>Validation</b> ステージの下にある <b>Personas &amp; Channels</b> の領域を見ます。</li>
+    <li>すでに <b>Manager</b> が表示されていれば、この受け入れ基準は満たされているので、1.3 に進みます。</li>
+    <li>なければ <span class="kbd">Add Persona</span> をクリックし、Personas の一覧から既存の <b>Manager</b> を選びます。一覧にないときだけ New Persona で新しく作ります：Persona name に <code>Manager</code> と入力し、アイコンを選んで Submit します。</li>
+    <li><span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>ペルソナをステージに付けるのは「設計上の宣言」</b>です。公式ドキュメントの原文では、ペルソナを関連付けるのは「Microjourney の参加者をはっきり見えるようにする」ためで、作られるのはペルソナとケースタイプの間の<b>下書きの関係</b>です。本当に効くようにするには、さらにペルソナにチャネル（ポータル）へのアクセス権を与える必要があります。</li>
+    <li><b>タスクの流れる先は決めない</b>。Manager を Validation に付けても、Validate request が自動でマネージャーのやること一覧に出てくるわけではありません。タスクがどこへ行くかは、1.3 の Route to が決めます。受け入れ表が 2 つを別々に確認するのはこのためです。</li>
+    <li><b>既定のチャネル</b>：公式ドキュメントによると、App Studio は新しく関連付けたペルソナに既定の web チャネル（アプリケーションの web チャネルの一覧のいちばん上のもの）を自動で付けます。この Challenge では変える必要はありません。</li>
+  </ul>
+  <div class="box tip">
+    <b>03 モジュールとのつながり</b>
+    <a href="03.Inviting-users-to-an-application.ja.html">03</a> で扱ったのは「本物の人をアプリケーションに招待してペルソナを指定する」こと、つまり<b>人 → ペルソナ</b>です。ここで扱うのは<b>ペルソナ → ステージ</b>です。2 本の線は実行時に出会います：Manager ペルソナを与えられた本物の人がログインすると、Manager に対応するポータルに入れ、マネージャーのキューにルーティングされたタスクが見えます。どちらか一方が欠けても、マネージャーには承認のタスクが見えません。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 ★ Validate request → GoGoRoad:Managers キュー</h3>
+  <p>まず理由から。Scenario には「マネージャー<b>たち</b>に承認の権限がある」とあり、これは特定の 1 人ではなくグループです。<a href="16.Routing-Assignments-to-users.ja.html#t1-2">16 モジュール</a>の判断の基準：<b>必ず特定の 1 人が行う → Specific user、チームの誰でもよい → Work Queue</b>。マネージャーのグループの中で手の空いている人が承認するので、Work Queue を選びます。</p>
+  <h4>操作手順（公式ドキュメント Requesting approval from users · 手順 5）</h4>
+  <ol>
+    <li>Validation ステージの <code>Validate request</code> ステップをクリックすると、プロパティパネルは <b>General</b> タブで開きます。</li>
+    <li><b>Route to</b> のドロップダウンを見つけます。今の値はおそらく Current user です。<b>Work Queue</b> に変えます。</li>
+    <li>下にキューを選ぶ欄が出てきます。一覧から <code>GoGoRoad:Managers</code> を選びます（または入力してから選びます）。<b>名前はコロンの前の部分も含めて完全でなければなりません</b>。受け入れ表にそう書かれています。</li>
+    <li><span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Route to の選択肢</th><th style="width:30%">タスクがどこへ行くか</th><th>この Challenge でそれを選ばない理由</th></tr>
+    <tr><td>Current user</td><td>前の手順を行った人自身のワークリスト</td><td>依頼を送った CSR が自分で自分を承認することになり、承認の意味がなくなる。これがまさに 05 から残った既定値。</td></tr>
+    <tr><td>Specific user</td><td>指定した人のワークリスト（ユーザー名、レポート先マネージャー、ケースの参加者で探せる）</td><td>「レポート先マネージャー」はもっともらしいが、GoGoRoad が求めているのはマネージャーの<b>グループ</b>で一緒に処理すること。あるマネージャーが休暇を取るとタスクが止まってしまう。</td></tr>
+    <tr><td><b>Work Queue</b></td><td>チームで共有するキューで、グループの誰でも取れる</td><td><b>これを選ぶ</b>。マネージャーたちは GoGoRoad:Managers キューを共有している。</td></tr>
+    <tr><td>Use business logic</td><td>条件にもとづいて実行時に決める</td><td>「金額がいくらを超えたらエスカレーション」のような条件はないので使わない。</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>ワークリスト vs ワークキュー</b>：ワークリストは「自分のやること一覧」で 1 人に 1 つ、ワークキューは「私たちのやることのプール」で、1 件取るとそれは取った人のワークリストに入ります。マネージャーはログインすると、<b>Work Queues</b> のナビゲーション項目で GoGoRoad:Managers キューを見て、Get next work をクリックするか、どれか 1 件を直接開きます。</li>
+    <li><b>承認のステップは、アプリケーションにアカウントがある人にしかルーティングできない</b>：公式ドキュメントの Note です。ワークキューでも同じで、キューの裏には 1 つのワークグループがあり、グループには本物のユーザーがいる必要があります。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ ペルソナと Route to の役割分担を一言で</b>
+    <b>ペルソナは「この段階は誰の仕事か」を言い、Route to は「このタスクを今、誰のかごに入れるか」を言う。</b>前者は設計図の上の注記、後者は実行時の動作です。Academy が両方を設定させるのは、ペルソナだけを設定してもタスクは動かず、Route to だけを設定しても設計図から参加者がわからないからです。試験で「承認のタスクをマネージャーのやること一覧に出すにはどうするか」と聞かれたら、答えはペルソナではなく Route to です。
+  </div>
+  <div class="box extra">
+    <b>補足 1：Route to の一覧になぜすでに GoGoRoad:Managers があるのか（原ページに説明なし）</b>
+    Pega Platform の標準的な動作と <a href="03.Inviting-users-to-an-application.ja.html">03 モジュール</a>の説明によると、App Studio でペルソナを新しく作ると、対応するワークキューが自動で 1 つ作られ、名前の付け方は「アプリケーション名:グループ名」が慣例です。インスタンスでは Manager ペルソナがとっくにあるので、そのキュー GoGoRoad:Managers もすでにあり、一覧から選ぶだけです。Work Queue を選んだ後の入力欄はオートコンプリートの欄で、<code>Man</code> と打てば絞り込めます。一覧にまったくなければ、この Challenge のインスタンスにログインしていないということです。
+  </div>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 CSR キューを作って Select service provider をルーティング</h3>
+  <p>1.3 と同じ操作で、手順が 1 つ増えるだけです：CSR のキューは<b>まだない</b>ので、Route to の中でその場で作ります。</p>
+  <h4>操作手順（公式ドキュメント Assigning tasks to users · 手順 4 + Note）</h4>
+  <ol>
+    <li>Service ステージの <code>Select service provider</code> ステップをクリックし、プロパティパネルの <b>General</b> タブを開きます。</li>
+    <li><b>Route to</b> を <b>Work Queue</b> に変えます。</li>
+    <li>キューを選ぶ欄に CSR のキューが見つからないので、選ぶ欄の中の <b>Create Work Queue</b> をクリックします（もう 1 本のドキュメントでは <b>Define new Queue</b> と呼ばれ、同じ入口です。補足 2 を参照）。</li>
+    <li>新しいキューの名前に <code>CSR</code> と入力します。Submit / 確定します。</li>
+    <li>Route to の下に今 CSR のキューが表示されていることを確かめます。<span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>キューを新しく作るときにシステムが自動で補う 2 つのもの</b>（公式ドキュメントの Note の原文）：<b>組織の情報</b>（Org、Div、Unit）はアプリケーションからコピーされ、<b>ワークグループ</b>は今操作している人が属するワークグループになります。つまり、Dev Studio で組織の構造を入力する必要はなく、App Studio が代わりに決めてくれています。</li>
+    <li><b>ワークキューとワークグループの関係</b>：キューは 1 つのワークグループに属し、グループのユーザーだけがキューのタスクを見られます。新しく作った CSR キューは author のワークグループに付くので、練習ではこれで十分です。本物のプロジェクトでは、CSR のユーザーがみなこのグループにいることを確かめる必要があり、そうでないとタスクがキューに入っても誰にも見えません。</li>
+    <li><b>CSR という名前</b>：受け入れ表の文字はまさに "a CSR Work Queue" なので、そのとおり <code>CSR</code> と入力します。Managers のキューをまねて GoGoRoad: の前の部分を自分で付けないでください。採点は受け入れ表の文字で照合されます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：キューを新しく作る入口の見た目と、2 本のドキュメントで呼び方が違う理由</b>
+    Pega Platform '25 の App Studio の標準的な画面では、Route to で Work Queue を選ぶと出てくるのは<b>検索できるドロップダウン</b>で、一覧の最後（または存在しない名前を入力したとき）に「新規作成」の選択肢があります。ドキュメント Assigning tasks to users では <b>Create Work Queue</b>、ドキュメント Requesting approval from users では <b>Define new Queue</b> と呼ばれています。2 本は更新日が違うので、画面に見えた文字のほうをクリックしてください。働きは同じです：キューの名前だけを入力する小さなダイアログが開き、ほかは上の Note のとおり自動で補われます。作るとすぐに今のステップのルーティング先になり、同時にほかのステップのキューの一覧にも出てきます。
+  </div>
+  <div class="box tip">
+    <b>16 モジュールとのつながり：1.3 と 1.4 を並べると 16 の 1.5 になる</b>
+    <a href="16.Routing-Assignments-to-users.ja.html#t1-5">16 の 1.5</a> ではワークキューとワークグループを扱い、例は給与部門の支払いのキューでした。この Challenge では 2 回行います：1 回は既製のキューを使い、1 回は新しく作ります。終わったら 16 の「Worklist vs Work Queue」の対比表で「誰のものか / Route to で何を選ぶか / 誰が取れるか」を一通り照らし合わせれば、つながります。
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 保存、プレビュー、トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ケースタイプの右上に未保存の表示がないことを確かめます。あれば <span class="kbd">Save</span> をクリックします。</li>
+    <li>Validate request をクリックし、General タブの Route to が Work Queue · GoGoRoad:Managers になっていることを、Select service provider をクリックし、Work Queue · CSR になっていることを確かめます。</li>
+    <li>Validation ステージの下に Manager が表示されていることを確かめます。</li>
+    <li>任意：<span class="kbd">Preview</span> でケースを一通り進めます。Create ステージのフォームを入力すると、ケースは Validation に入って止まり、フォームの領域にタスクがキューに割り当てられたことが表示されます。author が Managers のグループにいるとは限らないので、承認のフォームが見えないのは正常です。<b>受け入れ基準では実行しての確認は求められていません</b>。</li>
+  </ol>
+  <div class="box">
+    <b>公式ドキュメントの IMPORTANT</b>
+    テストには <b>Preview</b> を使い、<b>Save and run は使わないでください</b>。ケースタイプを何度も保存すると、何も変えていなくても、ほかの開発者の作業を上書きしてしまうことがあります。
+  </div>
+  <div class="box extra">
+    <b>よくある間違いの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">現象</th><th>原因と対処</th></tr>
+      <tr><td>Validation に Manager ペルソナを加えただけで、Route to を変えていない</td><td>ペルソナをルーティングだと思い込んでいる。1.3 に戻り、Route to を必ず Work Queue に変える。2 つの受け入れ基準は別々に確認される。</td></tr>
+      <tr><td>Route to で Specific user → レポート先マネージャーを選んだ</td><td>業務の上では筋が通るが、受け入れ表が求めているのは Work Queue GoGoRoad:Managers。変え直す。</td></tr>
+      <tr><td>キューの名前を Managers や GoGoRoad Managers と入力した</td><td>一覧から既存の <code>GoGoRoad:Managers</code> を<b>選ぶ</b>必要があり、同じ名前のものを手で打って新しく作ってはいけない。手で打つと空のキューが新しくできる。</td></tr>
+      <tr><td>CSR のキューの名前を GoGoRoad:CSR や CSRs と入力した</td><td>受け入れ表の文字は CSR。削除して作り直すか、<code>CSR</code> に名前を変える。</td></tr>
+      <tr><td>プロパティパネルに Route to が見つからない</td><td>クリックしたのがアサインメントではない。プロセス名やステージではなく、Approve/Reject か Collect information の種類のステップを選んでいるか確かめる。</td></tr>
+      <tr><td>Route to を変えた後も、プレビューでまだ自分が承認している</td><td>Save していないか、プレビューが古いケースを使っている。保存してから、もう一度プレビューで新しいケースを作る。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 確認テスト -->
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Validation ステージに Manager ペルソナを付けると、Validate request のタスクは自動でマネージャーのやること一覧に出てきますか？なぜですか？</summary>
+    <div class="ans"><b>出てきません。</b>ペルソナをステージに付けるのは設計上の参加者の宣言にすぎません（公式ドキュメント：下書きの関係）。タスクの流れる先はステップの <b>Route to</b> が決めるので、Work Queue → GoGoRoad:Managers に変える必要があります。</div></details>
+  <details class="quiz"><summary>Q2. マネージャーの承認で、Specific user → レポート先マネージャーではなく Work Queue を選ぶのはなぜですか？</summary>
+    <div class="ans">Scenario には「マネージャー<b>たち</b>に承認の権限がある」とあり、これはチームです。<b>グループの誰でも行えるなら Work Queue を使います</b>。Specific user を選ぶとタスクが特定のマネージャーのワークリストに固定され、その人が休暇を取るとタスクが止まってしまいます。</div></details>
+  <details class="quiz"><summary>Q3. Route to でワークキューを新しく作ると、システムは何と何を自動で決めてくれますか？</summary>
+    <div class="ans"><b>組織の情報</b>（Org / Div / Unit）はアプリケーションからコピーされ、<b>ワークグループ</b>は今操作している人が属するワークグループになります。これは公式ドキュメントの Note です。</div></details>
+  <details class="quiz"><summary>Q4. 正誤問題：Send email のような Automation のステップも、プロパティパネルで Route to を設定できる。</summary>
+    <div class="ans"><b>誤り</b>です。Route to があるのはアサインメント（人が行うステップ。Collect information、Approve/Reject など）だけです。Automation はシステムが実行するので、人には割り当てません。</div></details>
+  <details class="quiz"><summary>Q5.（補足）Route to で Work Queue を選ぶと、一覧になぜすでに GoGoRoad:Managers があり、CSR のキューはないのですか？</summary>
+    <div class="ans">プラットフォームの標準的な動作では、<b>ペルソナを新しく作ると対応するワークキューが自動で作られます</b>。インスタンスでは Manager ペルソナがとっくにあるので、キューも一緒にあります。CSR のキューはこの Challenge で自分で作るものなので一覧になく、Create Work Queue / Define new Queue をクリックする必要があります。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Configure an SLA <span class="en">2 つのアサインメントにアラームを付ける</span></h2>
+  <div class="meta">Task 2 に対応 · 約 15 分 · 原ページの小見出し：Acceptance criteria（2 つの SLA の表）/ Directions · 関係するモジュール：19 Completing work on time、20 Escalating late work
+    <a href="https://academy.pega.com/challenge/streamlining-case-workflows/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 2 文です：「受け入れ基準に沿って Validate request に SLA を作る。Select service provider に SLA を作る」。操作そのものは簡単で、同じパネルに 2 回入力するだけです。<b>難しいのは、8 つの数字が何を言っているのかを読み解くこと</b>なので、このページではまず 2.1 で数字をしっかり説明してから、パネルに入ります。</p>
+
+  <!-- 2.1 -->
+  <h3 id="t2-1">2.1 ★ まず受け入れ表の 8 つの数字を読み解く</h3>
+  <p>表 2 の Validate request で分解してみます。1 つの SLA は 1 本の時間の流れで、アサインメントが作られたその瞬間から数えます：</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">Start · 0 分</div><div class="who">タスクが GoGoRoad:Managers キューに入る</div><ul><li>Urgency = <b>10</b>（ケースの既定の初期値）</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Goal · 15 分</div><div class="who">マネージャーが承認を終えていてほしい</div><ul><li>Urgency +15 → <b>25</b></li><li>Notify <b>Assignee</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Deadline · 30 分</div><div class="who">これより遅いと遅延</div><ul><li>Urgency +25 → <b>50</b></li><li>Notify <b>Assignee and Manager</b></li></ul></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#868e96">起点</span>
+    <span style="--c:#1c7ed6">Goal のマイルストーン</span>
+    <span style="--c:#c2255c">Deadline のマイルストーン</span>
+  </div>
+  <h4>8 つの数字はそれぞれ何を意味するか</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">フィールド</th><th style="width:38%">意味</th><th>Validate request の値の読み方</th></tr>
+    <tr><td>Days + HH:MM:SS（Goal）</td><td>Start から数えて、どれくらいで終える<b>見込み</b>か</td><td>0 日 00:15:00 = 15 分。救援の依頼は待てないので、マネージャーは 15 分以内に承認すべき。</td></tr>
+    <tr><td>Days + HH:MM:SS（Deadline）</td><td>Start から数えて、<b>最長で</b>どれくらいか。過ぎると遅延</td><td>0 日 00:30:00 = 30 分。<b>Deadline も Start から数える</b>のであって、Goal からさらに 30 分ではない。</td></tr>
+    <tr><td>Increase urgency by（Goal）</td><td>Goal が来たときに Urgency をいくつ上げるか</td><td>+15。タスクはキューの中で 10 から 25 に浮かび上がる。</td></tr>
+    <tr><td>Increase urgency by（Deadline）</td><td>Deadline が来たときにさらにいくつ上げるか</td><td>+25。合計で 50 になり、キューの中でもかなり前のほうのタスクになる。</td></tr>
+    <tr><td>Action（Goal）</td><td>Goal が来たときに何をするか</td><td>Notify Assignee：行うべき本人にだけ知らせる。まずは穏やかに。</td></tr>
+    <tr><td>Action（Deadline）</td><td>Deadline が来たときに何をするか</td><td>Notify Assignee and Manager：その人のマネージャーにも一緒に知らせて、エスカレーションする。</td></tr>
+  </table>
+  </div>
+  <p>表 3 の Select service provider も同じ読み方です：10 → 20 → 40、10 分 / 15 分。<b>なぜ CSR のほうが時間が短く、増分も小さいのか？</b>サービス業者を選ぶのは CSR の日常の操作なので、もっと早くあるべきです。マネージャーの承認は情報を見て判断する必要があるので、時間を少し多めにしています。増分が小さいのは、CSR のキューにはもともと救援のタスクしかなく、どれか 1 件を高く上げすぎる必要がないからです。これは SLA を設計するときの「タスクどうしの相対的な優先度」の考え方で、<a href="19.Completing-work-on-time.ja.html#t1-4">19 の 1.4</a> で扱いました。</p>
+  <div class="box tip">
+    <b>★ 3 つのルールを覚えれば、数字の問題で間違えない</b>
+    ① <b>Goal と Deadline はどちらも Start から数える</b>ので、Deadline の時間は必ず Goal より長い。② <b>Urgency は足し算</b>で、起点は既定で 10、上限は 100。2 回の増分を足したものが最後の値になる。③ <b>アサインメントのレベルの SLA の起点は、タスクが割り当てられた瞬間</b>（公式ドキュメント：「タスクが割り当てられてからタスクが終わるまでの時間」）で、ケースが作られた瞬間ではない。Validate request の 15 分は、ケースが Validation ステージに入ったときから数え始める。
+  </div>
+  <div class="box tip">
+    <b>19 モジュールとのつながり：これは勤務表のあの時間の流れ</b>
+    <a href="19.Completing-work-on-time.ja.html#t1-2">19 の 1.2</a> では週ごとの勤務表で Start / Goal / Deadline を説明し、10 → 20 → 30 でした。この Challenge では分単位の救援の承認に変わり、10 → 25 → 50 です。構成は同じで、数字が変わっただけです。19 モジュールでは SLA を 5 つのレベルに付けられると書きましたが、この Challenge で使うのはそのうちの <b>Approval ステップ</b>と <b>Collect information ステップ</b>の 2 つで、どちらもアサインメントのレベルです。
+  </div>
+
+  <!-- 2.2 -->
+  <h3 id="t2-2">2.2 Validate request の Custom SLA</h3>
+  <h4>操作手順（公式ドキュメント Setting SLAs for Stages, Processes, and Steps）</h4>
+  <ol>
+    <li>Lifecycle のビューで、Validation ステージの <code>Validate request</code> ステップをクリックします。</li>
+    <li>プロパティパネルを <b>Goal &amp; deadline</b> タブに切り替えます。</li>
+    <li><b>Use Service-Level Agreement (SLA)</b> のドロップダウンで <b>Custom SLA</b> を選びます。パネルに Goal の領域と Deadline の領域が開きます。</li>
+    <li><b>Goal</b> の領域：Days に <code>0</code>、HH:MM:SS に <code>00:15:00</code>、Increase urgency by に <code>15</code> を入力します。</li>
+    <li>Goal の領域の <b>Action</b>：<b>Notify</b> を選び、通知の対象で <b>Assignee</b> にチェックを入れます。（対象の選び方は 2.4 を参照）</li>
+    <li><b>Deadline</b> の領域：Days に <code>0</code>、HH:MM:SS に <code>00:30:00</code>、Increase urgency by に <code>25</code> を入力します。</li>
+    <li>Deadline の領域の <b>Action</b>：<b>Notify</b> を選び、通知の対象で <b>Assignee</b> と <b>Manager</b> にチェックを入れます。</li>
+    <li><span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Custom SLA vs Existing SLA</b>：Custom はこのステップでその場で数字を書くもの、Existing は Dev Studio にある既存の SLA Rule を再利用するものです。受け入れ表ははっきり Custom SLA と書いているので、間違えると採点で認められません。Existing SLA の使い方は <a href="19.Completing-work-on-time.ja.html#t2-2">19 の 2.2</a> にあります。</li>
+    <li><b>HH:MM:SS の形式</b>：3 つの区切り、コロンで区切り、それぞれ 2 けたです。15 分は <code>00:15:00</code> です。入力欄は 3 つの小さな欄の場合も、マスク付きの 1 つの欄の場合もありますが、どちらでも真ん中の区切りが分です。</li>
+    <li><b>Urgency の増分の範囲は 1 から 100</b> で、最後の Urgency は 100 を超えません。15 と 25 はどちらも範囲内です。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：ステップのレベルの Goal &amp; deadline パネルの上から下へのレイアウト</b>
+    Setting SLAs と Defining an escalation Action for an incomplete Assignment の 2 本のドキュメントの手順を合わせると、Pega Platform '25 の App Studio の標準的な画面では、アサインメントのプロパティパネルのこのタブは次のとおりです：
+    <ol>
+      <li><b>Use Service-Level Agreement (SLA)</b> のドロップダウン：Custom SLA / Existing SLA。（ステップのレベルには、ケースのレベルにある Never と "Calculate time from the start of" はありません。）</li>
+      <li><b>Goal</b> の領域：<b>Days</b> と <b>HH:MM:SS</b> が 1 行、<b>Increase urgency by</b> が 1 行、それから <b>Action</b> のドロップダウン（Notify / Reassign to / Resolve）。Notify を選ぶと通知の対象の複数選択が出てくる。</li>
+      <li><b>Deadline</b> の領域：構成は Goal の領域とまったく同じ。</li>
+    </ol>
+    <a href="19.Completing-work-on-time.ja.html#t2-4">19 の 2.4</a> で扱ったステージ / プロセスのレベルのパネルと比べると、そちらの通知の対象は Creator / Participants と Message の欄です。<b>アサインメントのレベルには Reassign to と Resolve の 2 つの動作が多くあり、通知の対象は Assignee / Manager のようなタスクに関わる役割です</b>。どちらも Goal &amp; deadline と呼ばれますが、内容はレベルによって少し違います。
+  </div>
+
+  <!-- 2.3 -->
+  <h3 id="t2-3">2.3 Select service provider の Custom SLA</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Service ステージの <code>Select service provider</code> ステップをクリックし、プロパティパネルを <b>Goal &amp; deadline</b> に切り替えます。</li>
+    <li>Use Service-Level Agreement (SLA) で <b>Custom SLA</b> を選びます。</li>
+    <li><b>Goal</b> の領域：Days <code>0</code>、HH:MM:SS <code>00:10:00</code>、Increase urgency by <code>10</code>、Action：Notify → <b>Assignee</b>。</li>
+    <li><b>Deadline</b> の領域：Days <code>0</code>、HH:MM:SS <code>00:15:00</code>、Increase urgency by <code>20</code>、Action：Notify → <b>Assignee</b> と <b>Manager</b>。</li>
+    <li><span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>アサインメントごとにそれぞれの SLA を設定する</b>。1.3 と 1.4 では 2 つのステップを 2 つの別々のキューにルーティングし、2.2 と 2.3 ではそれぞれに SLA を 1 つずつ設定しました。2 つの SLA は互いに影響しません：Validate request が時間を過ぎても、Select service provider の Urgency は変わりません。</li>
+    <li><b>Urgency が影響するのはキューの中の並び順</b>。CSR のキューに Select service provider のタスクが何件かあるとき、goal を過ぎたもの（20）は入ったばかりのもの（10）より前に並び、<a href="19.Completing-work-on-time.ja.html#t1-4">Get Next Work</a> はそれを先に取ります。これが SLA の「受け身の催促」の仕組みです。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>表 2 · Validate request（マネージャー）</h4>
+      <p>15 min / 30 min　·　+15 / +25　·　10 → 25 → 50<br>承認は情報を見て判断する必要があるので、時間を少し多めに、増分も少し大きくして、時間を過ぎた承認がマネージャーのキューではっきり目立つようにする。</p>
+    </div>
+    <div class="card">
+      <h4>表 3 · Select service provider（CSR）</h4>
+      <p>10 min / 15 min　·　+10 / +20　·　10 → 20 → 40<br>日常の操作なので早くあるべき。CSR のキューには同じ種類のタスクしかないので、増分は少し小さめにし、高く上げすぎない。</p>
+    </div>
+  </div>
+
+  <!-- 2.4 -->
+  <h3 id="t2-4">2.4 ★ Action：Notify で誰に知らせるか</h3>
+  <p>この手順は、初心者がいちばん「そのとおりに入力したが、何を入力したのかわからない」となりやすいところです。受け入れ表の "Notify Assignee" と "Notify Assignee and Manager" は、パネルの 2 つの部品に対応します：<b>Action のドロップダウンで Notify を選び</b>、それから<b>通知の対象で人にチェックを入れる</b>。</p>
+  <h4>操作手順（公式ドキュメント Defining an escalation Action for an incomplete Assignment · 手順 5）</h4>
+  <ol>
+    <li>Goal の領域の <b>Action</b> の一覧で <b>Notify</b> をクリックします。</li>
+    <li>通知の対象の選択が出てくるので、<b>Assignee</b> にチェックを入れます（ドキュメントの例では Manager にチェックを入れていますが、この Challenge の Goal では Assignee だけにチェックを入れます）。</li>
+    <li>Deadline の領域で繰り返します：Action で Notify を選び、対象で <b>Assignee</b> と <b>Manager</b> の 2 つにチェックを入れます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Action の選択肢</th><th style="width:38%">何をするか</th><th>この Challenge</th></tr>
+    <tr><td><b>Notify</b></td><td>選んだ人にメールで知らせる。例えば Manager</td><td><b>2 か所ともこれを使う</b>。goal では本人にだけ、deadline ではマネージャーも加えて知らせる。</td></tr>
+    <tr><td>Reassign to</td><td>タスクを指定したユーザーやワークキューに移す</td><td>使わない。ただ、これは「マネージャーが承認しなければ別のグループに回す」やり方なので、覚えておく価値がある。</td></tr>
+    <tr><td>Resolve</td><td>ケースをそのまま解決し、ステータス（Resolved-Withdrawn など）を指定する</td><td>使わない。「時間を過ぎても応答がなければ取り下げとみなす」場面に向いている。</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>Assignee（割り当てられた人）</b>：タスクが今ワークリストにある人のことです。<b>タスクがまだキューにあって誰も取っていないとき、Assignee は空です</b>。Notify Assignee には具体的な受信者がいません。これも deadline で Manager を加える理由です：少なくとも誰かには届きます。</li>
+    <li><b>Manager（マネージャー）</b>：割り当てられた人のマネージャーで、「Manager ペルソナを持つ全員」ではありません。どう見つけるかは補足 4 を参照してください。</li>
+    <li><b>まず穏やかに、それから強く</b>：goal が来たら本人に知らせ、deadline が来たらマネージャーに知らせる。2 つの SLA はどちらもこのパターンです。本物のプロジェクトでは、deadline の後もさらに <a href="20.Escalating-late-work.ja.html">20 モジュール</a>の passed deadline で繰り返し催促できますが、それは Dev Studio でしか設定できず、この Challenge では扱いません。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 4：Notify の "Manager" は何をもとに見つけるのか</b>
+    Pega Platform の標準的な動作では、各ユーザー（オペレーター）のレコードに <b>Reports to</b>（レポート先）のフィールドがあり、Notify Manager が探すのは<b>Assignee の Reports to</b> です。これは 16 モジュールの Specific user にある「前の手順を行った人のレポート先マネージャー」と同じデータです。そのため、タスクをあるマネージャーが取った後に deadline を過ぎると、通知を受け取るのは<b>そのマネージャーの上司</b>で、Managers のグループのほかのマネージャーではありません。Assignee の Reports to が入っていなければ、Manager への通知には受信者がいません。練習用のインスタンスでは気にしなくてよいですが、本物のプロジェクトでは本番の前にユーザーのレコードのレポート関係を確認する必要があります。
+  </div>
+  <div class="box">
+    <b>この節では公式ドキュメントにもとづいて 1 か所を確認した</b>
+    アサインメントのレベルのパネルの Action のドロップダウンには、Notify / Reassign to / Resolve の 3 つが<b>あります</b>。出典は Defining an escalation Action for an incomplete Assignment です。<a href="19.Completing-work-on-time.ja.html#t2-1">19 ページの補足 3</a> では、もともとステージ / プロセスのレベルのドキュメントから「パネルには Reassign、Resolve は見えない」と推測していましたが、その説明はステージ / プロセスのレベルでだけ成り立つので、訂正しました。
+  </div>
+
+  <!-- 2.5 -->
+  <h3 id="t2-5">2.5 保存、プレビュー、トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><span class="kbd">Save</span> をクリックし、未保存の表示がないことを確かめます。</li>
+    <li>2 つのステップをそれぞれクリックし、Goal &amp; deadline タブで表 2、表 3 の 8 つの値を 1 つずつ照らし合わせます。特に HH:MM:SS の分の位置を見ます。</li>
+    <li>任意：<span class="kbd">Preview</span> で新しいケースを作って Validation まで進めます。公式ドキュメントによると、実行時には<b>フォームのヘッダーに残り時間が表示される</b>ので、カウントダウンが見えれば SLA が効いています。15 分待って Urgency の変化を見るのは現実的ではなく、受け入れ基準でも求められていません。</li>
+    <li>Challenge のページに戻り、3 つの受け入れ表で照らし合わせてから提出します。</li>
+  </ol>
+  <div class="box extra">
+    <b>よくある間違いの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">現象</th><th>原因と対処</th></tr>
+      <tr><td>15 分を <code>15:00:00</code> と入力した</td><td>それは 15 時間。HH:MM:SS の 3 つの区切りのうち<b>真ん中</b>が分なので、<code>00:15:00</code> に直す。</td></tr>
+      <tr><td>Days を空のままにした</td><td>受け入れ表には Days: 0 とあるので、<code>0</code> を入力する。空と 0 が採点で同じ扱いになるとは限らないので、表のとおりに入力する。</td></tr>
+      <tr><td>Deadline を <code>00:15:00</code> と入力した（Goal からさらに 15 分だと思った）</td><td>Deadline も <b>Start から数える</b>ので、Validate request は 00:30:00。</td></tr>
+      <tr><td>Existing SLA を選んだ</td><td>受け入れ表が求めているのは <b>Custom SLA</b>。変え直して数字を入力し直す。</td></tr>
+      <tr><td>Goal の Notify でも Manager にチェックを入れた</td><td>Goal では <b>Assignee</b> だけ、Deadline で Assignee and Manager。多くても少なくても誤り。</td></tr>
+      <tr><td>Increase urgency by を 2 つのステップで逆に入力した</td><td>Validate request は 15 / 25、Select service provider は 10 / 20。表 2、表 3 で 1 つずつ照らし合わせる。</td></tr>
+      <tr><td>SLA をプロセスやステージに設定した</td><td>受け入れ表が言っているのは<b>ステップ</b>。ステップ名をクリックしてからプロパティパネルのタイトルを見て、Validation ステージや Assign service provider プロセスではなく、Validate request / Select service provider であることを確かめる。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 確認テスト -->
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Validate request の Urgency は、Start、Goal が来たとき、Deadline が来たときに、それぞれいくつですか？</summary>
+    <div class="ans">既定の起点は <b>10</b>、Goal が来て +15 = <b>25</b>、Deadline が来て +25 = <b>50</b> です。Urgency は足し算で、上限は 100 です。</div></details>
+  <details class="quiz"><summary>Q2. Validate request の Deadline は 00:30:00 です。この 30 分はいつから数えますか？</summary>
+    <div class="ans"><b>アサインメントが割り当てられた瞬間</b>（ケースが Validation ステージに入り、タスクがキューに入ったとき）から数えます。Goal が来てからさらに数えるのでも、ケースが作られたときから数えるのでもありません。Goal と Deadline はどちらも同じ Start から出発します。</div></details>
+  <details class="quiz"><summary>Q3. goal が来たときに Notify Assignee しますが、タスクがまだ GoGoRoad:Managers キューにあって誰も取っていなければ、どうなりますか？</summary>
+    <div class="ans">Assignee は<b>空</b>なので、この通知には具体的な受信者がいません。それでも Urgency は +15 されて、タスクはキューの中で浮かび上がります。これがまさに deadline で <b>Manager</b> を加える理由です。</div></details>
+  <details class="quiz"><summary>Q4. ステップのレベルの Goal &amp; deadline パネルの Action のドロップダウンには、どの 3 つがありますか？この Challenge ではどれを使いましたか？</summary>
+    <div class="ans"><b>Notify、Reassign to、Resolve</b> です。この Challenge では 4 か所（2 つのステップ × goal / deadline）すべてで <b>Notify</b> を使います。</div></details>
+  <details class="quiz"><summary>Q5.（補足）Notify Manager は誰に送られますか？Managers のキューのマネージャー全員ですか？</summary>
+    <div class="ans">違います。プラットフォームの標準的な動作では、Manager とは <b>Assignee のユーザーのレコードの Reports to フィールドが指す人</b>、つまり割り当てられた人の直属の上司です。タスクを取ったのがマネージャー A なら、時間を過ぎた通知は A の上司に送られます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Assignment</td><td>アサインメント</td><td>人が行う必要があり、実行時にそこで止まって人を待つステップ。Collect information と Approve/Reject はどちらもそう。</td></tr>
+    <tr><td>Route to</td><td>ルーティング先</td><td>アサインメントのプロパティパネルの General タブにあるドロップダウンで、タスクを誰のかごに入れるかを決める。</td></tr>
+    <tr><td>Current user</td><td>現在のユーザー</td><td>前の手順を行った人自身。05 から残った既定値で、今回変える。</td></tr>
+    <tr><td>Specific user</td><td>特定のユーザー</td><td>ユーザー名、レポート先マネージャー、ケースの参加者で 1 人を指定し、タスクはその人のワークリストに入る。</td></tr>
+    <tr><td>Work Queue</td><td>ワークキュー</td><td>チームで共有するタスクのプールで、グループの誰でも取れる。Dev Studio での古い呼び方は Workbasket。</td></tr>
+    <tr><td>Work Group</td><td>ワークグループ</td><td>1 つのワークキューを持つ職能をまたぐチーム。キューを新しく作ると、操作している人が属するグループになる。</td></tr>
+    <tr><td>Worklist</td><td>ワークリスト</td><td>1 人のやること一覧で、ポータルでは My Work と呼ぶ。</td></tr>
+    <tr><td>Create Work Queue / Define new Queue</td><td>キューを新しく作る</td><td>Route to のキューの一覧にある新規作成の入口で、2 本のドキュメントで呼び方が違う。</td></tr>
+    <tr><td>Persona</td><td>ペルソナ</td><td>ステージに付けて参加者を宣言する。App Studio の概念で、Dev Studio では Access Group にあたる。</td></tr>
+    <tr><td>Personas &amp; Channels</td><td>ペルソナとチャネル</td><td>Lifecycle のビューで各ステージの下にある領域で、Add Persona はここにある。</td></tr>
+    <tr><td>Service-Level Agreement (SLA)</td><td>サービスレベルアグリーメント</td><td>goal + deadline + Urgency の増分 + エスカレーションのアクションをまとめた設定。</td></tr>
+    <tr><td>Custom SLA</td><td>カスタムの SLA</td><td>ステップでその場で数字を入力する。Existing SLA は Dev Studio の SLA Rule を再利用する。</td></tr>
+    <tr><td>Goal / Deadline</td><td>目標 / 期限</td><td>どちらも Start から数え、それぞれ 1 回だけ起こる。Deadline の時間は必ず Goal より長い。</td></tr>
+    <tr><td>Increase urgency by</td><td>緊急度の増分</td><td>マイルストーンが来たときに Urgency に足す数で、1 から 100。</td></tr>
+    <tr><td>Urgency</td><td>緊急度</td><td>0 から 100 の数値で、ワークリスト / ワークキューの中のタスクの並び順を決める。既定の起点は 10。</td></tr>
+    <tr><td>Escalation Action</td><td>エスカレーションのアクション</td><td>マイルストーンが来たときに自動で行うこと：Notify / Reassign to / Resolve。</td></tr>
+    <tr><td>Assignee</td><td>割り当てられた人</td><td>タスクが今ワークリストにある人。タスクがまだキューにあるときは空。</td></tr>
+    <tr><td>Manager（Notify の対象）</td><td>マネージャー</td><td>Assignee のユーザーのレコードの Reports to が指す人で、ペルソナではない。</td></tr>
+    <tr><td>Get next work</td><td>次の作業を取得</td><td>キューから Urgency がいちばん高いタスクを自分のワークリストに取る。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Persona（ステージに付ける） vs Route to（ステップに付ける）</h4>
+      <p>ペルソナは設計上の宣言：「この段階はマネージャーの仕事」で、タスクの流れる先は変えません。Route to は実行時の動作：「このタスクをマネージャーのキューに入れる」です。受け入れ表は 2 つを別々に確認するので、一方をしても他方をしたことにはなりません。</p>
+    </div>
+    <div class="card">
+      <h4>既存のキューを選ぶ vs キューを新しく作る</h4>
+      <p>GoGoRoad:Managers はすでにあるので、一覧から<b>選ぶ</b>必要があり、手で打つと同じ名前の空のキューができてしまいます。CSR はないので、Create Work Queue をクリックして新しく作る必要があり、名前は受け入れ表のとおり <code>CSR</code> と入力します。</p>
+    </div>
+    <div class="card">
+      <h4>Goal vs Deadline</h4>
+      <p>どちらもアサインメントが割り当てられた瞬間から数え、それぞれ 1 回だけ起こります。Goal は「望み」、Deadline は「最低ライン」なので、Deadline のほうが時間も増分も大きくなります。Deadline の時間を書くときに、Goal から続けて数えないでください。</p>
+    </div>
+    <div class="card">
+      <h4>Notify Assignee vs Notify Manager</h4>
+      <p>Assignee はタスクを今持っている人で、キューで誰も取っていなければ空です。Manager は Assignee の Reports to で、Managers のキューの全員ではありません。goal では前者だけに、deadline では両方に知らせます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Self-check</span></h2>
+  <p>Challenge は自動で採点されるので、提出する前にこのチェックリストで一通り確認しましょう。</p>
+
+  <h3>Task 1 · ルーティングとペルソナ</h3>
+  <ul>
+    <li>☐ Validation ステージの下の Personas &amp; Channels に <b>Manager</b> が表示されている。</li>
+    <li>☐ <b>Validate request</b> ステップの General タブ：Route to = <b>Work Queue</b>、キュー = <b>GoGoRoad:Managers</b>（コロンの前の部分を含み、一覧から選んだもの）。</li>
+    <li>☐ キューの一覧に <b>CSR</b> という名前のワークキューがある（自分で作ったもので、名前に前の部分も複数形もない）。</li>
+    <li>☐ <b>Select service provider</b> ステップの General タブ：Route to = <b>Work Queue</b>、キュー = <b>CSR</b>。</li>
+    <li>☐ 余計なキューを間違えて作っていない（例えば手で打ってできた 2 つ目の Managers）。</li>
+  </ul>
+
+  <h3>Task 2 · Validate request の SLA</h3>
+  <ul>
+    <li>☐ Goal &amp; deadline タブ：Use SLA = <b>Custom SLA</b>。</li>
+    <li>☐ Goal：Days <b>0</b>、HH:MM:SS <b>00:15:00</b>、Increase urgency by <b>15</b>、Action Notify → <b>Assignee</b>（これだけにチェック）。</li>
+    <li>☐ Deadline：Days <b>0</b>、HH:MM:SS <b>00:30:00</b>、Increase urgency by <b>25</b>、Action Notify → <b>Assignee</b> + <b>Manager</b>。</li>
+  </ul>
+
+  <h3>Task 2 · Select service provider の SLA</h3>
+  <ul>
+    <li>☐ Goal &amp; deadline タブ：Use SLA = <b>Custom SLA</b>。</li>
+    <li>☐ Goal：Days <b>0</b>、HH:MM:SS <b>00:10:00</b>、Increase urgency by <b>10</b>、Action Notify → <b>Assignee</b>。</li>
+    <li>☐ Deadline：Days <b>0</b>、HH:MM:SS <b>00:15:00</b>、Increase urgency by <b>20</b>、Action Notify → <b>Assignee</b> + <b>Manager</b>。</li>
+  </ul>
+
+  <h3>保存</h3>
+  <ul>
+    <li>☐ ケースタイプを Save し、右上に未保存の表示がない。</li>
+    <li>☐ SLA はプロセスやステージではなく、<b>ステップ</b>に設定してある。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>つづりと形式の落とし穴</b>
+    今回は新しく付ける名前がほとんどなく、落とし穴は形式に集中しています：<b>GoGoRoad:Managers</b>（コロン、複数形の s、一覧から選ぶ）、<b>CSR</b>（大文字 3 文字、前の部分なし）、<b>00:15:00</b>（分は真ん中の区切り）、<b>Days は空にせず 0 を入力</b>。Notify のチェックは goal で 1 つ、deadline で 2 つです。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="24.Collaboration-with-users.ja.html">24. Module "Collaboration with users"</a>。<a href="21.Sending-emails-during-Case-processing.ja.html">21</a> から 24 ではメール、チーム、協力しての開発、ユーザーとのコラボレーションを扱います。この Challenge はそれらに直接は依存しないので、飛ばしてここに来ても問題ありません。</li>
+    <li><b>ルートの次の項目</b>：<a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26. Module "Modular architecture and enterprise reuse"</a>（2 Topics、20 min）。ここから Dev Studio とルールの再利用に入り、次のひとまとまりの出発点になります。このページで設定した SLA や、ルーティング先のワークキューは、どちらもそのページの 2.3 にある「relevant record として印を付けられる」ルールの種類に入ります。</li>
+    <li><b>この Challenge が属する Mission</b>：System Architect v8。</li>
+    <li><b>名前について</b>：16 / 17 / 19 / 20 の 4 つのモジュールのページでおすすめされている練習は、それぞれ Routing work to users v8、Approving work v8、Enforcing Service-Level Agreements v8、Escalating late work v7 で、どれもこのルートにはありません。ルート表では 15 から 24 の間にこの Challenge 1 つだけを置き、ルーティング、承認、SLA の 3 つをまとめて練習させています。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（今回変える 2 つのステップはそこで作った。1.4 で残した Current user の既定値を今回変える）、
+      <a href="16.Routing-Assignments-to-users.ja.html">16. Routing Assignments to users</a>（Route to の 4 つの選択肢、ワークリストとワークキュー、ワークグループ。このページの 1.3 / 1.4 の概念はすべてここから）、
+      <a href="17.Designing-an-approval-Process.ja.html">17. Designing an approval Process</a>（Approve/Reject ステップの Routing と Flow。今回は Routing だけを触る）、
+      <a href="19.Completing-work-on-time.ja.html">19. Completing work on time</a>（Start / Goal / Deadline、Urgency の計算、3 種類のエスカレーションのアクション。このページの 2.1 のもと）、
+      <a href="20.Escalating-late-work.ja.html">20. Escalating late work</a>（deadline の後も繰り返し催促したいときは、そこで扱う passed deadline。この Challenge では使わない）、
+      <a href="03.Inviting-users-to-an-application.ja.html">03. Inviting users to an application</a>（ペルソナにはワークキューが自動で付く。GoGoRoad:Managers がなぜすでにあるのかの説明）、
+      <a href="18.Cascading-approvals.ja.html">18. Cascading approvals</a>（1 段階の承認で足りないときに、1.3 の Route to を多段階に広げる）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="22.Creating-and-managing-teams-of-users.ja.html">22. Creating and managing teams of users</a>（ワークグループとキューのメンバーの管理。1.4 の「CSR のユーザーがこのグループにいるか」という問題を補う。そのページの 1.3 / 1.4 を参照）、<a href="21.Sending-emails-during-Case-processing.ja.html">21. Sending emails during Case processing</a>（Notify 以外の独自のメール）、<a href="27.Creating-a-Rule.ja.html">27. Creating a Rule</a>（Existing SLA の裏にある SLA Rule が Dev Studio でどう見えるか。そのページの 3.2 から 3.4 を参照）、<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html">28. Promoting rule reuse with relevant records</a>（Existing SLA のドロップダウンに一部の SLA が見えない理由）、<a href="36.Using-Conditions-and-optional-Actions.ja.html">36. Challenge "Using Conditions and optional Actions"</a>（次に Assistance Request を変える Challenge：このページの 1.3 でマネージャーにルーティングした Approve/Reject ステップを削除して自動の Decision に置き換え、1.2 で付けた Manager ペルソナも一緒に外す）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    受け入れの確認が終わったら、もう 10 分だけ使ってこれをやってみましょう：<b>Validate request の Route to を一時的に Current user に戻し、Preview で Validation まで進めて、承認のフォームが自分の目の前にそのまま出てくるのを見る。それから Work Queue に戻してもう一度 Preview し、ケースが止まり、フォームの領域にタスクがキューにあると表示されるのを見る。</b>2 回の比較は 1 分でできますが、「ペルソナはルーティングではない」という点はこれでもう混乱しなくなります。SLA の部分は 15 分待つ必要はなく、フォームのヘッダーに残り時間の表示があることを見れば十分です。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Streamlining Case Workflows」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

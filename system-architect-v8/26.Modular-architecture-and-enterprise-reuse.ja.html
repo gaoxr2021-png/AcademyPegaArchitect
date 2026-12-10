@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modular architecture and enterprise reuse</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Modular architecture and enterprise reuse</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="26.Modular-architecture-and-enterprise-reuse.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Modular reuse architecture</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 モジュール型のエンタープライズ再利用とは</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 5 つの段階でそれぞれ何が省けるか</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 再利用プログラムの 5 つの指針</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Situational Layer Cake：両立させたい 2 つの力</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 4 つの層の分け方と、実行時の選ばれ方</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 規範的な設計、Module と Built-on アプリケーション</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. Studio interoperability and the Reuse Library</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 2 つの Studio の役割分担</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 相互運用：一方が部品を作り、もう一方が組み立てる</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Relevant records：部品をどう「棚に並べる」か</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Reuse Library：企業全体の部品倉庫</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ガバナンス：再利用プログラムがやるべき 5 つのこと</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Modular architecture and enterprise reuse</h1>
+  <div class="cn">モジュール型アーキテクチャとエンタープライズ再利用 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">アーキテクチャ · 再利用</span>
+    <span class="tag">App Studio + Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>15 から 25 までは、どれも<b>1 つのアプリケーションの中</b>での作業でした：ルーティング、承認、SLA。このモジュールから視点が 1 段上がります：<b>1 つの企業に Pega のアプリケーションが何十もあるとき、それぞれが別々に作るのではなく、どうやって部品を共有させるか？</b>この問いへの Pega の答えは 3 つに分かれます：1 つの考え方（モジュール型のエンタープライズ再利用とその 5 つの指針）、1 つのアーキテクチャ（Situational Layer Cake、状況に応じた層のケーキ）、そして一組の道具（Dev Studio で部品を作り、App Studio で部品を組み立て、Reuse Library に部品をしまう）。このモジュールは概念だけの授業で、手を動かす操作はありませんが、27 から 28 でルールと relevant records を学ぶ前提であり、試験でもここの指針や層の名前がそのまま問われます。</p>
+
+  <div class="box tip">
+    <b>これまでのノートとのつながり</b>
+    このモジュールは、これまでの 3 つのノートで「軽く触れただけ」のことを正式に展開します：<a href="01.Low-code-defined.ja.html#t3-4">01 の 3.4「モジュール型の設計：ルールとレイヤー」</a>（そこでは 3 層を描きましたが、このページでは 4 層を描き、実行時の選ばれ方を説明します）、<a href="04.Pega-Center-out-architecture.ja.html#t1-3">04 の 1.3 の 5 つ目の原則「Manage variations」</a>（そこの紫の補足枠で Situational Layer Cake を予告しましたが、このページがその本文です）、<a href="01.Low-code-defined.ja.html#t4-4">01 の 4.4「再利用の範囲を広げる」</a>（Dev Studio と App Studio の役割分担。このページでその仕組み、relevant records を示します）。
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>アプリケーション開発でモジュール型の再利用がもたらす利点を（ライフサイクルの 5 つの段階ごとに）言える。</li>
+    <li>モジュール型のエンタープライズ再利用の<b>5 つの指針</b>を言える。</li>
+    <li>Situational Layer Cake と規範的な設計（prescriptive design）が、モジュール型の再利用をどう支えるかを説明できる。</li>
+    <li><b>Studio の相互運用</b>で Dev Studio と App Studio がそれぞれ果たす役割を言える。</li>
+    <li>Reuse Library が再利用できる資産の管理をどう助けるかを説明できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/modular-architecture-and-enterprise-reuse/v1/in/96211" target="_blank">Module: Modular architecture and enterprise reuse (v1)</a></td><td>—</td></tr>
+    <tr><td>1. Modular reuse architecture</td><td><a href="https://academy.pega.com/topic/modular-reuse-architecture/v1/in/96211/102526" target="_blank">Topic: Modular reuse architecture</a>（小見出し：Modular reuse architecture / Situational Layer Cake / Situational Layer Cake organization。Don Schuerman による 4 分 50 秒の動画あり）</td><td>5 min</td></tr>
+    <tr><td>2. Studio interoperability and the Reuse Library</td><td><a href="https://academy.pega.com/topic/studio-interoperability-and-reuse-library/v1/in/96211/102526" target="_blank">Topic: Studio interoperability and the Reuse Library</a>（小見出し：Studio interoperability / Relevant records / Reuse Library）</td><td>10 min</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える：Situational Layer Cake の 4 つの層</h3>
+  <p>モジュール全体はこの図を中心に展開します。下へ行くほど汎用的で、多くのアプリケーションに共有され、上へ行くほど具体的で、ある場面のためだけに働きます。実行時には、システムは<b>上から下へ「いちばん具体的な 1 つ」を探します</b>。</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Enterprise Layer（エンタープライズ層）</div><div class="d">プラットフォームの中核の機能 + 企業全体で共有する資産。例：全社で統一された認証のモジュール</div></div>
+    <div class="lvl process"><div class="t">Division Layer（事業部層）</div><div class="d">ある事業部の中で再利用するコンポーネント。例：保険事業部の保険金請求のプロセスで、その部門のすべてのアプリケーションが共有する</div></div>
+    <div class="lvl step"><div class="t">Application Layer（アプリケーション層）</div><div class="d">具体的なアプリケーション自身の実装で、下の 2 つの層の資産を呼び出し、さらに自分のワークフローを加える。例：カスタマーサービスのアプリケーション</div></div>
+    <div class="lvl" style="background:#e67700;margin-left:84px"><div class="t">Implementation Layer（実装層）</div><div class="d">ある展開の場面に向けたカスタマイズで、もとのアプリケーションは変えない。例：カスタマーサービスのアプリケーションのある地域版で、言語と現地の法規だけを調整する</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">4 つの層の英語名と順番は試験のポイントです。例も原ページにあるもので、定義を覚えるより例を覚えるほうが役に立ちます。</p>
+
+  <div class="box">
+    <b>このページの表記について</b>
+    本文は 2 つの Topic の文章と動画の書き起こしを根拠にしています。Topic 1 の Meeting モジュールの概念図と、Topic 2 の「App Studio / Dev Studio の相互運用」の番号付きの図はインタラクティブな図で取得できないため、1.6 と 2.2 で書き起こしとプラットフォームの標準的な動作から補い、紫の補足枠で示しています。Topic 2 の中の「認定試験の合格に重要」とされる 2 つの発展の Topic（<i>Relevant records and Studio interoperability</i>、<i>Reusable assets and the Reuse Library</i>）は、ログインしないとリンクが見えないので、このページでは取得していません。そのうち relevant records はルートの 28 番目の項目全体のテーマなので、そこで展開します。1.5 の最後で 4 つの層の名前と 01 モジュールの Organization / Framework という呼び方を対照させたのは、補足です。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1. Modular reuse architecture ================= -->
+<section class="topic" id="t1">
+  <h2>1. Modular reuse architecture <span class="en">モジュール型の再利用アーキテクチャ</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 5 分 · 原ページの小見出し：Modular reuse architecture / Situational Layer Cake（動画）/ Situational Layer Cake organization · 原ページの形式：本文 + 動画の書き起こし + アーキテクチャの概念図 1 枚 + インタラクティブな練習
+    <a href="https://academy.pega.com/topic/modular-reuse-architecture/v1/in/96211/102526" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 モジュール型のエンタープライズ再利用とは</h3>
+  <p><b>Modular enterprise reuse（モジュール型のエンタープライズ再利用）</b>は、1 つの開発のやり方です：アプリケーションごとにゼロから書くのではなく、<b>標準化された再利用できるコンポーネント</b>でアプリケーションを組み立てます。開発者が手にするのは<b>あらかじめ作られ、あらかじめテストされた</b>モジュールなので、速く、しかも企業全体のアプリケーションの動きがそろいます。</p>
+  <p>たとえ：家を建てることです。昔ながらのやり方では、家ごとに現場で壁を積み、床を打ちます。モジュール型のやり方では、工場で壁板と床板をあらかじめ作り、現場では組み立てるだけです。プレハブの部品は品質がそろっていて、専門の人が保守しているので、2 軒目は 1 軒目よりずっと早く建ちます。Pega の「プレハブの部品」は何か？原ページが名前を挙げています：<b>workflows（ワークフロー）、data（データ）、Decisions（デシジョン）、ケースタイプ、そのほかのルール</b>で、これらをローコードのモジュールにまとめます。</p>
+  <div class="box tip">
+    <b>この一文と 01 の関係</b>
+    <a href="01.Low-code-defined.ja.html#t3-4">01 の 3.4</a> ですでに述べたとおり、ルールをレイヤーにまとめるのはアプリケーションをまたいで再利用するためで、Ruleset が再利用の粒度の単位です。このモジュールで扱うのは、<b>この再利用をどうやって企業全体の当たり前にするか</b>で、どこかのチームがたまたま再利用するという話ではありません。そのため、キーワードがルール / Ruleset から「モジュール」「ガバナンス」「カタログ」へと上がっています。
+  </div>
+
+  <h3 id="t1-2">1.2 5 つの段階でそれぞれ何が省けるか</h3>
+  <p>原ページは、アプリケーション開発のライフサイクルの 5 つの段階ごとに、再利用がもたらす利点を挙げています。試験で「ある段階での再利用の利点は何か」と聞かれる可能性があるので、各段階の一文を対応させられるようにしておきましょう。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">段階</th><th style="width:36%">原ページの要点</th><th>なぜそうなるか</th></tr>
+    <tr><td><b>Design</b> 設計</td><td>既製のコンポーネントが計画の時間を短くする</td><td>「承認のフローをどんな形にするか」をゼロから話し合わずに、企業にある承認のモジュールを選べばよい。</td></tr>
+    <tr><td><b>Development</b> 開発</td><td>より早く作れ、コーディングの作業量が最小になる</td><td>組み立てるほうが作るより速い。</td></tr>
+    <tr><td><b>Testing</b> テスト</td><td>テスト済みのモジュールで<b>欠陥が減り、テストの範囲が狭くなる</b></td><td>モジュールはほかの場所ですでに動いているので、「つなぎ方が正しいか」だけをテストすればよく、モジュールの中をテストし直す必要はない。</td></tr>
+    <tr><td><b>Deployment</b> デプロイ</td><td>標準化されたコンポーネントで実装が簡単になる</td><td>コンポーネントのデプロイのやり方がわかっているので、1 回限りの手作業の手順がない。</td></tr>
+    <tr><td><b>Maintenance</b> 保守</td><td>共有のモジュールが更新されると、<b>それを使うすべてのアプリケーションが自動で更新を受け取る</b></td><td>これが再利用のいちばん大きな長期の利益：1 か所を直せば、すべての場所で効く。1.5 の「下の層を変えると上の層もついてくる」の直接の結果でもある。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-3">1.3 再利用プログラムの 5 つの指針</h3>
+  <p>原ページによると、<b>成功する再利用プログラム（reuse program）</b>を作るには 5 つの指針に従います。主語が「再利用プログラム」、つまり企業が再利用を進めることそのものであって、どれか 1 つのアプリケーションではないことに注意してください。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:26%">指針</th><th>意味</th><th style="width:30%">反対の姿</th></tr>
+    <tr><td>1</td><td><b>Interoperable</b><br>相互運用できる</td><td>アプリケーションをまたぎ、<b>開発環境をまたいで</b>一貫した部品を使う。「開発環境をまたいで」とは、App Studio と Dev Studio で同じ部品を使うことで、これが Topic 2 の内容のすべて。</td><td>A チームが Dev Studio で作ったものが、B チームの App Studio では見えず、使えない。</td></tr>
+    <tr><td>2</td><td><b>Updateable</b><br>更新できる</td><td>1 つのコンポーネントを単独で更新でき、<b>アプリケーション全体を止めない</b>。</td><td>共有の住所のチェックを 1 つ変えるのに、それを使う 10 個のアプリケーションをすべてリリースし直す。</td></tr>
+    <tr><td>3</td><td><b>Configurable</b><br>設定できる</td><td>設定で動きを調整し、<b>業務ロジックを書き直さない</b>。</td><td>別の部門で使うたびに、コピーしてコードを直す必要がある。</td></tr>
+    <tr><td>4</td><td><b>Modular</b><br>モジュール型</td><td>大きくて保守しにくい<b>一枚岩の層（monolithic layer）</b>を避ける。1 つの層に関係のない何百ものルールを詰め込むのは、層に分けていないのと同じ。</td><td>「エンタープライズ層」に何でも入れて、最後には誰も変えようとしなくなる。</td></tr>
+    <tr><td>5</td><td><b>Governed</b><br>統制されている</td><td>ガバナンスの組織を作る。原ページの例は <b>Pega Center of Excellence（CoE、センター・オブ・エクセレンス）</b>で、再利用できる資産を管理し、発展させ、品質を保証する。</td><td>誰でも共有のライブラリに物を放り込め、誰も取り下げや更新に責任を持たないので、ライブラリがすぐにゴミ捨て場になる。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>混同注意：この 5 つは 04 モジュールの 5 つではない</b>
+    <a href="04.Pega-Center-out-architecture.ja.html#t1-3">04 の 1.3</a> で扱ったのは、<b>Center-out の業務アーキテクチャの 5 つの原則</b>（Manage intelligence centrally / Focus on outcomes / Connect up to Channels / Connect down to data / Manage variations）で、<b>1 つのアプリケーションの中のロジックをどこに置くべきか</b>の話です。このページの 5 つは<b>モジュール型のエンタープライズ再利用の 5 つの指針</b>で、<b>企業が再利用を進めるときに守るべきルール</b>の話です。試験の問題にはどちらの組も出る可能性があるので、問題文が "Center-out" か "reuse program / modular reuse" かで見分けます。唯一の交わる点：Center-out の 5 つ目 Manage variations を実現する手段が、このページの 1.4 の Situational Layer Cake です。
+  </div>
+  <div class="box tip">
+    <b>覚え方</b>
+    最初の 4 つは<b>部品</b>への要求です：つながる（Interoperable）、1 つだけ取り替えられる（Updateable）、調整できる（Configurable）、大きすぎない（Modular）。5 つ目は<b>人</b>への要求です：管理する人がいる（Governed）。
+  </div>
+
+  <h3 id="t1-4">1.4 Situational Layer Cake：両立させたい 2 つの力</h3>
+  <p>原ページは、Pega の CTO Don Schuerman の動画で Situational Layer Cake を説明しています。これは Pega の<b>特許を持つアーキテクチャ</b>で、名前はお菓子作りのようですが、解決するのはデジタル変革でいちばん実際的な矛盾です。動画の論理は 3 段階です。</p>
+
+  <h4>第 1 段階：業務には反対向きの 2 つの力がある</h4>
+  <div class="two">
+    <div class="card">
+      <h4>力その 1：再利用（Reuse）</h4>
+      <p><b>規模の経済と一貫性</b>がほしい。全社の顧客のオンボーディングのプロセスは 1 つだけにして、1 回変えれば全社で効くのが理想。</p>
+    </div>
+    <div class="card">
+      <h4>力その 2：違い（Variation）</h4>
+      <p>業務には<b>違い</b>が欠かせない：違う製品を売り、違う地域で営業し、地域ごとに違う規制を守らなければならない。一律のプロセスでは回らない。</p>
+    </div>
+  </div>
+
+  <h4>第 2 段階：昔ながらのやり方はどちらもうまくいかない</h4>
+  <div class="two">
+    <div class="card">
+      <h4>行き止まりその 1：1 つのアプリケーションに全部詰め込む</h4>
+      <p>大量の <code>if-then-else</code> で違いを処理すると、<b>スパゲッティのようなコード</b>（spaghetti code）になる：ロジックが絡み合い、1 か所を変えるとほかに響かないかと心配になる。</p>
+    </div>
+    <div class="card">
+      <h4>行き止まりその 2：違いごとにアプリケーションを 1 つ作る</h4>
+      <p>最後には <b>50 から 100 のアプリケーション</b>ができ、やっていることはほとんど同じなのに、別々に保守しなければならない。動画の実例：保険会社の AIG にはかつて<b>52 の保険金請求のシステム</b>があった。</p>
+    </div>
+  </div>
+
+  <h4>第 3 段階：層に分け、実行時に動的に組み立てる</h4>
+  <p>アプリケーションを層ごとに作ります：いちばん下は<b>エンタープライズ層</b>で、企業全体で再利用するもの（データの構造とインターフェース、重要なセキュリティの定義、再利用できるコンポーネントのライブラリ。例えば「文書を 1 つ作る」「イベントキューにメッセージを発行する」）を置きます。その上は<b>ある業務のアプリケーション</b>で、例えば「新規顧客のオンボーディング」で、ここでケースのライフサイクルを定めます。さらに上は<b>製品ごとの違い</b>です：銀行の「ローン版のオンボーディング」はアプリケーション全体を書き直さず、ローンに特有の部分（融資の実行にどの書類が要るか、どんな審査のデシジョンを行うか）だけを定めます。さらに上は<b>地域ごとの違い</b>です：ローンの業務が英国に進出するなら、「英国で最初に追加で集める情報」の層を 1 つ加えるだけです。</p>
+  <p>実行時、システムは<b>すべての層を見渡して、いちばん具体的な 1 つを見つけ</b>、「英国でローンを申し込むユーザー」のために正しいプロセスを動的に組み立てます。開発者は<b>if-then-else を 1 つも書いておらず</b>、<b>層ごとに別々のアプリケーションをデプロイしてもいません</b>。AIG はこのアーキテクチャで 52 の保険金請求のシステムを 1 つにまとめ、それを One Claim と呼んでいます。</p>
+  <div class="box tip">
+    <b>1.4 と 04 をつなげる</b>
+    04 モジュールでは、Center-out の 5 つ目の原則は「Manage variations to be scale-ready」で、Situational Layer Cake がその実現だと予告しました。今ならすべて言えます：<b>Center-out はロジックを中心に置くことを決め</b>、<b>Situational Layer Cake は中心にあるロジックを状況に応じていくつの層に分けるかを決めます</b>。前者は「どこに置くか」、後者は「どう重ねるか」です。
+  </div>
+
+  <h3 id="t1-5">1.5 4 つの層の分け方と、実行時の選ばれ方</h3>
+  <p>動画が説明するのは考え方で、原ページの本文が<b>標準の 4 つの層の名前</b>を示し、層ごとに例を 1 つ挙げています。4 つの層を下から上へ：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">層</th><th style="width:38%">何を置くか</th><th>原ページの例</th></tr>
+    <tr><td><b>Enterprise Layer</b><br>エンタープライズ層</td><td>Pega Platform の中核の機能 + <b>企業全体</b>で再利用できる資産</td><td>全社のすべてのアプリケーションが共有する<b>認証のモジュール</b></td></tr>
+    <tr><td><b>Division Layer</b><br>事業部層</td><td><b>ある事業部</b>の中で再利用するコンポーネント</td><td>保険事業部向けにカスタマイズした<b>保険金請求の処理のプロセス</b>で、その事業部の複数のアプリケーションが共有する</td></tr>
+    <tr><td><b>Application Layer</b><br>アプリケーション層</td><td>具体的なアプリケーションの実装で、<b>下の層の資産を呼び出し</b>、さらに自分のものを加える</td><td>共有の認証と保険金請求のコンポーネントを使い、さらに自分のワークフローを加える<b>カスタマーサービスのアプリケーション</b></td></tr>
+    <tr><td><b>Implementation Layer</b><br>実装層</td><td><b>ある展開の場面</b>に向けたカスタマイズで、<b>もとのアプリケーションは変えない</b></td><td>カスタマーサービスのアプリケーションを<b>ある地域向けにローカライズする</b>：言語と現地の規制のルールを調整する</td></tr>
+  </table>
+  </div>
+
+  <h4>2 つの働きのルール</h4>
+  <ol>
+    <li><b>上の層を変えても下の層には影響しない。</b>あるコンポーネントをカスタマイズしたいときは、<b>ふさわしい層</b>で変え、土台の層はそのままにします。こうすれば、中核のコンポーネントが更新されると、それに依存するすべてのアプリケーションが更新を受け取ります（これが 1.2 の Maintenance の段階の利点の出どころです）。</li>
+    <li><b>実行時にはいちばん具体的なものを探す。</b>同じものが複数の層で定められているとき、システムは<b>いちばん上（いちばん具体的）</b>のものを使います。エンタープライズ層に汎用の住所のチェックがあり、英国の実装層に英国の郵便番号のチェックがあれば、英国のユーザーが通るのは後者で、ほかの地域のユーザーが通るのは前者です。</li>
+  </ol>
+  <div class="box">
+    <b>よくある誤解</b>
+    「上の層が下の層を上書きする」は、「上の層が下の層をコピーしてから変える」ことではありません。上の層には<b>違いのあるいくつかのルールだけ</b>を置き、違いのない部分は上の層には存在しないので、実行時には自然に下の層に落ちます。そのため、ある実装層にはルールが十数個しかなくても、何千ものルールを持つアプリケーションをある地域で正しく動かせます。
+  </div>
+  <div class="box extra">
+    <b>補足：この 4 つの層と 01 モジュールで描いた 3 つの層の対応</b>
+    <a href="01.Low-code-defined.ja.html#t3-4">01 の 3.4</a> で描いたのは「アプリケーション層 / Framework と Organization の層 / Pega Platform の層」で、それは Ruleset がどこに属するかの観点からの昔ながらの呼び方です。このページの 4 つの層と対照させると：Pega Platform の層は Enterprise Layer の「プラットフォームの中核の機能」に含まれ、Organization の層 ≈ Enterprise Layer の企業の資産の部分、Division の層は両方で同じ名前、Framework の層 ≈ Application Layer（再利用できるアプリケーションの骨組み）、Implementation の層は両方で同じ名前です。どちらの名前もドキュメントで目にするので、対応関係を覚えておけば十分で、どちらが「より正しい」かにこだわる必要はありません。この対照はこのページの推測で、原ページには書かれていません。
+  </div>
+
+  <h3 id="t1-6">1.6 規範的な設計、Module と Built-on アプリケーション</h3>
+  <p>原ページの最後の段落では 3 つの言葉が出てきます。これらは「層」が Pega の製品の中で具体的にどんな形をとるかを言っています。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">言葉</th><th>意味</th></tr>
+    <tr><td><b>Prescriptive design</b><br>規範的な設計</td><td>Pega のローコードのやり方は「規範的」です：プラットフォームが<b>標準化された相互運用できるコンポーネントをあらかじめ用意し</b>、開発者は自由に手で書くのではなく、規範に沿って組み立てます。規範的であることで、速さと一貫性が得られます。これは <a href="04.Pega-Center-out-architecture.ja.html#t1-5">04 の 1.5</a> でモデル駆動の UI と Pattern を扱ったときと同じ考え方です。</td></tr>
+    <tr><td><b>Module application</b><br>モジュールのアプリケーション</td><td>再利用できる機能のまとまりを<b>独立した 1 つのアプリケーションにまとめたもの</b>で、ほかの人がその上に重ねて使うためのもの。それ自身はエンドユーザーに直接向けたものではない。</td></tr>
+    <tr><td><b>Built-on application</b><br>その上に作られたアプリケーション</td><td>1 つ以上の module application を<b>重ねて</b>できたアプリケーション。"built on" は Pega の決まった言い方で、<a href="01.Low-code-defined.ja.html#t3-5">01 の 3.5</a> で触れた Dev Studio の Application Definition にある <b>Build on applications</b> の欄は、このアプリケーションがどのアプリケーションの上に重なっているかを示しています。</td></tr>
+  </table>
+  </div>
+  <p>原ページの例：いくつもの業務プロセスで「会議を設定する」ことが必要なら、それを処理する再利用できる <b>smart shape（スマートシェイプ）</b>を 1 つ作り、それを <b>Meeting モジュール</b>にまとめます。原ページは続いて「いくつものアプリケーションが Meeting モジュールを再利用する」業務アーキテクチャの図を示していますが、取得できないので、文章から次のように補います。</p>
+  <div class="box extra">
+    <b>補足 1：Meeting モジュールの概念図はおおよそどんな姿か</b>
+    いちばん下に <b>Meeting module</b>（モジュールのアプリケーション）が 1 つあり、その中は会議を設定するケースタイプ、データ、フローのシェイプです。その上に業務のアプリケーションが 3 つ並び、例えば <b>Sales（営業）</b>、<b>HR（人事）</b>、<b>Customer Service（カスタマーサービス）</b>で、どれも Meeting module の上に作られています（built on）。3 つのアプリケーションの「面接を設定する」「顧客へのフォローアップの訪問を設定する」「営業訪問を設定する」は、どれも同じ Meeting のフローを直接呼び出しており、Meeting モジュールを 1 回更新すれば 3 つのアプリケーションで同時に効きます。これはちょうど 1.2 の Maintenance の段階の利点と、1.3 の Modular の指針を示しています：Meeting は会議だけを受け持ち、ほかのものは混ぜません。
+  </div>
+  <div class="box tip">
+    <b>05 / 25 ですでにやったこととつなげる</b>
+    GoGoRoad で作った Assistance Request は 1 つのケースタイプで、GoGoRoad というアプリケーションだけに属しています。もし GoGoRoad の会社が「車検の予約」のアプリケーションをもう 1 つ作り、そこでも「顧客に知らせる」「サービス業者を割り当てる」の 2 つの手順が必要なら、モジュール型のやり方では、それらを 1 つの module application に切り出し、2 つのアプリケーションがどちらもその上に作られるようにします。2 つ目のアプリケーションでもう一度描くのではありません。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. モジュール型のエンタープライズ再利用の中心となるやり方は何ですか？それが再利用する対象には、Pega では何が含まれますか？</summary>
+    <div class="ans">ゼロから書くのではなく、標準化されたテスト済みの再利用できるコンポーネントでアプリケーションを<b>組み立てる</b>ことです。再利用の対象には workflows、data、Decisions、ケースタイプ、そのほかのルールが含まれ、ローコードのモジュールにまとめられます。</div></details>
+  <details class="quiz"><summary>Q2. Testing の段階と Maintenance の段階で、モジュール型の再利用はそれぞれどんな利点をもたらしますか？</summary>
+    <div class="ans">Testing：モジュールはテスト済みなので、<b>欠陥が減り、テストの範囲が狭くなる</b>。Maintenance：共有のモジュールが更新されると、<b>それを使うすべてのアプリケーションが自動で更新を受け取る</b>。</div></details>
+  <details class="quiz"><summary>Q3. 再利用プログラムの 5 つの指針を挙げ、Governed で挙げられている例を答えてください。</summary>
+    <div class="ans">Interoperable、Updateable、Configurable、Modular、Governed。Governed の例は <b>Pega Center of Excellence</b> で、再利用できる資産を管理し、発展させ、品質を保証します。</div></details>
+  <details class="quiz"><summary>Q4. Situational Layer Cake が両立させたい 2 つの力は何ですか？昔ながらのやり方の 2 つの行き止まりはそれぞれ何ですか？</summary>
+    <div class="ans">2 つの力：<b>再利用</b>（規模の経済、一貫性）と<b>違い</b>（製品、地域、規制）。2 つの行き止まり：1 つのアプリケーションに全部詰め込むと if-then-else のスパゲッティのようなコードになる、違いごとにアプリケーションを 1 つ作ると 50 から 100 のほとんど同じアプリケーションができる。</div></details>
+  <details class="quiz"><summary>Q5. 4 つの層を下から上へ何と呼びますか？「カスタマーサービスのアプリケーションをある地域向けにローカライズし、言語と法規だけを調整する」はどの層ですか？</summary>
+    <div class="ans">Enterprise → Division → Application → Implementation。ローカライズのカスタマイズは <b>Implementation Layer</b> で、もとのアプリケーションを変えないのが特徴です。</div></details>
+</section>
+
+<!-- ================= 2. Studio interoperability and the Reuse Library ================= -->
+<section class="topic" id="t2">
+  <h2>2. Studio interoperability and the Reuse Library <span class="en">Studio の相互運用と再利用ライブラリ</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Studio interoperability / Relevant records / Reuse Library · 原ページの形式：本文 + 番号付きのインタラクティブな図 1 枚 + インタラクティブな練習
+    <a href="https://academy.pega.com/topic/studio-interoperability-and-reuse-library/v1/in/96211/102526" target="_blank">原ページ ↗</a></div>
+
+  <p>Topic 1 では「部品は層に分けて置く」ことを扱いました。Topic 2 は 3 つの実際的な問いに答えます：<b>部品はどこで作るか</b>（Dev Studio）、<b>部品はどこで組み立てるか</b>（App Studio）、<b>作った部品を組み立てる人にどう見つけてもらうか</b>（relevant records と Reuse Library）。</p>
+
+  <h3 id="t2-1">2.1 2 つの Studio の役割分担</h3>
+  <p>原ページの冒頭の一文：Pega は最初から<b>モデル駆動</b>で、より高度な開発の力を<b>簡単なかたちで見せる</b>ことを続けてきました。App Studio と Dev Studio を合わせると、「選び抜かれた」ローコードの体験になります：<b>ふさわしい作業の場で、ふさわしいやり方で、ふさわしいことをする</b>。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">App Studio</th><th>Dev Studio</th></tr>
+    <tr><td><b>体験</b></td><td>より<b>簡単で、協力的で、包括的</b></td><td>より<b>強力な</b>ローコードの開発の力</td></tr>
+    <tr><td><b>誰向けか</b></td><td><b>幅広いローコードの実践者</b>：業務の担当者、アナリスト、市民開発者がみな、プロセスとアプリケーションを読み、説明し、書ける</td><td><b>経験のある Pega のアーキテクト</b></td></tr>
+    <tr><td><b>何をするか</b></td><td>複雑さを隠す。さまざまな関係者の<b>ケースタイプへの理解</b>を高め、要件、フィードバック、要望をよりよく伝えられるようにする</td><td><b>連携、複雑なデシジョン、セキュリティ、高度な機能</b>を設定する。<b>再利用できるモジュール</b>を作る。ルールを <b>relevant records</b> として印を付け、App Studio で組み立てられるようにする</td></tr>
+    <tr><td><b>一言で</b></td><td>組み立て工場</td><td>部品の加工工場</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>01 とのつながり</b>
+    <a href="01.Low-code-defined.ja.html#t2-1">01 の 2.1</a> では 4 つの Studio がそれぞれ誰向けかを扱い、<a href="01.Low-code-defined.ja.html#t4-2">01 の 4.2</a> では SLA を例に Dev Studio でどんな力が増えるかを説明しました。このページで新しく加わるのは<b>2 つの Studio の間の通り道</b>です：Dev Studio で作ったものが、relevant records によって App Studio の Case Designer に出てきます。01 の「再利用の範囲を広げる」の仕組みはここにあります。
+  </div>
+
+  <h3 id="t2-2">2.2 相互運用：一方が部品を作り、もう一方が組み立てる</h3>
+  <p><b>Studio interoperability（Studio の相互運用）</b>：2 つの Studio はどちらか 1 つを選ぶものではなく、<b>組み合わせて使う</b>もので、ローコードのプロジェクトのメンバー全員が効率よく協力でき、最終的には<b>全員が App Studio で作業できる</b>ようにします。原ページは番号付きの図で役割分担を説明しており、本文に各番号の文章があるので、次のようにまとめます。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Dev Studio で作れるもの</div><div class="who">経験のあるアーキテクト</div><ul><li><b>高度なアプリケーションと再利用できるコンポーネント</b>：プラットフォームの高度な機能、昔ながらの UI の作成、自動化されたユニットテストを使う</li><li><b>再利用できるモジュール</b>を作り、ルールを <b>relevant records</b> として印を付けて、App Studio で組み立てられるようにする</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">App Studio で設定できるもの</div><div class="who">ローコードのメンバー全員</div><ul><li><b>コードを 1 行も書かずに</b>アプリケーションを設定する</li><li>頼りにするもの：<b>AI による開発の支援</b>、<b>規範的な UI</b>（prescriptive UI）、<b>relevant records</b>、<b>Configuration Sets</b></li></ul></div>
+  </div>
+  <div class="box extra">
+    <b>補足 2：番号付きの図にはおおよそ何が描かれているか</b>
+    原ページは 2 列の図で、左の列が Dev Studio、右の列が App Studio、真ん中が矢印でつながれ、番号で上の flow の 4 つの要点が示されています。図のポイントは<b>矢印の向き</b>です：Dev Studio から App Studio を指していて、部品が一方向に「棚に並べられる」ことを表します。App Studio で新しく作った Field / View / Process は自動で relevant record になるので、App Studio でも部品は生み出されていますが、人の手で印を付ける必要がないだけです。<b>Configuration Sets</b> は '25 のプラットフォームの新しい概念（設定項目のまとまりをまとめ、業務の担当者が App Studio でロジックに触れずにパラメーターを調整できるようにする）で、1.3 の Configurable の指針にあたります。このルートの後半にはこれを専門に扱うモジュールはないので、試験に出たら「App Studio でコードを書かずに動きを調整する手段」と覚えておけば十分です。
+  </div>
+
+  <h3 id="t2-3">2.3 Relevant records：部品をどう「棚に並べる」か</h3>
+  <p>原ページは太字で強調しています：<b>Relevant records が Studio の相互運用を可能にする</b>。これがこの Topic の中心となる仕組みであり、原ページが「認定試験の合格に重要」と名指ししている内容でもあります。</p>
+
+  <h4>それは何か</h4>
+  <p>Dev Studio ではたくさんのルールを作れますが、App Studio の Case Designer がシステムにある何千何万ものルールをすべて並べて業務の担当者に選ばせることはできません。それでは複雑さをまた見せてしまうことになります。<b>Relevant record（関連レコード）</b>は 1 つの印です：あるルールにこの印を付けると、そのルールは <b>App Studio の選択の一覧に出てきて</b>、ケースタイプに引き込んで組み立てられるようになります。原ページの定義：relevant records が表すのは、<b>ケースタイプやデータタイプの動き、見た目、定義を細かく決める</b>ルールです。</p>
+  <p>たとえ：Dev Studio は倉庫で、中には何でもあります。relevant record は、ある部品を<b>棚に並べる</b>ことです。App Studio のユーザーは棚だけを見て、倉庫には入りません。</p>
+
+  <h4>どのルールの種類に印を付けられるか</h4>
+  <p>原ページは 13 種類を挙げており、機能でグループに分けると覚えやすくなります（グループ分けはこのページでの整理で、原ページは平らな一覧です）。かっこの中は App Studio での呼び方です。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">グループ</th><th>ルールの種類</th><th style="width:34%">これまでのモジュールで見たもの</th></tr>
+    <tr><td><b>データとチェック</b></td><td>Properties（App Studio では <b>Fields</b>）、Data Transforms、Validate Rules、When Rules</td><td>09 から 12 で作ったフィールドはどれも Property</td></tr>
+    <tr><td><b>プロセスと動作</b></td><td>Processes（<b>Flows</b> とも呼ぶ）、User actions（<b>Flow Actions</b> とも呼ぶ）</td><td>02 / 05 で描いたプロセス。17 の Approve/Reject も Flow Action の一種</td></tr>
+    <tr><td><b>デシジョン</b></td><td>Decision Tables、Strategies</td><td>31 / 32 でデシジョンテーブルを専門に学ぶ</td></tr>
+    <tr><td><b>時間と通知</b></td><td>Service-level Agreements、Notifications、Correspondences、Pulse Feed Rules</td><td>19 / 20 / 25 で設定した SLA。21 で扱ったメール（Correspondence）</td></tr>
+    <tr><td><b>テキスト</b></td><td>Paragraphs</td><td>再利用できる書式付きの文章。例えば免責事項</td></tr>
+  </table>
+  </div>
+
+  <h4>手間を省くルールが 1 つ</h4>
+  <div class="box">
+    <b>App Studio で作ったものは自動で relevant record になる</b>
+    App Studio で新しく作った <b>Fields、Views、Processes、User actions</b> は、プラットフォームが<b>自動で</b> relevant record として印を付けます。そのため、05 / 12 / 14 で作ったフィールド、ビュー、プロセスは、作ったその瞬間から「棚」に並んでいます。<b>手で</b>印を付ける必要があるのは Dev Studio で作ったものです。Dev Studio は、内部用の部品を作っているだけかもしれないと既定で考えるからです。
+  </div>
+  <div class="box tip">
+    <b>28 の予告</b>
+    ルートの 28 番目の項目 Module "Promoting rule reuse with relevant records" は、モジュール全体でこの 1 つの概念だけを扱います：Dev Studio で具体的にどう印を付けるか、どのケースタイプやデータタイプに付けるか、付け間違えたらどうするか。このページでは定義、13 種類の一覧、「App Studio では自動で印が付く」の 3 点を覚えれば十分です。
+  </div>
+
+  <h3 id="t2-4">2.4 Reuse Library：企業全体の部品倉庫</h3>
+  <p><b>Reuse Library（再利用ライブラリ）</b>は App Studio の中にある<b>集中型の倉庫</b>で、企業の<b>すべての再利用できる資産</b>が入っています。その対象は<b>さまざまなスキルの開発者</b>で、目的は再利用できるコンポーネントを<b>見つけ、理解し、使える</b>ようにすることです。</p>
+  <p>relevant records との関係：relevant record が解決するのは「あるルールが<b>このケースタイプ</b>の組み立ての一覧に出てくるか」で、ケースタイプのレベルの話です。Reuse Library が解決するのは「<b>企業全体</b>に、built on に使える再利用できるケースタイプ、データタイプ、プロセスが何があるか」で、企業のレベルのカタログです。前者は棚、後者は倉庫システム全体の総目録です。</p>
+  <div class="box tip">
+    <b>01 とのつながり</b>
+    <a href="01.Low-code-defined.ja.html#t2-4">01 の 2.4</a> では App Studio のナビゲーションバーの 5 つの入口を挙げ、そのうちの <b>Library</b> の説明がまさに Reuse Library でした：再利用できる資産（ケースタイプ、データ、ロジック）の集中した入口。このページでは、それがなぜあるのかを説明しました。
+  </div>
+  <p>原ページは続けて言います：<b>よく構成された Reuse Library + 強いガバナンス</b>があって初めて、開発を速め、品質を上げ、業務の機敏さを高められます。ライブラリがあるだけでは足りず、成功する再利用プログラムは、リーダーシップ、調整、優先度を保証する明確な<b>ガバナンスの枠組み</b>に頼っています。これが 2.5 につながります。</p>
+
+  <h3 id="t2-5">2.5 ガバナンス：再利用プログラムがやるべき 5 つのこと</h3>
+  <p>1.3 の 5 つ目の指針 Governed は「管理する人がいる」ことを言っており、この節は<b>何を管理するか</b>を言っています。原ページは 5 つを挙げ、それぞれにプロセスと道具を用意するとしています。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">事項</th><th>何をするか</th><th style="width:30%">どんな問題を解決するか</th></tr>
+    <tr><td><b>Lifecycle management</b><br>ライフサイクルの管理</td><td>役割とプロセスを定めて、資産のライフサイクル（提案、レビュー、公開、更新、取り下げ）を管理する。<b>集中型（centralized）</b>と<b>連邦型（federated）</b>の 2 つのやり方から 1 つを選ぶ。</td><td>誰がライブラリに入れる権限を持ち、誰が更新と取り下げに責任を持つか</td></tr>
+    <tr><td><b>Reuse catalog</b><br>再利用のカタログ</td><td><b>タグと検索</b>で資産を整理し、分散したチームがみなアクセスできる、中央の統制されたカタログに置く。</td><td>部品が多すぎて、見つからなければないのと同じ</td></tr>
+    <tr><td><b>Deployment and maintenance</b><br>デプロイと保守</td><td>再利用できる資産が<b>どこにデプロイされたか</b>を 1 つずつ追跡する。</td><td>更新の前に影響の範囲を知る必要がある。誰が使っているかわからなければ手を出せない</td></tr>
+    <tr><td><b>Value measurements</b><br>価値の測定</td><td>ダッシュボードとレポートで、資産の<b>使われ方と投資対効果（ROI）</b>を、資産ごと、それを使うアプリケーションごとの 2 つの観点で監視する。</td><td>再利用プログラムに投資する価値があることを経営層に示す</td></tr>
+    <tr><td><b>Education and advocacy</b><br>教育と推進</td><td>再利用できるコンポーネントを作るよう開発者を教育し続ける。<b>貢献をたたえる</b>。再利用プログラムの利益を広め、再利用の文化を育てる。</td><td>「ほかの人も使える」ものを作るのに、余計な時間をかけたがる人がいない</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>集中型と連邦型</b>
+    原ページは名前を挙げているだけで説明していません。<b>集中型</b>：1 つのチーム（多くは CoE）がすべての再利用できる資産の審査と保守を受け持つ。品質はそろうが、ボトルネックになることがある。<b>連邦型</b>：各事業部が自分の層の資産をそれぞれ管理し、CoE は基準だけを定める。速いが、一貫性は基準による縛りに頼る。Situational Layer Cake に当てはめると：Enterprise Layer の資産は集中型の管理に、Division Layer の資産は連邦型の管理に向いています。この対照はこのページの推測です。
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 相互運用で、App Studio と Dev Studio はそれぞれどんな役割を果たしますか？</summary>
+    <div class="ans">Dev Studio：高度なアプリケーションと再利用できるコンポーネント、再利用できるモジュールを作り、ルールを relevant records として印を付ける。App Studio：コードを書かずにアプリケーションを設定し、AI による支援、規範的な UI、relevant records、Configuration Sets を頼りに、Dev Studio が用意した部品を組み立てる。</div></details>
+  <details class="quiz"><summary>Q2. relevant record とは何ですか？なぜそれが Studio の相互運用の鍵なのですか？</summary>
+    <div class="ans">あるルールに付ける印で、そのルールが App Studio の Case Designer の組み立ての一覧に出てくるようにするものです。表すのは、ケースタイプやデータタイプの動き、見た目、定義を細かく決めるルールです。それがなければ Dev Studio で作ったものが App Studio で見えず、2 つの Studio は組み合わせて使えません。</div></details>
+  <details class="quiz"><summary>Q3. App Studio で Field を 1 つ新しく作りました。手で relevant record として印を付ける必要がありますか？なぜですか？</summary>
+    <div class="ans">必要ありません。App Studio で作った Fields、Views、Processes、User actions は、プラットフォームが<b>自動で</b> relevant record として印を付けます。手で印を付ける必要があるのは Dev Studio で作ったルールです。</div></details>
+  <details class="quiz"><summary>Q4. Reuse Library とは何ですか？relevant records とはレベルの点でどう違いますか？</summary>
+    <div class="ans">App Studio にある集中型の倉庫で、企業のすべての再利用できる資産が入っており、さまざまなスキルの開発者がコンポーネントを見つけ、理解し、使えるようにします。relevant record はケースタイプのレベルの「組み立ての一覧に出てくるか」で、Reuse Library は企業のレベルの資産のカタログです。</div></details>
+  <details class="quiz"><summary>Q5. 再利用のガバナンスでプロセスと道具を用意すべき 5 つのことは何ですか？そのうち集中型と連邦型から選ぶ必要があるのはどれですか？</summary>
+    <div class="ans">Lifecycle management、Reuse catalog、Deployment and maintenance、Value measurements、Education and advocacy。<b>Lifecycle management</b> で集中型と連邦型から選びます。</div></details>
+</section>
+
+<!-- ================= 3. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td><b>Modular enterprise reuse</b></td><td>モジュール型のエンタープライズ再利用</td><td>標準化されたテスト済みのモジュールでアプリケーションを組み立て、企業全体で進める</td></tr>
+    <tr><td><b>Reuse program</b></td><td>再利用プログラム</td><td>企業が再利用を進めることそのもので、5 つの指針の主語</td></tr>
+    <tr><td><b>Interoperable / Updateable / Configurable / Modular / Governed</b></td><td>相互運用できる / 更新できる / 設定できる / モジュール型 / 統制されている</td><td>再利用プログラムの 5 つの指針</td></tr>
+    <tr><td><b>Pega Center of Excellence（CoE）</b></td><td>Pega のセンター・オブ・エクセレンス</td><td>ガバナンスの組織の例で、再利用できる資産を管理し、発展させ、品質を保証する</td></tr>
+    <tr><td><b>Situational Layer Cake</b></td><td>状況に応じた層のケーキ</td><td>Pega の特許のアーキテクチャで、状況ごとに層に分け、実行時にいちばん具体的な層を選ぶ</td></tr>
+    <tr><td><b>Enterprise / Division / Application / Implementation Layer</b></td><td>エンタープライズ層 / 事業部層 / アプリケーション層 / 実装層</td><td>Layer Cake の 4 つの層で、汎用から具体へ</td></tr>
+    <tr><td><b>Prescriptive design</b></td><td>規範的な設計</td><td>プラットフォームが標準化されたコンポーネントをあらかじめ用意し、開発者は規範に沿って組み立てる</td></tr>
+    <tr><td><b>Module application</b></td><td>モジュールのアプリケーション</td><td>再利用できる機能のまとまりをまとめ、重ねて使うためだけのアプリケーション</td></tr>
+    <tr><td><b>Built-on application</b></td><td>その上に作られたアプリケーション</td><td>1 つ以上の module application の上に重ねてできたアプリケーション</td></tr>
+    <tr><td><b>Smart shape</b></td><td>スマートシェイプ</td><td>フローの中で、ある機能をまとめた再利用できるシェイプ。例えば会議の設定</td></tr>
+    <tr><td><b>Studio interoperability</b></td><td>Studio の相互運用</td><td>Dev Studio が部品を作り、App Studio が部品を組み立てる組み合わせ</td></tr>
+    <tr><td><b>Relevant record</b></td><td>関連レコード</td><td>あるルールを App Studio の組み立ての一覧に出すための印</td></tr>
+    <tr><td><b>Configuration Set</b></td><td>設定のセット</td><td>App Studio でロジックに触れず、パラメーターだけを調整する手段</td></tr>
+    <tr><td><b>Reuse Library</b></td><td>再利用ライブラリ</td><td>App Studio にある、企業のすべての再利用できる資産の集中した倉庫</td></tr>
+    <tr><td><b>Centralized / Federated</b></td><td>集中型 / 連邦型</td><td>資産のライフサイクルを管理する 2 つのやり方</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>04 の 5 つの原則 vs このページの 5 つの指針</h4>
+      <p><b>Center-out の 5 原則</b>：Manage intelligence centrally / Focus on outcomes / Connect up / Connect down / Manage variations で、<b>1 つのアプリケーションのロジックをどこに置くか</b>の話。<b>再利用プログラムの 5 指針</b>：Interoperable / Updateable / Configurable / Modular / Governed で、<b>企業が再利用を進めるときに守るルール</b>の話。問題文のキーワードを見ます。</p>
+    </div>
+    <div class="card">
+      <h4>Relevant record vs Reuse Library</h4>
+      <p>前者は<b>1 つのルールに付ける印</b>で、効く範囲はあるケースタイプやデータタイプの組み立ての一覧です。後者は<b>企業のレベルのカタログ</b>で、すべての再利用できる資産を並べます。前者は棚、後者は総目録です。</p>
+    </div>
+    <div class="card">
+      <h4>Module application vs Built-on application</h4>
+      <p>Module application は<b>重ねられる側</b>（部品を出し、ユーザーには直接向けない）。built-on application は<b>上に重なる側</b>（ユーザーに向け、Application Definition の Build on applications の欄に、何の上に重なっているかが書かれている）。</p>
+    </div>
+    <div class="card">
+      <h4>Application Layer vs Implementation Layer</h4>
+      <p>Application Layer は<b>アプリケーションそのものの実装</b>（カスタマーサービスのアプリケーションのワークフロー）。Implementation Layer は<b>ある展開の場面のカスタマイズ</b>（同じカスタマーサービスのアプリケーションのある地域での言語と法規の調整）で、キーワードは「もとのアプリケーションを変えない」。</p>
+    </div>
+    <div class="card">
+      <h4>手で印を付ける vs 自動で印が付く</h4>
+      <p>App Studio で作った Fields / Views / Processes / User actions は<b>自動で</b> relevant record になります。Dev Studio で作ったルールは<b>手で</b>印を付けます。</p>
+    </div>
+    <div class="card">
+      <h4>Governed の指針 vs 5 つのガバナンスの事項</h4>
+      <p>Governed は 1.3 の 5 つの指針の<b>1 つ</b>で、「管理する人がいる」と言っています。2.5 の 5 つのこと（ライフサイクル、カタログ、デプロイの追跡、価値の測定、教育）は<b>何を管理するか</b>です。前者は指針、後者はリストです。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で自作した練習問題で、場面を<b>多国籍の物流会社</b>にしています：本社には統一された顧客のマスターデータと認証があり、宅配、倉庫、フォワーディングの 3 つの事業部にはそれぞれの作業のプロセスがあり、各事業部のアプリケーションは日本、ドイツ、ブラジルの 3 か国に展開されていて、国ごとに税関のルールが違います。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>Q1. 3 つの事業部のアプリケーションはどれも本社の顧客のマスターデータの構造と認証を使う必要があります。Situational Layer Cake では、これらの資産はどの層に置くべきですか？</summary>
+    <div class="ans"><b>Enterprise Layer</b> です。企業全体で共有し、どの事業部にも関係しない資産はいちばん下の層に置きます。</div></details>
+  <details class="quiz"><summary>Q2. フォワーディング事業部には「通関書類の照合」のプロセスがあり、その部門の 3 つのアプリケーションがどれも使いますが、宅配と倉庫は使いません。どの層に置きますか？</summary>
+    <div class="ans"><b>Division Layer</b> です。1 つの事業部の中だけで再利用するコンポーネントは事業部層に置きます。原ページの例がまさに「保険事業部の保険金請求のプロセス」です。</div></details>
+  <details class="quiz"><summary>Q3. ブラジルの税関は、貨物の申告でフィールドを 2 つ多く入力し、追加の審査を 1 回通ることを求めています。チームはフォワーディングのアプリケーションをコピーして「ブラジル版」に直そうとしています。このモジュールの指針から見て、どこが問題ですか？どうすべきですか？</summary>
+    <div class="ans">アプリケーション全体をコピーするのは動画の 2 つ目の行き止まりで、最後にはほとんど同じアプリケーションがいくつもできて別々に保守することになります。正しいやり方：<b>Implementation Layer</b> にブラジルのカスタマイズの層を 1 つ加え、増える 2 つのフィールドとその審査<b>だけ</b>を置きます。それ以外の部分は、実行時に自動で下の層のフォワーディングのアプリケーションに落ちます。</div></details>
+  <details class="quiz"><summary>Q4. 本社が認証のモジュールを更新しました。モジュール型の再利用の利点で言うと、これはライフサイクルのどの段階の利益で、具体的にはどう表れますか？</summary>
+    <div class="ans"><b>Maintenance</b> の段階です。共有のモジュールが更新されると、その上に作られたすべてのアプリケーション（3 つの事業部の 3 か国でのすべての展開）が自動で更新を受け取り、アプリケーションを 1 つずつ変える必要はありません。</div></details>
+  <details class="quiz"><summary>Q5. 会社は再利用できる資産をすべて "Common" という 1 つの層に詰め込み、2 年後には 800 以上のルールがあり、誰も変えようとしなくなりました。これはどの指針に反していますか？</summary>
+    <div class="ans"><b>Modular</b>：大きくて保守しにくい一枚岩の層を避ける、に反しています。同時に <b>Governed</b> が欠けていることもわかります。分割や取り下げに責任を持つガバナンスの組織がありません。</div></details>
+  <details class="quiz"><summary>Q6. アーキテクトが Dev Studio で「税関コードのチェック」の Validate Rule を書き、業務アナリストが App Studio でそれをフォワーディングのケースタイプに加えられるようにしたいと考えています。アーキテクトは何をする必要がありますか？</summary>
+    <div class="ans">この Validate Rule を <b>relevant record</b> として印を付けます。Validate Rules は印を付けられる 13 種類に入っています。Dev Studio で作ったルールは、自動では App Studio の組み立ての一覧に出てきません。</div></details>
+  <details class="quiz"><summary>Q7. 業務アナリストが App Studio で、フォワーディングのケースタイプに「到着予定日」のフィールドを新しく作りました。このフィールドを App Studio で再利用するには、アーキテクトが Dev Studio で印を付ける必要がありますか？</summary>
+    <div class="ans">必要ありません。App Studio で新しく作った <b>Fields</b>（と Views、Processes、User actions）は、プラットフォームが自動で relevant record として印を付けます。</div></details>
+  <details class="quiz"><summary>Q8. 倉庫事業部に新しく来た市民開発者が、会社に built on に使える既製の「温度管理された貨物の入庫」のケースタイプがあるかを知りたいと考えています。どこを探すべきですか？</summary>
+    <div class="ans">App Studio の <b>Reuse Library</b> です。企業のすべての再利用できる資産の集中した倉庫で、さまざまなスキルの開発者向けに、再利用できるコンポーネントを見つけ、理解し、使うためのものです。</div></details>
+  <details class="quiz"><summary>Q9. 会社は「通関書類の照合」のモジュールが実際にどのアプリケーションで使われているかを知り、更新の前に影響を見積もりたいと考えています。これは再利用のガバナンスの 5 つのことのどれにあたりますか？</summary>
+    <div class="ans"><b>Deployment and maintenance</b>：再利用できる資産がどこにデプロイされたかを 1 つずつ追跡する、です。</div></details>
+  <details class="quiz"><summary>Q10. App Studio と Dev Studio の関係を正しく説明しているのはどれですか？A. どちらか 1 つを選ぶもので、プロジェクトの最初にどちらを使うかを決める。B. Dev Studio が再利用できるモジュールを作って relevant records の印を付け、App Studio がそれらでアプリケーションを組み立てる。C. App Studio は Dev Studio の簡易版で、機能は完全にその一部である。D. relevant record を作れるのは Dev Studio だけである。</summary>
+    <div class="ans"><b>B</b> です。A は 2 つを組み合わせて使う点で誤り。C は App Studio に独自の力（AI による支援、規範的な UI、Configuration Sets）がある点で誤り。D は App Studio で作った Fields などが自動で relevant record になる点で誤りです。</div></details>
+</section>
+
+<!-- ================= 5. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="27.Creating-a-Rule.ja.html">27. Module "Creating a Rule"</a>（5 Topics、45 min）。このページでは Dev Studio を「部品の加工工場」と呼びましたが、27 から工場の中に入ります：ルールの種類、名前の付け方、Ruleset、Dev Studio での作り方。27 の 4.3 の原文には、このページの 1.5 の補足枠で挙げた 2 組の層の名前の対照が示されています。</li>
+    <li><b>そのすぐ後</b>：<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html">28. Module "Promoting rule reuse with relevant records"</a>（1 Topic、15 min）。このページの 2.3 の定義が、そこでは操作の手順になります。そのページは v7 の Topic にもとづいて印を付けられるルールを 18 種類挙げており、このページより 5 種類多くなっています。違いはそのページの概要を見てください。</li>
+    <li><b>ルートの前の項目</b>：<a href="25.Streamlining-Case-Workflows.ja.html">25. Challenge "Streamlining Case Workflows"</a>。それは「1 つのアプリケーションの中でどう自動で流すか」の締めくくりで、このページは「いくつものアプリケーションの間でどう共有するか」の始まりです。</li>
+    <li><b>このページで展開したこれまでのノート</b>：
+      <a href="01.Low-code-defined.ja.html#t3-4">01 の 3.4「モジュール型の設計：ルールとレイヤー」</a>（3 層の図と Ruleset。このページの 1.5 の補足枠で 2 組の層の名前を対照させた）、
+      <a href="01.Low-code-defined.ja.html#t4-4">01 の 4.4「再利用の範囲を広げる」</a>（Dev Studio と App Studio の役割分担。このページの 2.2 / 2.3 でその仕組みを示した）、
+      <a href="04.Pega-Center-out-architecture.ja.html#t1-3">04 の 1.3「5 つの原則」</a>（5 つ目の Manage variations の実現がこのページの 1.4 / 1.5。2 組の「5 つの原則」の見分け方はこのページの 1.3 の注意の枠を参照）、
+      <a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（そこの「次のステップ」で、このモジュールが「継承と再利用の体系全体」を扱うと予告した。データオブジェクトをケースタイプをまたいで再利用するのが、このページの 1.1 の「data も再利用できるモジュール」の具体的な形）。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8（Business Architect v8 のルートにも入っている）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Modular architecture and enterprise reuse」モジュール (v1) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

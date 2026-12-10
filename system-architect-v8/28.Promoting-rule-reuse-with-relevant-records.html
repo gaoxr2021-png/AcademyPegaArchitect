@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Promoting rule reuse with relevant records</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Promoting rule reuse with relevant records</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="28.Promoting-rule-reuse-with-relevant-records.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Relevant records</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 定义与那个 SLA 例子</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 为什么要用</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 自动标记 vs 手动标记</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 可以手动标记的 18 类 Rule</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 在 App Studio 的哪些地方会用到</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Dev Studio 里的清单页：Inactive 与 Inherited</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Promoting rule reuse with relevant records</h1>
+  <div class="cn">用 relevant records 促进 Rule 复用 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>这是一个只有一个概念的模块，但这个概念前面已经被点名三次：<a href="09.Capturing-and-presenting-data.html#t2-5">09 的 2.5</a>（Dev Studio 的决策表要标记才能在 App Studio 选到）、<a href="26.Modular-architecture-and-enterprise-reuse.html#t2-3">26 的 2.3</a>（relevant records 是 Studio 互操作的关键）、<a href="27.Creating-a-Rule.html#t3-4">27 的 3.4</a>（Dev Studio 建 Rule 时可以顺手让 App Studio 用户可用）。本页把它讲完：<b>是什么、为什么、哪些 Rule 能标、在哪标、标了之后 App Studio 哪里会出现、怎么管理失效和继承来的标记</b>。模块页说它是 Intermediate 级别，因为后半段的 Inventory 页面是 Dev Studio 管理操作，但概念本身不难。</p>
+
+  <div class="box tip">
+    <b>和 26 的衔接：两份列表的差别</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.html#t2-3">26 的 2.3</a> 按 '25 版 Topic 列了 <b>13 类</b>可标记的 Rule，本页原页面（v7）列了 <b>18 类</b>，多出 Decision trees、Harness、Sections、View、Proposition filters。差别是两个 Topic 面向的读者不同：26 那份是"App Studio 装配时会碰到的"，本页这份是"Dev Studio 里能点 Mark as relevant record 的全部类型"。考试以本页 18 类为准，见 1.4。
+  </div>
+
+  <h3 style="margin-top:18px">学完本模块你应该能够</h3>
+  <ol>
+    <li>说出创建和使用 relevant records 的好处。</li>
+    <li>识别哪些 Rule 类型可以通过 relevant records 复用。</li>
+    <li>找到某个 Case Type 或 Data Type 的 relevant records。</li>
+    <li>把一条 Rule 加入 relevant records 列表。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/promoting-rule-reuse-relevant-records/v7/in/96211" target="_blank">Module: Promoting rule reuse with relevant records (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Relevant records</td><td><a href="https://academy.pega.com/topic/relevant-records/v7/in/96211/75191" target="_blank">Topic: Relevant records (v7)</a>（小节：Relevant records / Leverage of relevant records / Inactive and inherited relevant records）</td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：一条 Rule 从 Dev Studio 到 App Studio 的路</h3>
+  <div class="flow">
+    <div class="st"><div class="name">① Dev Studio 里建好 Rule</div><div class="who">有经验的开发者</div><ul><li>例：一条带升级动作的 SLA</li><li>先过 guardrail 检查</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">② Actions › Mark as relevant record</div><div class="who">在 Rule 表单头部</div><ul><li>标在某个 Case Type / Data Type 的 class 上</li><li>子类自动继承这个标记</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ App Studio 的下拉里出现</div><div class="who">业务开发者</div><ul><li>Existing SLA 下拉</li><li>Fields / Views 列表</li><li>加 Step 时的 Process 列表</li></ul></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">App Studio 里自己建的 Field / View / Process 会<b>跳过 ②</b>，直接就在 ③ 里。</p>
+
+  <div class="box">
+    <b>关于本页标注</b>
+    原页面一个 Topic，正文完整，只有一张"Fields 与 Views 列表里 relevant records 怎么显示"的拖动竖线对比图抓不到，1.5 按正文和 App Studio 实际行为补写为补充一。1.6 的 Inventory 页面原页面只给了菜单路径和三个控件名，补充二按 Dev Studio 实际页面补了布局，标为推断。模块页提到配套 Challenge "Designating a relevant record v7"，它<b>不在 CSA 路线的 66 项里</b>，见"下一步"。
+  </div>
+</header>
+
+<!-- ================= 1. Relevant records ================= -->
+<section class="topic" id="t1">
+  <h2>1. Relevant records <span class="en">相关记录</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Relevant records / Leverage of relevant records / Inactive and inherited relevant records · 原页面形式：正文 + 一张拖动竖线对比图 + 交互练习
+    <a href="https://academy.pega.com/topic/relevant-records/v7/in/96211/75191" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 定义与那个 SLA 例子</h3>
+  <p><b>Relevant records（相关记录）是被标记为"可复用"的 Rule</b>，标记方式有两种：平台<b>自动</b>标，或开发者在 Dev Studio 里<b>手动</b>标。典型用法：技术更强的开发者在 Dev Studio 里给一条 Rule 配好高级行为，然后把它标为 relevant record，其他开发者就能在 <b>App Studio 的各种选择提示（prompts）</b>里选到它。</p>
+  <p>原页面的例子正好接着你刚做过的 25 号 Challenge：</p>
+  <div class="box">
+    <b>Existing SLA 下拉里为什么有的 SLA 看不到</b>
+    你在 App Studio 给一个 Assignment 配 SLA，选 <b>Existing SLA</b>（用别人在 Dev Studio 建好的）。下拉列表里<b>只会出现那些被建它的开发者标记为 relevant record 的 SLA</b>。没标记的 SLA 在 Dev Studio 里明明存在，App Studio 就是看不见。
+  </div>
+  <div class="box tip">
+    <b>和 25 / 27 的衔接</b>
+    <a href="25.Streamlining-Case-Workflows.html#t2-2">25 的 2.2</a> 你选的是 Custom SLA（App Studio 现场建），旁边那个 Existing SLA 选项就是本节说的下拉。<a href="27.Creating-a-Rule.html#t3-4">27 的 3.4</a> 说 Dev Studio 建 SLA 时"可能有选项让 App Studio 用户可用"，就是让你在建的时候顺手做本页 1.3 的手动标记。
+  </div>
+
+  <h3 id="t1-2">1.2 为什么要用</h3>
+  <p>用 relevant records，开发者是在用<b>经过开发者认可（developer-approved）的记录</b>来设计和配置应用行为，而不是从全部 Rule 里瞎找。原页面点了三处它发挥作用的地方：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">标记为 relevant 的东西</th><th>在 App Studio 里出现在哪</th></tr>
+    <tr><td><b>Processes</b> 和 <b>User actions</b>（Flow actions）</td><td>Case Type 设置里，鼓励复用已有流程和动作</td></tr>
+    <tr><td><b>Views</b></td><td>显示为<b>可复用视图（reusable views）</b></td></tr>
+    <tr><td><b>Fields</b></td><td>配 View 时的字段列表（见 1.5）</td></tr>
+  </table>
+  </div>
+  <p>结论一句：<b>用 relevant records 提升应用质量、缩短开发时间</b>。质量来自"只用认可过的零件"，时间来自"不重复造零件"。</p>
+  <div class="box tip">
+    <b>和 26 的衔接</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.html#t2-2">26 的 2.2</a> 那张 Dev Studio → App Studio 的箭头图，箭头本身就是 relevant record。26 讲的是这条通道为什么存在，本页讲怎么把一条 Rule 送上这条通道。
+  </div>
+
+  <h3 id="t1-3">1.3 自动标记 vs 手动标记</h3>
+  <div class="two">
+    <div class="card">
+      <h4>自动：App Studio 里建的</h4>
+      <p>在 App Studio 里<b>创建</b>记录时，平台<b>自动</b>标为 relevant。原页面点名：在某个 Case Type 或 Data Type 里建的 <b>fields、views、processes</b>。所以你在 05 / 12 / 14 里建的东西，从建好那刻起就在列表里，不需要任何操作。</p>
+    </div>
+    <div class="card">
+      <h4>手动：Dev Studio 里建的</h4>
+      <p>打开那条 Rule，在<b>表单头部的 <span class="kbd">Actions</span> 菜单</b>里选 <span class="kbd">Mark as relevant record</span>。这是本模块唯一的操作步骤。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>原页面的 Caution</b>
+    标记之前，<b>先确认这条记录符合 guardrail（护栏）</b>。relevant record 意味着"推荐别人用"，把一条有 guardrail 警告的 Rule 推给业务开发者，等于把问题扩散出去。
+  </div>
+  <div class="box extra">
+    <b>补充一：Mark as relevant record 点下去会问什么</b>
+    原页面没写细节。Dev Studio 里点这一项后会弹一个小对话框，让你确认<b>标记在哪个 class 上</b>（默认是这条 Rule 的 Apply to class，可以改成它的某个父类以扩大范围）。标记本身不是改 Rule 表单，而是新建一条 <b>Relevant Record</b> 类型的记录指向这条 Rule，所以不需要 Rule 所在的 Ruleset 解锁。菜单里对应的反操作叫 <b>Remove relevant record</b>。这段是按 Dev Studio 实际行为补写。
+  </div>
+
+  <h3 id="t1-4">1.4 可以手动标记的 18 类 Rule</h3>
+  <p>原页面按字母顺序平铺了 18 类。本页按用途分组，括号里是 App Studio 里的叫法。考试可能考"下列哪个<b>不能</b>标为 relevant record"，所以要对这张表有整体印象。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">组</th><th>Rule 类型</th><th style="width:34%">说明</th></tr>
+    <tr><td><b>数据</b></td><td>Property、Data transforms、Validate、When</td><td>字段、赋值/复制、校验、条件判断</td></tr>
+    <tr><td><b>流程与动作</b></td><td>Process (Flows)、User Action (Flow actions)、Service Level Agreements</td><td>25 号 Challenge 碰到的三样</td></tr>
+    <tr><td><b>决策</b></td><td>Decision tables、Decision trees、Strategy、Proposition filters</td><td>31 / 32 讲前两个；后两个属于 Decisioning 产品线</td></tr>
+    <tr><td><b>界面</b></td><td>View、Sections、Harness (Pages)</td><td>View 是 Constellation 叫法，Section / Harness 是传统 UI 叫法</td></tr>
+    <tr><td><b>通信与协作</b></td><td>Correspondence、Notification、Pulse Feed、Paragraphs</td><td>邮件模板、多渠道通知、Pulse 动态、可复用段落</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的 Note：Proposition filter 的特殊要求</b>
+    Proposition filter Rule 要求它作为过滤条件用到的<b>所有 Property、Strategy、When Rule 也都标为 relevant record</b>，且是标在你的<b>主上下文 class（primary context class）</b>上，默认是 Customer class。这是 Decisioning 产品线的内容，CSA 只需知道有这条限制。
+  </div>
+  <div class="box tip">
+    <b>对照 26 那份 13 类清单</b>
+    26 的清单没有 Decision trees、Harness、Sections、View、Proposition filters。前四个是"App Studio 装配时其实也会用到但 26 那份 Topic 没列"，Proposition filters 是 Decisioning 专属。26 有而本页没有的：没有，26 的 13 类全部包含在本页 18 类里。
+  </div>
+
+  <h3 id="t1-5">1.5 在 App Studio 的哪些地方会用到</h3>
+  <p>开发者在 App Studio 里做这三件事时，看到的候选列表就是 relevant records：</p>
+  <ol>
+    <li><b>给 Process 加 Step</b>：可选的已有 Process、User action 来自 relevant records。</li>
+    <li><b>给 View 加字段</b>：Fields 列表来自 relevant records。</li>
+    <li><b>应用 SLA</b>：Existing SLA 下拉来自 relevant records（1.1 的例子）。</li>
+  </ol>
+  <p>原页面举的具体场景：给 Case Lifecycle 里某个 Step 配 View 时，<b>Fields 列表和 Views 列表</b>都是用 relevant records 填充的。</p>
+  <div class="box extra">
+    <b>补充二：那张对比图大概是什么</b>
+    原页面是一张拖动竖线的图，左右是同一个 View 配置面板的两个标签。按 App Studio 实际界面：右侧属性面板里点 <span class="kbd">+ Add</span> 后有 <b>Fields</b> 和 <b>Views</b> 两个标签。Fields 标签列出当前 Case Type 的字段（按 Case、Data 等分组，可搜索），Views 标签列出可复用的 View（可以直接嵌入）。这两个列表<b>不是</b>"系统里所有 Property / Section"，而是<b>标为 relevant 的那些</b>。所以 Dev Studio 里建了一个 Property 却在 App Studio 加不了字段，第一反应应该是"忘了标 relevant record"。
+  </div>
+  <div class="box tip">
+    <b>和 14 的衔接</b>
+    <a href="14.Creating-Views.html">14 号 Challenge</a> 里你从 Fields 列表把字段拖进 View，那些字段都是 12 号 Challenge 在 App Studio 建的，所以自动就在列表里。这就是 1.3 "自动标记"的实际体验。
+  </div>
+
+  <h3 id="t1-6">1.6 Dev Studio 里的清单页：Inactive 与 Inherited</h3>
+  <p>标了那么多 relevant record，去哪看全貌？Dev Studio 顶栏 <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Inventory</span> › <span class="kbd">Relevant Records</span>，在 <b>Class Name</b> 字段填某个 Case Type 或 Data Type 的 class，就列出对这个 class <b>当前生效（active）</b>的 relevant records。默认只显示 active 的。</p>
+  <p>页面上有两个复选框和一个 Actions 图标，对应三个概念：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">控件</th><th>含义</th><th style="width:34%">什么时候用</th></tr>
+    <tr><td><b>Show inactive relevant records for the class</b></td><td>显示已标为<b>失效（inactive）</b>的记录。失效 = 对当前实施上下文不再适用。把某些记录标为 inactive，可以<b>收窄列表</b>以贴合当前上下文，<b>而不必删除</b>任何记录。</td><td>父类标了很多 relevant record，某个子 Case Type 只想露出一部分</td></tr>
+    <tr><td><b>Show inherited relevant records for the class</b></td><td>显示<b>沿类层次继承下来</b>的 relevant records。原页面例子：SLA 标在 <code>Insurance-Claims</code> 上，那它对子类 <code>Insurance-Claims-Auto</code> 和 <code>Insurance-Claims-Home</code> 也算 relevant。</td><td>想知道当前 class 的列表里哪些是自己标的、哪些是上面传下来的</td></tr>
+    <tr><td><b>Actions 图标</b></td><td>把某条记录对<b>特定 class</b> 标为 active 或 inactive。例：选 <b>Mark active for current class</b>。</td><td>把继承来的某条对当前 class 关掉，或重新打开</td></tr>
+  </table>
+  </div>
+  <p>表里还有一列 <b>Marked relevant at</b>，显示这条记录<b>是在哪个 class 级别</b>被标为 relevant 的。看这一列就知道一条记录是本地标的还是继承的。</p>
+  <div class="box tip">
+    <b>和 27 的衔接</b>
+    "标在 Insurance-Claims 上，子类 Auto 和 Home 自动有"，就是 <a href="27.Creating-a-Rule.html#t5-1">27 的 5.1 pattern inheritance</a> 在 relevant record 上的表现：类名前缀相同的子类自动继承。所以 1.3 补充一说"可以标在父类上扩大范围"，扩大的方式就是这条。
+  </div>
+  <div class="box extra">
+    <b>补充三：Inventory 页面大概的样子</b>
+    原页面只给了菜单路径和控件名。按 Dev Studio 实际页面：顶部一个 <b>Class Name</b> 输入框（带类选择器）和两个复选框；下方一张表，列大致是 Rule 类型、名称、Applies to、<b>Marked relevant at</b>、状态（Active / Inactive），每行末尾一个 Actions 图标。填完 class 名要点一下刷新或回车才出结果。inactive 的行默认隐藏，勾了复选框才灰色显示。这段是推断，具体列名以你的实例为准。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 什么是 relevant record？谁来标？</summary>
+    <div class="ans">被标记为可复用的 Rule。平台<b>自动</b>标（App Studio 里建的 fields、views、processes），或开发者在 Dev Studio 里<b>手动</b>标（Actions › Mark as relevant record）。</div></details>
+  <details class="quiz"><summary>Q2. 在 App Studio 选 Existing SLA，下拉里为什么少了 Dev Studio 里明明存在的一条 SLA？</summary>
+    <div class="ans">那条 SLA 没被标为 relevant record。Existing SLA 下拉只列标记过的。</div></details>
+  <details class="quiz"><summary>Q3. 手动标记之前原页面提醒先做什么？为什么？</summary>
+    <div class="ans">先确认这条记录<b>符合 guardrail</b>。标为 relevant 等于推荐别人复用，有问题的 Rule 会被扩散。</div></details>
+  <details class="quiz"><summary>Q4. 下列哪个不能手动标为 relevant record：Decision tree、Data transform、Activity、Paragraph？</summary>
+    <div class="ans"><b>Activity</b>。其余三个都在 18 类清单里。Activity 是过程式代码，不在 App Studio 装配范围内。</div></details>
+  <details class="quiz"><summary>Q5. SLA 标在 <code>Insurance-Claims</code> 上，<code>Insurance-Claims-Home</code> 这个 Case Type 只想在 App Studio 里不显示它，又不能删。怎么办？在哪操作？</summary>
+    <div class="ans">Dev Studio 的 <b>Configure › Application › Inventory › Relevant Records</b>，Class Name 填 <code>Insurance-Claims-Home</code>，勾 Show inherited 找到这条，用 Actions 图标把它对当前 class 标为 <b>inactive</b>。记录不删，只对这个 class 失效。</div></details>
+</section>
+
+<!-- ================= 2. 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:22%">中文</th><th>一句话</th></tr>
+    <tr><td><b>Relevant record</b></td><td>相关记录</td><td>标为可复用、能在 App Studio 提示里选到的 Rule</td></tr>
+    <tr><td><b>Developer-approved records</b></td><td>开发者认可的记录</td><td>relevant records 的另一种说法，强调"经过筛选"</td></tr>
+    <tr><td><b>Mark as relevant record</b></td><td>标为相关记录</td><td>Dev Studio Rule 表单头部 Actions 菜单里的操作</td></tr>
+    <tr><td><b>Guardrail-compliant</b></td><td>符合护栏</td><td>标记前的检查项</td></tr>
+    <tr><td><b>Existing SLA</b></td><td>已有 SLA</td><td>App Studio 配 SLA 时引用 Dev Studio 已建 SLA 的选项</td></tr>
+    <tr><td><b>Inventory › Relevant Records</b></td><td>清单 › 相关记录</td><td>Dev Studio 里查看某 class 全部 relevant records 的页面</td></tr>
+    <tr><td><b>Active / Inactive</b></td><td>生效 / 失效</td><td>对某个 class 是否显示；inactive 不等于删除</td></tr>
+    <tr><td><b>Inherited relevant record</b></td><td>继承的相关记录</td><td>标在父类上、子类自动拥有的记录</td></tr>
+    <tr><td><b>Marked relevant at</b></td><td>标记于</td><td>清单页的一列，显示在哪个 class 级别被标记</td></tr>
+    <tr><td><b>Primary context class</b></td><td>主上下文类</td><td>Proposition filter 要求相关记录所在的 class，默认 Customer</td></tr>
+  </table>
+  </div>
+
+  <h3>易混点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Relevant record vs 普通 Rule</h4>
+      <p>标不标 relevant，Rule 本身<b>一样能跑</b>。区别只在<b>App Studio 的选择列表里是否可见</b>。它是可见性标记，不是功能开关。</p>
+    </div>
+    <div class="card">
+      <h4>Inactive vs 删除</h4>
+      <p>Inactive 只是<b>对某个 class</b> 不显示，记录还在，其他 class 不受影响，随时可以 Mark active 恢复。删除是把 relevant record 记录整个拿掉。原页面强调 inactive 的价值就是"收窄列表而不删"。</p>
+    </div>
+    <div class="card">
+      <h4>自动标记 vs 手动标记</h4>
+      <p>看<b>在哪建</b>：App Studio 里建的 fields / views / processes 自动；Dev Studio 里建的一律手动。和 Rule 类型无关，同一个 Property 在 App Studio 建就自动，在 Dev Studio 建就要手动。</p>
+    </div>
+    <div class="card">
+      <h4>Relevant record vs Reuse Library</h4>
+      <p>relevant record 是<b>Case Type / Data Type 级</b>的可见性标记（这个 class 装配时能选哪些 Rule）；<a href="26.Modular-architecture-and-enterprise-reuse.html#t2-4">26 的 2.4</a> 的 Reuse Library 是<b>企业级</b>目录（有哪些可复用的 Case Type、Data Type 可以 built on）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样知识点自拟练习题，场景是 <b>GoGoRoad</b>：一位资深开发者在 Dev Studio 里为 Assistance Request 建了几条高级 Rule，业务分析师在 App Studio 里装配。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>Q1. 资深开发者在 Dev Studio 建了一条 SLA <code>VIPResponse</code>，带 passed deadline 的自动转派。业务分析师在 App Studio 给 Validate request 选 Existing SLA，下拉里没有它。最可能的原因和解法？</summary>
+    <div class="ans">没标 relevant record。资深开发者打开 <code>VIPResponse</code>，<b>Actions › Mark as relevant record</b>，标在 Assistance Request 的 class（或其父 Work class）上。</div></details>
+  <details class="quiz"><summary>Q2. 业务分析师在 App Studio 里给 Assistance Request 新建了字段 <code>Tow distance</code>。之后配 View 时 Fields 列表里能直接看到它吗？需要谁做什么？</summary>
+    <div class="ans">能，<b>不需要任何人做任何事</b>。App Studio 里建的 field 平台自动标为 relevant record。</div></details>
+  <details class="quiz"><summary>Q3. 资深开发者建了一个 Data transform 用来把客户地址复制到账单地址，想让 App Studio 里的 Run Data Transform 自动化步骤能选到它。Data transform 能标为 relevant record 吗？</summary>
+    <div class="ans">能。Data transforms 在 18 类清单里。标记后 App Studio 的自动化步骤下拉里就有它（29 模块会讲 Run Data Transform 这个 Automation）。</div></details>
+  <details class="quiz"><summary>Q4. 开发者想标一条 Rule 为 relevant record，但它有两条 guardrail 警告。应该？</summary>
+    <div class="ans">先把 guardrail 警告处理掉再标。原页面 Caution：标记前确认记录 guardrail-compliant，否则是在推广有问题的 Rule。</div></details>
+  <details class="quiz"><summary>Q5. GoGoRoad 把 Assistance Request 拆成两个子 Case Type：Roadside 和 Towing，class 分别是 <code>…-Work-AssistanceRequest-Roadside</code> 和 <code>…-AssistanceRequest-Towing</code>。之前标在 <code>…-Work-AssistanceRequest</code> 上的 relevant records，两个子类型能用吗？</summary>
+    <div class="ans">能，通过<b>类层次继承</b>自动拥有。在 Inventory 页填子类名、勾 Show inherited 就能看到，Marked relevant at 列显示的是父类。</div></details>
+  <details class="quiz"><summary>Q6. 接上题，Towing 不需要父类那条"现场维修工时"的字段出现在 App Studio 里，但 Roadside 需要。怎么处理？</summary>
+    <div class="ans">Inventory › Relevant Records，Class Name 填 Towing 的 class，找到那条 Property，Actions 图标 → 对当前 class 标为 <b>inactive</b>。Roadside 和父类不受影响，记录不删。</div></details>
+  <details class="quiz"><summary>Q7. 以下哪项正确？A. relevant record 让 Rule 在运行时优先被解析；B. 只有 Dev Studio 能建 relevant record；C. Inactive 的 relevant record 会被系统删除；D. Proposition filter 要求它引用的 Property、Strategy、When 也都是主上下文 class 的 relevant record。</summary>
+    <div class="ans"><b>D</b>。A 错：relevant record 只影响 App Studio 可见性，不影响 Rule resolution。B 错：App Studio 建的 fields / views / processes 自动就是。C 错：inactive 只是对某 class 不显示，不删。</div></details>
+  <details class="quiz"><summary>Q8. 在 Dev Studio 里想看 Assistance Request 这个 Case Type 到底有哪些 relevant records（包括继承的和失效的），完整路径和要勾的项是什么？</summary>
+    <div class="ans"><b>Configure › Application › Inventory › Relevant Records</b>，Class Name 填 Assistance Request 的 class，勾上 <b>Show inactive relevant records for the class</b> 和 <b>Show inherited relevant records for the class</b>。</div></details>
+</section>
+
+<!-- ================= 4. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>模块页推荐的 Challenge 不在本路线里</b>
+    Academy 模块页说"用以下 Challenge 练习：<i>Designating a relevant record v7</i>"，但 CSA v8 路线的 66 项里<b>没有</b>这个 Challenge（它属于 Senior System Architect v7 路线，本模块同时挂在那条路线下）。以路线页为准，CSA 里 relevant record 没有单独的动手题；<a href="33.Using-Decision-tables-and-Decision-trees.html">33 号 Challenge</a> 在 Dev Studio 建的决策树被 Declare Expression 直接引用，也不需要标记，那页 1.4 的衔接框说明了为什么。想练可以在 25 号的实例里试：Dev Studio 打开你建的 Custom SLA，看 Actions 菜单里的 Mark as relevant record。
+  </div>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html">29. Module "Automation shapes in the Case Life Cycle"</a>（1 Topic，20 min）。从 Rule 的底层回到 Case Lifecycle：Automations 菜单里那二十来个自动步骤各是什么。本页 Q3 提到的 Run Data Transform 在那里有专门用例。</li>
+    <li><b>路线上的上一项</b>：<a href="27.Creating-a-Rule.html">27. Module "Creating a Rule"</a>。27 的 3.4 说建 Rule 时"可以让 App Studio 用户可用"，本页就是那个选项的全部内容。</li>
+    <li><b>本页展开的旧笔记</b>：
+      <a href="26.Modular-architecture-and-enterprise-reuse.html#t2-3">26 的 2.3 "Relevant records：零件怎么上架"</a>（那里 13 类，本页 18 类，差别见概览的衔接框）、
+      <a href="09.Capturing-and-presenting-data.html#t2-5">09 的 2.5 "Decision tables"</a>（那里说 Dev Studio 的决策表要标记才能在 App Studio 引用，本页 1.4 确认 Decision tables 在清单里）、
+      <a href="25.Streamlining-Case-Workflows.html#t2-2">25 的 2.2</a>（Existing SLA 选项的来龙去脉在本页 1.1）。</li>
+    <li><b>后面会用到本页的模块</b>：<a href="31.Calculating-fields-using-Decision-tables.html">31. Calculating fields using Decision tables</a> 与 <a href="32.Decision-tables-and-trees.html">32. Decision tables and trees</a>（Dev Studio 建的决策表要回到 App Studio 用，靠本页的标记）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8（同时也在 Senior System Architect v7 路线里）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="50.Using-Data-Pages-and-Rules-in-branches.html#t2-4">50. Challenge "Using Data Pages and Rules in branches"</a>（在 Dev Studio 自己建的 Data Transform 必须按本页 1.3 手动 Mark as relevant record，否则 App Studio 的 Run Data Transform 下拉里看不到）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Promoting rule reuse with relevant records」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

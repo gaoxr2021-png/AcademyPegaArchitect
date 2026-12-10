@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Promoting rule reuse with relevant records</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Promoting rule reuse with relevant records</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="28.Promoting-rule-reuse-with-relevant-records.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Relevant records</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 定義と SLA の例</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 なぜ使うのか</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 自動で印が付く vs 手で印を付ける</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 手で印を付けられる 18 種類の Rule</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 App Studio のどこで使われるか</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Dev Studio の一覧ページ：Inactive と Inherited</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Promoting rule reuse with relevant records</h1>
+  <div class="cn">relevant records で Rule の再利用を進める —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>これは概念が 1 つだけのモジュールですが、その概念はこれまでに 3 回名前が出てきました：<a href="09.Capturing-and-presenting-data.ja.html#t2-5">09 の 2.5</a>（Dev Studio のデシジョンテーブルは印を付けないと App Studio で選べない）、<a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t2-3">26 の 2.3</a>（relevant records は Studio の相互運用の鍵）、<a href="27.Creating-a-Rule.ja.html#t3-4">27 の 3.4</a>（Dev Studio で Rule を作るときに、ついでに App Studio のユーザーが使えるようにできる）。このページでそれを説明しきります：<b>何か、なぜか、どの Rule に印を付けられるか、どこで付けるか、付けた後 App Studio のどこに出てくるか、無効になった印や継承された印をどう管理するか</b>。モジュールのページで Intermediate のレベルとされているのは、後半の Inventory のページが Dev Studio の管理の操作だからで、概念そのものは難しくありません。</p>
+
+  <div class="box tip">
+    <b>26 とのつながり：2 つの一覧の違い</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t2-3">26 の 2.3</a> は '25 版の Topic に沿って、印を付けられる Rule を <b>13 種類</b>挙げていましたが、このページの原ページ（v7）は <b>18 種類</b>挙げていて、Decision trees、Harness、Sections、View、Proposition filters が多くなっています。違いは 2 つの Topic が想定している読み手が違うことです：26 のほうは「App Studio で組み立てるときに出会うもの」、このページのほうは「Dev Studio で Mark as relevant record をクリックできるすべての種類」です。試験ではこのページの 18 種類を基準にします。1.4 を参照してください。
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>relevant records を作って使う利点を言える。</li>
+    <li>どの Rule の種類が relevant records で再利用できるかを見分けられる。</li>
+    <li>あるケースタイプやデータタイプの relevant records を見つけられる。</li>
+    <li>Rule を 1 つ relevant records の一覧に加えられる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/promoting-rule-reuse-relevant-records/v7/in/96211" target="_blank">Module: Promoting rule reuse with relevant records (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Relevant records</td><td><a href="https://academy.pega.com/topic/relevant-records/v7/in/96211/75191" target="_blank">Topic: Relevant records (v7)</a>（小見出し：Relevant records / Leverage of relevant records / Inactive and inherited relevant records）</td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える：1 つの Rule が Dev Studio から App Studio へ届く道</h3>
+  <div class="flow">
+    <div class="st"><div class="name">① Dev Studio で Rule を作る</div><div class="who">経験のある開発者</div><ul><li>例：エスカレーションの動作付きの SLA</li><li>まずガードレールのチェックを通す</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">② Actions › Mark as relevant record</div><div class="who">Rule のフォームのヘッダーで</div><ul><li>あるケースタイプ / データタイプのクラスに印を付ける</li><li>子クラスはこの印を自動で継承する</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ App Studio のドロップダウンに出てくる</div><div class="who">業務の開発者</div><ul><li>Existing SLA のドロップダウン</li><li>Fields / Views の一覧</li><li>ステップを加えるときの Process の一覧</li></ul></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">App Studio で自分で作った Field / View / Process は <b>② を飛ばして</b>、そのまま ③ に入っています。</p>
+
+  <div class="box">
+    <b>このページの表記について</b>
+    原ページは 1 つの Topic で本文はそろっていますが、「Fields と Views の一覧に relevant records がどう表示されるか」の縦線をドラッグして比べる図だけは取得できないので、1.5 で本文と App Studio の実際の動きから補足 2 として補いました。1.6 の Inventory のページは、原ページにはメニューの経路と 3 つのコントロールの名前しかないので、補足 3 で Dev Studio の実際のページから配置を補い、推測として示しています。1.3 の補足 1（Mark as relevant record をクリックした後の対話）も Dev Studio の実際の動きから補ったものです。モジュールのページでは、組になる Challenge「Designating a relevant record v7」が挙げられていますが、これは <b>CSA のルートの 66 項目には入っていません</b>。「次のステップ」を参照してください。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1. Relevant records ================= -->
+<section class="topic" id="t1">
+  <h2>1. Relevant records <span class="en">関連レコード</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Relevant records / Leverage of relevant records / Inactive and inherited relevant records · 原ページの形式：本文 + 縦線をドラッグして比べる図 1 枚 + インタラクティブな練習
+    <a href="https://academy.pega.com/topic/relevant-records/v7/in/96211/75191" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 定義と SLA の例</h3>
+  <p><b>Relevant records（関連レコード）は、「再利用できる」という印が付いた Rule です</b>。印の付け方は 2 つあります：プラットフォームが<b>自動で</b>付けるか、開発者が Dev Studio で<b>手で</b>付けるか。典型的な使い方：技術に強い開発者が Dev Studio で Rule に高度な動きを設定し、それを relevant record として印を付けると、ほかの開発者が <b>App Studio のさまざまな選択の候補（prompts）</b>でそれを選べるようになります。</p>
+  <p>原ページの例は、ちょうどあなたがやり終えたばかりの 25 番目の Challenge の続きです：</p>
+  <div class="box">
+    <b>Existing SLA のドロップダウンに見えない SLA があるのはなぜか</b>
+    App Studio でアサインメントに SLA を設定するとき、<b>Existing SLA</b>（ほかの人が Dev Studio で作ったものを使う）を選びます。ドロップダウンの一覧に<b>出てくるのは、作った開発者が relevant record として印を付けた SLA だけです</b>。印のない SLA は Dev Studio には確かにあるのに、App Studio からはまったく見えません。
+  </div>
+  <div class="box tip">
+    <b>25 / 27 とのつながり</b>
+    <a href="25.Streamlining-Case-Workflows.ja.html#t2-2">25 の 2.2</a> であなたが選んだのは Custom SLA（App Studio でその場で作る）で、その横の Existing SLA の選択肢が、この節で言うドロップダウンです。<a href="27.Creating-a-Rule.ja.html#t3-4">27 の 3.4</a> で、Dev Studio で SLA を作るときに「App Studio のユーザーが使えるようにする選択肢があることもある」と書いたのは、作るときについでにこのページの 1.3 の手での印付けをするということです。
+  </div>
+
+  <h3 id="t1-2">1.2 なぜ使うのか</h3>
+  <p>relevant records を使うと、開発者は Rule 全体の中からやみくもに探すのではなく、<b>開発者が認めたレコード（developer-approved records）</b>でアプリケーションの動きを設計し、設定します。原ページは、それが働く場所を 3 つ挙げています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">relevant として印を付けたもの</th><th>App Studio のどこに出てくるか</th></tr>
+    <tr><td><b>Processes</b> と <b>User actions</b>（Flow actions）</td><td>ケースタイプの設定の中で、すでにあるフローや操作の再利用を促す</td></tr>
+    <tr><td><b>Views</b></td><td><b>再利用できるビュー（reusable views）</b>として表示される</td></tr>
+    <tr><td><b>Fields</b></td><td>ビューを設定するときのフィールドの一覧（1.5 を参照）</td></tr>
+  </table>
+  </div>
+  <p>結論を一文で：<b>relevant records を使うと、アプリケーションの品質が上がり、開発の時間が短くなります</b>。品質は「認められた部品だけを使う」ことから、時間は「同じ部品を何度も作らない」ことから来ます。</p>
+  <div class="box tip">
+    <b>26 とのつながり</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t2-2">26 の 2.2</a> の Dev Studio → App Studio の矢印の図で、矢印そのものが relevant record です。26 はこの通り道がなぜあるかを扱い、このページは 1 つの Rule をこの通り道にどう乗せるかを扱います。
+  </div>
+
+  <h3 id="t1-3">1.3 自動で印が付く vs 手で印を付ける</h3>
+  <div class="two">
+    <div class="card">
+      <h4>自動：App Studio で作ったもの</h4>
+      <p>App Studio でレコードを<b>作る</b>と、プラットフォームが<b>自動で</b> relevant の印を付けます。原ページが名前を挙げているのは、あるケースタイプやデータタイプの中で作った <b>fields、views、processes</b> です。そのため、05 / 12 / 14 で作ったものは、作ったその瞬間から一覧に入っていて、何も操作は要りません。</p>
+    </div>
+    <div class="card">
+      <h4>手で：Dev Studio で作ったもの</h4>
+      <p>その Rule を開き、<b>フォームのヘッダーの <span class="kbd">Actions</span> メニュー</b>で <span class="kbd">Mark as relevant record</span> を選びます。これがこのモジュールで唯一の操作の手順です。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>原ページの Caution</b>
+    印を付ける前に、<b>そのレコードがガードレール（guardrail）に沿っていることを確かめます</b>。relevant record は「ほかの人に使うよう勧める」という意味なので、ガードレールの警告がある Rule を業務の開発者に勧めることは、問題を広めることになります。
+  </div>
+  <div class="box extra">
+    <b>補足 1：Mark as relevant record をクリックすると何を聞かれるか</b>
+    原ページには細部が書かれていません。Dev Studio でこの項目をクリックすると小さな対話画面が開き、<b>どのクラスに印を付けるか</b>を確かめます（既定はこの Rule の Apply to のクラスで、範囲を広げるためにその親クラスのどれかに変えられます）。印を付けることは Rule のフォームを変えることではなく、この Rule を指す <b>Relevant Record</b> という種類のレコードを新しく作ることなので、Rule がある Ruleset がロック解除されている必要はありません。メニューで対になる逆の操作は <b>Remove relevant record</b> です。この段落は Dev Studio の実際の動きから補ったものです。
+  </div>
+
+  <h3 id="t1-4">1.4 手で印を付けられる 18 種類の Rule</h3>
+  <p>原ページはアルファベット順に 18 種類を平らに並べています。このページでは用途ごとにグループに分け、かっこの中は App Studio での呼び方です。試験では「次のうち relevant record として印を付けられ<b>ない</b>ものはどれか」が問われる可能性があるので、この表を全体として頭に入れておきましょう。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">グループ</th><th>Rule の種類</th><th style="width:34%">説明</th></tr>
+    <tr><td><b>データ</b></td><td>Property、Data transforms、Validate、When</td><td>フィールド、値の設定 / コピー、チェック、条件の判定</td></tr>
+    <tr><td><b>プロセスと操作</b></td><td>Process (Flows)、User Action (Flow actions)、Service Level Agreements</td><td>25 番目の Challenge で出会った 3 つ</td></tr>
+    <tr><td><b>デシジョン</b></td><td>Decision tables、Decision trees、Strategy、Proposition filters</td><td>31 / 32 で前の 2 つを扱う。後の 2 つは Decisioning の製品ラインのもの</td></tr>
+    <tr><td><b>画面</b></td><td>View、Sections、Harness (Pages)</td><td>View は Constellation での呼び方、Section / Harness は昔ながらの UI での呼び方</td></tr>
+    <tr><td><b>通知と協力</b></td><td>Correspondence、Notification、Pulse Feed、Paragraphs</td><td>メールのテンプレート、複数のチャネルでの通知、Pulse のフィード、再利用できる段落</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原ページの Note：Proposition filter の特別な要件</b>
+    Proposition filter の Rule では、それがフィルターの条件として使う<b>すべての Property、Strategy、When Rule にも relevant record の印が付いている</b>必要があり、しかもその印は<b>主となるコンテキストのクラス（primary context class）</b>に付いていなければなりません。既定は Customer クラスです。これは Decisioning の製品ラインの内容で、CSA ではこの制限があることだけを知っておけば十分です。
+  </div>
+  <div class="box tip">
+    <b>26 の 13 種類の一覧と比べる</b>
+    26 の一覧には Decision trees、Harness、Sections、View、Proposition filters がありません。前の 4 つは「App Studio で組み立てるときに実は使うが、26 の Topic には挙げられていない」もので、Proposition filters は Decisioning 専用です。26 にあってこのページにないもの：ありません。26 の 13 種類はすべてこのページの 18 種類に含まれています。
+  </div>
+
+  <h3 id="t1-5">1.5 App Studio のどこで使われるか</h3>
+  <p>開発者が App Studio で次の 3 つのことをするとき、目にする候補の一覧が relevant records です：</p>
+  <ol>
+    <li><b>プロセスにステップを加える</b>：選べる既存の Process、User action は relevant records から来る。</li>
+    <li><b>ビューにフィールドを加える</b>：Fields の一覧は relevant records から来る。</li>
+    <li><b>SLA を当てはめる</b>：Existing SLA のドロップダウンは relevant records から来る（1.1 の例）。</li>
+  </ol>
+  <p>原ページが挙げている具体的な場面：ケースライフサイクルのあるステップにビューを設定するとき、<b>Fields の一覧と Views の一覧</b>はどちらも relevant records で埋められます。</p>
+  <div class="box extra">
+    <b>補足 2：比べる図はおおよそ何か</b>
+    原ページは縦線をドラッグする図で、左右は同じビューの設定パネルの 2 つのタブです。App Studio の実際の画面に沿うと：右のプロパティパネルで <span class="kbd">+ Add</span> をクリックすると、<b>Fields</b> と <b>Views</b> の 2 つのタブがあります。Fields のタブには今のケースタイプのフィールドが並び（Case、Data などでグループに分かれ、検索できる）、Views のタブには再利用できるビューが並びます（そのまま埋め込める）。この 2 つの一覧は「システムにあるすべての Property / Section」<b>ではなく</b>、<b>relevant の印が付いたもの</b>です。そのため、Dev Studio で Property を作ったのに App Studio でフィールドとして加えられないときは、まず「relevant record の印を付け忘れた」と考えるべきです。
+  </div>
+  <div class="box tip">
+    <b>14 とのつながり</b>
+    <a href="14.Creating-Views.ja.html">14 番目の Challenge</a> で Fields の一覧からフィールドをビューにドラッグしましたが、それらのフィールドはどれも 12 番目の Challenge で App Studio で作ったものなので、自動で一覧に入っていました。これが 1.3 の「自動で印が付く」の実際の体験です。
+  </div>
+
+  <h3 id="t1-6">1.6 Dev Studio の一覧ページ：Inactive と Inherited</h3>
+  <p>これだけ relevant record の印を付けたら、全体はどこで見るのか？Dev Studio の上部バーの <span class="kbd">Configure</span> › <span class="kbd">Application</span> › <span class="kbd">Inventory</span> › <span class="kbd">Relevant Records</span> で、<b>Class Name</b> の欄にあるケースタイプやデータタイプのクラスを入れると、そのクラスに対して<b>今有効な（active）</b> relevant records が一覧になります。既定では active のものだけが表示されます。</p>
+  <p>ページには 2 つのチェックボックスと 1 つの Actions アイコンがあり、3 つの概念にあたります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">コントロール</th><th>意味</th><th style="width:34%">いつ使うか</th></tr>
+    <tr><td><b>Show inactive relevant records for the class</b></td><td><b>無効（inactive）</b>の印が付いたレコードを表示する。無効 = 今の実装のコンテキストにはもう当てはまらない。いくつかのレコードを inactive にすると、どのレコードも<b>消さずに</b>、今のコンテキストに合うように<b>一覧を絞り込める</b>。</td><td>親クラスにたくさんの relevant record の印が付いていて、ある子のケースタイプでは一部だけを見せたいとき</td></tr>
+    <tr><td><b>Show inherited relevant records for the class</b></td><td><b>クラス階層に沿って継承されてきた</b> relevant records を表示する。原ページの例：SLA に <code>Insurance-Claims</code> で印を付けると、子クラスの <code>Insurance-Claims-Auto</code> と <code>Insurance-Claims-Home</code> にとっても relevant になる。</td><td>今のクラスの一覧のうち、どれが自分で印を付けたもので、どれが上から伝わってきたものかを知りたいとき</td></tr>
+    <tr><td><b>Actions アイコン</b></td><td>あるレコードを<b>特定のクラス</b>に対して active か inactive にする。例：<b>Mark active for current class</b> を選ぶ。</td><td>継承されてきたあるレコードを今のクラスで止める、またはもう一度有効にするとき</td></tr>
+  </table>
+  </div>
+  <p>表にはもう 1 つ <b>Marked relevant at</b> の列があり、そのレコードが<b>どのクラスのレベルで</b> relevant の印を付けられたかを示します。この列を見れば、レコードがその場で印を付けたものか継承されたものかがわかります。</p>
+  <div class="box tip">
+    <b>27 とのつながり</b>
+    「Insurance-Claims で印を付けると、子クラスの Auto と Home にも自動で付く」のは、<a href="27.Creating-a-Rule.ja.html#t5-1">27 の 5.1 の pattern inheritance</a> が relevant record に表れたものです：クラス名の接頭辞が同じ子クラスは自動で継承します。そのため、1.3 の補足 1 で「親クラスに印を付けて範囲を広げられる」と書いたのは、この仕組みで広がるということです。
+  </div>
+  <div class="box extra">
+    <b>補足 3：Inventory のページのおおよその姿</b>
+    原ページにはメニューの経路とコントロールの名前しかありません。Dev Studio の実際のページに沿うと：上に <b>Class Name</b> の入力欄（クラスの選択欄付き）と 2 つのチェックボックス。その下に表があり、列はおおよそ Rule の種類、名前、Applies to、<b>Marked relevant at</b>、状態（Active / Inactive）で、各行の終わりに Actions アイコンがあります。クラス名を入れたら、更新をクリックするか Enter を押さないと結果が出ません。inactive の行は既定で隠れていて、チェックボックスに印を入れるとグレーで表示されます。この段落は推測なので、具体的な列名はあなたのインスタンスで確かめてください。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. relevant record とは何ですか？誰が印を付けますか？</summary>
+    <div class="ans">再利用できるという印が付いた Rule です。プラットフォームが<b>自動で</b>付ける（App Studio で作った fields、views、processes）か、開発者が Dev Studio で<b>手で</b>付けます（Actions › Mark as relevant record）。</div></details>
+  <details class="quiz"><summary>Q2. App Studio で Existing SLA を選ぶと、Dev Studio には確かにある SLA がドロップダウンにないのはなぜですか？</summary>
+    <div class="ans">その SLA に relevant record の印が付いていないからです。Existing SLA のドロップダウンには、印の付いたものだけが並びます。</div></details>
+  <details class="quiz"><summary>Q3. 手で印を付ける前に、原ページは何をするよう注意していますか？なぜですか？</summary>
+    <div class="ans">そのレコードが<b>ガードレールに沿っている</b>ことを確かめます。relevant の印を付けることはほかの人に再利用を勧めることなので、問題のある Rule が広まってしまうからです。</div></details>
+  <details class="quiz"><summary>Q4. 次のうち、手で relevant record の印を付けられないものはどれですか：Decision tree、Data transform、Activity、Paragraph？</summary>
+    <div class="ans"><b>Activity</b> です。ほかの 3 つは 18 種類の一覧に入っています。Activity は手続き型のコードで、App Studio で組み立てる範囲には入りません。</div></details>
+  <details class="quiz"><summary>Q5. SLA に <code>Insurance-Claims</code> で印が付いています。<code>Insurance-Claims-Home</code> のケースタイプでは App Studio にそれを表示したくありませんが、消すこともできません。どうしますか？どこで操作しますか？</summary>
+    <div class="ans">Dev Studio の <b>Configure › Application › Inventory › Relevant Records</b> で、Class Name に <code>Insurance-Claims-Home</code> を入れ、Show inherited に印を入れてそのレコードを見つけ、Actions アイコンで今のクラスに対して <b>inactive</b> にします。レコードは消さず、このクラスでだけ無効になります。</div></details>
+</section>
+
+<!-- ================= 2. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:22%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td><b>Relevant record</b></td><td>関連レコード</td><td>再利用できる印が付き、App Studio の候補で選べる Rule</td></tr>
+    <tr><td><b>Developer-approved records</b></td><td>開発者が認めたレコード</td><td>relevant records の別の言い方で、「選び抜かれた」ことを強調する</td></tr>
+    <tr><td><b>Mark as relevant record</b></td><td>関連レコードとして印を付ける</td><td>Dev Studio の Rule のフォームのヘッダーにある Actions メニューの操作</td></tr>
+    <tr><td><b>Guardrail-compliant</b></td><td>ガードレールに沿っている</td><td>印を付ける前に確かめる項目</td></tr>
+    <tr><td><b>Existing SLA</b></td><td>既存の SLA</td><td>App Studio で SLA を設定するときに、Dev Studio で作った SLA を参照する選択肢</td></tr>
+    <tr><td><b>Inventory › Relevant Records</b></td><td>インベントリ › 関連レコード</td><td>Dev Studio で、あるクラスのすべての relevant records を見るページ</td></tr>
+    <tr><td><b>Active / Inactive</b></td><td>有効 / 無効</td><td>あるクラスで表示するかどうか。inactive は削除と同じではない</td></tr>
+    <tr><td><b>Inherited relevant record</b></td><td>継承された関連レコード</td><td>親クラスに印が付いていて、子クラスが自動で持つレコード</td></tr>
+    <tr><td><b>Marked relevant at</b></td><td>印が付けられた場所</td><td>一覧ページの列で、どのクラスのレベルで印が付けられたかを示す</td></tr>
+    <tr><td><b>Primary context class</b></td><td>主となるコンテキストのクラス</td><td>Proposition filter が関連レコードに求めるクラスで、既定は Customer</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Relevant record vs ふつうの Rule</h4>
+      <p>relevant の印があってもなくても、Rule そのものは<b>同じように動きます</b>。違いは <b>App Studio の選択の一覧で見えるかどうか</b>だけです。これは見える・見えないの印で、機能のスイッチではありません。</p>
+    </div>
+    <div class="card">
+      <h4>Inactive vs 削除</h4>
+      <p>Inactive は<b>あるクラスで</b>表示しないだけで、レコードは残り、ほかのクラスは影響を受けず、いつでも Mark active で戻せます。削除は relevant record のレコードそのものを取り除くことです。原ページが強調する inactive の価値は「消さずに一覧を絞り込める」ことです。</p>
+    </div>
+    <div class="card">
+      <h4>自動で印が付く vs 手で印を付ける</h4>
+      <p><b>どこで作ったか</b>で決まります：App Studio で作った fields / views / processes は自動、Dev Studio で作ったものはすべて手で付けます。Rule の種類とは関係なく、同じ Property でも App Studio で作れば自動、Dev Studio で作れば手で付けます。</p>
+    </div>
+    <div class="card">
+      <h4>Relevant record vs Reuse Library</h4>
+      <p>relevant record は<b>ケースタイプ / データタイプのレベル</b>の見える・見えないの印です（このクラスで組み立てるときにどの Rule を選べるか）。<a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t2-4">26 の 2.4</a> の Reuse Library は<b>企業のレベル</b>のカタログです（built on に使える再利用できるケースタイプ、データタイプが何があるか）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で自作した練習問題で、場面は <b>GoGoRoad</b> です：ベテランの開発者が Dev Studio で Assistance Request のために高度な Rule をいくつか作り、業務アナリストが App Studio で組み立てます。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>Q1. ベテランの開発者が Dev Studio で SLA <code>VIPResponse</code> を作り、passed deadline で自動で担当を変えるようにしました。業務アナリストが App Studio で Validate request に Existing SLA を選びましたが、ドロップダウンにそれがありません。いちばん考えられる原因と解決策は？</summary>
+    <div class="ans">relevant record の印が付いていません。ベテランの開発者が <code>VIPResponse</code> を開き、<b>Actions › Mark as relevant record</b> で、Assistance Request のクラス（またはその親の Work クラス）に印を付けます。</div></details>
+  <details class="quiz"><summary>Q2. 業務アナリストが App Studio で Assistance Request に <code>Tow distance</code> のフィールドを新しく作りました。後でビューを設定するとき、Fields の一覧にそのまま見えますか？誰が何をする必要がありますか？</summary>
+    <div class="ans">見えます。<b>誰も何もする必要はありません</b>。App Studio で作った field には、プラットフォームが自動で relevant record の印を付けます。</div></details>
+  <details class="quiz"><summary>Q3. ベテランの開発者が、顧客の住所を請求先の住所にコピーする Data transform を作り、App Studio の Run Data Transform の自動化のステップで選べるようにしたいと考えています。Data transform に relevant record の印を付けられますか？</summary>
+    <div class="ans">付けられます。Data transforms は 18 種類の一覧に入っています。印を付ければ App Studio の自動化のステップのドロップダウンに出てきます（29 のモジュールで Run Data Transform という Automation を扱います）。</div></details>
+  <details class="quiz"><summary>Q4. 開発者がある Rule に relevant record の印を付けたいのですが、その Rule にはガードレールの警告が 2 つあります。どうすべきですか？</summary>
+    <div class="ans">まずガードレールの警告を解消してから印を付けます。原ページの Caution：印を付ける前にレコードが guardrail-compliant であることを確かめる。そうしないと問題のある Rule を広めることになります。</div></details>
+  <details class="quiz"><summary>Q5. GoGoRoad は Assistance Request を 2 つの子のケースタイプ、Roadside と Towing に分けました。クラスはそれぞれ <code>…-Work-AssistanceRequest-Roadside</code> と <code>…-AssistanceRequest-Towing</code> です。以前 <code>…-Work-AssistanceRequest</code> に付けた relevant records は、2 つの子のタイプで使えますか？</summary>
+    <div class="ans">使えます。<b>クラス階層の継承</b>で自動で持っています。Inventory のページで子クラスの名前を入れ、Show inherited に印を入れれば見え、Marked relevant at の列には親クラスが表示されます。</div></details>
+  <details class="quiz"><summary>Q6. 前の問題の続きです。Towing では親クラスの「現場の修理の作業時間」のフィールドを App Studio に出したくありませんが、Roadside には必要です。どう扱いますか？</summary>
+    <div class="ans">Inventory › Relevant Records で、Class Name に Towing のクラスを入れ、その Property を見つけ、Actions アイコン → 今のクラスに対して <b>inactive</b> にします。Roadside と親クラスは影響を受けず、レコードは消しません。</div></details>
+  <details class="quiz"><summary>Q7. 次のうち正しいのはどれですか？A. relevant record を付けると、その Rule は実行時に優先して解決される。B. relevant record を作れるのは Dev Studio だけである。C. Inactive の relevant record はシステムが削除する。D. Proposition filter では、それが参照する Property、Strategy、When もすべて主となるコンテキストのクラスの relevant record である必要がある。</summary>
+    <div class="ans"><b>D</b> です。A は誤り：relevant record は App Studio で見えるかどうかにだけ影響し、Rule resolution には影響しません。B は誤り：App Studio で作った fields / views / processes は自動でそうなります。C は誤り：inactive はあるクラスで表示しないだけで、消しません。</div></details>
+  <details class="quiz"><summary>Q8. Dev Studio で、Assistance Request というケースタイプに実際にどんな relevant records があるか（継承されたものと無効なものを含めて）を見たいとき、完全な経路と印を入れる項目は何ですか？</summary>
+    <div class="ans"><b>Configure › Application › Inventory › Relevant Records</b> で、Class Name に Assistance Request のクラスを入れ、<b>Show inactive relevant records for the class</b> と <b>Show inherited relevant records for the class</b> に印を入れます。</div></details>
+</section>
+
+<!-- ================= 4. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>ルート表にこの Challenge はない</b>
+    Academy のモジュールのページは「次の Challenge で練習しましょう：<i>Designating a relevant record v7</i>」と書いていますが、CSA v8 のルートの 66 項目にはこの Challenge は<b>ありません</b>（Senior System Architect v7 のルートに属していて、このモジュールはそのルートにもぶら下がっています）。ルートのページを基準にすると、CSA には relevant record 専用の手を動かす問題はありません。<a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33 番目の Challenge</a> で Dev Studio に作るデシジョンツリーは Declare Expression から直接参照されるので印は要らず、その理由はそのページの 1.4 のつながりの枠で説明しています。練習したいなら、25 番目のインスタンスで試せます：Dev Studio で自分が作った Custom SLA を開き、Actions メニューの Mark as relevant record を見てみましょう。
+  </div>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29. Module "Automation shapes in the Case Life Cycle"</a>（1 Topic、20 min）。Rule の土台からケースライフサイクルに戻ります：Automations メニューにある 20 ほどの自動のステップがそれぞれ何か。このページの Q3 で触れた Run Data Transform は、そこに専用の使い方の例があります。</li>
+    <li><b>ルートの前の項目</b>：<a href="27.Creating-a-Rule.ja.html">27. Module "Creating a Rule"</a>。27 の 3.4 で、Rule を作るときに「App Studio のユーザーが使えるようにできる」と書きましたが、このページがその選択肢のすべてです。</li>
+    <li><b>このページで展開したこれまでのノート</b>：
+      <a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t2-3">26 の 2.3「Relevant records：部品をどう棚に並べるか」</a>（そこでは 13 種類、このページでは 18 種類。違いは概要のつながりの枠を参照）、
+      <a href="09.Capturing-and-presenting-data.ja.html#t2-5">09 の 2.5「Decision tables」</a>（そこでは、Dev Studio のデシジョンテーブルは印を付けないと App Studio で参照できないと書いた。このページの 1.4 で Decision tables が一覧にあることを確かめた）、
+      <a href="25.Streamlining-Case-Workflows.ja.html#t2-2">25 の 2.2</a>（Existing SLA の選択肢のいきさつは、このページの 1.1）。</li>
+    <li><b>後でこのページを使うモジュール</b>：<a href="31.Calculating-fields-using-Decision-tables.ja.html">31. Calculating fields using Decision tables</a> と <a href="32.Decision-tables-and-trees.ja.html">32. Decision tables and trees</a>（Dev Studio で作ったデシジョンテーブルを App Studio に戻して使うには、このページの印が頼り）。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8（Senior System Architect v7 のルートにも入っている）。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html#t2-4">50. Challenge "Using Data Pages and Rules in branches"</a>（Dev Studio で自分で作った Data Transform は、このページの 1.3 に沿って手で Mark as relevant record をしなければならず、そうしないと App Studio の Run Data Transform のドロップダウンに見えない）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Promoting rule reuse with relevant records」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

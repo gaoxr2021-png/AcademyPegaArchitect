@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating and managing teams of users</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating and managing teams of users</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="22.Creating-and-managing-teams-of-users.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Teams of users</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么需要跨部门的团队</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Work Group 是什么</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Work Group 与 Work Queue</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Work Group 与 operator</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Work Group manager</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Authorized manager</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating and managing teams of users</h1>
+  <div class="cn">创建和管理用户团队 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Dev/Designer Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>组织架构是按部门画的，但工作经常跨部门：维护公司网站要财务、市场、文案一起干。这个模块讲 Pega 怎样在<b>不动组织架构</b>的前提下，把来自不同部门的人编成一个团队，让他们从一个<b>共享的任务池</b>里领活。两个关键词：<b>Work Group（工作组）</b>和 <b>Work Queue（工作队列）</b>。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 Work Group 在分派和管理工作中的作用。</li>
+    <li>为一个 Work Group 指定 Work Queue，用来分派和管理工作。</li>
+    <li>在 Pega 应用里创建 Work Group 和 Work Queue。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/creating-and-managing-teams-users/v7/in/96211" target="_blank">Module: Creating and managing teams of users (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Teams of users</td><td><a href="https://academy.pega.com/topic/teams-users/v6/in/96211/73601" target="_blank">Topic: Teams of users (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一个 Work Group 由三样东西组成：<b>一个经理、一个 Work Queue、若干成员</b>。任务从队列流到成员各自的 Worklist。</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Work Group（工作组）</div>
+      <div class="d">跨部门的团队。原页面例子：Website 组，成员是财务分析师、市场经理、文案。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Manager（主经理，一个）＋ Authorized managers（授权经理，可选）</div>
+      <div class="d">主经理负责通知、审批、路由、升级；授权经理在主经理不在时帮着转派，但不能审批。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Work Queue（工作队列，正好一个）</div>
+      <div class="d">组内共享的任务池。Work Group 必须有 Work Queue，Work Queue 也必须属于一个 Work Group。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Operator 的 Worklist（每人一个）</div>
+      <div class="d">任务准备好被处理时，从组的 Work Queue 转到某个成员的 Worklist。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 16 模块的衔接</b>
+    <a href="16.Routing-Assignments-to-users.html#t1-5">16. Routing Assignments to users 的 1.5</a> 从"路由"的角度讲过 Work Queue 和 Worklist 的区别（那张五行对照表）。本页从"团队"的角度把同一件事补全：Work Queue 属于谁、谁能进组、经理管什么。两页对着看，Route to Work Queue 时任务会去哪、谁能领，就清楚了。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    正文把 Work Group、Work Queue、经理、授权经理的规则都写清楚了。紫色框只有两处：1.1 那张拖动对比图（不同部门的用户进同一个 Work Group），1.4 那张点击图（Work Group 里共享哪些资源）。另有 1.2 末尾在 App Studio 建 Work Group 的入口，原文没写，按平台一般行为推断，<b>待截图核实</b>。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Teams of users <span class="en">用户团队</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Work Group / Relationship between Work Group and Work Queue / Work Groups and operators / Work Group managers
+    <a href="https://academy.pega.com/topic/teams-users/v6/in/96211/73601" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么需要跨部门的团队</h3>
+  <p><b>Operator（操作员）</b>都隶属于组织里的某个<b>业务单元（business unit）</b>。但跨职能的工作需要把不同单元的人放在一起。Work Group 就是为此准备的：团队成员可以来自整个组织，不管他属于哪个业务单元。</p>
+  <div class="box">
+    <b>同一个东西的三个名字</b>
+    Dev Studio 里叫 <b>Operator</b>；App Studio 里叫 <b>Users</b> 或 <b>People</b>。<a href="03.Inviting-users-to-an-application.html#t1-7">03 的 1.7</a> 那张对照表把 User 对应到 Operator，就是这个关系。
+  </div>
+  <div class="box extra">
+    <b>补充：拖动对比图展示的内容</b>
+    原页面用一条可拖动的分隔线，左边是按业务单元划分的用户（例如财务、市场、编辑各一列），右边是同样这些人出现在同一个 Work Group 里。要表达的就是一句话：<b>业务单元不变，团队另编</b>。人在组织架构里的位置不受影响。
+  </div>
+
+  <h3 id="t1-2">1.2 Work Group 是什么</h3>
+  <p><b>Work Group</b> 标识一个<b>跨职能团队</b>，由<b>一个经理</b>和<b>一个 Work Queue</b> 组成。同一 Work Group 里的 operator，即使来自不同业务单元，也能互相分担工作。<b>每个 Work Group 只有一个 Work Queue。</b></p>
+  <div class="box tip">
+    <b>原文提示</b>
+    在应用开发过程中，为了提高效率、更好地分配工作量，建一个 Work Group。
+  </div>
+  <div class="box extra">
+    <b>补充：在 App Studio 里从哪建（待截图核实）</b>
+    原文 1.4 说最佳实践是在 App Studio 里配人和用户。按平台一般行为，入口在 App Studio 左侧导航的 <b>Users</b>（<a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6</a> 邀请用户也是从这里进），里面有管理 Work Group 或 Work Queue 的标签页；新建 Persona 时也会自动建一个 Work Queue（<a href="03.Inviting-users-to-an-application.html#t1-4">03 的 1.4</a>）。标签页名以实例为准。
+  </div>
+
+  <h3 id="t1-3">1.3 Work Group 与 Work Queue</h3>
+  <p><b>Work Queue</b> 是一个<b>共享的工作项列表</b>，分配到这个 Work Group 的 operator 都能访问。它和 Worklist 很像，区别在于：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th>Worklist</th><th>Work Queue</th></tr>
+    <tr><td><b>装什么</b></td><td>只装分给<b>某一个 operator</b> 的工作</td><td>装 Work Group 里<b>所有 operator</b> 共享的工作</td></tr>
+    <tr><td><b>属于谁</b></td><td>一个人</td><td>一个 Work Group</td></tr>
+  </table>
+  </div>
+  <p>Assignment 是用户要完成的任务。任务<b>准备好被处理时</b>，从 Work Group 的 Work Queue <b>转到</b>某个 operator 的 Worklist。</p>
+  <div class="box">
+    <b>注意：两者互相依赖</b>
+    在 Pega 里，<b>Work Queue 必须属于一个 Work Group，Work Group 也必须有一个 Work Queue</b>。建第一个 Work Group 时，可以先用默认的 <code>default@pega.com</code> 这个 Work Queue。
+  </div>
+
+  <h3 id="t1-4">1.4 Work Group 与 operator</h3>
+  <p>一个 operator <b>至少属于一个</b> Work Group，<b>也可以属于多个</b>。把 operator 关联到 Work Group，企业就能管理人们怎样分担工作，而<b>不影响组织层级</b>。</p>
+  <p>原文例子：财务分析师、市场经理、文案三个人一起维护公司网站。他们都是 <b>Website</b> Work Group 的成员，所以每个人都能从组里共享的 Work Queue 领任务。</p>
+  <div class="box tip">
+    <b>最佳实践：先在 App Studio 配</b>
+    在 App Studio 里配置人和用户，背后要用的 Rule 会自动帮你建好。Dev Studio 提供更高级的 Operator 和 Work Group 配置项，例如权限。
+  </div>
+  <div class="box extra">
+    <b>补充：Work Group 里共享哪些资源</b>
+    原页面用一张点击 + 图标的图介绍"Work Group 里的共享资源"。按正文能确定的有三样：<b>共享的 Work Queue</b>（1.3）、<b>经理</b>（1.5，组员的任务出问题时找谁）、<b>组员之间的任务转移</b>（同组的人能接手彼此的工作）。图上可能还标了组的名称、描述等字段，以 Academy 原图为准。
+  </div>
+
+  <h3 id="t1-5">1.5 Work Group manager</h3>
+  <p>每个 Work Group 指定<b>一个 operator 作为主经理（primary manager）</b>。系统会在下面这些场合用到 Work Group 上的经理信息：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">场合</th><th>和已有笔记的联系</th></tr>
+    <tr><td><b>Notification 任务</b></td><td>需要通知"经理"时，找的就是这个人。</td></tr>
+    <tr><td><b>Approval 任务</b></td><td><a href="18.Cascading-approvals.html#t1-3">18 的 1.3</a> Reporting structure 沿汇报线往上批，"经理"从这里来。</td></tr>
+    <tr><td><b>Routing 任务</b></td><td>任务要路由给"经理"时，系统从这里取人。注意 <a href="16.Routing-Assignments-to-users.html#t1-2">16 的 1.2</a> 那四个 Route to 选项里没有"经理"这一项，常见的是审批 Step 按汇报线找经理（18 的 1.3）。</td></tr>
+    <tr><td><b>升级问题</b></td><td><a href="19.Completing-work-on-time.html#t1-5">19 的 1.5</a> SLA 的 Escalation actions 里"通知经理"、"转给经理"。</td></tr>
+  </table>
+  </div>
+  <p>Work Group 让经理能够<b>分派、监控、报告</b>每个组里完成的工作。经理通过 <b>Web Portal</b> 访问组里的工作。</p>
+
+  <h3 id="t1-6">1.6 Authorized manager</h3>
+  <p>Work Group 还可以有 <b>Authorized Managers（授权经理）</b>，用来帮着转派 Assignment。例如主经理不在时，授权经理可以承担经理的一部分职责。规则有三条：</p>
+  <ul>
+    <li>授权经理<b>不必是</b>这个 Work Group 的成员。</li>
+    <li>授权经理<b>不能做审批</b>。</li>
+    <li>如果授权经理<b>来自组外</b>，他<b>不能完成</b> Work Queue 里的 Assignment（能转派，不能自己做）。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>主经理（Manager）</h4>
+      <p>每组<b>一个</b>；用于通知、<b>审批</b>、路由、升级；分派、监控、报告组内工作。</p>
+    </div>
+    <div class="card">
+      <h4>授权经理（Authorized manager）</h4>
+      <p>可以<b>多个</b>、可以是组外的人；帮着<b>转派</b>；<b>不能审批</b>；组外的不能做队列里的任务。</p>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 一个 Work Group 有几个 Work Queue？Work Queue 能脱离 Work Group 单独存在吗？</summary>
+    <div class="ans"><b>正好一个</b>。<b>不能</b>：Work Queue 必须属于一个 Work Group，Work Group 也必须有一个 Work Queue。</div></details>
+  <details class="quiz"><summary>Q2. 刚开始建第一个 Work Group，还没有自己的队列，可以用哪个？</summary>
+    <div class="ans">默认的 <code>default@pega.com</code> Work Queue。</div></details>
+  <details class="quiz"><summary>Q3. 一个 operator 可以不属于任何 Work Group 吗？可以属于三个吗？</summary>
+    <div class="ans">不可以不属于，<b>至少一个</b>；可以属于三个，<b>多个是允许的</b>。</div></details>
+  <details class="quiz"><summary>Q4. Work Group 上的主经理信息，系统会在哪四种场合用到？</summary>
+    <div class="ans"><b>通知</b>任务、<b>审批</b>任务、<b>路由</b>任务、处理<b>升级</b>问题。</div></details>
+  <details class="quiz"><summary>Q5. 来自组外的授权经理，能审批吗？能完成 Work Queue 里的 Assignment 吗？</summary>
+    <div class="ans">都<b>不能</b>。授权经理不能审批；来自组外的授权经理不能完成队列里的 Assignment，只能帮着转派。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Operator</td><td>操作员</td><td>Dev Studio 里的叫法；App Studio 里叫 Users / People。</td></tr>
+    <tr><td>Business unit</td><td>业务单元</td><td>组织架构里的部门，operator 隶属于它。</td></tr>
+    <tr><td>Work Group</td><td>工作组</td><td>跨职能团队：一个经理 + 一个 Work Queue + 成员。</td></tr>
+    <tr><td>Work Queue</td><td>工作队列</td><td>组内共享的任务池；Dev Studio 里旧称 Workbasket。</td></tr>
+    <tr><td>Worklist</td><td>工作列表</td><td>某个 operator 自己的待办。</td></tr>
+    <tr><td>default@pega.com</td><td>—</td><td>建第一个 Work Group 时可用的默认 Work Queue。</td></tr>
+    <tr><td>Manager（primary）</td><td>主经理</td><td>每组一个，用于通知、审批、路由、升级。</td></tr>
+    <tr><td>Authorized manager</td><td>授权经理</td><td>帮着转派，不能审批；可以来自组外。</td></tr>
+    <tr><td>Web Portal</td><td>Web 门户</td><td>经理访问组内工作的地方。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的三组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Work Group vs 业务单元</h4>
+      <p>业务单元是<b>组织架构</b>，一个人只在一个位置；Work Group 是<b>工作团队</b>，一个人可以进多个组，进组不改变他在架构里的位置。</p>
+    </div>
+    <div class="card">
+      <h4>Work Queue vs Worklist</h4>
+      <p>Work Queue 是<b>组</b>的共享池，Worklist 是<b>个人</b>的待办。任务从队列转到个人 Worklist 后才开始被处理。</p>
+    </div>
+    <div class="card">
+      <h4>主经理 vs 授权经理</h4>
+      <p>主经理每组一个、能审批；授权经理可多个、可组外、<b>不能审批</b>，组外的还不能做队列里的任务。</p>
+    </div>
+    <div class="card">
+      <h4>Work Group vs Persona</h4>
+      <p>Persona（<a href="03.Inviting-users-to-an-application.html">03</a>）管<b>界面和权限</b>；Work Group 管<b>谁和谁共享任务</b>。新建 Persona 会自动带一个 Work Queue，但两者是不同的概念。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样的知识点出题，场景换成一家<b>医院</b>的出院随访应用：护士、药剂师、社工分属不同科室，但要一起处理出院病人的随访任务。</p>
+
+  <details class="quiz"><summary>1. 护士、药剂师、社工分属三个科室，但要一起处理随访任务。要改他们在组织架构里的科室吗？</summary>
+    <div class="ans"><b>不用</b>。建一个"出院随访"<b>Work Group</b>，把三人加进去即可；进组不影响组织层级。</div></details>
+  <details class="quiz"><summary>2. 随访任务要让组里任何人都能领。Route to 选什么？</summary>
+    <div class="ans">选这个 Work Group 的 <b>Work Queue</b>（16 的 1.5）。任务准备好时转到领走它的人的 Worklist。</div></details>
+  <details class="quiz"><summary>3. 药剂师同时也在"用药咨询"组里。他能看到两个组队列里的任务吗？</summary>
+    <div class="ans"><b>能</b>。一个 operator 可以属于多个 Work Group，能访问每个组的 Work Queue。</div></details>
+  <details class="quiz"><summary>4. 随访任务超时，SLA 配了"通知经理"。系统通知的是谁？</summary>
+    <div class="ans">这个 Work Group 上指定的<b>主经理</b>。系统在升级问题上用的就是 Work Group 的经理信息。</div></details>
+  <details class="quiz"><summary>5. 护士长休假，隔壁科室主任被设为授权经理。他能审批随访方案吗？能自己完成队列里的随访任务吗？</summary>
+    <div class="ans">都<b>不能</b>。授权经理不能审批；他来自组外，也不能完成 Work Queue 里的任务，只能帮着转派。</div></details>
+  <details class="quiz"><summary>6. 想给 Work Group 配更细的权限，在 App Studio 找不到。去哪？</summary>
+    <div class="ans">去 <b>Dev Studio</b>。原文说 Dev Studio 提供更高级的 Operator 和 Work Group 配置项，例如权限；基础配置仍建议先在 App Studio 做。</div></details>
+  <details class="quiz"><summary>7. 新环境里第一次建 Work Group，还没有任何队列，保存时提示必须指定 Work Queue。怎么办？</summary>
+    <div class="ans">先用默认的 <code>default@pega.com</code> 队列，之后再建自己的。Work Group 和 Work Queue 必须互相关联。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Creating and managing teams of users v7"</b>，本路线（System Architect v8）上 21 到 24 之后的 Challenge 是 <a href="25.Streamlining-Case-Workflows.html">25. "Streamlining Case Workflows"</a>。以路线页链接为准。25 的 Task 1 正好用到本页：<a href="25.Streamlining-Case-Workflows.html#t1-3">1.3</a> 把 Validate request 路由到 GoGoRoad:Managers 队列，<a href="25.Streamlining-Case-Workflows.html#t1-4">1.4</a> 新建 CSR 队列。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>路线上的上一项</b>：<a href="21.Sending-emails-during-Case-processing.html">21. Sending emails during Case processing</a>。</li>
+    <li><b>路线上的下一项</b>：<a href="23.Team-application-development.html">23. Team application development</a>（本次一起生成）。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="16.Routing-Assignments-to-users.html#t1-5">16 的 1.5</a>（Work Queue 与 Worklist，从路由角度），
+      <a href="03.Inviting-users-to-an-application.html#t1-4">03 的 1.4</a>（新建 Persona 自动建 Work Queue），
+      <a href="18.Cascading-approvals.html#t1-3">18 的 1.3</a>（审批找的经理），
+      <a href="19.Completing-work-on-time.html#t1-5">19 的 1.5</a>（升级找的经理）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    本模块的考点几乎全在"数量"和"能不能"上：Work Group 有几个 Work Queue、operator 至少属于几个组、授权经理能不能审批、组外授权经理能不能做任务。把 1.7 的五题和 1.6 的三条规则背熟即可。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating and managing teams of users」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

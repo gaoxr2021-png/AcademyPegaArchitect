@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Designing an approval Process</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Designing an approval Process</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="17.Designing-an-approval-Process.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Work approval</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 什么是审批点</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Approve/Reject Step 的两件配置</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Routing：给谁批</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Routing notifications：邮件与手机审批</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Flow：批了之后、拒了之后</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Designing an approval Process</h1>
+  <div class="cn">设计审批流程 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>Approve/Reject Step 你已经用过一次了：05 Challenge 里 Validate request 就是它，当时只配了"拒绝就跳到 Approval Rejection"。这个模块把它<b>完整地讲一遍</b>：一个审批 Step 要配<b>三件事</b>，<b>谁来批（Routing）</b>、<b>用什么渠道批（Notifications）</b>、<b>批了或拒了之后 Case 去哪（Flow）</b>。学完你会发现，审批不是一个特殊的东西，它只是"路由 + 状态 + 转换"三个已学概念的组合。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说清 Approve/Reject Step 在 Process 中的用途。</li>
+    <li>在 Process 里配置一个 Approve/Reject Step。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/designing-approval-process/v8/in/96211" target="_blank">Module: Designing an approval Process (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Work approval</td><td><a href="https://academy.pega.com/topic/work-approval/v7/in/96211/66676" target="_blank">Topic: Work approval (v7)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Work approval / The Approve/Reject step / Routing / Routing notifications / Flow</span></td><td>10 min</td></tr>
+    <tr><td>1.5 Flow 选项的完整表</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/requesting-approval-users.html" target="_blank">Requesting approval from users</a>（官方文档，05 Challenge 时抓取，Flow 标签的六种组合逐条列出）</td><td>—</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>原页面的例子是<b>设备升级申请</b>：员工提交，经理批或拒。一个 Approve/Reject Step 就是下面中间那个方块，它有三个配置面。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">员工提交申请</div><div class="who">Collect information Step</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Approve/Reject Step</div><div class="who">三个配置面</div><ul><li><b>Routing</b>：给谁批（16 模块的四个选项）</li><li><b>Notifications</b>：邮件 / 手机上也能批</li><li><b>Flow</b>：批了去哪、拒了去哪</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">批准</div><div class="who">Continue → Fulfillment Stage</div></div>
+  </div>
+  <div class="flow">
+    <div class="st" style="visibility:hidden"></div>
+    <div class="arrow" style="visibility:hidden">→</div>
+    <div class="st" style="visibility:hidden"></div>
+    <div class="arrow">↘</div>
+    <div class="st res"><div class="name">拒绝</div><div class="who">Resolve → 状态 Resolved-Rejected（默认）</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>和 05、15、16 的衔接：三个已学概念的组合</b>
+    <b>Routing</b> 就是 <a href="16.Routing-Assignments-to-users.html">16 模块</a>的 Route to；<b>Flow</b> 里的 Continue / Change Stage / Resolve 就是 <a href="02.Defining-a-Case-Lifecycle.html">02 模块</a>的 Stage 转换，Set status 就是 <a href="15.User-guidance.html">15 模块</a>的 Case Status；<a href="05.Building-a-Case-Life-Cycle.html">05 Challenge</a> 的 Validate request 已经配过 Flow 的拒绝分支。本模块只是把它们放到一个 Step 里。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过截图或交互图表达、文字里没有直接写出的知识点，按 Pega Platform '25 App Studio 的标准行为补写。本页共 2 处：
+    补充一（1.4）邮件审批与手机审批的配置位置，也就是原页面"拖动竖线"对比两种配置的那张图；补充二（1.5）审批人在运行时看到的表单长什么样。
+    1.5 的 Flow 六种组合来自 05 Challenge 时抓取的官方文档，算原文依据。一处在线小测（Check your knowledge）已用本页自测题替代。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Work approval <span class="en">工作审批</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Work approval / The Approve/Reject step / Routing / Routing notifications / Flow
+    <a href="https://academy.pega.com/topic/work-approval/v7/in/96211/66676" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 什么是审批点</h3>
+  <div class="box tip">
+    <b>定义</b>
+    <b>Case approval（Case 审批）</b>是生命周期里的一个点，在这个点上<b>一个或多个用户决定批准还是拒绝</b>这个 Case。
+  </div>
+  <p>原页面的例子贯穿全节：员工提交<b>设备升级申请（Equipment upgrade request）</b>，申请送到经理那里，经理批准或拒绝。</p>
+  <p>模块简介里说审批的价值是<b>增强业务的可靠性和可追责性（reliability and accountability）</b>：谁批的、什么时候批的、批了什么，都留在 Case 里。</p>
+
+  <h3 id="t1-2">1.2 Approve/Reject Step 的两件配置</h3>
+  <ul>
+    <li>Pega 里用 <b>Approve/Reject Step</b> 来配置审批。</li>
+    <li>配置它要定义两件事：<b>谁被分派去审批</b>，以及<b>批准或拒绝后 Case 怎样继续</b>。</li>
+    <li>对应到界面上就是这个 Step 的两块配置：<b>Routing（路由）</b>和 <b>Flow（流向）</b>。原页面的截图是一个带 Approve/Reject Step 的设备升级生命周期。</li>
+  </ul>
+  <p>原页面正文还多讲了第三块 <b>Routing notifications</b>，让审批人不登录也能批。所以本页按三块讲。</p>
+  <div class="box tip">
+    <b>和 05 的衔接：这个 Step 你建过</b>
+    <a href="05.Building-a-Case-Life-Cycle.html">05 Challenge</a> 1.4 在 Validation Stage 加的 Validate request information 就是 Approve/Reject Step。当时 Route to 没动，Flow 只配了 If rejected → Change Stage → Approval Rejection。本页 1.3 补 Routing，1.5 把 Flow 讲全。
+  </div>
+
+  <h3 id="t1-3">1.3 Routing：给谁批</h3>
+  <p>审批可以分派给<b>特定用户的 Worklist</b>、一个 <b>Work Queue</b>，或者<b>用业务逻辑</b>按自定义条件分派。三种方式就是 16 模块的三个选项。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">设备升级例子里的情形</th><th style="width:26%">Route to</th><th>任务落到哪</th></tr>
+    <tr><td>必须由<b>这位员工的经理</b>批</td><td><b>Specific user</b></td><td>经理的 <b>Worklist</b></td></tr>
+    <tr><td><b>一组经理里任何一位</b>都能批</td><td><b>Work Queue</b></td><td>经理组的 <b>Work Queue</b></td></tr>
+    <tr><td>要<b>按设备类型</b>决定谁批</td><td><b>Use business logic</b></td><td>按条件路由</td></tr>
+  </table>
+  </div>
+  <h4>业务逻辑的例子</h4>
+  <p>如果升级设备需要<b>改造办公桌</b>来放置，审批就送到<b>设施管理（facilities management）</b>的 Work Queue；否则送到经理的 Work Queue。原页面的截图是这个 business logic 配置对话框。</p>
+  <div class="box tip">
+    <b>和 16 模块的衔接</b>
+    Approve/Reject Step 的 Route to 下拉框和普通 Collect information Step 的<b>一模一样</b>，四个选项、子选项、business logic 对话框全部相同，见 <a href="16.Routing-Assignments-to-users.html">16 模块</a> 1.2 到 1.6。区别只在于这一步等的是"批或拒"而不是"填表"。
+    官方文档补了一条限制：<b>审批只能路由给在应用里有账号的参与者</b>。要让某位客户批，先得把他邀请进应用（<a href="03.Inviting-users-to-an-application.html">03 模块</a>）。
+  </div>
+
+  <h3 id="t1-4">1.4 Routing notifications：邮件与手机审批</h3>
+  <p><b>邮件审批</b>和<b>移动端审批</b>两个选项，都让相关人<b>不进应用</b>就能批准或拒绝 Case。</p>
+  <div class="two">
+    <div class="card">
+      <h4>Email approval（邮件审批）</h4>
+      <p>启用后，Case 一到审批 Step，应用就<b>给路由指定的用户发一封邮件</b>。审批人在邮件里点批准或拒绝。原页面截图是一封审批通知邮件。</p>
+    </div>
+    <div class="card">
+      <h4>Mobile approval（移动审批）</h4>
+      <p>启用后，应用<b>向移动设备推送一条审批通知</b>。审批人在手机上点。原页面截图是一条手机推送。</p>
+    </div>
+  </div>
+  <div class="box extra">
+    <b>补充一：这两项在哪里开（原页面这里是"拖动竖线"对比邮件配置与手机配置）</b>
+    按 05 Challenge 时抓取的官方文档 Requesting approval from users，以及 Pega Platform '25 的标准界面：
+    <ul>
+      <li>点选 Approve/Reject Step，属性面板 <b>General</b> 标签里 Route to 下方有一项 <b>Enable approval from</b>，下拉可勾 <b>Email</b>、<b>Mobile</b>（或两者都勾）。</li>
+      <li>勾了 Email 后会展开邮件内容配置：收件人默认跟随 Route to 的结果，可编辑<b>主题</b>和<b>正文</b>，正文里可以插入 Case 字段，邮件底部自动带 Approve / Reject 两个操作链接。</li>
+      <li>勾了 Mobile 后配置推送通知的文字。前提是应用已配置移动渠道，普通练习实例里通常只能看到选项、收不到真实推送。</li>
+      <li>邮件审批在练习实例里也发不出去，因为没有配置邮件服务器。这两项在本路线后面没有单独的 Challenge，知道位置即可。</li>
+    </ul>
+    原页面"拖动竖线"左右两边，就是勾 Email 后展开的邮件配置区和勾 Mobile 后展开的推送配置区。
+  </div>
+
+  <h3 id="t1-5">1.5 Flow：批了之后、拒了之后</h3>
+  <p>通过定义 <b>Flow</b> 来配置批准和拒绝的<b>后果</b>。原页面的规则：</p>
+  <div class="two">
+    <div class="card">
+      <h4>If approved（批准了）</h4>
+      <ul>
+        <li><b>一般是 Continue</b>，Case 继续往下走。</li>
+        <li>也可以配成 <b>Change Stage</b>，跳到指定 Stage。</li>
+        <li>可以<b>选择性地</b>改一下 Case Status。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>If rejected（拒绝了）</h4>
+      <ul>
+        <li>可以 <b>Resolve</b>（自动结案）、<b>Continue</b>（继续）、或 <b>Change Stage</b>（跳到指定 Stage）。</li>
+        <li><b>默认</b>：拒绝时 Case Status 变为 <b>Resolved-Rejected</b>。</li>
+      </ul>
+    </div>
+  </div>
+  <p>原页面的例子：经理<b>批准</b>设备升级，Case 继续进入 <b>Fulfillment</b> Stage；经理<b>拒绝</b>，Case 以 <b>Resolved-Rejected</b> 状态结案。</p>
+
+  <h4>Flow 标签的全部组合（官方文档）</h4>
+  <p>05 Challenge 时抓的文档 Requesting approval from users 把 Flow 标签的选项逐条列了出来，比原页面完整：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">分支</th><th style="width:26%">选项</th><th>配置项</th><th>典型用法</th></tr>
+    <tr><td rowspan="2"><b>If approved then</b></td><td><b>Continue</b></td><td>可选 Set status</td><td>最常见，进入下一 Step / 下一 Stage</td></tr>
+    <tr><td><b>Change Stage</b> → To</td><td>选目标 Stage，可选 Set status</td><td>批准后跳过中间阶段</td></tr>
+    <tr><td rowspan="3"><b>If rejected then</b></td><td><b>Continue</b></td><td><b>Set status</b></td><td>拒绝了但流程还要走，例如让申请人修改后重提</td></tr>
+    <tr><td><b>Change Stage</b> → To</td><td>选目标 Stage，<b>Set status</b></td><td>跳到 Alternate Stage 处理拒绝（05 Challenge 的做法）</td></tr>
+    <tr><td><b>Resolve</b></td><td><b>Set status</b>（默认 Resolved-Rejected）</td><td>拒绝即结案（原页面的例子）</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>官方文档的两句话</b>
+    <ul>
+      <li>批准分支的 Set status 是<b>可选的</b>；拒绝分支的三个选项都要求<b>设置状态</b>。</li>
+      <li><b>添加 Approve/Reject Step 会自动在生命周期里创建一个 Alternate Stage。</b>05 Challenge 里 Approval Rejection 的来源就是这个。</li>
+    </ul>
+  </div>
+  <div class="box tip">
+    <b>和 15 模块的衔接：Set status 就是 Case Status</b>
+    Flow 里的 Set status 就是 <a href="15.User-guidance.html">15 模块</a>讲的 Case Status，值仍然要用 Pending- / Resolved- 这套前缀。拒绝分支默认给的 Resolved-Rejected 是 15 模块表里自带的后缀之一。
+  </div>
+  <div class="box extra">
+    <b>补充二：审批人在运行时看到什么</b>
+    按 Pega Platform '25 Constellation 的标准表现，Approve/Reject Step 的表单和普通表单的差别在<b>底部按钮</b>：
+    <ul>
+      <li>不是 Submit，而是 <span class="kbd">Approve</span> 和 <span class="kbd">Reject</span> 两个按钮。</li>
+      <li>按钮上方有一个<b>备注框</b>，审批人可以写理由，写的内容进 Case 历史。<a href="14.Creating-Views.html">14 Challenge</a> 的 Scenario 说经理要"给出理由"，用的就是它，不用另加字段。</li>
+      <li>表单主体区域放你在 Configure user action 里配的内容，14 里嵌的 Request review 就显示在这里，只读。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 什么是 Case approval？用哪种 Step 配置？</summary>
+    <div class="ans">生命周期里<b>一个或多个用户决定批准还是拒绝</b> Case 的点。用 <b>Approve/Reject Step</b> 配置。</div></details>
+  <details class="quiz"><summary>Q2. 配置一个 Approve/Reject Step 要定义哪两件事？对应哪两块配置？</summary>
+    <div class="ans"><b>谁被分派去审批</b>（Routing），以及<b>批准或拒绝后 Case 怎样继续</b>（Flow）。</div></details>
+  <details class="quiz"><summary>Q3. 审批可以路由给哪三类目标？"需要改造办公桌就送设施管理，否则送经理"用哪一种？</summary>
+    <div class="ans"><b>特定用户的 Worklist、Work Queue、业务逻辑</b>。改造办公桌的例子用 <b>Use business logic</b>，按条件决定去哪个 Work Queue。</div></details>
+  <details class="quiz"><summary>Q4. 拒绝分支有哪三个选项？默认状态是什么？</summary>
+    <div class="ans"><b>Resolve、Continue、Change Stage</b>。默认拒绝时状态变为 <b>Resolved-Rejected</b>。</div></details>
+  <details class="quiz"><summary>Q5.（补充）邮件审批和移动审批的共同价值是什么？在哪里开启？</summary>
+    <div class="ans">让审批人<b>不登录应用</b>就能批准或拒绝。在 Approve/Reject Step 属性面板 General 标签的 <b>Enable approval from</b> 里勾 Email 或 Mobile。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Case approval</td><td>Case 审批</td><td>生命周期里由一个或多个用户决定批或拒的点。</td></tr>
+    <tr><td>Approve/Reject Step</td><td>审批步骤</td><td>配置审批用的 Step 类型，属于 Assignment；添加时自动创建一个 Alternate Stage。</td></tr>
+    <tr><td>Routing（审批的）</td><td>路由</td><td>决定谁来批：Worklist、Work Queue 或业务逻辑；与 16 模块相同。</td></tr>
+    <tr><td>Flow</td><td>流向</td><td>Step 属性面板的标签，定义批准和拒绝之后 Case 去哪。</td></tr>
+    <tr><td>If approved then / If rejected then</td><td>批准后 / 拒绝后</td><td>Flow 标签里的两个下拉框。</td></tr>
+    <tr><td>Continue</td><td>继续</td><td>Case 走到下一个 Step，两条分支都可选。</td></tr>
+    <tr><td>Change Stage</td><td>变更阶段</td><td>跳到指定 Stage，两条分支都可选；拒绝时常跳到 Alternate Stage。</td></tr>
+    <tr><td>Resolve</td><td>解决</td><td>只在拒绝分支可选，Case 直接结案。</td></tr>
+    <tr><td>Set status</td><td>设置状态</td><td>批准分支可选，拒绝分支必填；默认 Resolved-Rejected。</td></tr>
+    <tr><td>Enable approval from</td><td>启用审批渠道</td><td>General 标签里勾 Email / Mobile 的地方。</td></tr>
+    <tr><td>Email approval</td><td>邮件审批</td><td>Case 到审批 Step 时发邮件，邮件里直接批或拒。</td></tr>
+    <tr><td>Mobile approval</td><td>移动审批</td><td>向手机推送通知，手机上直接批或拒。</td></tr>
+    <tr><td>reliability and accountability</td><td>可靠性与可追责性</td><td>模块简介里审批的价值：谁批的、批了什么都留痕。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Routing vs Flow</h4>
+      <p>Routing 管"进来之前"：任务送给谁；Flow 管"出去之后"：批了或拒了 Case 去哪。一个在 General 标签，一个在 Flow 标签。</p>
+    </div>
+    <div class="card">
+      <h4>拒绝时 Resolve vs Change Stage</h4>
+      <p>Resolve 是拒了就结案，状态 Resolved-Rejected，适合"不通过就到此为止"。Change Stage 是跳到 Alternate Stage 做善后（通知客户、记录原因），05 Challenge 用的是这个。</p>
+    </div>
+    <div class="card">
+      <h4>批准分支的 Set status vs 拒绝分支的 Set status</h4>
+      <p>批准分支的可选，一般不设，让后面的 Stage 自己更新状态；拒绝分支的必填，默认 Resolved-Rejected。</p>
+    </div>
+    <div class="card">
+      <h4>Approve/Reject Step vs 普通 Collect information Step</h4>
+      <p>Routing 完全一样。区别在表单底部：一个是 Approve / Reject 两个按钮加备注框，一个是 Submit；以及多了 Flow 标签和 Enable approval from。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>公司的出差申请</b>。员工提交，直属经理审批，国际出差还要合规部门审批。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 出差申请要经理批。在 Assistance Request 那种生命周期里，这一步用什么 Step？加上后生命周期会多出什么？</summary>
+    <div class="ans">用 <b>Approve/Reject Step</b>。添加时系统<b>自动创建一个 Alternate Stage</b>，用来承接拒绝路径（05 Challenge 里叫 Approval Rejection）。</div></details>
+  <details class="quiz"><summary>2. "必须由该员工的直属经理批"，Routing 怎么配？</summary>
+    <div class="ans"><b>Route to: Specific user</b>，子选项选<b>上一步操作者的汇报经理</b>。任务进入经理的 Worklist。</div></details>
+  <details class="quiz"><summary>3. 国际出差要合规部门批，国内出差经理批。怎么配？</summary>
+    <div class="ans"><b>Use business logic</b>：条件"目的地 = 国际" → 合规部门的 Work Queue；Otherwise → 经理。和原页面"改造办公桌送设施管理，否则送经理"同一个模式。</div></details>
+  <details class="quiz"><summary>4. 经理批准后，Case 应进入"订票"Stage；拒绝后直接结案。Flow 怎么配？状态呢？</summary>
+    <div class="ans">If approved then <b>Continue</b>（订票 Stage 是下一个 Stage 时）或 <b>Change Stage → 订票</b>；If rejected then <b>Resolve</b>，Set status 保持默认 <b>Resolved-Rejected</b>。</div></details>
+  <details class="quiz"><summary>5. 公司希望拒绝后员工能修改再提交，而不是直接结案。Flow 怎么改？</summary>
+    <div class="ans">If rejected then 改为 <b>Change Stage</b>，To 选一个处理修改的 Alternate Stage（那里放一个 Change Stage 自动步骤送回审批），或者选 <b>Continue</b> 让流程走到修改 Step。两种都要 <b>Set status</b>，例如 Pending-Revision。</div></details>
+  <details class="quiz"><summary>6. 经理常年出差，希望在邮件里直接批。在哪里开？练习实例里能收到邮件吗？</summary>
+    <div class="ans">Approve/Reject Step 属性 General 标签的 <b>Enable approval from</b> 勾 <b>Email</b>。练习实例没有配邮件服务器，<b>收不到</b>，知道位置即可。</div></details>
+  <details class="quiz"><summary>7. 判断题：Approve/Reject Step 的 Route to 选项比普通 Step 少，只有 Worklist 和 Work Queue。</summary>
+    <div class="ans"><b>错</b>。选项完全相同：Current user、Specific user、Work Queue、Custom、Use business logic。原页面提到的三种（Worklist、Work Queue、业务逻辑）只是审批场景下常用的三种。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="16.Routing-Assignments-to-users.html">16. Routing Assignments to users</a>。本页 1.3 的 Routing 直接用那里的四个选项和 business logic 对话框，没有重复讲。</li>
+    <li><b>路线上的下一项</b>：<a href="18.Cascading-approvals.html">18. Module "Cascading approvals"</a>（1 Topic，15 min）。一级审批不够怎么办：按金额层层往上批，或者多个部门依次批。本模块的 Flow 是它的基础，Approvers 区从 Single 改成 Cascading 就进入那个模块。</li>
+    <li><b>本模块页面推荐的 Challenge</b>：Approving work v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>路线表里没有这个 Challenge</b>
+        System Architect v8 路线在 17 之后直接是 18 模块，Approving work 属于本模块所在的其他 Mission。想练可以自己去 Academy 搜，本目录不给它编号。路线里真正练审批的是 <a href="25.Streamlining-Case-Workflows.html">25. Challenge "Streamlining Case Workflows"</a>。
+      </div>
+    </li>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（Validate request information 就是这个 Step，那里配了 If rejected → Change Stage → Approval Rejection，也抓取了本页引用的官方文档），
+      <a href="14.Creating-Views.html">14. Creating Views</a>（审批表单里嵌的 Request review，经理批之前看的就是它），
+      <a href="15.User-guidance.html">15. User guidance</a>（Flow 里 Set status 用的状态值体系，Resolved-Rejected 是自带后缀），
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（Change Stage 与 Alternate Stage、Resolve the case 三个转换选项），
+      <a href="03.Inviting-users-to-an-application.html">03. Inviting users to an application</a>（审批只能路由给应用里有账号的人）。</li>
+    <li><b>后续会深入的模块</b>：<a href="18.Cascading-approvals.html">18. Cascading approvals</a>（多级审批）、<a href="19.Completing-work-on-time.html">19</a> / <a href="20.Escalating-late-work.html">20</a>（审批等太久的 SLA 与升级）、<a href="21.Sending-emails-during-Case-processing.html">21. Sending emails during Case processing</a>（审批之外的邮件通知）、<a href="25.Streamlining-Case-Workflows.html">25. Challenge "Streamlining Case Workflows"</a>（把本页 1.3 的 Routing 真正做一遍：Validate request 路由到经理队列）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块 15 分钟，最好的学法是<b>把 05 Challenge 里 Validate request 的属性面板从上到下点一遍</b>：General 标签看 Route to 和 Enable approval from，Flow 标签看 If approved / If rejected 两个下拉框和各自的 Set status。每一项都能在本页找到对应的小节。看完把 Route to 改成 Work Queue 选经理队列，Preview 跑到审批那一步，切经理账号去 Work Queues 页领任务，点 Reject 填个理由，看 Case 是不是跳到了 Approval Rejection 且状态变了。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Designing an approval Process」模块 (v8) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team application development</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Team application development</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="23.Team-application-development.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Identifying roles on a Pega Project</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要认识这些角色</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 九个关键角色</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 角色与四个 Studio</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 自测</a></li>
+    <li><a href="#t2">2. Parallel development</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 两件工具：Workspace 与 Branch</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Workspaces</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Branches 与 Branch Ruleset</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Team Alpha 与 Team Beta</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ Branch quality metrics</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Team application development</h1>
+  <div class="cn">团队协作开发应用 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>一个 Pega 项目不是一个人在做：产品负责人定优先级，系统架构师配应用，测试人员验功能，几支团队还可能同时改同一组 Rule。这个模块回答两个问题：<b>项目里有哪些角色、各用哪个 Studio</b>；<b>多人同时开发时，怎样互不干扰</b>。第二个问题的答案是 <b>Workspace（工作区）</b>和 <b>Branch（分支）</b>。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 Pega 项目交付中关键角色的职责。</li>
+    <li>说出各关键角色使用哪个 Pega Studio。</li>
+    <li>解释 Workspace 在应用开发中的作用。</li>
+    <li>解释 Branch 在应用开发中的作用。</li>
+    <li>监控 Branch 的质量指标。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/team-application-development/v9/in/96211" target="_blank">Module: Team application development (v9)</a></td><td>—</td></tr>
+    <tr><td>1. Identifying roles on a Pega Project</td><td><a href="https://academy.pega.com/topic/identifying-roles-pega-project/v1/in/96211/102311" target="_blank">Topic: Identifying roles on a Pega Project (v1)</a></td><td>10 min</td></tr>
+    <tr><td>2. Parallel development</td><td><a href="https://academy.pega.com/topic/parallel-development/v9/in/96211/102311" target="_blank">Topic: Parallel development (v9)</a></td><td>15 min</td></tr>
+    <tr><td>2.2 补充依据</td><td>官方文档 <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/developing-application-workspaces.html" target="_blank">Developing applications in Workspaces</a>（Academy 原文点名"对认证考试重要"，搜索补抓）</td><td>—</td></tr>
+    <tr><td>2.5 补充依据</td><td>官方文档 <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/branch-quality-metrics.html" target="_blank">Understanding Branch quality metrics</a>（同上）</td><td>—</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一个改动从开发者手里到正式上线，要经过四个地方。前两个是本模块的主角：</p>
+  <div class="flow">
+    <div class="st"><div class="name">Workspace</div><div class="who">一个人私有。改动只有自己看得见</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Branch</div><div class="who">一个团队 / 一个功能共享。Share changes 推过来</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Application</div><div class="who">Merge 进主线 Ruleset，所有人可见</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Release</div><div class="who">发布</div></div>
+  </div>
+  <p>原文例子：开发者在自己的 Workspace 里建了一个 Locations data object，确认 Data Record 显示正常后，把它推到 Mapping 功能分支；之后团队决定在发布前把这个分支合并进主应用。</p>
+
+  <div class="box tip">
+    <b>和 01 / 27 / 50 模块的衔接</b>
+    Topic 1 的四个 Studio 在 <a href="01.Low-code-defined.html#t2-1">01 的 2.1</a> 讲过一次，本页从"项目角色"的角度再对一遍。Topic 2 的 Branch Ruleset 建立在 <a href="27.Creating-a-Rule.html#t2-1">27 的 2.1</a> 的 Ruleset 概念上。<a href="50.Using-Data-Pages-and-Rules-in-branches.html">50 号 Challenge</a> 已经让你在分支里真做过一遍（开分支、在分支里建 Rule、合并），本页是那道题背后的原理。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Academy 原文在 Workspaces 和 Branch quality metrics 两处都写了"这个主题对理解和通过认证考试很重要"，并给了官方文档链接，所以本页补抓了这两篇文档，2.2 和 2.5 标 ★，文档内容算原文依据。紫色框只有一处：2.4 Team Alpha / Beta 那张点击 + 图标的图。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Identifying roles on a Pega Project <span class="en">识别 Pega 项目中的角色</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Key roles involved in Pega project delivery / Roles and studios
+    <a href="https://academy.pega.com/topic/identifying-roles-pega-project/v1/in/96211/102311" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要认识这些角色</h3>
+  <p>Pega 项目能不能成功交付，靠的是一群不同专长的人协作：有人定优先级，有人配应用，有人保证质量，他们在整个软件开发生命周期里各司其职。为了让每个角色都用上称手的工具，Pega 提供四个按角色划分的创作空间：<b>App Studio、Dev Studio、Prediction Studio、Admin Studio</b>。</p>
+
+  <h3 id="t1-2">1.2 九个关键角色</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">角色</th><th>职责</th></tr>
+    <tr><td><b>Product Owner（PO，产品负责人）</b></td><td>客户业务团队的代表。管理项目范围，在整个开发周期里给需求排优先级，确保应用对齐战略业务目标、按期交付。按 sprint 排需求，让<b>每次发布都带来实际的业务价值</b>。</td></tr>
+    <tr><td><b>Project Manager（项目经理）</b></td><td>带领 Pega 交付团队，维护项目治理，是和客户领导层的主要联络人。确保项目<b>按进度、在预算内、不超范围</b>。</td></tr>
+    <tr><td><b>Scrum Master</b></td><td>推行和支持 Scrum 框架（一种敏捷交付方法）。组织 Scrum 团队，主持 Sprint Planning、Sizing、Backlog Refinement、Retrospective 等会议，<b>清除开发过程中的障碍</b>。</td></tr>
+    <tr><td><b>System Architects（SA，系统架构师）</b></td><td>配置 Pega 应用。包括 SA、SSA（高级系统架构师）、LSA（首席系统架构师）。<b>LSA 负责把 Blueprint 文件导入 Pega Platform</b>，并按用户故事配置功能和技术需求。</td></tr>
+    <tr><td><b>Quality Analysts（QA，质量分析师）</b></td><td>验证应用按预期工作、满足需求。根据用户故事写测试脚本和场景测试，参加 Scrum 会议，确保测试工作量估得准、排得上。</td></tr>
+    <tr><td><b>Subject Matter Experts（SME，领域专家）</b></td><td>客户方代表，对业务流程有深入的运营知识。提供具体的功能和运营需求，常参加演示，展示最终用户现在怎样用现有系统。</td></tr>
+    <tr><td><b>Business Architect（业务架构师）</b></td><td>把业务需求翻译成应用的功能需求：分析现有流程、找改进机会，帮助定义<b>工作流、数据模型和用户体验</b>。</td></tr>
+    <tr><td><b>UX Designers（UX 设计师）</b></td><td>确保应用设计满足用户需求、符合无障碍标准、各处体验一致，按可用性最佳实践优化界面。</td></tr>
+    <tr><td><b>Solutions Consultant（解决方案顾问）</b></td><td>在<b>售前</b>早期阶段接触客户，常和业务干系人一起<b>共同设计 Blueprint</b>，项目推进后再交给交付团队。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>Blueprint 在两个角色之间传递</b>
+    这张表里 Blueprint 出现了两次：Solutions Consultant 在售前和客户<b>共同设计</b> Blueprint，交给交付团队后，LSA 把 Blueprint 文件<b>导入</b> Pega Platform。路线上的 <a href="07.Accelerating-application-building-with-Pega-Blueprint.html">07</a> / <a href="08.Building-an-application-with-Blueprint.html">08</a>（Pega Blueprint）讲的就是这两步。
+  </div>
+
+  <h3 id="t1-3">1.3 角色与四个 Studio</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Studio</th><th style="width:22%">定位</th><th>谁用、用来做什么</th></tr>
+    <tr><td><b>App Studio</b></td><td><b>no-code</b> 创作空间</td><td>项目里<b>大多数</b>角色：系统架构师、业务架构师、UX 设计师、解决方案顾问。项目经理用它交付应用文档；Scrum Master 可以用它为开发团队管理用户故事。</td></tr>
+    <tr><td><b>Dev Studio</b></td><td><b>low-code</b> 创作空间，带高级配置项</td><td>技术成员：系统架构师、<b>质量分析师</b>。</td></tr>
+    <tr><td><b>Prediction Studio</b></td><td>分析空间</td><td>数据科学家和偏业务的决策者。</td></tr>
+    <tr><td><b>Admin Studio</b></td><td>软件管理空间</td><td>偏业务的 IT 人员，做系统管理。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>和 01 号说法的一处不同</b>
+    <a href="01.Low-code-defined.html#t2-1">01 的 2.1</a>（Low-code defined 模块）把 App Studio 叫作"低代码创作空间"，本模块把它叫作 <b>no-code</b>（无代码）创作空间，Dev Studio 才是 low-code。两处都是 Academy 原文，是不同时期的写法；考试按本模块（'25 版）的说法答：App Studio = no-code，Dev Studio = low-code。另外两个 Studio 的使用者也比 01 少写了几类，以本模块为准。
+  </div>
+  <div class="box tip">
+    <b>记法</b>
+    系统架构师是唯一<b>同时</b>出现在 App Studio 和 Dev Studio 两行里的角色，这和 <a href="01.Low-code-defined.html#t2-2">01 的 2.2</a> 那条最佳实践一致：默认在 App Studio 做，App Studio 做不了才去 Dev Studio。QA 被写在 Dev Studio 一行，因为单元测试、测试覆盖率这些（2.5）在 Dev Studio 里看。
+  </div>
+
+  <h3 id="t1-q">1.4 自测</h3>
+  <details class="quiz"><summary>Q1. 谁负责把 Blueprint 文件导入 Pega Platform？谁在售前和客户一起设计 Blueprint？</summary>
+    <div class="ans">导入：<b>LSA</b>（Lead System Architect）。售前共同设计：<b>Solutions Consultant</b>。</div></details>
+  <details class="quiz"><summary>Q2. 按 sprint 给需求排优先级、确保每次发布都有业务价值的是哪个角色？</summary>
+    <div class="ans"><b>Product Owner</b>（客户业务团队的代表）。</div></details>
+  <details class="quiz"><summary>Q3. Scrum Master 和 Project Manager 的区别是什么？</summary>
+    <div class="ans">Scrum Master 管<b>敏捷流程本身</b>：组织团队、主持各类 Scrum 会议、清除障碍。Project Manager 管<b>项目整体</b>：进度、预算、范围、治理，是和客户领导层的联络人。</div></details>
+  <details class="quiz"><summary>Q4. 本模块里 App Studio 和 Dev Studio 分别被称为什么创作空间？</summary>
+    <div class="ans">App Studio = <b>no-code</b>；Dev Studio = <b>low-code</b>，带高级配置项。</div></details>
+  <details class="quiz"><summary>Q5. 质量分析师写在哪个 Studio 的使用者里？</summary>
+    <div class="ans"><b>Dev Studio</b>（和系统架构师一起，作为技术成员）。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Parallel development <span class="en">并行开发</span></h2>
+  <div class="meta">对应 Topic 2 · 约 15 分钟 · 原页面小节：Workspaces / Branches / Creation and use of Branches / Branch quality metrics；另补抓两篇官方文档
+    <a href="https://academy.pega.com/topic/parallel-development/v9/in/96211/102311" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 两件工具：Workspace 与 Branch</h3>
+  <p>为了支持高效、可扩展的应用开发，Pega 提供两件管理协作和配置的工具：</p>
+  <ul>
+    <li><b>Branch（分支）</b>：让开发者先把改动<b>隔离</b>起来，之后再合并进共享的 Ruleset。</li>
+    <li><b>Workspace（工作区）</b>：为项目里不同的角色和任务提供<b>各自的</b>环境。</li>
+  </ul>
+  <p>两者配合，让开发工作保持一致、安全、能适应变化的需求。顺序见概览那条流程：Workspace（个人）→ Branch（团队）→ Application（主线）。</p>
+
+  <h3 id="t2-2">2.2 ★ Workspaces</h3>
+  <p>Workspace 是一个安全、专注的私人空间，开发者在里面独立地开发和管理功能。在 Workspace 里做的改动是<b>私有的</b>，在你把它们 <b>share（共享）到一个 Branch</b> 之前，别的团队成员都看不见。这样多个开发者改同一个应用时，Rule 冲突和互相覆盖的风险就低了。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">特点</th><th>说明</th></tr>
+    <tr><td><b>只有一个主人</b></td><td>每个 Workspace 属于创建它的那个 operator（需要有开发者权限）。</td></tr>
+    <tr><td><b>只属于一个应用</b></td><td>每个 Workspace 只和一个应用关联。</td></tr>
+    <tr><td><b>默认一个，可以多个</b></td><td>在一个应用里，每个有开发者权限的 operator <b>默认就有一个</b> Workspace，也可以<b>自己再建多个</b>。最佳实践：新建之前先考虑复用现有的。</td></tr>
+    <tr><td><b>只显示自己的改动</b></td><td>每个 Workspace 只显示它包含的改动，看不到别人在别的 Workspace 里做的改动。可以在自己的几个 Workspace 之间切换，也可以从改动列表里直接打开改过的 Rule。</td></tr>
+    <tr><td><b>两个 Studio 都能用</b></td><td>App Studio 和 Dev Studio 里都有 Workspace。有些 Rule 类型只能在 Dev Studio 打开，能不能打开取决于这个 operator 有没有 Dev Studio 权限。</td></tr>
+    <tr><td><b>默认关闭</b></td><td>文档原话：Workspaces <b>默认是关的</b>，要先打开 <b>EnableWorkspace</b> 这个功能开关才能用。</td></tr>
+    <tr><td><b>新建 Rule 时选层</b></td><td>开着 Workspaces 在 Dev Studio 新建 Rule 时，Context 区域可以选把 Rule 存在哪个 <b>Application Layer</b>（应用层）。</td></tr>
+  </table>
+  </div>
+
+  <h4>文档里的四个操作</h4>
+  <ol>
+    <li><b>启用</b>：先打开 EnableWorkspace 功能开关；然后在 App Studio 的导航面板点 <b>Toggle Workspace development</b> 图标打开 Workspace 面板，打开 <b>Enable Workspace</b> 开关。成功后图标上出现一个<b>绿点</b>。第一次启用时打开的是你的默认 Workspace。</li>
+    <li><b>新建</b>：Workspace 面板里 <b>Workspace menu › New Workspace</b>，起个有意义的名字（文档例子：<code>BUG-3876</code>），Save。</li>
+    <li><b>切换</b>：<b>Workspace menu › Switch Workspace › 名字</b>。最佳实践：共享到 Branch 之后<b>复用</b>同一个 Workspace，只有必须把两个功能的开发分开时才切换。</li>
+    <li><b>共享给团队</b>：点 <b>Share changes</b>，在对话框里选 Branch：
+      <ul>
+        <li><b>新建 Branch</b>：Share to Branch 列表选 Create new，起名（只能用字母、数字、连字符，例如 <code>UIBugFixes</code>），可选填描述，Submit。</li>
+        <li><b>选已有 Branch</b>：选一个分支；如果它被锁了，输入锁密码，共享完会自动再锁上。</li>
+        <li><b>可选：给 Branch 加锁</b>：勾 <b>Lock Branch after sharing changes</b>，输两次密码。用来避免 Rule 冲突和意外覆盖。</li>
+      </ul>
+    </li>
+  </ol>
+  <p>Workspace 面板上有五样东西：唯一的名字、一个操作菜单（切换等）、刷新改动列表的按钮、<b>共享到 Branch</b> 的按钮、改过的 Rule 列表（Rule 名、改动类型、Rule 类型）。</p>
+  <p>如果不需要私有改动，可以 <b>Workspace menu › Switch off Workspace</b> 关掉；关掉之后 App Studio 会自动把改动存进最合适的 Ruleset。随时可以再打开。</p>
+
+  <div class="box tip">
+    <b>这解释了 50 号实例里看到的现象</b>
+    <a href="50.Using-Data-Pages-and-Rules-in-branches.html#t1-2">50 的 1.2</a> 记录过：另一篇文档（Setting Branch development preferences）说 '25 默认用 Workspaces 替代分支偏好，要先关掉 Workspaces；可练习实例里 Workspaces 根本没挡路，直接就能开 Branch development。这篇文档给了原因：<b>Workspaces 默认是关的</b>，要靠 EnableWorkspace 开关才启用，练习实例没开。两个开关的图标也不同：Workspace 是 Toggle Workspace development，分支是 Toggle Branch development。
+  </div>
+
+  <h3 id="t2-3">2.3 Branches 与 Branch Ruleset</h3>
+  <p>Pega 用 Branch 帮团队在分布式环境里管理并行开发。<b>Branch 是一个容器</b>，装的是那些正在快速变化、开发中的 Ruleset。和 Branch 关联的 Ruleset 叫 <b>Branch Ruleset</b>，它有两个特点：</p>
+  <ul>
+    <li>基于另一个 Ruleset（从它<b>分出来</b>）。</li>
+    <li>装着在这个 Branch 里<b>正在开发</b>的 Rule。</li>
+  </ul>
+  <p>大项目、小项目都用得上：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">场景</th><th>Branch 解决了什么</th></tr>
+    <tr><td><b>单团队</b></td><td>三个人做一个功能、两个人做另一个功能，互相不用担心干扰。</td></tr>
+    <tr><td><b>多团队</b></td><td>一支团队改 Rule 时不用担心覆盖另一支团队的工作。</td></tr>
+    <tr><td><b>完成时间不同</b></td><td>两个功能同时开发，第一个先做完了，不用等第二个。先完成的功能在自己的分支里（Feature Branch A）先合并，没做完的（Feature Branch B）继续隔离开发，审批通过后再合并。</td></tr>
+  </table>
+  </div>
+  <p>常见策略是<b>每个功能一个 Branch</b>：例如 Feature Branch A 改表单里的属性，Feature Branch B 改一个 View。功能完成、冲突解决、审批通过之后，才把改动合并进主应用。</p>
+  <div class="box tip">
+    <b>和 27 / 50 模块的衔接</b>
+    Branch Ruleset 是"从某个 Ruleset 分出来的"，所以它和 <a href="27.Creating-a-Rule.html#t2-3">27 的 2.3</a> 讲的 Ruleset stack 是一回事：运行时分支 Ruleset 排在它的基础 Ruleset 前面，分支里的同名 Rule 先被找到。<a href="50.Using-Data-Pages-and-Rules-in-branches.html#t6-1">50 的 6.1</a> 讲合并时做了什么，就是把分支 Ruleset 里的 Rule 搬回基础 Ruleset。
+  </div>
+
+  <h3 id="t2-4">2.4 Team Alpha 与 Team Beta</h3>
+  <p>用 Branch 和 Branch Ruleset，一支团队可以建自己的团队应用和开发分支来实现一个功能，不影响别的团队。团队解决完 Rule 冲突后，系统<b>自动检查</b>哪些 Rule 改过、哪些 Rule 在团队应用里不存在，然后把改过的 Rule 从分支合并进主应用。</p>
+  <div class="box">
+    <b>原文场景：Employee Onboarding 应用</b>
+    其中一个 Case Type 让新员工登记工资直接存入银行账户。
+    <ul style="margin:6px 0 0">
+      <li><b>Team Alpha</b>：改善选银行账户的体验。现在要手填银行名和 routing number，经常填错；产品负责人希望改成从下拉框选银行，自动带出 routing number。</li>
+      <li><b>Team Beta</b>：税法刚改，要更新员工应扣税额的计算。</li>
+      <li>两支团队各干各的，但改的 Rule 都在<b>同样的</b> Ruleset 里：<b>HR</b>、<b>HRApps</b>、<b>HRAppsInt</b>。</li>
+    </ul>
+  </div>
+  <div class="box extra">
+    <b>补充：点击图里大致在讲什么</b>
+    原页面用一张点 + 图标的图展示"分支 Ruleset 怎样让 Alpha 改 UI 而不影响 Beta"。按 2.3 的规则可以这样理解：两队各开一个分支（比如 Alpha 的 BankUX、Beta 的 TaxCalc），各自从 HR / HRApps / HRAppsInt 分出分支 Ruleset；Alpha 改的下拉框 View 存在 Alpha 的分支 Ruleset 里，Beta 改的计税 Rule 存在 Beta 的分支 Ruleset 里，主线 Ruleset 在合并前都没动；谁先做完谁先合并。分支名是举例，以 Academy 原图为准。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ Branch quality metrics</h3>
+  <p>开发团队可以用 <b>Branch quality metrics（分支质量指标）</b>查看自己分支的信息，比如分支里有哪些 Rule、有哪些 Guardrail 警告。</p>
+  <div class="box">
+    <b>什么是 Guardrail</b>
+    Guardrail 是一组设置，用来判断应用里哪些元素不符合 Pega 的开发最佳实践。Guardrail 警告要及时处理，应用才能满足最新的效率要求，也能节省开发和后续更新的时间。
+  </div>
+  <p>Academy 原文列了四类指标，文档把它们展开成更细的几块：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">指标类</th><th style="width:34%">看什么</th><th>文档里的具体数字（原文举例的加粗）</th></tr>
+    <tr><td><b>Guardrails</b></td><td>Guardrail 违规的数量和严重程度</td><td><b>Weighted score</b>（按严重程度和是否已说明理由加权的警告，与分支 Rule 总数相比算出的分数）、Warnings（警告总数）、Severe（严重警告数）。细节看 Warnings 标签页。</td></tr>
+    <tr><td><b>Merge conflicts</b></td><td>尽早发现可能的合并冲突</td><td><b>Total merge conflicts</b>（分支和主应用之间可能的冲突总数），以及每条冲突的 Rule 名、Rule 类型、Base Rule（冲突 Rule 解析时会退回到的那条 Rule）。</td></tr>
+    <tr><td><b>Test coverage 与 Unit tests</b></td><td>分支里有多少 Rule 被测试覆盖、单元测试通过率</td><td><b>Rules covered</b>（被任何测试覆盖的分支 Rule 百分比）、Rules with unit tests（有单元测试的百分比）、<b>Test pass rate</b>（单元测试通过率）。细节看 Failed unit tests、Rules without unit tests 标签页。</td></tr>
+    <tr><td><b>Uncovered Rules</b></td><td>没有被任何测试覆盖的单条 Rule</td><td><b>Uncovered Rules</b>（未覆盖的分支 Rule 数）、Executable Rules（可执行 Rule 总数），以及每条的 Rule 名、类型、class、Ruleset。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>记法</b>
+    四类指标回答四个问题：<b>写得规不规范</b>（Guardrails）、<b>合不合得进去</b>（Merge conflicts）、<b>测没测、过没过</b>（Test coverage / Unit tests）、<b>哪几条没测</b>（Uncovered Rules）。Warnings 标签页上还有一列 <b>Introduced by</b>，能看到是谁引入了这条违规。
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Workspace 里的改动，什么时候别人才看得见？</summary>
+    <div class="ans">把改动 <b>Share changes 到一个 Branch</b> 之后，团队成员才看得见；Branch 合并进应用之后才对所有人可见。</div></details>
+  <details class="quiz"><summary>Q2. 一个 operator 在一个应用里能有几个 Workspace？一个 Workspace 能跨两个应用吗？</summary>
+    <div class="ans">默认有<b>一个</b>，可以<b>再建多个</b>。<b>不能</b>跨应用，每个 Workspace 只属于一个应用。</div></details>
+  <details class="quiz"><summary>Q3. 在新环境里 App Studio 找不到 Workspace 面板，最可能的原因？</summary>
+    <div class="ans">Workspaces <b>默认是关的</b>，要先打开 <b>EnableWorkspace</b> 功能开关。</div></details>
+  <details class="quiz"><summary>Q4. Branch Ruleset 有哪两个特点？</summary>
+    <div class="ans">① 基于（分自）另一个 Ruleset；② 装着在这个分支里正在开发的 Rule。</div></details>
+  <details class="quiz"><summary>Q5. 想知道分支合并时会和主线冲突几处，看哪个指标？想知道单元测试通过率呢？</summary>
+    <div class="ans">冲突看 <b>Total merge conflicts</b>（Merge conflicts）。通过率看 <b>Test pass rate</b>（Unit testing）。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Product Owner（PO）</td><td>产品负责人</td><td>客户业务代表，管范围、排优先级。</td></tr>
+    <tr><td>Scrum Master</td><td>—</td><td>推行 Scrum，主持会议，清除障碍。</td></tr>
+    <tr><td>SA / SSA / LSA</td><td>系统架构师 / 高级 / 首席</td><td>配置应用；LSA 导入 Blueprint。</td></tr>
+    <tr><td>QA / SME</td><td>质量分析师 / 领域专家</td><td>写测试脚本 / 提供业务需求和现状演示。</td></tr>
+    <tr><td>Business Architect / Solutions Consultant</td><td>业务架构师 / 解决方案顾问</td><td>把业务需求翻译成功能需求 / 售前共同设计 Blueprint。</td></tr>
+    <tr><td>Workspace</td><td>工作区</td><td>一个 operator 在一个应用里的私有开发空间。</td></tr>
+    <tr><td>EnableWorkspace</td><td>—</td><td>启用 Workspaces 的功能开关，默认关闭。</td></tr>
+    <tr><td>Share changes</td><td>共享改动</td><td>把 Workspace 的改动推到一个 Branch。</td></tr>
+    <tr><td>Branch</td><td>分支</td><td>装正在快速开发的 Ruleset 的容器。</td></tr>
+    <tr><td>Branch Ruleset</td><td>分支 Ruleset</td><td>从另一个 Ruleset 分出、装分支内开发中 Rule 的 Ruleset。</td></tr>
+    <tr><td>Merge</td><td>合并</td><td>把分支里改过的 Rule 搬进主应用。</td></tr>
+    <tr><td>Branch quality metrics</td><td>分支质量指标</td><td>Guardrails、Merge conflicts、Test coverage / Unit tests、Uncovered Rules。</td></tr>
+    <tr><td>Guardrail / Weighted score</td><td>护栏 / 加权分</td><td>最佳实践检查 / 按严重程度加权的违规评分。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Workspace vs Branch</h4>
+      <p>Workspace 是<b>一个人</b>的私有空间，别人看不见；Branch 是<b>团队 / 功能</b>的共享空间，Workspace 的改动 Share 过去。两者都在主线之外。</p>
+    </div>
+    <div class="card">
+      <h4>Toggle Workspace development vs Toggle Branch development</h4>
+      <p>两个不同的图标、两个不同的开关。前者还要先开 EnableWorkspace；后者在 50 号实例的顶部工具栏右侧。</p>
+    </div>
+    <div class="card">
+      <h4>Scrum Master vs Project Manager</h4>
+      <p>Scrum Master 管<b>敏捷流程</b>；Project Manager 管<b>进度、预算、范围</b>和客户领导层沟通。</p>
+    </div>
+    <div class="card">
+      <h4>Test coverage vs Unit tests</h4>
+      <p>Test coverage 看 Rule 是否被<b>任何</b>测试覆盖（Rules covered）；Unit tests 看<b>单元测试</b>本身：有没有写、过没过（Test pass rate）。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样的知识点出题，场景换成一个<b>保险公司理赔系统</b>的交付项目。</p>
+
+  <details class="quiz"><summary>1. 客户方理赔部的老员工来给团队演示现在怎样在旧系统里录理赔。他在项目里是什么角色？</summary>
+    <div class="ans"><b>Subject Matter Expert（SME）</b>：客户方代表，有深入的运营知识，参加演示、提供具体需求。</div></details>
+  <details class="quiz"><summary>2. 项目刚签约，售前顾问把和客户一起画好的 Blueprint 交给交付团队。下一步谁负责导入？</summary>
+    <div class="ans"><b>LSA</b> 把 Blueprint 文件导入 Pega Platform。共同设计的是 Solutions Consultant。</div></details>
+  <details class="quiz"><summary>3. 测试人员要看分支里哪些 Rule 还没有任何测试。去哪个 Studio、看什么？</summary>
+    <div class="ans"><b>Dev Studio</b>（QA 的 Studio），看分支的 <b>Uncovered Rules</b> 指标和同名标签页。</div></details>
+  <details class="quiz"><summary>4. 小王在修一个界面 bug，还没修完，不想让同事看到半成品。用什么？修完之后怎么给团队？</summary>
+    <div class="ans">在自己的 <b>Workspace</b> 里改（必要时新建一个，如 BUG-3876）；修完点 <b>Share changes</b> 推到团队的 Branch。</div></details>
+  <details class="quiz"><summary>5. 车险理赔和财产险理赔两个新功能同时开发，车险先做完。要等财产险也做完一起合并吗？</summary>
+    <div class="ans"><b>不用</b>。每个功能一个 Branch，车险分支先解决冲突、审批后合并，财产险分支继续隔离开发。</div></details>
+  <details class="quiz"><summary>6. 合并前想确认分支里有没有严重的最佳实践违规，并知道是谁引入的。看什么？</summary>
+    <div class="ans">看 <b>Guardrails</b> 指标（Weighted score、Severe），再进 <b>Warnings</b> 标签页看每条警告的 Severity 和 <b>Introduced by</b>。</div></details>
+  <details class="quiz"><summary>7. 团队担心别人往共享分支里推改动造成覆盖。Share changes 时可以做什么？</summary>
+    <div class="ans">勾 <b>Lock Branch after sharing changes</b>，给分支设密码；之后别人共享到这个分支要先输密码。</div></details>
+  <details class="quiz"><summary>8. 两支团队改的 Rule 都在同一组 Ruleset（如 HR、HRApps）里，为什么还能互不干扰？</summary>
+    <div class="ans">每支团队在自己的 Branch 里改，改动存在各自的 <b>Branch Ruleset</b>（从同一组 Ruleset 分出来），主线 Ruleset 在合并前不变；合并时系统自动检查改过的 Rule。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>本模块所属 Mission</b>：System Architect v8。模块页面没有列推荐 Challenge。</li>
+    <li><b>路线上的上一项</b>：<a href="22.Creating-and-managing-teams-of-users.html">22. Creating and managing teams of users</a>（业务用户的团队；本页是开发者的团队协作）。</li>
+    <li><b>路线上的下一项</b>：<a href="24.Collaboration-with-users.html">24. Collaboration with users</a>（本次一起生成），之后是 <a href="25.Streamlining-Case-Workflows.html">25. Challenge "Streamlining Case Workflows"</a>。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="01.Low-code-defined.html#t2-1">01 的 2.1 / 2.2</a>（四个 Studio 和选哪个），
+      <a href="27.Creating-a-Rule.html#t2-1">27 的 2.1 到 2.3</a>（Ruleset、版本、Ruleset stack，Branch Ruleset 的基础），
+      <a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Challenge "Using Data Pages and Rules in branches"</a>（在分支里真做一遍：1.2 开分支、2.2 在分支里建 Rule、6.2 合并）。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="57.Application-development-management.html#t2-3">57 的 2.3 / 3.3</a>（CI/CD 管道和 CI 最佳实践：分支频繁合并、合并前先测，本页 2.3 / 2.5 是它的前提）、<a href="58.Tracking-application-development.html">58</a>（Agile Workbench 实操：BA 整理 backlog）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    Topic 1 是记忆题，九个角色抓住每个角色的一个关键词（PO 排优先级、SM 清障碍、LSA 导 Blueprint、SC 售前设计 Blueprint）。Topic 2 是理解题，把概览那条 Workspace → Branch → Application → Release 的流程画出来，再在每个箭头上标出动作（Share changes、Merge）。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Team application development」模块 (v9) 及两篇 Pega Platform '25 官方文档整理 · 仅供个人学习使用
+</footer>
+
+</main>
+</div>
+</body>
+</html>

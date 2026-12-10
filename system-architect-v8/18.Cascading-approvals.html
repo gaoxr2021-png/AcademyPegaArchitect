@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cascading approvals</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Cascading approvals</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="18.Cascading-approvals.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Cascading approvals</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 什么时候需要级联审批</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 两种模型总览</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Reporting structure：沿汇报线往上批</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Number of approvers：One / All / Custom</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Authority matrix：跨部门的审批链</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 用 Decision table 填审批矩阵</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Cascading approvals</h1>
+  <div class="cn">级联审批 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>17 模块的审批是<b>一个人批一次</b>。真实公司里，报销单可能要经理、总监、副总裁层层签字；采购申请可能还要财务部门和法务部门这些<b>不在你汇报线上</b>的人点头。这个模块回答的问题是：<b>一串审批怎么配，而不是一个个 Approve/Reject Step 手工摆？</b>
+  答案是 Approve/Reject Step 的 <b>Cascading（级联）</b>选项，它有两种模型：沿<b>汇报结构（Reporting structure）</b>往上批，或者用一张<b>权限矩阵（Authority matrix）</b>指定跨部门的审批链。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>识别适合用级联审批的场景。</li>
+    <li>说出用汇报结构或权限矩阵做审批各有什么好处。</li>
+    <li>用汇报层级或权限矩阵配置一个级联审批。</li>
+    <li>在汇报层级内建模"按条件决定审批到第几级"。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/cascading-approvals/v4/in/96211" target="_blank">Module: Cascading approvals (v4)</a></td><td>—</td></tr>
+    <tr><td>1. Cascading approvals</td><td><a href="https://academy.pega.com/topic/cascading-approvals/v4/in/96211/73586" target="_blank">Topic: Cascading approvals (v4)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Cascading approvals / Cascading approvals with a reporting structure / Cascading approvals with an authority matrix</span></td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>原页面用<b>报销单</b>贯穿全节。同一张报销单，两种模型画出来的审批链不一样。</p>
+  <h4>模型一：Reporting structure，沿汇报线一级级往上</h4>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">员工提交</div><div class="who">报销 USD 3000</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Manager</div><div class="who">直属经理，总是要批</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Senior Manager</div><div class="who">金额超过阈值 1 才需要</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Director</div><div class="who">金额超过阈值 2</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">VP</div><div class="who">金额超过阈值 3</div></div>
+  </div>
+  <h4>模型二：Authority matrix，可以拉汇报线外的人进来</h4>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">顾问提交</div><div class="who">报销 USD 700，含可计费工时</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Accounts Payable</div><div class="who">应付账款部门，<b>不在汇报线上</b>，凡可计费都要批</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Manager</div><div class="who">顾问的经理</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Director</div><div class="who">咨询部门总监</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">汇报线内的审批人</span>
+    <span style="--c:#c2255c">汇报线外的审批人</span>
+  </div>
+
+  <h4>一张决策表：先问"审批人在不在汇报线上"</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:40%">情况</th><th style="width:26%">用哪种模型</th><th>审批人从哪来</th></tr>
+    <tr><td>所有审批人都是<b>申请人的上级</b>，一级级往上</td><td><b>Reporting structure</b></td><td>申请人 operator 记录上的 Reporting Manager 或 Workgroup Manager，逐级查上去</td></tr>
+    <tr><td><b>至少一个审批人不在汇报线上</b>（财务、法务、其他部门、公司外）</td><td><b>Authority matrix</b></td><td>一个由 Decision table 等规则填充的审批人列表</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>和 17 模块的衔接：同一个 Step，多一个选项</b>
+    级联审批不是新的 Step 类型。它仍然是 <a href="17.Designing-an-approval-Process.html">17 模块</a>的 Approve/Reject Step，只是在配置审批人时把 <b>Single（单人）</b>换成 <b>Cascading（级联）</b>。Flow 标签里"批了去哪、拒了去哪"的配置完全不变。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过截图表达、文字里没有直接写出的知识点，按 Pega Platform '25 的标准行为补写。本页共 3 处：
+    补充一（1.3）Cascading 选项在 Approve/Reject Step 属性面板里的位置；补充二（1.3）Reporting Manager 和 Workgroup Manager 这两个字段在哪里维护；补充三（1.6）Decision table"评估所有行"那个开关在哪里，以及 When Rule 是什么。
+    一处在线小测（Check your knowledge）已用本页自测题替代。其余内容均对应原页面正文。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Cascading approvals <span class="en">级联审批</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Cascading approvals / Cascading approvals with a reporting structure / Cascading approvals with an authority matrix
+    <a href="https://academy.pega.com/topic/cascading-approvals/v4/in/96211/73586" target="_blank">原页面 ↗</a></div>
+
+  <p>模块只有一个 Topic，本页拆成六节：先讲什么时候需要、两种模型是什么，再分别讲汇报结构模型的配置（含审批人数量的三个选项）和权限矩阵模型的配置（含 Decision table 的写法）。</p>
+
+  <h3 id="t1-1">1.1 什么时候需要级联审批</h3>
+  <ul>
+    <li>审批的形态<b>随 Case Type 不同而不同</b>。车险 Case 可能只需要公司承保人批一次；采购申请、报销单这类 Case 可能需要<b>一连串</b>审批。</li>
+    <li><b>Cascading approval（级联审批）就是给"一连串审批"建模的方式。</b></li>
+  </ul>
+  <div class="box tip">
+    <b>配置级联审批之前，先回答原页面给的四个问题</b>
+    <ol>
+      <li><b>谁</b>需要审批？</li>
+      <li>需要<b>几次</b>审批？</li>
+      <li>是<b>整条汇报线</b>都要批，还是只要其中<b>一部分</b>？</li>
+      <li>需要<b>汇报线之外</b>的人审批吗？</li>
+    </ol>
+    第 3 题决定 1.4 里选 One、All 还是 Custom；第 4 题决定 1.2 里选 Reporting structure 还是 Authority matrix。
+  </div>
+
+  <h3 id="t1-2">1.2 两种模型总览</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Reporting structure（汇报结构）</h4>
+      <p>审批人是申请人的<b>直属经理及更高层的经理</b>。系统按组织的汇报关系自动往上找。</p>
+      <p>可以用业务逻辑设<b>阈值</b>，决定要批到第几级。</p>
+    </div>
+    <div class="card">
+      <h4>Authority matrix（权限矩阵）</h4>
+      <p><b>比汇报结构更灵活</b>。用于需要<b>多个实体</b>审批、且<b>至少一个在汇报线之外</b>的 Process。</p>
+      <p>一组 Rule 把审批链引向汇报线外的实体，可以是公司内其他部门，也可以是公司外。</p>
+    </div>
+  </div>
+
+  <h3 id="t1-3">1.3 Reporting structure：沿汇报线往上批</h3>
+  <h4>原页面的例子</h4>
+  <p>报销单在会计部门付款之前需要经理批准。<b>根据报销总额</b>，还可能需要 Senior Manager、Director、VP 审批。如果报销单是 <b>USD 3000</b>，Manager、Senior Manager、Director、VP <b>四个人都要</b>看。</p>
+
+  <h4>怎么配</h4>
+  <ul>
+    <li>在生命周期里添加一个 <b>Approve/Reject Step</b>，选 <b>Cascading</b> 选项。</li>
+    <li>再选 <b>Reporting structure</b> 选项。</li>
+    <li>汇报结构审批<b>用申请人 operator ID 记录上的信息</b>生成一组审批人。审批由用户的 <b>Reporting Manager（汇报经理）</b>或 <b>Workgroup Manager（工作组经理）</b>完成。</li>
+    <li><b>运行时</b>，Pega 根据<b>当前用户</b>查出对应的审批人。也就是说同一个 Step，张三提交就找张三的经理，李四提交就找李四的经理。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：Cascading 选项在属性面板里的位置（原页面这里是截图）</b>
+    按 Pega Platform '25 App Studio 的标准界面，点选 Approve/Reject Step 后，属性面板 General 标签里有一个 <b>Approvers</b>（审批人）区域，第一项是一个单选：<b>Single</b>（单人审批，17 模块讲的默认方式，下面接 Route to）或 <b>Cascading</b>（级联）。
+    选 Cascading 后展开第二个单选：<b>Reporting structure</b> 或 <b>Authority matrix</b>。选前者再展开 1.4 的 Number of approvers；选后者展开 1.6 的数据来源配置。Flow 标签不受影响。
+  </div>
+  <div class="box extra">
+    <b>补充二：Reporting Manager 和 Workgroup Manager 在哪里维护</b>
+    这两个值不在 Case Type 里配，而在<b>人</b>的记录上：
+    <ul>
+      <li><b>Reporting Manager</b>：每个 operator（用户账号）记录上的一个字段，填这个人的直属经理。App Studio 的 Users → 某个用户 → 详情里能看到，Dev Studio 的 Operator ID 记录 Work 标签里可以改。</li>
+      <li><b>Workgroup Manager</b>：<a href="16.Routing-Assignments-to-users.html">16 模块</a>讲的 Work Group 记录上有一个 Manager 字段，就是它。</li>
+    </ul>
+    级联审批要能一路查上去，前提是<b>每一级经理的记录上都填了自己的经理</b>。练习实例里这些通常已预置；真实项目里少填一级，审批链就会在那里断掉。
+  </div>
+
+  <h3 id="t1-4">1.4 Number of approvers：One / All / Custom</h3>
+  <p>选了 Reporting structure 之后，要决定<b>审批到第几级</b>。原页面给了三个选项：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">选项</th><th style="width:40%">含义</th><th>报销单例子里的效果</th></tr>
+    <tr><td><b>One</b></td><td>只要<b>一个</b>审批人：Reporting Manager 或 Workgroup Manager。</td><td>只有直属经理批。原页面截图展示的就是 Reporting Manager 这一级。</td></tr>
+    <tr><td><b>All</b></td><td><b>整条经理层级</b>都要批。</td><td>Manager → Senior Manager → Director → VP，四个人依次批，不看金额。</td></tr>
+    <tr><td><b>Custom</b></td><td>指定<b>需要评估 When Rule 的层级数</b>。每一级配一条 When Rule，满足才把审批送到这一级。</td><td>建 <b>4 个层级、4 条 When Rule</b>，按报销总额决定送到汇报结构里的哪几级。3000 美元满足全部四条，四个人都批；小额可能只到 Manager。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>One 批一级，All 批到顶，Custom 看条件。</b>模块学习目标里的"在汇报层级内建模条件式审批级别"，说的就是 Custom 加 When Rule。
+  </div>
+
+  <h3 id="t1-5">1.5 Authority matrix：跨部门的审批链</h3>
+  <ul>
+    <li>权限矩阵模型<b>比汇报结构更灵活</b>。</li>
+    <li>用在<b>需要多个实体审批、且至少一个实体在汇报线之外</b>的 Process 上。</li>
+    <li>一组 Rule 把审批链引向汇报线外的实体，<b>公司内、公司外都可以</b>。</li>
+    <li>原页面的例子：报销单需要<b>应付账款（accounts payable）</b>部门审批，这个部门不在申请人的汇报层级里，所以用权限矩阵。</li>
+  </ul>
+  <h4>审批人列表是怎么来的</h4>
+  <ul>
+    <li>权限矩阵需要配置一个<b>标识审批人的数据结构</b>。应用<b>每完成一次审批就查一次这个结构</b>，直到列表里的审批全部走完。</li>
+    <li>Pega 提供几种<b>填充</b>这个数据结构的方式：<b>Decision table、Data Page、activity、Data Transform</b>。</li>
+  </ul>
+
+  <h3 id="t1-6">1.6 用 Decision table 填审批矩阵</h3>
+  <p>原页面说<b>最常见的做法</b>是配一张 Decision table 来标识审批层级和对应的审批方。</p>
+  <ul>
+    <li>应用<b>评估这张 Decision table</b> 来填充数据结构。</li>
+    <li><b>每一行满足条件，就把结果加进审批人列表。</b></li>
+    <li>审批 Assignment <b>按列表里的顺序</b>依次路由给各审批人。</li>
+  </ul>
+  <h4>原页面的例子</h4>
+  <p>Decision table 里列出审批流程中的每一方，以及"什么条件下这一方必须批"：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">行</th><th style="width:44%">条件</th><th>审批人</th></tr>
+    <tr><td>1</td><td>报销含<b>可计费（billable）</b>费用</td><td><b>Accounts Payable</b>（汇报线外）</td></tr>
+    <tr><td>2</td><td>金额 ≥ 阈值 1</td><td>申请人的 <b>Manager</b></td></tr>
+    <tr><td>3</td><td>金额 ≥ 阈值 2</td><td>咨询部门 <b>Director</b></td></tr>
+    <tr><td>4</td><td>金额 ≥ 阈值 3</td><td>更高一级</td></tr>
+  </table>
+  </div>
+  <p>一位顾问提交 <b>USD 700</b> 且含可计费工时的报销：第 1 行满足（可计费），第 2、3 行按金额满足，第 4 行不满足。于是应用生成一个<b>三级</b>审批矩阵：<b>Accounts Payable → 顾问的经理 → 咨询部门总监</b>。这就是概览里模型二那条流程条。</p>
+  <div class="box">
+    <b>原页面的 Tip（考点）</b>
+    把 Decision table 用作权限矩阵时，要把它配置成<b>评估所有行、返回一个结果列表</b>。否则 Decision table <b>只返回第一个匹配的结果</b>，审批链就只剩一个人。
+  </div>
+  <div class="box tip">
+    <b>和 09 模块的衔接：Decision table 又来了</b>
+    <a href="09.Capturing-and-presenting-data.html">09 模块</a> 2.5 把 Decision table 作为三种计算方式之一，用来"按贷款类型定利率"，那时它返回<b>一个</b>值。这里它返回<b>一串</b>审批人，靠的就是上面那个"评估所有行"的开关。同一个工具，两种用法。31、32 模块会把 Decision table 讲透。
+  </div>
+  <div class="box extra">
+    <b>补充三："评估所有行"的开关在哪里，When Rule 是什么</b>
+    <ul>
+      <li>Decision table 是 Dev Studio 里的一种规则。打开它的规则表单，<b>Results</b> 标签（或表单顶部的选项区）有一个复选框 <b>Evaluate all rows</b>，勾上它，表就从"命中第一行即返回"变成"逐行评估、把所有命中的结果收进一个列表"。原页面的 Tip 指的就是这个开关。</li>
+      <li><b>When Rule（条件规则）</b>是一个只返回真或假的规则，例如"报销总额 &gt; 1000"。1.4 的 Custom 选项里每一级挂一条 When Rule，为真才把审批送到这一级。<a href="13.Application-user-interface-design.html">13 模块</a>补充五提过它用于字段可见性，这里是另一个用途。</li>
+    </ul>
+    这两样都属于 Dev Studio 的内容，本模块只要求知道它们在级联审批里扮演什么角色。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 什么是级联审批？配置之前要先回答哪四个问题？</summary>
+    <div class="ans">给<b>一连串审批</b>建模的方式。四个问题：<b>谁</b>批、批<b>几次</b>、是<b>整条汇报线</b>还是<b>一部分</b>、需要<b>汇报线外</b>的人吗。</div></details>
+  <details class="quiz"><summary>Q2. 报销单要经理、总监依次批，所有审批人都是申请人的上级。用哪种模型？审批人从哪里查出来？</summary>
+    <div class="ans"><b>Reporting structure</b>。运行时根据<b>当前用户 operator 记录上的 Reporting Manager 或 Workgroup Manager</b> 逐级查出来。</div></details>
+  <details class="quiz"><summary>Q3. Number of approvers 的 One、All、Custom 各是什么意思？</summary>
+    <div class="ans"><b>One</b>：只有 Reporting Manager 或 Workgroup Manager 批一级；<b>All</b>：整条经理层级都批；<b>Custom</b>：指定层级数，每级配一条 When Rule，满足才送到这一级。</div></details>
+  <details class="quiz"><summary>Q4. 什么情况必须用 Authority matrix？它的审批人列表可以用哪几种方式填充？</summary>
+    <div class="ans"><b>至少一个审批人在汇报线之外</b>时。填充方式：<b>Decision table、Data Page、activity、Data Transform</b>，最常用 Decision table。</div></details>
+  <details class="quiz"><summary>Q5. 用 Decision table 做权限矩阵，配置上有一个必须注意的点是什么？</summary>
+    <div class="ans">要配置成<b>评估所有行、返回结果列表</b>（Evaluate all rows）。否则只返回第一个匹配结果，审批链只剩一个人。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Cascading approval</td><td>级联审批</td><td>给一连串审批建模；Approve/Reject Step 里 Approvers 选 Cascading。</td></tr>
+    <tr><td>Reporting structure</td><td>汇报结构</td><td>级联模型之一，审批人是申请人的直属经理及更高层经理。</td></tr>
+    <tr><td>Authority matrix</td><td>权限矩阵</td><td>级联模型之二，用规则生成审批人列表，可含汇报线外的实体。</td></tr>
+    <tr><td>Reporting Manager</td><td>汇报经理</td><td>operator 记录上的字段，直属经理；汇报结构模型的查找依据之一。</td></tr>
+    <tr><td>Workgroup Manager</td><td>工作组经理</td><td>Work Group 记录上的 Manager；汇报结构模型的另一个查找依据。</td></tr>
+    <tr><td>Number of approvers</td><td>审批人数量</td><td>One / All / Custom 三选一。</td></tr>
+    <tr><td>One / All / Custom</td><td>一级 / 全部 / 自定义</td><td>批一级 / 批到顶 / 按 When Rule 决定批到哪几级。</td></tr>
+    <tr><td>When Rule</td><td>条件规则</td><td>返回真假的规则，Custom 模式下每级挂一条。</td></tr>
+    <tr><td>threshold</td><td>阈值</td><td>报销例子里按金额分级的界线。</td></tr>
+    <tr><td>Decision table</td><td>决策表</td><td>填充权限矩阵最常用的方式，需勾 Evaluate all rows。</td></tr>
+    <tr><td>Evaluate all rows</td><td>评估所有行</td><td>Decision table 的开关，让它返回列表而不是单值。</td></tr>
+    <tr><td>Data Page / activity / Data Transform</td><td>—</td><td>填充权限矩阵的另外三种方式。</td></tr>
+    <tr><td>Accounts Payable</td><td>应付账款部门</td><td>原页面例子里汇报线外的审批方。</td></tr>
+    <tr><td>billable</td><td>可计费的</td><td>例子里触发应付账款审批的条件。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Reporting structure vs Authority matrix</h4>
+      <p>一句话判断：审批人<b>全在汇报线上</b>用前者，系统自己往上查；<b>有一个不在</b>就用后者，靠规则生成列表。后者更灵活，也更麻烦。</p>
+    </div>
+    <div class="card">
+      <h4>All vs Custom</h4>
+      <p>All 是无条件批到顶；Custom 是每级挂 When Rule，满足才批。报销 3000 美元四级全批，用 All 和 Custom 结果一样；报销 200 美元只有 Custom 能只批一级。</p>
+    </div>
+    <div class="card">
+      <h4>Reporting Manager vs Workgroup Manager</h4>
+      <p>都能做汇报结构模型的第一级审批人。前者是 operator 记录上填的直属经理；后者是该用户所在 Work Group 记录上的 Manager。两者可能是同一人，也可能不是。</p>
+    </div>
+    <div class="card">
+      <h4>Decision table 返回单值 vs 返回列表</h4>
+      <p>09 模块里算利率是单值，命中第一行就停；这里做权限矩阵要勾 Evaluate all rows 返回列表，每个命中行加一个审批人。忘了勾，审批链只剩一个人。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>公司的合同签署申请</b>。销售提交合同，金额越大批的级别越高，涉及新客户还要法务部门审查。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 合同金额 10 万以下经理批，10 万到 50 万加总监批，50 万以上再加副总批。所有审批人都是销售的上级。用哪种模型、哪个 Number of approvers 选项？</summary>
+    <div class="ans"><b>Reporting structure</b> + <b>Custom</b>。建三个层级、三条 When Rule（金额 ≥ 0、≥ 10 万、≥ 50 万），满足几条就批到第几级。</div></details>
+  <details class="quiz"><summary>2. 公司规定所有合同无论金额都要经理、总监、副总三级全批。选项怎么选？</summary>
+    <div class="ans"><b>Reporting structure</b> + <b>All</b>。整条经理层级都批，不需要 When Rule。</div></details>
+  <details class="quiz"><summary>3. 新客户的合同还要法务部门审查，法务不在销售的汇报线上。模型要换吗？</summary>
+    <div class="ans">要换成 <b>Authority matrix</b>。原页面的判断标准：<b>至少一个审批人在汇报线之外</b>就用权限矩阵。法务相当于报销例子里的 Accounts Payable。</div></details>
+  <details class="quiz"><summary>4. 上题的权限矩阵用 Decision table 填。表应该怎么写？一份 30 万的新客户合同会生成几级审批？</summary>
+    <div class="ans">第 1 行：客户类型 = 新客户 → 法务；第 2 行：金额 ≥ 0 → 经理；第 3 行：金额 ≥ 10 万 → 总监；第 4 行：金额 ≥ 50 万 → 副总。30 万新客户合同命中 1、2、3 行，生成 <b>三级</b>：法务 → 经理 → 总监。前提是勾了 <b>Evaluate all rows</b>。</div></details>
+  <details class="quiz"><summary>5. 上题配完后测试，发现只有法务批了一次 Case 就往下走了。最可能的原因？</summary>
+    <div class="ans">Decision table 没勾 <b>Evaluate all rows</b>，只返回了第一个匹配结果（法务）。这是原页面 Tip 专门提醒的坑。</div></details>
+  <details class="quiz"><summary>6. 汇报结构模型测试时，某位销售提交的合同在经理那一级就结束了，没送到总监。除了 When Rule 写错，还可能是什么问题？</summary>
+    <div class="ans">那位经理的 <b>operator 记录上没填 Reporting Manager</b>，系统查不到上一级，审批链在这里断掉。级联审批依赖每一级经理的记录都填了自己的经理。</div></details>
+  <details class="quiz"><summary>7. 判断题：级联审批是一种新的 Step 类型，和 Approve/Reject Step 不同。</summary>
+    <div class="ans"><b>错</b>。它就是 Approve/Reject Step，只是 Approvers 从 Single 改成 <b>Cascading</b>。Flow 标签里批准、拒绝后的去向配置完全一样。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="17.Designing-an-approval-Process.html">17. Designing an approval Process</a>。本模块的 Cascading 选项就在那个 Step 的属性面板里，Flow 配置照用。</li>
+    <li><b>路线上的下一项</b>：<a href="19.Completing-work-on-time.html">19. Completing work on time</a>（2 Topics，25 min）。审批链配好了，如果某一级迟迟不批怎么办？那里讲 goal、deadline 和 Urgency。</li>
+    <li><b>本模块页面推荐的 Challenge</b>：Configuring a cascading approval with a reporting structure v7、Configuring cascading approvals with an authority matrix v7。
+      <div class="box" style="margin:8px 0 0">
+        <b>路线表里没有这两个 Challenge</b>
+        System Architect v8 路线在 18 之后直接是 19 模块。这两个练习属于其他 Mission，想动手可以去 Academy 搜，本目录不给它们编号。
+      </div>
+    </li>
+    <li><b>本模块所属 Mission</b>：System Architect v8、Solution Builder Foundations v1。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="17.Designing-an-approval-Process.html">17. Designing an approval Process</a>（单人审批的 Routing 与 Flow，本模块在它之上加 Cascading），
+      <a href="16.Routing-Assignments-to-users.html">16. Routing Assignments to users</a>（Work Group 与它的 Manager 字段，就是 Workgroup Manager），
+      <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>（Decision table 作为计算方式的第一次出现，这里用它返回列表），
+      <a href="13.Application-user-interface-design.html">13. Application user interface design</a>（补充五提过 When Rule 用于字段可见性，本模块是它的另一个用途），
+      <a href="03.Inviting-users-to-an-application.html">03. Inviting users to an application</a>（operator 记录在 App Studio 里对应 Users）。</li>
+    <li><b>后续会深入的模块</b>：<a href="31.Calculating-fields-using-Decision-tables.html">31</a> / <a href="32.Decision-tables-and-trees.html">32</a> / <a href="33.Using-Decision-tables-and-Decision-trees.html">33</a>（Decision table 与 Decision tree 的完整讲法，含 Evaluate all rows）、<a href="22.Creating-and-managing-teams-of-users.html">22. Creating and managing teams of users</a>（Work Group 与 Manager 的维护，那页 1.5 列了经理被用在审批上）、<a href="25.Streamlining-Case-Workflows.html">25. Challenge "Streamlining Case Workflows"</a>（单级审批路由到经理 Work Queue，是本模块多级审批的起点）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块的骨架是两个判断：<b>审批人在不在汇报线上</b>（选模型），<b>批到第几级要不要看条件</b>（选 One / All / Custom）。合上页面，用你自己公司的报销或采购流程各套一遍。
+    <br>再记住那个坑：Decision table 做权限矩阵必须勾 <b>Evaluate all rows</b>。这是本模块唯一一条带 Tip 标记的话，考试大概率会碰到。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Cascading approvals」模块 (v4) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

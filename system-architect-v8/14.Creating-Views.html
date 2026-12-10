@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating Views</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating Views</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="14.Creating-Views.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create Views</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 登录并确认前置条件</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 四个 data object 的 Primary Fields</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Case Type 的 Primary Fields</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Create Stage 五屏表单</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Customer ID 的显示配置</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Partial View：Request review</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 把 Request review 嵌进审批表单</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 检查 Details View</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.10 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating Views</h1>
+  <div class="cn">动手创建视图 —— 中文学习页（Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>GoGoRoad 系列的第三个 Challenge。05 搭了生命周期，12 建了数据模型，这次把两者接起来：<b>让每个 Step 的表单真正有东西可填，让 Case 打开就能看到关键信息</b>。
+  你会用到 13 模块的三件核心工具：从 Step 进配置 Form View、用 Primary Fields 让 Details View 自动填好、建一个只读的 Partial View 并嵌进审批表单。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>Lead System Architect 让你为 Assistance Request Case Type 创建 View。用户通过 View 与应用交互，View 构成生命周期里每个 Assignment 的界面。这些 View 决定客户和 CSR 怎样与 GoGoRoad 应用打交道，所以必须<b>采集和展示必要的信息</b>。</p>
+  <p>任务范围是 Create 和 Validation 两个 Stage 的 Assignment：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">View</th><th>业务用途</th></tr>
+    <tr><td>Identify issue</td><td>CSR 选择所请求的服务类型</td></tr>
+    <tr><td>Enter customer information</td><td>CSR 通过选择 Account ID 来识别客户</td></tr>
+    <tr><td>Identify location</td><td>CSR 录入车辆位置：Street、City、State</td></tr>
+    <tr><td>Identify vehicle</td><td>CSR 录入车辆描述：Make、Model、Color、Model year</td></tr>
+    <tr><td>Enter payment information</td><td>CSR 录入付款信息：Card type、Card number、Expiration date</td></tr>
+    <tr><td>Validate request</td><td>Manager 批准或拒绝，并给出理由</td></tr>
+  </table>
+  </div>
+  <p>另外要做 <b>Details View</b>。它是 Full Case Page 上的一个 Partial View，显示 <b>Primary fields</b> 和其他对 Case 解决重要的字段。Scenario 原文给了 Primary fields 的定义：<b>与 data object 或 Case Type Data Model 关联的最相关字段。把一个字段指定为 Primary，它就自动进入 Details View、Create View 等默认 View。</b></p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>Directions 开头的一条 Note</b>
+    开始本 Challenge 前，必须先完成 <a href="12.Designing-the-Data-Model.html">Designing the Data Model</a> 的验收标准，把那里的字段建好。练习实例通常已预置了 12 的结果，1.1 会教你怎么确认。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>利用 Constellation 的 UI 控件设计 View，定义用户输入并展示解决 Case 所需的数据。</li>
+    <li>在 data object 和 Case Type Data Model 里指定 Primary fields。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 挑战概览与验收标准</td><td><a href="https://academy.pega.com/challenge/creating-views/v2/in/96211" target="_blank">Challenge: Creating Views (v2)</a> 的 Scenario 与 Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Create Views</td><td>同上页面的 Detailed Tasks · Task 1，以及 Journey map 链接的 <a href="https://docs.pega.com/category/creating-views" target="_blank">官方文档合集「Creating Views」</a></td><td>30 min</td></tr>
+    <tr><td>1.2 / 1.3 Primary Fields</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/configuring-primary-fields.html" target="_blank">Configuring Primary Fields</a></td><td>—</td></tr>
+    <tr><td>1.4 / 1.6 / 1.7 建 View</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-views.html" target="_blank">Creating Views</a></td><td>—</td></tr>
+    <tr><td>1.5 Customer ID 显示配置</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-single-reference-field.html" target="_blank">Configuring a single-record reference field</a></td><td>—</td></tr>
+    <tr><td>1.6 / 1.8 Details 类 View</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-details-views.html" target="_blank">Configuring details Views</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这六张表</h3>
+  <p>Academy 按名称、字段和配置自动判分。<b>名称一字不差</b>，字段一个不多不少。</p>
+
+  <h4>表一：四个 data object 的 Primary fields</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">Data object</th><th>Primary fields</th></tr>
+    <tr><td><b>Customer</b></td><td><code>Full name</code>、<code>Enrollment</code>、<code>Coverage level</code></td></tr>
+    <tr><td><b>Service address</b></td><td><code>Street</code>、<code>City</code>、<code>State</code></td></tr>
+    <tr><td><b>Vehicle information</b></td><td><code>Make</code>、<code>Model</code>、<code>Color</code>、<code>Model year</code></td></tr>
+    <tr><td><b>Payment information</b></td><td><code>Card type</code>、<code>Card number</code>、<code>Expiration date</code></td></tr>
+  </table>
+  </div>
+
+  <h4>表二：Assistance Request Case Type Data Model 的 Primary Fields 变更</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">字段</th><th>操作</th></tr>
+    <tr><td><code>Description</code></td><td style="color:var(--alt)"><b>删除</b>（它是默认 Primary，要移出）</td></tr>
+    <tr><td><code>Service Type</code></td><td>添加</td></tr>
+    <tr><td><code>Customer ID</code></td><td>添加</td></tr>
+    <tr><td><code>Service address</code></td><td>添加</td></tr>
+    <tr><td><code>Vehicle information</code></td><td>添加</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">默认的另一个 Primary Field <b>Label</b> 保留不动。表六里它排在第一位。</p>
+
+  <h4>表三：Create Stage 各 Assignment 的 View</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">Assignment / View 名</th><th style="width:22%">放入的字段</th><th>附加配置</th></tr>
+    <tr><td><code>Identify issue</code></td><td>Service type</td><td>—</td></tr>
+    <tr><td><code>Enter customer information</code></td><td>Customer ID</td><td>Mode: <b>Single-select</b><br>Display as: <b>Dropdown</b><br>Data page: <b>List Customer</b><br>Display field: <b>Account ID</b></td></tr>
+    <tr><td><code>Identify location</code></td><td>Service address</td><td>—</td></tr>
+    <tr><td><code>Identify vehicle</code></td><td>Vehicle information</td><td>—</td></tr>
+    <tr><td><code>Enter payment information</code></td><td>Payment information</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h4>表四：新建 Partial View</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">View 名</th><th style="width:26%">模板</th><th>字段</th></tr>
+    <tr><td><code>Request review</code></td><td><b>Details (One column)</b></td><td><code>Service type</code><br><code>Account ID (CustomerID)</code><br><code>Full name (CustomerID)</code><br><code>Enrollment (CustomerID)</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">括号里的 (CustomerID) 表示这三个字段不是 Case Type 自己的，而是<b>通过 Customer ID 这个 Data reference 引用到 Customer 对象里</b>的字段。1.6 的补充框会说明在添加字段的菜单里怎么找到它们。</p>
+
+  <h4>表五：Validation Stage 的 View</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">Assignment / View 名</th><th>放入的内容</th></tr>
+    <tr><td><code>Validate request</code></td><td><b>Request review（View）</b>，不是散字段</td></tr>
+  </table>
+  </div>
+
+  <h4>表六：Details View 应显示的 Primary fields</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">View 名</th><th>字段</th></tr>
+    <tr><td><code>Details</code></td><td><code>Label</code>、<code>Service type</code>、<code>Customer ID</code>、<code>Service address</code>、<code>Vehicle information</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表六不需要单独配置。Details View 默认显示 Primary Fields，做完表二它就自动变成这样。1.8 只是去核对。</p>
+
+  <h3>做完之后的样子：先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Full Page View：Assistance Request 的整页</div>
+      <div class="d">三栏布局，系统自动生成，本 Challenge 不改它的结构。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Summary panel → Details View（Partial，只读）</div>
+      <div class="d">自动显示 Case Type 的 Primary Fields：Label、Service type、Customer ID、Service address、Vehicle information。其中 Customer ID 等 data relationship 字段展开时，又按各自对象的 Primary Fields 显示（Full name、Enrollment、Coverage level……）。<b>表一 + 表二 = 表六</b>。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Create Stage 的五个 Form View（可编辑）</div>
+      <div class="d">Identify issue / Enter customer information / Identify location / Identify vehicle / Enter payment information，各放一个字段。Customer ID 配成下拉框，显示 Account ID。<b>表三</b>。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Validation Stage 的 Form View：Validate request</div>
+      <div class="d">里面不放散字段，嵌一个 View：</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Partial View：Request review · Details (One column)</div>
+      <div class="d">只读，4 个字段：Service type + Customer 对象的 Account ID、Full name、Enrollment。经理审批时看它。<b>表四 + 表五</b>。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 13 模块的衔接：三个任务块各对应一节</b>
+    表一、表二、表六是 <a href="13.Application-user-interface-design.html">13 模块</a> 4.2 讲的 Primary Fields："在 Data Model 里指定一次，Create、Edit、Details、List 四种 View 自动更新"。
+    表三是 1.4 讲的"从 Step 的 Configure Views 进，Form View 与 Step 同名"。
+    表四、表五是 1.5 讲的最佳实践"先在目标处建 View，再把 View 嵌进表单，嵌 View 优于嵌字段"，加上 3.2 模板表里的 Details (One column)。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Challenge 原页面只有验收表和九行 Directions。本页 1.1 到 1.9 的操作步骤以 Journey map 链接的三篇官方文档为主要依据，文档没写、按 Pega Platform '25 App Studio 标准行为补写的放在紫色"补充"框里，共 3 处：
+    补充一（1.1）Step 名与 05 Challenge 不一致时怎么办；补充二（1.6）添加字段菜单里如何找到 "(CustomerID)" 下的字段；补充三（1.8）Details View 被改动过时如何恢复为 Primary Fields。
+    1.5 的 Customer ID 显示配置原来也是补充，2026-09-19 按官方文档 Configuring a single-record reference field 核实后改为正文：<b>四项设置在点击字段名链接打开的面板里，不在齿轮图标的对话框里</b>。
+    同日按实例截图核实 1.4 的 Configure User Action 对话框布局：标签叫 <b>View</b>（文档写的 Display 已过时），右侧面板依次是 Template、Name、Layout、Instructions、Fields。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create Views <span class="en">创建视图</span></h2>
+  <div class="meta">对应 Task 1 · 约 30 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：13 Application user interface design、12 Designing the Data Model、09 Capturing and presenting data
+    <a href="https://academy.pega.com/challenge/creating-views/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 有九行，比前两个 Challenge 多。本页拆成 9 步，顺序按 Directions 走：<b>先设 Primary Fields（对象级再 Case 级），再配 Create Stage 的五屏，再建 Partial View 并嵌进审批表单，最后核对 Details View</b>。Primary Fields 放最前面是有道理的：它一设好，Details View 就自动完成了，后面的表单里 data relationship 字段展开时也会按 Primary Fields 显示。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 登录并确认前置条件</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Challenge 页面点 <span class="kbd">Log In</span>，等实例初始化，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录 App Studio。</li>
+    <li>左侧 <b>Data</b>：确认有四个 data object：<b>Customer</b>（含 Full name、Enrollment、Coverage level 等 7 个字段）、<b>Service address</b>（Street、City、State）、<b>Vehicle information</b>（Make、Model、Color、Model year）、<b>Payment information</b>（Card type、Card number、Expiration date）。</li>
+    <li><b>Case Types → Assistance Request → Data model</b>：确认有 Service type、Customer ID、Payment information，以及 <b>Service address</b> 和 <b>Vehicle information</b> 两个 data relationship 字段。</li>
+    <li><b>Workflow → Life cycle</b>：确认 Create Stage 有五个 Step、Validation Stage 有 Validate request，名称与表三、表五一致。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>本 Challenge <b>不建字段、不建对象</b>，只配界面。前置数据要么实例已预置，要么按 12 的页面补。Service address、Vehicle information 两个对象和对应的 Case Type 字段是 12 里没有的，实例应该已经带了。</li>
+    <li>13 模块 1.1 的前提在这里体现：<b>View 里能放什么由 Data Model 决定</b>，所以先确认 Data Model 齐了。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：Step 名和 05 Challenge 不一样怎么办</b>
+    05 里 Create request 的四屏叫 Identify issue、<b>Identify customer</b>、Identify location、Identify vehicle。本 Challenge 的表三里第二屏叫 <b>Enter customer information</b>。练习实例是独立的，它的 Life cycle 应该已经按表三命名。
+    如果你看到的是 Identify customer，按 Pega Platform 的标准行为，<b>View 名跟着 Step 名走</b>：点选那个 Step，在属性面板里把名字改成 <code>Enter customer information</code>，View 名会同步。判分按表三的 View 名对，所以名字必须一致。
+    如果 Service address、Vehicle information 两个 data relationship 字段不存在，回到 Case Type 的 Data model，按 12 的做法各加一个 <b>Embedded data · Single record</b> 字段指向对应对象（它们都是 CSR 现场填的信息）。
+  </div>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 四个 data object 的 Primary Fields</h3>
+  <h4>操作步骤（官方文档 Configuring Primary Fields）</h4>
+  <ol>
+    <li>左侧 <b>Data</b> → 点开 <b>Customer</b>。</li>
+    <li>在 <b>Data Model</b> 标签页，点 <span class="kbd">Primary Fields</span>（通常在字段列表上方或右侧）。</li>
+    <li>弹出 Primary Field 配置对话框，点 <span class="kbd">Add</span>，依次选 <b>Full name、Enrollment、Coverage level</b>。</li>
+    <li>如需调整顺序可拖动。点 <span class="kbd">Submit</span>。</li>
+    <li>对 <b>Service address</b>（Street、City、State）、<b>Vehicle information</b>（Make、Model、Color、Model year）、<b>Payment information</b>（Card type、Card number、Expiration date）各做一遍。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Primary Fields</b>：官方文档的定义是"自动把最相关的字段加进 Case、减少 UI 配置量"。<b>只有 Constellation 应用支持</b>。系统会自动生成一个 Primary Fields View，加进 Create、Edit、Details、List 四种 View。</li>
+    <li><b>为什么 data object 也要设</b>：当 Case Type 的 Primary Field 是一个 data relationship（如 Customer ID）时，Details View 展开它时<b>显示的就是该对象自己的 Primary Fields</b>。不设的话，展开是空的。官方文档的例子正是这样：Case 上设 Address 为 Primary，再进 Address 对象设 Street、City、Country。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 12 Challenge 的衔接</b>
+    Customer 对象在 <a href="12.Designing-the-Data-Model.html">12</a> 里有 7 个字段，这次只挑 3 个做 Primary：<b>Full name</b>（计算字段，一眼认出是谁）、<b>Enrollment</b>（是否会员，经理审批看的就是它）、<b>Coverage level</b>（服务等级）。Account ID、Email 等不是审批时最需要看的，不进 Primary。
+    这就是 13 模块 4.2 说的"最相关的字段"，不是所有字段。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 Case Type 的 Primary Fields</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Case Types → Assistance Request → Data model</b> 标签页，点 <span class="kbd">Primary Fields</span>。</li>
+    <li>对话框里默认已有 <b>Label</b> 和 <b>Description</b>。在 <b>Description</b> 那一行点 <b>Remove from Primary Fields</b> 图标，把它移出。<b>Label 保留。</b></li>
+    <li>点 <span class="kbd">Add</span>，依次加 <b>Service Type、Customer ID、Service address、Vehicle information</b>。</li>
+    <li>点 <span class="kbd">Submit</span>，然后右上角 <span class="kbd">Save</span> 保存 Case Type。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>默认 Primary Fields</b>：13 模块 4.2 和官方文档都说，Case Type 默认把 <b>Label 和 Description</b> 设为 Primary。本 Challenge 要求删掉 Description，因为救援请求不需要一段自由描述，Service type 已经说明了问题。</li>
+    <li><b>Payment information 为什么不进 Case Type 的 Primary</b>：表二没列它。信用卡信息不该出现在 Details View 这种随时可见的摘要里，这是有意的设计。但它在对象级仍设了 Primary（表一），这样 Enter payment information 那一屏展开时字段齐全。</li>
+  </ul>
+  <div class="box">
+    <b>只移出，不删字段</b>
+    "Description - deleted" 指的是从 <b>Primary Fields 列表</b>里移出，不是把 Description 字段从 Data Model 里删掉。对话框里那个图标叫 Remove from Primary Fields。删错了字段判分不认。
+  </div>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 Create Stage 五屏表单</h3>
+  <h4>操作步骤（官方文档 Creating Views · Creating form Views for Steps）</h4>
+  <ol>
+    <li><b>Workflow</b> 标签 → Life cycle → 点选 Create Stage 里的 <b>Identify issue</b> Step。</li>
+    <li>右侧属性面板点 <span class="kbd">Configure user action</span>（有的版本叫 Configure View）。</li>
+    <li>弹出 <b>Configure User Action</b> 对话框，顶部三个标签：<b>View</b>、Conditions、Pre/Post Processing，默认停在 <b>View</b>。左半是 Preview（预览），右半是 <b>Edit View: 〈Step 名〉</b> 面板。本 Challenge 只在 View 标签里操作。</li>
+    <li>右侧面板从上到下是：<b>Template</b>（显示 Default form，旁边的 <span class="kbd">Edit</span> 可换成 Hierarchical form，本 Challenge 不动）、<b>Name</b>（就是 Step 名）、<b>Layout</b>（默认 1 column）、<b>Instructions</b>（默认 Case step instructions）、<b>Fields</b> 列表、<span class="kbd">+ Add</span>、Advanced。这些都保持默认。</li>
+    <li>在 Fields 区点 <span class="kbd">+ Add</span> → 选字段 <b>Service type</b>。它出现在 Fields 列表里，左侧预览同步显示出控件。</li>
+    <li>点 <span class="kbd">Submit</span>。</li>
+    <li>重复上述步骤：<b>Enter customer information</b> 放 Customer ID（显示配置见 1.5）；<b>Identify location</b> 放 Service address；<b>Identify vehicle</b> 放 Vehicle information；<b>Enter payment information</b> 放 Payment information。</li>
+    <li>全部完成后右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">放进去的字段</th><th style="width:22%">它的 Field Type</th><th>运行时长什么样（13 模块 5.4）</th></tr>
+    <tr><td>Service type</td><td>Picklist</td><td>下拉框，四个选项</td></tr>
+    <tr><td>Customer ID</td><td>Data reference · Single</td><td>下拉框，列出三位客户的 Account ID（1.5 配置）</td></tr>
+    <tr><td>Service address</td><td>Embedded data · Single</td><td>展开成 Street、City、State 三个输入框（对象的 Primary Fields）</td></tr>
+    <tr><td>Vehicle information</td><td>Embedded data · Single</td><td>展开成 Make、Model、Color、Model year 四个输入框</td></tr>
+    <tr><td>Payment information</td><td>Embedded data · Single</td><td>展开成单选按钮 + 卡号文本框 + 日期选择器</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>实际界面与官方文档的一处不同（2026-09-19 按实例截图核实）</b>
+    官方文档 Creating Views 写的是"在 <b>Display</b> 标签里点 Edit 选模板"，Pega Platform '25 实例里这个标签实际叫 <b>View</b>。文档偶尔落后于产品，以实例为准。
+    右侧面板里的 <b>Layout</b>（列数）和 <b>Instructions</b>（步骤说明）两项，就是 <a href="13.Application-user-interface-design.html">13 模块</a> 3.3 和 3.4 讲的内容，在这里能亲眼看到。
+  </div>
+  <div class="box tip">
+    <b>和 13 模块的衔接：一个 Step 一个 Form View，View 名 = Step 名</b>
+    13 模块 1.4 说 Pega 为每个 Step 自动生成同名 Form View，Configure user action 打开的就是它。官方文档补了一句：<b>每个 Assignment Step 关联一个顶层 Form View，但必须先在 Workflow 标签打开并保存一次，它才算初始化。</b>所以 UX 标签的 Forms 列表里只出现你配过的 Step。
+    另一点：一屏只放一个 Embedded data 字段，它展开后就是好几个输入框，这就是 13 模块说的"配置数据模型，界面自己长出来"。
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 Customer ID 的显示配置</h3>
+  <p>表三里只有 Enter customer information 这一屏带附加配置。Customer ID 是 Data reference，运行时要让 CSR 从三位客户里选一个，所以要指定怎么选、显示哪个字段。</p>
+  <h4>操作步骤（官方文档 Configuring a single-record reference field）</h4>
+  <div class="box">
+    <b>先分清两个入口，这一步最容易找不到地方</b>
+    Customer ID 加进表单后，它所在的那一行有<b>两个</b>可点的东西，打开的是两套完全不同的设置：
+    <ul>
+      <li><b>右侧的齿轮 / Configure 图标</b> → <b>Configure field 对话框</b>，里面只有<b>通用设置</b>：标签、是否可编辑、是否必填、可见性。<b>没有 Mode、Display as、Data page。</b></li>
+      <li><b>字段名本身</b>（在 Edit View 面板里显示为一个<b>链接</b>）→ <b>Configure field 面板</b>，这里才是 Data reference 专属的设置：Data page、Mode、Display as、Display field。</li>
+    </ul>
+    表三要求的四项全部在<b>第二个</b>入口里。
+  </div>
+  <ol>
+    <li>在 Enter customer information 的 Configure user action 对话框里，把 Customer ID 加进表单。</li>
+    <li>在右侧 <b>Edit View</b> 面板的 <b>Fields</b> 区，Customer ID 那一行长这样：左边拖动手柄，然后是<b>蓝色的字段名 "Customer ID"</b>，右边标着类型 <b>Data Reference</b>、一个<b>齿轮图标</b>和一个垃圾桶。<b>点蓝色的字段名</b>，不是齿轮。面板会切换成这个字段的 <b>Configure field</b> 设置。</li>
+    <li>在面板里从上到下确认或设置：
+      <ul>
+        <li><b>Data page</b>：确认已选 <b>List Customer</b>（官方文档：先检查与字段关联的 Data Page 是不是你要的那个）。</li>
+        <li><b>Mode</b>：选 <b>Single-select</b>。另一个选项是 Read-only，本 Challenge 不用。</li>
+        <li><b>Display as</b>：选 <b>Dropdown</b>。其他可选项是 Autocomplete、Table、Advanced search、Cards。</li>
+        <li><b>Display field</b>：选 <b>Account ID</b>。官方文档的说明是"在只读模式下显示的字段名"，也就是下拉框里每一项显示的文字。</li>
+      </ul>
+    </li>
+    <li>右侧有<b>实时预览</b>，改完 Display field 后预览里应立刻看到邮箱地址形式的选项。确认后点 <span class="kbd">Submit</span> 关闭 Configure user action 对话框。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">配置项</th><th>含义</th><th>对应的模块内容</th></tr>
+    <tr><td><b>Mode</b></td><td>用户能不能选。官方文档给的两个值：<b>Single-select</b>（限选一项）和 <b>Read-only</b>（不可编辑，可配项更少）。</td><td>11 模块 2.3</td></tr>
+    <tr><td><b>Display as</b></td><td>控件样式。Single-select 下可选 <b>Autocomplete、Dropdown、Table、Advanced search、Cards</b>。选项少用 Dropdown，选项多用 Autocomplete。</td><td>13 模块 5.2 / 5.4</td></tr>
+    <tr><td><b>Data page</b></td><td>下拉框里的记录从哪来。<b>List Customer</b> 就是 Customer 对象自动生成的列表型 Data Page。</td><td>10 模块 3.4 三个默认 Data Page</td></tr>
+    <tr><td><b>Display field</b></td><td>下拉框里显示对象的哪个字段。选 Account ID，CSR 看到的是三个邮箱地址。</td><td>10 模块 2.2 机场下拉框只显示代码</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>官方文档里的两条补充信息</b>
+    <ul>
+      <li>Data reference 字段用的 Data Page 必须处于 <b>Available API</b> 状态。Customer 对象自动生成的 List Customer 默认就是，不用管；如果你用的是自己建的 Data Page，这一点要检查。</li>
+      <li>Display field 旁边通常还有一个 <b>Show details (optional)</b> 区域，可以让下拉框选中后顺带显示更多字段或一个 View。本 Challenge 不要求，留空。</li>
+    </ul>
+    Display field 默认可能不是 Account ID，<b>一定要改</b>，这是判分点。
+  </div>
+
+  <!-- 1.6 -->
+  <h3 id="t1-6">1.6 Partial View：Request review</h3>
+  <p>经理审批时要看的是<b>只读摘要</b>，不是表单。所以先建一个 Partial View，下一步再嵌进审批表单。这正是 13 模块 1.5 的最佳实践：<b>先建 View，再嵌 View</b>。</p>
+  <h4>操作步骤（官方文档 Creating Views · Creating read-only Views，以及 Configuring details Views）</h4>
+  <ol>
+    <li><b>Case Types → Assistance Request → UX</b> 标签。</li>
+    <li>右侧面板切到 <b>Other Views</b>，在 <b>Partial</b> 区点 <span class="kbd">Create</span>。</li>
+    <li>Name 填 <code>Request review</code>，模板选 <b>Details (One column)</b>，<span class="kbd">Submit</span>。</li>
+    <li>打开这个 View，在 <b>Region</b> 区点 <span class="kbd">Add</span>，依次加四个字段：<b>Service type</b>；然后展开 <b>Customer ID</b>，在它下面选 <b>Account ID、Full name、Enrollment</b>。</li>
+    <li>View 修改自动保存，没有保存按钮。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Partial View 全部只读</b>（13 模块 3.2 的 Note）。经理只看不改，正合适。</li>
+    <li><b>Details (One column)</b>：Partial View 的七种模板之一，单列纵向排列，适合字段少的摘要。</li>
+    <li><b>Region</b>：官方文档里 details View 放内容的区域，可以加字段、加 View、加 Field Group，可拖动排序。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：添加字段菜单里怎么找到 "(CustomerID)" 下的字段</b>
+    验收表写的 <code>Account ID (CustomerID)</code>，意思是"通过 Customer ID 引用到的 Customer 对象的 Account ID 字段"。按 Pega Platform '25 的标准界面，点 Add 后的字段选择菜单是<b>树状</b>的：顶层是 Case Type 自己的字段（Label、Service type、Customer ID……），<b>data relationship 字段旁有展开箭头</b>，点开 Customer ID 就能看到 Customer 对象的 7 个字段，从中勾 Account ID、Full name、Enrollment。
+    加进去后，字段标签会显示成 "Account ID (Customer ID)" 之类带来源的形式，这就是验收表括号写法的由来。如果菜单里 Customer ID 展不开，说明 12 的 Data reference 没建好，回去检查。
+  </div>
+
+  <!-- 1.7 -->
+  <h3 id="t1-7">1.7 把 Request review 嵌进审批表单</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>Workflow</b> 标签 → Life cycle → 点选 Validation Stage 里的 <b>Validate request</b>（Approve/Reject 类型的 Step）。</li>
+    <li>属性面板点 <span class="kbd">Configure user action</span>。</li>
+    <li>在 View 标签右侧 Edit View 面板的 Fields 区点 <span class="kbd">+ Add</span>。弹出的选择菜单里除了字段还有 <b>Views</b> 一栏，切过去选 <b>Request review</b>。</li>
+    <li><span class="kbd">Submit</span>，然后右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Approve/Reject Step 也有 Form View</b>：13 模块 1.4 说除 Automation Step 外每个 Step 都有。它的表单里默认已带 Approve / Reject 按钮，你只需要放进经理要看的内容。</li>
+    <li><b>嵌 View 而不是嵌字段</b>：表五明确写 "Request review (View)"。如果你把 Service type、Account ID 等四个字段直接加进 Validate request 表单，运行时看起来差不多，但判分不认，而且违反 13 模块 1.5 的最佳实践。</li>
+    <li><b>只读 View 嵌进可编辑表单</b>：Partial View 嵌进 Form View 后仍然只读，经理不能在审批时改客户信息。这正是 09 模块贷款专员例子里"申请人信息只读、审批意见可编辑"的做法。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 05 Challenge 的衔接</b>
+    Validate request 是 <a href="05.Building-a-Case-Life-Cycle.html">05</a> 里建的 Approve/Reject Step，当时只配了 If rejected → Change Stage。现在给它的表单嵌了摘要，经理终于知道自己在批什么。Scenario 说经理还要"给出理由"，Approve/Reject 表单默认自带的备注框负责这个，不用另加字段。
+  </div>
+
+  <!-- 1.8 -->
+  <h3 id="t1-8">1.8 检查 Details View</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li><b>UX</b> 标签 → Full Page View 或 Other Views 的 Partial 区，打开 <b>Details</b>。</li>
+    <li>确认它显示的字段是 <b>Label、Service type、Customer ID、Service address、Vehicle information</b>，即 1.3 设的 Primary Fields。</li>
+    <li>如果一致，什么都不用做。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>官方文档 Configuring details Views 的 Note：<b>开箱即用的 Details View 默认包含 Primary Fields</b>。13 模块 2.5 也说 Details 默认显示 Primary Fields。所以表六是 1.3 的自然结果，不是独立任务。</li>
+    <li>Details View 在 Summary panel 里，Case 一打开就在左上角。这就是 Scenario 说的"显示对 Case 解决重要的字段"。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：如果 Details View 显示的不是 Primary Fields</b>
+    按 Pega Platform '25 的标准行为，Details View 里有一个 <b>Primary Fields</b> 组件（不是散字段）。如果之前有人把它替换成了具体字段，或者你不小心删了它，Details 就不再随 Primary Fields 变化。恢复方法：打开 Details View，在 Region 里点 <span class="kbd">Add</span>，找到 <b>Primary fields</b>（通常在 Views 或 Special 一栏），加回来，再删掉多余的散字段。
+    判分检查的是 Details 里显示的字段集合，两种做法（Primary Fields 组件，或手动放这五个字段）结果一样，但前者才是本 Challenge 想教的。
+  </div>
+
+  <!-- 1.9 -->
+  <h3 id="t1-9">1.9 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>确认 Case Type 已 <span class="kbd">Save</span>（View 自动保存，Primary Fields 和 Step 配置要手动保存）。</li>
+    <li>点 <span class="kbd">Preview</span> 跑一个 Case：第一屏出现 Service type 下拉框；第二屏下拉框列出三个邮箱地址，选一个；第三、四屏出现地址和车辆的输入框；第五屏出现单选按钮、卡号、日期。提交后 Case 进入 Validation，左上角 Details 显示 Label、Service type、客户、地址、车辆。</li>
+    <li>回 Challenge 页按六张表逐项核对后提交。</li>
+  </ol>
+  <div class="box">
+    <b>官方文档的提醒</b>
+    不要用 Save and run 测试，频繁保存 Case Type 可能覆盖其他开发者的改动。用 <b>Preview</b>。
+  </div>
+  <div class="box extra">
+    <b>常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>Details View 里 Customer ID 展开是空的</td><td>1.2 没给 Customer 对象设 Primary Fields。回 Data → Customer → Primary Fields 补上。</td></tr>
+      <tr><td>Details View 里还有 Description</td><td>1.3 没把它从 Primary Fields 移出。注意是 Remove from Primary Fields，不是删字段。</td></tr>
+      <tr><td>点了 Customer ID 右侧的齿轮，找不到 Mode / Display as / Data page</td><td>齿轮打开的是通用设置对话框。要在 Edit View 面板里<b>点字段名 "Customer ID" 那个链接</b>，才会打开带这四项的 Configure field 面板。见 1.5。</td></tr>
+      <tr><td>Enter customer information 下拉框显示的不是邮箱</td><td>1.5 的 Display field 没改成 Account ID。点字段名链接打开 Configure field 面板改。</td></tr>
+      <tr><td>Request review 建好了但 Validate request 表单里找不到它</td><td>1.7 的 Add 菜单要切到 View 一栏，不在字段列表里。或者 View 名拼错了。</td></tr>
+      <tr><td>Validate request 里放了四个散字段而不是 View</td><td>判分不认。删掉散字段，改为嵌入 Request review 这个 View。</td></tr>
+      <tr><td>Add 菜单里 Customer ID 展不开</td><td>12 的 Data reference 没建好或没保存。回 Case Type Data model 检查 Customer ID 的类型和指向。</td></tr>
+      <tr><td>UX 标签的 Forms 列表里没有某个 Step 的 View</td><td>那个 Step 还没在 Workflow 标签打开并保存过一次。官方文档：顶层 Form View 必须先从 Workflow 标签初始化。</td></tr>
+      <tr><td>Step 名是 Identify customer 而不是 Enter customer information</td><td>View 名跟 Step 名走。在属性面板里改 Step 名为表三的名字。</td></tr>
+      <tr><td>改完 View 找不到保存按钮</td><td>正常。View 自动保存。Case Type 级的改动（Primary Fields、Step 配置）才需要点 Save。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 自测 -->
+  <h3 id="t1-q">1.10 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么 Directions 把设 Primary Fields 放在配置表单之前？</summary>
+    <div class="ans">因为 Primary Fields 一设好，<b>Details View 自动完成</b>（表六不用单独做），而且表单里 Service address、Vehicle information 这类 Embedded data 字段展开时，<b>显示的就是各对象的 Primary Fields</b>。先设它，后面的界面才会自动长对。</div></details>
+  <details class="quiz"><summary>Q2. Customer 对象有 7 个字段，为什么只有 Full name、Enrollment、Coverage level 三个设为 Primary？</summary>
+    <div class="ans">Primary Fields 是"<b>最相关</b>的字段"，不是全部字段。经理审批时最需要看是谁（Full name）、是否会员（Enrollment）、什么等级（Coverage level）。Account ID、Email 不是审批必需，不进 Primary，避免 Details View 过长。</div></details>
+  <details class="quiz"><summary>Q3. "Description - deleted" 是删字段还是移出 Primary？操作图标叫什么？</summary>
+    <div class="ans"><b>从 Primary Fields 列表移出</b>，字段本身保留。图标是 <b>Remove from Primary Fields</b>。删错字段判分不认。</div></details>
+  <details class="quiz"><summary>Q4. Validate request 的表单为什么要嵌 Request review 这个 View，而不是直接放四个字段？</summary>
+    <div class="ans">两个原因。<b>验收表明确要求</b> "Request review (View)"；<b>13 模块最佳实践</b>"嵌 View 优于嵌字段"，直接嵌字段会让系统自动生成一堆同名 View 难维护。另外 Partial View 只读，正好防止经理审批时改客户信息。</div></details>
+  <details class="quiz"><summary>Q5.（补充）验收表里的 "Account ID (CustomerID)" 是什么意思？在添加字段的菜单里怎么找？</summary>
+    <div class="ans">意思是<b>通过 Customer ID 这个 Data reference 引用到的 Customer 对象的 Account ID 字段</b>。Add 菜单是树状的，<b>展开 Customer ID</b> 就能看到 Customer 对象的字段，从中勾选。展不开说明 12 的 Data reference 没建好。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Primary Fields</td><td>主要字段</td><td>Data Model 里指定的最相关字段，自动进 Create、Edit、Details、List；本 Challenge 的核心。</td></tr>
+    <tr><td>Remove from Primary Fields</td><td>移出主要字段</td><td>Primary Fields 对话框里的图标，只移出不删字段；用于 Description。</td></tr>
+    <tr><td>Configure user action / Configure Views</td><td>配置用户操作 / 视图</td><td>选中 Step 后属性面板的按钮，打开该 Step 的顶层 Form View。</td></tr>
+    <tr><td>top-level form View</td><td>顶层表单视图</td><td>每个 Assignment Step 关联的那一个 Form View，须先从 Workflow 标签初始化。</td></tr>
+    <tr><td>Default form</td><td>默认表单模板</td><td>Form View 的默认模板，本 Challenge 全部用它。</td></tr>
+    <tr><td>Partial View</td><td>局部视图</td><td>只读 View，从 UX 标签的 Other Views 建；Request review 是一个。</td></tr>
+    <tr><td>Details (One column)</td><td>单列详情模板</td><td>Partial View 的模板之一，Request review 用它。</td></tr>
+    <tr><td>Details View</td><td>详情视图</td><td>默认的 Partial View，在 Summary panel 里，默认显示 Primary Fields。</td></tr>
+    <tr><td>Region</td><td>区域</td><td>details View 里放字段、View、Field Group 的地方。</td></tr>
+    <tr><td>Configure field 对话框（齿轮图标）</td><td>通用字段设置</td><td>标签、可编辑、必填、可见性。<b>不含</b> Mode、Display as、Data page。</td></tr>
+    <tr><td>Configure field 面板（点字段名链接）</td><td>引用字段专属设置</td><td>Data page、Mode、Display as、Display field 都在这里。</td></tr>
+    <tr><td>Mode: Single-select</td><td>单选模式</td><td>Data reference 字段一次只能选一条记录；另一个值是 Read-only。</td></tr>
+    <tr><td>Display as: Dropdown</td><td>显示为下拉框</td><td>Data reference 单选时的一种控件。</td></tr>
+    <tr><td>Data page: List Customer</td><td>—</td><td>Customer 对象自动生成的列表型 Data Page，下拉框的数据来源。</td></tr>
+    <tr><td>Display field</td><td>显示字段</td><td>下拉框里显示对象的哪个字段；本 Challenge 选 Account ID。</td></tr>
+    <tr><td>Account ID (CustomerID)</td><td>—</td><td>验收表写法：经 Customer ID 引用到的 Customer 对象的 Account ID 字段。</td></tr>
+    <tr><td>UX 标签 / Other Views</td><td>—</td><td>Case Type 的 UI 入口；Other Views 里分 Form、Partial、List 三区。</td></tr>
+    <tr><td>Preview</td><td>预览</td><td>不保存地运行 Case 看效果；不要用 Save and run。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>对象级 Primary Fields vs Case Type 级 Primary Fields</h4>
+      <p>两处都要设。Case Type 级决定 Details View 显示哪些顶层字段；对象级决定这些字段中的 data relationship 展开时显示什么。表一是对象级，表二是 Case Type 级，表六是两者叠加的结果。</p>
+    </div>
+    <div class="card">
+      <h4>齿轮图标 vs 字段名链接</h4>
+      <p>同一个字段行上的两个入口。齿轮打开通用设置（标签、可编辑、必填、可见性）；点字段名链接打开引用字段专属设置（Data page、Mode、Display as、Display field）。表三的四项在后者里。</p>
+    </div>
+    <div class="card">
+      <h4>Configure user action（Step）vs UX 标签 Create</h4>
+      <p>前者打开 Step 自带的顶层 Form View，可编辑，用于表三、表五。后者建新的 Partial / List / Form View，Partial 只读，用于表四。从 UX 标签建的 Form 不能直接挂 Step。</p>
+    </div>
+    <div class="card">
+      <h4>嵌 View vs 嵌字段</h4>
+      <p>Validate request 里嵌的是 Request review 这个 View，不是四个散字段。运行时看着一样，判分和可维护性完全不同。先在目标处建 View，再嵌 View。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Self-check</span></h2>
+  <p>Challenge 是自动判分的，提交前对着这张清单过一遍。</p>
+
+  <h3>Primary Fields</h3>
+  <ul>
+    <li>☐ Customer 对象的 Primary Fields 恰好是 <b>Full name、Enrollment、Coverage level</b>。</li>
+    <li>☐ Service address 对象：<b>Street、City、State</b>。</li>
+    <li>☐ Vehicle information 对象：<b>Make、Model、Color、Model year</b>。</li>
+    <li>☐ Payment information 对象：<b>Card type、Card number、Expiration date</b>。</li>
+    <li>☐ Assistance Request 的 Primary Fields 是 <b>Label、Service Type、Customer ID、Service address、Vehicle information</b>；<b>Description 已移出</b>但字段仍在 Data Model 里。</li>
+  </ul>
+
+  <h3>Create Stage 五屏</h3>
+  <ul>
+    <li>☐ Identify issue 表单里有且只有 <b>Service type</b>。</li>
+    <li>☐ Enter customer information 表单里有 <b>Customer ID</b>，配置为 Single-select、Dropdown、Data page List Customer、<b>Display field Account ID</b>。</li>
+    <li>☐ Identify location 表单里有 <b>Service address</b>。</li>
+    <li>☐ Identify vehicle 表单里有 <b>Vehicle information</b>。</li>
+    <li>☐ Enter payment information 表单里有 <b>Payment information</b>。</li>
+    <li>☐ 五个 Step 的名称与表三完全一致。</li>
+  </ul>
+
+  <h3>Partial View 与审批表单</h3>
+  <ul>
+    <li>☐ UX → Other Views → Partial 区里有 <b>Request review</b>，模板 <b>Details (One column)</b>。</li>
+    <li>☐ Request review 里恰好四个字段：<b>Service type、Account ID (CustomerID)、Full name (CustomerID)、Enrollment (CustomerID)</b>。</li>
+    <li>☐ Validate request 表单里嵌的是 <b>Request review 这个 View</b>，没有散字段。</li>
+  </ul>
+
+  <h3>Details View 与保存</h3>
+  <ul>
+    <li>☐ Details View 显示 <b>Label、Service type、Customer ID、Service address、Vehicle information</b>。</li>
+    <li>☐ Case Type 已点 Save，右上角无未保存提示。</li>
+    <li>☐（可选）Preview 走了一遍，五屏各出现预期控件，Details 在左上角显示正确。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    <b>Request review</b>（review 小写）、<b>Enter customer information</b>（information 小写）、<b>Service Type</b> 在表二写成大写 T 而表三写成 <b>Service type</b>，这是原页面自己的不一致，实际字段只有一个，选中它即可。Display field 必须是 <b>Account ID</b>，不是 Full name。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="13.Application-user-interface-design.html">13. Application user interface design</a>。本 Challenge 的三个任务块分别对应它的 4.2（Primary Fields）、1.4（从 Step 配 Form View）、1.5 + 3.2（先建 Partial View 再嵌入）。做之前把这三节读一遍，做起来每一步都知道为什么。</li>
+    <li><b>路线上的下一项</b>：<a href="15.User-guidance.html">15. Module "User guidance"</a>（2 Topics，15 min）。表单有了，接下来讲怎样给用户写说明文字和提示，也就是 13 模块 3.4 提到的 Step instructions 和表单文案。你截图里那个 Instructions: Case step instructions 下拉框，15 的 2.3 有解释。</li>
+    <li><b>本 Challenge 所属 Mission</b>：System Architect v8。本 Challenge 页面明确写了它是 Application user interface design v1 模块的配套练习，这次名字和路线表一致。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="12.Designing-the-Data-Model.html">12. Designing the Data Model</a>（本次放进表单的每个字段都是那里建的；Customer ID 的 Data reference 是 1.5 和 1.6 的基础），
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（五个 Step 和 Validate request 是那里搭的，每个 Step 自动带的同名 Form View 这次终于填上了内容），
+      <a href="10.The-Data-Model.html">10. The Data Model</a>（List Customer 就是那里讲的三个默认 Data Page 之一；Display field 就是机场下拉框只显示代码的机制），
+      <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>（贷款专员只读、申请人可编辑的例子，就是 Request review 嵌进审批表单的原型），
+      <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（Service address、Vehicle information 两个 Embedded data 字段展开成多个输入框的原理）。</li>
+    <li><b>后续会深入的模块</b>：<a href="15.User-guidance.html">15. User guidance</a>（表单说明文字）、<a href="16.Routing-Assignments-to-users.html">16. Routing Assignments to users</a>（让 Validate request 真正落到经理的工作列表）、<a href="17.Designing-an-approval-Process.html">17. Designing an approval Process</a>（审批表单底部的 Approve / Reject 按钮和备注框从哪来）、42 / 43（给表单字段加校验）、<a href="54.Configuring-UI-elements.html">54. Configuring UI elements</a> 与 <a href="55.Configuring-Portal-content.html">55. Configuring Portal content</a>（Full Page View 之外的界面；<a href="56.Creating-a-Constellation-Portal.html#t1-5">56 的 1.5</a> 的列表 View 默认带上本题 1.3 配的 Primary Fields）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="40.Configuring-and-automating-child-Cases.html#t2">40. Challenge "Configuring and automating child Cases" 的 Task 2</a>（本页 1.7 只是把一个 View 嵌进另一个；那页 2.2 给嵌入的 View 配 Visibility 的 Custom condition，2.3 在同一个 Edit View 面板里一次做 Layout、Instructions、嵌入、去标题四件事，2.4 第一次动 Full Page View 的 Tabs 区）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个 Challenge 最值得体会的是 <b>1.3 设完 Primary Fields 后去看 Details View</b> 的那一刻：你一个界面元素都没碰，摘要页已经变了。这就是 13 模块说的"配置数据模型，界面自己长出来"。
+    <br>做完后再试一件事：把 Customer 对象的 Primary Fields 里 Coverage level 换成 Email address，回到 Details View 看 Customer ID 展开后的变化，然后再改回来。改一处、处处变，Primary Fields 的价值就刻进脑子里了。
+    <br>GoGoRoad 三部曲到此完成：05 搭骨架，12 填数据，14 做界面。Preview 跑一遍完整流程，从选服务类型到经理审批，你已经做出一个能用的最小应用了。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating Views」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating and managing teams of users</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating and managing teams of users</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="22.Creating-and-managing-teams-of-users.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Teams of users</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ部門をまたぐチームが必要か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ワークグループとは</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ワークグループとワークキュー</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ワークグループとオペレーター</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Work Group manager</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Authorized manager</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating and managing teams of users</h1>
+  <div class="cn">ユーザーのチームを作り、管理する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Dev/Designer Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>組織図は部門ごとに描かれていますが、仕事はよく部門をまたぎます。会社のウェブサイトの保守には、財務、マーケティング、コピーライターが一緒に取り組む必要があります。このモジュールでは、Pega が<b>組織図を変えずに</b>、ほかの部門の人を 1 つのチームにまとめ、<b>共有のタスクのプール</b>から仕事を取れるようにする方法を扱います。キーワードは 2 つ：<b>ワークグループ（Work Group）</b>と<b>ワークキュー（Work Queue）</b>です。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>作業の割り当てと管理で、ワークグループがどんな役割を果たすかを説明できる。</li>
+    <li>ワークグループにワークキューを指定し、作業の割り当てと管理に使える。</li>
+    <li>Pega のアプリケーションでワークグループとワークキューを作れる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/creating-and-managing-teams-users/v7/in/96211" target="_blank">Module: Creating and managing teams of users (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Teams of users</td><td><a href="https://academy.pega.com/topic/teams-users/v6/in/96211/73601" target="_blank">Topic: Teams of users (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>ワークグループは 3 つのもので構成されます：<b>1 人のマネージャー、1 つのワークキュー、何人かのメンバー</b>。タスクはキューからメンバーそれぞれのワークリストへ流れます。</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Work Group（ワークグループ）</div>
+      <div class="d">部門をまたぐチーム。原ページの例：Website グループで、メンバーは財務アナリスト、マーケティングマネージャー、コピーライター。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Manager（主マネージャー、1 人）＋ Authorized managers（権限付きマネージャー、任意）</div>
+      <div class="d">主マネージャーは通知、承認、ルーティング、エスカレーションを受け持つ。権限付きマネージャーは主マネージャーがいないときに転送を手伝うが、承認はできない。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Work Queue（ワークキュー、ちょうど 1 つ）</div>
+      <div class="d">グループ内で共有するタスクのプール。ワークグループにはワークキューが必ずあり、ワークキューも必ず 1 つのワークグループに属する。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">オペレーターのワークリスト（1 人に 1 つ）</div>
+      <div class="d">タスクが処理できる状態になると、グループのワークキューからあるメンバーのワークリストに移る。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>16 モジュールとのつながり</b>
+    <a href="16.Routing-Assignments-to-users.ja.html#t1-5">16. Routing Assignments to users の 1.5</a> では、「ルーティング」の観点からワークキューとワークリストの違いを説明しました（あの 5 行の対照表）。このページは「チーム」の観点から同じことを補います：ワークキューは誰のものか、誰がグループに入れるか、マネージャーは何を受け持つか。2 つのページを見比べれば、Route to Work Queue のときにタスクがどこへ行き、誰が取れるかがはっきりします。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    本文には、ワークグループ、ワークキュー、マネージャー、権限付きマネージャーのルールがはっきり書かれています。紫の枠は 2 か所だけです：1.1 のドラッグで比べる図（ほかの部門のユーザーが同じワークグループに入る）、1.4 のクリックする図（ワークグループで何を共有するか）。ほかに 1.2 の最後の App Studio でワークグループを作る入口は、原ページに書かれておらず、プラットフォームの一般的な動作から推測しているので、<b>スクリーンショットでの確認待ち</b>です。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Teams of users <span class="en">ユーザーのチーム</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Work Group / Relationship between Work Group and Work Queue / Work Groups and operators / Work Group managers
+    <a href="https://academy.pega.com/topic/teams-users/v6/in/96211/73601" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜ部門をまたぐチームが必要か</h3>
+  <p><b>オペレーター（Operator）</b>はみな、組織のどこかの<b>ビジネスユニット（business unit）</b>に属しています。しかし職能をまたぐ仕事では、ほかのユニットの人を一緒にする必要があります。ワークグループはそのためのものです：チームのメンバーは、どのビジネスユニットに属しているかにかかわらず、組織全体から集められます。</p>
+  <div class="box">
+    <b>同じものの 3 つの呼び方</b>
+    Dev Studio では <b>Operator</b>、App Studio では <b>Users</b> または <b>People</b> と呼びます。<a href="03.Inviting-users-to-an-application.ja.html#t1-7">03 の 1.7</a> の対照表で User を Operator に対応させたのが、この関係です。
+  </div>
+  <div class="box extra">
+    <b>補足：ドラッグで比べる図が示している内容</b>
+    原ページでは、ドラッグできる仕切り線を使い、左にビジネスユニットごとに分けたユーザー（例えば財務、マーケティング、編集が 1 列ずつ）、右に同じ人たちが同じワークグループに入っている様子を示しています。伝えたいのは一言です：<b>ビジネスユニットはそのまま、チームは別に組む</b>。組織図の中での人の位置は影響を受けません。
+  </div>
+
+  <h3 id="t1-2">1.2 ワークグループとは</h3>
+  <p><b>ワークグループ（Work Group）</b>は<b>職能をまたぐチーム</b>を表し、<b>1 人のマネージャー</b>と<b>1 つのワークキュー</b>で構成されます。同じワークグループのオペレーターは、ほかのビジネスユニットから来ていても、互いに仕事を分担できます。<b>各ワークグループのワークキューは 1 つだけです。</b></p>
+  <div class="box tip">
+    <b>原ページのヒント</b>
+    アプリケーションの開発の中で、効率を上げ、作業量をよりよく分けるために、ワークグループを作ります。
+  </div>
+  <div class="box extra">
+    <b>補足：App Studio のどこから作るか（スクリーンショットでの確認待ち）</b>
+    原ページの 1.4 では、人とユーザーの設定は App Studio で行うのがベストプラクティスだとしています。プラットフォームの一般的な動作では、入口は App Studio の左側のナビゲーションの <b>Users</b> で（<a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6</a> でユーザーを招待するのもここから）、その中にワークグループやワークキューを管理するタブがあります。ペルソナを新しく作ると、ワークキューも 1 つ自動で作られます（<a href="03.Inviting-users-to-an-application.ja.html#t1-4">03 の 1.4</a>）。タブの名前はインスタンスを正としてください。
+  </div>
+
+  <h3 id="t1-3">1.3 ワークグループとワークキュー</h3>
+  <p><b>ワークキュー（Work Queue）</b>は<b>共有の作業項目の一覧</b>で、そのワークグループに割り当てられたオペレーターがみなアクセスできます。ワークリストとよく似ていますが、違いは次のとおりです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th>Worklist</th><th>Work Queue</th></tr>
+    <tr><td><b>何が入るか</b></td><td><b>1 人のオペレーター</b>に割り当てられた作業だけ</td><td>ワークグループの<b>すべてのオペレーター</b>が共有する作業</td></tr>
+    <tr><td><b>誰のものか</b></td><td>1 人</td><td>1 つのワークグループ</td></tr>
+  </table>
+  </div>
+  <p>アサインメントは、ユーザーが終えるべきタスクです。タスクは<b>処理できる状態になると</b>、ワークグループのワークキューからあるオペレーターのワークリストへ<b>移ります</b>。</p>
+  <div class="box">
+    <b>注意：2 つは互いに依存している</b>
+    Pega では、<b>ワークキューは必ず 1 つのワークグループに属し、ワークグループにも必ず 1 つのワークキューがあります</b>。最初のワークグループを作るときは、既定の <code>default@pega.com</code> というワークキューをまず使えます。
+  </div>
+
+  <h3 id="t1-4">1.4 ワークグループとオペレーター</h3>
+  <p>オペレーターは<b>少なくとも 1 つ</b>のワークグループに属し、<b>複数に属することもできます</b>。オペレーターをワークグループに関連付けることで、企業は<b>組織の階層に影響を与えずに</b>、人々がどう仕事を分担するかを管理できます。</p>
+  <p>原ページの例：財務アナリスト、マーケティングマネージャー、コピーライターの 3 人が一緒に会社のウェブサイトを保守しています。3 人はみな <b>Website</b> ワークグループのメンバーなので、誰でもグループで共有するワークキューからタスクを取れます。</p>
+  <div class="box tip">
+    <b>ベストプラクティス：まず App Studio で設定する</b>
+    App Studio で人とユーザーを設定すると、裏で必要なルールが自動で作られます。Dev Studio には、権限のような、オペレーターとワークグループのより高度な設定項目があります。
+  </div>
+  <div class="box extra">
+    <b>補足：ワークグループで何を共有するか</b>
+    原ページでは、+ アイコンをクリックする図で「ワークグループの共有リソース」を紹介しています。本文から確かに言えるのは 3 つです：<b>共有のワークキュー</b>（1.3）、<b>マネージャー</b>（1.5、メンバーのタスクに問題があったときに誰に頼るか）、<b>メンバーどうしのタスクの移動</b>（同じグループの人は互いの仕事を引き継げる）。図にはグループの名前、説明などのフィールドも示されているかもしれません。Academy の原図を正としてください。
+  </div>
+
+  <h3 id="t1-5">1.5 Work Group manager</h3>
+  <p>各ワークグループでは、<b>1 人のオペレーターを主マネージャー（primary manager）</b>に指定します。システムは次の場面で、ワークグループのマネージャーの情報を使います：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">場面</th><th>これまでのノートとの関係</th></tr>
+    <tr><td><b>Notification のタスク</b></td><td>「マネージャー」に知らせる必要があるとき、探すのはこの人です。</td></tr>
+    <tr><td><b>Approval のタスク</b></td><td><a href="18.Cascading-approvals.ja.html#t1-3">18 の 1.3</a> の Reporting structure でレポートラインに沿って上へ承認するとき、「マネージャー」はここから来ます。</td></tr>
+    <tr><td><b>Routing のタスク</b></td><td>タスクを「マネージャー」にルーティングするとき、システムはここから人を取ります。<a href="16.Routing-Assignments-to-users.ja.html#t1-2">16 の 1.2</a> の 4 つの Route to の選択肢には「マネージャー」という項目はなく、よくあるのは承認のステップがレポートラインに沿ってマネージャーを探すケース（18 の 1.3）であることに注意してください。</td></tr>
+    <tr><td><b>エスカレーションの問題</b></td><td><a href="19.Completing-work-on-time.ja.html#t1-5">19 の 1.5</a> の SLA の Escalation actions にある「マネージャーに通知」「マネージャーに転送」。</td></tr>
+  </table>
+  </div>
+  <p>ワークグループによって、マネージャーは各グループで行われた作業を<b>割り当て、監視し、報告</b>できます。マネージャーは <b>Web Portal</b> でグループの作業にアクセスします。</p>
+
+  <h3 id="t1-6">1.6 Authorized manager</h3>
+  <p>ワークグループには <b>Authorized Managers（権限付きマネージャー）</b>を置くこともでき、アサインメントの転送を手伝ってもらえます。例えば主マネージャーがいないとき、権限付きマネージャーがマネージャーの役割の一部を引き受けられます。ルールは 3 つです：</p>
+  <ul>
+    <li>権限付きマネージャーは、このワークグループのメンバーで<b>ある必要はありません</b>。</li>
+    <li>権限付きマネージャーは<b>承認ができません</b>。</li>
+    <li>権限付きマネージャーが<b>グループの外から来ている</b>場合、ワークキューのアサインメントを<b>完了できません</b>（転送はできるが、自分で処理はできない）。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>主マネージャー（Manager）</h4>
+      <p>各グループに<b>1 人</b>。通知、<b>承認</b>、ルーティング、エスカレーションに使われ、グループ内の作業を割り当て、監視し、報告する。</p>
+    </div>
+    <div class="card">
+      <h4>権限付きマネージャー（Authorized manager）</h4>
+      <p><b>複数</b>置け、グループの外の人でもよい。<b>転送</b>を手伝う。<b>承認はできない</b>。グループの外の人はキューのタスクを処理できない。</p>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 1 つのワークグループにワークキューはいくつありますか？ワークキューはワークグループから離れて単独で存在できますか？</summary>
+    <div class="ans"><b>ちょうど 1 つ</b>です。<b>できません</b>：ワークキューは必ず 1 つのワークグループに属し、ワークグループにも必ず 1 つのワークキューがあります。</div></details>
+  <details class="quiz"><summary>Q2. 最初のワークグループを作り始めたばかりで、まだ自分のキューがありません。どれを使えますか？</summary>
+    <div class="ans">既定の <code>default@pega.com</code> ワークキューです。</div></details>
+  <details class="quiz"><summary>Q3. オペレーターはどのワークグループにも属さないことができますか？3 つに属することはできますか？</summary>
+    <div class="ans">どこにも属さないことはできず、<b>少なくとも 1 つ</b>です。3 つに属することはでき、<b>複数でもかまいません</b>。</div></details>
+  <details class="quiz"><summary>Q4. ワークグループの主マネージャーの情報を、システムはどの 4 つの場面で使いますか？</summary>
+    <div class="ans"><b>通知</b>のタスク、<b>承認</b>のタスク、<b>ルーティング</b>のタスク、<b>エスカレーション</b>の問題の処理です。</div></details>
+  <details class="quiz"><summary>Q5. グループの外から来た権限付きマネージャーは、承認できますか？ワークキューのアサインメントを完了できますか？</summary>
+    <div class="ans">どちらも<b>できません</b>。権限付きマネージャーは承認できず、グループの外から来た権限付きマネージャーはキューのアサインメントを完了できず、転送を手伝うだけです。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Operator</td><td>オペレーター</td><td>Dev Studio での呼び方。App Studio では Users / People。</td></tr>
+    <tr><td>Business unit</td><td>ビジネスユニット</td><td>組織図の中の部門で、オペレーターはそこに属する。</td></tr>
+    <tr><td>Work Group</td><td>ワークグループ</td><td>職能をまたぐチーム：1 人のマネージャー + 1 つのワークキュー + メンバー。</td></tr>
+    <tr><td>Work Queue</td><td>ワークキュー</td><td>グループ内で共有するタスクのプール。Dev Studio での古い呼び方は Workbasket。</td></tr>
+    <tr><td>Worklist</td><td>ワークリスト</td><td>あるオペレーター自身のやること一覧。</td></tr>
+    <tr><td>default@pega.com</td><td>—</td><td>最初のワークグループを作るときに使える既定のワークキュー。</td></tr>
+    <tr><td>Manager（primary）</td><td>主マネージャー</td><td>各グループに 1 人で、通知、承認、ルーティング、エスカレーションに使われる。</td></tr>
+    <tr><td>Authorized manager</td><td>権限付きマネージャー</td><td>転送を手伝うが、承認はできない。グループの外の人でもよい。</td></tr>
+    <tr><td>Web Portal</td><td>Web ポータル</td><td>マネージャーがグループ内の作業にアクセスする場所。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 3 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>ワークグループ vs ビジネスユニット</h4>
+      <p>ビジネスユニットは<b>組織図</b>で、1 人は 1 か所にしかいません。ワークグループは<b>仕事のチーム</b>で、1 人が複数のグループに入れ、グループに入っても組織図の中の位置は変わりません。</p>
+    </div>
+    <div class="card">
+      <h4>ワークキュー vs ワークリスト</h4>
+      <p>ワークキューは<b>グループ</b>の共有のプール、ワークリストは<b>個人</b>のやること一覧です。タスクはキューから個人のワークリストに移ってから処理が始まります。</p>
+    </div>
+    <div class="card">
+      <h4>主マネージャー vs 権限付きマネージャー</h4>
+      <p>主マネージャーは各グループに 1 人で、承認できます。権限付きマネージャーは複数置け、グループの外の人でもよく、<b>承認はできず</b>、グループの外の人はキューのタスクも処理できません。</p>
+    </div>
+    <div class="card">
+      <h4>ワークグループ vs ペルソナ</h4>
+      <p>ペルソナ（<a href="03.Inviting-users-to-an-application.ja.html">03</a>）が受け持つのは<b>画面と権限</b>、ワークグループが受け持つのは<b>誰と誰がタスクを共有するか</b>です。ペルソナを新しく作るとワークキューが 1 つ付いてきますが、2 つは別の概念です。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で作った問題で、場面をある<b>病院</b>の退院後フォローアップのアプリケーションにしています。看護師、薬剤師、ソーシャルワーカーはそれぞれ別の科に属していますが、退院した患者のフォローアップのタスクを一緒に処理する必要があります。</p>
+
+  <details class="quiz"><summary>1. 看護師、薬剤師、ソーシャルワーカーは 3 つの科に分かれていますが、一緒にフォローアップのタスクを処理する必要があります。組織図の中の科を変える必要がありますか？</summary>
+    <div class="ans"><b>必要ありません</b>。「退院後フォローアップ」の<b>ワークグループ</b>を作り、3 人を加えるだけです。グループに入っても組織の階層には影響しません。</div></details>
+  <details class="quiz"><summary>2. フォローアップのタスクをグループの誰でも取れるようにしたいです。Route to で何を選びますか？</summary>
+    <div class="ans">このワークグループの<b>ワークキュー</b>を選びます（16 の 1.5）。タスクは処理できる状態になると、取った人のワークリストに移ります。</div></details>
+  <details class="quiz"><summary>3. 薬剤師は「服薬相談」のグループにも入っています。2 つのグループのキューのタスクを見られますか？</summary>
+    <div class="ans"><b>見られます</b>。オペレーターは複数のワークグループに属することができ、それぞれのグループのワークキューにアクセスできます。</div></details>
+  <details class="quiz"><summary>4. フォローアップのタスクが時間を過ぎ、SLA に「マネージャーに通知」が設定されています。システムは誰に知らせますか？</summary>
+    <div class="ans">このワークグループに指定された<b>主マネージャー</b>です。システムはエスカレーションの問題で、ワークグループのマネージャーの情報を使います。</div></details>
+  <details class="quiz"><summary>5. 看護師長が休暇中で、隣の科の科長が権限付きマネージャーに設定されました。この人はフォローアップの計画を承認できますか？キューのフォローアップのタスクを自分で完了できますか？</summary>
+    <div class="ans">どちらも<b>できません</b>。権限付きマネージャーは承認できず、この人はグループの外から来ているので、ワークキューのタスクも完了できず、転送を手伝うだけです。</div></details>
+  <details class="quiz"><summary>6. ワークグループにもっと細かい権限を設定したいのですが、App Studio で見つかりません。どこへ行きますか？</summary>
+    <div class="ans"><b>Dev Studio</b> です。原ページによると、Dev Studio には権限のような、オペレーターとワークグループのより高度な設定項目があります。基本的な設定は、やはりまず App Studio で行うことがすすめられています。</div></details>
+  <details class="quiz"><summary>7. 新しい環境で初めてワークグループを作ろうとしていて、まだキューが 1 つもありません。保存するとワークキューを指定するよう求められました。どうしますか？</summary>
+    <div class="ans">まず既定の <code>default@pega.com</code> キューを使い、後で自分のキューを作ります。ワークグループとワークキューは必ず互いに関連付けられている必要があります。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Creating and managing teams of users v7"</b> ですが、このルート（System Architect v8）で 21 から 24 の後にある Challenge は <a href="25.Streamlining-Case-Workflows.ja.html">25. "Streamlining Case Workflows"</a> です。ルートのページのリンクを正としてください。25 の Task 1 はちょうどこのページを使います：<a href="25.Streamlining-Case-Workflows.ja.html#t1-3">1.3</a> で Validate request を GoGoRoad:Managers キューにルーティングし、<a href="25.Streamlining-Case-Workflows.ja.html#t1-4">1.4</a> で CSR キューを新しく作ります。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>ルートの前の項目</b>：<a href="21.Sending-emails-during-Case-processing.ja.html">21. Sending emails during Case processing</a>。</li>
+    <li><b>ルートの次の項目</b>：<a href="23.Team-application-development.ja.html">23. Team application development</a>（同じ回に作成）。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="16.Routing-Assignments-to-users.ja.html#t1-5">16 の 1.5</a>（ワークキューとワークリスト、ルーティングの観点から）、
+      <a href="03.Inviting-users-to-an-application.ja.html#t1-4">03 の 1.4</a>（ペルソナを新しく作るとワークキューが自動で作られる）、
+      <a href="18.Cascading-approvals.ja.html#t1-3">18 の 1.3</a>（承認で探すマネージャー）、
+      <a href="19.Completing-work-on-time.ja.html#t1-5">19 の 1.5</a>（エスカレーションで探すマネージャー）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールの試験のポイントは、ほとんどが「数」と「できるかどうか」です：ワークグループにワークキューはいくつあるか、オペレーターは少なくともいくつのグループに属するか、権限付きマネージャーは承認できるか、グループの外の権限付きマネージャーはタスクを処理できるか。1.7 の 5 問と 1.6 の 3 つのルールをしっかり覚えれば十分です。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating and managing teams of users」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streamlining Case Workflows</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Streamlining Case Workflows</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="25.Streamlining-Case-Workflows.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Streamline a Case Workflow</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 登录并找到两个 Assignment</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Validation Stage 关联 Manager Persona</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Validate request → GoGoRoad:Managers 队列</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 新建 CSR 队列并路由 Select service provider</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Configure an SLA</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 先读懂验收表里的八个数字</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Validate request 的 Custom SLA</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Select service provider 的 Custom SLA</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Action：Notify 通知谁</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Streamlining Case Workflows</h1>
+  <div class="cn">让工作流自己跑：路由 + SLA —— 中文学习页（Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是路线 15 到 24 这一大段模块<b>唯一的动手练习</b>。16 讲路由、17 讲审批、19 和 20 讲 SLA，中间没有 Challenge。本页把这几个模块的核心操作压进两个任务：<b>Task 1 把两个 Assignment 送到正确的人手里</b>（Persona + Work Queue），<b>Task 2 给这两个 Assignment 上闹钟</b>（Custom SLA）。做完之后，<a href="05.Building-a-Case-Life-Cycle.html">05</a> 里搭的 Assistance Request 才第一次具备"任务自动流转、超时自动催"的能力。</p>
+  <div class="box tip">
+    <b>本页的写法：为跳过模块直接做题的读者准备</b>
+    如果你只大致翻过 16 / 17 / 19 / 20，直接来做这个 Challenge，本页每个操作小节的"涉及的概念"会把<b>做这一步必须懂的那一个概念</b>讲透，不只是给链接。带 ★ 的小节是判分和理解上最关键的：<b>1.3（Persona 与路由是两回事）、2.1（读懂 SLA 数字）、2.4（Notify 通知谁）</b>。其余步骤照着点就行。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>Lead System Architect 让你为 <b>GoGoRoad</b> 的 Assistance Request Case Type 配几项自动化。理由有两句：<b>自动转派任务</b>，才能保证工作落到最合适的人手里；<b>建立 SLA</b>，才能保证工作在约定时间内完成。具体三件事：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Validate request 归经理批</div><div class="who">经理有权批准救援请求</div><ul><li>路由到 GoGoRoad 团队<b>经理们的 Work Queue</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② 给 CSR 建一个 Work Queue</div><div class="who">Select service provider 归 CSR 团队</div><ul><li>新建 <b>CSR</b> 队列并把 Step 路由过去</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 两个 Assignment 都加 SLA</div><div class="who">goal / deadline / Urgency / 通知</div><ul><li>经理 15 分钟内批、30 分钟到期</li><li>CSR 10 分钟内选、15 分钟到期</li></ul></div>
+  </div>
+  <p>①② 是 Task 1，③ 是 Task 2。注意 ① 和 ② 是同一件事的两种情形：经理队列<b>已经存在</b>，只需选它；CSR 队列<b>还没有</b>，要现场新建。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多等 5 分钟。实例是<b>预先搭好</b>的 GoGoRoad，Assistance Request 的生命周期已经在里面，你不是从零开始。做错了重开实例即可。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>用 Service-Level Agreement（SLA）保证工作按时完成。</li>
+    <li>把 Assignment 自动路由给最适合完成它的用户或团队。</li>
+    <li>在关键决策点用 Approve/Reject Step 让工作流自动分叉。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 挑战概览与验收标准</td><td><a href="https://academy.pega.com/challenge/streamlining-case-workflows/v2/in/96211" target="_blank">Challenge: Streamlining Case Workflows (v2)</a> 的 Scenario 与两个 Task 的 Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Streamline a Case Workflow</td><td>Task 1 的 Journey map 链接 <a href="https://docs.pega.com/category/streamlining-case-workflows" target="_blank">官方文档合集「Streamlining Case Workflows」</a>（Persona 五篇 + 路由两篇 + 审批三篇）</td><td>15 min</td></tr>
+    <tr><td>1.2 Persona</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/associating-personas-case-types.html" target="_blank">Associating Personas with Case Types</a></td><td>—</td></tr>
+    <tr><td>1.3 / 1.4 路由与 Work Queue</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/assigning-tasks-users.html" target="_blank">Assigning tasks to users</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/requesting-approval-users.html" target="_blank">Requesting approval from users</a></td><td>—</td></tr>
+    <tr><td>2. Configure an SLA</td><td>Task 2 的 Journey map 链接 <a href="https://docs.pega.com/category/configuring-an-sla" target="_blank">官方文档合集「Configuring an SLA」</a>（Case 级两篇 + 其他层级四篇）</td><td>15 min</td></tr>
+    <tr><td>2.2 / 2.3 Custom SLA</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/setting-sla-stages-processes-steps.html" target="_blank">Setting SLAs for Stages, Processes, and Steps</a></td><td>—</td></tr>
+    <tr><td>2.4 升级动作</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-escalation-incomplete-assignment.html" target="_blank">Defining an escalation Action for an incomplete Assignment</a></td><td>—</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">这个 Challenge 有<b>两个</b> "technical documentation" 链接，每个 Task 一个，指向两个不同的文档合集。Directions 里说"文档可能比你需要的多"，本页只抓了与验收表直接相关的五篇。</p>
+
+  <h3>验收标准：先记住这三张表</h3>
+  <p>Academy 按<b>名称、路由目标、SLA 数值</b>自动判分。验收表里的英文一律原样保留，中文只做解释。</p>
+
+  <h4>表一（Task 1）：路由与 Persona</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">对象</th><th style="width:30%">要求</th><th>解释</th></tr>
+    <tr><td>Stage <code>Validation</code></td><td>关联 Persona <b>Manager</b></td><td>设计层面声明"这一阶段由经理负责"。见 1.2。</td></tr>
+    <tr><td>Step <code>Validate request</code></td><td>Route to → Work Queue <code>GoGoRoad:Managers</code></td><td>运行层面把审批任务送进经理队列。队列<b>已存在</b>，从列表里选。见 1.3。</td></tr>
+    <tr><td>Work Queue <code>CSR</code></td><td>存在这样一个队列</td><td>要你<b>现场新建</b>。见 1.4。</td></tr>
+    <tr><td>Step <code>Select service provider</code></td><td>Route to → Work Queue <code>CSR</code></td><td>选服务商的任务送进 CSR 队列。见 1.4。</td></tr>
+  </table>
+  </div>
+
+  <h4>表二（Task 2）：Validate request 的 Custom SLA</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%"></th><th style="width:39%">Goal</th><th>Deadline</th></tr>
+    <tr><td>Days</td><td><code>0</code></td><td><code>0</code></td></tr>
+    <tr><td>HH:MM:SS</td><td><code>00:15:00</code>（15 分钟）</td><td><code>00:30:00</code>（30 分钟）</td></tr>
+    <tr><td>Increase urgency by</td><td><code>15</code></td><td><code>25</code></td></tr>
+    <tr><td>Action</td><td>Notify <b>Assignee</b></td><td>Notify <b>Assignee and Manager</b></td></tr>
+  </table>
+  </div>
+
+  <h4>表三（Task 2）：Select service provider 的 Custom SLA</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%"></th><th style="width:39%">Goal</th><th>Deadline</th></tr>
+    <tr><td>Days</td><td><code>0</code></td><td><code>0</code></td></tr>
+    <tr><td>HH:MM:SS</td><td><code>00:10:00</code>（10 分钟）</td><td><code>00:15:00</code>（15 分钟）</td></tr>
+    <tr><td>Increase urgency by</td><td><code>10</code></td><td><code>20</code></td></tr>
+    <tr><td>Action</td><td>Notify <b>Assignee</b></td><td>Notify <b>Assignee and Manager</b></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">两张 SLA 表结构一样，只有数字不同。<b>时间填在 HH:MM:SS 里，不是 Days</b>；<code>00:15:00</code> 是 15 分钟，写成 <code>15:00:00</code> 就成了 15 小时。两条 SLA 的 Action 模式相同：goal 到只提醒本人，deadline 到连经理一起通知。</p>
+
+  <h3>做完之后的样子：先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Case Type：Assistance Request（05 搭好的生命周期，本次只改两个 Step 的属性）</div>
+      <div class="d">Create → <b>Validation</b> → <b>Service</b> → Resolution，备选 Approval Rejection。本次不加不删任何 Stage、Process、Step。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Validation　· Personas &amp; Channels：<b>Manager</b></div>
+      <div class="d">Persona 挂在 Stage 上，是"谁参与这一阶段"的设计声明。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Step：Validate request（Approve/Reject）</div>
+      <div class="d">General：Route to = <b>Work Queue · GoGoRoad:Managers</b>　｜　Goal &amp; deadline：Custom SLA，15 min / 30 min，+15 / +25，Notify Assignee / Assignee and Manager</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Service　· Personas &amp; Channels：CSR（05 已配，本次不动）</div>
+      <div class="d"></div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Step：Select service provider（Collect information）</div>
+      <div class="d">General：Route to = <b>Work Queue · CSR</b>（新建）　｜　Goal &amp; deadline：Custom SLA，10 min / 15 min，+10 / +20，Notify Assignee / Assignee and Manager</div>
+    </div>
+  </div>
+  <p>一句话记住：<b>每个 Assignment 改两处</b>，General 标签改"给谁"，Goal &amp; deadline 标签改"多久"。Task 1 是前者，Task 2 是后者。</p>
+
+  <div class="box tip">
+    <b>和 05 Challenge 的衔接：把当时留下的两个"默认值"填上</b>
+    <a href="05.Building-a-Case-Life-Cycle.html#t1-4">05 的 1.4</a> 建 Validate request 时让你 Route to 保持 Current user，<a href="16.Routing-Assignments-to-users.html#t1-2">16 的 1.2</a> 说过那只是为了通过判分，真实应用里审批必须送到经理手里。本 Challenge 就是把这个默认值改掉。同样，05 里所有 Step 都没有 SLA，Task 2 补上。所以本页不重建任何东西，只在已有 Step 的属性面板里改配置。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Challenge 原页面只有验收表和几行 Directions。本页操作步骤以两个 Journey map 合集里的五篇官方文档为依据，文档没写、按 Pega Platform '25 App Studio 标准行为补写的放在紫色"补充"框里，共 4 处：
+    补充一（1.3）Route to 选 Work Queue 后列表里为什么已经有 GoGoRoad:Managers；补充二（1.4）新建队列的对话框长什么样、两篇文档对同一个按钮的两种叫法；补充三（2.2）Step 级 Goal &amp; deadline 面板从上到下的布局；补充四（2.4）Notify 里的 "Manager" 是按什么找到的。
+    另外 2.4 按官方文档核实了一处：<b>Assignment 级面板的 Action 下拉有 Notify / Reassign to / Resolve 三项</b>，<a href="19.Completing-work-on-time.html#t2-1">19 页补充三</a>原来写"看不到 Reassign、Resolve"，已同步改正。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Streamline a Case Workflow <span class="en">把两个 Assignment 送到正确的人手里</span></h2>
+  <div class="meta">对应 Task 1 · 约 15 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：03 Inviting users、16 Routing Assignments to users、17 Designing an approval Process
+    <a href="https://academy.pega.com/challenge/streamlining-case-workflows/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 只有一句："按验收标准把 Assignment Step 关联到 Work Queue 和 Persona"。本页拆成四步：先找到两个 Step，再做 Persona，再做两次路由（一次选已有队列、一次新建队列），最后保存预览。<b>Persona 和路由是两件不同的事</b>，验收表把它们并列，是想让你亲手体会区别，这是 Task 1 最重要的点。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 登录并找到两个 Assignment</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Challenge 页面点 <span class="kbd">Log In</span>，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进入 App Studio。</li>
+    <li>左侧导航点 <b>Case Types</b> → <b>Assistance Request</b>。</li>
+    <li>在 <b>Workflow</b> 标签里点 <b>Lifecycle</b>（官方文档写 Life Cycle / Lifecycle，同一个视图）。</li>
+    <li>在 Validation Stage 里找到 Approve/Reject 类型的 Step <code>Validate request</code>；在 Service Stage 里找到 Collect information 类型的 Step <code>Select service provider</code>。点任一 Step，右侧弹出<b>属性面板</b>，顶部有 General、Flow（审批 Step 才有）、Goal &amp; deadline 等标签。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Assignment（分派任务）</b>：需要一个人来做的 Step，运行时会停下等人。Collect information 和 Approve/Reject 都是 Assignment，所以都能配"给谁"和"多久"。Automation 类的 Step（如 Send email）不是 Assignment，属性面板里没有 Route to。</li>
+    <li><b>属性面板的两个标签</b>：<b>General</b> 里有 Route to，Task 1 用；<b>Goal &amp; deadline</b> 里配 SLA，Task 2 用。两个 Task 反复在同一个面板里切标签。</li>
+  </ul>
+  <div class="box">
+    <b>Step 名字和 05 里搭的不完全一样，以实例为准</b>
+    <a href="05.Building-a-Case-Life-Cycle.html#t1-4">05</a> 让你把审批 Step 叫 Validate request information、Process 叫 Validate request。本 Challenge 的实例是 Academy 预置的，验收表写的是 Step <code>Validate request</code>。你不用改名，也不用纠结哪个对：<b>找 Validation Stage 里那个 Approve/Reject Step 就是它</b>。
+  </div>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 Validation Stage 关联 Manager Persona</h3>
+  <h4>操作步骤（官方文档 Associating Personas with Case Types）</h4>
+  <ol>
+    <li>在 Lifecycle 视图里看 <b>Validation</b> Stage 下方的 <b>Personas &amp; Channels</b> 区域。</li>
+    <li>如果已经显示 <b>Manager</b>，这一条验收已满足，跳到 1.3。</li>
+    <li>如果没有，点 <span class="kbd">Add Persona</span>，在 Personas 列表里选已有的 <b>Manager</b>。列表里没有才选 New Persona 新建：Persona name 填 <code>Manager</code>，挑一个头像，Submit。</li>
+    <li>点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Persona 挂在 Stage 上是"设计声明"</b>。官方文档的原话是：关联 Persona 是为了"清楚地可视化 Microjourney 的参与者"，创建的是 Persona 与 Case Type 之间的一个<b>草稿关系</b>，要让它真正生效，还要给 Persona 授予 Channel（门户）访问权。</li>
+    <li><b>它不决定任务流向</b>。把 Manager 挂在 Validation 上，不会让 Validate request 自动出现在经理的待办里。任务去哪，由 1.3 的 Route to 决定。这就是为什么验收表要分别检查两条。</li>
+    <li><b>默认 Channel</b>：官方文档说 App Studio 会自动给新关联的 Persona 挂一个默认的 web Channel（应用里 web Channel 列表顶部那个）。本 Challenge 不用改。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 03 模块的衔接</b>
+    <a href="03.Inviting-users-to-an-application.html">03</a> 讲"邀请真人进应用并指定 Persona"，是<b>人 → Persona</b>；这里是 <b>Persona → Stage</b>。两条线在运行时会合：一个被赋予 Manager Persona 的真人登录后，能进 Manager 对应的门户，看到路由给经理队列的任务。缺任何一条，经理都看不到审批任务。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 ★ Validate request → GoGoRoad:Managers 队列</h3>
+  <p>先说为什么。Scenario 说"经理<b>们</b>有权批准"，是一个群体，不是某一位。<a href="16.Routing-Assignments-to-users.html#t1-2">16 模块</a>的判断标准：<b>必须某一个人做 → Specific user；团队里任何人都行 → Work Queue</b>。经理组里谁有空谁批，所以选 Work Queue。</p>
+  <h4>操作步骤（官方文档 Requesting approval from users · 第 5 步）</h4>
+  <ol>
+    <li>点 Validation Stage 里的 <code>Validate request</code> Step，属性面板停在 <b>General</b> 标签。</li>
+    <li>找到 <b>Route to</b> 下拉框，当前值大概是 Current user。改选 <b>Work Queue</b>。</li>
+    <li>下方出现队列选择框。在列表里选（或输入后选中）<code>GoGoRoad:Managers</code>。<b>名字必须完整含冒号前缀</b>，验收表就是这么写的。</li>
+    <li>点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Route to 选项</th><th style="width:30%">任务落到哪</th><th>本 Challenge 为什么不选它</th></tr>
+    <tr><td>Current user</td><td>上一步操作者自己的 Worklist</td><td>提交请求的 CSR 自己批自己，审批就失去意义。这正是 05 遗留的默认值。</td></tr>
+    <tr><td>Specific user</td><td>指定某人的 Worklist（可按用户名、汇报经理、Case 参与者找）</td><td>"汇报经理"看似合理，但 GoGoRoad 要的是经理<b>组</b>共同处理，某位经理休假任务就卡死。</td></tr>
+    <tr><td><b>Work Queue</b></td><td>一个团队共享的队列，组里任何人能领</td><td><b>选它</b>。经理们共用 GoGoRoad:Managers 队列。</td></tr>
+    <tr><td>Use business logic</td><td>按条件在运行时决定</td><td>没有"金额大于多少才升级"之类的条件，用不上。</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>Worklist vs Work Queue</b>：Worklist 是"我的待办"，一人一份；Work Queue 是"我们的待办池"，捞走一条就进捞的人的 Worklist。经理登录后在 <b>Work Queues</b> 导航项里看到 GoGoRoad:Managers 队列，点 Get next work 或直接打开某条即可。</li>
+    <li><b>审批 Step 只能路由给应用里有账号的人</b>：官方文档的 Note。Work Queue 也一样，队列背后是一个 Work Group，组里得有真实用户。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ Persona 与 Route to 的分工，一句话</b>
+    <b>Persona 说"这个阶段是谁的事"，Route to 说"这条任务现在放进谁的篓子"。</b>前者是设计图上的标注，后者是运行时的动作。Academy 让你两个都配，是因为只配 Persona 任务不会动，只配 Route to 设计图上看不出参与者。考试里问"如何让审批任务出现在经理待办里"，答案是 Route to，不是 Persona。
+  </div>
+  <div class="box extra">
+    <b>补充一：Route to 列表里为什么已经有 GoGoRoad:Managers（原页面未说明）</b>
+    按 Pega Platform 的标准行为和 <a href="03.Inviting-users-to-an-application.html">03 模块</a>的说法，App Studio 新建一个 Persona 时会自动创建一个配套的 Work Queue，命名习惯是"应用名:组名"。实例里 Manager Persona 早已存在，所以它的队列 GoGoRoad:Managers 也已存在，你只需从列表里选。选 Work Queue 后的输入框是自动完成框，敲 <code>Man</code> 就能筛出来。如果列表里完全没有它，说明你登录的不是本 Challenge 的实例。
+  </div>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 新建 CSR 队列并路由 Select service provider</h3>
+  <p>和 1.3 同一个动作，只多一步：CSR 的队列<b>还不存在</b>，要在 Route to 里现场建。</p>
+  <h4>操作步骤（官方文档 Assigning tasks to users · 第 4 步 + Note）</h4>
+  <ol>
+    <li>点 Service Stage 里的 <code>Select service provider</code> Step，属性面板 <b>General</b> 标签。</li>
+    <li><b>Route to</b> 改选 <b>Work Queue</b>。</li>
+    <li>在队列选择框里找不到 CSR 队列，点选择框里的 <b>Create Work Queue</b>（另一篇文档叫 <b>Define new Queue</b>，是同一个入口，见补充二）。</li>
+    <li>新队列名称填 <code>CSR</code>。Submit / 确认。</li>
+    <li>确认 Route to 下方现在显示的是 CSR 队列。点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>新建队列时系统自动补的两样东西</b>（官方文档 Note 原话）：<b>组织信息</b>（Org、Div、Unit）从应用复制；<b>Work Group</b> 设为当前操作者所在的工作组。也就是说你不用去 Dev Studio 填组织结构，App Studio 已经替你决定了。</li>
+    <li><b>Work Queue 与 Work Group 的关系</b>：队列属于一个 Work Group，组里的用户才看得到队列里的任务。新建的 CSR 队列挂在 author 的工作组下，这在练习里够用；真实项目里要确认 CSR 用户都在这个组里，否则任务进了队列没人看得见。</li>
+    <li><b>CSR 这个名字</b>：验收表的字面就是 "a CSR Work Queue"，照填 <code>CSR</code>。不要模仿 Managers 队列自己加 GoGoRoad: 前缀，判分按验收表文字核对。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：新建队列的入口长什么样、两篇文档为什么叫法不同</b>
+    按 Pega Platform '25 App Studio 的标准界面，Route to 选 Work Queue 后出现的是一个<b>可搜索下拉框</b>，列表末尾（或输入了不存在的名字时）有一条"新建"选项。文档 Assigning tasks to users 叫它 <b>Create Work Queue</b>，文档 Requesting approval from users 叫它 <b>Define new Queue</b>，两篇更新日期不同，界面上你看到哪个字样就点哪个，作用一样：弹一个小对话框只让你填队列名称，其余按上面的 Note 自动补。新建后它立刻成为当前 Step 的路由目标，同时出现在别的 Step 的队列列表里。
+  </div>
+  <div class="box tip">
+    <b>和 16 模块的衔接：1.3 和 1.4 并排就是 16 的 1.5</b>
+    <a href="16.Routing-Assignments-to-users.html#t1-5">16 的 1.5</a> 讲 Work Queue 与 Work Group，例子是薪酬部门的付款队列。本 Challenge 让你做两次：一次用现成的队列，一次新建。做完去 16 那张 "Worklist vs Work Queue" 对比表核对一遍"属于谁 / Route to 选什么 / 谁能领"，就串起来了。
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>确认 Case Type 右上角没有未保存提示；有就点 <span class="kbd">Save</span>。</li>
+    <li>点 Validate request，General 标签里 Route to 显示 Work Queue · GoGoRoad:Managers；点 Select service provider，显示 Work Queue · CSR。</li>
+    <li>Validation Stage 下方显示 Manager。</li>
+    <li>可选：<span class="kbd">Preview</span> 走一遍 Case。填完 Create Stage 的表单后，Case 进入 Validation 并停住，表单区提示任务已分派给队列。author 不一定在 Managers 组里，看不到审批表单是正常的，<b>验收不要求运行验证</b>。</li>
+  </ol>
+  <div class="box">
+    <b>官方文档的 IMPORTANT</b>
+    测试时用 <b>Preview</b>，<b>不要用 Save and run</b>。频繁保存 Case Type 可能覆盖其他开发者的工作，即使你什么都没改。
+  </div>
+  <div class="box extra">
+    <b>常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>只给 Validation 加了 Manager Persona，没改 Route to</td><td>把 Persona 当成了路由。回 1.3，Route to 必须改成 Work Queue。两条验收各查各的。</td></tr>
+      <tr><td>Route to 选了 Specific user → 汇报经理</td><td>业务上说得通，但验收表要的是 Work Queue GoGoRoad:Managers。改回来。</td></tr>
+      <tr><td>队列名填成 Managers 或 GoGoRoad Managers</td><td>要从列表里<b>选</b>已有的 <code>GoGoRoad:Managers</code>，不要手打新建一个同名的。手打会新建一个空队列。</td></tr>
+      <tr><td>CSR 队列名填成 GoGoRoad:CSR 或 CSRs</td><td>验收表字面是 CSR。删掉重建或改名成 <code>CSR</code>。</td></tr>
+      <tr><td>属性面板里找不到 Route to</td><td>点到的不是 Assignment。确认选中的是 Approve/Reject 或 Collect information 类型的 Step，不是 Process 名或 Stage。</td></tr>
+      <tr><td>改完 Route to 后 Preview 还是自己在批</td><td>没 Save，或 Preview 用的是旧 Case。保存后重新 Preview 新建一个 Case。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 自测 -->
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. Validation Stage 挂上 Manager Persona 之后，Validate request 的任务会自动出现在经理的待办里吗？为什么？</summary>
+    <div class="ans"><b>不会。</b>Persona 挂在 Stage 上只是设计层面的参与者声明（官方文档：草稿关系）。任务流向由 Step 的 <b>Route to</b> 决定，要改成 Work Queue → GoGoRoad:Managers 才行。</div></details>
+  <details class="quiz"><summary>Q2. 经理审批为什么选 Work Queue 而不是 Specific user → 汇报经理？</summary>
+    <div class="ans">Scenario 说"经理<b>们</b>有权批准"，是一个团队，<b>组里任何人能做就用 Work Queue</b>。选 Specific user 会把任务锁死在某一位经理的 Worklist 里，那人休假任务就卡住。</div></details>
+  <details class="quiz"><summary>Q3. 在 Route to 里新建一个 Work Queue，系统自动替你决定了哪两样东西？</summary>
+    <div class="ans"><b>组织信息</b>（Org / Div / Unit）从应用复制；<b>Work Group</b> 设为当前操作者所在的工作组。这是官方文档的 Note。</div></details>
+  <details class="quiz"><summary>Q4. 判断题：Send email 这类 Automation Step 也能在属性面板里配 Route to。</summary>
+    <div class="ans"><b>错。</b>只有 Assignment（需要人做的 Step，如 Collect information、Approve/Reject）才有 Route to。Automation 由系统执行，不分派给人。</div></details>
+  <details class="quiz"><summary>Q5.（补充）Route to 选 Work Queue 后，列表里为什么已经有 GoGoRoad:Managers，却没有 CSR 队列？</summary>
+    <div class="ans">按平台标准行为，<b>新建 Persona 时自动创建配套 Work Queue</b>，实例里 Manager Persona 早已存在，队列随之存在。CSR 队列是本 Challenge 要你亲手建的，所以列表里没有，要点 Create Work Queue / Define new Queue。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Configure an SLA <span class="en">给两个 Assignment 上闹钟</span></h2>
+  <div class="meta">对应 Task 2 · 约 15 分钟 · 原页面小节：Acceptance criteria（两张 SLA 表）/ Directions · 涉及模块：19 Completing work on time、20 Escalating late work
+    <a href="https://academy.pega.com/challenge/streamlining-case-workflows/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 两句话："按验收标准给 Validate request 建 SLA；给 Select service provider 建 SLA"。操作本身很简单，同一个面板填两遍。<b>难的是读懂那八个数字在说什么</b>，所以本页先用 2.1 把数字讲透，再进面板。</p>
+
+  <!-- 2.1 -->
+  <h3 id="t2-1">2.1 ★ 先读懂验收表里的八个数字</h3>
+  <p>拿表二 Validate request 来拆。一条 SLA 就是一条时间线，从 Assignment 被创建那一刻算起：</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">Start · 0 分钟</div><div class="who">任务进入 GoGoRoad:Managers 队列</div><ul><li>Urgency = <b>10</b>（Case 默认初始值）</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Goal · 15 分钟</div><div class="who">期望经理已经批完</div><ul><li>Urgency +15 → <b>25</b></li><li>Notify <b>Assignee</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Deadline · 30 分钟</div><div class="who">再晚就算迟</div><ul><li>Urgency +25 → <b>50</b></li><li>Notify <b>Assignee and Manager</b></li></ul></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#868e96">起点</span>
+    <span style="--c:#1c7ed6">Goal 里程碑</span>
+    <span style="--c:#c2255c">Deadline 里程碑</span>
+  </div>
+  <h4>八个数字各是什么意思</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">字段</th><th style="width:38%">含义</th><th>Validate request 的值怎么理解</th></tr>
+    <tr><td>Days + HH:MM:SS（Goal）</td><td>从 Start 算，<b>期望</b>多久完成</td><td>0 天 00:15:00 = 15 分钟。救援请求等不起，经理应在一刻钟内批。</td></tr>
+    <tr><td>Days + HH:MM:SS（Deadline）</td><td>从 Start 算，<b>最多</b>多久，过了算迟</td><td>0 天 00:30:00 = 30 分钟。<b>Deadline 也从 Start 算</b>，不是从 Goal 再算 30 分钟。</td></tr>
+    <tr><td>Increase urgency by（Goal）</td><td>Goal 到时 Urgency 加多少</td><td>+15。任务在队列里从 10 浮到 25。</td></tr>
+    <tr><td>Increase urgency by（Deadline）</td><td>Deadline 到时再加多少</td><td>+25。累计到 50，已经是队列里很靠前的任务。</td></tr>
+    <tr><td>Action（Goal）</td><td>Goal 到时做什么</td><td>Notify Assignee：只提醒该做的人，先礼后兵。</td></tr>
+    <tr><td>Action（Deadline）</td><td>Deadline 到时做什么</td><td>Notify Assignee and Manager：连他的经理一起通知，升级。</td></tr>
+  </table>
+  </div>
+  <p>表三 Select service provider 同样的读法：10 → 20 → 40，10 分钟 / 15 分钟。<b>为什么 CSR 的时间更短、增量更小？</b>选服务商是 CSR 的日常动作，应该更快；经理审批要看信息、做判断，给的时间多一点。增量小是因为 CSR 队列里本来就都是救援任务，不需要把某一条抬太高。这是设计 SLA 时"不同任务之间相对优先级"的考虑，<a href="19.Completing-work-on-time.html#t1-4">19 的 1.4</a> 讲过。</p>
+  <div class="box tip">
+    <b>★ 记住三个规则，数字题就不会错</b>
+    ① <b>Goal 和 Deadline 都从 Start 算</b>，所以 Deadline 的时长一定比 Goal 大；② <b>Urgency 是累加的</b>，起点默认 10，上限 100，两次增量加上去就是最终值；③ <b>Assignment 级 SLA 的起点是任务被分派那一刻</b>（官方文档："任务分派到任务完成之间的时间"），不是 Case 创建那一刻。Validate request 的 15 分钟，从 Case 进入 Validation Stage 才开始数。
+  </div>
+  <div class="box tip">
+    <b>和 19 模块的衔接：这就是工时单那条时间线</b>
+    <a href="19.Completing-work-on-time.html#t1-2">19 的 1.2</a> 用周报工时单讲 Start / Goal / Deadline，10 → 20 → 30。本 Challenge 换成分钟级的救援审批，10 → 25 → 50。结构一样，只是数字换了。19 模块说 SLA 能挂在五个层级，本 Challenge 用的是其中的 <b>Approval Step</b> 和 <b>Collect information Step</b> 两个，都是 Assignment 级。
+  </div>
+
+  <!-- 2.2 -->
+  <h3 id="t2-2">2.2 Validate request 的 Custom SLA</h3>
+  <h4>操作步骤（官方文档 Setting SLAs for Stages, Processes, and Steps）</h4>
+  <ol>
+    <li>Lifecycle 视图里点 Validation Stage 的 <code>Validate request</code> Step。</li>
+    <li>属性面板切到 <b>Goal &amp; deadline</b> 标签。</li>
+    <li><b>Use Service-Level Agreement (SLA)</b> 下拉框选 <b>Custom SLA</b>。面板展开 Goal 区和 Deadline 区。</li>
+    <li><b>Goal</b> 区：Days 填 <code>0</code>，HH:MM:SS 填 <code>00:15:00</code>，Increase urgency by 填 <code>15</code>。</li>
+    <li>Goal 区的 <b>Action</b>：选 <b>Notify</b>，通知对象勾 <b>Assignee</b>。（对象怎么选见 2.4）</li>
+    <li><b>Deadline</b> 区：Days 填 <code>0</code>，HH:MM:SS 填 <code>00:30:00</code>，Increase urgency by 填 <code>25</code>。</li>
+    <li>Deadline 区的 <b>Action</b>：选 <b>Notify</b>，通知对象勾 <b>Assignee</b> 和 <b>Manager</b>。</li>
+    <li>点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Custom SLA vs Existing SLA</b>：Custom 是在这个 Step 上现场写数字；Existing 是复用 Dev Studio 里已有的一条 SLA Rule。验收表明确写 Custom SLA，选错判分不认。Existing SLA 的用法在 <a href="19.Completing-work-on-time.html#t2-2">19 的 2.2</a>。</li>
+    <li><b>HH:MM:SS 的格式</b>：三段、冒号分隔、两位数。15 分钟是 <code>00:15:00</code>。控件可能是三个小框或一个带掩码的框，无论哪种，中间那段才是分钟。</li>
+    <li><b>Urgency 增量的范围是 1 到 100</b>，最终 Urgency 不超过 100。15 和 25 都在范围内。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充三：Step 级 Goal &amp; deadline 面板从上到下的布局</b>
+    把 Setting SLAs 和 Defining an escalation Action for an incomplete Assignment 两篇文档的步骤合起来，按 Pega Platform '25 App Studio 的标准界面，Assignment 属性面板里这个标签是：
+    <ol>
+      <li><b>Use Service-Level Agreement (SLA)</b> 下拉：Custom SLA / Existing SLA。（Step 级没有 Case 级那个 Never 和 "Calculate time from the start of"。）</li>
+      <li><b>Goal</b> 区：一行 <b>Days</b> 和 <b>HH:MM:SS</b>，一行 <b>Increase urgency by</b>，然后是 <b>Action</b> 下拉（Notify / Reassign to / Resolve），选 Notify 后出现通知对象多选。</li>
+      <li><b>Deadline</b> 区：结构与 Goal 区完全相同。</li>
+    </ol>
+    和 <a href="19.Completing-work-on-time.html#t2-4">19 的 2.4</a> 讲的 Stage / Process 级面板比：那边的通知对象是 Creator / Participants 加一段 Message；<b>Assignment 级多了 Reassign to 和 Resolve 两个动作，通知对象是 Assignee / Manager 这类和任务相关的角色</b>。两边都叫 Goal &amp; deadline，内容按层级略有不同。
+  </div>
+
+  <!-- 2.3 -->
+  <h3 id="t2-3">2.3 Select service provider 的 Custom SLA</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 Service Stage 的 <code>Select service provider</code> Step，属性面板切到 <b>Goal &amp; deadline</b>。</li>
+    <li>Use Service-Level Agreement (SLA) 选 <b>Custom SLA</b>。</li>
+    <li><b>Goal</b> 区：Days <code>0</code>，HH:MM:SS <code>00:10:00</code>，Increase urgency by <code>10</code>，Action：Notify → <b>Assignee</b>。</li>
+    <li><b>Deadline</b> 区：Days <code>0</code>，HH:MM:SS <code>00:15:00</code>，Increase urgency by <code>20</code>，Action：Notify → <b>Assignee</b> 和 <b>Manager</b>。</li>
+    <li>点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>每个 Assignment 各配各的 SLA</b>。1.3 和 1.4 把两个 Step 路由到两个不同的队列，2.2 和 2.3 又给它们各配一条 SLA。两条 SLA 互不影响：Validate request 超时不会让 Select service provider 的 Urgency 变化。</li>
+    <li><b>Urgency 影响的是队列里的排序</b>。CSR 队列里有多条 Select service provider 任务时，过了 goal 的那条（20）排在刚进来的（10）前面；<a href="19.Completing-work-on-time.html#t1-4">Get Next Work</a> 会先捞它。这就是 SLA "被动催"的机制。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>表二 · Validate request（经理）</h4>
+      <p>15 min / 30 min　·　+15 / +25　·　10 → 25 → 50<br>审批要看信息、做判断，时间给得多一点，增量也大一点，让超时的审批在经理队列里明显冒头。</p>
+    </div>
+    <div class="card">
+      <h4>表三 · Select service provider（CSR）</h4>
+      <p>10 min / 15 min　·　+10 / +20　·　10 → 20 → 40<br>日常操作，应该快；增量小一点，因为 CSR 队列里全是同类任务，不必抬太高。</p>
+    </div>
+  </div>
+
+  <!-- 2.4 -->
+  <h3 id="t2-4">2.4 ★ Action：Notify 通知谁</h3>
+  <p>这一步初学者最容易"照着填但不知道填了什么"。验收表写 "Notify Assignee" 和 "Notify Assignee and Manager"，对应面板里两个控件：<b>Action 下拉选 Notify</b>，然后<b>在通知对象里勾人</b>。</p>
+  <h4>操作步骤（官方文档 Defining an escalation Action for an incomplete Assignment · 第 5 步）</h4>
+  <ol>
+    <li>在 Goal 区的 <b>Action</b> 列表里点 <b>Notify</b>。</li>
+    <li>出现通知对象选择，勾 <b>Assignee</b>（文档例子里勾的是 Manager，本 Challenge Goal 只勾 Assignee）。</li>
+    <li>Deadline 区重复：Action 选 Notify，对象勾 <b>Assignee</b> 和 <b>Manager</b> 两个。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Action 选项</th><th style="width:38%">做什么</th><th>本 Challenge</th></tr>
+    <tr><td><b>Notify</b></td><td>发邮件通知选中的人，例如 Manager</td><td><b>两处都用它</b>。goal 只通知本人，deadline 加上经理。</td></tr>
+    <tr><td>Reassign to</td><td>把任务转给指定用户或 Work Queue</td><td>不用。但这是"经理不批就转给另一组"的做法，值得记住。</td></tr>
+    <tr><td>Resolve</td><td>直接把 Case 解决，并指定状态（如 Resolved-Withdrawn）</td><td>不用。适合"超时未响应视为放弃"的场景。</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>Assignee（被分派者）</b>：任务当前在谁的 Worklist 里就是谁。<b>任务还在队列里没人领时，Assignee 是空的</b>，Notify Assignee 没有具体收件人。这也是为什么 deadline 要加上 Manager：至少有人会收到。</li>
+    <li><b>Manager（经理）</b>：被分派者的经理，不是"Manager Persona 的所有人"。它怎么找到见补充四。</li>
+    <li><b>先礼后兵的节奏</b>：goal 到 → 提醒本人；deadline 到 → 通报经理。两条 SLA 都是这个模式。真实项目里 deadline 之后还可以用 <a href="20.Escalating-late-work.html">20 模块</a>的 passed deadline 反复催，但那只能在 Dev Studio 配，本 Challenge 不涉及。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充四：Notify 里的 "Manager" 是按什么找到的</b>
+    按 Pega Platform 的标准行为，每个用户（operator）记录上有一个 <b>Reports to</b>（汇报对象）字段，Notify Manager 找的就是<b>Assignee 的 Reports to</b>。这和 16 模块 Specific user 里"上一步操作者的汇报经理"是同一条数据。所以：任务被某位经理领走后超了 deadline，收到通知的是<b>这位经理的上级</b>，不是 Managers 组里的其他经理。如果 Assignee 的 Reports to 没填，Manager 通知就没有收件人。练习实例里不用管这个，但真实项目上线前要检查用户记录的汇报关系。
+  </div>
+  <div class="box">
+    <b>本节已按官方文档核实一处</b>
+    Assignment 级面板的 Action 下拉<b>有</b> Notify / Reassign to / Resolve 三项，出自 Defining an escalation Action for an incomplete Assignment。<a href="19.Completing-work-on-time.html#t2-1">19 页补充三</a>原来根据 Stage / Process 级文档推断"面板里看不到 Reassign、Resolve"，那个说法只对 Stage / Process 级成立，已改正。
+  </div>
+
+  <!-- 2.5 -->
+  <h3 id="t2-5">2.5 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点 <span class="kbd">Save</span>，确认没有未保存提示。</li>
+    <li>分别点两个 Step，Goal &amp; deadline 标签里逐格核对表二、表三的八个值。特别看 HH:MM:SS 的分钟位。</li>
+    <li>可选：<span class="kbd">Preview</span> 新建一个 Case 走到 Validation。官方文档说运行时<b>表单头部会显示剩余时间</b>，能看到倒计时就说明 SLA 生效。等 15 分钟看 Urgency 变化不现实，验收也不要求。</li>
+    <li>回 Challenge 页面按三张验收表核对后提交。</li>
+  </ol>
+  <div class="box extra">
+    <b>常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>15 分钟填成了 <code>15:00:00</code></td><td>那是 15 小时。HH:MM:SS 三段里<b>中间</b>是分钟，改成 <code>00:15:00</code>。</td></tr>
+      <tr><td>Days 空着没填</td><td>验收表写 Days: 0，填 <code>0</code>。空值和 0 判分未必等同，照表填。</td></tr>
+      <tr><td>Deadline 填成 <code>00:15:00</code>（以为从 Goal 再算 15 分钟）</td><td>Deadline 也<b>从 Start 算</b>，Validate request 是 00:30:00。</td></tr>
+      <tr><td>选了 Existing SLA</td><td>验收表要 <b>Custom SLA</b>。改回来重填数字。</td></tr>
+      <tr><td>Goal 的 Notify 也勾了 Manager</td><td>Goal 只勾 <b>Assignee</b>，Deadline 才是 Assignee and Manager。多勾少勾都不对。</td></tr>
+      <tr><td>Increase urgency by 两个 Step 填反了</td><td>Validate request 是 15 / 25，Select service provider 是 10 / 20。对着表二表三逐个核。</td></tr>
+      <tr><td>SLA 配到了 Process 或 Stage 上</td><td>验收表说的是 <b>Step</b>。点 Step 名再看属性面板标题，确认是 Validate request / Select service provider，不是 Validation Stage 或 Assign service provider Process。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 自测 -->
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Validate request 的 Urgency 在 Start、Goal 到、Deadline 到时分别是多少？</summary>
+    <div class="ans">默认起点 <b>10</b>；Goal 到 +15 = <b>25</b>；Deadline 到 +25 = <b>50</b>。Urgency 累加，上限 100。</div></details>
+  <details class="quiz"><summary>Q2. Validate request 的 Deadline 是 00:30:00，这 30 分钟从什么时候开始算？</summary>
+    <div class="ans">从 <b>Assignment 被分派那一刻</b>（Case 进入 Validation Stage、任务进队列）算起，不是从 Goal 到达再算，也不是从 Case 创建算。Goal 和 Deadline 都从同一个 Start 出发。</div></details>
+  <details class="quiz"><summary>Q3. goal 到时 Notify Assignee，如果任务还在 GoGoRoad:Managers 队列里没人领，会发生什么？</summary>
+    <div class="ans">Assignee 是<b>空的</b>，这条通知没有具体收件人；Urgency 仍然会 +15 让任务在队列里上浮。这正是 deadline 要加上 <b>Manager</b> 的原因。</div></details>
+  <details class="quiz"><summary>Q4. Step 级 Goal &amp; deadline 面板的 Action 下拉有哪三项？本 Challenge 用了哪一项？</summary>
+    <div class="ans"><b>Notify、Reassign to、Resolve</b>。本 Challenge 四处（两个 Step × goal / deadline）都用 <b>Notify</b>。</div></details>
+  <details class="quiz"><summary>Q5.（补充）Notify Manager 发给谁？是 Managers 队列里的所有经理吗？</summary>
+    <div class="ans">不是。按平台标准行为，Manager 指 <b>Assignee 用户记录上 Reports to 字段指向的那个人</b>，即被分派者的直接上级。领走任务的是经理 A，超时通知发给 A 的上级。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Assignment</td><td>分派任务</td><td>需要人来做、运行时会停下等人的 Step；Collect information 和 Approve/Reject 都是。</td></tr>
+    <tr><td>Route to</td><td>路由到</td><td>Assignment 属性面板 General 标签里的下拉框，决定任务放进谁的篓子。</td></tr>
+    <tr><td>Current user</td><td>当前用户</td><td>上一步操作者自己。05 遗留的默认值，本次改掉。</td></tr>
+    <tr><td>Specific user</td><td>特定用户</td><td>按用户名、汇报经理或 Case 参与者指定一个人，任务进其 Worklist。</td></tr>
+    <tr><td>Work Queue</td><td>工作队列</td><td>团队共享的任务池，组里任何人可领。Dev Studio 旧名 Workbasket。</td></tr>
+    <tr><td>Work Group</td><td>工作组</td><td>拥有一个 Work Queue 的跨职能团队；新建队列时自动设为操作者所在组。</td></tr>
+    <tr><td>Worklist</td><td>工作列表</td><td>一个人的待办，门户里叫 My Work。</td></tr>
+    <tr><td>Create Work Queue / Define new Queue</td><td>新建队列</td><td>Route to 队列列表里的新建入口，两篇文档两种叫法。</td></tr>
+    <tr><td>Persona</td><td>角色画像</td><td>挂在 Stage 上声明参与者；App Studio 概念，Dev Studio 对应 Access Group。</td></tr>
+    <tr><td>Personas &amp; Channels</td><td>角色与渠道</td><td>Lifecycle 视图里每个 Stage 下方的区域，Add Persona 在这里。</td></tr>
+    <tr><td>Service-Level Agreement (SLA)</td><td>服务水平协议</td><td>goal + deadline + Urgency 增量 + 升级动作的一组设定。</td></tr>
+    <tr><td>Custom SLA</td><td>自定义 SLA</td><td>在 Step 上现场填数字；Existing SLA 是复用 Dev Studio 里的 SLA Rule。</td></tr>
+    <tr><td>Goal / Deadline</td><td>目标 / 截止</td><td>都从 Start 算，各触发一次；Deadline 时长必大于 Goal。</td></tr>
+    <tr><td>Increase urgency by</td><td>提高紧急度</td><td>里程碑到达时加到 Urgency 上的数，1 到 100。</td></tr>
+    <tr><td>Urgency</td><td>紧急度</td><td>0 到 100 的数值，决定任务在 Worklist / Work Queue 里的排序，默认起点 10。</td></tr>
+    <tr><td>Escalation Action</td><td>升级动作</td><td>里程碑到达时自动做的事：Notify / Reassign to / Resolve。</td></tr>
+    <tr><td>Assignee</td><td>被分派者</td><td>任务当前在其 Worklist 里的人；任务还在队列里时为空。</td></tr>
+    <tr><td>Manager（Notify 对象）</td><td>经理</td><td>Assignee 用户记录上 Reports to 指向的人，不是 Persona。</td></tr>
+    <tr><td>Get next work</td><td>领取下一条</td><td>从队列里捞 Urgency 最高的任务到自己 Worklist。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Persona（Stage 上） vs Route to（Step 上）</h4>
+      <p>Persona 是设计声明："这个阶段是经理的事"，不改变任务流向。Route to 是运行动作："这条任务放进经理队列"。验收表两条各查各的，做了一个不等于做了另一个。</p>
+    </div>
+    <div class="card">
+      <h4>选已有队列 vs 新建队列</h4>
+      <p>GoGoRoad:Managers 已存在，必须从列表里<b>选</b>，手打会建出一个同名空队列。CSR 不存在，必须点 Create Work Queue 新建，名字照验收表填 <code>CSR</code>。</p>
+    </div>
+    <div class="card">
+      <h4>Goal vs Deadline</h4>
+      <p>都从 Assignment 被分派那一刻算起，各触发一次。Goal 是"希望"，Deadline 是"底线"，所以 Deadline 的时长和增量都更大。写 Deadline 时长时不要从 Goal 往后接着算。</p>
+    </div>
+    <div class="card">
+      <h4>Notify Assignee vs Notify Manager</h4>
+      <p>Assignee 是任务当前的持有人，队列里没人领时为空。Manager 是 Assignee 的 Reports to，不是 Managers 队列里的全体。goal 只通知前者，deadline 两个都通知。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Self-check</span></h2>
+  <p>Challenge 是自动判分的，提交前对着这张清单过一遍。</p>
+
+  <h3>Task 1 · 路由与 Persona</h3>
+  <ul>
+    <li>☐ Validation Stage 下方 Personas &amp; Channels 显示 <b>Manager</b>。</li>
+    <li>☐ <b>Validate request</b> Step 的 General 标签：Route to = <b>Work Queue</b>，队列 = <b>GoGoRoad:Managers</b>（含冒号前缀，从列表选的）。</li>
+    <li>☐ 队列列表里存在一个名为 <b>CSR</b> 的 Work Queue（是你新建的，名字没有前缀、没有复数）。</li>
+    <li>☐ <b>Select service provider</b> Step 的 General 标签：Route to = <b>Work Queue</b>，队列 = <b>CSR</b>。</li>
+    <li>☐ 没有误建多余的队列（例如手打出来的第二个 Managers）。</li>
+  </ul>
+
+  <h3>Task 2 · Validate request 的 SLA</h3>
+  <ul>
+    <li>☐ Goal &amp; deadline 标签：Use SLA = <b>Custom SLA</b>。</li>
+    <li>☐ Goal：Days <b>0</b>，HH:MM:SS <b>00:15:00</b>，Increase urgency by <b>15</b>，Action Notify → <b>Assignee</b>（只勾这一个）。</li>
+    <li>☐ Deadline：Days <b>0</b>，HH:MM:SS <b>00:30:00</b>，Increase urgency by <b>25</b>，Action Notify → <b>Assignee</b> + <b>Manager</b>。</li>
+  </ul>
+
+  <h3>Task 2 · Select service provider 的 SLA</h3>
+  <ul>
+    <li>☐ Goal &amp; deadline 标签：Use SLA = <b>Custom SLA</b>。</li>
+    <li>☐ Goal：Days <b>0</b>，HH:MM:SS <b>00:10:00</b>，Increase urgency by <b>10</b>，Action Notify → <b>Assignee</b>。</li>
+    <li>☐ Deadline：Days <b>0</b>，HH:MM:SS <b>00:15:00</b>，Increase urgency by <b>20</b>，Action Notify → <b>Assignee</b> + <b>Manager</b>。</li>
+  </ul>
+
+  <h3>保存</h3>
+  <ul>
+    <li>☐ Case Type 已 Save，右上角没有未保存提示。</li>
+    <li>☐ SLA 配在 <b>Step</b> 上，不是 Process 或 Stage 上。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>拼写与格式陷阱</b>
+    这次几乎没有要新起的名字，陷阱集中在格式：<b>GoGoRoad:Managers</b>（冒号、复数 s、从列表选）、<b>CSR</b>（三个大写字母、无前缀）、<b>00:15:00</b>（分钟在中间段）、<b>Days 填 0 不留空</b>。Notify 的勾选 goal 一个、deadline 两个。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="24.Collaboration-with-users.html">24. Module "Collaboration with users"</a>。<a href="21.Sending-emails-during-Case-processing.html">21</a> 到 24 讲邮件、团队、协作开发、用户协作，本 Challenge 不直接依赖它们，跳过来做没问题。</li>
+    <li><b>路线上的下一项</b>：<a href="26.Modular-architecture-and-enterprise-reuse.html">26. Module "Modular architecture and enterprise reuse"</a>（2 Topics，20 min）。从这里开始进入 Dev Studio 和规则复用，是下一大段的起点；本页配的 SLA、路由到的 Work Queue 都属于那页 2.3 里"可标记为 relevant record"的 Rule 类型。</li>
+    <li><b>本 Challenge 所属 Mission</b>：System Architect v8。</li>
+    <li><b>关于名称</b>：16 / 17 / 19 / 20 四个模块页面上推荐的练习分别叫 Routing work to users v8、Approving work v8、Enforcing Service-Level Agreements v8、Escalating late work v7，都不在本路线里。路线表在 15 到 24 之间只安排了这一个 Challenge，把路由、审批、SLA 三件事合在一起练。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（本次改的两个 Step 是在那里建的；1.4 留下的 Current user 默认值本次改掉），
+      <a href="16.Routing-Assignments-to-users.html">16. Routing Assignments to users</a>（Route to 四个选项、Worklist 与 Work Queue、Work Group，本页 1.3 / 1.4 的全部概念来源），
+      <a href="17.Designing-an-approval-Process.html">17. Designing an approval Process</a>（Approve/Reject Step 的 Routing 与 Flow，本次只碰 Routing），
+      <a href="19.Completing-work-on-time.html">19. Completing work on time</a>（Start / Goal / Deadline、Urgency 算法、三类升级动作，本页 2.1 的来源），
+      <a href="20.Escalating-late-work.html">20. Escalating late work</a>（deadline 之后还想反复催，就是那里的 passed deadline，本 Challenge 没用到），
+      <a href="03.Inviting-users-to-an-application.html">03. Inviting users to an application</a>（Persona 自动带 Work Queue，解释了 GoGoRoad:Managers 为什么已存在），
+      <a href="18.Cascading-approvals.html">18. Cascading approvals</a>（一级审批不够时把 1.3 的 Route to 升级成多级）。</li>
+    <li><b>后续会深入的模块</b>：<a href="22.Creating-and-managing-teams-of-users.html">22. Creating and managing teams of users</a>（Work Group 与队列成员的维护，补上 1.4 里"CSR 用户在不在这个组"的问题，见那页 1.3 / 1.4）、<a href="21.Sending-emails-during-Case-processing.html">21. Sending emails during Case processing</a>（Notify 之外自定义邮件）、<a href="27.Creating-a-Rule.html">27. Creating a Rule</a>（Existing SLA 背后的 SLA Rule 在 Dev Studio 里长什么样，见那页 3.2 到 3.4）、<a href="28.Promoting-rule-reuse-with-relevant-records.html">28. Promoting rule reuse with relevant records</a>（Existing SLA 下拉里为什么有的 SLA 看不到）、<a href="36.Using-Conditions-and-optional-Actions.html">36. Challenge "Using Conditions and optional Actions"</a>（下一个改 Assistance Request 的 Challenge：把本页 1.3 路由给经理的 Approve/Reject Step 删掉换成自动 Decision，1.2 挂上的 Manager Persona 也随之摘掉）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做完验收之后多花十分钟做一件事：<b>把 Validate request 的 Route to 临时改回 Current user，Preview 走到 Validation，看审批表单直接出现在自己面前；再改回 Work Queue，重新 Preview，看 Case 停住、表单区提示任务在队列里。</b>两次对比一分钟就能做完，但"Persona 不是路由"这个点从此不会再混。SLA 部分不用等 15 分钟，看到表单头部有剩余时间的提示就够了。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Streamlining Case Workflows」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

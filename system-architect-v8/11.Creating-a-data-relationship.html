@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a data relationship</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a data relationship</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="11.Creating-a-data-relationship.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data objects</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要有 data object</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Structure：对象里装什么</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Inheritance：Parent-Child</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Sourcing：数据从哪来</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Best practices：先找、再扩、最后新建</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Data relationships</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 data relationship 是什么</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 四种 Field Type</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Single record vs List of records</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 用例一：Embedded Data</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 用例二：Data reference</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 用例三：对象里再引用对象</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a data relationship</h1>
+  <div class="cn">创建数据关系 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>10 模块反复提到一个词却没有展开：<b>data relationship（数据关系）</b>。那里说 data object 可以被所有 Case Type 复用，可是"复用"具体怎么做？一个 Case Type 到底怎样"拿到"一个 data object 的字段？
+  这个模块回答的核心问题就是：<b>怎样把 data object 接到 Case Type 上，以及接的时候要做哪两个选择。</b>
+  答案是：在 Case Type 的 Data model 里加一个特殊类型的字段，它不存数据，只负责"指向"某个 data object。加的时候要决定<b>用哪种 Field Type</b>（数据从哪来）和<b>指向一条还是一组</b>（Single record 还是 List of records）。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>解释 data object 如何把相关字段归组，用来给一个实体建模。</li>
+    <li>配置 data object，把相关字段归组来描述一个实体。</li>
+    <li>创建 data relationship，在 Case 处理过程中描述一个实体。</li>
+    <li>区分 single record（单条记录）和 list of records（记录列表）两种数据关系。</li>
+    <li>区分 Embedded、Query、Reference 三类 Field Type。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/creating-data-relationship/v6/in/96211" target="_blank">Module: Creating a data relationship (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Data objects</td><td><a href="https://academy.pega.com/topic/data-objects/v4/in/96211/66606" target="_blank">Topic: Data objects (v4)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Data objects / Structure / Inheritance / Sourcing / Best practices</span></td><td>10 min</td></tr>
+    <tr><td>2. Data relationships</td><td><a href="https://academy.pega.com/topic/data-relationships/v5/in/96211/66606" target="_blank">Topic: Data relationships (v5)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Data relationships / Data relationship Field Types / Single or list of record(s) data relationships / Detailed use cases</span></td><td>10 min</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>下面这张图是原页面最后一个用例（超市线上订单）的完整结构。它把本模块所有概念一次装下：<b>Case Type 通过 data relationship 引用 data object，data object 内部又可以再引用别的 data object，每一层引用都要选 Field Type 和单条/列表。</b>看不懂后面内容时回到这里。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Case Type：Delivery Order（配送订单）</div>
+      <div class="d">流程的容器。它本身有自己的字段，也通过下面三个 data relationship 字段"借用"别的对象。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">data relationship 字段：Ordered items（已订商品）</div>
+      <div class="d">Field Type = <b>Embedded Data</b>（用户在 Case 里填数量） · <b>List of records</b>（一单可以买多种商品） · 指向 → Product line</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">data object：Product line（商品行）</div>
+      <div class="d">自己的字段：<b>Quantity</b>（数量）。另有一个 data relationship 字段 <b>Product</b>，见下一层。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">data relationship 字段：Product（商品）</div>
+      <div class="d">Field Type = <b>Data reference</b>（商品数据来自超市 IT 部门的外部数据库） · <b>Single record</b>（一行只对应一种商品） · 指向 → Product data object（Name、Description、Price per unit、SKU）</div>
+    </div>
+  </div>
+  <p>同一个 Delivery Order 还有另外两个 data relationship，原页面单独讲了：<b>Payment information</b>（Embedded Data · Single · 指向 Credit card）和 <b>Ordering customer</b>（Data reference · Single · 指向 Customer）。三个关系放在一起，就是 2.4 到 2.6 三个用例。</p>
+
+  <h4>两个选择，一张决策表</h4>
+  <p>每建一个 data relationship 都要回答两个问题。答案组合起来只有 4 × 2 = 8 种情形，本模块的所有例子都落在这张表里。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">问题一：数据从哪来？</th><th style="width:22%">→ Field Type</th><th>问题二：一条还是一组？</th></tr>
+    <tr><td>用户<b>在这个 Case 里</b>直接填</td><td><b>Embedded Data</b></td><td rowspan="4" style="vertical-align:middle"><b>Single record</b>：只用一组字段值<br>（一位客户、一张信用卡）<br><br><b>List of records</b>：用一组"行"<br>（多种商品、多个工作经历）</td></tr>
+    <tr><td><b>Case 之外</b>已有的 data object：本地 Data Record 或外部 system of record</td><td><b>Data reference</b></td></tr>
+    <tr><td><b>另一个 Case</b> 里的数据</td><td><b>Case reference</b></td></tr>
+    <tr><td>Case 之外、<b>只读</b>、需要<b>带参数查询</b></td><td><b>Query</b></td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>和 10 模块的衔接：这次把"复用"落到操作上</b>
+    <a href="10.The-Data-Model.html">10. The Data Model</a> 给 data object 下的定义是"可以在应用的所有 Case Type 之间复用的结构"，但没说怎么复用。本模块的答案：<b>复用 = 在 Case Type 里加一个 data relationship 字段指向它</b>。
+    10 模块讲的 Data Record 本地存储与外部 system of record，在这里决定了 Field Type 该选 Data reference；10 模块讲的 Data Page，就是 Data reference 背后真正取数的机制。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过交互图片表达、文字里没有直接写出的知识点，按 Pega Platform 的标准行为补写。本页共 4 处：
+    补充一（1.4）Sourcing 决策问题图与三种来源的示例；补充二（1.5）Pega 自带的标准 data object 与 draft object 的转正位置；补充三（2.3）单条与列表两张示意图；补充四（2.2）在 App Studio 里实际添加 data relationship 的界面步骤。
+    两个 Topic 末尾各有一到两处在线小测（Check your knowledge），已用本页自测题替代。其余内容均对应原页面正文。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data objects <span class="en">数据对象</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Data objects / Structure / Inheritance / Sourcing / Best practices
+    <a href="https://academy.pega.com/topic/data-objects/v4/in/96211/66606" target="_blank">原页面 ↗</a></div>
+
+  <p>10 模块已经定义过 data object。这一节在那个定义之上加了四件事：对象里除了字段还能装什么、对象之间怎样继承、对象的数据从哪来、以及新建对象之前该先做什么。</p>
+
+  <h3 id="t1-1">1.1 为什么要有 data object</h3>
+  <div class="box tip">
+    <b>定义（与 10 模块一致，措辞略有不同）</b>
+    data object 是一个<b>用来描述实体的模板</b>，方式是把<b>一组相关字段</b>归到一起。实体可以是一个人、一件物品。
+  </div>
+
+  <h4>原页面的例子：银行的 Account 对象</h4>
+  <p>一个银行应用有两个 Case Type：<b>Transfer Funds</b>（账户间转账）和 <b>Change Address</b>（修改账户关联地址）。两个流程都要用到账户信息。</p>
+  <div class="two">
+    <div class="card">
+      <h4>没有 data object 的做法</h4>
+      <p>Transfer Funds 里定义一遍 Account Number、Current Balance、Next Statement Date，Change Address 里<b>再定义一遍</b>。字段一改要改两处，两边慢慢就不一样了。</p>
+    </div>
+    <div class="card">
+      <h4>有 data object 的做法</h4>
+      <p>建一个 <b>Account data object</b>，把这三个字段放进去。两个 Case Type 都<b>引用</b>它。<b>引用 Account 对象，就免去了为每个 Case Type 各自定义账户字段的必要。</b></p>
+    </div>
+  </div>
+  <p>原页面还补了一句很关键的话：<b>一个 data object 在应用里可以使用任意多次。</b>Transfer Funds 这个 Case Type 可以用 Account 对象<b>同时</b>建模转出账户和转入账户。同一个模板，一个 Case 里用两回。</p>
+  <div class="box">
+    <b>Data Model 的完整定义</b>
+    原页面在这里给了一句总结：<b>应用中所有 Case Type 和 data object 的集合，整体上定义了这个应用的 Data Model。</b>也就是说 Data Model 不是另一个东西，它就是"你建的所有 Case Type 加所有 data object"。
+  </div>
+
+  <h3 id="t1-2">1.2 Structure：对象里装什么、怎样引用其他对象</h3>
+
+  <h4>data object 里不只有字段</h4>
+  <p>除了把数据元素归组，data object 还可以把<b>与该对象相关的 View 和其他 Rule</b> 归到一起。原页面的例子：一个 HR 应用有 <b>Candidate</b>（候选人）data object，收集应聘者的信息。这个对象里可以带一个<b>计算</b>，把 given name（名）和 surname（姓）拼成 full name，例如 John Smith。</p>
+  <div class="box tip">
+    <b>和 09 模块的衔接</b>
+    <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a> 里那个"补充：计算字段建在 Case Type 还是 data object"的判断，在这里有了原页面的直接依据：<b>"全名 = 姓 + 名"这种属于实体本身的计算，就该放在 Candidate 对象里</b>，凡是用到 Candidate 的地方都自动有全名。
+  </div>
+
+  <h4>对象可以引用别的对象</h4>
+  <p>你可以通过<b>引用其他 data object</b> 来扩展一个 data object 的结构。被引用的对象<b>可以只用一次，也可以用多次</b>，看需要。</p>
+  <p>原页面继续用 Candidate 举例：候选人还需要邮寄地址和工作经历两类信息。这两类都配置成<b>被 Candidate 引用的 data object</b>：</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057"><div class="t">Case Type：New Candidate</div></div>
+    <div class="lvl stage"><div class="t">data object：Candidate</div><div class="d">Given name、Surname、Full name（计算）……</div></div>
+    <div class="lvl process"><div class="t">引用 → Address data object（<b>用一次</b>）</div><div class="d">Street name、City、Postal code。一位候选人只有一个邮寄地址。</div></div>
+    <div class="lvl process"><div class="t">引用 → Employment history data object（<b>用多次</b>）</div><div class="d">Start date、End date、Position、Employer。一位候选人可以有多段工作经历，形成一个<b>列表</b>。</div></div>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>地址用一次，履历用多次。</b>"用一次还是多次"这个判断，就是 Topic 2 里 Single record 与 List of records 的雏形。先在这里有个直觉，到 2.3 会正式定义。
+  </div>
+
+  <h3 id="t1-3">1.3 Inheritance：Parent-Child 模式</h3>
+  <p>除了引用，data object 之间还有第二种复用方式：<b>继承（inheritance）</b>。通过继承，新对象可以<b>复用已有对象的资产</b>。</p>
+
+  <h4>原页面的例子：Person 与它的两个子对象</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">data object</th><th style="width:18%">角色</th><th>字段</th></tr>
+    <tr><td><b>Person</b></td><td>通用对象 / <b>父对象（parent）</b></td><td>Name、Telephone、Email —— 所有"人"都有的<b>公共字段</b></td></tr>
+    <tr><td><b>Person-Customer</b></td><td>专门化的<b>子对象（child）</b></td><td>继承上面三个，再加 <b>Tax Identification Number</b>、<b>Membership Number</b> —— 只有客户才有</td></tr>
+    <tr><td><b>Person-CCR</b><br>（Call Center Representative）</td><td>专门化的<b>子对象</b></td><td>继承上面三个，再加 <b>Employee ID</b> —— 只有员工才有</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>命名规则</b>：用 <b>Parent-Child 模式</b>标记父子关系，写成 <code>Person-Customer</code>、<code>Person-CCR</code>。</li>
+    <li><b>放置规则</b>：公共字段建在父对象里，子对象自动拿到；<b>只属于某类的字段建在对应的子对象里</b>。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>引用（1.2）</h4>
+      <p>"Candidate <b>有一个</b> Address"。两个对象是不同的东西，一个装着另一个。</p>
+    </div>
+    <div class="card">
+      <h4>继承（1.3）</h4>
+      <p>"Customer <b>是一种</b> Person"。子对象是父对象的特例，天生带着父对象的全部字段。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>判断口诀</b>
+    <b>"有一个"用引用，"是一种"用继承。</b>候选人有一个地址，但候选人不是一种地址；客户是一种人，但客户不是"有一个人"。
+  </div>
+
+  <h3 id="t1-4">1.4 Sourcing：数据从哪来</h3>
+  <p>原页面列出 data object 的三种数据来源。这直接决定了 Topic 2 里该选哪种 Field Type。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">来源</th><th>说明</th><th style="width:30%">和 10 模块的对应</th></tr>
+    <tr><td><b>本地</b>：Pega Platform 自己的 system of record</td><td>数据存在 Pega 数据库里。</td><td>10 模块 2.4 的 Records 标签页</td></tr>
+    <tr><td><b>外部</b> system of record</td><td>公司已有的 HR 数据库、库存数据库等。</td><td>10 模块 2.5 的外部数据源 + Data Page</td></tr>
+    <tr><td><b>Case 处理中输入</b>，不关联任何 system of record</td><td>你或某个 Case 参与者在应用处理过程中<b>录入或修改</b>的数据。</td><td>10 模块没单列，本模块补上了第三种</td></tr>
+  </table>
+  </div>
+  <p>原页面说：决定怎样给 data object 供数时，要考虑图里的几个问题，这些问题假设你是 Pega 新手、从零开始建应用。图本身是交互式的，见下面的补充。</p>
+
+  <div class="box extra">
+    <b>补充一：Sourcing 决策问题图与三种来源的示例（原页面这里是一张问题图加"点击 + 图标"看示例）</b>
+    <p>图片内容抓不到。按原页面正文给出的三种来源，以及 Pega Platform 的标准做法，决策问题大致是下面这条链，从上往下问：</p>
+    <div class="flow">
+      <div class="st" style="background:#868e96"><div class="name">问题 ①</div><div class="who">这份数据公司里<b>已经有系统在管</b>吗？</div><ul><li>有 → <b>外部 system of record</b></li><li>没有 → 问 ②</li></ul></div>
+      <div class="arrow">→</div>
+      <div class="st" style="background:#868e96"><div class="name">问题 ②</div><div class="who">它是<b>各 Case 共用、不常变</b>的参考数据吗？</div><ul><li>是 → <b>本地 Data Record</b></li><li>不是 → 问 ③</li></ul></div>
+      <div class="arrow">→</div>
+      <div class="st" style="background:#868e96"><div class="name">问题 ③</div><div class="who">它是<b>每个 Case 各不相同、由参与者当场填</b>的吗？</div><ul><li>是 → <b>Case 内输入</b>，不关联 system of record</li></ul></div>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">来源</th><th>原页面 + 图标里可能给的示例（按标准场景推断）</th></tr>
+      <tr><td>外部 system of record</td><td>公司 HR 系统里的员工信息、ERP 里的库存数据、超市 IT 部门维护的商品库</td></tr>
+      <tr><td>本地 Data Record</td><td>机场代码清单、国家清单、服务类型清单（10 模块的机场例子）</td></tr>
+      <tr><td>Case 内输入</td><td>客户下单时填的信用卡信息、患者填的紧急联系人（Topic 2 的两个例子）</td></tr>
+    </table>
+    </div>
+    这三个答案在 Topic 2 里各对应一种 Field Type：外部或本地 → <b>Data reference</b>；Case 内输入 → <b>Embedded Data</b>。先记住这个映射，2.2 会展开。
+  </div>
+
+  <h3 id="t1-5">1.5 Best practices：先找、再扩、最后新建</h3>
+  <p>原页面给的最佳实践是一个三步顺序。新建对象是<b>最后</b>的选择，不是第一反应。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 先用现成的</div><div class="who">Pega 自带的标准对象</div><ul><li>例：<b>Address-Postal</b>、<b>Address-Email</b></li><li>也可以把相关的 data object 加进应用</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② 部分满足就扩展</div><div class="who">用继承</div><ul><li>例：要 Employee 对象，就扩展已有的 Person，得到 <b>Person-Employee</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ 都不合适才新建</div><div class="who">从零创建</div><ul><li>例：要 <b>Airport Codes</b> 对象，没有可用或可扩展的，就新建</li></ul></div>
+  </div>
+  <div class="box">
+    <b>原页面的 Tip：draft object（草稿对象）</b>
+    如果你在 App Studio 里<b>直接从 Case 工作流</b>添加一个新 data object，Pega 会把它创建为 <b>draft object</b>。草稿对象的用途是让业务方先标出"数据在生命周期里<b>何时、如何</b>被使用"。
+    之后可以在 <b>Data objects and integrations</b> 页面把它们转成正式元素。
+  </div>
+  <div class="box tip">
+    <b>和 02 模块的衔接</b>
+    这和 <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a> 讲的 draft mode 是同一种思路：<b>先把骨架搭出来跑通，再逐项转正</b>。Process 有草稿模式，data object 也有草稿状态。
+  </div>
+
+  <div class="box extra">
+    <b>补充二：标准 data object 是什么，draft object 在哪里转正</b>
+    <ul>
+      <li><b>Address-Postal / Address-Email</b> 是 Pega Platform 自带的一组通用 data object，名字本身就用了 Parent-Child 模式：Address 是父对象，Postal（邮寄地址）和 Email（电子邮箱地址）是两个子对象。在 App Studio 新建 data relationship 时，下拉列表里除了你自己建的对象，通常就能看到这些自带对象。</li>
+      <li>原页面提到的 <b>Data objects and integrations</b> 页面，按 Pega Platform '25 App Studio 的标准布局，就是 <a href="10.The-Data-Model.html">10 模块</a> Topic 4 讲的 <b>Integration Designer</b> 落地页所在的那一组页面。草稿对象在那里会带一个 draft 标记，配置好数据来源后即可转正。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 银行的 Transfer Funds 和 Change Address 两个 Case Type 都要用账户信息。按本模块的做法应该怎么建？带来什么好处？</summary>
+    <div class="ans">建一个 <b>Account data object</b>（Account Number、Current Balance、Next Statement Date），两个 Case Type 都<b>引用</b>它。好处是<b>免去为每个 Case Type 各自定义账户字段</b>，字段只维护一份。Transfer Funds 还可以用它<b>两次</b>，分别建模转出和转入账户。</div></details>
+  <details class="quiz"><summary>Q2. Candidate 对象引用 Address 和 Employment history 两个对象，为什么一个"用一次"、一个"用多次"？</summary>
+    <div class="ans">一位候选人只有<b>一个</b>邮寄地址，所以 Address <b>用一次</b>；一位候选人可以有<b>多段</b>工作经历，所以 Employment history <b>用多次</b>，形成一个列表。这就是 Topic 2 里 Single record 与 List of records 的雏形。</div></details>
+  <details class="quiz"><summary>Q3. Person、Person-Customer、Person-CCR 三个对象，Tax Identification Number 应该建在哪个里面？为什么？</summary>
+    <div class="ans">建在 <b>Person-Customer</b> 里。因为它<b>只适用于客户</b>。公共字段（Name、Telephone、Email）建在父对象 Person 里让子对象继承；只属于某一类的字段建在对应的子对象里。</div></details>
+  <details class="quiz"><summary>Q4. 想要一个 Employee 对象，正确的顺序是什么？</summary>
+    <div class="ans">先看 Pega <b>自带的标准对象</b>能不能直接用；不能就<b>扩展</b>已有的 Person 得到 <b>Person-Employee</b>；只有既不能用也不能扩展时才<b>新建</b>。新建是最后的选择。</div></details>
+  <details class="quiz"><summary>Q5.（补充）"候选人有一个地址"和"客户是一种人"，分别应该用引用还是继承？</summary>
+    <div class="ans">"<b>有一个</b>"用<b>引用</b>（Candidate 引用 Address）；"<b>是一种</b>"用<b>继承</b>（Person-Customer 继承 Person）。引用是一个装着另一个，继承是子对象天生带着父对象的全部字段。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Data relationships <span class="en">数据关系</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Data relationships / Data relationship Field Types / Single or list of record(s) data relationships / Detailed use cases
+    <a href="https://academy.pega.com/topic/data-relationships/v5/in/96211/66606" target="_blank">原页面 ↗</a></div>
+
+  <p>Topic 1 讲"对象"，这一节讲"连线"。整节围绕两个选择展开：Field Type 选哪种，Single 还是 List。最后用超市线上订单的三个用例把两个选择练三遍。</p>
+
+  <h3 id="t2-1">2.1 data relationship 是什么</h3>
+  <div class="box tip">
+    <b>定义</b>
+    data relationship 是一个<b>容器</b>，你在其中关联一组相关字段。
+    <b>与 data object 或 field 不同，data relationship 本身不存储数据。</b>它的作用是把应用中<b>存数据的元素</b>和<b>需要这些数据来解决 Case 的元素</b>关联起来。
+  </div>
+  <p>它能连接三类东西：</p>
+  <ul>
+    <li><b>data object 与 Case Type</b> 之间（最常见：Case Type 借用一个对象）；</li>
+    <li><b>data object 与 data object</b> 之间（1.2 的 Candidate 引用 Address）；</li>
+    <li><b>Case Type 与 Case Type</b> 之间（一个 Case 引用另一个 Case 的数据）。</li>
+  </ul>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>对象存数据，关系只指路。</b>data relationship 像一根指针或一条引线：它告诉 Case"你要的客户信息在 Customer 对象那边"，自己手里不拿任何一个值。删掉一个 data relationship，数据本身不会丢。
+  </div>
+
+  <h3 id="t2-2">2.2 四种 Field Type</h3>
+  <p>因为 data relationship 的用例很多，Pega 提供了几种 Field Type 来支持不同配置。<b>选哪种，看与该 data object 关联的值是从哪里来的。</b>下表是原页面的四种类型，用例也是原页面的。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">Field Type</th><th style="width:38%">数据来源 / 什么时候用</th><th>原页面的用例</th></tr>
+    <tr><td><b>Embedded Data</b><br>内嵌数据</td><td>信息<b>由用户输入到 Case 里</b>。</td><td>采集患者的<b>紧急联系人</b>信息，然后把联系人详情存进患者记录。</td></tr>
+    <tr><td><b>Data reference</b><br>数据引用</td><td>需要<b>复用 Case 之外的另一个 data object</b>。</td><td>预约医疗服务的 Case Type 里，引用<b>预约所在的医疗机构（facility）</b>。</td></tr>
+    <tr><td><b>Case reference</b><br>Case 引用</td><td>要<b>复用另一个 Case 的数据</b>。</td><td>用户从 Service Case Type 的<b>一组服务 Case</b> 里选一个。</td></tr>
+    <tr><td><b>Query</b><br>查询</td><td><b>只读</b>访问 Case 之外的信息，且允许<b>带参数</b>查询特定数据。</td><td>返回某位医生的<b>下一次预约</b>，或某段时间内他的<b>全部预约</b>。</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>Data reference vs Query</h4>
+      <p>都是拿 Case 外面的数据。<b>Data reference</b> 是"引用一条已知的记录"，Case 会持有对它的引用；<b>Query</b> 是"按条件查一批"，只读，带参数，结果随参数变。</p>
+    </div>
+    <div class="card">
+      <h4>Data reference vs Case reference</h4>
+      <p>区别只在被引用的东西是什么。引用的是 <b>data object</b> 的记录用 Data reference；引用的是<b>另一个 Case</b> 用 Case reference。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>和 09 模块的衔接：这四种也是 Field Type</b>
+    <a href="09.Capturing-and-presenting-data.html">09 模块</a>列了 17 种 simple Field Type 和 2 种 fancy Field Type。本节的四种是<b>第三组</b>：data relationship Field Type。它们和 Text、Date only 出现在<b>同一个下拉框</b>里，只是选中后要多填一项"指向哪个 data object"。
+    09 模块 Expressions 里 <code>.TeamHats.Cost</code> 那种点两次的写法，第一个点选的就是这里建的 data relationship 字段。
+  </div>
+
+  <div class="box extra">
+    <b>补充四：在 App Studio 里实际添加一个 data relationship（原页面没有操作步骤，只有结果图）</b>
+    <p>按 Pega Platform '25 App Studio 的标准界面，步骤是：</p>
+    <ol>
+      <li>打开 Case Type → <b>Data model</b> 标签页 → <span class="kbd">+ Add field</span>。</li>
+      <li>填字段名（例如 <code>Ordering customer</code>），在 <b>Type</b> 下拉框里往下翻，越过 Text、Date 这些简单类型，选 <b>Data reference</b>、<b>Embedded data</b>、<b>Query</b> 或 <b>Case reference</b> 之一。</li>
+      <li>选中后会多出一项：<b>Data object</b>（或 Case Type）下拉框，选要指向的对象，例如 Customer。也可以在这里选 New 现场新建一个对象。</li>
+      <li>再选 <b>Single record</b> 还是 <b>List of records</b>。</li>
+      <li>Data reference 类型通常还要选一个 <b>Data Page</b> 作为取数来源（10 模块讲的默认列表型数据页一般会自动出现在这里）；Query 类型要配置查询参数。</li>
+      <li>提交。这个字段随后可以拖进 View，09 模块讲的 View 配置在这里接上。</li>
+    </ol>
+    <b>注意</b>：界面上 Field Type 的英文大小写可能是 "Embedded data" 而非 "Embedded Data"，含义相同。原页面的两种写法都出现过。
+  </div>
+
+  <h3 id="t2-3">2.3 Single record vs List of records</h3>
+  <p><b>无论用哪种 Field Type，每个 data relationship 都要配置成引用一条记录，或者一组记录。</b>这是与 Field Type 正交的第二个选择。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">选项</th><th>含义</th><th>原页面的例子</th></tr>
+    <tr><td><b>Single record</b><br>单条记录</td><td>解决 Case <b>只需要一组</b>来自 data object 的字段与值。</td><td>一条 <b>Customer</b> 记录：这个 Case 属于哪一位客户。</td></tr>
+    <tr><td><b>List of records</b><br>记录列表</td><td>解决 Case 需要来自 data object 的<b>一组分组字段与值</b>，也就是多行。</td><td><b>Current customer</b> 列表：当前客户清单，被选中的客户各占一行。</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充三：原页面那两张示意图长什么样</b>
+    <p>原页面用两张截图对比单条和列表，图抓不到。按 Constellation 界面的标准表现：</p>
+    <ul>
+      <li><b>Single record</b> 的 Customer 字段在 View 里渲染成<b>一组内联的子字段</b>：First name、Last name、Email、Phone 依次排开，只有一份。</li>
+      <li><b>List of records</b> 的 Current customer 字段渲染成<b>一张表格</b>：每一行是一位客户，列是 Customer 对象的字段，可以增删行。</li>
+    </ul>
+    判断标准和 1.2 一样：<b>业务上这个东西在一个 Case 里能有几个？</b>一个就 Single，多个就 List。
+  </div>
+
+  <h3 id="t2-4">2.4 用例一：Embedded Data —— Payment information</h3>
+  <p>从这里开始，原页面用超市的 <b>Online Order</b> 应用连讲三个用例，全部挂在 <b>Delivery Order</b> Case Type 上。</p>
+
+  <h4>Embedded Data 的性质</h4>
+  <ul>
+    <li>用于数据<b>直接在 Case 实例内部</b>由用户输入或用户操作产生的情形。</li>
+    <li>数据<b>存在 Case 实例里</b>，而不是共享一个数据源。</li>
+    <li>它<b>强制该字段在全应用范围内使用统一格式</b>。通过复用 data object 来创建 Embedded Data 字段，你以高效的方式保证了数据更一致。</li>
+    <li>该对象的 <b>View 和计算</b>可以在整个 Case Type 里复用。</li>
+    <li>但数据<b>不会存到 Case 之外</b>，因为它是这个 Case 实例独有的。</li>
+  </ul>
+
+  <h4>业务场景</h4>
+  <p>Online Order 应用有一个 <b>Credit card</b> data object，字段是 Card type、Card number、Expiration date，以及一个系统唯一分配的 <b>Pega ID</b>。业务要求：<b>客户每次下单都必须输入支付信息</b>，且<b>一单只能用一张信用卡</b>。</p>
+
+  <h4>两个选择</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">问题</th><th style="width:22%">答案</th><th>理由（原页面）</th></tr>
+    <tr><td>Field Type？</td><td><b>Embedded Data</b></td><td>用户<b>直接在 Case 实例里</b>提供数据。</td></tr>
+    <tr><td>Single 还是 List？</td><td><b>Single record</b></td><td>每单<b>只能填一张</b>信用卡的信息。</td></tr>
+    <tr><td>字段叫什么？</td><td><code>Payment information</code></td><td>指向 Credit card 对象。</td></tr>
+  </table>
+  </div>
+  <p>建好 Payment information 这个 data relationship 之后，Delivery Order Case Type 就能访问 Credit card 对象的<b>全部字段</b>。</p>
+
+  <h4>运行时发生了什么</h4>
+  <p>用户处理一个 Delivery Order Case 时，他的任务是填卡类型、卡号、有效期。Credit card 对象保留用户填的信息<b>加上系统分配的 Pega ID</b>，把它们<b>写进 Pega 数据库</b>。Case 实例存储时，会通过这条记录的<b>唯一键</b>持有对它的引用，连同 Case 的其他元数据和字段值一起保存。</p>
+  <div class="box">
+    <b>一个容易误解的点</b>
+    "Embedded Data 不存到 Case 之外"指的是<b>不共享给别的 Case、不来自某个 system of record</b>，并不是说它不落库。它照样写进 Pega 数据库，只是这条信用卡记录<b>只属于这一个订单</b>。
+  </div>
+
+  <h3 id="t2-5">2.5 用例二：Data reference —— Ordering customer</h3>
+
+  <h4>Data reference 的性质</h4>
+  <p>Case 处理经常需要访问<b>来自 Case 之外</b>的数据。当 Case 需要的数据来自<b>本地存储的 Data Record</b>，或者来自<b>外部 system of record</b> 时，用 Data reference。</p>
+
+  <h4>业务场景</h4>
+  <p>Online Order 应用有一个 <b>Customer</b> data object，字段是 First name、Last name、Full name、Email、Phone。这些信息存在<b>超市 IT 部门维护的外部 system of record</b> 里。</p>
+
+  <h4>两个选择</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">问题</th><th style="width:22%">答案</th><th>理由（原页面）</th></tr>
+    <tr><td>Field Type？</td><td><b>Data reference</b></td><td>Customer 对象<b>来自外部 system of record</b>。</td></tr>
+    <tr><td>Single 还是 List？</td><td><b>Single record</b></td><td>每个 Delivery Order Case <b>只关联一位</b>客户。</td></tr>
+    <tr><td>字段叫什么？</td><td><code>Ordering customer</code></td><td>指向 Customer 对象。</td></tr>
+  </table>
+  </div>
+  <p>建好 Ordering customer 之后，Delivery Order Case Type 就能访问 Customer 对象的<b>全部字段和数据值</b>。</p>
+  <div class="box tip">
+    <b>和 10 模块的衔接：Data reference 背后是 Data Page</b>
+    这里"Case 怎么从外部系统拿到 Customer 的值"没有展开，因为 <a href="10.The-Data-Model.html">10 模块</a>已经讲过：靠与 Customer 对象关联的 <b>Data Page</b>。Data reference 字段只负责"指向 Customer"，Data Page 负责"去外部系统把这位客户取回来"。
+    换数据源时改 Data Page，这个 data relationship 字段和用它的 View 都不用动。
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>用例一 Payment information</h4>
+      <p><b>Embedded Data</b> · Single。信用卡信息<b>每单都新填</b>，只属于这一单，存在 Case 里。</p>
+    </div>
+    <div class="card">
+      <h4>用例二 Ordering customer</h4>
+      <p><b>Data reference</b> · Single。客户信息<b>早就存在</b>外部系统里，Case 只是指向它。</p>
+    </div>
+  </div>
+  <p>两个用例都是 Single record，唯一的区别是<b>数据是当场填的还是原本就有的</b>。这正是 Field Type 选择的全部依据。</p>
+
+  <h3 id="t2-6">2.6 用例三：对象里再引用对象 —— Ordered items</h3>
+  <p>除了让 Case Type 通过 data relationship 拿到 data object 的字段，data relationship 还能<b>在一个 data object 内部引用另一个 data object</b>。这个用例把两层引用叠在一起，是本模块最复杂、也最能检验理解的例子。</p>
+
+  <h4>业务场景</h4>
+  <ul>
+    <li>创建配送订单时，Case Type 要显示<b>可购买商品清单</b>。</li>
+    <li><b>Product</b> data object 的字段：Name、Description、Price per unit、SKU。它<b>来自超市 IT 部门维护的外部数据库</b>。</li>
+    <li>客户通过<b>在商品旁边填数量</b>来选购。</li>
+    <li>为了支持这个流程，建一个 <b>Product line</b>（商品行）data object。它有一个 <b>Quantity</b> 字段，还有一个 <b>Product</b> 字段，后者是<b>指向 Product 对象的 data relationship</b>。</li>
+  </ul>
+
+  <h4>两层引用，两次选择</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">哪一层</th><th style="width:18%">Field Type</th><th style="width:18%">Single / List</th><th>理由（原页面）</th></tr>
+    <tr><td><b>内层</b>：Product line 里的 <code>Product</code> 字段 → Product 对象</td><td><b>Data reference</b></td><td><b>Single record</b></td><td>Product 对象来自<b>外部 system of record</b>；一行只包含<b>一种</b>要订购的商品。</td></tr>
+    <tr><td><b>外层</b>：Delivery Order 里的 <code>Ordered items</code> 字段 → Product line 对象</td><td><b>Embedded Data</b></td><td><b>List of records</b></td><td>用户<b>直接在 Case 实例里</b>填数量；用户可以<b>选多种</b>商品，在清单里每种旁边填一个数量。</td></tr>
+  </table>
+  </div>
+  <p>建好 Ordered items 之后，Delivery Order Case Type 就能访问 Product line 对象的全部字段，进而通过 Product line 里的 Product 字段访问 Product 对象的字段。这就是概览里那张四层图。</p>
+
+  <div class="box tip">
+    <b>为什么要多一层 Product line，不直接引用 Product？</b>
+    因为 <b>Quantity 不属于 Product</b>。商品的名称、单价是商品本身的属性，存在外部系统里；"这一单买几个"是<b>这次订单的事</b>，外部商品库里不会有。
+    所以需要一个中间对象把"外面的商品"和"当场填的数量"绑在一起。内层引用外部数据用 Data reference，外层承载用户输入用 Embedded Data。
+    <b>凡是"引用一个外部东西，再附加几个本次才有的字段"，都是这个结构。</b>
+  </div>
+  <div class="box">
+    <b>原页面的 Note</b>
+    关于 data relationship 更详细的信息，见官方文档 Data relationships。本页 2.2 补充框里的操作步骤属于那份文档的范畴。
+  </div>
+
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. data relationship 和 data object 最根本的区别是什么？</summary>
+    <div class="ans">data object（和 field）<b>存储数据</b>；data relationship <b>不存储数据</b>，它只是一个容器，把存数据的元素和需要数据的元素<b>关联</b>起来。删掉关系，数据本身不会丢。</div></details>
+  <details class="quiz"><summary>Q2. 客户每次下单都要新填信用卡，一单一张卡。Field Type 和 Single/List 各选什么？</summary>
+    <div class="ans"><b>Embedded Data</b>（用户直接在 Case 里填）+ <b>Single record</b>（一单只能一张卡）。这就是原页面的 Payment information 字段。</div></details>
+  <details class="quiz"><summary>Q3. 客户信息存在超市 IT 部门的外部系统里，一单对应一位客户。Field Type 和 Single/List 各选什么？背后靠什么取数？</summary>
+    <div class="ans"><b>Data reference</b>（来自外部 system of record）+ <b>Single record</b>（一单一位客户）。取数靠与 Customer 对象关联的 <b>Data Page</b>。这是原页面的 Ordering customer 字段。</div></details>
+  <details class="quiz"><summary>Q4. Ordered items 为什么是 Embedded Data + List，而它内部的 Product 却是 Data reference + Single？</summary>
+    <div class="ans">Ordered items 指向 <b>Product line</b>，其中的 Quantity 是用户<b>在 Case 里当场填</b>的，且可以<b>选多种商品</b>，所以 Embedded Data + List of records。Product line 内部的 Product 指向<b>外部商品库</b>里的一种商品，所以 Data reference + Single record。两层引用各自独立做两个选择。</div></details>
+  <details class="quiz"><summary>Q5. 要"返回某位医生在某段时间内的全部预约"，用哪种 Field Type？它和 Data reference 有什么不同？</summary>
+    <div class="ans"><b>Query</b>。它提供对 Case 之外信息的<b>只读</b>访问，并允许<b>带参数</b>（医生、时间段）查询特定数据。Data reference 是引用一条已知记录并持有它；Query 是按条件查一批，结果随参数变。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>data object</td><td>数据对象</td><td>描述一个实体的模板，把一组相关字段归到一起；可在应用里使用任意多次。</td></tr>
+    <tr><td>entity</td><td>实体</td><td>data object 所描述的东西：一个人、一件物品、一个账户。</td></tr>
+    <tr><td>Data Model</td><td>数据模型</td><td>应用中所有 Case Type 和 data object 的集合。</td></tr>
+    <tr><td>reference（对象间）</td><td>引用</td><td>一个 data object 通过 data relationship 装着另一个对象："有一个"关系。</td></tr>
+    <tr><td>inheritance</td><td>继承</td><td>子对象复用父对象的全部字段并添加自己的："是一种"关系。</td></tr>
+    <tr><td>Parent-Child 模式</td><td>父子命名模式</td><td>子对象命名为 <code>父-子</code>，如 Person-Customer、Person-CCR、Address-Postal。</td></tr>
+    <tr><td>sourcing</td><td>数据来源</td><td>data object 的数据从哪来：本地、外部 system of record、Case 内输入。</td></tr>
+    <tr><td>system of record</td><td>记录系统</td><td>数据的权威来源，可以是 Pega 本地库，也可以是公司已有的外部系统。</td></tr>
+    <tr><td>draft object</td><td>草稿对象</td><td>从 Case 工作流直接添加的新 data object 的初始状态，在 Data objects and integrations 页面转正。</td></tr>
+    <tr><td>Address-Postal / Address-Email</td><td>—</td><td>Pega 自带的标准 data object，最佳实践是优先使用。</td></tr>
+    <tr><td>data relationship</td><td>数据关系</td><td>不存数据的容器，把存数据的元素与需要数据的元素关联起来。</td></tr>
+    <tr><td>Embedded Data</td><td>内嵌数据</td><td>data relationship Field Type：数据由用户在 Case 里输入，存在 Case 实例内。</td></tr>
+    <tr><td>Data reference</td><td>数据引用</td><td>data relationship Field Type：复用 Case 之外的 data object，本地或外部。</td></tr>
+    <tr><td>Case reference</td><td>Case 引用</td><td>data relationship Field Type：复用另一个 Case 的数据。</td></tr>
+    <tr><td>Query</td><td>查询</td><td>data relationship Field Type：只读、带参数地访问 Case 之外的信息。</td></tr>
+    <tr><td>Single record</td><td>单条记录</td><td>data relationship 只引用一组字段值。</td></tr>
+    <tr><td>List of records</td><td>记录列表</td><td>data relationship 引用多行分组的字段值。</td></tr>
+    <tr><td>Pega ID</td><td>—</td><td>系统为一条记录唯一分配的标识，Case 通过它持有对 Embedded Data 记录的引用。</td></tr>
+    <tr><td>Product line</td><td>商品行</td><td>原页面用例中的中间对象：把外部商品（Data reference）和当场填的数量绑在一起。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>data object vs data relationship</h4>
+      <p>对象存数据，关系只指路。data object 是有字段有值的结构；data relationship 是 Case Type 或对象里一个特殊字段，本身不存值，只指向某个对象。</p>
+    </div>
+    <div class="card">
+      <h4>Embedded Data vs Data reference</h4>
+      <p>问一句"这份数据原本存在吗？"当场由用户填、只属于这个 Case → Embedded Data；早就存在本地 Data Record 或外部系统里、Case 只是指向它 → Data reference。</p>
+    </div>
+    <div class="card">
+      <h4>引用 vs 继承</h4>
+      <p>"有一个"用引用（Candidate 有一个 Address），"是一种"用继承（Customer 是一种 Person）。继承用 Parent-Child 命名，引用用 data relationship 字段。</p>
+    </div>
+    <div class="card">
+      <h4>Single record vs List of records</h4>
+      <p>与 Field Type 无关的独立选择。业务上一个 Case 里这个东西能有几个：一个就 Single（一位客户、一张卡），多个就 List（多种商品、多段履历）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>健身房的团课预约应用</b>。会员在线预约团课，可以一次报多节课，教练和会员信息来自健身房已有的会员管理系统。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 预约 Case 和"会员续费"Case 都要用会员的姓名、手机、会员等级。应该怎么建？</summary>
+    <div class="ans">建一个 <b>Member data object</b>，两个 Case Type 都通过 data relationship <b>引用</b>它。免去为每个 Case Type 各自定义会员字段，一个对象在应用里可以使用任意多次。</div></details>
+
+  <details class="quiz"><summary>2. 会员信息存在健身房已有的会员管理系统里，一次预约对应一位会员。这个 data relationship 的 Field Type 和 Single/List 各选什么？</summary>
+    <div class="ans"><b>Data reference</b>（数据来自外部 system of record）+ <b>Single record</b>（一次预约一位会员）。运行时靠 Member 对象的 Data Page 从会员系统取回这位会员。</div></details>
+
+  <details class="quiz"><summary>3. 预约时会员要填一位紧急联系人的姓名和电话，每次预约都重新填，只对这次预约有效。Field Type 和 Single/List 各选什么？</summary>
+    <div class="ans"><b>Embedded Data</b>（用户直接在 Case 里填，只属于这个 Case）+ <b>Single record</b>（一位联系人）。这和原页面 Field Type 表里的"患者紧急联系人"用例完全一样。</div></details>
+
+  <details class="quiz"><summary>4. 会员可以一次报多节课，每节课要填"是否需要租借瑜伽垫"。课程本身（名称、时长、教练）存在外部课程系统里。应该建什么对象、怎么连？</summary>
+    <div class="ans">照搬原页面 Ordered items 的结构。建一个中间对象 <b>Class line</b>，里面有 <b>是否租垫</b> 字段，加一个 <b>Class</b> 字段指向外部的 Class 对象：<b>Data reference + Single record</b>。然后在预约 Case Type 里加 <b>Selected classes</b> 字段指向 Class line：<b>Embedded Data + List of records</b>（租垫选项是当场填的，且可以报多节课）。</div></details>
+
+  <details class="quiz"><summary>5. 上题里为什么不能让预约 Case 直接用 List of records 引用 Class 对象？</summary>
+    <div class="ans">因为"是否租借瑜伽垫"<b>不属于课程本身</b>，外部课程系统里没有这个字段；它是<b>这次预约才有的</b>信息。所以需要一个中间对象把"外面的课程"和"当场填的选项"绑在一起。凡是"引用一个外部东西，再附加几个本次才有的字段"，都要多这一层。</div></details>
+
+  <details class="quiz"><summary>6. 前台想在预约页面看到"这位会员过去 30 天的全部预约记录"，只看不改。用哪种 Field Type？</summary>
+    <div class="ans"><b>Query</b>。只读访问 Case 之外的信息，且需要<b>带参数</b>（会员、时间段）查特定数据。如果是要"从会员以往的预约 Case 里挑一个来复制"，那才是 Case reference。</div></details>
+
+  <details class="quiz"><summary>7. 健身房有"教练"和"前台员工"两类人，都有姓名、手机、邮箱；教练另有"授课资质"，前台另有"工号"。应该怎么建对象？怎么命名？</summary>
+    <div class="ans">用<b>继承</b>：建父对象 <b>Person</b>（姓名、手机、邮箱），再建两个子对象 <b>Person-Trainer</b>（加授课资质）和 <b>Person-Receptionist</b>（加工号）。公共字段建在父对象，专有字段建在对应子对象，命名用 Parent-Child 模式。</div></details>
+
+  <details class="quiz"><summary>8. 要给会员加"邮寄地址"，该新建一个 Address 对象吗？</summary>
+    <div class="ans">先看 Pega <b>自带的标准对象</b>：<b>Address-Postal</b> 就是邮寄地址，直接用。最佳实践的顺序是<b>先用现成的，部分满足就扩展，都不行才新建</b>。这里第一步就能解决。</div></details>
+
+  <details class="quiz"><summary>9. 判断题：删掉预约 Case Type 里的 Ordering member 这个 data relationship 字段，会员管理系统里的会员数据也会被删掉。</summary>
+    <div class="ans"><b>错</b>。data relationship <b>不存储数据</b>，只负责指向。删掉它只是预约 Case 不再能访问 Member 对象的字段，会员数据本身在外部系统里丝毫不受影响。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="10.The-Data-Model.html">10. The Data Model</a>。那里讲 data object 是什么、数据从哪来、Data Page 怎样解耦；本模块讲怎样把 data object 真正接到 Case Type 上。</li>
+    <li><b>路线上的下一项</b>：<a href="12.Designing-the-Data-Model.html">12. Challenge "Designing the Data Model"</a>（1 Task，30 min）。09、10、11 三个模块的内容会在这个 Challenge 里一起动手：建 data object、加字段、建 data relationship、录 Data Record。
+      <div class="box" style="margin:8px 0 0">
+        <b>名称对不上，已确认</b>
+        本模块的 Academy 页面上写的推荐练习是 <b>Creating data relationships in Views v4</b>，10 模块页面上写的是 <b>Creating a Data Model v5</b>，而 System Architect v8 路线表里第 12 项叫 <b>Designing the Data Model</b>。
+        已核对：路线第 12 项的实际链接标题就是 Designing the Data Model，前两个名字是其他 Mission 里的版本。按 <a href="12.Designing-the-Data-Model.html">12 号笔记</a>做即可。
+      </div>
+    </li>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="10.The-Data-Model.html">10. The Data Model</a>（data object 的定义、Data Record 本地与外部、Data Page；本模块直接建立在它之上），
+      <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>（simple 与 fancy Field Type；本模块的四种是第三组 Field Type；Expressions 里 <code>.TeamHats.Cost</code> 的点两次写法），
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（GoGoRoad 的 Identify customer、Identify vehicle 两步，就该分别用 Data reference 指向 Customer 和 Vehicle 对象），
+      <a href="04.Pega-Center-out-architecture.html">04. Pega Center-out architecture</a>（数据在中心、可复用、集成层可替换，data relationship 是这一原则在字段层面的落地），
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（draft mode 与本模块 draft object 的同一思路；Case reference 关联的正是两个 Case）。</li>
+    <li><b>后续会深入的模块</b>：<a href="26.Modular-architecture-and-enterprise-reuse.html">26. Modular architecture and enterprise reuse</a>（Situational Layer Cake、module 与 built-on 应用、relevant records，把"复用"从字段层面抬到企业层面）、<a href="48.Accessing-sourced-data-in-a-Case.html">48. Accessing sourced data in a Case</a>（Data reference 与 Query 背后的 Data Page 用法）、<a href="49.Saving-data-to-a-system-of-record.html">49. Saving data to a system of record</a>（把 Embedded Data 之外的数据写回外部系统）、<a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Challenge "Using Data Pages and Rules in branches"</a>。</li>
+    <li><b>本目录后来生成的相关笔记</b>：
+      <a href="13.Application-user-interface-design.html">13. Application user interface design</a>（5.4 一节给本页四种 data relationship Field Type 各配了 UI 控件，并首次提到 Data reference 的 Many to Many 模式），
+      <a href="14.Creating-Views.html">14. Creating Views</a>（Service address、Vehicle information 两个 Embedded data 字段在表单里自动展开成多个输入框，就是本页 2.4 的运行时效果）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块只有两个选择要做，但每个例子都要连做两次。合上页面，用超市订单的三个字段自测：Payment information、Ordering customer、Ordered items，每个说出 Field Type 和 Single/List，再说出理由。三个都对，模块过关。
+    <br>再背两句口诀：<b>"对象存数据，关系只指路"</b>和<b>"有一个用引用，是一种用继承"</b>。
+    <br>动手练习：回到 05 Challenge 建的 Assistance Request，在 Data model 里新建 <b>Vehicle</b> 对象（车牌号、车型、颜色），然后在 Case Type 里加一个 <b>Customer vehicle</b> 字段，Field Type 选 Embedded data、Single record 指向它，再把这个字段拖进 Identify vehicle 那一屏。十分钟走完 Topic 1 和 Topic 2 的主线。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating a data relationship」模块 (v6) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cascading approvals</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Cascading approvals</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="18.Cascading-approvals.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Cascading approvals</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 いつ段階的な承認が必要か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 2 つのモデルの全体像</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Reporting structure：レポートラインに沿って上へ承認</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Number of approvers：One / All / Custom</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Authority matrix：部門をまたぐ承認の連鎖</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 デシジョンテーブルで承認マトリクスを埋める</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Cascading approvals</h1>
+  <div class="cn">段階的な承認 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>17 モジュールの承認は<b>1 人が 1 回承認する</b>ものでした。実際の会社では、経費精算にはマネージャー、ディレクター、副社長が順に承認する必要があるかもしれませんし、購買申請には財務部門や法務部門のように<b>自分のレポートラインにいない</b>人の了承も要るかもしれません。このモジュールが答える問いは：<b>Approve/Reject ステップを 1 つずつ手で並べるのではなく、承認の連鎖をどう設定するか？</b>
+  答えは Approve/Reject ステップの <b>Cascading（段階的）</b>という選択肢で、2 つのモデルがあります：<b>レポート構造（Reporting structure）</b>に沿って上へ承認していくか、<b>権限マトリクス（Authority matrix）</b>で部門をまたぐ承認の連鎖を指定するかです。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>段階的な承認に向いている場面を見分けられる。</li>
+    <li>レポート構造と権限マトリクスで承認を行うことのそれぞれの利点を説明できる。</li>
+    <li>レポート階層または権限マトリクスを使って段階的な承認を設定できる。</li>
+    <li>レポート階層の中で「条件によって何段階目まで承認するかを決める」ことをモデル化できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/cascading-approvals/v4/in/96211" target="_blank">Module: Cascading approvals (v4)</a></td><td>—</td></tr>
+    <tr><td>1. Cascading approvals</td><td><a href="https://academy.pega.com/topic/cascading-approvals/v4/in/96211/73586" target="_blank">Topic: Cascading approvals (v4)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Cascading approvals / Cascading approvals with a reporting structure / Cascading approvals with an authority matrix</span></td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>原ページは節全体を通じて<b>経費精算</b>の例を使っています。同じ経費精算でも、2 つのモデルで描く承認の連鎖は違います。</p>
+  <h4>モデル 1：Reporting structure、レポートラインに沿って 1 段ずつ上へ</h4>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">社員が送信</div><div class="who">経費精算 USD 3000</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Manager</div><div class="who">直属のマネージャーで、常に承認が必要</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Senior Manager</div><div class="who">金額がしきい値 1 を超えたときだけ必要</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Director</div><div class="who">金額がしきい値 2 を超えたとき</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">VP</div><div class="who">金額がしきい値 3 を超えたとき</div></div>
+  </div>
+  <h4>モデル 2：Authority matrix、レポートラインの外の人を加えられる</h4>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">コンサルタントが送信</div><div class="who">経費精算 USD 700、請求可能な作業時間を含む</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Accounts Payable</div><div class="who">買掛金の部門で、<b>レポートラインにいない</b>。請求可能なものはすべて承認する</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Manager</div><div class="who">コンサルタントのマネージャー</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Director</div><div class="who">コンサルティング部門のディレクター</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">レポートラインの中の承認者</span>
+    <span style="--c:#c2255c">レポートラインの外の承認者</span>
+  </div>
+
+  <h4>判断の表：まず「承認者がレポートラインにいるか」を問う</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:40%">状況</th><th style="width:26%">どちらのモデルを使うか</th><th>承認者がどこから来るか</th></tr>
+    <tr><td>承認者がすべて<b>申請者の上司</b>で、1 段ずつ上へ</td><td><b>Reporting structure</b></td><td>申請者のオペレーターのレコードにある Reporting Manager または Workgroup Manager を、段階的にたどる</td></tr>
+    <tr><td><b>少なくとも 1 人の承認者がレポートラインにいない</b>（財務、法務、ほかの部門、社外）</td><td><b>Authority matrix</b></td><td>デシジョンテーブルなどのルールで埋めた承認者の一覧</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>17 モジュールとのつながり：同じステップに選択肢が 1 つ増えるだけ</b>
+    段階的な承認は新しいステップの種類ではありません。やはり <a href="17.Designing-an-approval-Process.ja.html">17 モジュール</a>の Approve/Reject ステップで、承認者を設定するときに <b>Single（1 人）</b>を <b>Cascading（段階的）</b>に変えるだけです。Flow タブの「承認したらどこへ、却下したらどこへ」の設定はまったく変わりません。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」枠の内容は、原ページがスクリーンショットで示していて、文章には直接書かれていない知識で、Pega Platform '25 の標準的な動作から補足しています。このページには 3 か所あります：
+    補足 1（1.3）Approve/Reject ステップのプロパティパネルの中での Cascading の選択肢の位置、補足 2（1.3）Reporting Manager と Workgroup Manager の 2 つのフィールドをどこで管理するか、補足 3（1.6）デシジョンテーブルの「すべての行を評価する」スイッチの場所と、When Rule とは何か。
+    1 か所のオンラインの小テスト（Check your knowledge）は、このページの確認テストで代わりにしています。それ以外の内容はすべて原ページの本文に対応しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Cascading approvals <span class="en">段階的な承認</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Cascading approvals / Cascading approvals with a reporting structure / Cascading approvals with an authority matrix
+    <a href="https://academy.pega.com/topic/cascading-approvals/v4/in/96211/73586" target="_blank">原ページ ↗</a></div>
+
+  <p>このモジュールには Topic が 1 つしかないので、このページでは 6 つの節に分けます。まず、いつ必要になるか、2 つのモデルが何かを説明し、それからレポート構造のモデルの設定（承認者の数の 3 つの選択肢を含む）と、権限マトリクスのモデルの設定（デシジョンテーブルの書き方を含む）をそれぞれ扱います。</p>
+
+  <h3 id="t1-1">1.1 いつ段階的な承認が必要か</h3>
+  <ul>
+    <li>承認の形は<b>ケースタイプによって違います</b>。自動車保険のケースなら、会社の引き受け担当者が 1 回承認するだけで済むかもしれません。購買申請や経費精算のようなケースでは、<b>一連の</b>承認が必要になるかもしれません。</li>
+    <li><b>Cascading approval（段階的な承認）は、「一連の承認」をモデル化するやり方です。</b></li>
+  </ul>
+  <div class="box tip">
+    <b>段階的な承認を設定する前に、原ページが挙げている 4 つの問いに答える</b>
+    <ol>
+      <li><b>誰が</b>承認する必要があるか？</li>
+      <li>承認は<b>何回</b>必要か？</li>
+      <li><b>レポートライン全体</b>が承認する必要があるのか、それとも<b>一部</b>だけでよいのか？</li>
+      <li><b>レポートラインの外</b>の人の承認が必要か？</li>
+    </ol>
+    3 つ目の問いで、1.4 で One、All、Custom のどれを選ぶかが決まります。4 つ目の問いで、1.2 で Reporting structure と Authority matrix のどちらを選ぶかが決まります。
+  </div>
+
+  <h3 id="t1-2">1.2 2 つのモデルの全体像</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Reporting structure（レポート構造）</h4>
+      <p>承認者は申請者の<b>直属のマネージャーと、それより上のマネージャー</b>です。システムが組織のレポート関係に沿って自動で上へたどります。</p>
+      <p>業務ロジックで<b>しきい値</b>を設定し、何段階目まで承認するかを決められます。</p>
+    </div>
+    <div class="card">
+      <h4>Authority matrix（権限マトリクス）</h4>
+      <p><b>レポート構造より柔軟</b>です。<b>複数の主体</b>の承認が必要で、しかも<b>少なくとも 1 つがレポートラインの外</b>にあるプロセスに使います。</p>
+      <p>一連のルールが、承認の連鎖をレポートラインの外の主体へ導きます。社内のほかの部門でも、社外でもかまいません。</p>
+    </div>
+  </div>
+
+  <h3 id="t1-3">1.3 Reporting structure：レポートラインに沿って上へ承認</h3>
+  <h4>原ページの例</h4>
+  <p>経費精算は、経理部門が支払う前にマネージャーの承認が必要です。<b>精算の合計金額によっては</b>、Senior Manager、Director、VP の承認も必要になるかもしれません。経費精算が <b>USD 3000</b> なら、Manager、Senior Manager、Director、VP の<b>4 人全員が</b>確認します。</p>
+
+  <h4>どう設定するか</h4>
+  <ul>
+    <li>ライフサイクルに <b>Approve/Reject ステップ</b>を加え、<b>Cascading</b> の選択肢を選びます。</li>
+    <li>さらに <b>Reporting structure</b> の選択肢を選びます。</li>
+    <li>レポート構造による承認は、<b>申請者のオペレーター ID のレコードにある情報を使って</b>承認者のまとまりを作ります。承認はユーザーの <b>Reporting Manager（レポート先マネージャー）</b>または <b>Workgroup Manager（ワークグループのマネージャー）</b>が行います。</li>
+    <li><b>実行時に</b>、Pega は<b>現在のユーザー</b>から対応する承認者を探します。つまり同じステップでも、A さんが送信すれば A さんのマネージャーを、B さんが送信すれば B さんのマネージャーを探します。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：プロパティパネルの中での Cascading の選択肢の位置（原ページではここがスクリーンショット）</b>
+    Pega Platform '25 の App Studio の標準的な画面では、Approve/Reject ステップを選ぶと、プロパティパネルの General タブに <b>Approvers</b>（承認者）の領域があり、最初の項目は単一選択です：<b>Single</b>（1 人による承認。17 モジュールで扱った既定のやり方で、下に Route to が続く）または <b>Cascading</b>（段階的）。
+    Cascading を選ぶと、2 つ目の単一選択 <b>Reporting structure</b> または <b>Authority matrix</b> が開きます。前者を選ぶと 1.4 の Number of approvers が開き、後者を選ぶと 1.6 のデータのソースの設定が開きます。Flow タブには影響しません。
+  </div>
+  <div class="box extra">
+    <b>補足 2：Reporting Manager と Workgroup Manager はどこで管理するか</b>
+    この 2 つの値はケースタイプで設定するのではなく、<b>人</b>のレコードにあります：
+    <ul>
+      <li><b>Reporting Manager</b>：各オペレーター（ユーザーアカウント）のレコードにあるフィールドで、その人の直属のマネージャーを入れます。App Studio の Users → あるユーザー → 詳細で見られ、Dev Studio のオペレーター ID のレコードの Work タブで変えられます。</li>
+      <li><b>Workgroup Manager</b>：<a href="16.Routing-Assignments-to-users.ja.html">16 モジュール</a>で扱ったワークグループのレコードには Manager フィールドがあり、それがこれです。</li>
+    </ul>
+    段階的な承認が上までたどれる前提は、<b>各段階のマネージャーのレコードに、その人自身のマネージャーが入っていること</b>です。練習用のインスタンスではふつう入っていますが、実際のプロジェクトで 1 段階でも抜けると、承認の連鎖はそこで途切れます。
+  </div>
+
+  <h3 id="t1-4">1.4 Number of approvers：One / All / Custom</h3>
+  <p>Reporting structure を選んだら、<b>何段階目まで承認するか</b>を決めます。原ページは 3 つの選択肢を挙げています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">選択肢</th><th style="width:40%">意味</th><th>経費精算の例での効果</th></tr>
+    <tr><td><b>One</b></td><td>承認者は <b>1 人</b>だけ：Reporting Manager または Workgroup Manager。</td><td>直属のマネージャーだけが承認します。原ページのスクリーンショットが示しているのは Reporting Manager のこの段階です。</td></tr>
+    <tr><td><b>All</b></td><td><b>マネージャーの階層全体</b>が承認します。</td><td>Manager → Senior Manager → Director → VP の 4 人が順に承認し、金額は見ません。</td></tr>
+    <tr><td><b>Custom</b></td><td><b>When Rule を評価する階層の数</b>を指定します。各段階に When Rule を 1 つ設定し、当てはまったときだけ承認をその段階に送ります。</td><td><b>4 つの段階と 4 つの When Rule</b> を作り、精算の合計金額でレポート構造のどの段階まで送るかを決めます。3000 ドルは 4 つすべてに当てはまるので 4 人全員が承認し、少額ならマネージャーまでで終わるかもしれません。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>One は 1 段階、All はいちばん上まで、Custom は条件次第。</b>モジュールの学習目標にある「レポート階層の中で条件付きの承認の段階をモデル化する」とは、Custom + When Rule のことです。
+  </div>
+
+  <h3 id="t1-5">1.5 Authority matrix：部門をまたぐ承認の連鎖</h3>
+  <ul>
+    <li>権限マトリクスのモデルは<b>レポート構造より柔軟</b>です。</li>
+    <li><b>複数の主体の承認が必要で、少なくとも 1 つの主体がレポートラインの外にある</b>プロセスに使います。</li>
+    <li>一連のルールが、承認の連鎖をレポートラインの外の主体に導きます。<b>社内でも社外でもかまいません</b>。</li>
+    <li>原ページの例：経費精算に<b>買掛金（accounts payable）</b>の部門の承認が必要で、この部門は申請者のレポート階層にいないので、権限マトリクスを使います。</li>
+  </ul>
+  <h4>承認者の一覧はどうやってできるか</h4>
+  <ul>
+    <li>権限マトリクスでは、<b>承認者を表すデータ構造</b>を設定する必要があります。アプリケーションは<b>承認が 1 回終わるたびにこの構造を確認し</b>、一覧の承認がすべて終わるまで続けます。</li>
+    <li>Pega には、このデータ構造を<b>埋める</b>やり方がいくつかあります：<b>Decision table、Data Page、activity、Data Transform</b>。</li>
+  </ul>
+
+  <h3 id="t1-6">1.6 デシジョンテーブルで承認マトリクスを埋める</h3>
+  <p>原ページによると、<b>最もよくあるやり方</b>は、デシジョンテーブルを 1 つ設定して承認の段階と対応する承認者を表すことです。</p>
+  <ul>
+    <li>アプリケーションは<b>このデシジョンテーブルを評価して</b>データ構造を埋めます。</li>
+    <li><b>条件に当てはまった行ごとに、その結果が承認者の一覧に加わります。</b></li>
+    <li>承認のアサインメントは、<b>一覧の順番どおりに</b>各承認者へ順にルーティングされます。</li>
+  </ul>
+  <h4>原ページの例</h4>
+  <p>デシジョンテーブルには、承認のプロセスに関わる各当事者と、「どんな条件でその当事者が承認しなければならないか」を並べます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">行</th><th style="width:44%">条件</th><th>承認者</th></tr>
+    <tr><td>1</td><td>精算に<b>請求可能（billable）</b>な費用が含まれる</td><td><b>Accounts Payable</b>（レポートラインの外）</td></tr>
+    <tr><td>2</td><td>金額 ≥ しきい値 1</td><td>申請者の <b>Manager</b></td></tr>
+    <tr><td>3</td><td>金額 ≥ しきい値 2</td><td>コンサルティング部門の <b>Director</b></td></tr>
+    <tr><td>4</td><td>金額 ≥ しきい値 3</td><td>さらに 1 つ上の段階</td></tr>
+  </table>
+  </div>
+  <p>あるコンサルタントが、請求可能な作業時間を含む <b>USD 700</b> の精算を送信すると：1 行目に当てはまり（請求可能）、2、3 行目は金額で当てはまり、4 行目は当てはまりません。そこでアプリケーションは<b>3 段階</b>の承認マトリクスを作ります：<b>Accounts Payable → コンサルタントのマネージャー → コンサルティング部門のディレクター</b>。これが概要のモデル 2 の流れの図です。</p>
+  <div class="box">
+    <b>原ページの Tip（試験のポイント）</b>
+    デシジョンテーブルを権限マトリクスとして使うときは、<b>すべての行を評価し、結果の一覧を返す</b>ように設定する必要があります。そうしないと、デシジョンテーブルは<b>最初に当てはまった結果しか返さず</b>、承認の連鎖は 1 人だけになってしまいます。
+  </div>
+  <div class="box tip">
+    <b>09 モジュールとのつながり：デシジョンテーブルがまた出てきた</b>
+    <a href="09.Capturing-and-presenting-data.ja.html">09 モジュール</a>の 2.5 では、デシジョンテーブルを 3 つの計算方法の 1 つとして、「ローンの種類で金利を決める」のに使いました。そのときは値を<b>1 つ</b>返していました。ここでは承認者を<b>一連の並び</b>で返しますが、それを可能にしているのが上の「すべての行を評価する」スイッチです。同じ道具の 2 つの使い方です。31、32 モジュールでデシジョンテーブルを詳しく扱います。
+  </div>
+  <div class="box extra">
+    <b>補足 3：「すべての行を評価する」スイッチはどこにあるか、When Rule とは何か</b>
+    <ul>
+      <li>デシジョンテーブルは Dev Studio のルールの一種です。そのルールのフォームを開くと、<b>Results</b> タブ（またはフォーム上部のオプションの領域）に <b>Evaluate all rows</b> というチェックボックスがあります。これにチェックを入れると、表は「最初に当てはまった行で返す」から「1 行ずつ評価して、当てはまった結果をすべて一覧に集める」に変わります。原ページの Tip が指しているのはこのスイッチです。</li>
+      <li><b>When Rule（条件ルール）</b>は、真か偽だけを返すルールです。例：「精算の合計 &gt; 1000」。1.4 の Custom の選択肢では、各段階に When Rule を 1 つ付け、真のときだけ承認をその段階に送ります。<a href="13.Application-user-interface-design.ja.html">13 モジュール</a>の補足 5 では、フィールドの表示に使うものとして触れましたが、ここでは別の使い方です。</li>
+    </ul>
+    この 2 つはどちらも Dev Studio の内容で、このモジュールでは、段階的な承認の中でどんな役割を果たすかを知っていれば十分です。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 段階的な承認とは何ですか？設定する前に答えるべき 4 つの問いは何ですか？</summary>
+    <div class="ans"><b>一連の承認</b>をモデル化するやり方です。4 つの問い：<b>誰が</b>承認するか、<b>何回</b>承認するか、<b>レポートライン全体</b>か<b>一部</b>か、<b>レポートラインの外</b>の人が必要か。</div></details>
+  <details class="quiz"><summary>Q2. 経費精算をマネージャー、ディレクターの順に承認し、承認者はすべて申請者の上司です。どのモデルを使いますか？承認者はどこから探し出されますか？</summary>
+    <div class="ans"><b>Reporting structure</b> です。実行時に、<b>現在のユーザーのオペレーターのレコードにある Reporting Manager または Workgroup Manager</b> から段階的に探し出されます。</div></details>
+  <details class="quiz"><summary>Q3. Number of approvers の One、All、Custom はそれぞれどういう意味ですか？</summary>
+    <div class="ans"><b>One</b>：Reporting Manager または Workgroup Manager が 1 段階だけ承認する。<b>All</b>：マネージャーの階層全体が承認する。<b>Custom</b>：階層の数を指定し、各段階に When Rule を 1 つ設定して、当てはまったときだけその段階に送る。</div></details>
+  <details class="quiz"><summary>Q4. どんなときに Authority matrix を使わなければなりませんか？その承認者の一覧は、どんなやり方で埋められますか？</summary>
+    <div class="ans"><b>少なくとも 1 人の承認者がレポートラインの外にいる</b>ときです。埋め方：<b>Decision table、Data Page、activity、Data Transform</b> で、最もよく使うのはデシジョンテーブルです。</div></details>
+  <details class="quiz"><summary>Q5. デシジョンテーブルで権限マトリクスを作るとき、設定で必ず注意すべき点は何ですか？</summary>
+    <div class="ans"><b>すべての行を評価し、結果の一覧を返す</b>（Evaluate all rows）ように設定することです。そうしないと最初に当てはまった結果しか返らず、承認の連鎖は 1 人だけになります。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Cascading approval</td><td>段階的な承認</td><td>一連の承認をモデル化する。Approve/Reject ステップの Approvers で Cascading を選ぶ。</td></tr>
+    <tr><td>Reporting structure</td><td>レポート構造</td><td>段階的なモデルの 1 つ目で、承認者は申請者の直属のマネージャーとそれより上のマネージャー。</td></tr>
+    <tr><td>Authority matrix</td><td>権限マトリクス</td><td>段階的なモデルの 2 つ目で、ルールで承認者の一覧を作る。レポートラインの外の主体も含められる。</td></tr>
+    <tr><td>Reporting Manager</td><td>レポート先マネージャー</td><td>オペレーターのレコードのフィールドで、直属のマネージャー。レポート構造のモデルで探す手がかりの 1 つ。</td></tr>
+    <tr><td>Workgroup Manager</td><td>ワークグループのマネージャー</td><td>ワークグループのレコードの Manager。レポート構造のモデルで探すもう 1 つの手がかり。</td></tr>
+    <tr><td>Number of approvers</td><td>承認者の数</td><td>One / All / Custom から 1 つ選ぶ。</td></tr>
+    <tr><td>One / All / Custom</td><td>1 段階 / すべて / カスタム</td><td>1 段階だけ承認 / いちばん上まで承認 / When Rule で何段階目まで承認するかを決める。</td></tr>
+    <tr><td>When Rule</td><td>条件ルール</td><td>真か偽を返すルールで、Custom のときは各段階に 1 つ付ける。</td></tr>
+    <tr><td>threshold</td><td>しきい値</td><td>経費精算の例で、金額によって段階を分ける境目。</td></tr>
+    <tr><td>Decision table</td><td>デシジョンテーブル</td><td>権限マトリクスを埋める最もよく使うやり方で、Evaluate all rows にチェックが必要。</td></tr>
+    <tr><td>Evaluate all rows</td><td>すべての行を評価</td><td>デシジョンテーブルのスイッチで、1 つの値ではなく一覧を返すようにする。</td></tr>
+    <tr><td>Data Page / activity / Data Transform</td><td>—</td><td>権限マトリクスを埋めるほかの 3 つのやり方。</td></tr>
+    <tr><td>Accounts Payable</td><td>買掛金の部門</td><td>原ページの例で、レポートラインの外にいる承認者。</td></tr>
+    <tr><td>billable</td><td>請求可能</td><td>例で、買掛金の部門の承認を引き起こす条件。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Reporting structure vs Authority matrix</h4>
+      <p>一言で判断：承認者が<b>全員レポートラインにいる</b>なら前者で、システムが自分で上へたどります。<b>1 人でもいない</b>なら後者で、ルールで一覧を作ります。後者のほうが柔軟ですが、手間もかかります。</p>
+    </div>
+    <div class="card">
+      <h4>All vs Custom</h4>
+      <p>All は無条件でいちばん上まで承認し、Custom は各段階に When Rule を付けて当てはまったときだけ承認します。3000 ドルの精算で 4 段階すべてが承認するなら、All と Custom の結果は同じです。200 ドルの精算で 1 段階だけ承認させられるのは Custom だけです。</p>
+    </div>
+    <div class="card">
+      <h4>Reporting Manager vs Workgroup Manager</h4>
+      <p>どちらもレポート構造のモデルの最初の段階の承認者になれます。前者はオペレーターのレコードに入れた直属のマネージャー、後者はそのユーザーが属するワークグループのレコードの Manager です。2 人が同じ人のこともあれば、違う人のこともあります。</p>
+    </div>
+    <div class="card">
+      <h4>デシジョンテーブルが 1 つの値を返す vs 一覧を返す</h4>
+      <p>09 モジュールで金利を計算したときは 1 つの値で、最初に当てはまった行で止まりました。ここで権限マトリクスを作るときは Evaluate all rows にチェックを入れて一覧を返し、当てはまった行ごとに承認者が 1 人加わります。チェックを忘れると、承認の連鎖は 1 人だけになります。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で作った練習問題で、場面を新しく<b>会社の契約締結の申請</b>にしています。営業が契約を送信し、金額が大きいほど承認の段階が上がり、新規の顧客が関わるときはさらに法務部門の審査が必要です。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 契約金額が 10 万未満ならマネージャーが承認、10 万から 50 万ならディレクターを追加、50 万以上ならさらに副社長を追加します。承認者はすべて営業の上司です。どのモデルと、どの Number of approvers の選択肢を使いますか？</summary>
+    <div class="ans"><b>Reporting structure</b> + <b>Custom</b> です。3 つの段階と 3 つの When Rule（金額 ≥ 0、≥ 10 万、≥ 50 万）を作り、当てはまった数の段階まで承認させます。</div></details>
+  <details class="quiz"><summary>2. 会社の規則で、すべての契約は金額にかかわらず、マネージャー、ディレクター、副社長の 3 段階すべての承認が必要です。選択肢はどう選びますか？</summary>
+    <div class="ans"><b>Reporting structure</b> + <b>All</b> です。マネージャーの階層全体が承認し、When Rule は要りません。</div></details>
+  <details class="quiz"><summary>3. 新規の顧客との契約は、さらに法務部門の審査が必要で、法務は営業のレポートラインにいません。モデルを変える必要がありますか？</summary>
+    <div class="ans"><b>Authority matrix</b> に変える必要があります。原ページの判断の基準：<b>少なくとも 1 人の承認者がレポートラインの外にいる</b>なら権限マトリクスを使う。法務は経費精算の例の Accounts Payable にあたります。</div></details>
+  <details class="quiz"><summary>4. 前の問題の権限マトリクスをデシジョンテーブルで埋めます。表はどう書くべきですか？新規の顧客との 30 万の契約では、何段階の承認ができますか？</summary>
+    <div class="ans">1 行目：顧客の種類 = 新規 → 法務。2 行目：金額 ≥ 0 → マネージャー。3 行目：金額 ≥ 10 万 → ディレクター。4 行目：金額 ≥ 50 万 → 副社長。新規の顧客との 30 万の契約は 1、2、3 行目に当てはまるので、<b>3 段階</b>：法務 → マネージャー → ディレクター。前提として <b>Evaluate all rows</b> にチェックが入っていることが必要です。</div></details>
+  <details class="quiz"><summary>5. 前の問題の設定を終えてテストしたら、法務が 1 回承認しただけでケースが先に進んでしまいました。最も考えられる原因は何ですか？</summary>
+    <div class="ans">デシジョンテーブルで <b>Evaluate all rows</b> にチェックが入っておらず、最初に当てはまった結果（法務）しか返していないことです。原ページの Tip がわざわざ注意している落とし穴です。</div></details>
+  <details class="quiz"><summary>6. レポート構造のモデルをテストしたら、ある営業が送信した契約がマネージャーの段階で終わり、ディレクターに届きませんでした。When Rule の書き間違い以外に、どんな問題が考えられますか？</summary>
+    <div class="ans">そのマネージャーの<b>オペレーターのレコードに Reporting Manager が入っていない</b>ことです。システムが 1 つ上の段階を見つけられず、承認の連鎖がそこで途切れます。段階的な承認は、各段階のマネージャーのレコードにその人自身のマネージャーが入っていることが前提です。</div></details>
+  <details class="quiz"><summary>7. 正誤問題：段階的な承認は新しいステップの種類で、Approve/Reject ステップとは違う。</summary>
+    <div class="ans"><b>誤り</b>です。これは Approve/Reject ステップそのもので、Approvers を Single から <b>Cascading</b> に変えるだけです。Flow タブでの承認・却下の後の行き先の設定もまったく同じです。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="17.Designing-an-approval-Process.ja.html">17. Designing an approval Process</a>。このモジュールの Cascading の選択肢はそのステップのプロパティパネルにあり、Flow の設定はそのまま使います。</li>
+    <li><b>ルートの次の項目</b>：<a href="19.Completing-work-on-time.ja.html">19. Completing work on time</a>（2 Topics、25 min）。承認の連鎖を設定できても、ある段階がなかなか承認しなかったらどうするか？そこでは goal、deadline、Urgency を扱います。</li>
+    <li><b>このモジュールのページでおすすめされている Challenge</b>：Configuring a cascading approval with a reporting structure v7、Configuring cascading approvals with an authority matrix v7。
+      <div class="box" style="margin:8px 0 0">
+        <b>ルート表にこの 2 つの Challenge はない</b>
+        System Architect v8 のルートでは、18 の次はすぐ 19 モジュールです。この 2 つの練習はほかの Mission のものです。手を動かしたい場合は Academy で検索してください。このディレクトリでは番号を付けません。
+      </div>
+    </li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8、Solution Builder Foundations v1。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="17.Designing-an-approval-Process.ja.html">17. Designing an approval Process</a>（1 人による承認の Routing と Flow。このモジュールはその上に Cascading を加える）、
+      <a href="16.Routing-Assignments-to-users.ja.html">16. Routing Assignments to users</a>（ワークグループとその Manager フィールド、つまり Workgroup Manager）、
+      <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>（計算方法としてのデシジョンテーブルが初めて出てきた。ここではそれで一覧を返す）、
+      <a href="13.Application-user-interface-design.ja.html">13. Application user interface design</a>（補足 5 でフィールドの表示に使う When Rule に触れた。このモジュールはその別の使い方）、
+      <a href="03.Inviting-users-to-an-application.ja.html">03. Inviting users to an application</a>（オペレーターのレコードは App Studio では Users にあたる）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="31.Calculating-fields-using-Decision-tables.ja.html">31</a> / <a href="32.Decision-tables-and-trees.ja.html">32</a> / <a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33</a>（デシジョンテーブルとデシジョンツリーの全体。Evaluate all rows も含む）、<a href="22.Creating-and-managing-teams-of-users.ja.html">22. Creating and managing teams of users</a>（ワークグループと Manager の管理。そのページの 1.5 に、マネージャーが承認で使われることが挙げられている）、<a href="25.Streamlining-Case-Workflows.ja.html">25. Challenge "Streamlining Case Workflows"</a>（1 段階の承認をマネージャーのワークキューにルーティングする。このモジュールの多段階の承認の出発点）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールの骨組みは 2 つの判断です：<b>承認者がレポートラインにいるか</b>（モデルを選ぶ）、<b>何段階目まで承認するかに条件が要るか</b>（One / All / Custom を選ぶ）。ページを閉じて、自分の会社の経費精算や購買のプロセスにそれぞれ当てはめてみましょう。
+    <br>あの落とし穴も覚えておきましょう：デシジョンテーブルで権限マトリクスを作るときは、必ず <b>Evaluate all rows</b> にチェックを入れる。これはこのモジュールで唯一 Tip の印が付いている一文で、試験に出る可能性が高いです。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Cascading approvals」モジュール (v4) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

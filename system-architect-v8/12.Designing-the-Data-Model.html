@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Designing the Data Model</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Designing the Data Model</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="12.Designing-the-Data-Model.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Design the Data Model</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 登录并找到 Data 区域</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Customer：六个普通字段</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Customer：计算字段 Full name</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Customer：录入三条 Data Record</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Payment information：三个字段</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Case Type：Customer ID（Data reference）</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Case Type：Payment information（Embedded data）</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 Case Type：Service type（Picklist）</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 保存、检查、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.10 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Designing the Data Model</h1>
+  <div class="cn">动手设计数据模型 —— 中文学习页（Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是数据这一段学习的<b>动手总结</b>。09 讲字段和计算，10 讲 data object 与 Data Record，11 讲 data relationship 的两个选择。这个 Challenge 把三个模块的内容<b>一次做完</b>：给两个 data object 加字段（其中一个是计算字段），给 Customer 录三条测试记录，再用 Data reference 和 Embedded data 两种方式把它们接到 Assistance Request 上，最后加一个 Picklist。
+  做完之后，05 Challenge 里那些空荡荡的 Step 终于有了可以放进 View 的字段。</p>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>Lead System Architect（LSA）让你为 <b>GoGoRoad</b> 应用建几个数据模型元素。业务上的要求是这样的：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Customer 对象</div><div class="who">识别客户的字段：First name、Last name、Full name、Email 等</div><ul><li>还要带一组 <b>Data Record</b> 供开发阶段测试</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② Payment information 对象</div><div class="who">信用卡支付信息：Card type、Card number、Expiration date</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ 接到 Assistance Request 上</div><div class="who">两种 Field Type 各用一次</div><ul><li>Customer 有 Data Record → <b>Data reference</b></li><li>Payment information 由 CSR 现场填 → <b>Embedded data</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ Service type 字段</div><div class="who">Picklist：让 CSR 快速选服务类型</div></div>
+  </div>
+  <p>两个 data object 都建在 <b>GoGoRoad 应用级别</b>，这样应用里所有 Case Type 都能按需使用它们。这是 10 模块说的"data object 可被所有 Case Type 复用"的直接体现。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多等 5 分钟。实例是临时的，做错了重开就行。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>给 data object 添加字段。</li>
+    <li>配置一个计算字段。</li>
+    <li>给 data object 添加 Data Record。</li>
+    <li>创建 Embedded data 字段和 Data reference 字段，在 Case Type 里引用 data object。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 挑战概览与验收标准</td><td><a href="https://academy.pega.com/challenge/designing-data-model/v2/in/96211" target="_blank">Challenge: Designing the Data Model (v2)</a> 的 Scenario 与 Acceptance Criteria</td><td>—</td></tr>
+    <tr><td>1. Design the Data Model</td><td>同上页面的 Detailed Tasks · Task 1，以及 Journey map 链接的 <a href="https://docs.pega.com/category/designing-data-model" target="_blank">官方文档合集「Designing the Data Model」</a></td><td>30 min</td></tr>
+    <tr><td>1.2 / 1.5 添加字段</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-fields.html" target="_blank">Configuring fields in the UI</a>（含 Constellation "自上而下"数据建模的说明）</td><td>—</td></tr>
+    <tr><td>1.3 计算字段</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/creating-calculated-field.html" target="_blank">Creating a calculated field</a></td><td>—</td></tr>
+    <tr><td>1.4 Data Record</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/adding-records-data-object.html" target="_blank">Adding records to a Data Object</a></td><td>—</td></tr>
+    <tr><td>1.6 / 1.7 数据关系</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-fields-associated-with-data-objects.html" target="_blank">Configuring fields associated with Case and Data Objects</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这四张表</h3>
+  <p>Academy 按名称、类型和选项自动判分。<b>名称必须一字不差</b>，Picklist 的选项也要逐个对上。建议做题时把这几张表放在旁边逐行核对。</p>
+
+  <h4>表一：Customer data object 的字段</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Name</th><th style="width:24%">Type</th><th>Options</th></tr>
+    <tr><td><code>Account ID</code></td><td>Text (single line)</td><td>—</td></tr>
+    <tr><td><code>Coverage level</code></td><td>Picklist</td><td>Display as: <b>Drop-down list</b><br>Choices: <code>Gold</code>、<code>Standard</code></td></tr>
+    <tr><td><code>Email address</code></td><td>Email</td><td>—</td></tr>
+    <tr><td><code>Enrollment</code></td><td>Boolean</td><td>—</td></tr>
+    <tr><td><code>First name</code></td><td>Text (single line)</td><td>—</td></tr>
+    <tr><td><code>Last name</code></td><td>Text (single line)</td><td>—</td></tr>
+    <tr><td><code>Full name</code></td><td>Text (single line)</td><td><b>Calculated</b>: Expression <code>.FirstName + " " + .LastName</code></td></tr>
+  </table>
+  </div>
+
+  <h4>表二：Customer data object 的 Data Record</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Account ID</th><th>Coverage level</th><th>Email address</th><th>Enrollment</th><th>First name</th><th>Last name</th></tr>
+    <tr><td><code>fjames@example.com</code></td><td>Standard</td><td><code>fjames@example.com</code></td><td>True</td><td>Francis</td><td>James</td></tr>
+    <tr><td><code>hthomas@example.com</code></td><td>Standard</td><td><code>hthomas@example.com</code></td><td>True</td><td>Howard</td><td>Thomas</td></tr>
+    <tr><td><code>jmitchell@example.com</code></td><td>Gold</td><td><code>jmitchell@example.com</code></td><td>True</td><td>Jane</td><td>Mitchell</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">注意两点：Account ID 的值就是邮箱地址，照抄即可，不要自作主张改成编号；表里<b>没有 Full name 列</b>，因为它是计算字段，录记录时不用填，系统自己算。</p>
+
+  <h4>表三：Payment information data object 的字段</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Name</th><th style="width:24%">Type</th><th>Options</th></tr>
+    <tr><td><code>Card type</code></td><td>Picklist</td><td>Display as: <b>Radio-buttons</b><br>Choices: <code>MasterCard</code>、<code>Visa</code></td></tr>
+    <tr><td><code>Card number</code></td><td>Text (single line)</td><td>—</td></tr>
+    <tr><td><code>Expiration date</code></td><td>Date only</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h4>表四：Assistance Request Case Type Data Model 的字段</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Name</th><th style="width:24%">Type</th><th>Options</th></tr>
+    <tr><td><code>Customer ID</code></td><td><b>Data Reference</b></td><td>Data object: <b>Customer</b><br><b>Single record</b></td></tr>
+    <tr><td><code>Payment information</code></td><td><b>Embedded Data</b></td><td>Data object: <b>Payment information</b><br><b>Single record</b></td></tr>
+    <tr><td><code>Service type</code></td><td>Picklist</td><td>Display as: <b>Drop-down list</b><br>Choices: <code>Flat tire</code>、<code>Dead battery</code>、<code>Locked out</code>、<code>Out of gas</code></td></tr>
+  </table>
+  </div>
+
+  <h3>做完之后的样子：先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Case Type：Assistance Request</div>
+      <div class="d">Data model 里新增三个字段：两个 data relationship，一个 Picklist。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Customer ID　· Data reference · Single record　→ 指向 Customer 对象</div>
+      <div class="d">Customer 已有 Data Record，Case 只是从三位客户里<b>选一位</b>。运行时是一个可选择的列表（10 模块的机场下拉框）。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Payment information　· Embedded data · Single record　→ 指向 Payment information 对象</div>
+      <div class="d">卡信息由 CSR <b>每次现场填</b>，只属于这一次救援请求，存在 Case 里。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Service type　· Picklist（Drop-down list）</div>
+      <div class="d">Case Type 自己的普通字段，四个选项。不是 data relationship。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">data object：Customer（应用级）</div>
+      <div class="d">7 个字段，其中 Full name 是计算字段；3 条 Data Record。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">data object：Payment information（应用级）</div>
+      <div class="d">3 个字段，Card type 用单选按钮。没有 Data Record，因为每张卡都是当场填的。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 11 模块的衔接：Scenario 原文已经把两个选择的理由说出来了</b>
+    11 模块讲 Field Type 的判断标准是"数据原本存在吗"。这个 Challenge 的 Scenario 原话几乎照着那条标准写：<b>"因为 Customer 对象包含 Data Record，所以用 Data reference"</b>；<b>"因为 CSR 要往 Payment information 的字段里录数据，所以用 Embedded data"</b>。
+    两个都是 Single record，因为一次救援请求只对应一位客户、一张卡。这和 11 模块超市订单的 Ordering customer、Payment information 两个例子完全同构，连字段名都一样。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Challenge 原页面只有验收表和六行 Directions。本页 1.1 到 1.9 的操作步骤以 Journey map 链接的四篇官方文档为主要依据，文档没写、按 Pega Platform '25 App Studio 标准行为补写的放在紫色"补充"框里，共 4 处：
+    补充一（1.2）Picklist 的选项在哪里配、Display as 在哪里选；补充二（1.3）字段名和表达式里属性名的对应规则；补充三（1.4）Records 标签页录入时 Boolean 和 Picklist 列长什么样；补充四（1.6）Data reference 字段要选 Data Page 时怎么选。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Design the Data Model <span class="en">设计数据模型</span></h2>
+  <div class="meta">对应 Task 1 · 约 30 分钟 · 原页面小节：Acceptance Criteria / Directions · 涉及模块：09 Capturing and presenting data、10 The Data Model、11 Creating a data relationship
+    <a href="https://academy.pega.com/challenge/designing-data-model/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 只有六行：登录；到 Data 区域给 Customer 加字段；给 Payment information 加字段；到 Assistance Request 的 Data Model 加三个字段。本页拆成 9 步，<b>顺序很重要</b>：先把两个 data object 建完整，再去 Case Type 里引用它们。反过来做，引用时下拉框里选不到对象或字段不全。</p>
+  <div class="box">
+    <b>官方文档里的一句话，解释了为什么是这个顺序</b>
+    Constellation 用<b>自上而下</b>的数据模型：<b>先在应用级 Data Model 里建 data object，再在 Case Type 的 Data Model 里建字段和 data relationship</b>。这和传统 UI"用到哪个属性就临时建一个"的做法不同，要求你在用到数据之前先想清楚结构。本 Challenge 的 1.2 到 1.5 是前一半，1.6 到 1.8 是后一半。
+  </div>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 登录并找到 Data 区域</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Challenge 页面点 <span class="kbd">Log In</span>，等实例初始化，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进入 App Studio。</li>
+    <li>左侧导航栏点 <b>Data</b>。这里列出应用级的全部 data object。</li>
+    <li>确认列表里已有 <b>Customer</b> 和 <b>Payment information</b> 两个对象。Directions 的措辞是"给 Customer data object 添加字段"，说明对象本身已经预先建好，你只需要往里加东西。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Data 区域</b>：App Studio 里管理应用级 data object 的地方。10 模块 Topic 2 讲的 Records 标签页、Topic 4 讲的 Integration Designer 都从这里进。</li>
+    <li><b>应用级 vs Case Type 级</b>：这里建的对象属于整个 GoGoRoad 应用，任何 Case Type 都能引用。Case Type 自己的 Data model 标签页里建的字段则只属于那个 Case Type。本 Challenge 两处都要操作，别混。</li>
+  </ul>
+  <div class="box">
+    <b>如果列表里没有这两个对象</b>
+    点 Data 区域右上角的 <span class="kbd">New</span> 或 <span class="kbd">+ Add</span>，名称分别填 <code>Customer</code> 和 <code>Payment information</code>，数据来源保持默认的本地存储。名称大小写和空格要和验收表一致。
+  </div>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 Customer：六个普通字段</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>点开 <b>Customer</b> 对象，切到 <b>Data model</b> 标签页。</li>
+    <li>点 <span class="kbd">+ Add field</span>，按表一逐个添加。每个字段填两项：<b>Field name</b> 和 <b>Type</b>。</li>
+    <li>先加五个直接的：
+      <ul>
+        <li><code>Account ID</code> → Text (single line)</li>
+        <li><code>Email address</code> → Email</li>
+        <li><code>Enrollment</code> → Boolean</li>
+        <li><code>First name</code> → Text (single line)</li>
+        <li><code>Last name</code> → Text (single line)</li>
+      </ul>
+    </li>
+    <li>再加 <code>Coverage level</code> → Picklist。选中 Picklist 后对话框会展开选项区：<b>Display as</b> 选 <b>Drop-down list</b>，在 Choices 里添加 <code>Gold</code> 和 <code>Standard</code> 两项。</li>
+    <li>每个字段提交前，<b>看一眼 Type 下拉框</b>确认类型没被系统猜错。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">字段</th><th style="width:22%">Field Type</th><th>为什么选它（回到 09 模块）</th></tr>
+    <tr><td>Account ID</td><td>Text (single line)</td><td>账号不做算术运算，用 Text。验收表里它的值还是邮箱，更说明不能用数字类型。</td></tr>
+    <tr><td>Email address</td><td>Email</td><td>动作型控件，运行时显示成链接，且校验必须带 @。</td></tr>
+    <tr><td>Enrollment</td><td>Boolean</td><td>"是否已加入会员"，两种答案，运行时是一个复选框。</td></tr>
+    <tr><td>Coverage level</td><td>Picklist</td><td>预定义的有限选项（Gold / Standard），不让人自由填。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 09 模块的衔接</b>
+    09 模块 1.3 那张"17 种 Simple Field Type"表里，本 Challenge 用到了 Text、Email、Boolean、Picklist、Date only 五种。09 模块特别提醒的"系统靠名字猜类型，提交前要核对"，在这里会真实发生：<code>Email address</code> 大概率被猜成 Email 是对的，但 <code>Account ID</code> 有可能被猜成别的，看一眼再提交。
+  </div>
+  <div class="box extra">
+    <b>补充一：Picklist 的选项在哪里配（官方文档只说"配置 Picklist"，没给对话框细节）</b>
+    按 Pega Platform '25 App Studio 的标准界面，Type 选 Picklist 后，Add field 对话框下方会出现：
+    <ul>
+      <li><b>Display as</b>：Drop-down list（下拉框）、Radio-buttons（单选按钮）、Auto-complete 等几种。Coverage level 选 Drop-down list，1.5 的 Card type 选 Radio-buttons，验收表分别指定了。</li>
+      <li><b>Picklist options / Choices</b>：默认是"Local list"（本地列表），点 <span class="kbd">+ Add</span> 逐个输入选项文本。选项文本本身就是存储值，所以大小写要和验收表一致：<code>Gold</code> 不是 <code>gold</code>。</li>
+      <li>选项来源还可以选 data page 或 Data Record，本 Challenge 不用，保持 Local list。</li>
+    </ul>
+    选项顺序一般不影响判分，但建议按验收表的顺序录，方便核对。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 Customer：计算字段 Full name</h3>
+  <p>这是本 Challenge 唯一需要写表达式的地方，也是最容易出错的一步。官方文档 Creating a calculated field 的步骤如下。</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>仍在 Customer 的 Data model 标签页，点 <span class="kbd">+ Add field</span>。</li>
+    <li>Field name 填 <code>Full name</code>，Type 选 <b>Text (single line)</b>。</li>
+    <li>展开对话框下方的 <b>Advanced</b> 区域，勾选 <b>This is a calculated field (read-only)</b>。官方文档说明：这个复选框<b>只对支持计算的类型显示</b>，Text 支持。</li>
+    <li>勾选后出现 <b>Calculation</b> 区域。在 <b>Function</b> 下拉框里选 <b>Use Expression</b>。</li>
+    <li>在文本框里输入表达式：<code>.FirstName + " " + .LastName</code>。注意中间那个双引号里是<b>一个空格</b>。</li>
+    <li>点 <span class="kbd">Submit</span>，然后 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>计算字段（calculated field）</b>：值不由人填，由系统根据其他字段算出，界面上是只读的。09 模块 Topic 2 讲的三种计算方式里，这里用的是 <b>Expression</b>。</li>
+    <li><b>文本拼接（concatenation）</b>：用 <code>+</code> 把字段引用和加双引号的静态文本连起来。09 模块 2.4 的鉴定公司例子就是这个写法，这里是最简版：两个字段中间夹一个空格。</li>
+    <li><b>Use Expression / Use decision table / Sum of 等</b>：官方文档列出 Function 下拉框的全部选项。表达式适用于所有支持计算的类型；Sum of 这类聚合函数只适用于数字类型，且要有一个 Embedded data 列表做输入。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 11 模块的衔接：为什么 Full name 建在 Customer 对象里而不是 Case Type 里</b>
+    11 模块 1.2 说 data object 可以带"与该对象相关的计算"，并举了 Candidate 对象里"全名 = 名 + 姓"的例子。这个 Challenge 让你亲手做同一件事。建在 Customer 对象里的好处是：<b>任何引用 Customer 的 Case Type 都自动有 Full name</b>，不用每个 Case Type 各算一遍。
+  </div>
+  <div class="box extra">
+    <b>补充二：为什么表达式里写 <code>.FirstName</code> 而字段名是 "First name"</b>
+    这是初学者最容易卡住的地方。按 Pega Platform 的标准行为：
+    <ul>
+      <li>你在 App Studio 填的 <b>Field name</b>（如 "First name"）是<b>显示用的标签</b>，可以有空格。</li>
+      <li>系统同时会生成一个<b>属性标识（property ID）</b>，规则是<b>去掉空格、保留大小写</b>："First name" → <code>FirstName</code>，"Last name" → <code>LastName</code>。</li>
+      <li><b>表达式里引用的是属性标识</b>，前面加点：<code>.FirstName</code>。所以验收表里的表达式和字段名看起来"对不上"，其实是同一个字段的两种写法。</li>
+      <li>输入表达式时敲一个 <code>.</code>，App Studio 会弹出当前对象所有字段的属性标识列表供选择，直接从列表里选比手打更不容易错。这就是 09 模块 2.4 讲的<b>点运算符</b>。</li>
+    </ul>
+    如果你先建了 Full name 再建 First name、Last name，表达式会因为找不到属性而报错。所以 1.2 一定要在 1.3 之前做。
+  </div>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 Customer：录入三条 Data Record</h3>
+  <h4>操作步骤（官方文档 Adding records to a Data Object）</h4>
+  <ol>
+    <li>仍在 Customer 对象里，切到 <b>Records</b> 标签页。</li>
+    <li>点 <span class="kbd">+ Add record</span>，表格里出现一空行，<b>列就是你刚建的字段</b>。</li>
+    <li>按表二逐格填写。三行分别是 Francis James（Standard）、Howard Thomas（Standard）、Jane Mitchell（Gold）。Account ID 和 Email address 两列填同一个邮箱。Enrollment 三行都是 True。</li>
+    <li>点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Data Record</b>：10 模块 Topic 2 的定义，字段与值的唯一组合，即 data object 的一个实例。本地存储时，Records 标签页里的一行就是数据库表里的一行。</li>
+    <li><b>为什么 Customer 要有记录、Payment information 不要</b>：Scenario 说 Customer 的记录是"支持开发阶段测试"的，属于参考数据；信用卡信息每次都由 CSR 现场填，没有可以预先录的清单。这正是 11 模块"Data reference vs Embedded data"判断的数据来源。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 10 模块的衔接：这就是那张"列是字段、行是记录"的表</b>
+    10 模块 2.4 的补充框描述过 Records 标签页的样子。现在你亲眼看到了：<b>1.2 建的每个字段变成一列，1.4 录的每位客户变成一行</b>。而 Full name 这一列是灰色只读的，录完 First name 和 Last name 它自动出现值，这也验证了 1.3 的表达式写对了。
+  </div>
+  <div class="box extra">
+    <b>补充三：Records 标签页里 Boolean 和 Picklist 列长什么样</b>
+    按 Pega Platform '25 的标准表现，录入时各列的控件和字段类型一致：
+    <ul>
+      <li><b>Enrollment（Boolean）</b>：一个复选框，勾上就是 True。验收表写 True，三行都勾。</li>
+      <li><b>Coverage level（Picklist）</b>：一个下拉框，选项就是 1.2 里配的 Gold / Standard。如果这里下拉框是空的，说明 1.2 的 Choices 没保存成功，回去补。</li>
+      <li><b>Email address（Email）</b>：普通输入框，但会校验格式，没有 @ 存不进去。</li>
+      <li><b>Full name（计算字段）</b>：只读，自动填充。如果显示空白，检查 1.3 的表达式。</li>
+    </ul>
+    录完三行后可以点某一行展开看详情，确认 Full name 显示为 "Francis James" 这样带空格的形式。如果显示 "FrancisJames"，是表达式里的 <code>" "</code> 漏了空格。
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 Payment information：三个字段</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>回到 Data 区域，点开 <b>Payment information</b> 对象，切到 <b>Data model</b> 标签页。</li>
+    <li>点 <span class="kbd">+ Add field</span>，按表三添加：
+      <ul>
+        <li><code>Card type</code> → Picklist，<b>Display as 选 Radio-buttons</b>，Choices 加 <code>MasterCard</code>、<code>Visa</code>。</li>
+        <li><code>Card number</code> → Text (single line)。</li>
+        <li><code>Expiration date</code> → Date only。</li>
+      </ul>
+    </li>
+    <li>保存。这个对象<b>不需要录 Data Record</b>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">字段</th><th style="width:22%">Field Type</th><th>为什么选它</th></tr>
+    <tr><td>Card type</td><td>Picklist · Radio-buttons</td><td>只有两个选项时，单选按钮比下拉框少点一次，一眼看全。这是 Display as 的两种样式在同一个 Challenge 里的对比。</td></tr>
+    <tr><td>Card number</td><td>Text (single line)</td><td>卡号不做运算，且可能有前导零，09 模块讲过绝不能用 Integer。</td></tr>
+    <tr><td>Expiration date</td><td>Date only</td><td>只关心哪一天到期，不需要时刻。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>Coverage level 和 Card type 都是 Picklist，为什么一个下拉一个单选？</b>
+    验收表指定了，照做即可。但背后的设计考虑值得记住：<b>选项少（两三个）且需要一眼看全时用 Radio-buttons；选项多或将来会增加时用 Drop-down list</b>。09 模块 Topic 3 讲 View 设计的六个决定里，"用户录入什么类型的值"就包括这种控件样式的选择。
+  </div>
+
+  <!-- 1.6 -->
+  <h3 id="t1-6">1.6 Case Type：Customer ID（Data reference）</h3>
+  <p>两个对象建完，现在切换到<b>Case Type 级别</b>，把它们接到 Assistance Request 上。</p>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>左侧导航点 <b>Case Types</b> → <b>Assistance Request</b> → 顶部切到 <b>Data model</b> 标签页。这里列的是 Case Type 自己的字段。</li>
+    <li>点 <span class="kbd">+ Add field</span>。Field name 填 <code>Customer ID</code>。</li>
+    <li>Type 下拉框往下翻，越过 Text、Date 这些简单类型，选 <b>Data reference</b>。</li>
+    <li>选中后出现 <b>Data object</b> 下拉框，选 <b>Customer</b>。</li>
+    <li>选 <b>Single record</b>（不是 List of records）。</li>
+    <li>如果出现 Data Page 选项，保持默认（见补充四）。提交。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Data reference</b>：官方文档的定义是"存储<b>从选定 Data Page 取回</b>的记录，运行时显示为上下文链接"。也就是说 Data reference 背后一定有一个 Data Page 在取数，这就是 10 模块 Topic 3 讲的那一层。</li>
+    <li><b>为什么是 Data reference</b>：Scenario 原话"因为 Customer 对象包含 Data Record"。客户数据<b>原本就存在</b>（1.4 录的三条），Case 只是从中选一位，不新建。</li>
+    <li><b>为什么是 Single record</b>：一次救援请求只有一位求助的客户。</li>
+    <li><b>字段名叫 Customer ID 而不是 Customer</b>：验收表如此要求。这个命名也提示了 Data reference 的本质：Case 里存的是<b>对某条客户记录的引用（键）</b>，不是把客户信息复制一份进来。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 05 Challenge 的衔接</b>
+    05 里 Create request 那个 Multi-step Form 有一屏叫 <b>Identify customer</b>，当时是空的。现在有了 Customer ID 字段，下一步（14 Challenge Creating Views）就是把它拖进那一屏。运行时 CSR 会看到一个下拉框列出三位客户，选中后 Full name、Coverage level 等自动带出，正是 10 模块机场下拉框的效果。
+  </div>
+  <div class="box extra">
+    <b>补充四：Data reference 字段的 Data Page 选项</b>
+    按 Pega Platform '25 App Studio 的标准行为，Type 选 Data reference 并选定 Customer 对象后，对话框里通常会出现一个 <b>Data page</b>（或 Source）下拉框，默认已选中 Customer 对象的<b>列表型默认 Data Page</b>（10 模块 3.4 补充五讲的三个默认数据页之一，名字形如 <code>D_CustomerList</code>）。
+    本 Challenge 保持默认即可，不用改。这个 Data Page 就是运行时下拉框里那三位客户的来源。如果下拉框为空或只有 "Select"，说明 1.4 的记录没保存成功。
+  </div>
+
+  <!-- 1.7 -->
+  <h3 id="t1-7">1.7 Case Type：Payment information（Embedded data）</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>仍在 Assistance Request 的 Data model 标签页，点 <span class="kbd">+ Add field</span>。</li>
+    <li>Field name 填 <code>Payment information</code>（和 data object 同名，验收表如此要求）。</li>
+    <li>Type 选 <b>Embedded data</b>。</li>
+    <li>Data object 选 <b>Payment information</b>。</li>
+    <li>选 <b>Single record</b>。提交。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Embedded data</b>：官方文档的定义是"保存<b>用户提供的数据</b>，存储在 Case 或工作对象<b>内部</b>"。信用卡信息由 CSR 每次现场填，只属于这次请求，符合定义。</li>
+    <li><b>为什么不是 Data reference</b>：Payment information 对象<b>没有 Data Record</b>，没有可供选择的现成清单。11 模块的判断标准"数据原本存在吗"，答案是不存在，所以用 Embedded data。</li>
+    <li><b>为什么是 Single record</b>：Scenario 里 CSR 收一次付款信息，一张卡。</li>
+    <li><b>字段与对象同名</b>：Case Type 字段 Payment information 和 data object Payment information 是两层不同的东西，允许同名。05 Challenge 里 Enter payment information 的 Process 和 Step 同名，是同一种情况。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>1.6 Customer ID</h4>
+      <p><b>Data reference</b> · Single。客户<b>早就在</b>那三条记录里，Case 指向其中一条。运行时：下拉选择。</p>
+    </div>
+    <div class="card">
+      <h4>1.7 Payment information</h4>
+      <p><b>Embedded data</b> · Single。卡信息<b>当场填</b>，只属于这一次。运行时：三个输入控件（单选、文本、日期）。</p>
+    </div>
+  </div>
+  <p>两个字段并排看：除了 Field Type 不同，其他配置一模一样。这就是本 Challenge 想让你体会的核心差别。</p>
+
+  <!-- 1.8 -->
+  <h3 id="t1-8">1.8 Case Type：Service type（Picklist）</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>仍在 Assistance Request 的 Data model 标签页，点 <span class="kbd">+ Add field</span>。</li>
+    <li>Field name 填 <code>Service type</code>，Type 选 <b>Picklist</b>。</li>
+    <li>Display as 选 <b>Drop-down list</b>。</li>
+    <li>Choices 依次添加 <code>Flat tire</code>、<code>Dead battery</code>、<code>Locked out</code>、<code>Out of gas</code>。</li>
+    <li>提交，然后 <span class="kbd">Save</span> 整个 Case Type。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li>这是 Case Type <b>自己的普通字段</b>，不指向任何 data object。和 1.6、1.7 放在一起，是为了让你分清：<b>不是所有字段都要建成 data relationship</b>。</li>
+    <li>Scenario 只提了两个选项（out of gas、locked out），验收表给了四个。<b>以验收表为准</b>。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 10 模块的衔接：Picklist 还是 Data Record？</b>
+    10 模块 2.2 说 Data Record 可以用来约束字段的可选值。那 Service type 为什么不建成一个 Service type data object 加 Data Record，再用 Data reference 引用？
+    两种做法都可行。<b>Picklist 适合选项少、不带附加属性、很少变的场合</b>；如果将来每种服务要带价格、预计时长等信息，或者要让业务人员自己维护清单，就该升级成 data object 加 Data Record。11 模块 1.5 的"先用简单的，不够再扩展"在这里同样适用。
+  </div>
+
+  <!-- 1.9 -->
+  <h3 id="t1-9">1.9 保存、检查、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>确认 Customer、Payment information 两个对象和 Assistance Request Case Type 都已 <span class="kbd">Save</span>。</li>
+    <li>回到 Data → Customer → Records，确认三行都在，Full name 列有值且带空格。</li>
+    <li>回到 Assistance Request → Data model，确认 Customer ID、Payment information、Service type 三个字段在列表里，类型列分别显示 Data reference、Embedded data、Picklist。</li>
+    <li>回 Challenge 页面按四张验收表逐行核对后提交。</li>
+  </ol>
+  <div class="box extra">
+    <b>常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>Full name 表达式报错"找不到属性"</td><td>First name、Last name 还没建，或建在了别的对象里。先做 1.2 再做 1.3。</td></tr>
+      <tr><td>Full name 显示 "FrancisJames" 没有空格</td><td>表达式里 <code>" "</code> 双引号中间漏了空格。改成 <code>.FirstName + " " + .LastName</code>。</td></tr>
+      <tr><td>Advanced 区域里没有"calculated field"复选框</td><td>Type 选了不支持计算的类型（如 Email、Picklist）。Full name 要选 Text (single line)。</td></tr>
+      <tr><td>Records 标签页里 Coverage level 下拉框是空的</td><td>1.2 的 Picklist Choices 没保存。回 Data model 编辑 Coverage level 补上 Gold、Standard。</td></tr>
+      <tr><td>Case Type 里 Data object 下拉框找不到 Customer</td><td>对象没保存，或建在了错误的位置。回 Data 区域确认对象存在且已 Save。</td></tr>
+      <tr><td>Customer ID 建成了 Embedded data</td><td>类型选错。删掉重建，Type 选 Data reference。验收表按类型判分，改不了类型只能重建。</td></tr>
+      <tr><td>Service type 只加了两个选项</td><td>被 Scenario 的两个例子误导。验收表是四个，补齐 Flat tire、Dead battery。</td></tr>
+      <tr><td>字段名多了或少了空格、大小写不对</td><td>判分按名称精确匹配。<code>Card type</code> 不是 <code>Card Type</code>；<code>Customer ID</code> 的 ID 两个字母都大写。建议从验收表复制。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 自测 -->
+  <h3 id="t1-q">1.10 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么要先在 Data 区域把两个 data object 建完整，再去 Case Type 里加 Data reference 和 Embedded data 字段？</summary>
+    <div class="ans">因为 Constellation 是<b>自上而下</b>的数据模型：先建应用级 data object，再在 Case Type 里引用。反过来做，Case Type 加字段时 Data object 下拉框里选不到对象，或者对象字段不全。</div></details>
+  <details class="quiz"><summary>Q2. Customer ID 为什么用 Data reference，Payment information 为什么用 Embedded data？用 Scenario 原话回答。</summary>
+    <div class="ans">Scenario 原话：<b>"因为 Customer 对象包含 Data Record"</b>，客户数据原本就存在，Case 只是选一位，用 Data reference；<b>"因为 CSR 要往 Payment information 的字段里录数据"</b>，卡信息当场填、只属于这次请求，用 Embedded data。</div></details>
+  <details class="quiz"><summary>Q3. 字段名叫 "First name"，表达式里为什么写 <code>.FirstName</code>？</summary>
+    <div class="ans">Field name 是显示标签，可以有空格；系统会生成一个<b>去掉空格</b>的属性标识 <code>FirstName</code>，<b>表达式引用的是属性标识</b>。输入 <code>.</code> 后从弹出列表里选，比手打更稳。</div></details>
+  <details class="quiz"><summary>Q4. 验收表里 Customer 的 Data Record 为什么没有 Full name 这一列？</summary>
+    <div class="ans">因为 Full name 是<b>计算字段</b>，只读，由 <code>.FirstName + " " + .LastName</code> 自动算出，录记录时不用填、也不能填。录完 First name 和 Last name 它自动出现值。</div></details>
+  <details class="quiz"><summary>Q5.（补充）Coverage level 和 Card type 都是 Picklist，为什么一个显示成下拉框、一个显示成单选按钮？</summary>
+    <div class="ans">验收表分别指定了 <b>Display as: Drop-down list</b> 和 <b>Display as: Radio-buttons</b>。设计上的考虑是：选项只有两三个且要一眼看全用单选按钮；选项多或将来会增加用下拉框。Display as 是 Picklist 字段的一个配置项，不影响存储的值。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Data 区域（App Studio）</td><td>数据区域</td><td>左侧导航的 Data，管理应用级 data object，含 Data model 与 Records 标签页。</td></tr>
+    <tr><td>application-level data object</td><td>应用级数据对象</td><td>建在 Data 区域、所有 Case Type 都能引用的对象；本 Challenge 的 Customer 和 Payment information。</td></tr>
+    <tr><td>Case Type Data Model</td><td>Case Type 数据模型</td><td>Case Type 自己的 Data model 标签页，放它专有的字段和 data relationship。</td></tr>
+    <tr><td>top-down Data Model</td><td>自上而下的数据模型</td><td>Constellation 的做法：先建对象，再在 Case Type 里引用；不临时造属性。</td></tr>
+    <tr><td>Field name</td><td>字段名</td><td>App Studio 里显示的标签，可以有空格，如 First name。</td></tr>
+    <tr><td>property ID</td><td>属性标识</td><td>系统按字段名去空格生成，表达式里引用它，如 <code>.FirstName</code>。</td></tr>
+    <tr><td>calculated field</td><td>计算字段</td><td>勾选 "This is a calculated field (read-only)" 的字段，值由表达式、决策表或函数算出。</td></tr>
+    <tr><td>Use Expression</td><td>使用表达式</td><td>Calculation 区域 Function 下拉框的一个选项，所有可计算类型都支持。</td></tr>
+    <tr><td>concatenation</td><td>字符串拼接</td><td><code>.FirstName + " " + .LastName</code>，静态文本加双引号。</td></tr>
+    <tr><td>Picklist</td><td>下拉选项</td><td>预定义有限选项的字段类型，本 Challenge 用了三次。</td></tr>
+    <tr><td>Display as</td><td>显示方式</td><td>Picklist 的呈现样式：Drop-down list、Radio-buttons 等，不影响存储值。</td></tr>
+    <tr><td>Choices / Local list</td><td>选项 / 本地列表</td><td>Picklist 选项的默认来源，逐个手输。</td></tr>
+    <tr><td>Records 标签页</td><td>记录标签页</td><td>data object 里录 Data Record 的地方，列是字段、行是记录。</td></tr>
+    <tr><td>Data Record</td><td>数据记录</td><td>data object 的一个实例；本 Challenge 录了三位客户。</td></tr>
+    <tr><td>Data reference</td><td>数据引用</td><td>存储从 Data Page 取回的记录的引用；用于 Customer ID。</td></tr>
+    <tr><td>Embedded data</td><td>内嵌数据</td><td>保存用户提供、存在 Case 内部的数据；用于 Payment information。</td></tr>
+    <tr><td>Single record</td><td>单条记录</td><td>本 Challenge 两个 data relationship 都是单条。</td></tr>
+    <tr><td>Data Page</td><td>数据页</td><td>Data reference 背后取数的机制，默认选对象的列表型数据页。</td></tr>
+    <tr><td>contextual link</td><td>上下文链接</td><td>官方文档描述 Data reference 运行时的显示形式。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>应用级 Data model vs Case Type 的 Data model</h4>
+      <p>两个都叫 Data model 标签页，但位置不同。Data → 某对象 → Data model 建的是<b>对象的字段</b>（1.2 到 1.5）；Case Types → 某 Case Type → Data model 建的是<b>Case 自己的字段和 data relationship</b>（1.6 到 1.8）。做错位置判分不认。</p>
+    </div>
+    <div class="card">
+      <h4>Field name vs property ID</h4>
+      <p>"First name" 是给人看的标签，<code>FirstName</code> 是给表达式用的标识。系统去掉空格自动生成。验收表里字段列表用前者，表达式用后者。</p>
+    </div>
+    <div class="card">
+      <h4>Data reference vs Embedded data</h4>
+      <p>问"这份数据原本存在吗"。Customer 有三条现成记录，Case 选一位 → Data reference；卡信息每次新填、只属于这次 → Embedded data。两者其余配置完全一样。</p>
+    </div>
+    <div class="card">
+      <h4>Picklist vs Data Record 约束</h4>
+      <p>都能限制可选值。选项少、无附加属性、很少变 → Picklist（Service type）；选项带属性、要业务维护、会被多处引用 → data object 加 Data Record 再用 Data reference（Customer）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Self-check</span></h2>
+  <p>Challenge 是自动判分的，提交前对着这张清单过一遍。</p>
+
+  <h3>Customer 对象</h3>
+  <ul>
+    <li>☐ Data model 里有 7 个字段：<b>Account ID、Coverage level、Email address、Enrollment、First name、Last name、Full name</b>，类型与表一一致。</li>
+    <li>☐ Coverage level 是 Picklist，Display as 为 <b>Drop-down list</b>，选项恰好 <b>Gold、Standard</b> 两个。</li>
+    <li>☐ Full name 已勾选 calculated field，表达式为 <code>.FirstName + " " + .LastName</code>，双引号里有一个空格。</li>
+    <li>☐ Records 里有 <b>3 行</b>：Francis James、Howard Thomas、Jane Mitchell，Account ID 与 Email address 同为邮箱，Enrollment 全为 True，Coverage level 分别为 Standard、Standard、Gold。</li>
+    <li>☐ Records 里 Full name 列自动显示为带空格的全名。</li>
+  </ul>
+
+  <h3>Payment information 对象</h3>
+  <ul>
+    <li>☐ Data model 里有 3 个字段：<b>Card type、Card number、Expiration date</b>。</li>
+    <li>☐ Card type 是 Picklist，Display as 为 <b>Radio-buttons</b>，选项恰好 <b>MasterCard、Visa</b>。</li>
+    <li>☐ Expiration date 是 <b>Date only</b>，不是 Date &amp; time。</li>
+    <li>☐ 没有录 Data Record（不需要）。</li>
+  </ul>
+
+  <h3>Assistance Request Case Type</h3>
+  <ul>
+    <li>☐ Data model 里新增 3 个字段：<b>Customer ID、Payment information、Service type</b>。</li>
+    <li>☐ Customer ID 类型是 <b>Data reference</b>，Data object 为 Customer，<b>Single record</b>。</li>
+    <li>☐ Payment information 类型是 <b>Embedded data</b>，Data object 为 Payment information，<b>Single record</b>。</li>
+    <li>☐ Service type 是 Picklist，Display as 为 Drop-down list，选项恰好 <b>Flat tire、Dead battery、Locked out、Out of gas</b> 四个。</li>
+    <li>☐ 三处都已点 Save，没有未保存提示。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    判分对大小写和空格敏感。这次容易错的：<b>Customer ID</b>（ID 全大写）、<b>Card type</b>（type 小写）、<b>MasterCard</b>（中间 C 大写、无空格）、<b>Email address</b>（address 小写）、<b>Dead battery</b>（battery 小写）。Picklist 选项文本同样精确匹配。建议全部从验收表复制粘贴。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>。本 Challenge 的 1.6 和 1.7 就是那个模块两个用例的 GoGoRoad 版，连字段名 Payment information 都相同。</li>
+    <li><b>路线上的下一项</b>：<a href="13.Application-user-interface-design.html">13. Module "Application user interface design"</a>（5 Topics，1 h 10 min）。数据模型建好了，接下来讲怎样把这些字段摆成好用的界面。再之后是 <a href="14.Creating-Views.html">14. Challenge "Creating Views"</a>，把本次建的 Customer ID、Payment information、Service type 拖进 05 Challenge 留下的那几屏空 View。</li>
+    <li><b>本 Challenge 所属 Mission</b>：System Architect v8。</li>
+    <li><b>关于名称</b>：10 和 11 两个模块页面上推荐的练习分别叫 "Creating a Data Model v5" 和 "Creating data relationships in Views v4"，而路线上这一项叫 "Designing the Data Model (v2)"。本页按路线页的实际链接生成，编号 12。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="09.Capturing-and-presenting-data.html">09. Capturing and presenting data</a>（本次用到的五种 Field Type、"提交前核对类型"、表达式拼接与点运算符），
+      <a href="10.The-Data-Model.html">10. The Data Model</a>（Records 标签页、Data Record 的定义、Data reference 背后的 Data Page），
+      <a href="11.Creating-a-data-relationship.html">11. Creating a data relationship</a>（Data reference 与 Embedded data 的判断标准、对象里带计算的做法），
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（Assistance Request 的生命周期是在那里搭的，本次给它加数据）。</li>
+    <li><b>后续会深入的模块</b>：<a href="13.Application-user-interface-design.html">13. Application user interface design</a> 与 <a href="14.Creating-Views.html">14. Challenge "Creating Views"</a>（把字段放进界面）、<a href="42.Validating-data-against-business-logic.html">42</a> / <a href="43.Validating-data-in-Dev-Studio.html">43</a>（给 Card number、Email address 加校验）、<a href="48.Accessing-sourced-data-in-a-Case.html">48. Accessing sourced data in a Case</a>（Data reference 背后 Data Page 的完整用法）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个 Challenge 步骤多但每步都短，最有价值的是 <b>1.6 和 1.7 并排做</b>时的感受：同样的对话框、同样的 Single record，只换一个 Type，运行时的行为就完全不同。做完后不看本页，试着说出 Customer ID 和 Payment information 各用什么类型、为什么，能说出来这一段数据模块就全部串起来了。
+    <br>顺手多做一步：做完验收要求后，打开 Assistance Request 的 Life Cycle，点 Identify customer 那一屏的 <span class="kbd">Configure View</span>，把 Customer ID 拖进去，Preview 跑一遍，看下拉框里出现三位客户、选中后 Full name 自动带出。这就是 14 Challenge 要做的事，提前看一眼效果，理解会深很多。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Designing the Data Model」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Designing an approval Process</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Designing an approval Process</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="17.Designing-an-approval-Process.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Work approval</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 承認のポイントとは</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Approve/Reject ステップの 2 つの設定</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Routing：誰が承認するか</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Routing notifications：メールとモバイルでの承認</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Flow：承認した後、却下した後</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Designing an approval Process</h1>
+  <div class="cn">承認プロセスを設計する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>Approve/Reject ステップはもう一度使っています。05 の Challenge の Validate request がそれで、そのときは「却下されたら Approval Rejection に移る」ことしか設定しませんでした。このモジュールでは、それを<b>ひととおり全部</b>扱います。承認のステップで設定するのは<b>3 つのこと</b>です：<b>誰が承認するか（Routing）</b>、<b>どのチャネルで承認するか（Notifications）</b>、<b>承認または却下の後にケースがどこへ行くか（Flow）</b>。学び終えると、承認は特別なものではなく、「ルーティング + ステータス + 遷移」というすでに学んだ 3 つの概念の組み合わせにすぎないとわかります。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>プロセスの中での Approve/Reject ステップの用途を説明できる。</li>
+    <li>プロセスに Approve/Reject ステップを設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/designing-approval-process/v8/in/96211" target="_blank">Module: Designing an approval Process (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Work approval</td><td><a href="https://academy.pega.com/topic/work-approval/v7/in/96211/66676" target="_blank">Topic: Work approval (v7)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Work approval / The Approve/Reject step / Routing / Routing notifications / Flow</span></td><td>10 min</td></tr>
+    <tr><td>1.5 Flow の選択肢の完全な表</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/requesting-approval-users.html" target="_blank">Requesting approval from users</a>（公式ドキュメント。05 の Challenge のときに取得。Flow タブの 6 つの組み合わせを 1 つずつ列挙）</td><td>—</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>原ページの例は<b>機器のアップグレードの申請</b>です。社員が申請し、マネージャーが承認または却下します。1 つの Approve/Reject ステップが下の真ん中の四角で、3 つの設定面があります。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">社員が申請を送信</div><div class="who">Collect information ステップ</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Approve/Reject ステップ</div><div class="who">3 つの設定面</div><ul><li><b>Routing</b>：誰が承認するか（16 モジュールの 4 つの選択肢）</li><li><b>Notifications</b>：メール / モバイルでも承認できる</li><li><b>Flow</b>：承認したらどこへ、却下したらどこへ</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">承認</div><div class="who">Continue → Fulfillment ステージ</div></div>
+  </div>
+  <div class="flow">
+    <div class="st" style="visibility:hidden"></div>
+    <div class="arrow" style="visibility:hidden">→</div>
+    <div class="st" style="visibility:hidden"></div>
+    <div class="arrow">↘</div>
+    <div class="st res"><div class="name">却下</div><div class="who">Resolve → ステータス Resolved-Rejected（既定）</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>05、15、16 とのつながり：すでに学んだ 3 つの概念の組み合わせ</b>
+    <b>Routing</b> は <a href="16.Routing-Assignments-to-users.ja.html">16 モジュール</a>の Route to そのものです。<b>Flow</b> の Continue / Change Stage / Resolve は <a href="02.Defining-a-Case-Lifecycle.ja.html">02 モジュール</a>のステージの遷移、Set status は <a href="15.User-guidance.ja.html">15 モジュール</a>の Case Status です。<a href="05.Building-a-Case-Life-Cycle.ja.html">05 の Challenge</a> の Validate request では、Flow の却下の分岐をすでに設定しています。このモジュールは、それらを 1 つのステップの中に置くだけです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」枠の内容は、原ページがスクリーンショットやインタラクティブな図で示していて、文章には直接書かれていない知識で、Pega Platform '25 の App Studio の標準的な動作から補足しています。このページには 2 か所あります：
+    補足 1（1.4）メールでの承認とモバイルでの承認の設定場所、つまり原ページの「縦線をドラッグ」で 2 つの設定を比べる図、補足 2（1.5）承認者が実行時に見るフォームの見た目。
+    1.5 の Flow の 6 つの組み合わせは、05 の Challenge のときに取得した公式ドキュメントによるもので、原文の根拠として扱います。1 か所のオンラインの小テスト（Check your knowledge）は、このページの確認テストで代わりにしています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Work approval <span class="en">作業の承認</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Work approval / The Approve/Reject step / Routing / Routing notifications / Flow
+    <a href="https://academy.pega.com/topic/work-approval/v7/in/96211/66676" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 承認のポイントとは</h3>
+  <div class="box tip">
+    <b>定義</b>
+    <b>Case approval（ケースの承認）</b>は、ライフサイクルの中の 1 つのポイントで、そこで<b>1 人または複数のユーザーが、そのケースを承認するか却下するかを決めます</b>。
+  </div>
+  <p>原ページの例は節全体を通じて同じです：社員が<b>機器のアップグレードの申請（Equipment upgrade request）</b>を送信すると、申請はマネージャーに届き、マネージャーが承認または却下します。</p>
+  <p>モジュールの紹介文では、承認の価値は<b>業務の信頼性と説明責任（reliability and accountability）を高める</b>ことだと述べています。誰が承認したか、いつ承認したか、何を承認したかが、すべてケースに残ります。</p>
+
+  <h3 id="t1-2">1.2 Approve/Reject ステップの 2 つの設定</h3>
+  <ul>
+    <li>Pega では <b>Approve/Reject ステップ</b>を使って承認を設定します。</li>
+    <li>設定では 2 つのことを定義します：<b>誰が承認を割り当てられるか</b>、そして<b>承認または却下の後にケースがどう進むか</b>。</li>
+    <li>画面ではこれが、このステップの 2 つの設定の領域 <b>Routing（ルーティング）</b>と <b>Flow（フロー）</b>に対応します。原ページのスクリーンショットは、Approve/Reject ステップを含む機器のアップグレードのライフサイクルです。</li>
+  </ul>
+  <p>原ページの本文では 3 つ目の領域 <b>Routing notifications</b> も扱っており、承認者がログインしなくても承認できるようにします。そこで、このページでは 3 つの領域に分けて説明します。</p>
+  <div class="box tip">
+    <b>05 とのつながり：このステップは作ったことがある</b>
+    <a href="05.Building-a-Case-Life-Cycle.ja.html">05 の Challenge</a> の 1.4 で Validation ステージに加えた Validate request information が Approve/Reject ステップです。そのときは Route to には触れず、Flow は If rejected → Change Stage → Approval Rejection しか設定しませんでした。このページの 1.3 で Routing を補い、1.5 で Flow をひととおり扱います。
+  </div>
+
+  <h3 id="t1-3">1.3 Routing：誰が承認するか</h3>
+  <p>承認は、<b>特定のユーザーのワークリスト</b>、<b>ワークキュー</b>に割り当てることも、<b>業務ロジックで</b>独自の条件に沿って割り当てることもできます。3 つのやり方は、16 モジュールの 3 つの選択肢そのものです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">機器のアップグレードの例での場面</th><th style="width:26%">Route to</th><th>タスクがどこに届くか</th></tr>
+    <tr><td><b>この社員のマネージャー</b>が必ず承認する</td><td><b>Specific user</b></td><td>マネージャーの<b>ワークリスト</b></td></tr>
+    <tr><td><b>マネージャーのグループの誰でも</b>承認できる</td><td><b>Work Queue</b></td><td>マネージャーのグループの<b>ワークキュー</b></td></tr>
+    <tr><td><b>機器の種類によって</b>誰が承認するかを決める必要がある</td><td><b>Use business logic</b></td><td>条件によってルーティング</td></tr>
+  </table>
+  </div>
+  <h4>業務ロジックの例</h4>
+  <p>アップグレードする機器を置くために<b>机の改修</b>が必要なら、承認は<b>ファシリティ管理（facilities management）</b>のワークキューに送られます。そうでなければマネージャーのワークキューに送られます。原ページのスクリーンショットは、この business logic の設定ダイアログです。</p>
+  <div class="box tip">
+    <b>16 モジュールとのつながり</b>
+    Approve/Reject ステップの Route to のドロップダウンは、ふつうの Collect information ステップのものと<b>まったく同じ</b>です。4 つの選択肢、下位の選択肢、business logic のダイアログがすべて同じで、<a href="16.Routing-Assignments-to-users.ja.html">16 モジュール</a>の 1.2 から 1.6 を見てください。違いは、このステップが待っているのが「入力」ではなく「承認か却下か」だという点だけです。
+    公式ドキュメントは制限を 1 つ補っています：<b>承認は、アプリケーションにアカウントのある参加者にしかルーティングできない</b>。ある顧客に承認してもらうには、まずその人をアプリケーションに招待する必要があります（<a href="03.Inviting-users-to-an-application.ja.html">03 モジュール</a>）。
+  </div>
+
+  <h3 id="t1-4">1.4 Routing notifications：メールとモバイルでの承認</h3>
+  <p><b>メールでの承認</b>と<b>モバイルでの承認</b>の 2 つの選択肢は、どちらも関係者が<b>アプリケーションに入らなくても</b>ケースを承認または却下できるようにします。</p>
+  <div class="two">
+    <div class="card">
+      <h4>Email approval（メールでの承認）</h4>
+      <p>有効にすると、ケースが承認のステップに来た時点で、アプリケーションが<b>ルーティングで指定されたユーザーにメールを送ります</b>。承認者はメールの中で承認か却下をクリックします。原ページのスクリーンショットは承認の通知メールです。</p>
+    </div>
+    <div class="card">
+      <h4>Mobile approval（モバイルでの承認）</h4>
+      <p>有効にすると、アプリケーションが<b>モバイル端末に承認の通知をプッシュします</b>。承認者はスマートフォンでクリックします。原ページのスクリーンショットはスマートフォンのプッシュ通知です。</p>
+    </div>
+  </div>
+  <div class="box extra">
+    <b>補足 1：この 2 つはどこで有効にするか（原ページではここが「縦線をドラッグ」でメールの設定とモバイルの設定を比べる図）</b>
+    05 の Challenge のときに取得した公式ドキュメント Requesting approval from users と、Pega Platform '25 の標準的な画面によると：
+    <ul>
+      <li>Approve/Reject ステップを選ぶと、プロパティパネルの <b>General</b> タブで、Route to の下に <b>Enable approval from</b> という項目があり、ドロップダウンで <b>Email</b>、<b>Mobile</b> にチェックを入れられます（両方も可）。</li>
+      <li>Email にチェックを入れると、メールの内容の設定が開きます。宛先は既定で Route to の結果に従い、<b>件名</b>と<b>本文</b>を編集できます。本文にはケースのフィールドを差し込め、メールの下部には Approve / Reject の 2 つの操作リンクが自動で付きます。</li>
+      <li>Mobile にチェックを入れると、プッシュ通知の文を設定します。前提として、アプリケーションにモバイルのチャネルが設定されている必要があり、ふつうの練習用のインスタンスでは選択肢が見えるだけで、実際のプッシュは届きません。</li>
+      <li>メールでの承認も、練習用のインスタンスではメールサーバーが設定されていないので送れません。この 2 つにはルートの後のほうに専用の Challenge がないので、場所を知っておけば十分です。</li>
+    </ul>
+    原ページの「縦線をドラッグ」の左右は、Email にチェックを入れて開くメールの設定の領域と、Mobile にチェックを入れて開くプッシュの設定の領域です。
+  </div>
+
+  <h3 id="t1-5">1.5 Flow：承認した後、却下した後</h3>
+  <p><b>Flow</b> を定義して、承認と却下の<b>結果</b>を設定します。原ページのルール：</p>
+  <div class="two">
+    <div class="card">
+      <h4>If approved（承認された）</h4>
+      <ul>
+        <li><b>ふつうは Continue</b> で、ケースはそのまま先に進みます。</li>
+        <li><b>Change Stage</b> にして、指定したステージに移ることもできます。</li>
+        <li>Case Status を<b>必要に応じて</b>変えることもできます。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>If rejected（却下された）</h4>
+      <ul>
+        <li><b>Resolve</b>（自動でケースを終える）、<b>Continue</b>（続ける）、<b>Change Stage</b>（指定したステージに移る）にできます。</li>
+        <li><b>既定</b>：却下されると Case Status が <b>Resolved-Rejected</b> になります。</li>
+      </ul>
+    </div>
+  </div>
+  <p>原ページの例：マネージャーが機器のアップグレードを<b>承認</b>すると、ケースは続けて <b>Fulfillment</b> ステージに入ります。マネージャーが<b>却下</b>すると、ケースは <b>Resolved-Rejected</b> のステータスで終わります。</p>
+
+  <h4>Flow タブのすべての組み合わせ（公式ドキュメント）</h4>
+  <p>05 の Challenge のときに取得したドキュメント Requesting approval from users は、Flow タブの選択肢を 1 つずつ列挙しており、原ページより網羅的です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">分岐</th><th style="width:26%">選択肢</th><th>設定項目</th><th>典型的な使い方</th></tr>
+    <tr><td rowspan="2"><b>If approved then</b></td><td><b>Continue</b></td><td>Set status は任意</td><td>最もよくある使い方で、次のステップ / 次のステージに入る</td></tr>
+    <tr><td><b>Change Stage</b> → To</td><td>移る先のステージを選び、Set status は任意</td><td>承認後に途中の段階を飛ばす</td></tr>
+    <tr><td rowspan="3"><b>If rejected then</b></td><td><b>Continue</b></td><td><b>Set status</b></td><td>却下されてもプロセスを続ける必要がある。例：申請者に直してもらって再提出させる</td></tr>
+    <tr><td><b>Change Stage</b> → To</td><td>移る先のステージを選び、<b>Set status</b></td><td>Alternate Stage に移って却下を処理する（05 の Challenge のやり方）</td></tr>
+    <tr><td><b>Resolve</b></td><td><b>Set status</b>（既定は Resolved-Rejected）</td><td>却下したらそのままケースを終える（原ページの例）</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>公式ドキュメントの 2 つの記述</b>
+    <ul>
+      <li>承認の分岐の Set status は<b>任意</b>です。却下の分岐の 3 つの選択肢では、どれも<b>ステータスの設定</b>が必要です。</li>
+      <li><b>Approve/Reject ステップを加えると、ライフサイクルに Alternate Stage が 1 つ自動で作られます。</b>05 の Challenge の Approval Rejection はこれが出どころです。</li>
+    </ul>
+  </div>
+  <div class="box tip">
+    <b>15 モジュールとのつながり：Set status は Case Status そのもの</b>
+    Flow の Set status は <a href="15.User-guidance.ja.html">15 モジュール</a>で扱った Case Status そのもので、値はやはり Pending- / Resolved- の接頭辞の仕組みを使います。却下の分岐で既定になる Resolved-Rejected は、15 モジュールの表にある標準の後ろの部分の 1 つです。
+  </div>
+  <div class="box extra">
+    <b>補足 2：承認者が実行時に見るもの</b>
+    Pega Platform '25 の Constellation の標準的な表示では、Approve/Reject ステップのフォームとふつうのフォームの違いは<b>下部のボタン</b>にあります：
+    <ul>
+      <li>Submit ではなく、<span class="kbd">Approve</span> と <span class="kbd">Reject</span> の 2 つのボタンがあります。</li>
+      <li>ボタンの上には<b>備考欄</b>があり、承認者は理由を書けます。書いた内容はケースの履歴に入ります。<a href="14.Creating-Views.ja.html">14 の Challenge</a> の Scenario には、マネージャーが「理由を書く」とありましたが、使うのはこれで、フィールドを別に加える必要はありません。</li>
+      <li>フォームの本体の領域には、Configure user action で設定した内容が表示されます。14 で埋め込んだ Request review がここに読み取り専用で表示されます。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Case approval とは何ですか？どの種類のステップで設定しますか？</summary>
+    <div class="ans">ライフサイクルの中で、<b>1 人または複数のユーザーが</b>ケースを<b>承認するか却下するかを決める</b>ポイントです。<b>Approve/Reject ステップ</b>で設定します。</div></details>
+  <details class="quiz"><summary>Q2. Approve/Reject ステップを設定するときに定義する 2 つのことは何ですか？どの 2 つの設定の領域に対応しますか？</summary>
+    <div class="ans"><b>誰が承認を割り当てられるか</b>（Routing）、そして<b>承認または却下の後にケースがどう進むか</b>（Flow）です。</div></details>
+  <details class="quiz"><summary>Q3. 承認はどの 3 種類の送り先にルーティングできますか？「机の改修が必要ならファシリティ管理へ、そうでなければマネージャーへ」はどれを使いますか？</summary>
+    <div class="ans"><b>特定のユーザーのワークリスト、ワークキュー、業務ロジック</b>です。机の改修の例は <b>Use business logic</b> で、条件によってどのワークキューに行くかを決めます。</div></details>
+  <details class="quiz"><summary>Q4. 却下の分岐にはどの 3 つの選択肢がありますか？既定のステータスは何ですか？</summary>
+    <div class="ans"><b>Resolve、Continue、Change Stage</b> です。既定では、却下されるとステータスが <b>Resolved-Rejected</b> になります。</div></details>
+  <details class="quiz"><summary>Q5.（補足）メールでの承認とモバイルでの承認に共通する価値は何ですか？どこで有効にしますか？</summary>
+    <div class="ans">承認者が<b>アプリケーションにログインしなくても</b>承認または却下できることです。Approve/Reject ステップのプロパティパネルの General タブの <b>Enable approval from</b> で、Email か Mobile にチェックを入れます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Case approval</td><td>ケースの承認</td><td>ライフサイクルの中で、1 人または複数のユーザーが承認か却下を決めるポイント。</td></tr>
+    <tr><td>Approve/Reject Step</td><td>承認のステップ</td><td>承認を設定するためのステップの種類で、アサインメントに属する。加えると Alternate Stage が 1 つ自動で作られる。</td></tr>
+    <tr><td>Routing（承認の）</td><td>ルーティング</td><td>誰が承認するかを決める：ワークリスト、ワークキュー、または業務ロジック。16 モジュールと同じ。</td></tr>
+    <tr><td>Flow</td><td>フロー</td><td>ステップのプロパティパネルのタブで、承認と却下の後にケースがどこへ行くかを定義する。</td></tr>
+    <tr><td>If approved then / If rejected then</td><td>承認の後 / 却下の後</td><td>Flow タブにある 2 つのドロップダウン。</td></tr>
+    <tr><td>Continue</td><td>続行</td><td>ケースが次のステップに進む。どちらの分岐でも選べる。</td></tr>
+    <tr><td>Change Stage</td><td>ステージの変更</td><td>指定したステージに移る。どちらの分岐でも選べる。却下のときはよく Alternate Stage に移る。</td></tr>
+    <tr><td>Resolve</td><td>解決</td><td>却下の分岐でだけ選べ、ケースがそのまま終わる。</td></tr>
+    <tr><td>Set status</td><td>ステータスの設定</td><td>承認の分岐では任意、却下の分岐では必須。既定は Resolved-Rejected。</td></tr>
+    <tr><td>Enable approval from</td><td>承認のチャネルの有効化</td><td>General タブで Email / Mobile にチェックを入れる場所。</td></tr>
+    <tr><td>Email approval</td><td>メールでの承認</td><td>ケースが承認のステップに来たらメールを送り、メールの中で直接承認または却下する。</td></tr>
+    <tr><td>Mobile approval</td><td>モバイルでの承認</td><td>スマートフォンに通知をプッシュし、スマートフォンで直接承認または却下する。</td></tr>
+    <tr><td>reliability and accountability</td><td>信頼性と説明責任</td><td>モジュールの紹介文にある承認の価値：誰が承認したか、何を承認したかがすべて記録に残る。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Routing vs Flow</h4>
+      <p>Routing は「入ってくる前」、つまりタスクを誰に送るかを扱います。Flow は「出ていった後」、つまり承認または却下の後にケースがどこへ行くかを扱います。片方は General タブ、もう片方は Flow タブにあります。</p>
+    </div>
+    <div class="card">
+      <h4>却下のときの Resolve vs Change Stage</h4>
+      <p>Resolve は却下したらケースを終えるもので、ステータスは Resolved-Rejected になり、「通らなければそこで終わり」の場合に向いています。Change Stage は Alternate Stage に移って後始末（顧客への通知、理由の記録）をするもので、05 の Challenge で使ったのはこちらです。</p>
+    </div>
+    <div class="card">
+      <h4>承認の分岐の Set status vs 却下の分岐の Set status</h4>
+      <p>承認の分岐のものは任意で、ふつうは設定せず、後のステージにステータスを更新させます。却下の分岐のものは必須で、既定は Resolved-Rejected です。</p>
+    </div>
+    <div class="card">
+      <h4>Approve/Reject ステップ vs ふつうの Collect information ステップ</h4>
+      <p>Routing はまったく同じです。違いはフォームの下部で、片方は Approve / Reject の 2 つのボタン + 備考欄、もう片方は Submit です。さらに Flow タブと Enable approval from が増えます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で作った練習問題で、場面を新しく<b>会社の出張申請</b>にしています。社員が申請し、直属のマネージャーが承認し、海外出張はさらにコンプライアンス部門の承認が必要です。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 出張申請はマネージャーの承認が必要です。Assistance Request のようなライフサイクルで、このステップには何のステップを使いますか？加えるとライフサイクルに何が増えますか？</summary>
+    <div class="ans"><b>Approve/Reject ステップ</b>を使います。加えるとシステムが<b>Alternate Stage を 1 つ自動で作り</b>、却下の道を受け止めます（05 の Challenge では Approval Rejection という名前）。</div></details>
+  <details class="quiz"><summary>2. 「その社員の直属のマネージャーが必ず承認する」とき、Routing はどう設定しますか？</summary>
+    <div class="ans"><b>Route to: Specific user</b> で、下位の選択肢で<b>前のステップの操作者のレポート先マネージャー</b>を選びます。タスクはマネージャーのワークリストに入ります。</div></details>
+  <details class="quiz"><summary>3. 海外出張はコンプライアンス部門が承認し、国内出張はマネージャーが承認します。どう設定しますか？</summary>
+    <div class="ans"><b>Use business logic</b> です。条件「行き先 = 海外」→ コンプライアンス部門のワークキュー、Otherwise → マネージャー。原ページの「机の改修が必要ならファシリティ管理へ、そうでなければマネージャーへ」と同じパターンです。</div></details>
+  <details class="quiz"><summary>4. マネージャーが承認したらケースは「チケット手配」のステージに入り、却下したらそのまま終わります。Flow はどう設定しますか？ステータスは？</summary>
+    <div class="ans">If approved then は <b>Continue</b>（チケット手配のステージが次のステージのとき）か <b>Change Stage → チケット手配</b>。If rejected then は <b>Resolve</b> で、Set status は既定の <b>Resolved-Rejected</b> のままにします。</div></details>
+  <details class="quiz"><summary>5. 会社は、却下されたら直ちに終えるのではなく、社員が直して再提出できるようにしたいと考えています。Flow はどう変えますか？</summary>
+    <div class="ans">If rejected then を <b>Change Stage</b> に変え、To で修正を扱う Alternate Stage を選びます（そこに Change Stage の自動のステップを置いて承認に戻す）。あるいは <b>Continue</b> を選んで、プロセスを修正のステップに進めます。どちらも <b>Set status</b> が必要で、例えば Pending-Revision にします。</div></details>
+  <details class="quiz"><summary>6. マネージャーは一年中出張していて、メールで直接承認したいと考えています。どこで有効にしますか？練習用のインスタンスでメールは届きますか？</summary>
+    <div class="ans">Approve/Reject ステップのプロパティの General タブの <b>Enable approval from</b> で <b>Email</b> にチェックを入れます。練習用のインスタンスにはメールサーバーが設定されていないので<b>届きません</b>。場所を知っておけば十分です。</div></details>
+  <details class="quiz"><summary>7. 正誤問題：Approve/Reject ステップの Route to の選択肢はふつうのステップより少なく、ワークリストとワークキューしかない。</summary>
+    <div class="ans"><b>誤り</b>です。選択肢はまったく同じで、Current user、Specific user、Work Queue、Custom、Use business logic です。原ページが挙げている 3 つ（ワークリスト、ワークキュー、業務ロジック）は、承認の場面でよく使う 3 つにすぎません。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="16.Routing-Assignments-to-users.ja.html">16. Routing Assignments to users</a>。このページの 1.3 の Routing は、そこでの 4 つの選択肢と business logic のダイアログをそのまま使っており、繰り返し説明はしていません。</li>
+    <li><b>ルートの次の項目</b>：<a href="18.Cascading-approvals.ja.html">18. Module "Cascading approvals"</a>（1 Topic、15 min）。1 段階の承認では足りないときにどうするか：金額に応じて段階的に上へ承認していく、あるいは複数の部門が順に承認する。このモジュールの Flow がその土台で、Approvers の領域を Single から Cascading に変えるとそのモジュールに入ります。</li>
+    <li><b>このモジュールのページでおすすめされている Challenge</b>：Approving work v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>ルート表にこの Challenge はない</b>
+        System Architect v8 のルートでは、17 の次はすぐ 18 モジュールで、Approving work はこのモジュールが属するほかの Mission のものです。練習したい場合は Academy で検索して自分でやってみてください。このディレクトリでは番号を付けません。ルートの中で本当に承認を練習するのは <a href="25.Streamlining-Case-Workflows.ja.html">25. Challenge "Streamlining Case Workflows"</a> です。
+      </div>
+    </li>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（Validate request information がこのステップ。そこで If rejected → Change Stage → Approval Rejection を設定し、このページが参照している公式ドキュメントも取得した）、
+      <a href="14.Creating-Views.ja.html">14. Creating Views</a>（承認フォームに埋め込んだ Request review。マネージャーが承認する前に見るのはこれ）、
+      <a href="15.User-guidance.ja.html">15. User guidance</a>（Flow の Set status で使うステータスの値の仕組み。Resolved-Rejected は標準の後ろの部分）、
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（Change Stage と Alternate Stage、Resolve the case の 3 つの遷移の選択肢）、
+      <a href="03.Inviting-users-to-an-application.ja.html">03. Inviting users to an application</a>（承認はアプリケーションにアカウントのある人にしかルーティングできない）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="18.Cascading-approvals.ja.html">18. Cascading approvals</a>（多段階の承認）、<a href="19.Completing-work-on-time.ja.html">19</a> / <a href="20.Escalating-late-work.ja.html">20</a>（承認を長く待ちすぎたときの SLA とエスカレーション）、<a href="21.Sending-emails-during-Case-processing.ja.html">21. Sending emails during Case processing</a>（承認以外のメール通知）、<a href="25.Streamlining-Case-Workflows.ja.html">25. Challenge "Streamlining Case Workflows"</a>（このページの 1.3 の Routing を実際にやってみる：Validate request をマネージャーのキューにルーティング）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールは 15 分です。いちばんよい学び方は、<b>05 の Challenge の Validate request のプロパティパネルを上から下までひととおりクリックしてみる</b>ことです。General タブで Route to と Enable approval from を見て、Flow タブで If approved / If rejected の 2 つのドロップダウンとそれぞれの Set status を見ます。どの項目も、このページのどこかの節に対応しています。見終わったら Route to を Work Queue に変えてマネージャーのキューを選び、Preview で承認のステップまで進めてから、マネージャーのアカウントに切り替えて Work Queues のページでタスクを引き受け、Reject をクリックして理由を書きます。ケースが Approval Rejection に移り、ステータスが変わったかを確かめましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Designing an approval Process」モジュール (v8) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

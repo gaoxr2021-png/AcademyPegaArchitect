@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Routing Assignments to users</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Routing Assignments to users</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="16.Routing-Assignments-to-users.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Routing work</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要路由</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 四个 Route to 选项总览</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Current user</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Specific user 与 Worklist</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Work Queue 与 Work Group</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Business logic 条件路由</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Routing Assignments to users</h1>
+  <div class="cn">把任务路由给用户 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 25 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>05 Challenge 里每个 Step 的属性面板都有一项 <b>Route to</b>，当时让你保持默认 Current user 别动。15 模块又说 Case 处于 Pending 时"在等某个人"。那么，<b>这个人到底是谁、系统怎么把任务送到他手上？</b>这就是本模块要回答的问题。
+  答案是 Route to 的四个选项：<b>Current user、Specific user、Work Queue、Business logic</b>，以及两个装任务的容器：<b>Worklist（个人的）</b>和 <b>Work Queue（团队的）</b>。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说出把任务分派和路由给用户的价值。</li>
+    <li>区分 Worklist 和 Work Queue。</li>
+    <li>把任务路由给一个或多个用户。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/routing-assignments-users/v8/in/96211" target="_blank">Module: Routing Assignments to users (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Routing work</td><td><a href="https://academy.pega.com/topic/routing-work/v7/in/96211/66656" target="_blank">Topic: Routing work (v7)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Routing work / Routing options（含 Current user、Specific user、Work Queue、Business logic 四段）</span></td><td>15 min</td></tr>
+    <tr><td>1.2 Route to 面板的完整选项</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-multi-step-form-stage.html" target="_blank">Adding a Multi-Step Form to a Stage</a>（官方文档，Route to 列表逐项说明，05 Challenge 时抓取）</td><td>—</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>原页面的例子是<b>报销单</b>：员工建单、经理审批、薪酬部门付款。三个角色接力做同一个 Case，每一步的 Route to 选法不同。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">① 员工填报销单</div><div class="who">Route to: <b>Current user</b></div><ul><li>谁发起谁填，任务留在自己手里</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② 经理审批</div><div class="who">Route to: <b>Specific user</b></div><ul><li>进入这位经理的 <b>Worklist</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ 薪酬部门付款</div><div class="who">Route to: <b>Work Queue</b></div><ul><li>进入薪酬组的 <b>Work Queue</b>，组里任何人都能领</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">特殊情况</div><div class="who">Route to: <b>Business logic</b></div><ul><li>按条件决定送去哪个队列</li></ul></div>
+  </div>
+
+  <h4>一张决策表：先问"谁能做"</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:38%">这一步谁能做？</th><th style="width:22%">Route to 选项</th><th>任务落到哪里</th></tr>
+    <tr><td>刚做完上一步的那个人接着做</td><td><b>Current user</b></td><td>当前用户，不换手</td></tr>
+    <tr><td>必须是<b>某一个特定的人</b></td><td><b>Specific user</b></td><td>那个人的 <b>Worklist</b></td></tr>
+    <tr><td>某个团队里<b>任何人</b>都行</td><td><b>Work Queue</b></td><td>团队的 <b>Work Queue</b>，有人来领</td></tr>
+    <tr><td>要<b>看情况</b>决定送给谁</td><td><b>Business logic</b></td><td>按条件路由到不同的人或队列</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>和 03 模块的衔接：Work Queue 在那里就见过</b>
+    <a href="03.Inviting-users-to-an-application.html">03 模块</a>说新建一个 Persona 时系统自动创建一个 Work Queue，还提到它的旧名字 Workbasket。当时不知道这个队列有什么用；本模块告诉你：<b>Route to 选 Work Queue 时，任务就掉进这个队列，该 Persona 的人都能领。</b>
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过截图或交互图表达、文字里没有直接写出的知识点，按 Pega Platform '25 App Studio 的标准行为补写。本页共 3 处：
+    补充一（1.4）用户在门户里从哪里看到 Worklist 和 Work Queue；补充二（1.5）Work Group 与 Work Queue 在 Dev Studio 里的对应名称，以及经理转派任务的操作；补充三（1.6）Business logic 配置对话框的结构，也就是原页面"拖动竖线"对比一条条件与多条条件的那张图。
+    1.2 的 Route to 完整选项来自 05 Challenge 时抓取的官方文档，算原文依据。两处在线小测（Check your knowledge）已用本页自测题替代。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Routing work <span class="en">路由工作</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Routing work / Routing options
+    <a href="https://academy.pega.com/topic/routing-work/v7/in/96211/66656" target="_blank">原页面 ↗</a></div>
+
+  <p>模块只有一个 Topic，本页把它拆成六个小节：先讲为什么，再逐个讲四种路由方式。</p>
+
+  <h3 id="t1-1">1.1 为什么要路由</h3>
+  <ul>
+    <li>当一个 Case <b>不止一个 operator（操作员）</b>参与时，你在建模 Process 的时候就要定义<b>每个 Assignment 由谁来做</b>。</li>
+    <li>精心设计的路由能<b>提高业务效率</b>：Assignment 会送到<b>最有能力完成它的个人或群体</b>手里。</li>
+  </ul>
+  <p>原页面的例子：报销流程里，<b>员工</b>创建报销单，<b>经理</b>审批，<b>薪酬部门</b>付款。三个角色，有的是个人、有的是团队，在同一个 Case 上各做自己那一段。</p>
+  <div class="box tip">
+    <b>和 02 模块的衔接</b>
+    <a href="02.Defining-a-Case-Lifecycle.html">02 模块</a>说划分 Stage 的依据之一是"<b>谁在参与</b>"。路由就是把这个划分落到每个 Step 上：Stage 说这一段大致是谁的，Route to 精确到这一步送给谁。
+  </div>
+
+  <h3 id="t1-2">1.2 四个 Route to 选项总览</h3>
+  <p>Assignment 可以路由给<b>当前用户、特定用户、Work Queue</b>，或<b>用业务逻辑</b>决定。原页面的截图是一个 Review request Assignment 的属性面板里的 Route to 列表。</p>
+  <p>下表把原页面的四个选项和官方文档里的子选项合在一起。子选项来自 05 Challenge 时抓取的文档 Adding a Multi-Step Form to a Stage，那篇文档把 Route to 列表逐项写了：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">Route to 选项</th><th style="width:34%">子选项（官方文档）</th><th>什么时候用</th></tr>
+    <tr><td><b>Current user</b><br>当前用户</td><td>—</td><td>做完上一个 Assignment 的人接着做这一个。</td></tr>
+    <tr><td><b>Specific user</b><br>特定用户</td><td>按<b>用户名</b>、按<b>用户引用字段</b>、按<b>上一步操作者的汇报经理</b>、或按 <b>Case participant</b>（Case 参与者）指定</td><td>必须由某一个人完成。</td></tr>
+    <tr><td><b>Work Queue</b><br>工作队列</td><td>从列表选一个已有队列，或 <b>Define new Queue</b> 现场新建（新队列的组织信息从应用复制）</td><td>团队里任何人都能做。</td></tr>
+    <tr><td><b>Custom</b><br>自定义</td><td>指定一个 Worklist 或一个团队</td><td>上面几种都不合适时的手动指定。原页面没讲，文档里有。</td></tr>
+    <tr><td><b>Use business logic</b><br>业务逻辑</td><td>点 <b>Configure business logic</b> 定义条件</td><td>按可用性、技能、工作量或任何业务条件自动决定送给谁。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 05 / 14 的衔接：那个一直保持默认的 Route to</b>
+    <a href="05.Building-a-Case-Life-Cycle.html">05 Challenge</a> 让你 Validate request 的 Route to 保持 Current user，用 Persona 表达"经理负责"。那只是为了通过判分。真实应用里 Validate request 应该 <b>Route to: Specific user → 上一步操作者的汇报经理</b>，或者 <b>Work Queue → 经理组的队列</b>，否则 <a href="14.Creating-Views.html">14</a> 里配好的审批表单根本不会出现在经理的工作列表里。本页 1.4、1.5 讲的就是这两种做法。
+  </div>
+
+  <h3 id="t1-3">1.3 Current user</h3>
+  <p>如果<b>做完前一个 Assignment 的用户</b>需要接着完成当前任务，就路由给当前用户。</p>
+  <p>这是<b>默认值</b>，也是最常见的情况：Multi-step Form 的几屏都是同一个人填；客户提交申请后系统立刻让他再确认一次。任务不换手，所以<b>不进任何列表</b>，用户直接看到下一屏。</p>
+
+  <h3 id="t1-4">1.4 Specific user 与 Worklist</h3>
+  <ul>
+    <li>如果<b>某一个特定的个人</b>必须完成这个 Assignment，就路由给特定用户。</li>
+    <li><b>Worklist（工作列表）</b>：<b>一个特定用户</b>的全部未完成 Assignment 的列表，<b>按重要性排序</b>。</li>
+    <li>原页面的例子：需要<b>维修经理</b>批准服务请求的 Assignment，路由到维修经理的 Worklist。</li>
+    <li>原页面的截图是 <b>My Work</b> 落地页，显示当前用户的 Worklist。</li>
+  </ul>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>Worklist 是"我的待办"。</b>一个人一份，只有自己看得到，别人不能替我领。
+  </div>
+  <div class="box extra">
+    <b>补充一：用户在门户里从哪里看到这两个列表（原页面这里是 My Work 页的截图）</b>
+    按 Pega Platform '25 Constellation 门户的标准布局：
+    <ul>
+      <li><b>My Work</b>：左侧导航的一项，列出<b>路由给我个人</b>的全部 Assignment，就是我的 Worklist。点一条直接进入该 Step 的表单。</li>
+      <li><b>Work Queues</b>（或队列名）：另一项导航，列出<b>我所属的各个 Work Queue</b> 里的 Assignment。看到合适的点 <b>Get next work</b> 或直接打开，任务就从队列转到我的 Worklist，别人就看不到了。</li>
+      <li>Case 头部的 <b>Assigned to</b> 字段会显示当前这一步在谁手里或在哪个队列里。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-5">1.5 Work Queue 与 Work Group</h3>
+  <p>这一节有两个新词，先分清：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Work Group（工作组）</h4>
+      <p>标识一个<b>跨职能的团队</b>，这个团队<b>用一个 Work Queue 来分派工作</b>。</p>
+      <p>建 Work Group 的目的是<b>在业务范围内共享资源</b>。原页面的例子：Accounting 和 Onboarding 两个 Work Group，成员来自组织的不同部门、不同角色。</p>
+    </div>
+    <div class="card">
+      <h4>Work Queue（工作队列）</h4>
+      <p><b>一组用户</b>的全部未完成 Assignment 的列表，<b>按重要性排序</b>。</p>
+      <p>Assignment <b>一直待在队列里</b>，直到：①与该队列关联的某个用户<b>选中</b>它；或②经理把它<b>转给</b>某个特定用户。</p>
+    </div>
+  </div>
+  <ul>
+    <li><b>什么时候路由到 Work Queue</b>：Work Group 里<b>任何人</b>都能完成这个 Assignment 时。原页面的例子：付款任务路由到薪酬部门的 Work Queue，因为组里任何人都能创建并发送付款。</li>
+    <li><b>一个人可以属于多个组</b>：原页面截图里有一位"共享用户"同时在 Accounting 和 Onboarding 两个组里，他<b>两个 Work Queue 里的任务都看得到</b>。</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%"></th><th>Worklist</th><th>Work Queue</th></tr>
+    <tr><td>属于谁</td><td><b>一个人</b></td><td><b>一组人</b>（一个 Work Group）</td></tr>
+    <tr><td>Route to 选什么</td><td>Specific user</td><td>Work Queue</td></tr>
+    <tr><td>谁能看到</td><td>只有本人</td><td>组里所有人</td></tr>
+    <tr><td>任务怎么开始被做</td><td>本人直接做</td><td>有人<b>领走</b>，或经理<b>转派</b>给某人</td></tr>
+    <tr><td>排序</td><td>按重要性</td><td>按重要性</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>记忆口诀</b>
+    <b>Worklist 是我的待办，Work Queue 是我们的待办池。</b>池子里的任务谁先捞谁做，捞走了就进那个人的 Worklist。
+  </div>
+  <div class="box extra">
+    <b>补充二：Dev Studio 里的对应名，以及经理怎么转派</b>
+    <ul>
+      <li>App Studio 的 <b>Work Queue</b> 在 Dev Studio 里叫 <b>Workbasket</b>（<a href="03.Inviting-users-to-an-application.html">03 模块</a>提过）；<b>Work Group</b> 在两边都叫 Work Group。<b>Worklist</b> 不是一个独立的规则，它就是 operator 记录上挂着的那一串 Assignment。</li>
+      <li>原页面说"经理可以把队列里的 Assignment 发给特定用户"，按标准门户行为，这是在队列列表里对某条任务点 <b>Transfer</b>（转派），选一个用户，任务就从队列进入那个人的 Worklist。经理自己的 Worklist 里的任务也能 Transfer 给别人。</li>
+      <li>03 模块说新建 Persona 时自动创建一个 Work Queue，那个队列的 Work Group 默认就是该 Persona 对应的组。所以 GoGoRoad 里新建 Manager Persona 时，一个"经理队列"已经有了，Route to 直接选它即可。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-6">1.6 Business logic 条件路由</h3>
+  <p>想<b>按条件</b>决定把工作送给谁，就用业务逻辑配置<b>条件路由</b>。</p>
+  <h4>原页面的例子：保险承保</h4>
+  <ul>
+    <li><b>一条条件</b>：房车（RV）需要特殊考虑。客户勾选了 <b>Are you insuring an RV?</b> 复选框，报价请求就路由到 <b>RVUnderwriters</b> 组的 Work Queue；否则路由到普通的 <b>Underwriting</b> 组 Work Queue。</li>
+    <li><b>多条条件</b>：还可以再加条件。例如 Bentley Arnage、Lotus Esprit 这类<b>豪华车</b>的报价，需要<b>负责豪华车的副总裁</b>审批。</li>
+  </ul>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">报价请求进入承保 Step</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">条件 ①：是豪华车？</div><div class="who">是 → 豪华车副总裁的 Worklist</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">条件 ②：是房车？</div><div class="who">是 → RVUnderwriters 队列</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">否则</div><div class="who">Underwriting 普通队列</div></div>
+  </div>
+  <div class="box extra">
+    <b>补充三：Business logic 对话框长什么样（原页面这里是"拖动竖线"对比一条条件与多条条件）</b>
+    按 Pega Platform '25 App Studio 的标准界面，Route to 选 Use business logic 后点 <span class="kbd">Configure business logic</span>，弹出的对话框是<b>一张自上而下求值的规则表</b>：
+    <ul>
+      <li>每一行是 <b>When（条件）→ Route to（目标）</b>。条件可以现场写（选字段、比较符、值，如 InsuringRV = true），目标可以是 Specific user 或 Work Queue。</li>
+      <li>点 <span class="kbd">+ Add condition</span> 加行。<b>从上到下匹配，命中第一条就停</b>，所以更特殊的条件（豪华车）要放在更一般的条件（房车）上面。</li>
+      <li>最底下固定一行 <b>Otherwise（否则）</b>，所有条件都不满足时的默认去向，例子里是普通 Underwriting 队列。</li>
+    </ul>
+    原页面"拖动竖线"的左右两边，就是这张表只有一行加 Otherwise、和有两行加 Otherwise 的对比。
+  </div>
+  <div class="box">
+    <b>官方文档补的一句</b>
+    05 Challenge 时抓的文档说 business logic 路由的典型用途是"按<b>可用性、技能或工作量</b>自动分派给合适的用户"。也就是说条件不只能看 Case 里的字段，还能看人的状态。这部分属于更后面的内容，本模块知道有这个能力即可。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 什么情况下需要配置路由？路由做得好有什么价值？</summary>
+    <div class="ans">一个 Case <b>不止一个 operator 参与</b>时，要定义每个 Assignment 由谁做。价值是<b>提高业务效率</b>：任务送到最有能力完成它的个人或群体手里。</div></details>
+  <details class="quiz"><summary>Q2. Worklist 和 Work Queue 的定义各是什么？最根本的区别是什么？</summary>
+    <div class="ans">Worklist 是<b>一个特定用户</b>的未完成 Assignment 列表；Work Queue 是<b>一组用户</b>的未完成 Assignment 列表。两者都按重要性排序。根本区别是<b>属于一个人还是一组人</b>。</div></details>
+  <details class="quiz"><summary>Q3. 付款任务为什么路由到薪酬部门的 Work Queue，而经理审批路由到经理的 Worklist？</summary>
+    <div class="ans">薪酬部门<b>任何人都能</b>创建并发送付款，所以进 Work Queue 让组里的人领；审批<b>必须由某一位经理</b>做，所以用 Specific user 进他的 Worklist。判断标准是"谁能做"。</div></details>
+  <details class="quiz"><summary>Q4. Work Queue 里的 Assignment 什么时候离开队列？</summary>
+    <div class="ans">两种情况：与该队列关联的某个用户<b>选中</b>它；或经理把它<b>转给</b>某个特定用户。之前它一直待在队列里。</div></details>
+  <details class="quiz"><summary>Q5.（补充）业务逻辑路由里，"豪华车找副总裁"和"房车找 RV 组"两条条件，哪条应该排在上面？为什么？</summary>
+    <div class="ans"><b>豪华车那条排上面</b>。规则表从上到下匹配、命中即停，更特殊的条件要放在更一般的条件之前，否则一辆豪华房车会先被房车条件截走。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Routing</td><td>路由</td><td>定义每个 Assignment 由谁完成，任务送到最合适的人或组。</td></tr>
+    <tr><td>Route to</td><td>路由给</td><td>Step 属性面板里的下拉框，四个主选项加 Custom。</td></tr>
+    <tr><td>operator</td><td>操作员</td><td>Pega 里对"用户账号"的正式称呼。</td></tr>
+    <tr><td>Current user</td><td>当前用户</td><td>做完上一步的人接着做，默认值，不进任何列表。</td></tr>
+    <tr><td>Specific user</td><td>特定用户</td><td>指定一个人；子选项有用户名、用户引用字段、汇报经理、Case participant。</td></tr>
+    <tr><td>Worklist</td><td>工作列表</td><td>一个用户的未完成 Assignment 列表，按重要性排序；门户里的 My Work。</td></tr>
+    <tr><td>Work Queue</td><td>工作队列</td><td>一组用户的未完成 Assignment 列表；Dev Studio 里叫 Workbasket。</td></tr>
+    <tr><td>Work Group</td><td>工作组</td><td>用一个 Work Queue 分派工作的跨职能团队；一人可属多个组。</td></tr>
+    <tr><td>Define new Queue</td><td>新建队列</td><td>Route to 选 Work Queue 时现场建队列，组织信息从应用复制。</td></tr>
+    <tr><td>Business logic</td><td>业务逻辑</td><td>按条件决定路由目标；对话框是自上而下的条件表加 Otherwise。</td></tr>
+    <tr><td>Configure business logic</td><td>配置业务逻辑</td><td>打开条件路由对话框的按钮。</td></tr>
+    <tr><td>Transfer</td><td>转派</td><td>把一条 Assignment 从队列或某人的 Worklist 转给另一个人。</td></tr>
+    <tr><td>My Work</td><td>我的工作</td><td>Constellation 门户里显示当前用户 Worklist 的落地页。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Worklist vs Work Queue</h4>
+      <p>我的待办 vs 我们的待办池。一个人一份 Worklist，只有自己看；一组人一个 Work Queue，谁领走谁做。Route to 分别对应 Specific user 和 Work Queue。</p>
+    </div>
+    <div class="card">
+      <h4>Work Group vs Work Queue</h4>
+      <p>Work Group 是"人的集合"（团队），Work Queue 是"任务的集合"（队列）。一个 Work Group 用一个 Work Queue 分派工作。路由的目标是队列，不是组。</p>
+    </div>
+    <div class="card">
+      <h4>Current user vs Specific user</h4>
+      <p>Current user 是"接着上一步的人"，动态的，不进列表；Specific user 是"指定某人"，静态的或按规则算出来的，进那个人的 Worklist。Multi-step Form 各屏用前者。</p>
+    </div>
+    <div class="card">
+      <h4>Persona（03）vs Route to（本模块）</h4>
+      <p>Persona 挂在 Stage 上，是设计图上"这一段谁参与"的标注；Route to 配在 Step 上，是运行时任务真正落到谁手里的规则。05 Challenge 只做了前者，真实应用两者都要。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>医院的检查预约系统</b>。患者预约，分诊护士初审，对应科室的医生排期，特殊检查需要主任签字。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 患者填完预约信息后，系统让他再确认一次费用。这一步 Route to 选什么？</summary>
+    <div class="ans"><b>Current user</b>。做完上一步的人接着做，任务不换手，不进任何列表。</div></details>
+  <details class="quiz"><summary>2. 分诊护士有五位，任何一位都可以初审。这一步怎么路由？任务落到哪里？</summary>
+    <div class="ans"><b>Route to: Work Queue</b>，选分诊组的 Work Queue。任务待在队列里，直到某位护士领走或护士长转派给某人。</div></details>
+  <details class="quiz"><summary>3. 排期必须由患者选定的那位医生本人做。怎么路由？他在门户的哪里看到？</summary>
+    <div class="ans"><b>Route to: Specific user</b>，按 Case 里存的医生用户引用字段指定。任务进入该医生的 <b>Worklist</b>，在门户 <b>My Work</b> 页看到。</div></details>
+  <details class="quiz"><summary>4. 上题里如果改成"由当前操作者的汇报经理审核"，Route to 怎么选？</summary>
+    <div class="ans">仍是 <b>Specific user</b>，子选项选<b>上一步操作者的汇报经理</b>（reporting manager）。这是官方文档列出的四种指定方式之一，不需要写死某个人名。</div></details>
+  <details class="quiz"><summary>5. 增强 CT 需要放射科主任签字，普通 CT 由放射科任何医生排期，其他检查由对应科室排期。怎么配？条件顺序有讲究吗？</summary>
+    <div class="ans"><b>Route to: Use business logic</b>。条件表：①检查类型 = 增强 CT → 主任的 Worklist；②检查类型 = 普通 CT → 放射科 Work Queue；<b>Otherwise</b> → 对应科室 Work Queue。<b>顺序有讲究</b>：自上而下命中即停，更特殊的"增强 CT"要在上面。</div></details>
+  <details class="quiz"><summary>6. 一位医生同时属于放射科组和急诊组。他能看到几个 Work Queue？</summary>
+    <div class="ans"><b>两个</b>。原页面的"共享用户"例子：一个人可以属于多个 Work Group，两个 Work Queue 里的任务都看得到。</div></details>
+  <details class="quiz"><summary>7. 判断题：Work Group 是任务的集合，Route to 可以直接选一个 Work Group。</summary>
+    <div class="ans"><b>错</b>。Work Group 是<b>人</b>的集合（团队），Work Queue 才是任务的集合。Route to 的目标是 <b>Work Queue</b>。一个 Work Group 用一个 Work Queue 分派工作。</div></details>
+  <details class="quiz"><summary>8. GoGoRoad 的 Validate request 在 05 Challenge 里 Route to 保持了 Current user。真实应用该怎么改？</summary>
+    <div class="ans">改成 <b>Specific user → 上一步操作者的汇报经理</b>，或 <b>Work Queue → Manager Persona 自动创建的队列</b>。否则审批任务留在 CSR 自己手里，经理的 My Work 里永远看不到。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="15.User-guidance.html">15. User guidance</a>。那里说 Case 处于 Pending 时"在等某个人"，本模块回答了这个人是谁、任务怎么送到他手上。</li>
+    <li><b>路线上的下一项</b>：<a href="17.Designing-an-approval-Process.html">17. Designing an approval Process</a>（1 Topic，15 min）。Approve/Reject Step 的 Routing 用的就是本模块的四个选项，那一页的 1.3 直接引用本页。</li>
+    <li><b>本模块页面推荐的 Challenge</b>：Routing work to users v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>路线表里没有这个 Challenge</b>
+        System Architect v8 路线在 16 之后直接是 17 模块，Routing work to users 属于本模块所在的其他 Mission。想练可以自己去 Academy 搜，本目录不给它编号。
+      </div>
+    </li>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="03.Inviting-users-to-an-application.html">03. Inviting users to an application</a>（Persona 自动创建 Work Queue、Workbasket 旧名），
+      <a href="05.Building-a-Case-Life-Cycle.html">05. Building a Case Life Cycle</a>（Route to 保持默认的那一步，以及抓取 Route to 完整选项的官方文档），
+      <a href="14.Creating-Views.html">14. Creating Views</a>（Validate request 的审批表单配好了，路由对了经理才看得到），
+      <a href="02.Defining-a-Case-Lifecycle.html">02. Defining a Case Lifecycle</a>（按参与者划分 Stage 是路由的粗粒度版本）。</li>
+    <li><b>后续会深入的模块</b>：<a href="18.Cascading-approvals.html">18. Cascading approvals</a>（多级审批的路由，Workgroup Manager 就是 Work Group 上的 Manager 字段）、<a href="22.Creating-and-managing-teams-of-users.html">22. Creating and managing teams of users</a>（Work Group 与团队的完整管理）、<a href="19.Completing-work-on-time.html">19</a> / <a href="20.Escalating-late-work.html">20</a>（任务在队列里等太久怎么办，列表的"重要性排序"就是那里的 Urgency）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="25.Streamlining-Case-Workflows.html">25. Challenge "Streamlining Case Workflows"</a>（本模块唯一的动手练习：把 Validate request 路由到经理 Work Queue，再新建一个 CSR 队列，1.5 讲的两种队列情形各做一次）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块的核心就一张决策表：<b>谁能做 → Route to 选什么 → 任务落在哪</b>。合上页面默写出四行。
+    <br>动手：回到 GoGoRoad，把 Validate request 的 Route to 改成 Work Queue，选 Manager 的队列；Preview 时用 author 账号提交请求后，切到经理视角看 Work Queues 页面里是否出现了这条任务。这一步做完，05 到 16 的所有内容就真正串成了一个能被两个角色接力处理的应用。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Routing Assignments to users」模块 (v8) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

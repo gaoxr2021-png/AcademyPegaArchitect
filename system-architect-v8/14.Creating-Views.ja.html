@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating Views</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating Views</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="14.Creating-Views.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create Views</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ログインと前提条件の確認</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 4 つのデータオブジェクトの Primary Fields</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ケースタイプの Primary Fields</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Create ステージの 5 画面のフォーム</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Customer ID の表示設定</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Partial View：Request review</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Request review を承認フォームに埋め込む</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 Details View を確認する</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 保存、プレビュー、トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.10 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating Views</h1>
+  <div class="cn">ビューを作る —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">シナリオ：GoGoRoad</span>
+  </div>
+
+  <p>GoGoRoad シリーズの 3 つ目の Challenge です。05 でライフサイクルを組み、12 でデータモデルを作りました。今回はその 2 つをつなぎます：<b>各ステップのフォームに本当に入力するものを置き、ケースを開いた時点で主な情報が見えるようにする</b>。
+  使うのは 13 モジュールの 3 つの中心的な道具です。ステップから入って Form View を設定する、Primary Fields で Details View を自動で埋める、読み取り専用の Partial View を作って承認フォームに埋め込む。</p>
+
+  <h3 style="margin-top:18px">シナリオの背景</h3>
+  <p>Lead System Architect から、Assistance Request ケースタイプのビューを作るよう頼まれました。ユーザーはビューを通じてアプリケーションとやり取りし、ビューはライフサイクルの各アサインメントの画面になります。これらのビューが、顧客や CSR が GoGoRoad のアプリケーションとどう関わるかを決めるので、<b>必要な情報を集め、表示する</b>ものでなければなりません。</p>
+  <p>作業の範囲は Create と Validation の 2 つのステージのアサインメントです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">View</th><th>業務上の用途</th></tr>
+    <tr><td>Identify issue</td><td>CSR が依頼されたサービスの種類を選ぶ</td></tr>
+    <tr><td>Enter customer information</td><td>CSR が Account ID を選んで顧客を特定する</td></tr>
+    <tr><td>Identify location</td><td>CSR が車両の位置を入力する：Street、City、State</td></tr>
+    <tr><td>Identify vehicle</td><td>CSR が車両の情報を入力する：Make、Model、Color、Model year</td></tr>
+    <tr><td>Enter payment information</td><td>CSR が支払い情報を入力する：Card type、Card number、Expiration date</td></tr>
+    <tr><td>Validate request</td><td>Manager が承認または却下し、その理由を書く</td></tr>
+  </table>
+  </div>
+  <p>さらに <b>Details View</b> も作ります。これは Full Case Page にある Partial View で、<b>Primary fields</b> と、ケースの解決に重要なほかのフィールドを表示します。Scenario の原文は Primary fields をこう定義しています：<b>データオブジェクトまたはケースタイプの Data Model に関連付いた、最も関係の深いフィールド。あるフィールドを Primary にすると、Details View、Create View などの既定のビューに自動で入る。</b></p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">ロール</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>Directions の冒頭にある Note</b>
+    この Challenge を始める前に、<a href="12.Designing-the-Data-Model.ja.html">Designing the Data Model</a> の受け入れ基準を満たし、そこでのフィールドを作っておく必要があります。練習用のインスタンスにはふつう 12 の結果がすでに入っています。確かめ方は 1.1 で説明します。
+  </div>
+
+  <h3>完了後にできるようになること</h3>
+  <ol>
+    <li>Constellation の UI コントロールを使ってビューを設計し、ユーザーの入力を定義して、ケースの解決に必要なデータを表示できる。</li>
+    <li>データオブジェクトとケースタイプの Data Model で Primary fields を指定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. Challenge の概要と受け入れ基準</td><td><a href="https://academy.pega.com/challenge/creating-views/v2/in/96211" target="_blank">Challenge: Creating Views (v2)</a> の Scenario と Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Create Views</td><td>同じページの Detailed Tasks · Task 1、および Journey map がリンクしている<a href="https://docs.pega.com/category/creating-views" target="_blank">公式ドキュメント集「Creating Views」</a></td><td>30 min</td></tr>
+    <tr><td>1.2 / 1.3 Primary Fields</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/configuring-primary-fields.html" target="_blank">Configuring Primary Fields</a></td><td>—</td></tr>
+    <tr><td>1.4 / 1.6 / 1.7 ビューを作る</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-views.html" target="_blank">Creating Views</a></td><td>—</td></tr>
+    <tr><td>1.5 Customer ID の表示設定</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-single-reference-field.html" target="_blank">Configuring a single-record reference field</a></td><td>—</td></tr>
+    <tr><td>1.6 / 1.8 Details 系のビュー</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-details-views.html" target="_blank">Configuring details Views</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 6 つの表を覚える</h3>
+  <p>Academy は名前、フィールド、設定で自動採点します。<b>名前は一字一句同じ</b>にし、フィールドは多すぎも少なすぎもしないようにします。</p>
+
+  <h4>表 1：4 つのデータオブジェクトの Primary fields</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">Data object</th><th>Primary fields</th></tr>
+    <tr><td><b>Customer</b></td><td><code>Full name</code>、<code>Enrollment</code>、<code>Coverage level</code></td></tr>
+    <tr><td><b>Service address</b></td><td><code>Street</code>、<code>City</code>、<code>State</code></td></tr>
+    <tr><td><b>Vehicle information</b></td><td><code>Make</code>、<code>Model</code>、<code>Color</code>、<code>Model year</code></td></tr>
+    <tr><td><b>Payment information</b></td><td><code>Card type</code>、<code>Card number</code>、<code>Expiration date</code></td></tr>
+  </table>
+  </div>
+
+  <h4>表 2：Assistance Request ケースタイプの Data Model の Primary Fields の変更</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">フィールド</th><th>操作</th></tr>
+    <tr><td><code>Description</code></td><td style="color:var(--alt)"><b>削除</b>（既定の Primary なので、外す）</td></tr>
+    <tr><td><code>Service Type</code></td><td>追加</td></tr>
+    <tr><td><code>Customer ID</code></td><td>追加</td></tr>
+    <tr><td><code>Service address</code></td><td>追加</td></tr>
+    <tr><td><code>Vehicle information</code></td><td>追加</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">もう 1 つの既定の Primary Field である <b>Label</b> はそのまま残します。表 6 ではこれが先頭に来ます。</p>
+
+  <h4>表 3：Create ステージの各アサインメントのビュー</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">アサインメント / ビュー名</th><th style="width:22%">入れるフィールド</th><th>追加の設定</th></tr>
+    <tr><td><code>Identify issue</code></td><td>Service type</td><td>—</td></tr>
+    <tr><td><code>Enter customer information</code></td><td>Customer ID</td><td>Mode: <b>Single-select</b><br>Display as: <b>Dropdown</b><br>Data page: <b>List Customer</b><br>Display field: <b>Account ID</b></td></tr>
+    <tr><td><code>Identify location</code></td><td>Service address</td><td>—</td></tr>
+    <tr><td><code>Identify vehicle</code></td><td>Vehicle information</td><td>—</td></tr>
+    <tr><td><code>Enter payment information</code></td><td>Payment information</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h4>表 4：新しく作る Partial View</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">ビュー名</th><th style="width:26%">テンプレート</th><th>フィールド</th></tr>
+    <tr><td><code>Request review</code></td><td><b>Details (One column)</b></td><td><code>Service type</code><br><code>Account ID (CustomerID)</code><br><code>Full name (CustomerID)</code><br><code>Enrollment (CustomerID)</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">括弧の中の (CustomerID) は、この 3 つのフィールドがケースタイプ自身のものではなく、<b>Customer ID という Data reference を通じて Customer オブジェクトから参照している</b>フィールドであることを表します。フィールドを加えるメニューでの見つけ方は、1.6 の補足の枠で説明します。</p>
+
+  <h4>表 5：Validation ステージのビュー</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">アサインメント / ビュー名</th><th>入れる内容</th></tr>
+    <tr><td><code>Validate request</code></td><td><b>Request review（ビュー）</b>で、ばらばらのフィールドではない</td></tr>
+  </table>
+  </div>
+
+  <h4>表 6：Details View に表示されるべき Primary fields</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">ビュー名</th><th>フィールド</th></tr>
+    <tr><td><code>Details</code></td><td><code>Label</code>、<code>Service type</code>、<code>Customer ID</code>、<code>Service address</code>、<code>Vehicle information</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">表 6 は個別に設定する必要がありません。Details View は既定で Primary Fields を表示するので、表 2 を終えれば自動でこうなります。1.8 は確かめに行くだけです。</p>
+
+  <h3>完成した姿：まずこの 1 枚で全体をつかむ</h3>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Full Page View：Assistance Request のページ全体</div>
+      <div class="d">3 列のレイアウトで、システムが自動で作ります。この Challenge ではその構造は変えません。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Summary panel → Details View（Partial、読み取り専用）</div>
+      <div class="d">ケースタイプの Primary Fields を自動で表示します：Label、Service type、Customer ID、Service address、Vehicle information。このうち Customer ID などのデータリレーションシップのフィールドは、展開するとそれぞれのオブジェクトの Primary Fields で表示されます（Full name、Enrollment、Coverage level……）。<b>表 1 + 表 2 = 表 6</b>。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Create ステージの 5 つの Form View（編集可能）</div>
+      <div class="d">Identify issue / Enter customer information / Identify location / Identify vehicle / Enter payment information に、それぞれフィールドを 1 つずつ置きます。Customer ID はドロップダウンにして Account ID を表示します。<b>表 3</b>。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Validation ステージの Form View：Validate request</div>
+      <div class="d">ばらばらのフィールドは置かず、ビューを 1 つ埋め込みます：</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Partial View：Request review · Details (One column)</div>
+      <div class="d">読み取り専用で、フィールドは 4 つ：Service type + Customer オブジェクトの Account ID、Full name、Enrollment。マネージャーが承認するときに見るものです。<b>表 4 + 表 5</b>。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>13 モジュールとのつながり：3 つのタスクのまとまりがそれぞれ 1 つの節に対応する</b>
+    表 1、表 2、表 6 は、<a href="13.Application-user-interface-design.ja.html">13 モジュール</a>の 4.2 で扱った Primary Fields です：「Data Model で一度指定すれば、Create、Edit、Details、List の 4 種類のビューが自動で更新される」。
+    表 3 は 1.4 で扱った「ステップの Configure Views から入り、Form View はステップと同じ名前」です。
+    表 4、表 5 は 1.5 で扱ったベストプラクティス「まず対象のところにビューを作り、そのビューをフォームに埋め込む。ビューを埋め込むほうがフィールドを埋め込むより優れている」に、3.2 のテンプレートの表にある Details (One column) を加えたものです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Challenge の原ページには、受け入れ基準の表と 9 行の Directions しかありません。このページの 1.1 から 1.9 の操作手順は、Journey map がリンクしている 3 つの公式ドキュメントを主な根拠にしています。ドキュメントに書かれておらず、Pega Platform '25 の App Studio の標準的な動作から補ったものは紫の「補足」枠に入れており、3 か所あります：
+    補足 1（1.1）ステップ名が 05 の Challenge と違うときはどうするか、補足 2（1.6）フィールドを加えるメニューで「(CustomerID)」の下のフィールドをどう見つけるか、補足 3（1.8）Details View が変更されていたとき Primary Fields にどう戻すか。
+    1.5 の Customer ID の表示設定ももともとは補足でしたが、2026-09-19 に公式ドキュメント Configuring a single-record reference field で確かめた後、本文にしました：<b>4 つの設定は、フィールド名のリンクをクリックして開くパネルにあり、歯車アイコンのダイアログにはありません</b>。
+    同じ日に、1.4 の Configure User Action ダイアログのレイアウトもインスタンスのスクリーンショットで確かめました：タブの名前は <b>View</b>（ドキュメントにある Display は古い表記）で、右側のパネルには上から Template、Name、Layout、Instructions、Fields が並びます。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create Views <span class="en">ビューを作る</span></h2>
+  <div class="meta">Task 1 に対応 · 約 30 分 · 原ページの小見出し：Acceptance criteria / Directions · 関係するモジュール：13 Application user interface design、12 Designing the Data Model、09 Capturing and presenting data
+    <a href="https://academy.pega.com/challenge/creating-views/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 9 行あり、前の 2 つの Challenge より多くなっています。このページでは 9 つの手順に分け、Directions の順番に進めます：<b>まず Primary Fields を設定し（オブジェクトのレベル、次にケースのレベル）、次に Create ステージの 5 画面を設定し、それから Partial View を作って承認フォームに埋め込み、最後に Details View を確かめる</b>。Primary Fields をいちばん先にするのには理由があります。これを設定した時点で Details View が自動で完成し、後のフォームでデータリレーションシップのフィールドを展開したときも Primary Fields で表示されるからです。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 ログインと前提条件の確認</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、インスタンスの初期化を待ってから、<code>author@gogoroad</code> / <code>pega123!</code> で App Studio にログインします。</li>
+    <li>左側の <b>Data</b>：4 つのデータオブジェクトがあることを確かめます：<b>Customer</b>（Full name、Enrollment、Coverage level など 7 つのフィールドを含む）、<b>Service address</b>（Street、City、State）、<b>Vehicle information</b>（Make、Model、Color、Model year）、<b>Payment information</b>（Card type、Card number、Expiration date）。</li>
+    <li><b>Case Types → Assistance Request → Data model</b>：Service type、Customer ID、Payment information、そして <b>Service address</b> と <b>Vehicle information</b> の 2 つのデータリレーションシップのフィールドがあることを確かめます。</li>
+    <li><b>Workflow → Life cycle</b>：Create ステージに 5 つのステップがあり、Validation ステージに Validate request があること、名前が表 3、表 5 と同じであることを確かめます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>この Challenge では<b>フィールドもオブジェクトも作らず</b>、画面だけを設定します。前提となるデータは、インスタンスにすでに入っているか、12 のページに沿って補います。Service address、Vehicle information の 2 つのオブジェクトと、対応するケースタイプのフィールドは 12 にはなかったものなので、インスタンスにすでにあるはずです。</li>
+    <li>13 モジュールの 1.1 の前提がここに表れています：<b>ビューに何を置けるかは Data Model で決まる</b>。だから、まず Data Model がそろっていることを確かめます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：ステップ名が 05 の Challenge と違うときはどうするか</b>
+    05 では Create request の 4 画面を Identify issue、<b>Identify customer</b>、Identify location、Identify vehicle と呼びました。この Challenge の表 3 では 2 画面目が <b>Enter customer information</b> になっています。練習用のインスタンスは独立しているので、その Life cycle はすでに表 3 のとおりの名前になっているはずです。
+    もし Identify customer になっていたら、Pega Platform の標準的な動作では<b>ビュー名はステップ名に従います</b>。そのステップを選び、プロパティパネルで名前を <code>Enter customer information</code> に変えれば、ビュー名も同時に変わります。採点は表 3 のビュー名で照合するので、名前は必ず一致させます。
+    Service address、Vehicle information の 2 つのデータリレーションシップのフィールドがなければ、ケースタイプの Data model に戻り、12 のやり方でそれぞれ対応するオブジェクトを指す <b>Embedded data · Single record</b> のフィールドを加えます（どちらも CSR がその場で入力する情報です）。
+  </div>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 4 つのデータオブジェクトの Primary Fields</h3>
+  <h4>操作手順（公式ドキュメント Configuring Primary Fields）</h4>
+  <ol>
+    <li>左側の <b>Data</b> → <b>Customer</b> を開きます。</li>
+    <li><b>Data Model</b> タブで <span class="kbd">Primary Fields</span> をクリックします（ふつうはフィールドの一覧の上か右にあります）。</li>
+    <li>Primary Field の設定ダイアログが開いたら、<span class="kbd">Add</span> をクリックし、<b>Full name、Enrollment、Coverage level</b> を順に選びます。</li>
+    <li>順番を変えたいときはドラッグします。<span class="kbd">Submit</span> をクリックします。</li>
+    <li><b>Service address</b>（Street、City、State）、<b>Vehicle information</b>（Make、Model、Color、Model year）、<b>Payment information</b>（Card type、Card number、Expiration date）にも、それぞれ同じことをします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Primary Fields</b>：公式ドキュメントの定義は「最も関係の深いフィールドをケースに自動で加え、UI の設定の量を減らす」です。<b>Constellation のアプリケーションだけが対応しています</b>。システムが Primary Fields のビューを自動で作り、Create、Edit、Details、List の 4 種類のビューに加えます。</li>
+    <li><b>なぜデータオブジェクトにも設定するのか</b>：ケースタイプの Primary Field がデータリレーションシップ（例：Customer ID）のとき、Details View でそれを展開すると<b>表示されるのはそのオブジェクト自身の Primary Fields</b> だからです。設定しないと、展開しても空になります。公式ドキュメントの例もまさにこれで、ケースで Address を Primary にし、さらに Address オブジェクトに入って Street、City、Country を設定しています。</li>
+  </ul>
+  <div class="box tip">
+    <b>12 の Challenge とのつながり</b>
+    Customer オブジェクトには <a href="12.Designing-the-Data-Model.ja.html">12</a> で作った 7 つのフィールドがありますが、今回 Primary にするのは 3 つだけです：<b>Full name</b>（計算フィールドで、誰なのかがひと目でわかる）、<b>Enrollment</b>（会員かどうかで、マネージャーが承認するときに見るのはこれ）、<b>Coverage level</b>（サービスのレベル）。Account ID、Email などは承認のときにいちばん必要なものではないので、Primary には入れません。
+    これが 13 モジュールの 4.2 で言う「最も関係の深いフィールド」で、すべてのフィールドではありません。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 ケースタイプの Primary Fields</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Case Types → Assistance Request → Data model</b> タブで、<span class="kbd">Primary Fields</span> をクリックします。</li>
+    <li>ダイアログには既定で <b>Label</b> と <b>Description</b> があります。<b>Description</b> の行の <b>Remove from Primary Fields</b> アイコンをクリックして外します。<b>Label は残します。</b></li>
+    <li><span class="kbd">Add</span> をクリックし、<b>Service Type、Customer ID、Service address、Vehicle information</b> を順に加えます。</li>
+    <li><span class="kbd">Submit</span> をクリックし、右上の <span class="kbd">Save</span> でケースタイプを保存します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>既定の Primary Fields</b>：13 モジュールの 4.2 も公式ドキュメントも、ケースタイプは既定で <b>Label と Description</b> を Primary にすると述べています。この Challenge で Description を外すのは、ロードサービスの依頼には自由記述の説明がいらず、Service type が問題を表しているからです。</li>
+    <li><b>Payment information をケースタイプの Primary に入れない理由</b>：表 2 に載っていません。クレジットカードの情報は、Details View のようにいつでも見えるサマリーに出すべきではなく、これは意図された設計です。ただし、オブジェクトのレベルでは Primary を設定しているので（表 1）、Enter payment information の画面で展開したときにはフィールドがそろいます。</li>
+  </ul>
+  <div class="box">
+    <b>外すだけで、フィールドは削除しない</b>
+    「Description - deleted」は <b>Primary Fields の一覧</b>から外すことで、Description フィールドを Data Model から削除することではありません。ダイアログのそのアイコンの名前は Remove from Primary Fields です。フィールドを削除してしまうと採点で認められません。
+  </div>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 Create ステージの 5 画面のフォーム</h3>
+  <h4>操作手順（公式ドキュメント Creating Views · Creating form Views for Steps）</h4>
+  <ol>
+    <li><b>Workflow</b> タブ → Life cycle → Create ステージの <b>Identify issue</b> ステップを選びます。</li>
+    <li>右側のプロパティパネルで <span class="kbd">Configure user action</span> をクリックします（バージョンによっては Configure View という名前です）。</li>
+    <li><b>Configure User Action</b> ダイアログが開きます。上部には <b>View</b>、Conditions、Pre/Post Processing の 3 つのタブがあり、既定では <b>View</b> が開いています。左半分が Preview（プレビュー）、右半分が <b>Edit View: 〈ステップ名〉</b> のパネルです。この Challenge では View タブの中だけで操作します。</li>
+    <li>右側のパネルには上から、<b>Template</b>（Default form と表示され、横の <span class="kbd">Edit</span> で Hierarchical form に変えられますが、この Challenge では触りません）、<b>Name</b>（ステップ名そのもの）、<b>Layout</b>（既定は 1 column）、<b>Instructions</b>（既定は Case step instructions）、<b>Fields</b> の一覧、<span class="kbd">+ Add</span>、Advanced が並びます。これらはすべて既定のままにします。</li>
+    <li>Fields の領域で <span class="kbd">+ Add</span> をクリック → フィールド <b>Service type</b> を選びます。Fields の一覧に出てきて、左のプレビューにもコントロールが表示されます。</li>
+    <li><span class="kbd">Submit</span> をクリックします。</li>
+    <li>同じ手順を繰り返します：<b>Enter customer information</b> には Customer ID（表示の設定は 1.5）、<b>Identify location</b> には Service address、<b>Identify vehicle</b> には Vehicle information、<b>Enter payment information</b> には Payment information を置きます。</li>
+    <li>すべて終わったら、右上の <span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">置いたフィールド</th><th style="width:22%">その Field Type</th><th>実行時の見た目（13 モジュールの 5.4）</th></tr>
+    <tr><td>Service type</td><td>Picklist</td><td>ドロップダウンで、選択肢は 4 つ</td></tr>
+    <tr><td>Customer ID</td><td>Data reference · Single</td><td>ドロップダウンで、3 人の顧客の Account ID を並べる（1.5 で設定）</td></tr>
+    <tr><td>Service address</td><td>Embedded data · Single</td><td>Street、City、State の 3 つの入力欄に展開する（オブジェクトの Primary Fields）</td></tr>
+    <tr><td>Vehicle information</td><td>Embedded data · Single</td><td>Make、Model、Color、Model year の 4 つの入力欄に展開する</td></tr>
+    <tr><td>Payment information</td><td>Embedded data · Single</td><td>ラジオボタン + カード番号のテキストボックス + 日付の選択に展開する</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>実際の画面と公式ドキュメントの違い 1 か所（2026-09-19 にインスタンスのスクリーンショットで確認）</b>
+    公式ドキュメント Creating Views には「<b>Display</b> タブで Edit をクリックしてテンプレートを選ぶ」とありますが、Pega Platform '25 のインスタンスでは、このタブの名前は実際には <b>View</b> です。ドキュメントはときどき製品より遅れるので、インスタンスを正とします。
+    右側のパネルの <b>Layout</b>（列の数）と <b>Instructions</b>（ステップの説明）の 2 つは、<a href="13.Application-user-interface-design.ja.html">13 モジュール</a>の 3.3 と 3.4 で扱った内容で、ここで実物を目にできます。
+  </div>
+  <div class="box tip">
+    <b>13 モジュールとのつながり：ステップ 1 つに Form View 1 つ、ビュー名 = ステップ名</b>
+    13 モジュールの 1.4 では、Pega がステップごとに同じ名前の Form View を自動で作ると学びました。Configure user action で開くのがそれです。公式ドキュメントはさらに一言加えています：<b>各 Assignment ステップには最上位の Form View が 1 つ関連付いているが、Workflow タブで一度開いて保存して初めて、初期化されたことになる。</b>だから UX タブの Forms の一覧には、設定したことのあるステップしか出てきません。
+    もう 1 点：1 画面に Embedded data のフィールドを 1 つ置くだけで、展開するといくつもの入力欄になります。これが 13 モジュールで言う「データモデルを設定すれば、画面がひとりでにできあがる」です。
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 Customer ID の表示設定</h3>
+  <p>表 3 で追加の設定があるのは Enter customer information の画面だけです。Customer ID は Data reference で、実行時に CSR が 3 人の顧客から 1 人を選ぶようにしたいので、どう選ぶか、どのフィールドを表示するかを指定します。</p>
+  <h4>操作手順（公式ドキュメント Configuring a single-record reference field）</h4>
+  <div class="box">
+    <b>まず 2 つの入口を見分ける。ここがいちばん場所を見つけにくい</b>
+    Customer ID をフォームに加えると、その行には<b>2 つ</b>のクリックできるものがあり、開くのはまったく別の 2 組の設定です：
+    <ul>
+      <li><b>右側の歯車 / Configure アイコン</b> → <b>Configure field ダイアログ</b>。中にあるのは<b>共通の設定</b>だけです：ラベル、編集可否、必須、表示。<b>Mode、Display as、Data page はありません。</b></li>
+      <li><b>フィールド名そのもの</b>（Edit View パネルでは<b>リンク</b>として表示）→ <b>Configure field パネル</b>。Data reference 専用の設定はここにあります：Data page、Mode、Display as、Display field。</li>
+    </ul>
+    表 3 が求める 4 項目は、すべて<b>2 つ目</b>の入口にあります。
+  </div>
+  <ol>
+    <li>Enter customer information の Configure user action ダイアログで、Customer ID をフォームに加えます。</li>
+    <li>右側の <b>Edit View</b> パネルの <b>Fields</b> の領域で、Customer ID の行はこう見えます：左にドラッグのハンドル、次に<b>青いフィールド名「Customer ID」</b>、右側にタイプの <b>Data Reference</b> の表示、<b>歯車アイコン</b>、ごみ箱。<b>青いフィールド名をクリック</b>します。歯車ではありません。パネルがこのフィールドの <b>Configure field</b> の設定に切り替わります。</li>
+    <li>パネルで上から順に確かめ、または設定します：
+      <ul>
+        <li><b>Data page</b>：<b>List Customer</b> が選ばれていることを確かめます（公式ドキュメント：まず、フィールドに関連付いた Data Page が目的のものかを確認する）。</li>
+        <li><b>Mode</b>：<b>Single-select</b> を選びます。もう 1 つの選択肢は Read-only で、この Challenge では使いません。</li>
+        <li><b>Display as</b>：<b>Dropdown</b> を選びます。ほかの選択肢は Autocomplete、Table、Advanced search、Cards です。</li>
+        <li><b>Display field</b>：<b>Account ID</b> を選びます。公式ドキュメントの説明は「読み取り専用モードで表示するフィールド名」で、つまりドロップダウンの各項目に表示される文字です。</li>
+      </ul>
+    </li>
+    <li>右側には<b>リアルタイムのプレビュー</b>があり、Display field を変えるとすぐにメールアドレスの形の選択肢が見えるはずです。確かめたら <span class="kbd">Submit</span> をクリックして Configure user action ダイアログを閉じます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">設定項目</th><th>意味</th><th>対応するモジュールの内容</th></tr>
+    <tr><td><b>Mode</b></td><td>ユーザーが選べるかどうか。公式ドキュメントにある 2 つの値：<b>Single-select</b>（1 つだけ選べる）と <b>Read-only</b>（編集できず、設定できる項目も少ない）。</td><td>11 モジュールの 2.3</td></tr>
+    <tr><td><b>Display as</b></td><td>コントロールの形。Single-select では <b>Autocomplete、Dropdown、Table、Advanced search、Cards</b> から選べます。選択肢が少なければ Dropdown、多ければ Autocomplete。</td><td>13 モジュールの 5.2 / 5.4</td></tr>
+    <tr><td><b>Data page</b></td><td>ドロップダウンのレコードがどこから来るか。<b>List Customer</b> は Customer オブジェクトに自動で作られたリスト型の Data Page です。</td><td>10 モジュールの 3.4 の既定の Data Page 3 つ</td></tr>
+    <tr><td><b>Display field</b></td><td>ドロップダウンにオブジェクトのどのフィールドを表示するか。Account ID を選ぶと、CSR には 3 つのメールアドレスが見えます。</td><td>10 モジュールの 2.2 で空港のドロップダウンがコードだけを表示する例</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>公式ドキュメントにある 2 つの補足情報</b>
+    <ul>
+      <li>Data reference のフィールドが使う Data Page は、<b>Available API</b> の状態でなければなりません。Customer オブジェクトに自動で作られた List Customer は既定でそうなっているので、気にしなくて大丈夫です。自分で作った Data Page を使うときは、この点を確かめます。</li>
+      <li>Display field の横には、ふつう <b>Show details (optional)</b> という領域もあり、ドロップダウンで選んだ後にほかのフィールドやビューを一緒に表示させられます。この Challenge では求められていないので、空のままにします。</li>
+    </ul>
+    Display field は既定では Account ID になっていないことがあるので、<b>必ず変えてください</b>。ここは採点のポイントです。
+  </div>
+
+  <!-- 1.6 -->
+  <h3 id="t1-6">1.6 Partial View：Request review</h3>
+  <p>マネージャーが承認するときに見たいのは<b>読み取り専用のサマリー</b>で、フォームではありません。そこで、まず Partial View を作り、次の手順で承認フォームに埋め込みます。これがまさに 13 モジュールの 1.5 のベストプラクティス「<b>まずビューを作り、それからビューを埋め込む</b>」です。</p>
+  <h4>操作手順（公式ドキュメント Creating Views · Creating read-only Views、および Configuring details Views）</h4>
+  <ol>
+    <li><b>Case Types → Assistance Request → UX</b> タブを開きます。</li>
+    <li>右側のパネルを <b>Other Views</b> に切り替え、<b>Partial</b> の領域で <span class="kbd">Create</span> をクリックします。</li>
+    <li>Name に <code>Request review</code> と入力し、テンプレートで <b>Details (One column)</b> を選んで <span class="kbd">Submit</span> をクリックします。</li>
+    <li>このビューを開き、<b>Region</b> の領域で <span class="kbd">Add</span> をクリックして、4 つのフィールドを順に加えます：<b>Service type</b>、それから <b>Customer ID</b> を展開して、その下の <b>Account ID、Full name、Enrollment</b> を選びます。</li>
+    <li>ビューの変更は自動保存され、保存ボタンはありません。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Partial View はすべて読み取り専用</b>（13 モジュールの 3.2 の Note）。マネージャーは見るだけで変えないので、ちょうど合います。</li>
+    <li><b>Details (One column)</b>：Partial View の 7 つのテンプレートの 1 つで、1 列で縦に並べます。フィールドの少ないサマリーに向いています。</li>
+    <li><b>Region</b>：公式ドキュメントで details View の内容を置く領域です。フィールド、ビュー、Field Group を加えられ、ドラッグで並べ替えられます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：フィールドを加えるメニューで「(CustomerID)」の下のフィールドをどう見つけるか</b>
+    受け入れ基準の表にある <code>Account ID (CustomerID)</code> は、「Customer ID を通じて参照している Customer オブジェクトの Account ID フィールド」という意味です。Pega Platform '25 の標準的な画面では、Add をクリックした後のフィールドの選択メニューは<b>ツリー状</b>になっています：最上位はケースタイプ自身のフィールド（Label、Service type、Customer ID……）で、<b>データリレーションシップのフィールドの横には展開の矢印</b>があります。Customer ID を開くと Customer オブジェクトの 7 つのフィールドが見えるので、その中から Account ID、Full name、Enrollment にチェックを入れます。
+    加えた後、フィールドのラベルは「Account ID (Customer ID)」のように出どころ付きの形で表示されます。これが受け入れ基準の表の括弧の書き方のもとです。メニューで Customer ID が展開できなければ、12 の Data reference がきちんとできていないので、戻って確かめます。
+  </div>
+
+  <!-- 1.7 -->
+  <h3 id="t1-7">1.7 Request review を承認フォームに埋め込む</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Workflow</b> タブ → Life cycle → Validation ステージの <b>Validate request</b>（Approve/Reject タイプのステップ）を選びます。</li>
+    <li>プロパティパネルで <span class="kbd">Configure user action</span> をクリックします。</li>
+    <li>View タブの右側の Edit View パネルの Fields の領域で <span class="kbd">+ Add</span> をクリックします。開いた選択メニューには、フィールドのほかに <b>Views</b> の欄もあるので、そこに切り替えて <b>Request review</b> を選びます。</li>
+    <li><span class="kbd">Submit</span> をクリックし、右上の <span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Approve/Reject ステップにも Form View がある</b>：13 モジュールの 1.4 で、Automation Step を除くすべてのステップにあると学びました。そのフォームには既定で Approve / Reject のボタンがすでにあるので、マネージャーが見る内容を置くだけです。</li>
+    <li><b>フィールドではなくビューを埋め込む</b>：表 5 にははっきりと「Request review (View)」とあります。Service type、Account ID などの 4 つのフィールドを Validate request のフォームに直接加えると、実行時の見た目はほとんど同じでも、採点では認められず、13 モジュールの 1.5 のベストプラクティスにも反します。</li>
+    <li><b>読み取り専用のビューを編集可能なフォームに埋め込む</b>：Partial View は Form View に埋め込んだ後も読み取り専用のままで、マネージャーは承認するときに顧客の情報を変えられません。これはまさに 09 モジュールのローン担当者の例にある「申請者の情報は読み取り専用、承認の意見は編集可能」のやり方です。</li>
+  </ul>
+  <div class="box tip">
+    <b>05 の Challenge とのつながり</b>
+    Validate request は <a href="05.Building-a-Case-Life-Cycle.ja.html">05</a> で作った Approve/Reject ステップで、そのときは If rejected → Change Stage しか設定していませんでした。今回そのフォームにサマリーを埋め込んだので、マネージャーはようやく自分が何を承認しているのかわかるようになります。Scenario には、マネージャーは「理由を書く」ともありますが、これは Approve/Reject のフォームに既定で付いている備考欄が担当するので、フィールドを別に加える必要はありません。
+  </div>
+
+  <!-- 1.8 -->
+  <h3 id="t1-8">1.8 Details View を確認する</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>UX</b> タブ → Full Page View、または Other Views の Partial の領域で、<b>Details</b> を開きます。</li>
+    <li>表示されているフィールドが <b>Label、Service type、Customer ID、Service address、Vehicle information</b>、つまり 1.3 で設定した Primary Fields であることを確かめます。</li>
+    <li>一致していれば、何もする必要はありません。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li>公式ドキュメント Configuring details Views の Note：<b>標準の Details View は既定で Primary Fields を含む</b>。13 モジュールの 2.5 でも、Details は既定で Primary Fields を表示すると学びました。だから表 6 は 1.3 の自然な結果で、独立したタスクではありません。</li>
+    <li>Details View は Summary panel にあり、ケースを開くと左上に表示されます。これが Scenario の言う「ケースの解決に重要なフィールドを表示する」です。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：Details View に表示されているのが Primary Fields でないとき</b>
+    Pega Platform '25 の標準的な動作では、Details View には <b>Primary Fields</b> という部品（ばらばらのフィールドではない）が 1 つあります。以前に誰かがそれを具体的なフィールドに置き換えたり、うっかり削除したりすると、Details は Primary Fields に合わせて変わらなくなります。戻し方：Details View を開き、Region で <span class="kbd">Add</span> をクリックし、<b>Primary fields</b> を見つけて（ふつうは Views か Special の欄にあります）加え直し、余計なばらばらのフィールドを削除します。
+    採点で確かめるのは Details に表示されるフィールドの集まりなので、2 つのやり方（Primary Fields の部品、またはこの 5 つのフィールドを手で置く）は結果が同じですが、この Challenge が教えたいのは前者です。
+  </div>
+
+  <!-- 1.9 -->
+  <h3 id="t1-9">1.9 保存、プレビュー、トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ケースタイプを <span class="kbd">Save</span> したことを確かめます（ビューは自動保存されますが、Primary Fields とステップの設定は手で保存する必要があります）。</li>
+    <li><span class="kbd">Preview</span> をクリックしてケースを 1 件実行します：1 画面目に Service type のドロップダウンが出る。2 画面目のドロップダウンに 3 つのメールアドレスが並ぶので 1 つ選ぶ。3、4 画面目に住所と車両の入力欄が出る。5 画面目にラジオボタン、カード番号、日付が出る。送信するとケースが Validation に進み、左上の Details に Label、Service type、顧客、住所、車両が表示されます。</li>
+    <li>Challenge のページに戻り、6 つの表と 1 項目ずつ照らし合わせてから送信します。</li>
+  </ol>
+  <div class="box">
+    <b>公式ドキュメントの注意</b>
+    Save and run でテストしないでください。ケースタイプを頻繁に保存すると、ほかの開発者の変更を上書きしてしまうことがあります。<b>Preview</b> を使います。
+  </div>
+  <div class="box extra">
+    <b>よくある間違い</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">現象</th><th>原因と対処</th></tr>
+      <tr><td>Details View で Customer ID を展開すると空</td><td>1.2 で Customer オブジェクトに Primary Fields を設定していない。Data → Customer → Primary Fields で補う。</td></tr>
+      <tr><td>Details View にまだ Description がある</td><td>1.3 で Primary Fields から外していない。フィールドの削除ではなく、Remove from Primary Fields であることに注意。</td></tr>
+      <tr><td>Customer ID の右側の歯車をクリックしたが、Mode / Display as / Data page が見つからない</td><td>歯車で開くのは共通の設定のダイアログ。Edit View パネルで<b>フィールド名「Customer ID」のリンクをクリック</b>すると、この 4 項目のある Configure field パネルが開く。1.5 を参照。</td></tr>
+      <tr><td>Enter customer information のドロップダウンにメールアドレスが表示されない</td><td>1.5 の Display field を Account ID に変えていない。フィールド名のリンクをクリックして Configure field パネルを開き、変える。</td></tr>
+      <tr><td>Request review は作ったが、Validate request のフォームで見つからない</td><td>1.7 の Add のメニューで View の欄に切り替える必要があり、フィールドの一覧にはない。またはビュー名のつづりが違う。</td></tr>
+      <tr><td>Validate request にビューではなく 4 つのばらばらのフィールドを置いた</td><td>採点で認められない。ばらばらのフィールドを削除し、Request review というビューの埋め込みに変える。</td></tr>
+      <tr><td>Add のメニューで Customer ID が展開できない</td><td>12 の Data reference ができていないか、保存していない。ケースタイプの Data model に戻り、Customer ID のタイプと参照先を確かめる。</td></tr>
+      <tr><td>UX タブの Forms の一覧に、あるステップのビューがない</td><td>そのステップを Workflow タブでまだ一度も開いて保存していない。公式ドキュメント：最上位の Form View は、まず Workflow タブから初期化する必要がある。</td></tr>
+      <tr><td>ステップ名が Enter customer information ではなく Identify customer</td><td>ビュー名はステップ名に従う。プロパティパネルでステップ名を表 3 の名前に変える。</td></tr>
+      <tr><td>ビューを変えた後に保存ボタンが見つからない</td><td>正常。ビューは自動保存される。ケースタイプのレベルの変更（Primary Fields、ステップの設定）だけ Save をクリックする必要がある。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <!-- 確認テスト -->
+  <h3 id="t1-q">1.10 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Directions はなぜ Primary Fields の設定をフォームの設定より前に置いているのですか？</summary>
+    <div class="ans">Primary Fields を設定した時点で <b>Details View が自動で完成し</b>（表 6 を個別にやる必要がない）、しかもフォームで Service address、Vehicle information のような Embedded data のフィールドを展開したとき、<b>表示されるのがそれぞれのオブジェクトの Primary Fields</b> だからです。先にこれを設定しておけば、後の画面が自動で正しくできあがります。</div></details>
+  <details class="quiz"><summary>Q2. Customer オブジェクトにはフィールドが 7 つあるのに、なぜ Full name、Enrollment、Coverage level の 3 つだけを Primary にするのですか？</summary>
+    <div class="ans">Primary Fields は「<b>最も関係の深い</b>フィールド」で、すべてのフィールドではないからです。マネージャーが承認するときにいちばん必要なのは、誰か（Full name）、会員か（Enrollment）、どのレベルか（Coverage level）です。Account ID、Email は承認に必須ではないので Primary に入れず、Details View が長くなりすぎるのを避けます。</div></details>
+  <details class="quiz"><summary>Q3. 「Description - deleted」はフィールドの削除ですか、それとも Primary から外すことですか？操作するアイコンの名前は？</summary>
+    <div class="ans"><b>Primary Fields の一覧から外す</b>ことで、フィールドそのものは残します。アイコンは <b>Remove from Primary Fields</b> です。フィールドを削除してしまうと採点で認められません。</div></details>
+  <details class="quiz"><summary>Q4. Validate request のフォームに、4 つのフィールドを直接置くのではなく、Request review というビューを埋め込むのはなぜですか？</summary>
+    <div class="ans">理由は 2 つです。<b>受け入れ基準の表がはっきりと</b>「Request review (View)」を求めていること。<b>13 モジュールのベストプラクティス</b>「ビューを埋め込むほうがフィールドを埋め込むより優れている」で、フィールドを直接埋め込むとシステムが同じような名前のビューをたくさん自動で作り、保守が難しくなること。さらに Partial View は読み取り専用なので、マネージャーが承認するときに顧客の情報を変えるのをちょうど防げます。</div></details>
+  <details class="quiz"><summary>Q5.（補足）受け入れ基準の表にある「Account ID (CustomerID)」はどういう意味ですか？フィールドを加えるメニューでどう見つけますか？</summary>
+    <div class="ans"><b>Customer ID という Data reference を通じて参照している Customer オブジェクトの Account ID フィールド</b>という意味です。Add のメニューはツリー状なので、<b>Customer ID を展開</b>すると Customer オブジェクトのフィールドが見え、その中からチェックを入れます。展開できなければ、12 の Data reference ができていません。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Primary Fields</td><td>主要フィールド</td><td>Data Model で指定する最も関係の深いフィールドで、Create、Edit、Details、List に自動で入る。この Challenge の中心。</td></tr>
+    <tr><td>Remove from Primary Fields</td><td>主要フィールドから外す</td><td>Primary Fields のダイアログのアイコンで、外すだけでフィールドは削除しない。Description に使う。</td></tr>
+    <tr><td>Configure user action / Configure Views</td><td>ユーザーアクション / ビューの設定</td><td>ステップを選んだ後のプロパティパネルのボタンで、そのステップの最上位の Form View を開く。</td></tr>
+    <tr><td>top-level form View</td><td>最上位のフォームビュー</td><td>各 Assignment ステップに関連付いた 1 つの Form View で、まず Workflow タブから初期化する必要がある。</td></tr>
+    <tr><td>Default form</td><td>既定のフォームのテンプレート</td><td>Form View の既定のテンプレートで、この Challenge ではすべてこれを使う。</td></tr>
+    <tr><td>Partial View</td><td>部分ビュー</td><td>読み取り専用のビューで、UX タブの Other Views から作る。Request review がその 1 つ。</td></tr>
+    <tr><td>Details (One column)</td><td>1 列の詳細のテンプレート</td><td>Partial View のテンプレートの 1 つで、Request review が使う。</td></tr>
+    <tr><td>Details View</td><td>詳細ビュー</td><td>既定の Partial View で、Summary panel にあり、既定で Primary Fields を表示する。</td></tr>
+    <tr><td>Region</td><td>リージョン</td><td>details View の中でフィールド、ビュー、Field Group を置く場所。</td></tr>
+    <tr><td>Configure field ダイアログ（歯車アイコン）</td><td>共通のフィールド設定</td><td>ラベル、編集可否、必須、表示。Mode、Display as、Data page は<b>含まない</b>。</td></tr>
+    <tr><td>Configure field パネル（フィールド名のリンクをクリック）</td><td>参照フィールド専用の設定</td><td>Data page、Mode、Display as、Display field はすべてここにある。</td></tr>
+    <tr><td>Mode: Single-select</td><td>単一選択モード</td><td>Data reference のフィールドで一度に 1 件だけ選べる。もう 1 つの値は Read-only。</td></tr>
+    <tr><td>Display as: Dropdown</td><td>ドロップダウンとして表示</td><td>Data reference の単一選択のときのコントロールの 1 つ。</td></tr>
+    <tr><td>Data page: List Customer</td><td>—</td><td>Customer オブジェクトに自動で作られたリスト型の Data Page で、ドロップダウンのデータのソース。</td></tr>
+    <tr><td>Display field</td><td>表示フィールド</td><td>ドロップダウンにオブジェクトのどのフィールドを表示するか。この Challenge では Account ID を選ぶ。</td></tr>
+    <tr><td>Account ID (CustomerID)</td><td>—</td><td>受け入れ基準の表の書き方：Customer ID を通じて参照している Customer オブジェクトの Account ID フィールド。</td></tr>
+    <tr><td>UX タブ / Other Views</td><td>—</td><td>ケースタイプの UI の入口。Other Views は Form、Partial、List の 3 つの領域に分かれる。</td></tr>
+    <tr><td>Preview</td><td>プレビュー</td><td>保存せずにケースを実行して見た目を確かめる。Save and run は使わない。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>オブジェクトのレベルの Primary Fields vs ケースタイプのレベルの Primary Fields</h4>
+      <p>どちらも設定が必要です。ケースタイプのレベルは、Details View にどの最上位のフィールドを表示するかを決めます。オブジェクトのレベルは、それらのフィールドのうちデータリレーションシップを展開したときに何を表示するかを決めます。表 1 がオブジェクトのレベル、表 2 がケースタイプのレベルで、表 6 は両者を重ねた結果です。</p>
+    </div>
+    <div class="card">
+      <h4>歯車アイコン vs フィールド名のリンク</h4>
+      <p>同じフィールドの行にある 2 つの入口です。歯車は共通の設定（ラベル、編集可否、必須、表示）を開き、フィールド名のリンクは参照フィールド専用の設定（Data page、Mode、Display as、Display field）を開きます。表 3 の 4 項目は後者にあります。</p>
+    </div>
+    <div class="card">
+      <h4>Configure user action（ステップ）vs UX タブの Create</h4>
+      <p>前者はステップに付いている最上位の Form View を開き、編集可能で、表 3、表 5 に使います。後者は新しい Partial / List / Form View を作り、Partial は読み取り専用で、表 4 に使います。UX タブから作った Form はステップに直接付けられません。</p>
+    </div>
+    <div class="card">
+      <h4>ビューを埋め込む vs フィールドを埋め込む</h4>
+      <p>Validate request に埋め込むのは Request review というビューで、4 つのばらばらのフィールドではありません。実行時の見た目は同じでも、採点と保守のしやすさはまったく違います。まず対象のところにビューを作り、それからビューを埋め込みます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Self-check</span></h2>
+  <p>Challenge は自動採点なので、送信する前にこの一覧に沿ってひととおり確かめましょう。</p>
+
+  <h3>Primary Fields</h3>
+  <ul>
+    <li>☐ Customer オブジェクトの Primary Fields がちょうど <b>Full name、Enrollment、Coverage level</b> になっている。</li>
+    <li>☐ Service address オブジェクト：<b>Street、City、State</b>。</li>
+    <li>☐ Vehicle information オブジェクト：<b>Make、Model、Color、Model year</b>。</li>
+    <li>☐ Payment information オブジェクト：<b>Card type、Card number、Expiration date</b>。</li>
+    <li>☐ Assistance Request の Primary Fields が <b>Label、Service Type、Customer ID、Service address、Vehicle information</b> で、<b>Description は外されている</b>が、フィールドは Data Model に残っている。</li>
+  </ul>
+
+  <h3>Create ステージの 5 画面</h3>
+  <ul>
+    <li>☐ Identify issue のフォームには <b>Service type</b> だけがある。</li>
+    <li>☐ Enter customer information のフォームに <b>Customer ID</b> があり、Single-select、Dropdown、Data page List Customer、<b>Display field Account ID</b> に設定されている。</li>
+    <li>☐ Identify location のフォームに <b>Service address</b> がある。</li>
+    <li>☐ Identify vehicle のフォームに <b>Vehicle information</b> がある。</li>
+    <li>☐ Enter payment information のフォームに <b>Payment information</b> がある。</li>
+    <li>☐ 5 つのステップの名前が表 3 と完全に一致している。</li>
+  </ul>
+
+  <h3>Partial View と承認フォーム</h3>
+  <ul>
+    <li>☐ UX → Other Views → Partial の領域に <b>Request review</b> があり、テンプレートは <b>Details (One column)</b>。</li>
+    <li>☐ Request review にはちょうど 4 つのフィールドがある：<b>Service type、Account ID (CustomerID)、Full name (CustomerID)、Enrollment (CustomerID)</b>。</li>
+    <li>☐ Validate request のフォームに埋め込まれているのは <b>Request review というビュー</b>で、ばらばらのフィールドはない。</li>
+  </ul>
+
+  <h3>Details View と保存</h3>
+  <ul>
+    <li>☐ Details View に <b>Label、Service type、Customer ID、Service address、Vehicle information</b> が表示されている。</li>
+    <li>☐ ケースタイプで Save をクリック済みで、右上に未保存の表示がない。</li>
+    <li>☐（任意）Preview をひととおり実行し、5 画面それぞれに期待どおりのコントロールが出て、Details が左上に正しく表示された。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>つづりの落とし穴</b>
+    <b>Request review</b>（review は小文字）、<b>Enter customer information</b>（information は小文字）。<b>Service Type</b> は表 2 では大文字の T、表 3 では <b>Service type</b> と書かれていますが、これは原ページ自体の不統一で、実際のフィールドは 1 つだけなので、それを選べば大丈夫です。Display field は必ず <b>Account ID</b> で、Full name ではありません。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="13.Application-user-interface-design.ja.html">13. Application user interface design</a>。この Challenge の 3 つのタスクのまとまりは、それぞれその 4.2（Primary Fields）、1.4（ステップから Form View を設定する）、1.5 + 3.2（まず Partial View を作ってから埋め込む）に対応しています。始める前にこの 3 つの節を読んでおけば、各手順の理由がわかった状態で進められます。</li>
+    <li><b>ルートの次の項目</b>：<a href="15.User-guidance.ja.html">15. Module "User guidance"</a>（2 Topics、15 min）。フォームができたので、次はユーザー向けの説明の文やヒントをどう書くかを扱います。13 モジュールの 3.4 で触れた Step instructions とフォームの文言です。スクリーンショットにあった Instructions: Case step instructions のドロップダウンは、15 の 2.3 で説明しています。</li>
+    <li><b>この Challenge が属する Mission</b>：System Architect v8。この Challenge のページには、Application user interface design v1 モジュールの対になる練習であることがはっきり書かれており、今回は名前がルート表と一致しています。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="12.Designing-the-Data-Model.ja.html">12. Designing the Data Model</a>（今回フォームに置いたフィールドはどれもそこで作ったもの。Customer ID の Data reference が 1.5 と 1.6 の土台）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（5 つのステップと Validate request はそこで組んだもの。各ステップに自動で付いた同じ名前の Form View に、今回ようやく中身が入った）、
+      <a href="10.The-Data-Model.ja.html">10. The Data Model</a>（List Customer はそこで扱った既定の Data Page 3 つのうちの 1 つ。Display field は空港のドロップダウンがコードだけを表示する仕組み）、
+      <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>（ローン担当者には読み取り専用、申請者には編集可能という例が、Request review を承認フォームに埋め込むやり方の原型）、
+      <a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（Service address、Vehicle information の 2 つの Embedded data のフィールドが、いくつもの入力欄に展開される仕組み）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="15.User-guidance.ja.html">15. User guidance</a>（フォームの説明の文）、<a href="16.Routing-Assignments-to-users.ja.html">16. Routing Assignments to users</a>（Validate request を本当にマネージャーのワークリストに届ける）、<a href="17.Designing-an-approval-Process.ja.html">17. Designing an approval Process</a>（承認フォームの下にある Approve / Reject のボタンと備考欄がどこから来るのか）、42 / 43（フォームのフィールドに検証を加える）、<a href="54.Configuring-UI-elements.ja.html">54. Configuring UI elements</a> と <a href="55.Configuring-Portal-content.ja.html">55. Configuring Portal content</a>（Full Page View 以外の画面。<a href="56.Creating-a-Constellation-Portal.ja.html#t1-5">56 の 1.5</a> のリストビューには、この Challenge の 1.3 で設定した Primary Fields が既定で入る）。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="40.Configuring-and-automating-child-Cases.ja.html#t2">40. Challenge "Configuring and automating child Cases" の Task 2</a>（このページの 1.7 はビューを別のビューに埋め込むだけ。あのページの 2.2 では埋め込んだビューに Visibility の Custom condition を設定し、2.3 では同じ Edit View パネルで Layout、Instructions、埋め込み、見出しの削除の 4 つを一度に行い、2.4 で初めて Full Page View の Tabs の領域を触る）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    この Challenge でいちばん味わってほしいのは、<b>1.3 で Primary Fields を設定した後に Details View を見に行く</b>瞬間です。画面の要素には 1 つも触れていないのに、サマリーのページがもう変わっています。これが 13 モジュールで言う「データモデルを設定すれば、画面がひとりでにできあがる」です。
+    <br>終わったら、もう 1 つ試してみましょう：Customer オブジェクトの Primary Fields の Coverage level を Email address に置き換え、Details View に戻って Customer ID を展開したときの変化を見てから、元に戻します。1 か所変えればあちこちが変わる。これで Primary Fields の価値がしっかり身につきます。
+    <br>GoGoRoad の 3 部作はここで完成です：05 で骨組みを作り、12 でデータを入れ、14 で画面を作りました。Preview でサービスの種類を選ぶところからマネージャーの承認まで流れをひととおり実行すれば、使える最小限のアプリケーションがもうできあがっています。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating Views」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

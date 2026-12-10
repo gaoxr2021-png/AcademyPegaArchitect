@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a Rule</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a Rule</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="27.Creating-a-Rule.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Rules and Rule Types</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Rule 是什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Rule Type 是模板</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 App Studio 在背后建 Rule</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 模块化的三大收益</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Rulesets</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Ruleset：Rule 的专辑</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 版本号 01-01-01 怎么读</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Ruleset stack：Bob 和 Tanya</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 最佳实践</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. Rule creation</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 App Studio 每一步背后生成什么</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Dev Studio 的 New Record 表单：四要素</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Instance key</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 五种建 Rule 的入口</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. Classes and class hierarchy</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 三种 class：Work / Integration / Data</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 父类与子类</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 类层次的七组</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 自测</a></li>
+    <li><a href="#t5">5. Rule reuse through inheritance</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 Pattern inheritance：按名字找</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 Directed inheritance：指名找</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 两种继承怎么配合搜索</a></li>
+    <li class="lvl2"><a href="#t5-q">5.4 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">6. 术语表与易混点</a></li>
+    <li><a href="#quiz">7. 模块综合测验</a></li>
+    <li><a href="#next">8. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a Rule</h1>
+  <div class="cn">创建 Rule：规则、规则集、类与继承 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">约 45 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>到现在为止你在 App Studio 里点过的每一个按钮，背后都生成了 <b>Rule</b>。本模块第一次把幕布拉开：Rule 是什么、装在哪个盒子里（<b>Ruleset</b>）、贴着哪个标签（<b>Class</b>）、运行时系统怎么从成千上万条 Rule 里找到该用的那一条（<b>Rule resolution</b> 与<b>继承</b>）。这是整条 CSA 路线里最"底层"的一个模块，也是后面所有 Dev Studio 操作的语法基础。五个 Topic 是层层递进的：Rule → Ruleset → 怎么建 → Class → 继承。</p>
+
+  <div class="box tip">
+    <b>和已有笔记的衔接</b>
+    <a href="01.Low-code-defined.html#t3-4">01 的 3.4</a> 用三段话介绍过 Rule、Layer、Ruleset，本模块把每个词展开成一个 Topic。<a href="26.Modular-architecture-and-enterprise-reuse.html#t1-5">26 的 1.5</a> 讲的 Situational Layer Cake 四层，在本页 4.3 会变成具体的<b>类名前缀</b>（Org / Div / App / Work）。<a href="20.Escalating-late-work.html">20</a> 和 <a href="25.Streamlining-Case-Workflows.html">25</a> 都预告过"SLA Rule 在 Dev Studio 里长什么样"，本页 3.2 到 3.4 用 SLA Rule 做例子讲 New Record 表单。
+  </div>
+
+  <h3 style="margin-top:18px">学完本模块你应该能够</h3>
+  <ol>
+    <li>说明 Pega Platform 如何用 Rule 和 class 支撑应用设计中的复用。</li>
+    <li>分辨哪些 Rule 属于 Work、Data、Integration 三类 class。</li>
+    <li>说出 Ruleset 在管理 Rule 中的角色。</li>
+    <li>说明类层次（class hierarchy）如何提升应用质量、缩短开发时间。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/creating-rule/v6/in/96211" target="_blank">Module: Creating a Rule (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Rules and Rule Types</td><td><a href="https://academy.pega.com/topic/rules-and-rule-types/v6/in/96211/72701" target="_blank">Topic: Rules and Rule Types (v6)</a></td><td>10 min</td></tr>
+    <tr><td>2. Rulesets</td><td><a href="https://academy.pega.com/topic/rulesets/v7/in/96211/72701" target="_blank">Topic: Rulesets (v7)</a></td><td>5 min</td></tr>
+    <tr><td>3. Rule creation</td><td><a href="https://academy.pega.com/topic/rule-creation/v7/in/96211/72701" target="_blank">Topic: Rule creation (v7)</a></td><td>5 min</td></tr>
+    <tr><td>4. Classes and class hierarchy</td><td><a href="https://academy.pega.com/topic/classes-and-class-hierarchy/v7/in/96211/72701" target="_blank">Topic: Classes and class hierarchy (v7)</a></td><td>10 min</td></tr>
+    <tr><td>5. Rule reuse through inheritance</td><td><a href="https://academy.pega.com/topic/rule-reuse-through-inheritance/v7/in/96211/72701" target="_blank">Topic: Rule reuse through inheritance (v7)</a></td><td>10 min</td></tr>
+    <tr><td>7. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：一条 Rule 的"三个坐标"</h3>
+  <p>任何一条 Rule 都同时属于三样东西。理解了这三个坐标，五个 Topic 就是分别讲清每一个坐标。</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Rule Type（它是哪种 Rule）</div><div class="d">Flow、Property、Section、Decision Table、SLA…… 决定它描述什么行为。Topic 1</div></div>
+    <div class="lvl process"><div class="t">Ruleset:Version（它装在哪个盒子里）</div><div class="d">Expense:01-02-03。决定它随哪个应用版本发布、谁能改。Topic 2 / 3</div></div>
+    <div class="lvl step"><div class="t">Applies to class（它贴在哪个类上）</div><div class="d">TGB-HRApps-Work-Ticket。决定谁能通过继承用到它。Topic 4 / 5</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">运行时系统按 <b>class 继承链 × Ruleset stack</b> 两个维度搜索，找到"最具体、最新"的那条 Rule，这个过程叫 <b>Rule resolution</b>。</p>
+
+  <div class="box">
+    <b>关于本页标注</b>
+    原页面五个 Topic 都是正文 + 交互图。抓不到的交互图有：Topic 2 的版本号三段图和 Ruleset stack 对比图（正文已给编号说明，本页照写）；Topic 3 的 New Record 表单加号图和"Create 菜单 vs App Explorer 建 SLA"对比图（3.2 / 3.4 按正文表格写，界面细节在补充一）；Topic 4 的父子类图和类层次图（正文给了逐项编号说明，4.2 / 4.3 照写）；Topic 5 的 ABCIns 继承图和 Case ID 搜索图（5.1 / 5.3 按正文写，搜索例子在补充二按正文描述补全）。Topic 2 提到 Pega Infinity '26 的版本号例子，说明这一版内容是 2026 年更新的。
+  </div>
+</header>
+
+<!-- ================= 1. Rules and Rule Types ================= -->
+<section class="topic" id="t1">
+  <h2>1. Rules and Rule Types <span class="en">Rule 与 Rule Type</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Rules and Rule Types / Automated Rule creation in App Studio / Application modularity with Rules
+    <a href="https://academy.pega.com/topic/rules-and-rule-types/v6/in/96211/72701" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 Rule 是什么</h3>
+  <p><b>Rule（规则）是 Pega 应用的基本构件，定义应用的行为。</b>原页面用国际象棋类比：你和对手同意遵守一套指令，比如"兵第一步可以走一格或两格"，这些指令就是棋的规则。同理，你给一个 Case Type 配置的"怎么创建、怎么处理、怎么结案"的指令，就是应用的 Rule。Rule 描述的是<b>单个 Case 的行为</b>：界面怎么显示、什么时候 Urgency 上升。</p>
+  <p>关键一句：<b>Pega Platform 用你建的 Rule 在后台生成应用代码。</b>你不写代码，你写 Rule；代码是生成物。</p>
+
+  <h3 id="t1-2">1.2 Rule Type 是模板</h3>
+  <p>每条 Rule 都是某个 <b>Rule Type（规则类型）</b>的<b>实例</b>。Rule Type 决定这条 Rule 建模的是哪种行为，相当于模板。原页面的例子：建模一个 Process 用的是 <b>Flow Rule</b>。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">你在 App Studio 里叫它</th><th style="width:28%">背后的 Rule Type</th><th>它建模什么</th></tr>
+    <tr><td>Process</td><td><b>Flow</b></td><td>步骤的顺序和分支</td></tr>
+    <tr><td>Field</td><td><b>Property</b></td><td>一个数据元素</td></tr>
+    <tr><td>View</td><td><b>Section</b>（Constellation 下是 View Rule）</td><td>界面的一块</td></tr>
+    <tr><td>Custom SLA</td><td><b>Service-Level Agreement</b></td><td>目标、截止、升级动作</td></tr>
+    <tr><td>Decision table（计算字段）</td><td><b>Decision Table</b></td><td>多条件查表返回值</td></tr>
+    <tr><td>Approve/Reject 的"批准"按钮</td><td><b>Flow Action</b></td><td>用户在某一步能做的动作</td></tr>
+  </table>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">这张表是本页整理，把前面模块见过的 App Studio 名词和 Rule Type 对上。原页面只给了 Flow 一个例子。</p>
+
+  <h3 id="t1-3">1.3 App Studio 在背后建 Rule</h3>
+  <p>应用设计的大部分工作都能在 App Studio 完成。App Studio 提供简化界面，<b>自动创建并管理底层 Rule</b>，让开发者专注业务。原页面用一对截图对比：左边是 App Studio 里 Case Lifecycle 上的一个 Process（几个方块步骤），右边是同一个 Process 在 Dev Studio 里的 <b>Flow Rule</b>（带 Start、End、Assignment 形状和连线的流程图）。两者是<b>同一个东西的两种视图</b>。</p>
+  <div class="box tip">
+    <b>和 30 的衔接</b>
+    右边那张 Flow Rule 流程图，就是 <a href="30.Automating-workflow-decisions.html">30 模块</a>要讲的 Process diagram。App Studio 里 Configure Process 打开的 Process Modeler，编辑的就是这条 Flow Rule。
+  </div>
+
+  <h3 id="t1-4">1.4 模块化的三大收益</h3>
+  <p>用一条条独立的 Rule 描述 Case 行为，应用就是<b>模块化</b>的。原页面的例子：客户地址变更的状态邮件内容做成一条<b>单独的 Rule</b>，而不是嵌在 Case Lifecycle 里，这样改邮件文案不影响业务流程的其他部分。模块化带来三样好处，考试常考每一样的例子。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">收益</th><th style="width:40%">含义</th><th>原页面例子</th></tr>
+    <tr><td><b>Versioning</b><br>版本化</td><td>Case 行为要变时，给 Rule 建<b>新版本</b>。平台保留变更历史，可以查看、可以<b>回退</b>。因为每条 Rule 只描述一种行为，其余部分不受影响。</td><td>开发者更新一个 UI 表单时误删了一个关键字段。查表单的历史，回退到改动前的版本，其他 Rule 不动。</td></tr>
+    <tr><td><b>Delegation</b><br>委托</td><td>把 Rule <b>委托给业务用户</b>，让他们随业务变化自己更新，应用其他部分不变。</td><td>报销单 25 美元以下自动批准。把"是否 ≤ 25 美元"这条 Rule 委托给会计部，会计部自己把门槛改到 50 美元，<b>不用提变更申请</b>。</td></tr>
+    <tr><td><b>Reuse</b><br>复用</td><td>需要已有行为时<b>直接复用</b>那条 Rule，否则每次都得重新配。</td><td>为车险理赔建的"投保人信息"表单，直接复用到财产险和海运险理赔里。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的 Note：参数化</b>
+    要提高一条 Rule 的可复用性，用<b>参数化（parametrization）</b>：让 Rule 的逻辑由传入的参数驱动，而不是写死的数据。这样能减少重复代码、缩短 Rule 特化（specialization）的实施时间。<a href="26.Modular-architecture-and-enterprise-reuse.html#t1-3">26 的 1.3</a> 里 Configurable 原则说"不重写逻辑只调配置"，参数化就是在单条 Rule 层面的做法。
+  </div>
+  <div class="box tip">
+    <b>Delegation 和 32 的衔接</b>
+    委托最典型的对象是决策表：<a href="32.Decision-tables-and-trees.html#t1-2">32 的 1.2</a> 会讲 Dev Studio 里怎么把一张决策表委托给 Process owner，并限制他能改列不能改行。
+  </div>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. Rule 与 Rule Type 是什么关系？</summary>
+    <div class="ans">每条 Rule 是某个 Rule Type 的<b>实例</b>；Rule Type 是模板，决定这条 Rule 建模哪种行为。建模 Process 用的是 Flow Rule。</div></details>
+  <details class="quiz"><summary>Q2. "Pega 应用不需要写代码"这句话在 Rule 的层面怎么理解？</summary>
+    <div class="ans">开发者建的是 Rule，Pega Platform 用这些 Rule 在<b>后台生成应用代码</b>。代码是生成物，Rule 才是你维护的东西。</div></details>
+  <details class="quiz"><summary>Q3. 在 App Studio 里给 Case Type 加一个 Process，Dev Studio 里会多出什么？</summary>
+    <div class="ans">一条 <b>Flow Rule</b>，以带 Start / End 形状和连线的流程图形式呈现。App Studio 的 Case Lifecycle 视图和这条 Flow Rule 是同一个 Process 的两种视图。</div></details>
+  <details class="quiz"><summary>Q4. 会计部想把自动批准门槛从 25 美元改到 50 美元，但不想提变更申请。用模块化的哪项收益？怎么做？</summary>
+    <div class="ans"><b>Delegation</b>。把判断门槛的那条 Rule 委托给会计部，他们自己改，应用其他部分不动。</div></details>
+  <details class="quiz"><summary>Q5. 版本化为什么能安全回退？</summary>
+    <div class="ans">因为每条 Rule 只描述一种 Case 行为，平台为每条 Rule 单独保留变更历史。回退某条 Rule 到旧版本时，<b>其余 Rule 不受影响</b>。</div></details>
+</section>
+
+<!-- ================= 2. Rulesets ================= -->
+<section class="topic" id="t2">
+  <h2>2. Rulesets <span class="en">规则集</span></h2>
+  <div class="meta">对应 Topic 2 · 约 5 分钟 · 原页面小节：Rulesets / Ruleset versioning / Ruleset stack / Ruleset best practices · 原页面形式：正文 + 两张编号交互图 + 最佳实践清单
+    <a href="https://academy.pega.com/topic/rulesets/v7/in/96211/72701" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 Ruleset：Rule 的专辑</h3>
+  <p>要把 Rule 打包随应用分发，就把它们收进一个组，叫 <b>Ruleset（规则集）</b>。Ruleset 负责<b>标识、存储、管理</b>定义一个应用（或应用的一大块）的那组 Rule。原页面的类比：<b>Rule 是一首歌，Ruleset 是一整张专辑。</b></p>
+  <p>Ruleset 可以<b>在应用之间共享</b>，让多个应用用同一批 Rule。这是 <a href="01.Low-code-defined.html#t3-4">01 的 3.4</a> 说"整个 Ruleset 一起复用"的出处。</p>
+
+  <h3 id="t2-2">2.2 版本号 01-01-01 怎么读</h3>
+  <p>开发者把 Rule 收进 Ruleset 的一个实例，叫 <b>Ruleset version（规则集版本）</b>。要更新内容，就<b>建一个新版本</b>；新版本是<b>解锁（unlocked）</b>的，可以改 Rule、加 Rule。最佳实践是<b>把旧版本锁住（lock）</b>。这样每次变更都有版本记录，便于识别和管理。</p>
+  <p>Ruleset 用<b>名称 + 版本号</b>标识，中间用冒号：<code>Expense:01-02-03</code> 是 Expense 这个 Ruleset 的 01-02-03 版。版本号三段，每段两位数，从 01 到 99，整体从 <code>01-01-01</code> 起递增。</p>
+  <div class="flow">
+    <div class="st"><div class="name">01 · Major 主版本</div><div class="who">应用的重大发布，功能大范围变化</div><ul><li>例：报销应用要扩展到<b>追踪员工休假</b>用于薪资核算，建新的主版本</li></ul></div>
+    <div class="arrow">-</div>
+    <div class="st alt"><div class="name">02 · Minor 次版本</div><div class="who">主版本之内的阶段性发布或增强</div><ul><li>例：报销应用要加<b>自动审计差旅报销</b>，建新的次版本</li></ul></div>
+    <div class="arrow">-</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">03 · Patch 补丁</div><div class="who">修 bug</div><ul><li>例：某个字段<b>标签写错了</b>，建新的补丁版本改标签</li></ul></div>
+  </div>
+  <div class="box">
+    <b>Pega 产品版本号 vs Ruleset 版本号，别混</b>
+    2023 年起 Pega Infinity <b>产品</b>版本号格式是 <b>Year.Minor.Patch</b>，例如 Pega Infinity '26 是 <code>26.1.1</code>。而 <b>Ruleset</b> 版本号始终是 <b>Major-Minor-Patch</b> 三段两位数字，例如 Pega Infinity '26 自带的平台 Ruleset 版本是 <code>08-26-02</code>。一个用点、一个用连字符；一个年份打头、一个从 01 数。
+  </div>
+
+  <h3 id="t2-3">2.3 Ruleset stack：Bob 和 Tanya</h3>
+  <p>每个应用由一串 Ruleset 组成，叫 <b>Ruleset stack（规则集栈）</b>。它决定<b>系统按什么顺序在各 Ruleset 里查找要用的 Rule</b>。栈里每一项代表该 Ruleset 的<b>一组版本</b>：从列出的那个版本开始，往下包含同一主版本内所有更低的次版本和补丁版本。</p>
+  <p><b>每个应用版本有自己独一份的 Ruleset stack</b>，所以升级后的应用可以引用新的 Ruleset 版本，拿到更新和新功能，而旧版本应用不受影响。原页面用一个故事说明：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Bob：第一版</h4>
+      <p>Bob 为报销应用第一版建 Process、UI、Notification 等 Rule，收进 <code>Expense:01-01-01</code>。经过几轮 QA 和修 bug，版本一路升到 <code>01-01-05</code> 后上生产。</p>
+      <p><b>应用版本 01-01</b> 的 Ruleset stack 只到 Bob 的这些版本，员工看到的是 Bob 做的 UI。</p>
+    </div>
+    <div class="card">
+      <h4>Tanya：几个月后的增强</h4>
+      <p>政策变化，UI 要多收一项信息。Tanya 在<b>新的次版本</b> <code>Expense:01-02-01</code> 里建 Rule 给 UI 加 SSN/TIN 字段，然后把这个版本放进<b>升级后的应用</b>。</p>
+      <p><b>应用版本 02-02</b> 的 Ruleset stack 包含 Tanya 的 01-02-01。只有用这个应用版本的用户能看到新字段；用 01-01 的用户继续用 Bob 的 UI，Tanya 开发期间不受干扰。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>把 Ruleset stack 和 26 的 Layer Cake 接上</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.html#t1-5">26 的 1.5</a> 说运行时"从上往下找最具体的那份"。落到实现上，"上下"就是 Ruleset stack 的顺序：栈顶是本应用自己的 Ruleset，往下是 built-on 应用的，最底是 Pega 平台自带的。同名 Rule 栈顶优先。这是 Rule resolution 的一个维度，另一个维度是 5.3 的 class 继承。
+  </div>
+
+  <h3 id="t2-4">2.4 最佳实践</h3>
+  <p>原页面列了三组最佳实践，考试可能考其中的具体规定（尤其命名限制）。</p>
+  <h4>命名</h4>
+  <ul>
+    <li><b>应用 Ruleset</b>：名字要唯一、有业务含义、好记。例：银行应用里管账户的 Ruleset 叫 <code>Accounts</code>。</li>
+    <li><b>组织 / 事业部 / 共享 Ruleset</b>：以能清楚标识公司和业务用途的短语开头，<b>避免难解的缩写</b>。例：用 <code>UPlusTelcoContracts</code>，不用 <code>UPTC</code>。这也能避免 Ruleset 撞名。</li>
+    <li><b>不要用 <code>Pega</code> 或 <code>Pega-</code> 开头</b>，这是平台内部保留前缀，会引发不可预期的行为。</li>
+    <li><b>不用空格</b>；名字<b>最长 32 个字符</b>。</li>
+    <li><b>不用特殊字符</b>：连字符 <code>-</code>、下划线 <code>_</code>、加号 <code>+</code>、引号 <code>"</code>，带这些字符的 Rule 系统不让保存。</li>
+  </ul>
+  <h4>保存</h4>
+  <ul>
+    <li>把 Ruleset 重构到<b>它自己的应用或一个公共应用</b>里；只有真要跨多个应用共享时才共享基础 Ruleset。</li>
+    <li>开发<b>只在最顶层 Application Layer 的 Ruleset</b> 里进行，<b>built-on 应用保持锁定</b>。</li>
+  </ul>
+  <h4>版本</h4>
+  <ul>
+    <li>升级应用服务器或数据库服务器到新的大版本时，考虑给应用建新的<b>主版本</b>。</li>
+    <li><b>频繁递增</b> Ruleset 版本，便于追踪变更。</li>
+    <li>新建 Ruleset 时，建一个<b>直接继承自 <code>@baseclass</code> 的顶层 class</b>（@baseclass 见 5.3）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Ruleset 是什么？原页面用什么类比？</summary>
+    <div class="ans">把 Rule 打包分发的组，负责标识、存储、管理定义一个应用的那组 Rule。类比：Rule 是歌，Ruleset 是专辑。可在应用间共享。</div></details>
+  <details class="quiz"><summary>Q2. <code>Expense:01-02-03</code> 各部分是什么？三段各代表什么变化？</summary>
+    <div class="ans">Expense 是 Ruleset 名，01-02-03 是版本号。01 主版本（重大发布）、02 次版本（阶段增强）、03 补丁（修 bug）。每段两位数，从 01 到 99。</div></details>
+  <details class="quiz"><summary>Q3. 更新一个已上生产的 Ruleset 的内容，正确做法是什么？</summary>
+    <div class="ans">建一个<b>新的 Ruleset version</b>（解锁状态）在里面改，并把旧版本<b>锁住</b>。不直接改旧版本。</div></details>
+  <details class="quiz"><summary>Q4. Tanya 在 Expense:01-02-01 里加了 SSN/TIN 字段，为什么用应用版本 01-01 的员工看不到？</summary>
+    <div class="ans">每个应用版本有自己的 <b>Ruleset stack</b>。01-01 的栈不包含 01-02-01，所以系统在那个栈里找不到 Tanya 的 Rule，用户看到的仍是 Bob 的 UI。</div></details>
+  <details class="quiz"><summary>Q5. 下面哪些 Ruleset 名字不合规：<code>Pega-Billing</code>、<code>UPTC</code>、<code>Customer_Orders</code>、<code>Accounts</code>？</summary>
+    <div class="ans"><code>Pega-Billing</code>（保留前缀 + 连字符）、<code>Customer_Orders</code>（下划线，系统不让保存）不合规。<code>UPTC</code> 能保存但违反"避免难解缩写"的最佳实践。<code>Accounts</code> 合规。</div></details>
+</section>
+
+<!-- ================= 3. Rule creation ================= -->
+<section class="topic" id="t3">
+  <h2>3. Rule creation <span class="en">创建 Rule</span></h2>
+  <div class="meta">对应 Topic 3 · 约 5 分钟 · 原页面小节：Rule creation / Rule creation in Dev Studio / Rule creation methods · 原页面形式：正文 + 两张表 + New Record 表单加号图 + 一张拖动竖线对比图
+    <a href="https://academy.pega.com/topic/rule-creation/v7/in/96211/72701" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 App Studio 每一步背后生成什么</h3>
+  <p>在 App Studio 用 Case Designer 时，Rule 会<b>自动建在预定义的 Application Rules Layer</b> 里。最佳实践是<b>在 App Studio 里工作</b>，因为它建 Rule 时带着预设默认值，能减少 Rule 创建相关的问题和错误。原页面给了一张五行的对照表，场景是 HRApps（TGB 公司的人力应用）：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">你在 App Studio 里做的事</th><th>Dev Studio 里出现的 Rule</th></tr>
+    <tr><td>新建一个 <b>Case Type</b>，例如 Employee relocation</td><td>从 <code>TGB-HRApps-Work</code> 派生出新的 work class <code>TGB-HRApps-Work-EmployeeRelocation</code>，并带一组 Rule：Data Page <code>D_EmployeeRelocation</code>、Case Type Rule <code>pyDefault</code>、Property <code>NewLocation</code> 等</td></tr>
+    <tr><td>给应用加一个 <b>Mobile Channel</b>，例如 Mobile HR</td><td>在 <code>Data-Portal</code> class 下新建 UI Rule <code>MobileHR</code></td></tr>
+    <tr><td>在 Case Manager 里加一个 <b>Process</b>，例如 Benefits enrollment 里的 Pricing</td><td>一条 Flow Rule <code>Pricing_Flow</code>，applies to <code>TGB-HRApps-Work-BenefitsEnrollment</code></td></tr>
+    <tr><td>加一个 <b>View</b>，例如 Employee performance</td><td>一条 Section Rule <code>RateEmployeePerformance</code>，applies to <code>TGB-HRApps-Work_EmployeeEvaluation</code>，class 上下文自动设好</td></tr>
+    <tr><td>在 Data explorer 里新建一个 <b>data object</b>，例如 Customer</td><td>按数据对象的类型和来源生成 Data Page：<code>D_Customer</code>、<code>D_CustomerSavable</code>、<code>D_CustomerList</code></td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 10 / 12 的衔接</b>
+    最后一行的三个 Data Page 正是 <a href="10.The-Data-Model.html#t3-4">10 的 3.4 "三个默认 Data Page"</a>。你在 <a href="12.Designing-the-Data-Model.html#t1-2">12</a> 里建 Customer 数据对象那一步，后台就生成了这三条 Rule。第一行的 <code>D_EmployeeRelocation</code> 说明 Case Type 也自带一个 Data Page。
+  </div>
+  <div class="box">
+    <b>原页面的 Note</b>
+    Dev Studio 里建的 Rule <b>大多</b>能在 App Studio 访问，但不是全部，有些需要 Dev Studio 才有的高级配置。Dev Studio 也提供向导来建底层 Rule。最佳实践仍是<b>在 App Studio 工作</b>，保证建的或改的是正确的那条 Rule。
+  </div>
+
+  <h3 id="t3-2">3.2 Dev Studio 的 New Record 表单：四要素</h3>
+  <p>需要更精细地控制 Rule 怎么建、怎么复用时，就在 Dev Studio 里建。Dev Studio 用 <b>Record（记录）</b>这个词统称 Rule、Property 和其他对象。新建时弹出 <b>New Record</b> 表单，要你填四样东西：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">字段</th><th style="width:40%">填什么</th><th>对应概览图里的哪个坐标</th></tr>
+    <tr><td><b>Rule Type</b></td><td>功能是什么：Report Definition、Field Value、Data Type、Flow Action……</td><td>第一坐标：它是哪种 Rule</td></tr>
+    <tr><td><b>Ruleset</b></td><td>放进哪个 Ruleset，决定跨应用的复用范围</td><td>第二坐标：装在哪个盒子</td></tr>
+    <tr><td><b>Apply to</b></td><td>贴在哪个 class 上：Work、Integration、Data 或其他</td><td>第三坐标：贴在哪个类</td></tr>
+    <tr><td><b>Label</b></td><td>名字，开发和测试时靠它找到这条 Rule</td><td>它的标识符（identifier）</td></tr>
+  </table>
+  </div>
+  <p>这四样合起来<b>在应用内唯一标识一条 Rule</b>。有了唯一标识，运行时应用调用某条 Rule 时，平台才能通过 <b>Rule resolution（规则解析）</b>判断该跑哪一条。</p>
+  <div class="box">
+    <b>去哪里看某类 Rule 的清单</b>
+    Dev Studio 左侧导航菜单点 <span class="kbd">Records</span>，选一个 Rule Type，就列出该类型的全部 Rule。
+  </div>
+  <div class="box extra">
+    <b>补充一：New Record 表单长什么样</b>
+    原页面是一张带加号的交互图。按 Dev Studio 的实际表单：最上面是 <b>Label</b> 输入框，右侧自动生成 <b>Identifier</b>（把 Label 去空格、首字母大写拼成，可以手改）；下面一块 <b>Context</b>：先选 <b>Apply to</b>（class 选择器，带层级搜索），再选 <b>Add to ruleset</b>（下拉，只列当前应用里<b>解锁</b>的 Ruleset 版本，锁住的不出现，这是 2.2 说要锁旧版本的直接后果）；有的 Rule Type 还多一两个专属字段。右下 <span class="kbd">Create and open</span> 建好直接打开表单。Rule Type 本身不在表单里选，而是由你从哪个菜单进来决定（见 3.4）。
+  </div>
+
+  <h3 id="t3-3">3.3 Instance key</h3>
+  <p>平台给系统里每条 Rule 生成一个唯一的<b>实例键（instance key）</b>，存在属性 <code>.pzInsKey</code> 里。一般由四段组成，用空格分开：</p>
+  <ol>
+    <li>Rule Type 的<b>内部名</b></li>
+    <li>Rule 的 <b>applies to class</b></li>
+    <li>Rule 的<b>标识符</b></li>
+    <li>创建时的<b>时间戳</b>，统一换成格林尼治时间（GMT）</li>
+  </ol>
+  <p>原页面例子：2021 年 1 月 20 日美东时间上午 11:31:52 建一条 SLA，Identifier 填 <code>StandardApproval</code>，Apply to 填 <code>MyOrg-MyApp-Work-CaseType</code>。它的 <code>.pzInsKey</code> 是：</p>
+  <p><code>RULE-OBJ-SERVICELEVEL MYORG-MYAPP-WORK-CASETYPE STANDARDAPPROVAL #20210120T163152.765 GMT</code></p>
+  <p>注意四点：内部名是 <code>RULE-OBJ-SERVICELEVEL</code>（不是界面上的 Service-Level Agreement）；全部<b>大写</b>；时间戳 16:31:52 是 11:31:52 ET 换成 GMT 后的结果；<code>#</code> 后面是时间戳。</p>
+  <div class="box">
+    <b>原页面的 Note：有些 Rule Type 的键更长</b>
+    例如 <b>Correspondence</b>（通信）Rule 的实例键还包含 Correspondence type。这样一条生成邮件的 Correspondence 和一条生成短信的 Correspondence 即使<b>同名同 class</b> 也能区分。<a href="21.Sending-emails-during-Case-processing.html">21 模块 "Sending emails during Case processing"</a> 讲的邮件就是 Correspondence Rule。
+  </div>
+
+  <h3 id="t3-4">3.4 五种建 Rule 的入口</h3>
+  <p>New Record 表单可以从好几个地方打开。<b>从哪进来，决定表单里预填了多少</b>。有些 Rule Type 在 Dev Studio 里新建时还能顺手勾选"让 App Studio 用户可用"（也就是 28 要讲的 relevant record）。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">入口</th><th>预填了什么</th></tr>
+    <tr><td><b>Create 菜单</b>（顶栏 + 号）</td><td>Rule Type、应用上下文、Ruleset</td></tr>
+    <tr><td><b>App Explorer</b>（左侧类树，在某个 class 上右键新建）</td><td>Rule Type、应用上下文、Ruleset、<b>Class</b></td></tr>
+    <tr><td><b>Rule 引用处</b>（在某个表单里引用了一条不存在的 Rule，点旁边的新建图标）</td><td>Rule Type、应用上下文、Ruleset、Class；<b>如果引用处已写了名字，Label 和 Identifier 也预填</b></td></tr>
+    <tr><td><b>打开已有 Rule 点 Save As</b></td><td>Rule Type、应用上下文、Ruleset、Class、Label、Identifier <b>全部预填</b>。但 <b>Identifier、Class、Ruleset 三者至少改一个</b>，否则点 Create and open 报错（因为会和原来那条完全重复）</td></tr>
+    <tr><td><b>Records explorer</b></td><td>只有应用上下文和 Ruleset</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的 Tip</b>
+    从 Rule 引用处新建时，Label 直接取引用字段里的 Rule 名。考虑<b>给 Label 加空格</b>，让描述更易读（Identifier 不受影响）。
+  </div>
+  <p>原页面最后一张对比图：<b>从 Create 菜单建一条 SLA</b> vs <b>从 App Explorer 建一条 SLA</b>。差别只在 Apply to：前者要自己选 class，后者已经填成你右键的那个 class。</p>
+  <div class="box tip">
+    <b>和 19 / 20 / 25 的衔接</b>
+    你在 <a href="25.Streamlining-Case-Workflows.html#t2-2">25 的 2.2</a> 选的是 Custom SLA，那是 App Studio 替你在后台建了一条 SLA Rule。如果选的是 <b>Existing SLA</b>，下拉里列的就是 Dev Studio 里按本节方法建好并标记为 relevant record 的 SLA Rule。<a href="20.Escalating-late-work.html">20</a> 说 passed deadline 那一段要去 Dev Studio 配，配的就是这条 Rule 的表单。
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么最佳实践是在 App Studio 建 Rule，而不是 Dev Studio？</summary>
+    <div class="ans">App Studio 建 Rule 时带着<b>预设默认值</b>，自动放进 Application Rules Layer，减少 Rule 创建相关的问题和错误，并保证建的或改的是正确的那条 Rule。</div></details>
+  <details class="quiz"><summary>Q2. New Record 表单的四要素是什么？它们合起来有什么作用？</summary>
+    <div class="ans">Rule Type、Ruleset、Apply to、Label。四者合起来<b>唯一标识</b>一条 Rule，运行时平台靠它做 Rule resolution 找到该跑的那条。</div></details>
+  <details class="quiz"><summary>Q3. <code>.pzInsKey</code> 一般由哪四段组成？时间戳用什么时区？</summary>
+    <div class="ans">Rule Type 内部名、applies to class、标识符、创建时间戳。时间戳统一换成 <b>GMT</b>。</div></details>
+  <details class="quiz"><summary>Q4. 打开一条已有 Rule 点 Save As，什么都不改直接 Create and open，会怎样？</summary>
+    <div class="ans">报错。Identifier、Class、Ruleset 三者<b>至少要改一个</b>，否则和原 Rule 完全重复。</div></details>
+  <details class="quiz"><summary>Q5. 从 Create 菜单和从 App Explorer 建 SLA，New Record 表单预填内容的差别是什么？</summary>
+    <div class="ans">App Explorer 多预填了 <b>Class</b>（Apply to），因为你是在某个 class 节点上右键新建的。Create 菜单要自己选 class。</div></details>
+</section>
+
+<!-- ================= 4. Classes and class hierarchy ================= -->
+<section class="topic" id="t4">
+  <h2>4. Classes and class hierarchy <span class="en">类与类层次</span></h2>
+  <div class="meta">对应 Topic 4 · 约 10 分钟 · 原页面小节：Classes / Parent and child classes / Class hierarchy · 原页面形式：正文 + 两张编号交互图（正文给了逐项说明）
+    <a href="https://academy.pega.com/topic/classes-and-class-hierarchy/v7/in/96211/72701" target="_blank">原页面 ↗</a></div>
+
+  <p>Pega 让 Rule 能在 Case Type 之间、应用之间复用，从单个数据元素到整条 Process 都能复用。复用<b>提升质量、缩短开发时间</b>。而复用的机制建立在 class 上：<b>平台按 Rule 的复用能力把它们分组，每个组叫一个 class（类）</b>。</p>
+
+  <h3 id="t4-1">4.1 三种 class：Work / Integration / Data</h3>
+  <p>每个应用都有三类 class，考试常考"某条 Rule 属于哪类"。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">class</th><th style="width:38%">装什么 Rule</th><th>例子</th></tr>
+    <tr><td><b>Work class</b><br>工作类</td><td>描述<b>怎么处理 Case</b> 的 Rule：Process、数据元素、用户界面</td><td>Assistance Request 的 Flow、它的字段、它的 View</td></tr>
+    <tr><td><b>Integration class</b><br>集成类（常缩写 Int）</td><td>描述应用<b>怎么和其他系统交互</b>的 Rule：连接外部客户数据库、第三方 Web 服务的集成资产</td><td>SOAP / REST 连接器</td></tr>
+    <tr><td><b>Data class</b><br>数据类</td><td>描述应用里<b>数据类型</b>的 Rule</td><td>Customer 数据类型、Order items 数据类型</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 10 的衔接</b>
+    <a href="10.The-Data-Model.html#t3-2">10 的 3.2</a> 讲的"解耦"在这里有了结构上的落点：Data class 管数据长什么样，Integration class 管数据从哪来，Work class 只管业务流程。三者分开，换数据源不动 Work class。
+  </div>
+
+  <h3 id="t4-2">4.2 父类与子类</h3>
+  <p>class 可以包含 class。包含别人的是<b>父类（parent class）</b>，被包含的是<b>子类（child class）</b>。<b>子类可以复用（继承）父类定义的任何 Rule。</b>原页面用一张 IT 应用的图，编号说明如下：</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Work class</div><div class="d">应用里每个 Case Type 一个子类，装该 Case Type 独有的 Rule。例：含 IT Ticket 和 Laptop Request 两个 Case Type</div></div>
+    <div class="lvl process"><div class="t">IT Ticket Case Type class（父 Case Type）</div><div class="d">IT 工单的审批流程、标准工单信息表单、工单相关属性</div></div>
+    <div class="lvl step"><div class="t">Laptop Request Case Type class（子 Case Type）</div><div class="d">当作"通用 IT 工单的特化版"。自己有：笔记本配置流程、笔记本配置表单、笔记本信息；其余从父类继承</div></div>
+  </div>
+  <p>同一张图里还有 <b>Data class</b>（装每个数据类型的 Rule，例如 Employee 数据类型）和 <b>Int class</b>（装 SOAP、REST 连接器等集成 Rule），它们和 Work class 并列。</p>
+  <div class="box">
+    <b>理解重点</b>
+    Laptop Request 不是复制 IT Ticket 再改，而是<b>只写差异</b>：它自己多出来的流程、表单、字段。审批流程、标准信息表单不用再写，直接从 IT Ticket 继承。这和 <a href="26.Modular-architecture-and-enterprise-reuse.html#t1-5">26 的 1.5</a> "上层只放有差异的那几条 Rule"是同一个思想，只是从 Layer 换成了 class。
+  </div>
+
+  <h3 id="t4-3">4.3 类层次的七组</h3>
+  <p>class 分层排成多级的<b>类层次（class hierarchy）</b>，从<b>最具体</b>到<b>最通用</b>。类层次决定开发者能在应用里复用哪些 Rule：<b>能通过类层次访问到的 Rule 就能用，访问不到的不能用</b>。运行时找 Rule，平台<b>从最具体的 class 开始，逐步扩大到更通用的 class</b>。</p>
+  <h4>类名就是位置</h4>
+  <p>每个 class 的名字标明它在层次里的位置，<b>连字符（-）分隔每一级</b>。<code>TGB-IT-Work</code> 是 <code>TGB-IT</code> 的子类，<code>TGB-IT</code> 又是 <code>TGB</code> 的子类。这条规则是 5.1 pattern inheritance 的基础。</p>
+  <h4>七组 class，从具体到通用</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:22%">组</th><th>装什么</th><th style="width:30%">例子 / 说明</th></tr>
+    <tr><td>1</td><td><b>Case Type classes</b></td><td>描述一个具体 Case Type。它的 Rule <b>只属于这个 Case Type</b>，组织里其他地方不能复用</td><td>报销单、车险理赔</td></tr>
+    <tr><td>2</td><td><b>Work classes</b></td><td>装应用里的全部 Case Type。所有 Case Type 都挂在某个 work class 下。Integration 和 Data class 可以出现在层次的任何一级，<b>Work class 通常是三者中最具体的</b></td><td><code>TGB-IT-Work</code></td></tr>
+    <tr><td>3</td><td><b>Application classes</b></td><td>Application Layer：一个应用需要的 work、integration、data class，并让这些 class 之间能共享公共 Rule</td><td><code>TGB-IT</code></td></tr>
+    <tr><td>4</td><td><b>Div / Unit classes</b></td><td>Division 层装事业部的 work、data、integration class；<b>可选的</b> Unit 层装更小单位的。<b>只在需要时才建</b></td><td>整个 IT 部共享的审批流程；只对澳大利亚员工生效的差旅政策</td></tr>
+    <tr><td>5</td><td><b>Organization classes</b></td><td>整个企业所有应用的 class。常放<b>全组织通用的 data 和 integration class</b></td><td><code>TGB</code></td></tr>
+    <tr><td>6</td><td><b>Other application classes</b></td><td>来自其他应用的 class，例如行业专用的 Pega 应用，有时称为 <b>framework layer</b>。用一个通用的工单管理应用作基线，再定制成各种 IT 工单类型。<b>可选</b>，由更有经验的开发者按项目决定</td><td>Pega 行业应用</td></tr>
+    <tr><td>7</td><td><b>Base classes</b></td><td>Pega Platform 自带，提供 Case 处理的基础功能</td><td>记录"谁建了这个 Case""完成 Assignment 花了多久"的数据元素</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原页面的 Note</b>
+    为了满足组织的复用需求，<b>Lead System Architect（LSA）和项目负责人通常在开工前先设计好类层次</b>。作为 System Architect，你更多是在既定的层次里建 Rule，但要看得懂这个层次。
+  </div>
+  <div class="box tip">
+    <b>把七组和 26 的四层对上</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.html#t1-5">26 的 1.5</a> 讲 Situational Layer Cake 时用了 Enterprise / Division / Application / Implementation 四个名字，本页七组是同一结构的类名视角：Organization classes ≈ Enterprise Layer；Div / Unit classes = Division Layer；Application classes + Work classes + Case Type classes 合起来是 Application 和 Implementation 层的内容；Other application classes（framework）是被 built on 的模块应用；Base classes 是平台地基。26 页那个紫色补充框里的对照，本页原文直接给出了。
+  </div>
+
+  <h3 id="t4-q">4.4 自测</h3>
+  <details class="quiz"><summary>Q1. 应用的三种 class 各装什么 Rule？REST 连接器属于哪一类？</summary>
+    <div class="ans">Work class 装怎么处理 Case 的 Rule（Process、数据元素、UI）；Integration class 装和外部系统交互的 Rule；Data class 装数据类型的 Rule。REST 连接器属于 <b>Integration class</b>。</div></details>
+  <details class="quiz"><summary>Q2. Laptop Request 是 IT Ticket 的子 Case Type，它能用 IT Ticket 的审批流程吗？需要重写吗？</summary>
+    <div class="ans">能，通过<b>继承</b>直接用，不用重写。子类可以复用父类定义的任何 Rule。Laptop Request 只需写自己独有的部分（笔记本配置流程、表单、字段）。</div></details>
+  <details class="quiz"><summary>Q3. <code>TGB-IT-Work</code> 这个类名告诉你什么？</summary>
+    <div class="ans">连字符分隔层级：它是 <code>TGB-IT</code> 的子类，<code>TGB-IT</code> 是 <code>TGB</code> 的子类。TGB 是组织级，TGB-IT 是应用级，TGB-IT-Work 是 work class。</div></details>
+  <details class="quiz"><summary>Q4. Case Type class 里的 Rule 能在组织里其他地方复用吗？</summary>
+    <div class="ans">不能。Case Type class 的 Rule <b>只属于该 Case Type</b>。想复用就要把 Rule 放到更高层的 class（work、application、division、organization）。</div></details>
+  <details class="quiz"><summary>Q5. Division 层和 Unit 层什么时候建？谁负责设计类层次？</summary>
+    <div class="ans"><b>只在需要时</b>才建，例如整个 IT 部共享的审批流程（Division）、只对某地员工生效的政策（Unit）。类层次通常由 <b>LSA 和项目负责人</b>在开工前设计。</div></details>
+</section>
+
+<!-- ================= 5. Rule reuse through inheritance ================= -->
+<section class="topic" id="t5">
+  <h2>5. Rule reuse through inheritance <span class="en">通过继承复用 Rule</span></h2>
+  <div class="meta">对应 Topic 5 · 约 10 分钟 · 原页面小节：Pattern inheritance / Directed inheritance / Inheritance and Rule reuse · 原页面形式：正文 + 两张加号交互图
+    <a href="https://academy.pega.com/topic/rule-reuse-through-inheritance/v7/in/96211/72701" target="_blank">原页面 ↗</a></div>
+
+  <p><b>继承（inheritance）</b>让应用能为其他 Case 或应用复用已有 Rule，<b>减少开发和测试时间而不牺牲质量</b>。开工前先判断一条 Rule 的可复用程度，再决定把它放在 class 和 Ruleset 层次的哪一层。Pega 有两种继承方式。</p>
+
+  <h3 id="t5-1">5.1 Pattern inheritance：按名字找</h3>
+  <p><b>Pattern inheritance（模式继承）是自动的。</b>它利用<b>已有的类名结构</b>决定哪些 Rule 可复用：搜索<b>共享类名前缀</b>的 class。因为 Rule 聚合在更高层来反映它在整个事业部或组织里的适用范围，pattern inheritance 促进的是<b>按业务适用性（business suitability）</b>的复用。原页面例子：事业部级定义的"保险理赔付款处理"Rule，该事业部下每个理赔部门都能复用。</p>
+  <p>原页面的图是保险公司 ABCIns 和它的两个事业部：</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">ABCIns</div><div class="d">组织级父类</div></div>
+    <div class="lvl process"><div class="t">ABCIns-Consumer　｜　ABCIns-Business</div><div class="d">两个事业部，都是 ABCIns 的子类</div></div>
+    <div class="lvl step"><div class="t">ABCIns-Consumer-PolicyProcessing　｜　ABCIns-Business-PolicyProcessing</div><div class="d">各自的保单处理应用，分别是上一层的子类</div></div>
+  </div>
+  <p><code>ABCIns-Consumer-PolicyProcessing</code> 找不到某条 Rule 时，去掉最后一段变成 <code>ABCIns-Consumer</code> 找；还没有再去掉一段变成 <code>ABCIns</code> 找。<b>不需要任何配置，全靠名字里的连字符。</b>这就是 4.3 说"类名就是位置"的用处。</p>
+
+  <h3 id="t5-2">5.2 Directed inheritance：指名找</h3>
+  <p><b>Directed inheritance（定向继承）</b>是<b>显式指定父类</b>的继承，写在 <b>class Rule 表单</b>上。用它来复用<b>业务类层次之外</b>的 Rule：Pega 平台标准 Rule、其他应用的 Rule。因为 Rule 按"适用于所有 Case 还是某类 Case"聚合，directed inheritance 促进的是<b>按功能适用性（functional suitability）</b>的复用。原页面例子：一条 Rule 可以只限于车险应用，也可以适用于车险、财产险、海运险全部实现。</p>
+  <p>关键作用：<b>directed inheritance 是让应用 class 继承 Pega 标准 class（如 <code>Work-</code>、<code>Data-</code>）Rule 的唯一途径</b>。因为 <code>TGB-IT-Work</code> 和 <code>Work-</code> 没有共同前缀，pattern inheritance 永远找不过去。</p>
+  <div class="two">
+    <div class="card">
+      <h4>原页面例子</h4>
+      <p>TGB 有 IT 应用（Ticket Case）和会计应用（Purchase Request Case）。两种 Case 都用属性 <code>.pxCreateOpName</code> 记录创建人。这个属性定义在 <code>Work-Cover</code> class 里，两种 Case 通过 <b>directed inheritance</b> 继承它。</p>
+    </div>
+    <div class="card">
+      <h4>原页面的 Note</h4>
+      <p>预计要复用的 Rule <b>放到更高的父类</b>，避免重复。要建一条和已有 Rule 相似的新 Rule 时，<b>重构成带参数</b>的一条，而不是复制出多个版本（1.4 的参数化）。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>和 05 / 25 的衔接</b>
+    你在 GoGoRoad 里没定义过"Case ID""创建时间""创建人"这些字段，但 Case 上都有。它们是 <code>Work-</code> 系列基类的属性（<code>pyID</code>、<code>pxCreateDateTime</code>、<code>pxCreateOpName</code>），GoGoRoad 的 Work class 通过 directed inheritance 拿到的。4.3 第七组 Base classes 说的"记录谁建了 Case"就是这些。
+  </div>
+
+  <h3 id="t5-3">5.3 两种继承怎么配合搜索</h3>
+  <p>运行时通过继承找 Rule 的顺序，原页面写得很精确，考试爱考：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 先 pattern</div><div class="who">从当前 class 出发</div><ul><li>沿类名前缀逐级向上找父类</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">② 再 directed</div><div class="who">pattern 走到头没找到</div><ul><li>跳到 class Rule 表单上指定的 directed 父类</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 以新起点再 pattern</div><div class="who">在 directed 父类上重复 ①</div><ul><li>①② 循环，直到 <code>@baseclass</code></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 还没找到</div><div class="who">@baseclass 也没有</div><ul><li>平台报错</li></ul></div>
+  </div>
+  <p><b><code>@baseclass</code></b> 叫<b>终极基类（ultimate base class）</b>，是类层次的最后一个 class。2.4 说新建 Ruleset 要有一个"直接继承自 @baseclass 的顶层 class"，就是要保证搜索链能一路走到底。</p>
+  <div class="box extra">
+    <b>补充二：原页面的 Case ID 搜索例子</b>
+    原页面用一张加号图演示：车险理赔 Case 引用"存 Case ID 的字段"，这个应用 built on 一个通用保单管理应用，通用应用又 built on Pega Platform。按正文描述的顺序补全搜索路径：从 <code>…-AutoClaim</code> 这个 Case Type class 开始 pattern 向上，到车险应用的 Work class、应用 class，没有；跳到 directed 父类，也就是通用保单应用的 Work class，再 pattern 向上，没有；再跳到它的 directed 父类 <code>Work-Cover</code> 或 <code>Work-</code>，在这里找到 <code>pyID</code>。整条链上每一次"跳"都是 directed，每一段"爬"都是 pattern。图里具体类名本页没有，只有这个结构。
+  </div>
+  <div class="box">
+    <b>Rule resolution 的全貌</b>
+    本节讲的是 class 维度。真实的 Rule resolution 还同时看 2.3 的 Ruleset stack（同一 class 上同名 Rule，栈顶版本优先）、Rule 是否可用（Availability）、以及是否满足 Circumstance（情境）等条件。这些在 SSA 路线才深入，CSA 只要求掌握两种继承 + 搜索顺序。
+  </div>
+
+  <h3 id="t5-q">5.4 自测</h3>
+  <details class="quiz"><summary>Q1. Pattern inheritance 靠什么判断父类？需要配置吗？</summary>
+    <div class="ans">靠<b>类名前缀</b>：去掉最后一段连字符后的部分就是父类。<b>自动</b>，不需配置。</div></details>
+  <details class="quiz"><summary>Q2. Directed inheritance 在哪里配置？主要用来做什么？</summary>
+    <div class="ans">在 <b>class Rule 表单</b>上显式指定父类。用来复用业务类层次之外的 Rule：Pega 标准 class（<code>Work-</code>、<code>Data-</code>）和其他应用的 Rule。这是继承 Pega 标准 Rule 的唯一途径。</div></details>
+  <details class="quiz"><summary>Q3. 两种继承各促进哪种适用性的复用？</summary>
+    <div class="ans">Pattern：<b>业务适用性</b>（按事业部、组织聚合）。Directed：<b>功能适用性</b>（按适用于所有 Case 还是某类 Case 聚合）。</div></details>
+  <details class="quiz"><summary>Q4. 运行时找 Rule 的顺序是什么？找不到的终点是哪里？</summary>
+    <div class="ans">先 pattern 向上；走到头没找到就跳到 directed 父类，再以它为起点 pattern；重复直到 <code>@baseclass</code>（终极基类）。@baseclass 也没有就<b>报错</b>。</div></details>
+  <details class="quiz"><summary>Q5. Ticket Case 和 Purchase Request Case 都有 <code>.pxCreateOpName</code>，但两个应用都没定义它。它从哪来？</summary>
+    <div class="ans">定义在 <code>Work-Cover</code> class，两种 Case 通过 <b>directed inheritance</b> 继承。</div></details>
+</section>
+
+<!-- ================= 6. 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>6. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话</th></tr>
+    <tr><td><b>Rule</b></td><td>规则</td><td>应用的基本构件，定义 Case 行为；平台据此生成代码</td></tr>
+    <tr><td><b>Rule Type</b></td><td>规则类型</td><td>Rule 的模板，决定建模哪种行为（Flow、Property、Section…）</td></tr>
+    <tr><td><b>Versioning / Delegation / Reuse</b></td><td>版本化 / 委托 / 复用</td><td>模块化的三大收益</td></tr>
+    <tr><td><b>Parametrization</b></td><td>参数化</td><td>用参数驱动 Rule 逻辑，减少重复</td></tr>
+    <tr><td><b>Ruleset</b></td><td>规则集</td><td>打包分发 Rule 的组；歌与专辑</td></tr>
+    <tr><td><b>Ruleset version</b></td><td>规则集版本</td><td>Major-Minor-Patch，如 01-02-03；旧版锁住，新版解锁</td></tr>
+    <tr><td><b>Ruleset stack</b></td><td>规则集栈</td><td>应用的 Ruleset 顺序，决定查找顺序；每个应用版本独一份</td></tr>
+    <tr><td><b>Record</b></td><td>记录</td><td>Dev Studio 对 Rule、Property 等对象的统称</td></tr>
+    <tr><td><b>New Record form</b></td><td>新建记录表单</td><td>四要素：Rule Type / Ruleset / Apply to / Label</td></tr>
+    <tr><td><b>Rule resolution</b></td><td>规则解析</td><td>运行时确定该跑哪条 Rule 的过程</td></tr>
+    <tr><td><b>Instance key（.pzInsKey）</b></td><td>实例键</td><td>Rule Type 内部名 + class + 标识符 + GMT 时间戳</td></tr>
+    <tr><td><b>Class</b></td><td>类</td><td>按复用能力分组的 Rule 容器</td></tr>
+    <tr><td><b>Work / Integration / Data class</b></td><td>工作类 / 集成类 / 数据类</td><td>处理 Case / 对接外部 / 定义数据类型</td></tr>
+    <tr><td><b>Parent / Child class</b></td><td>父类 / 子类</td><td>子类继承父类全部 Rule</td></tr>
+    <tr><td><b>Class hierarchy</b></td><td>类层次</td><td>从具体到通用的多级结构；类名的连字符标位置</td></tr>
+    <tr><td><b>Framework layer</b></td><td>框架层</td><td>其他应用的 class，作为定制基线；可选</td></tr>
+    <tr><td><b>Pattern inheritance</b></td><td>模式继承</td><td>自动，按类名前缀；业务适用性</td></tr>
+    <tr><td><b>Directed inheritance</b></td><td>定向继承</td><td>class 表单显式指定；功能适用性；继承 Work- / Data- 的唯一途径</td></tr>
+    <tr><td><b>@baseclass</b></td><td>终极基类</td><td>类层次的最后一站，再找不到就报错</td></tr>
+  </table>
+  </div>
+
+  <h3>易混点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Rule Type vs Class</h4>
+      <p>Rule Type 回答"<b>它是哪种东西</b>"（Flow 还是 Property）；Class 回答"<b>它属于谁</b>"（贴在哪个 Case Type / 应用 / 组织上）。一条 Rule 两者都有，是概览图里的两个不同坐标。</p>
+    </div>
+    <div class="card">
+      <h4>Ruleset 版本号 vs 产品版本号</h4>
+      <p>Ruleset：<code>01-02-03</code>，连字符，Major-Minor-Patch，从 01 数。Pega Infinity 产品：<code>26.1.1</code>，点，Year.Minor.Patch。'26 自带 Ruleset 是 <code>08-26-02</code>。</p>
+    </div>
+    <div class="card">
+      <h4>Pattern vs Directed</h4>
+      <p>Pattern <b>自动</b>、靠<b>名字</b>、走业务层次、先搜；Directed <b>手配</b>、靠 <b>class 表单</b>、跳出业务层次去 Work- / Data- 或其他应用、pattern 走到头才轮到。</p>
+    </div>
+    <div class="card">
+      <h4>Label vs Identifier</h4>
+      <p>Label 是给人看的名字，可以有空格；Identifier 是系统标识，由 Label 去空格生成，进 instance key。Save As 时要改的是 Identifier（或 Class / Ruleset），改 Label 不算。</p>
+    </div>
+    <div class="card">
+      <h4>Work class vs Case Type class</h4>
+      <p>Work class 是<b>装全部 Case Type</b> 的容器（<code>TGB-IT-Work</code>）；Case Type class 是<b>某一个</b> Case Type（<code>TGB-IT-Work-Ticket</code>），它的 Rule 不能被别的 Case Type 复用。想复用就往上放到 Work class。</p>
+    </div>
+    <div class="card">
+      <h4>App Studio 建 vs Dev Studio 建</h4>
+      <p>App Studio 建：自动、带默认值、进 Application Rules Layer、大多自动成为 relevant record。Dev Studio 建：自己填四要素、可以放到更高层 class 或共享 Ruleset、需要手动标 relevant record 才能回到 App Studio。最佳实践是<b>能在 App Studio 建就在 App Studio 建</b>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 7. 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>7. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样知识点自拟练习题，场景是一家叫 <b>NorthWind</b> 的连锁酒店集团：组织 class 是 <code>NW</code>，有客房预订（<code>NW-Booking</code>）和会员服务（<code>NW-Loyalty</code>）两个应用，客房预订下有 Standard Booking 和 Group Booking 两个 Case Type。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>Q1. 业务分析师在 App Studio 里给 Standard Booking 加了一个"预计到店时间"字段。Dev Studio 里多了什么 Rule？贴在哪个 class 上？</summary>
+    <div class="ans">一条 <b>Property</b> Rule，applies to Standard Booking 的 Case Type class，大致是 <code>NW-Booking-Work-StandardBooking</code>。App Studio 自动建，进 Application Rules Layer。</div></details>
+  <details class="quiz"><summary>Q2. 客房预订应用上线后 Ruleset 是 <code>Booking:01-01-04</code>。现在要加一个"多房间联订"功能，属于阶段性增强。新版本号应该是什么？旧版本怎么处理？</summary>
+    <div class="ans">新建<b>次版本</b> <code>Booking:01-02-01</code>（Minor 加一，Patch 归 01）。旧版本 01-01-04 <b>锁住</b>。如果只是修 bug 就是 01-01-05；如果是把应用扩展到全新业务线才升主版本 02-01-01。</div></details>
+  <details class="quiz"><summary>Q3. 会员服务应用想直接复用客房预订里"客人身份证件校验"这条 Validate Rule。它现在贴在 <code>NW-Booking-Work</code> 上。能直接用吗？应该怎么办？</summary>
+    <div class="ans">不能。<code>NW-Loyalty</code> 和 <code>NW-Booking-Work</code> 没有前缀关系，pattern 找不到；除非配 directed，但那是把两个业务应用绑死。正确做法：把这条 Rule <b>上移到组织级 class <code>NW</code></b>（或 NW 级的 Data class），放进共享 Ruleset，两个应用都通过 pattern inheritance 拿到。</div></details>
+  <details class="quiz"><summary>Q4. Group Booking 是 Standard Booking 的子 Case Type。Standard Booking 有一条"确认邮件"Correspondence，Group Booking 也需要几乎一样的邮件，只是抬头多一行团号。最省事又合规的做法是什么？</summary>
+    <div class="ans">不要复制一份。Group Booking 通过<b>继承</b>已经能用父类的邮件 Rule；如果一定要有差异，<b>把邮件 Rule 参数化</b>（团号作为参数，空则不显示），保持一条 Rule。这是 1.4 参数化 Note 和 5.2 Note 的直接应用。</div></details>
+  <details class="quiz"><summary>Q5. 运营部希望自己调整"提前几天免费取消"的天数，不想每次找开发。用模块化的哪项收益？这条 Rule 最可能是什么 Rule Type？</summary>
+    <div class="ans"><b>Delegation</b>：把这条 Rule 委托给运营部。最可能是 <b>Decision Table</b>（按房型、会员等级给不同天数）或 When Rule。32 模块会讲 Decision Table 的委托选项。</div></details>
+  <details class="quiz"><summary>Q6. 开发者在 Dev Studio 顶栏 Create 菜单新建一条 SLA，New Record 表单里哪一项还需要自己填，而从 App Explorer 建就不用？</summary>
+    <div class="ans"><b>Apply to（Class）</b>。Create 菜单只预填 Rule Type、应用上下文、Ruleset；App Explorer 因为是在某个 class 节点上新建，Class 也预填了。</div></details>
+  <details class="quiz"><summary>Q7. 一条 SLA 的 instance key 是 <code>RULE-OBJ-SERVICELEVEL NW-BOOKING-WORK-GROUPBOOKING GROUPAPPROVAL #20260315T081200.000 GMT</code>。从中能读出哪四样信息？</summary>
+    <div class="ans">Rule Type 内部名 RULE-OBJ-SERVICELEVEL（SLA）；applies to class NW-Booking-Work-GroupBooking；标识符 GroupApproval；创建时间 2026 年 3 月 15 日 08:12:00 GMT。</div></details>
+  <details class="quiz"><summary>Q8. 每个 Booking Case 都有 <code>pxCreateDateTime</code>（创建时间），但 NorthWind 的开发者从没建过它。Group Booking Case 运行时是怎么找到这个属性的？按顺序说。</summary>
+    <div class="ans">从 <code>NW-Booking-Work-GroupBooking</code> pattern 向上：<code>NW-Booking-Work</code> → <code>NW-Booking</code> → <code>NW</code>，都没有；跳到 <code>NW-Booking-Work</code>（或更高）class 表单上 directed 指定的父类 <code>Work-</code> 系列基类，在那里找到。先 pattern，再 directed，再 pattern。</div></details>
+  <details class="quiz"><summary>Q9. 团队打算把共享 Ruleset 命名为 <code>NW_Common-Rules</code>。有什么问题？给一个合规的名字。</summary>
+    <div class="ans">含下划线和连字符，<b>系统不让保存</b>。合规写法如 <code>NorthWindCommon</code>：无空格、无特殊字符、非 Pega 前缀、32 字符内、能看出公司和用途。</div></details>
+  <details class="quiz"><summary>Q10. 以下哪句话正确？A. Data class 只能出现在 Application 层；B. Case Type class 里的 Rule 可以被同一应用的其他 Case Type 复用；C. Work class 通常是三种 class 中最具体的；D. Division 层是每个应用必须有的。</summary>
+    <div class="ans"><b>C</b>。A 错：Integration 和 Data class 可以出现在层次的任何一级。B 错：Case Type class 的 Rule 只属于该 Case Type。D 错：Division / Unit 层只在需要时才建。</div></details>
+</section>
+
+<!-- ================= 8. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>8. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="28.Promoting-rule-reuse-with-relevant-records.html">28. Module "Promoting rule reuse with relevant records"</a>（1 Topic，15 min）。本页 3.4 说 Dev Studio 建 Rule 时"可能有选项让 App Studio 用户可用"，28 整个模块就讲这个选项：relevant record。</li>
+    <li><b>路线上的上一项</b>：<a href="26.Modular-architecture-and-enterprise-reuse.html">26. Module "Modular architecture and enterprise reuse"</a>。26 讲"为什么要分层"，本页讲"层在 Pega 里叫 class，怎么命名、怎么继承"。26 的 1.5 补充框里两套层名对照，本页 4.3 原文给了答案。</li>
+    <li><b>本页展开的旧笔记</b>：
+      <a href="01.Low-code-defined.html#t3-4">01 的 3.4 "模块化设计：Rule 与 Layer"</a>（那里三段话，本页五个 Topic）、
+      <a href="10.The-Data-Model.html#t3-4">10 的 3.4 "三个默认 Data Page"</a>（本页 3.1 表格最后一行说明它们是建数据对象时自动生成的 Rule）、
+      <a href="20.Escalating-late-work.html">20. Escalating late work</a> 与 <a href="25.Streamlining-Case-Workflows.html#t2-2">25 的 2.2</a>（两页都预告"SLA Rule 在 Dev Studio 里长什么样"，本页 3.2 到 3.4 用 SLA Rule 做例子）、
+      <a href="21.Sending-emails-during-Case-processing.html">21. Sending emails during Case processing</a>（那里发的邮件就是本页 3.3 Note 里的 Correspondence Rule）。</li>
+    <li><b>后面会用到本页的模块</b>：<a href="30.Automating-workflow-decisions.html">30. Automating workflow decisions</a>（Process diagram 就是本页 1.3 说的 Flow Rule 视图）、<a href="32.Decision-tables-and-trees.html">32. Decision tables and trees</a>（决策表的委托是本页 1.4 Delegation 的实操）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8（同时也在 Business Architect v8 路线里）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="50.Using-Data-Pages-and-Rules-in-branches.html#t1-1">50. Challenge "Using Data Pages and Rules in branches"</a>（第一次在分支里开发：分支就是本页 2.1 的一个临时 Ruleset，排在 2.3 的 stack 顶上；它的 2.2 用本页 3.2 的 New Record 表单建 Data Transform，6.1 合并时要选本页 2.2 讲的目标版本）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating a Rule」模块 (v6) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

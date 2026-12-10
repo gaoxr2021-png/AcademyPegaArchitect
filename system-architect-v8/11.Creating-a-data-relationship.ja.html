@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a data relationship</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a data relationship</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="11.Creating-a-data-relationship.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data objects</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜデータオブジェクトが必要か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Structure：オブジェクトに何を入れるか</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Inheritance：Parent-Child</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Sourcing：データはどこから来るか</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Best practices：探す、広げる、最後に新規作成</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Data relationships</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 データリレーションシップとは</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 4 つの Field Type</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Single record vs List of records</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ユースケース 1：Embedded Data</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ユースケース 2：Data reference</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 ユースケース 3：オブジェクトの中でさらにオブジェクトを参照</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a data relationship</h1>
+  <div class="cn">データリレーションシップの作成 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>10 モジュールでは、ある言葉が何度も出てきたのに詳しく扱われませんでした。<b>data relationship（データリレーションシップ）</b>です。そこでは、データオブジェクトはすべてのケースタイプで再利用できると言いましたが、「再利用」は具体的にどうするのでしょうか？ケースタイプはどうやってデータオブジェクトのフィールドを「手に入れる」のでしょうか？
+  このモジュールが答える中心の問いは：<b>データオブジェクトをどうケースタイプにつなぐか、そしてつなぐときにどんな 2 つの選択をするか。</b>
+  答えは、ケースタイプの Data model に特別な種類のフィールドを 1 つ加えることです。そのフィールドはデータを保存せず、あるデータオブジェクトを「指す」だけです。加えるときには、<b>どの Field Type を使うか</b>（データがどこから来るか）と、<b>1 件を指すか、まとまりを指すか</b>（Single record か List of records か）を決めます。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>データオブジェクトが関連するフィールドをまとめて、実体をどうモデル化するかを説明できる。</li>
+    <li>関連するフィールドをまとめて実体を表すように、データオブジェクトを設定できる。</li>
+    <li>ケースの処理中に実体を表すデータリレーションシップを作成できる。</li>
+    <li>single record（1 件のレコード）と list of records（レコードのリスト）の 2 種類のデータリレーションシップを区別できる。</li>
+    <li>Embedded、Query、Reference の 3 種類の Field Type を区別できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/creating-data-relationship/v6/in/96211" target="_blank">Module: Creating a data relationship (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Data objects</td><td><a href="https://academy.pega.com/topic/data-objects/v4/in/96211/66606" target="_blank">Topic: Data objects (v4)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Data objects / Structure / Inheritance / Sourcing / Best practices</span></td><td>10 min</td></tr>
+    <tr><td>2. Data relationships</td><td><a href="https://academy.pega.com/topic/data-relationships/v5/in/96211/66606" target="_blank">Topic: Data relationships (v5)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Data relationships / Data relationship Field Types / Single or list of record(s) data relationships / Detailed use cases</span></td><td>10 min</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>下の図は、原ページの最後のユースケース（スーパーマーケットのオンライン注文）の全体構造です。このモジュールのすべての概念が一度に入っています：<b>ケースタイプはデータリレーションシップでデータオブジェクトを参照し、データオブジェクトの中でさらに別のデータオブジェクトを参照できる。どの階層の参照でも、Field Type と 1 件 / リストを選ぶ。</b>後の内容がわからなくなったら、ここに戻ってください。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Case Type：Delivery Order（配達注文）</div>
+      <div class="d">プロセスの入れ物。自分のフィールドを持ち、さらに下の 3 つのデータリレーションシップのフィールドでほかのオブジェクトを「借りて」います。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">データリレーションシップのフィールド：Ordered items（注文した商品）</div>
+      <div class="d">Field Type = <b>Embedded Data</b>（ユーザーがケースの中で数量を入力） · <b>List of records</b>（1 回の注文で複数の商品を買える） · 参照先 → Product line</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">data object：Product line（商品の明細行）</div>
+      <div class="d">自分のフィールド：<b>Quantity</b>（数量）。さらにデータリレーションシップのフィールド <b>Product</b> を持ちます。次の階層を参照してください。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">データリレーションシップのフィールド：Product（商品）</div>
+      <div class="d">Field Type = <b>Data reference</b>（商品のデータはスーパーマーケットの IT 部門の外部データベースから来る） · <b>Single record</b>（1 行には 1 種類の商品だけ） · 参照先 → Product データオブジェクト（Name、Description、Price per unit、SKU）</div>
+    </div>
+  </div>
+  <p>同じ Delivery Order には、原ページが別に扱っているデータリレーションシップがあと 2 つあります：<b>Payment information</b>（Embedded Data · Single · 参照先 Credit card）と <b>Ordering customer</b>（Data reference · Single · 参照先 Customer）。3 つの関係を合わせたものが、2.4 から 2.6 の 3 つのユースケースです。</p>
+
+  <h4>2 つの選択、1 つの判断表</h4>
+  <p>データリレーションシップを作るたびに、2 つの問いに答えます。答えの組み合わせは 4 × 2 = 8 通りしかなく、このモジュールの例はすべてこの表に収まります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">問い 1：データはどこから来るか？</th><th style="width:22%">→ Field Type</th><th>問い 2：1 件かまとまりか？</th></tr>
+    <tr><td>ユーザーが<b>このケースの中で</b>直接入力する</td><td><b>Embedded Data</b></td><td rowspan="4" style="vertical-align:middle"><b>Single record</b>：フィールドの値を 1 組だけ使う<br>（顧客 1 人、クレジットカード 1 枚）<br><br><b>List of records</b>：「行」のまとまりを使う<br>（複数の商品、複数の職歴）</td></tr>
+    <tr><td><b>ケースの外</b>にすでにあるデータオブジェクト：ローカルのデータレコードまたは外部の system of record</td><td><b>Data reference</b></td></tr>
+    <tr><td><b>別のケース</b>のデータ</td><td><b>Case reference</b></td></tr>
+    <tr><td>ケースの外にあり、<b>読み取り専用</b>で、<b>パラメーター付きの検索</b>が必要</td><td><b>Query</b></td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>10 モジュールとのつながり：今回は「再利用」を操作に落とし込む</b>
+    <a href="10.The-Data-Model.ja.html">10. The Data Model</a> はデータオブジェクトを「アプリケーションのすべてのケースタイプで再利用できる構造」と定義しましたが、どう再利用するかは述べていませんでした。このモジュールの答えは：<b>再利用 = ケースタイプにそれを指すデータリレーションシップのフィールドを加えること</b>。
+    10 モジュールのデータレコードのローカル保存と外部の system of record が、ここでは Field Type に Data reference を選ぶ根拠になります。10 モジュールのデータページは、Data reference の裏で実際にデータを取ってくる仕組みです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」枠の内容は、原ページが<b>インタラクティブな画像</b>で示していて、文章には直接書かれていない知識で、Pega Platform の標準的な動作から補足しています。このページには 4 か所あります：
+    補足 1（1.4）Sourcing の判断の問いの図と 3 つのソースの例、補足 2（1.5）Pega 標準のデータオブジェクトと draft object を正式にする場所、補足 3（2.3）1 件とリストの 2 枚の模式図、補足 4（2.2）App Studio で実際にデータリレーションシップを加える画面の手順。
+    2 つの Topic の最後にはオンラインの小テスト（Check your knowledge）が 1～2 か所あり、このページの確認テストで代わりにしています。それ以外の内容はすべて原ページの本文に対応しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data objects <span class="en">データオブジェクト</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Data objects / Structure / Inheritance / Sourcing / Best practices
+    <a href="https://academy.pega.com/topic/data-objects/v4/in/96211/66606" target="_blank">原ページ ↗</a></div>
+
+  <p>データオブジェクトは 10 モジュールですでに定義しました。この節はその定義の上に 4 つのことを加えます。オブジェクトにはフィールドのほかに何を入れられるか、オブジェクトどうしはどう継承するか、オブジェクトのデータはどこから来るか、そして新しいオブジェクトを作る前にまず何をすべきか、です。</p>
+
+  <h3 id="t1-1">1.1 なぜデータオブジェクトが必要か</h3>
+  <div class="box tip">
+    <b>定義（10 モジュールと同じで、言い回しが少し違う）</b>
+    データオブジェクトは<b>実体を表すためのテンプレート</b>で、<b>関連するフィールドのまとまり</b>をひとまとめにします。実体は人のこともあれば、物のこともあります。
+  </div>
+
+  <h4>原ページの例：銀行の Account オブジェクト</h4>
+  <p>ある銀行のアプリケーションには 2 つのケースタイプがあります。<b>Transfer Funds</b>（口座間の振替）と <b>Change Address</b>（口座に紐づく住所の変更）です。どちらのプロセスでも口座の情報が必要です。</p>
+  <div class="two">
+    <div class="card">
+      <h4>データオブジェクトがない場合</h4>
+      <p>Transfer Funds で Account Number、Current Balance、Next Statement Date を一度定義し、Change Address で<b>もう一度定義します</b>。フィールドを変えるたびに 2 か所を直す必要があり、両者は少しずつ食い違っていきます。</p>
+    </div>
+    <div class="card">
+      <h4>データオブジェクトがある場合</h4>
+      <p><b>Account データオブジェクト</b>を作り、この 3 つのフィールドを入れます。2 つのケースタイプはどちらもそれを<b>参照します</b>。<b>Account オブジェクトを参照すれば、ケースタイプごとに口座のフィールドを定義する必要がなくなります。</b></p>
+    </div>
+  </div>
+  <p>原ページはとても大切な一文を加えています：<b>1 つのデータオブジェクトは、アプリケーションの中で何回でも使えます。</b>Transfer Funds ケースタイプは Account オブジェクトを使って、振替元の口座と振替先の口座を<b>同時に</b>モデル化できます。同じテンプレートを 1 件のケースで 2 回使うのです。</p>
+  <div class="box">
+    <b>データモデルの完全な定義</b>
+    原ページはここで一言でまとめています：<b>アプリケーションのすべてのケースタイプとデータオブジェクトの集まりが、全体としてそのアプリケーションのデータモデルを定義します。</b>つまり、データモデルは別の何かではなく、「作ったすべてのケースタイプとすべてのデータオブジェクト」そのものです。
+  </div>
+
+  <h3 id="t1-2">1.2 Structure：オブジェクトに何を入れ、どうほかのオブジェクトを参照するか</h3>
+
+  <h4>データオブジェクトに入っているのはフィールドだけではない</h4>
+  <p>データオブジェクトは、データ要素をまとめるだけでなく、<b>そのオブジェクトに関連するビューやそのほかのルール</b>もまとめられます。原ページの例：ある HR アプリケーションには <b>Candidate</b>（候補者）データオブジェクトがあり、応募者の情報を集めます。このオブジェクトには、given name（名）と surname（姓）をつないで full name（例：John Smith）にする<b>計算</b>を持たせられます。</p>
+  <div class="box tip">
+    <b>09 モジュールとのつながり</b>
+    <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a> の「補足：計算フィールドはケースタイプに作るか、データオブジェクトに作るか」の判断は、ここで原ページの直接の裏付けを得ました：<b>「フルネーム = 姓 + 名」のように実体そのものに属する計算は、Candidate オブジェクトに置くべき</b>で、Candidate を使うところではどこでも自動でフルネームが得られます。
+  </div>
+
+  <h4>オブジェクトはほかのオブジェクトを参照できる</h4>
+  <p><b>ほかのデータオブジェクトを参照する</b>ことで、データオブジェクトの構造を広げられます。参照されるオブジェクトは、必要に応じて<b>1 回だけ使うことも、複数回使うことも</b>できます。</p>
+  <p>原ページは引き続き Candidate を例にしています。候補者には郵送先の住所と職歴という 2 種類の情報も必要です。この 2 つはどちらも<b>Candidate から参照されるデータオブジェクト</b>として設定します：</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057"><div class="t">Case Type：New Candidate</div></div>
+    <div class="lvl stage"><div class="t">data object：Candidate</div><div class="d">Given name、Surname、Full name（計算）……</div></div>
+    <div class="lvl process"><div class="t">参照 → Address データオブジェクト（<b>1 回使う</b>）</div><div class="d">Street name、City、Postal code。候補者 1 人に郵送先の住所は 1 つだけです。</div></div>
+    <div class="lvl process"><div class="t">参照 → Employment history データオブジェクト（<b>複数回使う</b>）</div><div class="d">Start date、End date、Position、Employer。候補者 1 人に職歴は複数あり得るので、<b>リスト</b>になります。</div></div>
+  </div>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>住所は 1 回、職歴は複数回。</b>この「1 回か複数回か」という判断が、Topic 2 の Single record と List of records の原型です。ここで感覚をつかんでおけば、2.3 で正式に定義されます。
+  </div>
+
+  <h3 id="t1-3">1.3 Inheritance：Parent-Child パターン</h3>
+  <p>参照のほかに、データオブジェクトどうしには 2 つ目の再利用の方法があります。<b>継承（inheritance）</b>です。継承によって、新しいオブジェクトは<b>既存のオブジェクトの資産を再利用</b>できます。</p>
+
+  <h4>原ページの例：Person とその 2 つの子オブジェクト</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">data object</th><th style="width:18%">役割</th><th>フィールド</th></tr>
+    <tr><td><b>Person</b></td><td>汎用のオブジェクト / <b>親オブジェクト（parent）</b></td><td>Name、Telephone、Email —— すべての「人」が持つ<b>共通のフィールド</b></td></tr>
+    <tr><td><b>Person-Customer</b></td><td>特化した<b>子オブジェクト（child）</b></td><td>上の 3 つを継承し、さらに <b>Tax Identification Number</b>、<b>Membership Number</b> を加える —— 顧客だけが持つもの</td></tr>
+    <tr><td><b>Person-CCR</b><br>（Call Center Representative）</td><td>特化した<b>子オブジェクト</b></td><td>上の 3 つを継承し、さらに <b>Employee ID</b> を加える —— 従業員だけが持つもの</td></tr>
+  </table>
+  </div>
+  <ul>
+    <li><b>命名のルール</b>：<b>Parent-Child パターン</b>で親子関係を示し、<code>Person-Customer</code>、<code>Person-CCR</code> のように書きます。</li>
+    <li><b>配置のルール</b>：共通のフィールドは親オブジェクトに作り、子オブジェクトが自動で受け取ります。<b>ある種類だけに属するフィールドは、対応する子オブジェクトに作ります</b>。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>参照（1.2）</h4>
+      <p>「Candidate は Address を<b>持っている</b>」。2 つのオブジェクトは別のもので、一方がもう一方を含んでいます。</p>
+    </div>
+    <div class="card">
+      <h4>継承（1.3）</h4>
+      <p>「Customer は Person の<b>一種</b>」。子オブジェクトは親オブジェクトの特別な場合で、生まれつき親オブジェクトのすべてのフィールドを持っています。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>判断の合言葉</b>
+    <b>「持っている」なら参照、「一種」なら継承。</b>候補者は住所を持っていますが、候補者は住所の一種ではありません。顧客は人の一種ですが、顧客が「人を持っている」わけではありません。
+  </div>
+
+  <h3 id="t1-4">1.4 Sourcing：データはどこから来るか</h3>
+  <p>原ページはデータオブジェクトの 3 つのデータソースを挙げています。これが、Topic 2 でどの Field Type を選ぶかを直接決めます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">ソース</th><th>説明</th><th style="width:30%">10 モジュールとの対応</th></tr>
+    <tr><td><b>ローカル</b>：Pega Platform 自身の system of record</td><td>データは Pega データベースに保存されます。</td><td>10 モジュール 2.4 の Records タブ</td></tr>
+    <tr><td><b>外部の</b> system of record</td><td>会社にすでにある HR データベース、在庫データベースなど。</td><td>10 モジュール 2.5 の外部データソース + データページ</td></tr>
+    <tr><td><b>ケースの処理中に入力</b>され、どの system of record にも関連付かない</td><td>あなたやケースの参加者が、アプリケーションの処理中に<b>入力したり変更したり</b>するデータ。</td><td>10 モジュールでは別に挙げておらず、このモジュールで 3 つ目が加わった</td></tr>
+  </table>
+  </div>
+  <p>原ページによれば、データオブジェクトにどうデータを供給するかを決めるときは、図にあるいくつかの問いを考えます。これらの問いは、あなたが Pega の初心者で、ゼロからアプリケーションを作ることを前提にしています。図そのものはインタラクティブなので、下の補足を参照してください。</p>
+
+  <div class="box extra">
+    <b>補足 1：Sourcing の判断の問いの図と 3 つのソースの例（原ページではここが問いの図と「+ アイコンをクリック」して見る例）</b>
+    <p>画像の内容は取得できません。原ページの本文にある 3 つのソースと Pega Platform の標準的なやり方から、判断の問いはおおよそ次の流れで、上から順に問います：</p>
+    <div class="flow">
+      <div class="st" style="background:#868e96"><div class="name">問い ①</div><div class="who">このデータは、会社の中で<b>すでにどこかのシステムが管理</b>していますか？</div><ul><li>している → <b>外部の system of record</b></li><li>していない → ② へ</li></ul></div>
+      <div class="arrow">→</div>
+      <div class="st" style="background:#868e96"><div class="name">問い ②</div><div class="who">それは<b>ケース間で共有し、あまり変わらない</b>参照データですか？</div><ul><li>はい → <b>ローカルのデータレコード</b></li><li>いいえ → ③ へ</li></ul></div>
+      <div class="arrow">→</div>
+      <div class="st" style="background:#868e96"><div class="name">問い ③</div><div class="who">それは<b>ケースごとに異なり、参加者がその場で入力する</b>ものですか？</div><ul><li>はい → <b>ケース内で入力</b>し、system of record には関連付けない</li></ul></div>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">ソース</th><th>原ページの + アイコンで示されていそうな例（標準的な場面からの推測）</th></tr>
+      <tr><td>外部の system of record</td><td>会社の HR システムにある従業員の情報、ERP の在庫データ、スーパーマーケットの IT 部門が管理する商品データベース</td></tr>
+      <tr><td>ローカルのデータレコード</td><td>空港コードの一覧、国の一覧、サービスの種類の一覧（10 モジュールの空港の例）</td></tr>
+      <tr><td>ケース内で入力</td><td>顧客が注文時に入力するクレジットカードの情報、患者が入力する緊急連絡先（Topic 2 の 2 つの例）</td></tr>
+    </table>
+    </div>
+    この 3 つの答えは、Topic 2 でそれぞれ 1 つの Field Type に対応します：外部またはローカル → <b>Data reference</b>、ケース内で入力 → <b>Embedded Data</b>。この対応をまず覚えておけば、2.2 で詳しく扱います。
+  </div>
+
+  <h3 id="t1-5">1.5 Best practices：探す、広げる、最後に新規作成</h3>
+  <p>原ページのベストプラクティスは 3 段階の順序です。新しいオブジェクトを作るのは<b>最後の</b>選択肢で、最初に思いつくべきものではありません。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① まず既存のものを使う</div><div class="who">Pega 標準のオブジェクト</div><ul><li>例：<b>Address-Postal</b>、<b>Address-Email</b></li><li>関連するデータオブジェクトをアプリケーションに加えてもよい</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② 一部が合えば広げる</div><div class="who">継承を使う</div><ul><li>例：Employee オブジェクトが必要なら、既存の Person を広げて <b>Person-Employee</b> を作る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ どれも合わないときだけ新規作成</div><div class="who">ゼロから作る</div><ul><li>例：<b>Airport Codes</b> オブジェクトが必要で、使えるものも広げられるものもなければ、新しく作る</li></ul></div>
+  </div>
+  <div class="box">
+    <b>原ページの Tip：draft object（ドラフトのオブジェクト）</b>
+    App Studio で<b>ケースのワークフローから直接</b>新しいデータオブジェクトを加えると、Pega はそれを <b>draft object</b> として作ります。ドラフトのオブジェクトは、業務担当者がまず「データがライフサイクルの中で<b>いつ、どう</b>使われるか」を書き込めるようにするためのものです。
+    後で <b>Data objects and integrations</b> ページで正式な要素に変えられます。
+  </div>
+  <div class="box tip">
+    <b>02 モジュールとのつながり</b>
+    これは <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a> の draft mode と同じ考え方です：<b>まず骨組みを作って通し、それから 1 つずつ正式にする</b>。プロセスにドラフトモードがあるように、データオブジェクトにもドラフトの状態があります。
+  </div>
+
+  <div class="box extra">
+    <b>補足 2：標準のデータオブジェクトとは何か、draft object はどこで正式にするか</b>
+    <ul>
+      <li><b>Address-Postal / Address-Email</b> は Pega Platform に標準で入っている汎用のデータオブジェクトのグループで、名前そのものが Parent-Child パターンになっています。Address が親オブジェクトで、Postal（郵送先の住所）と Email（メールアドレス）が 2 つの子オブジェクトです。App Studio でデータリレーションシップを新しく作るとき、ドロップダウンには自分で作ったオブジェクトのほかに、通常これらの標準オブジェクトも表示されます。</li>
+      <li>原ページの <b>Data objects and integrations</b> ページは、Pega Platform '25 の App Studio の標準的なレイアウトでは、<a href="10.The-Data-Model.ja.html">10 モジュール</a>の Topic 4 で扱った <b>Integration Designer</b> のランディングページがあるページ群のことです。ドラフトのオブジェクトにはそこで draft の印が付いており、データソースを設定すれば正式にできます。</li>
+    </ul>
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 銀行の Transfer Funds と Change Address の 2 つのケースタイプは、どちらも口座の情報を使います。このモジュールのやり方では、どう作るべきですか？どんな利点がありますか？</summary>
+    <div class="ans"><b>Account データオブジェクト</b>（Account Number、Current Balance、Next Statement Date）を作り、2 つのケースタイプはどちらもそれを<b>参照します</b>。利点は、<b>ケースタイプごとに口座のフィールドを定義する必要がなくなる</b>ことで、フィールドを 1 か所だけで保守できます。Transfer Funds はそれを<b>2 回</b>使って、振替元と振替先の口座をそれぞれモデル化することもできます。</div></details>
+  <details class="quiz"><summary>Q2. Candidate オブジェクトは Address と Employment history の 2 つのオブジェクトを参照しています。なぜ一方は「1 回」で、もう一方は「複数回」なのですか？</summary>
+    <div class="ans">候補者 1 人の郵送先の住所は<b>1 つ</b>だけなので、Address は<b>1 回使います</b>。候補者 1 人の職歴は<b>複数</b>あり得るので、Employment history は<b>複数回使い</b>、リストになります。これが Topic 2 の Single record と List of records の原型です。</div></details>
+  <details class="quiz"><summary>Q3. Person、Person-Customer、Person-CCR の 3 つのオブジェクトのうち、Tax Identification Number はどれに作るべきですか？それはなぜですか？</summary>
+    <div class="ans"><b>Person-Customer</b> に作ります。<b>顧客だけに当てはまる</b>からです。共通のフィールド（Name、Telephone、Email）は親オブジェクトの Person に作って子オブジェクトに継承させ、ある種類だけに属するフィールドは対応する子オブジェクトに作ります。</div></details>
+  <details class="quiz"><summary>Q4. Employee オブジェクトがほしいとき、正しい順序は何ですか？</summary>
+    <div class="ans">まず Pega の<b>標準オブジェクト</b>がそのまま使えるかを見ます。使えなければ既存の Person を<b>広げて</b> <b>Person-Employee</b> を作ります。使うことも広げることもできないときだけ<b>新しく作ります</b>。新規作成は最後の選択肢です。</div></details>
+  <details class="quiz"><summary>Q5.（補足）「候補者は住所を 1 つ持っている」と「顧客は人の一種」は、それぞれ参照と継承のどちらを使うべきですか？</summary>
+    <div class="ans">「<b>持っている</b>」は<b>参照</b>（Candidate が Address を参照）、「<b>一種</b>」は<b>継承</b>（Person-Customer が Person を継承）です。参照は一方がもう一方を含むこと、継承は子オブジェクトが生まれつき親オブジェクトのすべてのフィールドを持つことです。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Data relationships <span class="en">データリレーションシップ</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Data relationships / Data relationship Field Types / Single or list of record(s) data relationships / Detailed use cases
+    <a href="https://academy.pega.com/topic/data-relationships/v5/in/96211/66606" target="_blank">原ページ ↗</a></div>
+
+  <p>Topic 1 は「オブジェクト」の話、この節は「線」の話です。節全体が 2 つの選択を軸に進みます。どの Field Type を選ぶか、Single か List か。最後にスーパーマーケットのオンライン注文の 3 つのユースケースで、この 2 つの選択を 3 回練習します。</p>
+
+  <h3 id="t2-1">2.1 データリレーションシップとは</h3>
+  <div class="box tip">
+    <b>定義</b>
+    データリレーションシップは<b>入れ物</b>で、その中で関連するフィールドのまとまりを関連付けます。
+    <b>データオブジェクトやフィールドと違って、データリレーションシップ自体はデータを保存しません。</b>その役割は、アプリケーションの中で<b>データを保存する要素</b>と、<b>ケースを解決するためにそのデータを必要とする要素</b>を関連付けることです。
+  </div>
+  <p>つなげるものは 3 種類あります：</p>
+  <ul>
+    <li><b>データオブジェクトとケースタイプ</b>の間（いちばん多い：ケースタイプがオブジェクトを借りる）。</li>
+    <li><b>データオブジェクトとデータオブジェクト</b>の間（1.2 の Candidate が Address を参照する）。</li>
+    <li><b>ケースタイプとケースタイプ</b>の間（あるケースが別のケースのデータを参照する）。</li>
+  </ul>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>オブジェクトはデータを持ち、リレーションシップは道を示すだけ。</b>データリレーションシップはポインターや導線のようなもので、ケースに「ほしい顧客情報は Customer オブジェクトのほうにある」と教えますが、自分では値を 1 つも持っていません。データリレーションシップを 1 つ削除しても、データそのものは失われません。
+  </div>
+
+  <h3 id="t2-2">2.2 4 つの Field Type</h3>
+  <p>データリレーションシップのユースケースは多いので、Pega はさまざまな設定に対応するためにいくつかの Field Type を用意しています。<b>どれを選ぶかは、そのデータオブジェクトに関連付く値がどこから来るかで決まります。</b>下の表は原ページの 4 つのタイプで、ユースケースも原ページのものです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">Field Type</th><th style="width:38%">データのソース / いつ使うか</th><th>原ページのユースケース</th></tr>
+    <tr><td><b>Embedded Data</b><br>埋め込みデータ</td><td>情報を<b>ユーザーがケースに入力する</b>。</td><td>患者の<b>緊急連絡先</b>の情報を集め、連絡先の詳細を患者のレコードに保存する。</td></tr>
+    <tr><td><b>Data reference</b><br>データ参照</td><td><b>ケースの外にある別のデータオブジェクトを再利用</b>する必要がある。</td><td>医療サービスを予約するケースタイプで、<b>予約先の医療機関（facility）</b>を参照する。</td></tr>
+    <tr><td><b>Case reference</b><br>ケース参照</td><td><b>別のケースのデータを再利用</b>する。</td><td>ユーザーが Service ケースタイプの<b>サービスのケースのまとまり</b>から 1 つを選ぶ。</td></tr>
+    <tr><td><b>Query</b><br>クエリー</td><td>ケースの外にある情報に<b>読み取り専用</b>でアクセスし、<b>パラメーター付き</b>で特定のデータを検索できる。</td><td>ある医師の<b>次の予約</b>や、ある期間内のその医師の<b>すべての予約</b>を返す。</td></tr>
+  </table>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>Data reference vs Query</h4>
+      <p>どちらもケースの外のデータを取ります。<b>Data reference</b> は「既知の 1 件のレコードを参照する」もので、ケースはそれへの参照を持ちます。<b>Query</b> は「条件でまとめて検索する」もので、読み取り専用、パラメーター付きで、結果はパラメーターによって変わります。</p>
+    </div>
+    <div class="card">
+      <h4>Data reference vs Case reference</h4>
+      <p>違いは参照されるものが何かだけです。<b>データオブジェクト</b>のレコードを参照するなら Data reference、<b>別のケース</b>を参照するなら Case reference です。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>09 モジュールとのつながり：この 4 つも Field Type</b>
+    <a href="09.Capturing-and-presenting-data.ja.html">09 モジュール</a>では 17 種類の simple Field Type と 2 種類の fancy Field Type を挙げました。この節の 4 つは<b>3 つ目のグループ</b>、data relationship Field Type です。Text や Date only と<b>同じドロップダウン</b>に出てきて、選んだ後に「どのデータオブジェクトを指すか」を 1 項目多く入力するだけです。
+    09 モジュールの Expressions の <code>.TeamHats.Cost</code> のようにドットを 2 回打つ書き方で、1 つ目のドットで選んでいるのが、ここで作るデータリレーションシップのフィールドです。
+  </div>
+
+  <div class="box extra">
+    <b>補足 4：App Studio で実際にデータリレーションシップを加える（原ページには操作手順がなく、結果の図だけ）</b>
+    <p>Pega Platform '25 の App Studio の標準的な画面では、手順は次のとおりです：</p>
+    <ol>
+      <li>ケースタイプを開く → <b>Data model</b> タブ → <span class="kbd">+ Add field</span>。</li>
+      <li>フィールド名を入力し（例：<code>Ordering customer</code>）、<b>Type</b> のドロップダウンを下へ送り、Text や Date などのシンプルなタイプを過ぎて、<b>Data reference</b>、<b>Embedded data</b>、<b>Query</b>、<b>Case reference</b> のどれかを選びます。</li>
+      <li>選ぶと項目が 1 つ増えます：<b>Data object</b>（またはケースタイプ）のドロップダウンで、指すオブジェクトを選びます。例：Customer。ここで New を選んで、その場で新しいオブジェクトを作ることもできます。</li>
+      <li>さらに <b>Single record</b> か <b>List of records</b> かを選びます。</li>
+      <li>Data reference タイプでは、通常さらにデータの取得元として <b>Data Page</b> を 1 つ選びます（10 モジュールで扱った既定のリスト型のデータページが、たいていここに自動で出てきます）。Query タイプではクエリーのパラメーターを設定します。</li>
+      <li>送信します。このフィールドは後でビューにドラッグでき、09 モジュールで学んだビューの設定がここにつながります。</li>
+    </ol>
+    <b>注意</b>：画面の Field Type の英語の大文字・小文字は「Embedded Data」ではなく「Embedded data」となっていることがありますが、意味は同じです。原ページにも両方の書き方が出てきます。
+  </div>
+
+  <h3 id="t2-3">2.3 Single record vs List of records</h3>
+  <p><b>どの Field Type を使っても、データリレーションシップはそれぞれ 1 件のレコードを参照するか、レコードのまとまりを参照するかを設定する必要があります。</b>これが Field Type とは独立した 2 つ目の選択です。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">選択肢</th><th>意味</th><th>原ページの例</th></tr>
+    <tr><td><b>Single record</b><br>1 件のレコード</td><td>ケースを解決するのに、データオブジェクトのフィールドと値が<b>1 組だけ</b>あればよい。</td><td>1 件の <b>Customer</b> レコード：このケースがどの顧客のものか。</td></tr>
+    <tr><td><b>List of records</b><br>レコードのリスト</td><td>ケースを解決するのに、データオブジェクトの<b>まとまったフィールドと値の組</b>、つまり複数の行が必要。</td><td><b>Current customer</b> のリスト：今の顧客の一覧で、選ばれた顧客がそれぞれ 1 行を占める。</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 3：原ページの 2 枚の模式図はどんな見た目か</b>
+    <p>原ページは 2 枚のスクリーンショットで 1 件とリストを比べていますが、画像は取得できません。Constellation の画面の標準的な表示では：</p>
+    <ul>
+      <li><b>Single record</b> の Customer フィールドは、ビューの中で<b>インラインのサブフィールドのまとまり</b>として表示されます。First name、Last name、Email、Phone が順に並び、1 組だけです。</li>
+      <li><b>List of records</b> の Current customer フィールドは、<b>表</b>として表示されます。各行が 1 人の顧客、列が Customer オブジェクトのフィールドで、行を追加・削除できます。</li>
+    </ul>
+    判断の基準は 1.2 と同じです：<b>業務上、このものは 1 件のケースにいくつあり得るか？</b>1 つなら Single、複数なら List です。
+  </div>
+
+  <h3 id="t2-4">2.4 ユースケース 1：Embedded Data —— Payment information</h3>
+  <p>ここから、原ページはスーパーマーケットの <b>Online Order</b> アプリケーションで 3 つのユースケースを続けて扱います。すべて <b>Delivery Order</b> ケースタイプに付いています。</p>
+
+  <h4>Embedded Data の性質</h4>
+  <ul>
+    <li>データが<b>ケースのインスタンスの中で直接</b>ユーザーによって入力される、またはユーザーの操作で生まれる場合に使います。</li>
+    <li>データは<b>ケースのインスタンスの中に保存</b>され、データソースを共有するわけではありません。</li>
+    <li>その<b>フィールドがアプリケーション全体で統一の形式を使うように強制します</b>。データオブジェクトを再利用して Embedded Data のフィールドを作ることで、効率的にデータの一貫性を高められます。</li>
+    <li>そのオブジェクトの<b>ビューと計算</b>は、ケースタイプ全体で再利用できます。</li>
+    <li>ただし、データは<b>ケースの外には保存されません</b>。そのケースのインスタンスだけのものだからです。</li>
+  </ul>
+
+  <h4>業務の場面</h4>
+  <p>Online Order アプリケーションには <b>Credit card</b> データオブジェクトがあり、フィールドは Card type、Card number、Expiration date と、システムが一意に割り当てる <b>Pega ID</b> です。業務の要件は：<b>顧客は注文のたびに支払いの情報を入力する必要があり</b>、<b>1 回の注文で使えるクレジットカードは 1 枚だけ</b>です。</p>
+
+  <h4>2 つの選択</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">問い</th><th style="width:22%">答え</th><th>理由（原ページ）</th></tr>
+    <tr><td>Field Type は？</td><td><b>Embedded Data</b></td><td>ユーザーが<b>ケースのインスタンスの中で直接</b>データを提供する。</td></tr>
+    <tr><td>Single か List か？</td><td><b>Single record</b></td><td>注文ごとに<b>1 枚だけ</b>クレジットカードの情報を入力できる。</td></tr>
+    <tr><td>フィールドの名前は？</td><td><code>Payment information</code></td><td>Credit card オブジェクトを指す。</td></tr>
+  </table>
+  </div>
+  <p>Payment information というデータリレーションシップを作ると、Delivery Order ケースタイプは Credit card オブジェクトの<b>すべてのフィールド</b>にアクセスできるようになります。</p>
+
+  <h4>実行時に何が起きるか</h4>
+  <p>ユーザーが Delivery Order のケースを処理するとき、そのタスクはカードの種類、カード番号、有効期限を入力することです。Credit card オブジェクトはユーザーが入力した情報<b>とシステムが割り当てた Pega ID</b> を持ち、それを<b>Pega データベースに書き込みます</b>。ケースのインスタンスが保存されるとき、このレコードの<b>一意のキー</b>でそれへの参照を持ち、ケースのほかのメタデータやフィールドの値と一緒に保存されます。</p>
+  <div class="box">
+    <b>誤解しやすい点</b>
+    「Embedded Data はケースの外に保存されない」というのは、<b>ほかのケースと共有せず、どこかの system of record から来るものでもない</b>という意味で、データベースに保存されないという意味ではありません。きちんと Pega データベースに書き込まれますが、このクレジットカードのレコードは<b>この 1 件の注文だけのもの</b>です。
+  </div>
+
+  <h3 id="t2-5">2.5 ユースケース 2：Data reference —— Ordering customer</h3>
+
+  <h4>Data reference の性質</h4>
+  <p>ケースの処理では、<b>ケースの外から来る</b>データにアクセスする必要がよくあります。ケースに必要なデータが<b>ローカルに保存されたデータレコード</b>から来るとき、または<b>外部の system of record</b> から来るときは、Data reference を使います。</p>
+
+  <h4>業務の場面</h4>
+  <p>Online Order アプリケーションには <b>Customer</b> データオブジェクトがあり、フィールドは First name、Last name、Full name、Email、Phone です。これらの情報は<b>スーパーマーケットの IT 部門が管理する外部の system of record</b> にあります。</p>
+
+  <h4>2 つの選択</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">問い</th><th style="width:22%">答え</th><th>理由（原ページ）</th></tr>
+    <tr><td>Field Type は？</td><td><b>Data reference</b></td><td>Customer オブジェクトは<b>外部の system of record から来る</b>。</td></tr>
+    <tr><td>Single か List か？</td><td><b>Single record</b></td><td>Delivery Order のケース 1 件には<b>顧客が 1 人だけ</b>関連付く。</td></tr>
+    <tr><td>フィールドの名前は？</td><td><code>Ordering customer</code></td><td>Customer オブジェクトを指す。</td></tr>
+  </table>
+  </div>
+  <p>Ordering customer を作ると、Delivery Order ケースタイプは Customer オブジェクトの<b>すべてのフィールドとデータの値</b>にアクセスできるようになります。</p>
+  <div class="box tip">
+    <b>10 モジュールとのつながり：Data reference の裏にはデータページがある</b>
+    ここでは「ケースがどうやって外部システムから Customer の値を得るか」を詳しく扱っていません。<a href="10.The-Data-Model.ja.html">10 モジュール</a>ですでに学んだからです：Customer オブジェクトに関連付いた<b>データページ</b>によってです。Data reference のフィールドは「Customer を指す」ことだけを担当し、データページが「外部システムからこの顧客を取ってくる」ことを担当します。
+    データソースを取り替えるときはデータページを変え、このデータリレーションシップのフィールドとそれを使うビューは変えなくて済みます。
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>ユースケース 1 Payment information</h4>
+      <p><b>Embedded Data</b> · Single。クレジットカードの情報は<b>注文のたびに新しく入力</b>し、この注文だけのもので、ケースの中に保存されます。</p>
+    </div>
+    <div class="card">
+      <h4>ユースケース 2 Ordering customer</h4>
+      <p><b>Data reference</b> · Single。顧客の情報は<b>もともと</b>外部システムにあり、ケースはそれを指しているだけです。</p>
+    </div>
+  </div>
+  <p>2 つのユースケースはどちらも Single record で、違いは<b>データがその場で入力されるものか、もともとあるものか</b>だけです。これが Field Type を選ぶ根拠のすべてです。</p>
+
+  <h3 id="t2-6">2.6 ユースケース 3：オブジェクトの中でさらにオブジェクトを参照する —— Ordered items</h3>
+  <p>データリレーションシップは、ケースタイプがデータオブジェクトのフィールドを得るためだけでなく、<b>あるデータオブジェクトの中で別のデータオブジェクトを参照する</b>こともできます。このユースケースは 2 段の参照を重ねたもので、このモジュールでいちばん複雑で、理解度をいちばん試せる例です。</p>
+
+  <h4>業務の場面</h4>
+  <ul>
+    <li>配達注文を作るとき、ケースタイプは<b>購入できる商品の一覧</b>を表示する必要があります。</li>
+    <li><b>Product</b> データオブジェクトのフィールド：Name、Description、Price per unit、SKU。これは<b>スーパーマーケットの IT 部門が管理する外部データベースから来ます</b>。</li>
+    <li>顧客は<b>商品の横に数量を入力して</b>購入します。</li>
+    <li>このプロセスに対応するため、<b>Product line</b>（商品の明細行）データオブジェクトを作ります。<b>Quantity</b> フィールドと <b>Product</b> フィールドを持ち、後者は<b>Product オブジェクトを指すデータリレーションシップ</b>です。</li>
+  </ul>
+
+  <h4>2 段の参照、2 回の選択</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">どの階層か</th><th style="width:18%">Field Type</th><th style="width:18%">Single / List</th><th>理由（原ページ）</th></tr>
+    <tr><td><b>内側</b>：Product line の中の <code>Product</code> フィールド → Product オブジェクト</td><td><b>Data reference</b></td><td><b>Single record</b></td><td>Product オブジェクトは<b>外部の system of record</b> から来る。1 行には注文する商品が<b>1 種類</b>だけ含まれる。</td></tr>
+    <tr><td><b>外側</b>：Delivery Order の中の <code>Ordered items</code> フィールド → Product line オブジェクト</td><td><b>Embedded Data</b></td><td><b>List of records</b></td><td>ユーザーが<b>ケースのインスタンスの中で直接</b>数量を入力する。ユーザーは<b>複数の</b>商品を選べ、一覧のそれぞれの横に数量を入力する。</td></tr>
+  </table>
+  </div>
+  <p>Ordered items を作ると、Delivery Order ケースタイプは Product line オブジェクトのすべてのフィールドにアクセスでき、さらに Product line の中の Product フィールドを通じて Product オブジェクトのフィールドにアクセスできます。これが概要にある 4 層の図です。</p>
+
+  <div class="box tip">
+    <b>なぜ Product line を 1 段はさみ、Product を直接参照しないのか？</b>
+    <b>Quantity は Product に属さない</b>からです。商品の名前や単価は商品そのものの属性で、外部システムにあります。「この注文でいくつ買うか」は<b>今回の注文のこと</b>で、外部の商品データベースにはありません。
+    そこで「外の商品」と「その場で入力する数量」を結び付ける中間のオブジェクトが必要になります。内側で外部のデータを参照するのに Data reference を使い、外側でユーザーの入力を受け持つのに Embedded Data を使います。
+    <b>「外部のものを参照し、今回だけのフィールドをいくつか付け加える」場合は、どれもこの構造です。</b>
+  </div>
+  <div class="box">
+    <b>原ページの Note</b>
+    データリレーションシップについて詳しくは、公式ドキュメント Data relationships を参照してください。このページの 2.2 の補足枠の操作手順は、そのドキュメントの範囲に当たります。
+  </div>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. データリレーションシップとデータオブジェクトのいちばん根本的な違いは何ですか？</summary>
+    <div class="ans">データオブジェクト（とフィールド）は<b>データを保存します</b>。データリレーションシップは<b>データを保存せず</b>、ただの入れ物として、データを保存する要素とデータを必要とする要素を<b>関連付けます</b>。リレーションシップを削除しても、データそのものは失われません。</div></details>
+  <details class="quiz"><summary>Q2. 顧客は注文のたびにクレジットカードを新しく入力し、1 回の注文でカードは 1 枚です。Field Type と Single/List はそれぞれ何を選びますか？</summary>
+    <div class="ans"><b>Embedded Data</b>（ユーザーがケースの中で直接入力する）+ <b>Single record</b>（1 回の注文でカードは 1 枚だけ）です。これが原ページの Payment information フィールドです。</div></details>
+  <details class="quiz"><summary>Q3. 顧客の情報はスーパーマーケットの IT 部門の外部システムにあり、1 回の注文には顧客が 1 人です。Field Type と Single/List はそれぞれ何を選びますか？裏では何を使ってデータを取りますか？</summary>
+    <div class="ans"><b>Data reference</b>（外部の system of record から来る）+ <b>Single record</b>（1 回の注文に顧客 1 人）です。データの取得は、Customer オブジェクトに関連付いた<b>データページ</b>で行います。これが原ページの Ordering customer フィールドです。</div></details>
+  <details class="quiz"><summary>Q4. Ordered items はなぜ Embedded Data + List で、その中の Product は Data reference + Single なのですか？</summary>
+    <div class="ans">Ordered items は <b>Product line</b> を指しており、その中の Quantity はユーザーが<b>ケースの中でその場で入力する</b>もので、しかも<b>複数の商品を選べる</b>ので、Embedded Data + List of records です。Product line の中の Product は<b>外部の商品データベース</b>にある 1 種類の商品を指すので、Data reference + Single record です。2 段の参照で、それぞれ独立して 2 つの選択をします。</div></details>
+  <details class="quiz"><summary>Q5. 「ある医師の、ある期間内のすべての予約を返す」には、どの Field Type を使いますか？Data reference とどう違いますか？</summary>
+    <div class="ans"><b>Query</b> です。ケースの外にある情報に<b>読み取り専用</b>でアクセスし、<b>パラメーター付き</b>（医師、期間）で特定のデータを検索できます。Data reference は既知の 1 件のレコードを参照してそれを持つもの、Query は条件でまとめて検索するもので、結果はパラメーターによって変わります。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>data object</td><td>データオブジェクト</td><td>1 つの実体を表すテンプレートで、関連するフィールドのまとまりをひとまとめにする。アプリケーションの中で何回でも使える。</td></tr>
+    <tr><td>entity</td><td>実体</td><td>データオブジェクトが表すもの：人、物、口座。</td></tr>
+    <tr><td>Data Model</td><td>データモデル</td><td>アプリケーションのすべてのケースタイプとデータオブジェクトの集まり。</td></tr>
+    <tr><td>reference（オブジェクト間）</td><td>参照</td><td>あるデータオブジェクトがデータリレーションシップで別のオブジェクトを含む：「持っている」関係。</td></tr>
+    <tr><td>inheritance</td><td>継承</td><td>子オブジェクトが親オブジェクトのすべてのフィールドを再利用し、自分のものを加える：「一種」の関係。</td></tr>
+    <tr><td>Parent-Child パターン</td><td>親子の命名パターン</td><td>子オブジェクトを <code>親-子</code> と名付ける。例：Person-Customer、Person-CCR、Address-Postal。</td></tr>
+    <tr><td>sourcing</td><td>データソース</td><td>データオブジェクトのデータがどこから来るか：ローカル、外部の system of record、ケース内での入力。</td></tr>
+    <tr><td>system of record</td><td>記録システム</td><td>データの正式な出どころ。Pega のローカルデータベースでも、会社にすでにある外部システムでもよい。</td></tr>
+    <tr><td>draft object</td><td>ドラフトのオブジェクト</td><td>ケースのワークフローから直接加えた新しいデータオブジェクトの最初の状態。Data objects and integrations ページで正式にする。</td></tr>
+    <tr><td>Address-Postal / Address-Email</td><td>—</td><td>Pega 標準のデータオブジェクト。ベストプラクティスでは優先して使う。</td></tr>
+    <tr><td>data relationship</td><td>データリレーションシップ</td><td>データを保存しない入れ物で、データを保存する要素とデータを必要とする要素を関連付ける。</td></tr>
+    <tr><td>Embedded Data</td><td>埋め込みデータ</td><td>data relationship Field Type：データはユーザーがケースの中で入力し、ケースのインスタンスの中に保存される。</td></tr>
+    <tr><td>Data reference</td><td>データ参照</td><td>data relationship Field Type：ケースの外にあるデータオブジェクトを再利用する。ローカルでも外部でもよい。</td></tr>
+    <tr><td>Case reference</td><td>ケース参照</td><td>data relationship Field Type：別のケースのデータを再利用する。</td></tr>
+    <tr><td>Query</td><td>クエリー</td><td>data relationship Field Type：ケースの外にある情報に、読み取り専用かつパラメーター付きでアクセスする。</td></tr>
+    <tr><td>Single record</td><td>1 件のレコード</td><td>データリレーションシップがフィールドの値を 1 組だけ参照する。</td></tr>
+    <tr><td>List of records</td><td>レコードのリスト</td><td>データリレーションシップが複数行のまとまったフィールドの値を参照する。</td></tr>
+    <tr><td>Pega ID</td><td>—</td><td>システムがレコードに一意に割り当てる識別子。ケースはこれで Embedded Data のレコードへの参照を持つ。</td></tr>
+    <tr><td>Product line</td><td>商品の明細行</td><td>原ページのユースケースの中間オブジェクト：外部の商品（Data reference）とその場で入力する数量を結び付ける。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>data object vs data relationship</h4>
+      <p>オブジェクトはデータを持ち、リレーションシップは道を示すだけ。データオブジェクトはフィールドと値を持つ構造で、データリレーションシップはケースタイプやオブジェクトの中にある特別なフィールドで、自分では値を持たず、あるオブジェクトを指すだけです。</p>
+    </div>
+    <div class="card">
+      <h4>Embedded Data vs Data reference</h4>
+      <p>「このデータはもともとあるか？」と問いましょう。ユーザーがその場で入力し、このケースだけのもの → Embedded Data。ローカルのデータレコードや外部システムにもともとあり、ケースはそれを指しているだけ → Data reference。</p>
+    </div>
+    <div class="card">
+      <h4>参照 vs 継承</h4>
+      <p>「持っている」なら参照（Candidate は Address を持っている）、「一種」なら継承（Customer は Person の一種）。継承は Parent-Child で命名し、参照はデータリレーションシップのフィールドを使います。</p>
+    </div>
+    <div class="card">
+      <h4>Single record vs List of records</h4>
+      <p>Field Type とは関係のない独立した選択です。業務上、1 件のケースの中でこのものがいくつあり得るか：1 つなら Single（顧客 1 人、カード 1 枚）、複数なら List（複数の商品、複数の職歴）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で作った練習問題で、場面を<b>スポーツジムのグループレッスン予約アプリケーション</b>に置き換えています。会員はオンラインでグループレッスンを予約し、一度に複数のレッスンを申し込めます。インストラクターと会員の情報は、ジムにすでにある会員管理システムから来ます。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 予約のケースと「会員の更新」のケースは、どちらも会員の氏名、携帯電話番号、会員ランクを使います。どう作るべきですか？</summary>
+    <div class="ans"><b>Member データオブジェクト</b>を作り、2 つのケースタイプはどちらもデータリレーションシップでそれを<b>参照します</b>。ケースタイプごとに会員のフィールドを定義する必要がなくなり、1 つのオブジェクトをアプリケーションの中で何回でも使えます。</div></details>
+
+  <details class="quiz"><summary>2. 会員の情報はジムにすでにある会員管理システムにあり、1 回の予約には会員が 1 人です。このデータリレーションシップの Field Type と Single/List はそれぞれ何を選びますか？</summary>
+    <div class="ans"><b>Data reference</b>（データは外部の system of record から来る）+ <b>Single record</b>（1 回の予約に会員 1 人）です。実行時は Member オブジェクトのデータページが会員システムからこの会員を取ってきます。</div></details>
+
+  <details class="quiz"><summary>3. 予約時に会員は緊急連絡先 1 人の氏名と電話番号を入力し、予約のたびに入力し直し、その予約にだけ有効です。Field Type と Single/List はそれぞれ何を選びますか？</summary>
+    <div class="ans"><b>Embedded Data</b>（ユーザーがケースの中で直接入力し、そのケースだけのもの）+ <b>Single record</b>（連絡先は 1 人）です。これは原ページの Field Type の表にある「患者の緊急連絡先」のユースケースとまったく同じです。</div></details>
+
+  <details class="quiz"><summary>4. 会員は一度に複数のレッスンを申し込め、レッスンごとに「ヨガマットを借りるか」を入力します。レッスンそのもの（名前、時間、インストラクター）は外部のレッスン管理システムにあります。どんなオブジェクトを作り、どうつなげばよいですか？</summary>
+    <div class="ans">原ページの Ordered items の構造をそのまま当てはめます。中間のオブジェクト <b>Class line</b> を作り、その中に<b>マットを借りるか</b>のフィールドを置き、外部の Class オブジェクトを指す <b>Class</b> フィールドを加えます：<b>Data reference + Single record</b>。そして予約のケースタイプに Class line を指す <b>Selected classes</b> フィールドを加えます：<b>Embedded Data + List of records</b>（マットの選択はその場で入力するもので、しかも複数のレッスンを申し込めるため）。</div></details>
+
+  <details class="quiz"><summary>5. 上の問題で、予約のケースから List of records で直接 Class オブジェクトを参照してはいけないのはなぜですか？</summary>
+    <div class="ans">「ヨガマットを借りるか」は<b>レッスンそのものに属さない</b>からです。外部のレッスン管理システムにこのフィールドはなく、<b>今回の予約だけにある</b>情報です。そこで「外のレッスン」と「その場で入力する選択」を結び付ける中間のオブジェクトが必要になります。「外部のものを参照し、今回だけのフィールドをいくつか付け加える」場合は、どれもこの 1 段が必要です。</div></details>
+
+  <details class="quiz"><summary>6. 受付スタッフが予約画面で「この会員の過去 30 日間のすべての予約の記録」を見たいと考えています。見るだけで変更はしません。どの Field Type を使いますか？</summary>
+    <div class="ans"><b>Query</b> です。ケースの外にある情報に読み取り専用でアクセスし、しかも<b>パラメーター付き</b>（会員、期間）で特定のデータを検索する必要があるからです。もし「会員の過去の予約のケースから 1 つを選んでコピーする」のであれば、それは Case reference です。</div></details>
+
+  <details class="quiz"><summary>7. ジムには「インストラクター」と「受付スタッフ」の 2 種類の人がいて、どちらも氏名、携帯電話番号、メールアドレスを持っています。インストラクターはさらに「指導資格」を、受付スタッフはさらに「社員番号」を持っています。オブジェクトをどう作り、どう名付けますか？</summary>
+    <div class="ans"><b>継承</b>を使います。親オブジェクト <b>Person</b>（氏名、携帯電話番号、メールアドレス）を作り、さらに 2 つの子オブジェクト <b>Person-Trainer</b>（指導資格を追加）と <b>Person-Receptionist</b>（社員番号を追加）を作ります。共通のフィールドは親オブジェクトに、固有のフィールドは対応する子オブジェクトに作り、命名には Parent-Child パターンを使います。</div></details>
+
+  <details class="quiz"><summary>8. 会員に「郵送先の住所」を加えたいとき、新しく Address オブジェクトを作るべきですか？</summary>
+    <div class="ans">まず Pega の<b>標準オブジェクト</b>を見ます。<b>Address-Postal</b> がまさに郵送先の住所なので、そのまま使います。ベストプラクティスの順序は<b>まず既存のものを使い、一部が合えば広げ、どれもだめなときだけ新しく作る</b>です。ここでは最初の段階で解決できます。</div></details>
+
+  <details class="quiz"><summary>9. 正誤問題：予約のケースタイプにある Ordering member というデータリレーションシップのフィールドを削除すると、会員管理システムの会員データも削除される。</summary>
+    <div class="ans"><b>誤り</b>です。データリレーションシップは<b>データを保存せず</b>、指すことだけを担当します。削除しても予約のケースが Member オブジェクトのフィールドにアクセスできなくなるだけで、会員データそのものは外部システムの中でまったく影響を受けません。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="10.The-Data-Model.ja.html">10. The Data Model</a>。そこではデータオブジェクトとは何か、データはどこから来るか、データページがどう切り離すかを扱いました。このモジュールは、データオブジェクトを実際にケースタイプにつなぐ方法を扱います。</li>
+    <li><b>ルートの次の項目</b>：<a href="12.Designing-the-Data-Model.ja.html">12. Challenge "Designing the Data Model"</a>（1 Task、30 min）。09、10、11 の 3 つのモジュールの内容を、この Challenge でまとめて手を動かして使います。データオブジェクトを作り、フィールドを加え、データリレーションシップを作り、データレコードを入力します。
+      <div class="box" style="margin:8px 0 0">
+        <b>名前が一致しない点、確認済み</b>
+        このモジュールの Academy ページに書かれているおすすめの練習は <b>Creating data relationships in Views v4</b>、10 モジュールのページに書かれているのは <b>Creating a Data Model v5</b> ですが、System Architect v8 のルート表の 12 番目の項目は <b>Designing the Data Model</b> という名前です。
+        確認したところ、ルートの 12 番目の実際のリンクのタイトルは Designing the Data Model で、前の 2 つの名前はほかの Mission にある版でした。<a href="12.Designing-the-Data-Model.ja.html">12 番のノート</a>に沿って進めれば大丈夫です。
+      </div>
+    </li>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="10.The-Data-Model.ja.html">10. The Data Model</a>（データオブジェクトの定義、データレコードのローカルと外部、データページ。このモジュールはその上に直接成り立っている）、
+      <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>（simple と fancy の Field Type。このモジュールの 4 つは 3 つ目のグループの Field Type。Expressions の <code>.TeamHats.Cost</code> のドットを 2 回打つ書き方）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（GoGoRoad の Identify customer、Identify vehicle の 2 ステップは、それぞれ Data reference で Customer と Vehicle のオブジェクトを指すべきもの）、
+      <a href="04.Pega-Center-out-architecture.ja.html">04. Pega Center-out architecture</a>（データが中心にあり、再利用でき、連携層は取り替えられる。データリレーションシップはこの原則をフィールドの段階で形にしたもの）、
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（draft mode とこのモジュールの draft object は同じ考え方。Case reference が関連付けるのはまさに 2 つのケース）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26. Modular architecture and enterprise reuse</a>（Situational Layer Cake、module と built-on アプリケーション、relevant records。「再利用」をフィールドの段階から企業の段階へ引き上げる）、<a href="48.Accessing-sourced-data-in-a-Case.ja.html">48. Accessing sourced data in a Case</a>（Data reference と Query の裏にあるデータページの使い方）、<a href="49.Saving-data-to-a-system-of-record.ja.html">49. Saving data to a system of record</a>（Embedded Data 以外のデータを外部システムに書き戻す）、<a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. Challenge "Using Data Pages and Rules in branches"</a>。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：
+      <a href="13.Application-user-interface-design.ja.html">13. Application user interface design</a>（5.4 の節で、このページの 4 つの data relationship Field Type にそれぞれ UI コントロールを対応させ、Data reference の Many to Many パターンにも初めて触れている）、
+      <a href="14.Creating-Views.ja.html">14. Creating Views</a>（Service address、Vehicle information の 2 つの Embedded data フィールドがフォームの中で自動的に複数の入力欄に展開される。これがこのページ 2.4 の実行時の効果）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールでする選択は 2 つだけですが、どの例でも 2 回続けて選びます。ページを閉じて、スーパーマーケットの注文の 3 つのフィールドで自分を試してみてください：Payment information、Ordering customer、Ordered items。それぞれの Field Type と Single/List、そしてその理由を言えれば、このモジュールは合格です。
+    <br>それから 2 つの合言葉を覚えましょう：<b>「オブジェクトはデータを持ち、リレーションシップは道を示すだけ」</b>と<b>「持っているなら参照、一種なら継承」</b>。
+    <br>手を動かす練習：05 の Challenge で作った Assistance Request に戻り、Data model で <b>Vehicle</b> オブジェクト（ナンバープレート、車種、色）を新しく作ります。次にケースタイプに <b>Customer vehicle</b> フィールドを加え、Field Type に Embedded data、Single record を選んでそれを指すようにし、このフィールドを Identify vehicle の画面にドラッグします。10 分で Topic 1 と Topic 2 の主な流れをたどれます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating a data relationship」モジュール (v6) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

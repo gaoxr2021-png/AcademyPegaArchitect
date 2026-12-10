@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application user interface design</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application user interface design</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="13.Application-user-interface-design.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Views in Constellation</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ビューは何をするものか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 4 種類のビュー</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Full Page View の 3 列</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ビューをどこで作るか</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ベストプラクティス、自動保存、再利用</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. UI configuration in App Studio</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 関心の分離</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 3 つの UI 要素：View、Template、Widget</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 自動生成されるビューとテンプレート</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Full Page View と Summary panel</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Details と Pulse</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 Promoted Action</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li><a href="#t3">3. Form Views</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 2 つの作り方：Workflow タブ vs UX タブ</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 テンプレートの対照表</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 レイアウト：何列か、どれが 2 列を占めるか</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Instructions</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 Hierarchical Form</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 確認テスト</a></li>
+    <li><a href="#t4">4. Exploring Fields</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 フィールドの設定</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Primary Fields</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 Field Groups</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 確認テスト</a></li>
+    <li><a href="#t5">5. Model-driven UI Controls</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 UI はデータモデルで決まる</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 Picklist の 3 つの表示</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 連動するドロップダウン</a></li>
+    <li class="lvl2"><a href="#t5-4">5.4 各 Field Type に対応するコントロール</a></li>
+    <li class="lvl2"><a href="#t5-q">5.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">6. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">7. モジュール総合問題</a></li>
+    <li><a href="#next">8. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Application user interface design</h1>
+  <div class="cn">アプリケーションのユーザーインターフェース設計 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics + Quiz</span>
+    <span class="tag">約 1 時間 10 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>データモデルができたので（09 から 12）、次は<b>画面</b>の番です。このモジュールはここまででいちばん長いものですが、中心は一言だけです：<b>Constellation では画面を「描く」のではなく、データモデルを設定すれば画面がひとりでにできあがる。</b>
+  答える問いは、Pega にはどんな種類のビューがあるか、それらは既定でどんな見た目か、どこで変えられるか、フィールドがどうコントロールを決めるか、です。学び終えると、05 の Challenge で作ったどのステップも、開いた時点ですでにフォームが 1 つあった理由がわかります。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>さまざまなビューの種類とテンプレートが、ケースの処理中に UI 要素をどう管理するかを説明できる。</li>
+    <li>Full Page View の中のカスタマイズできる各領域の用途を説明できる。</li>
+    <li>既定のフォーム（default form）と階層型のフォーム（hierarchical form）の役割を区別できる。</li>
+    <li>共通のフィールド設定、Primary Fields、Field Groups が、一貫して効率的な UI 設計にどう役立つかを分析できる。</li>
+    <li>連動するドロップダウンリストや条件付きの候補値などのパターンが、フィールドの動的なふるまいをどう実現するかを説明できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/application-user-interface-design/v1/in/96211" target="_blank">Module: Application user interface design (v1)</a></td><td>—</td></tr>
+    <tr><td>1. Views in Constellation</td><td><a href="https://academy.pega.com/topic/views-constellation/v2/in/96211/102646" target="_blank">Topic: Views in Constellation (v2)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：The four types of Views / The Full Page View / Creating Views / Best practices for configuring Views / Saving Views / Design for reuse</span></td><td>10 min</td></tr>
+    <tr><td>2. UI configuration in App Studio</td><td><a href="https://academy.pega.com/topic/ui-configuration-app-studio/v5/in/96211/102646" target="_blank">Topic: UI configuration in App Studio (v5)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Principle of Separation of Concerns / UI elements / Automatically-generated Views / Full Page View / The Summary panel / Promoted Actions</span></td><td>20 min</td></tr>
+    <tr><td>3. Form Views</td><td><a href="https://academy.pega.com/topic/form-views/v3/in/96211/102646" target="_blank">Topic: Form Views (v3)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Form View configuration / Form View configuration options / Hierarchical Forms</span></td><td>10 min</td></tr>
+    <tr><td>4. Exploring Fields</td><td><a href="https://academy.pega.com/topic/exploring-fields/v1/in/96211/102646" target="_blank">Topic: Exploring Fields (v1)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Field settings / Primary Fields / Field Groups</span></td><td>10 min</td></tr>
+    <tr><td>5. Model-driven UI Controls</td><td><a href="https://academy.pega.com/topic/model-driven-ui-controls/v2/in/96211/102646" target="_blank">Topic: Model-driven UI Controls (v2)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：The Picklist Field Type / The Cascading-dropdown pattern / Additional Field Types and UI control relationships</span></td><td>10 min</td></tr>
+    <tr><td>7. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習の流れ：まずこの 1 枚で全体をつかむ</h3>
+  <p>1 件のケースの画面は階層になっています。外から内へ：ページ全体 → ページの中のさまざまなビュー → ビューの中のフィールド → フィールドが表示するコントロール。このモジュールの 5 つの Topic は、外から内へ 1 層ずつ扱います。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Full Page View（ページ全体のビュー）</div>
+      <div class="d">1 件のケースのメイン画面で、<b>3 列のレイアウト</b>です。左上が Summary panel（Details、Pulse を含む）、中央が作業領域で、ケースのヘッダーに Promoted Action を 1 つ置けます。<b>Topic 1、2</b></div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">4 種類のビュー：Full Page / Partial / List / Form</div>
+      <div class="d">Form View はユーザーが入力するフォームで、ステップごとに 1 つ自動で作られます。残りの 3 つは<b>すべて読み取り専用</b>です。テンプレートでレイアウトを制御します。<b>Topic 1、3</b></div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Field（フィールド）とフィールドの設定</div>
+      <div class="d">ラベル、編集可否、必須、ヒントの文字。<b>Primary Fields</b> は Create / Edit / Details / List の 4 種類のビューに自動で入り、<b>Field Group</b> は関連するフィールドをまとめます。<b>Topic 4</b></div>
+    </div>
+    <div class="lvl step">
+      <div class="t">UI コントロール（Field Type で決まる）</div>
+      <div class="d">Picklist → ドロップダウン / 検索ボックス / ラジオボタン、Location → 地図、Data reference のリスト → 表 / コンボボックス / チェックボックスのグループ。<b>コントロールはあなたが選ぶのではなく、Field Type が代わりに選びます。</b> <b>Topic 5</b></div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>09 モジュールとのつながり：あの節の「ビュー」がここで 1 つのモジュールに広がる</b>
+    <a href="09.Capturing-and-presenting-data.ja.html">09 モジュール</a>の Topic 3 では、ビューの説明は 5 分だけでした。再利用できる UI の設定、フォームはビューの一種、6 つの設計上の決定。このモジュールはそれを広げます。4 種類のビューはそれぞれ何か、既定でどんな見た目か、どこで設定するか、フィールドの設定にはどんな項目があるか。09 は「ビューはどう表示するかを決め、Data model は何を保存するかを決める」と言いましたが、このモジュールの Topic 5 で、両者の関係はそれより緊密だとわかります：<b>Data model が、ビューに置けるコントロールを直接決めている</b>のです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」枠の内容は、原ページが<b>インタラクティブな画像</b>で示していて、文章には直接書かれていない知識で、Pega Platform '25 の標準的な動作から補足しています。このページには 5 か所あります：
+    補足 1（1.3）Full Case Page の 3 列それぞれに何が入るか、補足 2（2.2）View、Template、Widget の 3 つの UI 要素の定義、補足 3（2.4）App Studio で Full Page View を編集するときに何を変えられるか、補足 4（5.3）連動するドロップダウンの App Studio での具体的な設定場所、補足 5（5.4）モジュールの紹介文にあるのに Topic の本文では扱われていない「条件付きの候補値」と When Rule。
+    各 Topic の最後にあるオンラインの小テスト（Check your knowledge）は、このページの確認テストで代わりにしています。それ以外の内容はすべて原ページの本文に対応しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Views in Constellation <span class="en">Constellation のビュー</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：The four types of Views / The Full Page View / Creating Views / Best practices for configuring Views / Saving Views / Design for reuse
+    <a href="https://academy.pega.com/topic/views-constellation/v2/in/96211/102646" target="_blank">原ページ ↗</a></div>
+
+  <p>この節はモジュール全体の地図です。ビューにはどんな種類があり、どこで作り、どんな決まりがあるか。後の 4 つの Topic は、どれもこの節のどこか 1 項目を広げたものです。</p>
+
+  <h3 id="t1-1">1.1 ビューは何をするものか</h3>
+  <ul>
+    <li>ビューは、ケースの解決に関係する情報を<b>集め</b>、<b>表示する</b>ために使います。</li>
+    <li>ユーザーは<b>ビューを通じてアプリケーションとやり取り</b>します。ビューはライフサイクルの<b>各アサインメントの画面</b>であり、<b>各データオブジェクトの画面</b>でもあります。</li>
+    <li>3 つの例：ユーザーの情報を集める<b>フォーム</b>、リストのデータを表示する<b>表</b>、主な情報を手元に置く<b>読み取り専用のタブ</b>。</li>
+    <li>ビューに置ける UI 要素：テキストボックス、チェックボックス、リスト、そして<b>ほかのビュー</b>。</li>
+  </ul>
+  <div class="box">
+    <b>原ページが繰り返し強調している前提</b>
+    <b>ビューに何を置けるかは、データモデルで決まります。</b>だから、まずデータモデルをきちんと設定してから、ビューを設定する必要があります。これが、ルートで 09 から 12 をこのモジュールの前に置いている理由です。
+  </div>
+
+  <h3 id="t1-2">1.2 4 種類のビュー</h3>
+  <p>Constellation のアプリケーションには、主に 4 種類のビューがあります。まず表を見て、それから覚え方を押さえましょう。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">ビューの種類</th><th>何か</th><th style="width:14%">編集できるか</th></tr>
+    <tr><td><b>Full Page View</b><br>ページ全体のビュー</td><td>ユーザーがケースの作業をしたり、データオブジェクトの情報を見たりする<b>メイン画面</b>。システムが<b>ケースまたはデータオブジェクトごとに 1 つ</b>作ります。</td><td>読み取り専用</td></tr>
+    <tr><td><b>Partial View</b><br>部分ビュー</td><td>特定のケースやオブジェクトのために作られ、<b>データを表示する</b>ビュー。開発中に自分で作るものも、システムが既定で作る <b>Details</b> と <b>Preview</b> も含みます。有効にすると <b>Confirmation</b> ビューも一覧に出てきます。</td><td>読み取り専用</td></tr>
+    <tr><td><b>List View</b><br>リストビュー</td><td><b>データソースに依存する</b>ビュー。表、タイムライン、カードのギャラリーとして表示できます。各ケースには既定で <b>open Cases</b> と <b>Primary Fields</b> の 2 つのリストが付いています。データオブジェクトはタイムラインに対応していません。</td><td>読み取り専用</td></tr>
+    <tr><td><b>Form View</b><br>フォームビュー</td><td>ユーザーが<b>ケースを処理するときにやり取りする</b>ビュー。Workflow タブからビューを設定すると、システムが<b>ステップごとに 1 つ</b> Form View を作ります。<b>Create</b> と <b>Edit</b> の 2 つのビューが自動で Form の一覧に出てきます。Create はアプリケーションの最初のフォーム、Edit はケースのヘッダーの編集ボタンにつながるフォームです。Form の一覧には既定の Case history のリストも含まれます。Form View は既定のフォームのテンプレートか、シンプルな列のテンプレートを使います。</td><td><b>編集可能</b>と読み取り専用</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>4 種類のビューのうち、入力できるのは Form だけで、ほかの 3 つは見るためのもの。</b>Full Page はページ全体、Partial はページの中の 1 ブロック、List は 1 つの表、Form は人に入力してもらう 1 枚の用紙です。
+  </div>
+
+  <h3 id="t1-3">1.3 Full Page View の 3 列</h3>
+  <p>Full Page View は <b>Full Case View</b> とも呼ばれ、Pega の<b>1 件のケース</b>を表します。その<b>3 列のレイアウト</b>は、ほぼどんなケースや業務オブジェクトにも合い、たくさんの情報を収められ、しかも<b>ほとんどスクロールもページの切り替えもせずに</b>見られます。</p>
+  <div class="box extra">
+    <b>補足 1：3 列のそれぞれに何が入るか（原ページではここが「+ アイコンをクリック」するインタラクティブな図）</b>
+    <p>画像の内容は取得できません。Topic 2 の本文と Pega Platform '25 の Constellation の標準的なレイアウトを合わせると、3 列はおおよそ次のとおりです：</p>
+    <div class="flow">
+      <div class="st" style="background:#868e96"><div class="name">左列：Summary panel</div><div class="who">サマリーパネル</div><ul><li>ケースの主な情報で、<b>左上</b>にある</li><li>既定で <b>Details</b> ビューと <b>Pulse</b> ビューを含む</li><li>大きさと形はスマートフォンの画面に似せてあり、折りたたむとレスポンシブモードになる</li></ul></div>
+      <div class="arrow">|</div>
+      <div class="st"><div class="name">中央列：作業領域</div><div class="who">アサインメントのフォームとタブ</div><ul><li>今のステップの <b>Form View</b></li><li>ケースの各タブ（Details、Attachments、History などの Partial / List View）</li></ul></div>
+      <div class="arrow">|</div>
+      <div class="st" style="background:#2b8a3e"><div class="name">右列：Utilities</div><div class="who">ユーティリティ</div><ul><li>添付ファイル、参加者、関連するケース、タグなどの小さな部品（widget）</li><li>追加・削除・並べ替えができる</li></ul></div>
+    </div>
+    <p>ページの上部には<b>ケースのヘッダー（Case header）</b>もあり、ケース ID、状態、編集ボタン、そして 2.6 で扱う Promoted Action のボタンを表示します。</p>
+  </div>
+
+  <h3 id="t1-4">1.4 ビューをどこで作るか</h3>
+  <p>ビューはデータオブジェクトにもケースにも作れます。両者で入口が違います。</p>
+
+  <h4>データオブジェクトのビュー</h4>
+  <ul>
+    <li>入口：データオブジェクトのメニューの <b>UX</b> タブ。</li>
+    <li>Full Page View に関する要素は <b>Full Page View</b> タブに、Partial、List、Form の 3 種類は <b>Other Views</b> タブにあります。</li>
+    <li>そのオブジェクトのフィールドと、そのオブジェクトにすでにあるほかのビューを使って組み立てられます。</li>
+    <li><b>データオブジェクトのビューは既定ですべて読み取り専用です。</b></li>
+    <li>データオブジェクトがデータリレーションシップでケースタイプに関連付くと、<b>ケースタイプはそのオブジェクトのすべてのフィールドとすべてのビューにアクセスできます</b>。</li>
+  </ul>
+
+  <h4>ケースのビュー：2 つの道</h4>
+  <div class="two">
+    <div class="card">
+      <h4>道 1：ステップから入る</h4>
+      <p>ライフサイクルでステップを 1 つ選ぶと、右側のプロパティパネルに <span class="kbd">Configure Views</span> ボタンが出てきます。これをクリックすると、そのステップのビューを作れます。</p>
+      <p><b>既定の動作</b>：Pega は<b>ステップごとに Form View を 1 つ自動で作ります</b>（Automation Step は画面がいらないので除く）。<b>ビュー名 = ステップ名</b>です。これらの最上位のビューは Other Views タブの Form の領域にあります。</p>
+    </div>
+    <div class="card">
+      <h4>道 2：UX タブから入る</h4>
+      <p>ライフサイクルデザイナーのメインメニューの <b>UX</b> タブをクリックすると Views の一覧に入り、前に挙げたどの種類のビューも作れます。</p>
+      <p><b>制限</b>：UX タブから作った Form View は<b>ステップに直接付けられません</b>。そのステップの最上位のフォームに<b>埋め込む</b>ことしかできません。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>05 の Challenge とのつながり</b>
+    <a href="05.Building-a-Case-Life-Cycle.ja.html">05</a> では Identify issue、Identify customer などのステップを作りました。上の「道 1」の既定の動作のとおり、<b>各ステップは作った瞬間に同じ名前の Form View をすでに 1 つ持っています</b>。ただ、中にまだフィールドが置かれていないだけです。14 の Challenge でやるのは、Configure Views をクリックして 12 で作ったフィールドを入れることです。
+  </div>
+
+  <h3 id="t1-5">1.5 ベストプラクティス、自動保存、再利用</h3>
+
+  <h4>ベストプラクティス：いちばん下の層から積み上げる</h4>
+  <ul>
+    <li>App Studio でビューを作るとき、ルールの作成やクラスの扱いは<b>すべて自動で行われ</b>、あなたが気にする必要はありません。</li>
+    <li>ただし副作用があります。<b>フィールド</b>をケースのビュー（Work- クラス）に直接埋め込むと、システムは<b>データクラス</b>にビューを自動で作り、最上位のビューに合わせて名前を付けます。開発が長くなると、<b>名前の似たビュー</b>がたくさんたまり、保守が難しくなります。</li>
+    <li><b>ベストプラクティス</b>：<b>いちばん下の埋め込みの層から上へ積み上げます</b>。フィールドを再利用したいときは、まず<b>対象のクラス</b>に直接ビューを作ってフィールドを入れ、そのビューを上の層に埋め込みます。保守の観点からは、<b>ビューを埋め込むほうがフィールドを埋め込むより優れています</b>。</li>
+    <li>原ページの例：Account オブジェクトに <b>Company Bank Details</b> ビューを作り、そのビューをケースのあるステップ（Capture-Contact details-PI）に埋め込みます。</li>
+  </ul>
+  <div class="box tip">
+    <b>覚え方</b>
+    <b>まずオブジェクトにビューを作り、それからケースにビューを埋め込む。ばらばらのフィールドをケースのフォームに直接放り込まない。</b>14 の Challenge の Request review がこのやり方です。
+  </div>
+
+  <h4>自動保存</h4>
+  <p>Constellation のビューの変更は<b>既定で自動保存</b>され、変えたらすぐに反映されます。ビューを設定するとき、<b>保存、キャンセル、元に戻すのボタンはありません</b>。ケースタイプそのものは Save をクリックする必要があるのと違うので、区別に注意してください。</p>
+
+  <h4>再利用のための設計</h4>
+  <p>ビューは、複数のケースタイプがあるアプリケーションで再利用できます。たとえば小売の商品を表示するビュー（Product name、Description、SKU、Price）は、ある製造会社の一連の販売・流通のケースタイプで使えます。</p>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 4 種類のビューのうち、編集できるのはどれですか？残りの 3 つの共通点は何ですか？</summary>
+    <div class="ans">編集できるのは <b>Form View</b> だけです（読み取り専用にもできます）。Full Page、Partial、List の 3 つは<b>すべて読み取り専用</b>です。</div></details>
+  <details class="quiz"><summary>Q2. ステップを 1 つ作った後、その Form View はどうやってできますか？名前は何になりますか？</summary>
+    <div class="ans">Pega が<b>ステップごとに Form View を 1 つ自動で作ります</b>（Automation Step を除く）。<b>ビュー名はステップ名と同じ</b>で、Other Views タブの Form の領域に置かれます。</div></details>
+  <details class="quiz"><summary>Q3. UX タブから作った Form View を、ステップに直接付けられますか？</summary>
+    <div class="ans"><b>付けられません</b>。そのステップの最上位のフォームに<b>埋め込む</b>ことしかできません。ステップに直接付けたいなら、ステップの Configure Views から入る必要があります。</div></details>
+  <details class="quiz"><summary>Q4. 複数のケースのフォームで Account オブジェクトのいくつかのフィールドを再利用したいとき、最善のやり方は何ですか？それはなぜですか？</summary>
+    <div class="ans">まず <b>Account オブジェクトにビューを作って</b>これらのフィールドを入れ、その<b>ビューを</b>各ケースのフォームに<b>埋め込みます</b>。フィールドを直接埋め込むと、システムが名前の似たビューをたくさん自動で作ってしまい、保守が難しくなるからです。<b>ビューを埋め込むほうがフィールドを埋め込むより優れています</b>。</div></details>
+  <details class="quiz"><summary>Q5.（補足）ビューを変えた後に保存ボタンが見つかりません。何か見落としていますか？</summary>
+    <div class="ans">見落としていません。Constellation のビューの変更は<b>自動保存され、すぐに反映されます</b>。保存、キャンセル、元に戻すのボタンはもともとありません。ただし、ケースタイプそのものの変更は、右上の Save をクリックする必要があります。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. UI configuration in App Studio <span class="en">App Studio の UI 設定</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 20 分 · 原ページの小見出し：Principle of Separation of Concerns / UI elements / Automatically-generated Views / Full Page View / The Summary panel / Promoted Actions
+    <a href="https://academy.pega.com/topic/ui-configuration-app-studio/v5/in/96211/102646" target="_blank">原ページ ↗</a></div>
+
+  <p>このモジュールでいちばん長い節です。ソフトウェア設計の原則から始めて、Pega がなぜ「テンプレートでビューを自動生成する」やり方をとるのかを説明し、それから Full Page View の各領域を分解して扱います。</p>
+
+  <h3 id="t2-1">2.1 関心の分離</h3>
+  <p>Pega のアプリケーションの UI 設定のモデルの要点は、<b>ワークフローの中で業務の意図をとらえ</b>、その<b>意図を複数のデジタルチャネルに解釈する</b>ことです。</p>
+  <div class="box tip">
+    <b>Principle of Separation of Concerns（関心の分離の原則）</b>
+    ソフトウェア設計の原則の 1 つで、アプリケーションは<b>互いに独立した部分に分け、それぞれの部分は特定の関心事 1 つだけを扱う</b>べきで、そうすることでモジュール化を進めます。Pega の UI 層はこの原則に従っており、開発者がフロントエンドの部品とバックエンドの API を効率よくつなげられるようにしています。
+  </div>
+  <div class="box tip">
+    <b>04 モジュールとのつながり</b>
+    <a href="04.Pega-Center-out-architecture.ja.html">04 モジュール</a>で「中心は動かさず、上下は取り替えられる」と学びましたが、UI 層はその「上側」です。関心の分離がその理論的な根拠です：<b>業務の意図は一度書けばよく（ケースとデータモデル）、チャネルは自由に取り替えられる（Web、モバイル、チャット）</b>。
+  </div>
+
+  <h3 id="t2-2">2.2 3 つの UI 要素：View、Template、Widget</h3>
+  <p>Pega は <b>View、template（テンプレート）、widget（ウィジェット）</b>でできた UI モデルを使って、「UI が必要以上に複雑で、しかも一貫していない」という問題を解決します。</p>
+  <div class="box extra">
+    <b>補足 2：3 つの要素はそれぞれ何か（原ページではここが「+ アイコンをクリック」するインタラクティブな図）</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">要素</th><th>役割</th><th>例</th></tr>
+      <tr><td><b>View</b></td><td>内容の入れ物：どのフィールド、どの子ビューを置くか</td><td>Identify customer のフォーム、Details の部分ビュー</td></tr>
+      <tr><td><b>Template</b></td><td>レイアウトの骨組み：何列か、どう折り返すか、画面の幅にどう応じるか</td><td>Default form、Details (Two column)、Table</td></tr>
+      <tr><td><b>Widget</b></td><td>出来合いの機能のブロックで、Full Page View のどこかの領域に置く</td><td>Attachments、Pulse、Related Cases、Case participants</td></tr>
+    </table>
+    </div>
+    3 つの関係：<b>Template がビューの形を決め、View がフィールドと子ビューを入れ、Widget はページ全体にそのままドラッグできる完成品のブロック。</b>
+  </div>
+
+  <h3 id="t2-3">2.3 自動生成されるビューとテンプレート</h3>
+  <ul>
+    <li>アプリケーションを新しく作ると、システムが<b>ビューのまとまりを自動で作り</b>、App Studio ですぐに UI の設定を始められるようにします。</li>
+    <li>これらのビューは<b>テンプレートで作られて</b>います。Pega はさまざまな種類のビューを用意しており、種類ごとに違うテンプレートが付いています。</li>
+    <li>テンプレートはビューの<b>レイアウトとレスポンシブな動作</b>を担当します：ブレークポイント（breakpoint）、余白の管理、折り返し。最初から最新のアクセシビリティの基準を満たすようにしています。</li>
+    <li><b>ビューの種類ごとに違うテンプレートを使います</b>。ビューの種類と位置によって、使えるテンプレートとそのふるまいが違います。</li>
+  </ul>
+  <div class="box">
+    <b>認定試験のポイント</b>
+    原ページははっきりと、公式ドキュメント「Templates for Views」が<b>ビューのテンプレートを理解し、認定試験に合格するために重要</b>だと述べています。3.2 にテンプレートの対照表があるので、重点的に覚えることをおすすめします。
+  </div>
+
+  <h3 id="t2-4">2.4 Full Page View と Summary panel</h3>
+  <h4>Full Page View</h4>
+  <ul>
+    <li>ケースタイプやデータオブジェクトを新しく作ると、Pega は Full Page View を<b>自動で加え</b>、ケースの処理に必要な情報の<b>見た目の枠組み</b>にします。</li>
+    <li>3 列のレイアウトで、ほとんどの情報をスクロールもページの切り替えもせずに見られます。</li>
+    <li>編集する場所：ケースタイプまたはデータオブジェクトの <b>UX</b> タブ。</li>
+    <li><b>注意</b>：App Studio で Full Page View を編集しているとき、Preview の領域には<b>仮の文字だけが表示されます</b>。データ入りの見た目を見るには、<b>ケースのインスタンスを 1 件実行する</b>必要があります。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 3：Full Page View を編集するときに何を変えられるか（原ページではここが「+ アイコンをクリック」するインタラクティブな図）</b>
+    Pega Platform '25 の App Studio の標準的な動作では、UX タブの Full Page View のエディターで通常次のことができます：
+    <ul>
+      <li><b>Summary panel の領域</b>：Details、Pulse などの既定のビューにチェックを入れたり外したりし、その順番を変える。</li>
+      <li><b>Utilities の領域</b>：右列のウィジェット（Attachments、Participants、Related Cases、Followers など）を追加・削除・並べ替えする。</li>
+      <li><b>タブの領域</b>：中央列に、自分で作った Partial View や List View を新しいタブとして加える。</li>
+      <li><b>ケースのヘッダー</b>：2.6 で扱う Promoted Action を設定する。</li>
+    </ul>
+    エディターで見えるのはすべて仮の文字です。変更後に Preview でケースを実行して、ようやく実際のデータが見られます。
+  </div>
+
+  <h4>Summary panel（サマリーパネル）</h4>
+  <ul>
+    <li>ケースの<b>主な情報</b>を表示します。<b>メインウィンドウの左上</b>に置かれているのは、左から右へ読むユーザーは<b>本能的にまず左上を見て</b>自分がどこにいるかを確かめるからです。</li>
+    <li>その<b>大きさと形はわざとスマートフォンに似せてあります</b>。Full Case View で折りたたむと、表示が<b>レスポンシブモード</b>に切り替わります。このモードは小さな画面の端末でよく使われます。</li>
+    <li>既定で 2 つのビューを含みます：<b>Details</b> と <b>Pulse</b>。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 Details と Pulse</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Details View</h4>
+      <p><b>既定の、使っても使わなくてもよい</b>ビューで、ケースのデータを<b>読み取り専用</b>で表示します。たとえば重要なフィールドです。</p>
+      <p><b>既定では Primary Fields を表示するように設定されています。</b>この点が Topic 4 と 14 の Challenge の鍵です。</p>
+    </div>
+    <div class="card">
+      <h4>Pulse View</h4>
+      <p><b>既定の、使っても使わなくてもよい</b>ビューで、Pulse を表示します。ユーザーはこのケースの文脈の中で<b>投稿、閲覧、返信</b>ができます。</p>
+      <p>ケースに付いた話し合いの場のようなものです。<a href="24.Collaboration-with-users.ja.html">24 モジュール Collaboration with users</a> で詳しく扱います。</p>
+    </div>
+  </div>
+
+  <h3 id="t2-6">2.6 Promoted Action</h3>
+  <p>Full Page View には <b>promoted Action（昇格されたアクション）</b>を設定でき、ユーザーが<b>よく使う操作にすばやくたどり着ける</b>ようにします。例：Change Stage。</p>
+  <ul>
+    <li><b>ケースのヘッダーのボタン</b>として表示されます。</li>
+    <li>これは<b>既定の設定パターン</b>で、ボタンの部品を自分で組み立てたり加えたりする<b>必要はありません</b>。</li>
+    <li><b>ケースタイプごとに 1 つだけ</b> promoted Action に対応しています。</li>
+    <li>昇格されるのは<b>最初のケース全体のアクション（Case-wide Action）</b>です。</li>
+    <li>原ページの例：<b>Change stage</b> という promoted Action。</li>
+  </ul>
+  <div class="box">
+    <b>認定試験のポイント</b>
+    原ページははっきりと、「Configuring promoted Actions on a Full Case View」が promoted Action を理解し、認定試験に合格するために重要だと述べています。3 つの「1」を覚えましょう：<b>ケースタイプ 1 つに、ボタン 1 つ、最初の Case-wide Action。</b>
+  </div>
+
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 関心の分離の原則とは何ですか？Pega の UI 層とどう関係しますか？</summary>
+    <div class="ans">アプリケーションは<b>互いに独立した部分に分け、それぞれの部分は特定の関心事 1 つだけを扱う</b>べきだという原則です。Pega の UI 層はこの原則に従っており、業務の意図をワークフローで一度とらえ、それを複数のデジタルチャネルに解釈します。</div></details>
+  <details class="quiz"><summary>Q2. テンプレート（template）はビューの中で何を担当しますか？</summary>
+    <div class="ans">ビューの<b>レイアウトとレスポンシブな動作</b>を担当します。ブレークポイント、余白、折り返しで、アクセシビリティの基準を満たすようにします。ビューの種類ごとに違うテンプレートを使います。</div></details>
+  <details class="quiz"><summary>Q3. Summary panel はなぜ左上に置かれ、なぜスマートフォンの形をしているのですか？</summary>
+    <div class="ans">左上なのは、左から右へ読むユーザーは<b>本能的にまず左上を見て</b>文脈を確かめるからです。スマートフォンの形なのは、<b>折りたたむとレスポンシブモードになる</b>からで、このモードは小さな画面の端末に使われます。</div></details>
+  <details class="quiz"><summary>Q4. Details View は既定で何を表示しますか？Summary panel には既定でほかにどのビューがありますか？</summary>
+    <div class="ans">Details は既定で <b>Primary Fields</b> を表示します。Summary panel には既定で <b>Pulse</b> ビューもあります。</div></details>
+  <details class="quiz"><summary>Q5. promoted Action について、ケースタイプごとにいくつ持てますか？それはどの操作ですか？どこに表示されますか？</summary>
+    <div class="ans"><b>1 つ</b>です。<b>最初の Case-wide Action</b> で、<b>ケースのヘッダーのボタン</b>として表示され、ボタンの部品を自分で加える必要はありません。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Form Views <span class="en">フォームビュー</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 10 分 · 原ページの小見出し：Form View configuration / Form View configuration options / Hierarchical Forms
+    <a href="https://academy.pega.com/topic/form-views/v3/in/96211/102646" target="_blank">原ページ ↗</a></div>
+
+  <p>4 種類のビューのうち、唯一入力できるものを 1 節で扱います。原ページの最初の例：ローンのアプリケーションで「2 人目の申請者」の情報を集めるビューを作り、必要に応じてアプリケーションのあちこちで再利用します。</p>
+
+  <h3 id="t3-1">3.1 2 つの作り方：Workflow タブ vs UX タブ</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Workflow タブ</h4>
+      <p>ライフサイクルデザイナーで、あるステップのビューを設定すると、システムが<b>Form View を自動で作ります</b>。</p>
+      <p>これが 1.4 の「道 1」です。</p>
+    </div>
+    <div class="card">
+      <h4>UX タブ</h4>
+      <p>UX タブの <b>Other Views</b> パネルでは、<b>List、Partial、Form</b> の 3 種類のビューを作れます。</p>
+      <p>テンプレートと設定の選択肢は、<b>どの種類のビューを作るかによって変わります</b>。</p>
+    </div>
+  </div>
+
+  <h3 id="t3-2">3.2 テンプレートの対照表</h3>
+  <p>Form View を作ったり設定したりするとき、システムはレイアウトと説明の選択肢を表示します。Form View は既定で <b>Default form</b> テンプレートを使います。ほかのテンプレートを使いたいなら、UX タブで<b>別の種類</b>のビューを作る必要があります。下の表は原ページの完全な対照表で、<b>認定試験のポイント</b>です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">ビューの種類</th><th>使えるテンプレート</th></tr>
+    <tr><td><b>Form</b></td><td>Default form</td></tr>
+    <tr><td><b>List</b></td><td>Table</td></tr>
+    <tr><td rowspan="7"><b>Partial</b></td><td>Details (One column)</td></tr>
+    <tr><td>Details (Two column)</td></tr>
+    <tr><td>Details (Three column)</td></tr>
+    <tr><td>Details (Sub tabs)</td></tr>
+    <tr><td>Details (Narrow-wide)</td></tr>
+    <tr><td>Details (Wide-narrow)</td></tr>
+    <tr><td>Dynamic tabs (list)</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原ページの Note</b>
+    <b>Partial View の中のフィールドはすべて読み取り専用です。</b>だから Details (One column) のようなテンプレートで作るものは必ず表示用のページで、フォームではありません。14 の Challenge の Request review はこれを使います。
+  </div>
+
+  <h3 id="t3-3">3.3 レイアウト：何列か、どれが 2 列を占めるか</h3>
+  <ul>
+    <li>フォームのレイアウトを設定するとき、フォームが<b>何列か</b>を決めます。Constellation のフォームは <b>1 から 3 列</b>にでき、<b>ベストプラクティスは、ほとんどの場合 2 列を使う</b>ことです。</li>
+    <li>フィールドは設計の基準に沿って<b>大きさと幅が自動で調整されます</b>：</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">2 列のテンプレートでは</th><th>どの入力か</th></tr>
+    <tr><td><b>1 列だけを占める</b></td><td>Text (single line)、Currency のような幅の狭い入力</td></tr>
+    <tr><td><b>2 列にまたがる</b></td><td>幅が広いか高さが決まっていない入力：Rich Text Editor、Text area、Radio group、Checkbox、Boolean、Attachment</td></tr>
+  </table>
+  </div>
+  <p>このように調整することで使いやすさが上がり、<b>Tab キーが上から下ではなく左から右へ</b>移動するようになります。</p>
+
+  <h3 id="t3-4">3.4 Instructions</h3>
+  <p>Form View は既定で、ライフサイクルでステップに設定した <b>Step instructions（ステップの説明）</b>を表示します。Form View では、ステップの説明を<b>独自の文で上書きする</b>か、<b>非表示にする</b>かを選べます。</p>
+  <div class="box">
+    <b>原ページの Note</b>
+    フォームの文言の書き方は、公式ドキュメント Text guidelines for form authoring を参照してください。このモジュールでは深入りせず、15 モジュール User guidance で扱います。
+  </div>
+
+  <h3 id="t3-5">3.5 Hierarchical Form</h3>
+  <div class="box tip">
+    <b>定義</b>
+    <b>Hierarchical Form（階層型のフォーム）</b>は、多くのフィールドを集める複雑なアサインメントを、<b>同じ Form View の複数のタブ</b>に分けた<b>小さな関連するフィールドのまとまり</b>に分けます。各タブを <b>Form group</b> と呼びます。
+  </div>
+  <ul>
+    <li>利点：<b>スクロールが減り</b>、ウィンドウの空間を有効に使えます。</li>
+    <li><b>おすすめの場面</b>：ユーザーが<b>どんな順番でも</b>情報を入力できるとき。</li>
+    <li><b>設定</b>：Hierarchical Form テンプレートを選び、各 Form group を定義します。各グループは Constellation の UI で 1 つのタブとして表示され、それぞれのグループにフィールドや UI 要素を置きます。</li>
+    <li><b>制限</b>：Form group は<b>独立したビューではなく</b>、<b>再利用できず</b>、<b>Views の一覧には出てきません</b>。</li>
+  </ul>
+  <div class="box">
+    <b>原ページのベストプラクティス（試験のポイント）</b>
+    <b>Multi-step Form の中で Hierarchical Form を使ってはいけません。</b>2 段のナビゲーションが重なり、ユーザーは Next ボタンがタブを送るのかステップを送るのかわからなくなります。
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>Multi-step Form（02 モジュール）</h4>
+      <p>複数のビューを<b>決まった順番で</b> 1 画面ずつ進み、Next / Previous でナビゲーションします。<b>必ず順番どおりに入力する</b>場合に向いています。</p>
+    </div>
+    <div class="card">
+      <h4>Hierarchical Form（この節）</h4>
+      <p>1 つのビューに<b>複数のタブ</b>があり、自由に切り替えられます。<b>どんな順番でも入力できる</b>場合に向いています。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>02 モジュールとのつながり</b>
+    <a href="02.Defining-a-Case-Lifecycle.ja.html">02 モジュール</a>の Topic 3 で学んだ Multi-step Form と、ここの Hierarchical Form は、同じ問題を解決します：フィールドが多すぎて 1 画面に収まらない。判断の基準は 1 つだけです：<b>業務上、順番を強制する必要があるか</b>。あるなら Multi-step、ないなら Hierarchical です。両者を重ねて使わないでください。
+  </div>
+
+  <h3 id="t3-q">3.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Form View は既定でどのテンプレートを使いますか？Details (Two column) を使いたいときはどうしますか？</summary>
+    <div class="ans">既定は <b>Default form</b> です。Details 系のテンプレートは <b>Partial View</b> のものなので、UX タブで Partial View を作って初めて選べます。</div></details>
+  <details class="quiz"><summary>Q2. 2 列のフォームで、Text (single line) と Checkbox はそれぞれ何列を占めますか？なぜそう設計されているのですか？</summary>
+    <div class="ans">Text (single line) は <b>1 列を占め</b>、Checkbox は <b>2 列にまたがります</b>。使いやすさを上げ、<b>Tab キーが左から右へ</b>移動するようにするためです。</div></details>
+  <details class="quiz"><summary>Q3. Hierarchical Form はどんな場面でおすすめされますか？その Form group は再利用できますか？</summary>
+    <div class="ans">ユーザーが<b>どんな順番でも</b>入力できるときです。Form group は<b>独立したビューではなく、再利用できず、Views の一覧にも出てきません</b>。</div></details>
+  <details class="quiz"><summary>Q4. 正誤問題：Multi-step Form のある画面で Hierarchical Form テンプレートを使ってよい。</summary>
+    <div class="ans"><b>おすすめしません</b>。原ページのベストプラクティスははっきりとそうしないよう述べており、ユーザーが Next ボタンのナビゲーションの意味をわからなくなります。</div></details>
+  <details class="quiz"><summary>Q5.（補足）Partial View に編集できるフィールドを置けますか？</summary>
+    <div class="ans"><b>置けません</b>。原ページの Note のとおり、Partial View の中のフィールドはすべて読み取り専用です。入力してもらうには Form View を使うしかありません。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Exploring Fields <span class="en">フィールドを掘り下げる</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 10 分 · 原ページの小見出し：Field settings / Primary Fields / Field Groups
+    <a href="https://academy.pega.com/topic/exploring-fields/v1/in/96211/102646" target="_blank">原ページ ↗</a></div>
+
+  <p>ビューからフィールドへ下ります。この節の 3 つの概念のうち、<b>Primary Fields</b> は 14 の Challenge の中心なので、必ず理解してください。</p>
+
+  <h3 id="t4-1">4.1 フィールドの設定</h3>
+  <p>原ページはまずモデル駆動の考え方をもう一度述べています。App Studio を使い、まずデータモデルを計画し、アプリケーションのレベルとケースタイプのレベルでデータオブジェクト、フィールド、関係を<b>早めに</b>定義する。フィールドはアプリケーションのデータをモデル化し、<b>ケースの処理中にユーザーに何を表示するかを制御します</b>。</p>
+  <ul>
+    <li><b>標準のフィールドとフィールドの設定</b>を設定することで、UI の見せ方を定義します。この<b>規定型（prescribed）</b>のやり方によって、システムが<b>データ構造をもとにビューを自動で作り</b>、開発チームはスタイルを気にせず業務ロジックに集中できます。</li>
+    <li>例：採用プロセスで name、surname（2 つの Text）と interview date（Date）の 3 つのフィールドを作ります。編集できるビューに置くと、システムは<b>2 つのテキストボックスと 1 つのカレンダーのコントロール</b>として表示します。さらに各フィールドの Required を <b>Always</b> にすることもできます。</li>
+  </ul>
+  <h4>ほとんどのフィールドに共通する基本の設定</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">設定項目</th><th>何を扱うか</th></tr>
+    <tr><td><b>Field Type</b></td><td>フィールドのタイプで、コントロールを決める（Topic 5）</td></tr>
+    <tr><td><b>Label settings</b></td><td>ラベルの文字、ラベルを表示するか</td></tr>
+    <tr><td><b>Editing options</b></td><td>編集可能 / 読み取り専用</td></tr>
+    <tr><td><b>Additional text</b></td><td>ヘルプの文字、プレースホルダーのヒント</td></tr>
+    <tr><td><b>Form messages</b></td><td>警告などのフォームのメッセージ</td></tr>
+    <tr><td><b>Field behavior</b></td><td><b>required の状態</b>（必須 / 任意 / 条件付き）を含む</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>認定試験のポイント</b>
+    原ページは、公式ドキュメント「Configuring common field settings」が共通のフィールドの設定とコントロールを理解し、認定試験に合格するために重要だと述べています。09 モジュールの Topic 3 で学んだビュー設計の 6 つの決定のうち 4 つ（編集可能か、表示するか、必須か、タイプ）が、この表の設定項目に対応しています。
+  </div>
+
+  <h3 id="t4-2">4.2 Primary Fields</h3>
+  <div class="box tip">
+    <b>定義と役割</b>
+    <b>Primary Fields（主要フィールド）</b>は、データオブジェクトとケースタイプの Data Model で<b>指定する</b>「最も関係の深いフィールド」です。システムが<b>これらを Create、Edit、Details、List の 4 種類のビューに自動で加える</b>ので、ビューごとに手で加える必要がありません。
+  </div>
+  <ul>
+    <li>2 つの利点：<b>UI の設定の量が減る</b>。ユーザーがライフサイクル全体を通じて最も重要な情報を<b>一貫して</b>見られるので、ケースの解決が速くなる。</li>
+    <li><b>既定値</b>：ケースタイプの Data Model は <b>Label</b> と <b>Description</b> の 2 つのフィールドを自動で Primary にします。</li>
+    <li>原ページの例：顧客の情報を集めるケースタイプで、Name、Email、Address を Primary Fields にし、さらに Address データオブジェクトに入って Street、City、Country をその Primary Fields にします。するとシステムがこれらのフィールドを自動で Create ビューに加えます。</li>
+  </ul>
+  <div class="flow">
+    <div class="st"><div class="name">① データモデルで Primary Fields を指定する</div><div class="who">ケースタイプのレベル + データオブジェクトのレベルでそれぞれ 1 回指定</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② システムが Primary Fields のビューを自動で作る</div><div class="who">手で設定する必要はない</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#868e96"><div class="name">③ 4 種類のビューに自動で出てくる</div><div class="who">Create · Edit · Details · List</div></div>
+  </div>
+  <div class="box tip">
+    <b>12 の Challenge とのつながり、そして 14 の Challenge の予告</b>
+    <a href="12.Designing-the-Data-Model.ja.html">12</a> では Customer オブジェクトに 7 つのフィールドを作りましたが、1 つも Primary にしていません。14 の Challenge で最初にやるのは、Full name、Enrollment、Coverage level を Customer の Primary Fields にし、Service type、Customer ID などをケースタイプの Primary Fields にして、<b>既定の Description を削除する</b>ことです。終わると Details ビューが自動で変わり、画面の設定は 1 行も書きません。
+  </div>
+
+  <h3 id="t4-3">4.3 Field Groups</h3>
+  <ul>
+    <li>ビューを設定するとき、<b>複数のフィールドを 1 つのグループにまとめ</b>、関連するデータを一緒に表示できます。</li>
+    <li>Field Group を使うと、フィールドを<b>1 つの見出し</b>の下に整理でき、<b>説明の文を加える</b>ことも、フィールドを<b>折りたためる領域</b>に入れて一時的に隠すこともできます。</li>
+    <li>原ページの例：商品の返品アプリケーションの Product Details ビューに <b>Select product</b> という Field Group を作り、Product、Cost (Product)、Proof の 3 つのフィールドをまとめます。</li>
+    <li><b>実行時の見た目</b>：Field Group の中のフィールドには<b>左側に縦線が 1 本あり</b>、ユーザーがグループのフィールドと単独のフィールドを見分けられるようにしています。原ページのもう 1 つの例は Main info です。</li>
+  </ul>
+  <div class="two">
+    <div class="card">
+      <h4>Field Group（この節）</h4>
+      <p>1 つのビューの中の<b>見た目のグループ</b>：見出しを付け、説明を付け、折りたためる。フィールドは同じ画面にあります。</p>
+    </div>
+    <div class="card">
+      <h4>Form group（3.5）</h4>
+      <p>Hierarchical Form の中の<b>1 つのタブ</b>。フィールドは別々のタブに分かれ、切り替えて初めて見えます。</p>
+    </div>
+  </div>
+
+  <h3 id="t4-q">4.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ほとんどのフィールドに共通する 6 つの基本の設定を挙げてください。</summary>
+    <div class="ans"><b>Field Type、Label settings、Editing options、Additional text、Form messages、Field behavior（required の状態を含む）</b>です。</div></details>
+  <details class="quiz"><summary>Q2. Primary Fields はどの 4 種類のビューに自動で出てきますか？</summary>
+    <div class="ans"><b>Create、Edit、Details、List</b> です。</div></details>
+  <details class="quiz"><summary>Q3. ケースタイプを新しく作ると、既定でどの 2 つの Primary Field がありますか？</summary>
+    <div class="ans"><b>Label</b> と <b>Description</b> です。</div></details>
+  <details class="quiz"><summary>Q4. 実行時に、あるフィールドのまとまりが Field Group かどうかをひと目で見分けるには？</summary>
+    <div class="ans">Field Group の中のフィールドには<b>左側に縦線が 1 本あり</b>、しかも 1 つの見出しを共有しています。</div></details>
+  <details class="quiz"><summary>Q5.（補足）Field Group と Hierarchical Form の Form group はどう違いますか？</summary>
+    <div class="ans">Field Group は<b>同じ画面の中の見た目のグループ</b>（見出し、説明、折りたたみ）です。Form group は Hierarchical Form の中の<b>1 つのタブ</b>で、フィールドは別々のタブに分かれます。前者はビューの中の整理に、後者は大きなフォームを複数ページに分けるのに使います。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Model-driven UI Controls <span class="en">モデル駆動の UI コントロール</span></h2>
+  <div class="meta">Topic 5 に対応 · 約 10 分 · 原ページの小見出し：The Picklist Field Type / The Cascading-dropdown pattern / Additional Field Types and UI control relationships
+    <a href="https://academy.pega.com/topic/model-driven-ui-controls/v2/in/96211/102646" target="_blank">原ページ ↗</a></div>
+
+  <p>最後の節は、モジュール全体を一言にまとめます：<b>UI はデータモデルで決まる</b>。ビューでコントロールを選ぶのではなく、Field Type がすでに代わりに選んでいます。</p>
+
+  <h3 id="t5-1">5.1 UI はデータモデルで決まる</h3>
+  <ul>
+    <li>Constellation では、UI は<b>主にデータモデルで決まります</b>。</li>
+    <li>このデータモデルには次のものが含まれます：アプリケーションのレベルで定義したデータオブジェクト、それらをケースタイプに関連付ける 4 種類の data relationship Field Type（Embedded Data、Data Reference、Case Reference、Query）、そしてケースタイプの Data Model で定義したシンプルなフィールドと Field Type。</li>
+    <li><b>ビューを設定するときに使える UI コントロールは、フィールドによって、より正確にはフィールドの Field Type によって決まります。</b></li>
+  </ul>
+  <div class="box tip">
+    <b>原ページの最後の一文。覚えておく価値があります</b>
+    「データオブジェクト、フィールド、Field Type を、期待する業務の成果を最もよく達成するように設計しモデル化すれば、<b>UI はほぼひとりでにできあがります</b>。」
+  </div>
+
+  <h3 id="t5-2">5.2 Picklist の 3 つの表示</h3>
+  <p>ケースタイプの Data Model に Picklist タイプのフィールドがあるとします。<b>Picklist という Field Type を選んだ時点で、UI の表示の選択肢が決まり</b>、3 つしかありません：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">表示方法</th><th>最も向いている場面</th></tr>
+    <tr><td><b>Drop-down list</b><br>ドロップダウンリスト</td><td>選べるレコードの<b>数が限られていて</b>、<b>一度に 1 件だけ見たい</b>とき。</td></tr>
+    <tr><td><b>Search box</b><br>検索ボックス</td><td><b>複数の属性を表示する</b>必要があり、選べるレコードが<b>多い</b>とき。</td></tr>
+    <tr><td><b>Radio buttons</b><br>ラジオボタン</td><td>選べるレコードの<b>数が限られている</b>とき。</td></tr>
+  </table>
+  </div>
+  <p>原ページの例は Incident Type フィールドです。12 の Challenge の Coverage level はドロップダウン、Card type はラジオボタンで、まさにこの 3 つから選んだものです。</p>
+
+  <h3 id="t5-3">5.3 連動するドロップダウン</h3>
+  <p>業務では、<b>あるフィールドの選択肢が前のフィールドの選択で制限される</b>ことがよく求められます。原ページの例：Industry name（業界名）の選択肢は、先に選んだ Industry sector（業界の大分類）によって決まります。</p>
+  <div class="two">
+    <div class="card">
+      <h4>従来のアーキテクチャのやり方</h4>
+      <p>開発者が <b>Section Rule</b> を定義し、その中で <b>On Change イベント</b>と <b>Action set</b> を組み合わせて、このコントロールのふるまいを手で作ります。</p>
+    </div>
+    <div class="card">
+      <h4>Constellation のやり方</h4>
+      <ol>
+        <li>Industry sector フィールドを Picklist タイプで定義します。</li>
+        <li><b>Industry Sector パラメーター</b>を持つ<b>データページ</b>を設定します。</li>
+        <li>2 つ目のフィールド Industry を定義します。これも Picklist で、<b>1 つ目のフィールドの値を参照して</b>パラメーターにします。</li>
+      </ol>
+      <p>2 つ目のフィールドは、1 つ目のフィールドの選択に合わせて<b>動的に更新されます</b>。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>原ページが指摘する「Constellation の強み」</b>
+    <b>最もよくあるケース管理のパターンは、すでにデータモデルの設定の選択肢に組み込まれています。</b>連動するドロップダウンにイベントもアクションも書く必要はなく、Picklist 2 つとパラメーター付きのデータページ 1 つを設定するだけです。このほうが設定が簡単で、データモデルとも一貫します。
+  </div>
+  <div class="box">
+    <b>認定試験のポイント</b>
+    原ページははっきりと、公式ドキュメント「Configuring dynamic field behavior」が動的なフィールドのパターンを理解し、System Architect の認定に合格するために重要だと述べています。
+  </div>
+  <div class="box extra">
+    <b>補足 4：連動するドロップダウンは App Studio のどこで設定するか</b>
+    原ページは考え方だけを示し、クリックの道筋は示していません。Pega Platform '25 の標準的なやり方では：
+    <ol>
+      <li>1 つ目の Picklist（Industry sector）：ふつうに設定します。選択肢のソースは Local list でもデータページでもかまいません。</li>
+      <li>2 つ目のフィールドのために<b>データページ</b>を用意し、そのパラメーター（例：Sector）で返す業界名の一覧を絞り込みます。このデータページはふつう、業界の一覧を保存するデータオブジェクトに付いています。</li>
+      <li>2 つ目の Picklist（Industry）：選択肢のソースで <b>Data page</b> を選び、前のステップのデータページを選びます。パラメーターのマッピングで、パラメーター Sector の値を<b>フィールド Industry sector の参照</b>にします（ドロップダウンで「Field」を選び、そのフィールドを選ぶ）。</li>
+      <li>ビューで 2 つのフィールドを並べて置き、Preview で 1 つ目を変えると、2 つ目の選択肢がすぐに変わります。</li>
+    </ol>
+    データページのパラメーターの設定は 48 モジュール（Accessing sourced data in a Case）の内容です。ここでは「2 つ目のフィールドの選択肢のソースはパラメーター付きのデータページ」とわかれば十分です。
+  </div>
+
+  <h3 id="t5-4">5.4 各 Field Type に対応するコントロール</h3>
+  <p>「データモデルが UI コントロールを決める」のは Picklist だけではありません。<b>どの Field Type にもそれぞれ対応するコントロールがあります</b>。原ページは次のものを挙げています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Field Type</th><th>対応する UI コントロール / 使うときのポイント</th></tr>
+    <tr><td><b>Location</b></td><td>位置のデータを保存します。ビューを設定するとき、コントロールは<b>埋め込みの Google Map</b> です。</td></tr>
+    <tr><td><b>Currency</b></td><td>お金を扱うときは <b>Decimal ではなく</b>これを使います。<b>通貨コード</b>と、それに合った小数点や桁区切りの記号を持っているからです。</td></tr>
+    <tr><td><b>Text (single line)</b></td><td><b>桁区切りの記号を付けたくない数字のフィールド</b>に使います。例：Account number、Customer number。メールアドレスと URL は Text ではなく <b>Email、URL</b> タイプを使います。形式のチェックが付いているからです。</td></tr>
+    <tr><td><b>Embedded Data</b></td><td>データオブジェクトとケースタイプの関係を作り、ユーザーが入力したレコードをケースのインスタンスに関連付けます。<b>Single record / List of records</b> に対応しています。リストのモードのコントロールは<b>表</b>または <b>Field Group</b> です。表は Editable と Read-only の 2 つの状態で表示が違います。<b>表は簡単なデータに、Field Group はレコードごとにフィールドが多い複雑な構造に向いています。</b></td></tr>
+    <tr><td><b>Case Reference</b></td><td>今のケースの中で既存のケースを手軽に選び、ケースどうしの関係を作ります。コントロールの選択肢：<b>Autocomplete、Dropdown、Table</b>。</td></tr>
+    <tr><td><b>Data Reference</b></td><td>データオブジェクトのレコードを検索して選びます。レコードは Pega データベースからも外部システムからも来られます。3 つのモードに対応しています：<b>Single record、List of records、Many to Many</b>。モードごとにコントロールがあり、リストのモードは <b>Table、Simple Table、Combobox、Checkbox Group</b> に対応しています。</td></tr>
+    <tr><td><b>Query</b></td><td>ケースの外のデータページやビューから、1 件または複数件のレコードを取ってきます。データページがパラメーターを定義し、Query の関係はそれらのパラメーターを使うように設定します。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>09、11 モジュールとのつながり</b>
+    この表は、前の 2 つのモジュールの内容を「コントロール」という観点で並べ直したものです：<a href="09.Capturing-and-presenting-data.ja.html">09</a> で扱った simple Field Type のうち、Currency vs Decimal、Text vs Integer、Email の形式チェックを、ここでは UI の観点からもう一度述べています。<a href="11.Creating-a-data-relationship.ja.html">11</a> で扱った 4 種類の data relationship Field Type には、ここでそれぞれコントロールが対応付けられています。
+    Data Reference には 11 モジュールで触れていない <b>Many to Many</b> というモードがあるので、まずはあることを知っておきましょう。
+  </div>
+  <div class="box extra">
+    <b>補足 5：モジュールの紹介文の「条件付きの候補値」と When Rule は、Topic の本文で扱われていない</b>
+    モジュールのページの学習目標には「連動するドロップダウンリスト、<b>条件付きの候補値（conditional suggested values）</b>」とあり、モジュールの説明には <b>When Rule</b> も出てきますが、5 つの Topic の文章で扱っているのは連動するドロップダウンだけです。試験問題に対応できるよう、Pega Platform の標準的な意味で補っておきます：
+    <ul>
+      <li><b>条件付きの候補値</b>：Text などのフィールドに「候補値」（ユーザーが入力するときに出てくる候補の一覧）を設定し、候補のソースを<b>パラメーター付きのデータページ</b>にして、パラメーターで別のフィールドを参照するものです。仕組みは連動するドロップダウンと同じで、コントロールがドロップダウンから候補付きの入力欄に変わるだけです。</li>
+      <li><b>When Rule（条件ルール）</b>：真か偽を返すルールです。ビューでは、フィールドの<b>表示、必須、読み取り専用</b>をどれも「条件付き」にでき、その条件が When Rule、または App Studio でその場で書く Condition です。09 モジュールの Topic 3 の「表示するか非表示にするか、必須か任意か」を条件付きにするとき、その裏にあるのがこれです。</li>
+    </ul>
+    この 2 つは Academy のオンラインの小テストに出る可能性があります。本文で扱われていない部分は、公式ドキュメント Configuring dynamic field behavior を正としてください。
+  </div>
+
+  <h3 id="t5-q">5.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ビューを設定するとき、どの UI コントロールが使えるかは何で決まりますか？</summary>
+    <div class="ans">フィールドで決まり、より正確にはフィールドの <b>Field Type</b> で決まります。Constellation の UI は主にデータモデルで決まります。</div></details>
+  <details class="quiz"><summary>Q2. Picklist の 3 つの表示方法は、それぞれどんな場面に向いていますか？</summary>
+    <div class="ans"><b>Drop-down list</b>：レコードが限られていて、一度に 1 件見る。<b>Search box</b>：複数の属性を表示する必要があり、レコードが多い。<b>Radio buttons</b>：レコードが限られている。</div></details>
+  <details class="quiz"><summary>Q3. Constellation では連動するドロップダウンをどう実現しますか？従来のやり方と比べて何が省けますか？</summary>
+    <div class="ans">2 つの Picklist フィールドを使い、2 つ目の選択肢のソースを<b>パラメーター付きのデータページ</b>にして、パラメーターで 1 つ目のフィールドの値を参照します。従来のアーキテクチャの Section Rule の <b>On Change イベント + Action set</b> が省けます。</div></details>
+  <details class="quiz"><summary>Q4. なぜ金額には Decimal ではなく Currency を、口座番号には Integer ではなく Text を使うのですか？</summary>
+    <div class="ans">Currency は<b>通貨コードと正しい区切りの記号</b>を持っているからです。口座番号は<b>桁区切りの記号</b>を付けたくなく、先頭がゼロのこともあるので、Text (single line) を使います。</div></details>
+  <details class="quiz"><summary>Q5. Data Reference はどの 3 つのモードに対応していますか？リストのモードにはどんなコントロールがありますか？</summary>
+    <div class="ans"><b>Single record、List of records、Many to Many</b> です。リストのモードのコントロール：<b>Table、Simple Table、Combobox、Checkbox Group</b>。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>6. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>View</td><td>ビュー</td><td>ケースの情報を集めて表示する、再利用できる UI の設定。各アサインメントとデータオブジェクトの画面。</td></tr>
+    <tr><td>Full Page View / Full Case View</td><td>ページ全体のビュー</td><td>1 件のケースのメイン画面で、3 列のレイアウト。ケースまたはオブジェクトごとに 1 つで、読み取り専用。</td></tr>
+    <tr><td>Partial View</td><td>部分ビュー</td><td>データを表示する読み取り専用のビュー。自分で作るものと、既定の Details、Preview、Confirmation を含む。</td></tr>
+    <tr><td>List View</td><td>リストビュー</td><td>データソースに依存し、表、タイムライン、カードとして表示する。読み取り専用。</td></tr>
+    <tr><td>Form View</td><td>フォームビュー</td><td>ユーザーが入力するビュー。ステップごとに 1 つ自動で作られ、唯一編集できる種類。</td></tr>
+    <tr><td>Create / Edit View</td><td>作成 / 編集ビュー</td><td>Form の一覧に自動で出てくる 2 つのフォーム：最初のフォームと、ケースのヘッダーの編集ボタンにつながるフォーム。</td></tr>
+    <tr><td>Template</td><td>テンプレート</td><td>ビューのレイアウトとレスポンシブな動作を決める：列の数、ブレークポイント、余白、折り返し。</td></tr>
+    <tr><td>Widget</td><td>ウィジェット</td><td>Full Page View に置く出来合いの機能のブロック。例：Attachments、Pulse。</td></tr>
+    <tr><td>Summary panel</td><td>サマリーパネル</td><td>Full Page View の左上にあり、スマートフォンの形で、既定で Details と Pulse を含む。</td></tr>
+    <tr><td>Details View</td><td>詳細ビュー</td><td>既定の読み取り専用の Partial View で、既定で Primary Fields を表示する。</td></tr>
+    <tr><td>Pulse</td><td>—</td><td>ケースの中のメッセージの話し合いの場で、既定で Summary panel にある。</td></tr>
+    <tr><td>Promoted Action</td><td>昇格されたアクション</td><td>ケースのヘッダーのボタン。ケースタイプごとに 1 つで、最初の Case-wide Action。</td></tr>
+    <tr><td>Configure Views</td><td>ビューの設定</td><td>ステップを選んだ後のプロパティパネルのボタン。ここから作った Form View はステップに直接付く。</td></tr>
+    <tr><td>UX タブ</td><td>—</td><td>ケースタイプまたはデータオブジェクトの UI の入口で、Full Page View と Other Views の 2 つのサブタブを含む。</td></tr>
+    <tr><td>Default form</td><td>既定のフォームのテンプレート</td><td>Form View の唯一のテンプレート。</td></tr>
+    <tr><td>Details (One / Two / Three column)</td><td>詳細のテンプレート</td><td>Partial View の列のテンプレートで、すべて読み取り専用。</td></tr>
+    <tr><td>Hierarchical Form</td><td>階層型のフォーム</td><td>1 つの Form View の中の複数のタブ（Form group）。どんな順番でも入力できる場合に向いている。Multi-step Form と重ねて使わない。</td></tr>
+    <tr><td>Form group</td><td>フォームのグループ</td><td>Hierarchical Form の 1 つのタブ。独立したビューではなく、再利用できない。</td></tr>
+    <tr><td>Step instructions</td><td>ステップの説明</td><td>ライフサイクルでステップに設定する説明の文。Form View が既定で表示し、上書きや非表示ができる。</td></tr>
+    <tr><td>Field settings</td><td>フィールドの設定</td><td>Field Type、ラベル、編集可否、追加の文字、フォームのメッセージ、フィールドのふるまいの 6 項目。</td></tr>
+    <tr><td>Primary Fields</td><td>主要フィールド</td><td>データモデルで指定し、Create、Edit、Details、List の 4 種類のビューに自動で入る。ケースタイプの既定は Label と Description。</td></tr>
+    <tr><td>Field Group</td><td>フィールドのグループ</td><td>ビューの中の見た目のグループ。見出しが 1 つで、説明を加えられ、折りたためる。実行時は左側に縦線がある。</td></tr>
+    <tr><td>Cascading drop-down</td><td>連動するドロップダウン</td><td>2 つ目の Picklist の選択肢を、パラメーター付きのデータページが 1 つ目のフィールドの値で絞り込む。</td></tr>
+    <tr><td>Section Rule / On Change / Action set</td><td>—</td><td>従来のアーキテクチャで連動するドロップダウンを実現する 3 つのもの。Constellation ではもう必要ない。</td></tr>
+    <tr><td>Many to Many</td><td>多対多</td><td>Data Reference の 3 つ目のモードで、このモジュールで初めて出てくる。</td></tr>
+    <tr><td>Principle of Separation of Concerns</td><td>関心の分離の原則</td><td>アプリケーションを独立した部分に分け、それぞれが 1 つの関心事を扱う。Pega の UI 層の理論的な土台。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Form View vs ほかの 3 種類のビュー</h4>
+      <p>入力できるのは Form だけです。Full Page、Partial、List はどれも読み取り専用です。「ユーザーがここで入力する」とあれば必ず Form View で、Details のテンプレートとあれば必ず読み取り専用です。</p>
+    </div>
+    <div class="card">
+      <h4>Multi-step Form vs Hierarchical Form</h4>
+      <p>どちらもフィールドが多すぎる問題を解決します。Multi-step は複数のビューを決まった順番で進むもの（Next / Previous）、Hierarchical は 1 つのビューの中の複数のタブを自由に切り替えるものです。順番を強制するなら前者で、重ねて使わないでください。</p>
+    </div>
+    <div class="card">
+      <h4>Field Group vs Form group</h4>
+      <p>Field Group は同じ画面の中の見た目のグループで、見出しと縦線があり、折りたためます。Form group は Hierarchical Form の 1 つのタブで、独立したビューではなく、再利用もできません。</p>
+    </div>
+    <div class="card">
+      <h4>Configure Views（ステップ）vs UX タブ</h4>
+      <p>ステップの Configure Views から作った Form View はステップに直接付きます。UX タブから作った Form View はステップに直接付けられず、最上位のフォームに埋め込むことしかできません。Partial と List は UX タブからしか作れません。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>7. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で作った練習問題で、場面を<b>社内の会議室予約アプリケーション</b>に置き換えています。社員が会議室を予約し、総務が承認します。フロア、部屋、設備の一覧、参加者が関わります。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 予約のケースタイプを作った後、社員が予約の情報を入力するステップの画面は、どの種類のビューですか？それはどうやってできますか？</summary>
+    <div class="ans"><b>Form View</b> です。ステップのビューを設定するときにシステムが<b>自動で作り</b>、名前はステップと同じで、Other Views の Form の領域に置かれます。4 種類のビューのうち唯一編集できるものです。</div></details>
+
+  <details class="quiz"><summary>2. 総務が承認するとき、読み取り専用の「予約の概要」を 1 画面で見たいと考えています。どの種類のビューを作り、どのテンプレートを使い、どこから作りますか？</summary>
+    <div class="ans"><b>Partial View</b> を作り、テンプレートは <b>Details 系</b>（例：Details (One column)）を選びます。作れるのは <b>UX タブの Other Views</b> からだけです。Partial View のフィールドはすべて読み取り専用なので、「見るだけで変えない」にちょうど合います。</div></details>
+
+  <details class="quiz"><summary>3. ケースを開いたときに、左上で会議の件名、日付、部屋の 3 つがすぐ見えるようにしたい。いちばん手間のかからないやり方は何ですか？</summary>
+    <div class="ans">ケースタイプの Data Model で、この 3 つのフィールドを <b>Primary Fields</b> にします。システムがそれらを自動で <b>Details ビュー</b>（Summary panel の左上）に加え、同時に Create、Edit、List ビューにも入れるので、UI の設定を 1 行も書く必要がありません。</div></details>
+
+  <details class="quiz"><summary>4. 設備の一覧が 20 項目以上あり（プロジェクター、ホワイトボード、ビデオ会議……）、社員は設備の種類ごとの情報をどんな順番でもチェックできます。この画面にはどのテンプレートを使いますか？マルチステップのフォームの中に入れてもよいですか？</summary>
+    <div class="ans"><b>Hierarchical Form</b> を使い、設備を種類ごとにいくつかの Form group（タブ）に分けます。<b>どんな順番でも入力できる</b>場合に向いています。Multi-step Form の中には<b>入れないでください</b>。Next のナビゲーションが 2 段になり、ユーザーが混乱します。</div></details>
+
+  <details class="quiz"><summary>5. 「部屋」フィールドの選択肢を「フロア」フィールドの選択に合わせて変えたい。Constellation ではどうしますか？</summary>
+    <div class="ans"><b>連動するドロップダウン</b>です。フロアと部屋をどちらも Picklist にし、部屋のために<b>フロアのパラメーターを持つデータページ</b>を用意し、部屋のフィールドの選択肢のソースでこのデータページを選んで、パラメーターでフロアのフィールドを参照します。従来のアーキテクチャの Section Rule、On Change、Action set は必要ありません。</div></details>
+
+  <details class="quiz"><summary>6. 「フロア」は 5 階しかなく、「参加者」は何百人もの社員から選びます。2 つのフィールドにはそれぞれどの表示方法を使いますか？</summary>
+    <div class="ans">フロア：Picklist で <b>Drop-down list</b> か <b>Radio buttons</b>（レコードが限られている）。参加者：<b>User reference</b> か Data reference にすべきで、Picklist にするなら <b>Search box</b>（レコードが多く、複数の属性を表示したい）です。</div></details>
+
+  <details class="quiz"><summary>7. 予約のフォームに、会議の件名（Text）、ケータリングが必要か（Boolean）、備考（Text area）があります。2 列のレイアウトでは、それぞれ何列を占めますか？</summary>
+    <div class="ans">会議の件名は <b>1 列を占め</b>、ケータリングが必要か（Boolean）と備考（Text area）は<b>それぞれ 2 列にまたがります</b>。システムが入力のタイプに応じて自動で調整し、Tab キーが左から右へ動くようにします。</div></details>
+
+  <details class="quiz"><summary>8. 総務はケースのヘッダーに「予約の取り消し」ボタンを置いて、ワンクリックで操作したいと考えています。どの仕組みを使いますか？どんな制限がありますか？</summary>
+    <div class="ans"><b>Promoted Action</b> を設定します。ケースのヘッダーのボタンとして表示され、ボタンの部品を自分で加える必要はありません。制限：<b>ケースタイプごとに 1 つだけ</b>で、<b>最初の Case-wide Action</b> です。</div></details>
+
+  <details class="quiz"><summary>9. 「参加者の情報」のいくつかのフィールドを、予約、変更、取り消しの 3 つのケースタイプすべてで再利用したい。ベストプラクティスは何ですか？</summary>
+    <div class="ans">まず<b>参加者のデータオブジェクトにビューを作って</b>これらのフィールドを入れ、その<b>ビューを</b> 3 つのケースタイプのフォームに<b>埋め込みます</b>。<b>ビューを埋め込むほうがフィールドを埋め込むより優れており</b>、システムが同じような名前のビューをたくさん自動で作るのを避けられます。</div></details>
+
+  <details class="quiz"><summary>10. 予約のフォームのフィールドの順番を変えた後、保存ボタンが見つからず、ケースタイプに切り替えると未保存と表示されます。どういうことですか？</summary>
+    <div class="ans">別々の 2 つのことです。<b>ビューの変更は自動保存</b>されるので、保存ボタンはもともとありません。未保存と表示されているのは<b>ケースタイプそのもの</b>のほかの変更（Primary Fields、ステップの設定など）で、右上の Save をクリックする必要があります。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>8. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="12.Designing-the-Data-Model.ja.html">12. Challenge "Designing the Data Model"</a>。そこで作ったフィールドとデータリレーションシップが、このモジュールの Topic 5 で言う「UI コントロールを決めるデータモデル」です。</li>
+    <li><b>ルートの次の項目</b>：<a href="14.Creating-Views.ja.html">14. Challenge "Creating Views"</a>（1 Task、30 min）。このモジュールのページでおすすめされている練習も Creating Views v2 という名前で、今回はルート表と名前が一致しています。12 で作ったフィールドを 05 で残った空のビューに入れ、Primary Fields を設定し、Details (One column) の Partial View を作って承認のフォームに埋め込みます。このモジュールの 1.4、3.2、4.2 の 3 つの節が、その 3 つのタスクのまとまりに直接対応しています。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="09.Capturing-and-presenting-data.ja.html">09. Capturing and presenting data</a>（ビューの最初の定義、6 つの設計上の決定、Field Type とコントロールの最初の対応）、
+      <a href="02.Defining-a-Case-Lifecycle.ja.html">02. Defining a Case Lifecycle</a>（Multi-step Form。このモジュールの Hierarchical Form と比べる）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html">05. Building a Case Life Cycle</a>（各ステップに自動で作られる同じ名前の Form View は、そこで生まれた）、
+      <a href="11.Creating-a-data-relationship.ja.html">11. Creating a data relationship</a>（4 種類の data relationship Field Type。このモジュールの 5.4 でそれぞれにコントロールを対応させた）、
+      <a href="04.Pega-Center-out-architecture.ja.html">04. Pega Center-out architecture</a>（関心の分離と「上側でチャネルを取り替える」）。</li>
+    <li><b>後で詳しく扱うモジュール</b>：<a href="15.User-guidance.ja.html">15. User guidance</a>（Step instructions とフォームの文言。3.4 の Instructions のドロップダウンのもと）、<a href="24.Collaboration-with-users.ja.html">24. Collaboration with users</a>（Pulse）、<a href="35.Adding-optional-Actions-to-a-workflow.ja.html#t1-4">35. Adding optional Actions to a workflow</a>（Promoted Action が昇格するのはまさに Case-wide Action）、<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t5-2">48. Accessing sourced data in a Case</a>（連動するドロップダウンの裏にあるパラメーター付きのデータページ）、<a href="54.Configuring-UI-elements.ja.html">54</a> / <a href="55.Configuring-Portal-content.ja.html">55</a>（Configuring UI elements、Configuring Portal content。54 の 1.2 で 5.1 / 5.4 の「Field Type がコントロールを決める」をもう一度扱い、55 の Topic 4 で 2.2 の Widget を広げる）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールは情報量が多いですが、試験のポイントは 4 つの表に集中しています：1.2 の 4 種類のビュー、3.2 のテンプレートの対照、4.1 の 6 つのフィールドの設定、5.2 の Picklist の 3 つの表示。ページを閉じて、それぞれを一度書き出してみましょう。
+    <br>さらに 3 つの「1」を覚えましょう：Full Page View はケースごとに <b>1</b> つ、Promoted Action はケースタイプごとに <b>1</b> つ、Form View はステップごとに <b>1</b> つ。
+    <br>手を動かす：05 で作った Assistance Request を開き、UX タブをクリックして、Full Page View と Other Views の Form / Partial / List の 3 つの領域をそれぞれ見てみましょう。1.2 の表と照らし合わせて、どれがシステムが自動で作ったもの（Create、Edit、Details、Preview、Case history）かを確かめます。全部見分けられたら 14 に進みましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Application user interface design」モジュール (v1) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

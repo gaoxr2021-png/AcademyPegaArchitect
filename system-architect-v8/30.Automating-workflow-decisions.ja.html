@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automating workflow decisions</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Automating workflow decisions</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="30.Automating-workflow-decisions.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Process modeling fundamentals</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ Process diagram が必要か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 シェイプと色の対応</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Process Modeler の開き方</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Decision shape：フローを自分で分岐させる</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Decision の後の 2 つの進み方</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Flow Actions：ユーザーがこのステップで何をできるか</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Connector Action vs Local Action</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Automating workflow decisions</h1>
+  <div class="cn">ワークフローに自分で判断させる：Process diagram、Decision shape と Flow Action —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>これまで描いてきたプロセスはどれも<b>一直線</b>でした：ステップ 1 → ステップ 2 → ステップ 3。実際の業務はそうではありません：築年数がある年を超える家では検査を 1 つ多く行い、下回れば要りません。信用スコアは低いが収入は高いローンの申請は、人の判断に回します。このモジュールでは <b>Process diagram（フロー図）</b>の表示を紹介し、その中に <b>Decision shape（デシジョンシェイプ）</b>を置いて条件でフローを分岐させます。そして、これまでずっと使っていたのに名前が出てこなかった概念、<b>Flow Action（フローアクション）</b>、つまり「ユーザーがこのステップでどのボタンを押せるか」を説明します。</p>
+
+  <div class="box tip">
+    <b>これまでのノートとのつながり</b>
+    <a href="27.Creating-a-Rule.ja.html#t1-3">27 の 1.3</a> の 1 組のスクリーンショット（App Studio のプロセス vs Dev Studio の Flow Rule のフロー図）で、右のほうがこのページの Process diagram です。<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-2">29 の 1.2</a> で Automation は Process Modeler でも加えられると書きましたが、このページの 1.2 でそれが黄色い四角形だとわかります。<a href="17.Designing-an-approval-Process.ja.html#t1-5">17 の 1.5</a> は Approve/Reject で承認した後、却下した後にどこへ進むかを扱いましたが、それは実は組み込み済みの Decision です。このページでは自分で Decision を描きます。<a href="16.Routing-Assignments-to-users.ja.html#t1-6">16 の 1.6</a> の Business logic のルーティングとこのページの Decision shape は同じ種類の条件を使い、一方は<b>誰に渡すか</b>を、もう一方は<b>どこへ進むか</b>を決めます。
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Process diagram で業務の要件をどう表し、複雑な業務プロセスをどうモデル化するかを説明できる。</li>
+    <li>Decision shape を加えて、複雑なフローの道筋をどう自動化するかを説明できる。</li>
+    <li>プロセスの中の Flow action の用途を説明できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/automating-workflow-decisions/v7/in/96211" target="_blank">Module: Automating workflow decisions (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Process modeling fundamentals</td><td><a href="https://academy.pega.com/topic/process-modeling-fundamentals/v1/in/96211/102556" target="_blank">Topic: Process modeling fundamentals (v1)</a>（小見出し：Process diagrams / Accessing Process diagrams / Decision shapes / Flow Actions）</td><td>15 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える：Decision のある Process diagram</h3>
+  <p>原ページの信用チェックの例を使います。緑の円で始まり、赤の円で終わり、間のオレンジのひし形がフローを 2 つに分けます。</p>
+  <div class="flow">
+    <div class="st" style="background:#2b8a3e"><div class="name">● Start</div><div class="who">緑の円</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">Collect applicant info</div><div class="who">緑の四角形 · Assignment</div><ul><li>ユーザーがフォームに入力する</li><li>Flow Action：Submit</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">◆ Credit score ≥ 700?</div><div class="who">オレンジのひし形 · Decision</div><ul><li>Yes → そのまま融資を実行</li><li>No → 人が評価する</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#1971c2"><div class="name">Approve/Reject</div><div class="who">青の四角形 · Subprocess</div><ul><li>No の分岐だけがここを通る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e8b923;color:#222"><div class="name">Send email</div><div class="who">黄色の四角形 · Automation</div></div>
+    <div class="arrow">→</div>
+    <div class="st res" style="background:#c92a2a"><div class="name">● End</div><div class="who">赤の円</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">色の対応は原ページの本文に明記されています。1.2 を参照してください。この図の具体的な分岐の中身は、原ページの「credit check process」の例をもとにこのページで補ったものです。</p>
+
+  <div class="box">
+    <b>このページの表記について</b>
+    原ページは 1 つの Topic で本文はそろっていますが、取得できないものがあります：Lifecycle と Process diagram を縦線をドラッグして比べる図（1.1 は本文の記述に沿って書いた）、Configure Process のアイコンの位置のスクリーンショット（1.3 で App Studio の実際の画面から補足 1 として補った）、信用チェックのフローの + アイコンの図（1.4 で本文から補足 2 として補った）、Assistance Request の Create ステージの Process diagram のスクリーンショット（1.6 は 05 で組んだフローから推測した）。原ページで 3 か所「認定試験に重要」とされている発展の Topic（Configuring complex Processes、Process Shapes、Flow Actions）は、ログインしないとリンクが見えないので取得していませんが、その中心の概念は本文で扱っています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1. Process modeling fundamentals ================= -->
+<section class="topic" id="t1">
+  <h2>1. Process modeling fundamentals <span class="en">プロセスのモデル化の基本</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Process diagrams / Accessing Process diagrams / Decision shapes / Flow Actions · 原ページの形式：本文 + 縦線をドラッグして比べる図 + + アイコンのインタラクティブな図 + スクリーンショット 2 枚
+    <a href="https://academy.pega.com/topic/process-modeling-fundamentals/v1/in/96211/102556" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜ Process diagram が必要か</h3>
+  <p>Pega による<b>プロセス</b>の定義：<b>論理的な順番で次々に起こることが見込まれる一連のステップ</b>。しかし業務プロセスは<b>しばしば順番どおりには進みません</b>。そこで Pega は <b>Process diagram（フロー図）</b>という考え方を取り入れ、高度な設定をして、<b>プロセスが解決へと向かう道筋を制御</b>できるようにしています。</p>
+  <p>2 つの表示の関係：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Case Lifecycle designer のプロセス</h4>
+      <p>ステップが<b>典型的な順番</b>で一列に並ぶ。「ふつうの場合に何を順にやるか」を表すのに向いている。02 / 05 / 25 でずっと使ってきたのがこれ。</p>
+    </div>
+    <div class="card">
+      <h4>Process Modeler の Process diagram</h4>
+      <p><b>図形のシェイプ + 接続線（connector）</b>で出来事の順番を定める。同じプロセスに、分岐、ジャンプ、自動のステップの力が加わる。ステップを論理的な順番から<b>外したい</b>ときは、ここでシェイプを加える。</p>
+    </div>
+  </div>
+  <p>シェイプと線は、<b>プロセスを構成するステップの種類</b>と<b>その順番</b>で決まります。原ページの比べる図は、左が Lifecycle の一列のステップ、右が同じプロセスのフロー図で、1 つずつ対応しています。</p>
+  <div class="box tip">
+    <b>27 とのつながり</b>
+    Process diagram は <a href="27.Creating-a-Rule.ja.html#t1-3">27 の 1.3</a> で言った <b>Flow Rule</b> そのものです。App Studio の Process Modeler はこの Flow Rule を編集する簡単な画面で、Dev Studio で同じ Flow Rule を開くと、もっと多くのシェイプの種類が見えます。
+  </div>
+
+  <h3 id="t1-2">1.2 シェイプと色の対応</h3>
+  <p>Lifecycle ではステップの種類ごとに独自のアイコンと色があり、Process diagram でもシェイプごとに対応する色と形があります。原ページはこれらの組を明記していて、試験では「青い四角形は何か」が問われます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Lifecycle では</th><th style="width:26%">Process diagram では</th><th>意味</th></tr>
+    <tr><td>—</td><td><b>緑の円</b> Start</td><td>どの Process diagram にも既定である</td></tr>
+    <tr><td>—</td><td><b>赤の円</b> End</td><td>どの Process diagram にも既定である</td></tr>
+    <tr><td>緑のクリップボード <b>Collect information</b></td><td><b>緑の四角形</b> Assignment</td><td>人がやる 1 つのステップ</td></tr>
+    <tr><td><b>Approve/Reject</b> のステップ</td><td><b>青の四角形</b> Subprocess</td><td>サブプロセス：中にそれ自身のフローがある</td></tr>
+    <tr><td><b>Automations</b>（Create Case、Send email、Change Stage など）</td><td><b>黄色の四角形</b> Automation shape</td><td><a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 18 個のシェイプ</a></td></tr>
+    <tr><td>Lifecycle にはない</td><td><b>オレンジのひし形</b> Decision shape</td><td>このページの主役で、Process diagram でしか加えられない</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>覚え方</b>
+    緑 = 人（Assignment）、青 = サブプロセス、黄 = 機械（Automation）、オレンジのひし形 = 分岐。Start が緑で End が赤なのは信号機と同じ。
+  </div>
+
+  <h3 id="t1-3">1.3 Process Modeler の開き方</h3>
+  <p>Case Lifecycle で、あるプロセスの <b>Configure Process</b> のアイコンをクリックすると <b>Process Modeler</b> が開き、その中で Process diagram のシェイプを加えたり、編集したり、消したりできます。</p>
+  <div class="box extra">
+    <b>補足 1：アイコンはどこにあるか</b>
+    原ページはスクリーンショット 1 枚です。App Studio '25 の実際の画面に沿うと：Lifecycle のあるプロセスの<b>名前のバー</b>にマウスを重ねると、名前の右にいくつか小さなアイコンが出てきて、そのうちフロー図の形（四角と線）のアイコンが <b>Configure Process</b> です。クリックすると右に Process Modeler のパネルが開き、キャンバスにはこのプロセスのフロー図があり、上に <span class="kbd">Add</span> ボタン（ドロップダウンに Collect information、Approve/Reject、Automations、<b>Decision</b> など）、右に選んだシェイプのプロパティパネルがあります。変更したら <span class="kbd">Save</span> をクリックし、Lifecycle の表示に戻ると、ステップの一覧がフロー図に合わせて並び直っています。
+  </div>
+
+  <h3 id="t1-4">1.4 Decision shape：フローを自分で分岐させる</h3>
+  <p>Pega は、<b>分岐したり、あるステップを飛ばしたりする</b>必要がある複雑なケースライフサイクルもモデル化できます。原ページの 2 つの例：</p>
+  <div class="two">
+    <div class="card">
+      <h4>例 1：鉛塗料の検査</h4>
+      <p>家がある築年数を<b>超えて</b>いれば鉛塗料の検査が必要で、<b>下回って</b>いれば要らない。同じフローでも、ステップを 1 つ多く通るケースと通らないケースがある。</p>
+    </div>
+    <div class="card">
+      <h4>例 2：ローンの審査</h4>
+      <p>信用スコアは低いが、収入は高く、身元調査も通った申請者は、自動化できないほかの要素を<b>ローンの担当者</b>が評価する必要があるかもしれない。自動で判断できるものは自動で判断し、判断できないものだけを人に渡す。</p>
+    </div>
+  </div>
+  <p>こうした複雑な判断を業務のロジックに沿って自動化すれば、<b>ユーザーは人の専門的な判断が必要な決定に集中できます</b>。<b>Decision shape（デシジョンシェイプ）</b>は複雑な判断を自動化する土台です：Process diagram に、<b>複数の結果を持てる条件付きの道筋</b>を 1 つ加えます。Decision shape は、<b>業務のロジックや一組の条件で自動でプロセスを進める</b>ように設定します。</p>
+  <div class="box extra">
+    <b>補足 2：信用チェックのフローの + アイコンの図はおおよそ何か</b>
+    原ページは + アイコンの図で credit check process を説明しています。本文の構造から補うと：① Start。② Assignment「Collect applicant information」（緑）。③ Decision「Check credit score」（オレンジのひし形）で、App Studio での設定のしかたは<b>条件</b>を 1 つ選ぶ（When の条件、フィールドの比較、またはデシジョンテーブルの参照。後者は <a href="32.Decision-tables-and-trees.ja.html#t1-4">32 の 1.4</a> を参照）。④ ひし形から接続線が 2 本出て、それぞれの線に結果の名前が付く（例えば Approved / Needs review）。⑤ Approved の線はそのまま Automation「Send approval email」（黄色）につながる。⑥ Needs review の線は Subprocess「Loan officer review」（青で、中は Approve/Reject）につながる。⑦ 2 本の線は最後に End に合流する。Decision のすべての結果に<b>出ていく線が 1 本ずつ必要</b>で、そうでないと保存でエラーになります。
+  </div>
+  <div class="box tip">
+    <b>16 / 17 とのつながり</b>
+    <a href="16.Routing-Assignments-to-users.ja.html#t1-6">16 の 1.6</a> の Business logic のルーティング：条件で<b>誰に渡すか</b>を決める。このページの Decision shape：条件で<b>どの道を進むか</b>を決める。2 つの条件の書き方は同じ（フィールドの比較、And / Or）で、働きかける相手が違うだけです。<a href="17.Designing-an-approval-Process.ja.html">17</a> の Approve/Reject は、それ自体に二択の Decision（承認 / 却下）が組み込まれているので、Process diagram ではオレンジのひし形ではなく青の Subprocess です。
+  </div>
+
+  <h3 id="t1-5">1.5 Decision の後の 2 つの進み方</h3>
+  <p>原ページによると Decision のフローにはいくつかの形があり、そのうち 2 つを挙げています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">形</th><th>やり方</th><th style="width:30%">例</th></tr>
+    <tr><td><b>先へ進み続けるが、必要に応じてステップを 1 つ多く通る</b></td><td>Decision のある結果を追加のステップにつなぎ、また本線に戻す。ほかの結果はそのまま本線を進む。<b>いつ追加の処理が必要か</b>を自分で決める。</td><td>鉛塗料の検査：古い家は 1 つ多く通り、新しい家は飛ばす</td></tr>
+    <tr><td><b>別のステージへ移る</b></td><td>Decision のある結果を <b>Change Stage</b> のシェイプ（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29</a> の 3 つのどれか）につなぎ、ケースを Lifecycle の別のステージに送る。<b>ステージを 1 つ飛ばせば</b>、順番どおりでない処理も扱える。</td><td>VIP の顧客は承認を免除してそのまま Service のステージへ</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b><a href="34.Skipping-a-Process-or-a-Stage.ja.html">34</a> の予告</b>
+    ルートの 34 番目の項目 <a href="34.Skipping-a-Process-or-a-Stage.ja.html">Module "Skipping a Process or a Stage"</a> は別の飛ばし方を扱います：フロー図に描くのではなく、ステージやプロセスに直接「ある条件を満たせば飛ばす」を設定します。このページは描いて移るやり方、34 は宣言して飛ばすやり方で、効果は似ていますが設定する場所が違います。
+  </div>
+
+  <h3 id="t1-6">1.6 Flow Actions：ユーザーがこのステップで何をできるか</h3>
+  <p>Process diagram が描くのは<b>プロセスの始めから終わりまでの道筋</b>で、<b>Flow Action（フローアクション）</b>が定めるのは<b>ユーザーがプロセスのあるステップで何をできるか</b>です。</p>
+  <p>Flow Action は、ユーザーがアサインメントを行うときに<b>フォームとどうやり取りするか</b>を制御します。原ページの例：商品の破損の請求のフローで、購入者は<b>返金</b>か<b>交換</b>を選べます。この 2 つの選択は 2 つの Flow Action にあたり、<b>必要な入力のフィールドが違い、フォームの表示も違うかもしれません</b>。</p>
+  <p>プロセスの中で、Flow Action は次の 2 つのどちらかに結び付きます：</p>
+  <ul>
+    <li><b>接続線（connector）</b>：シェイプとシェイプの間の矢印。</li>
+    <li><b>Assignment のシェイプ</b>：緑の四角形。</li>
+  </ul>
+  <p>原ページは <b>Assistance Request の Create ステージ</b>の Process diagram を例にして、どれが接続線の上の Flow Action で、どれが Assignment の上のものかを示しています。<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-3">05 の 1.3</a> で組んだフローから推測すると：Create ステージには Enter customer information、Identify location、Identify vehicle の 3 つの Collect information のステップがあり、それぞれが緑の Assignment で、その間の矢印にそれぞれ Flow Action が 1 つ付いています（既定ではあの Submit / Continue のボタン）。</p>
+  <div class="box">
+    <b>実はずっと Flow Action を使っていた</b>
+    Collect information のステップの下にある <b>Submit</b> ボタンが Flow Action です。<a href="17.Designing-an-approval-Process.ja.html#t1-2">17</a> の Approve と Reject は 2 つの Flow Action です。App Studio が自動で作ってくれていたので、これまで名前が出てきませんでした。<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-4">28 の 1.4</a> の一覧にある User Action (Flow actions) が、これの Rule の種類です。
+  </div>
+
+  <h3 id="t1-7">1.7 Connector Action vs Local Action</h3>
+  <p>Flow Action には 2 種類あり、これがこの Topic でいちばんよく問われる区別です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%"></th><th style="width:40%">Connector Action（接続アクション）</th><th>Local Action（ローカルアクション）</th></tr>
+    <tr><td><b>効果</b></td><td>アサインメントを<b>完了し</b>、ケースは次のシェイプへ<b>進む</b></td><td>アサインメントを<b>更新し</b>、ケースは<b>進まず</b>、その場にとどまる</td></tr>
+    <tr><td><b>Process Modeler のどこで設定するか</b></td><td><b>線のシェイプ</b>（接続線）として設定する</td><td><b>Assignment のシェイプのプロパティパネル</b>で設定する</td></tr>
+    <tr><td><b>例</b></td><td>Submit、Approve、Reject、「返金を選ぶ」/「交換を選ぶ」</td><td>「下書きを保存」「メモを加える」「添付をアップロード」「同僚に担当を変える」</td></tr>
+    <tr><td><b>数</b></td><td>1 つのアサインメントにふつう 1 つから数個で、それぞれが出ていく線 1 本</td><td>たくさん付けられ、ユーザーはメニューから選ぶ</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>理解のポイント</b>
+    <b>使い終わった後にケースがどこにあるか</b>を見ます。Submit をクリックした後はこのステップがなくなり、ケースは次のステップに行く。これが Connector です。「下書きを保存」をクリックした後もこのステップは残っていて、データが保存されただけ。これが Local です。同じアサインメントが両方を持つこともできます：メインのボタンが Connector で、右上の「…」メニューにあるのが Local です。
+  </div>
+  <div class="box tip">
+    <b><a href="35.Adding-optional-Actions-to-a-workflow.ja.html">35</a> の予告</b>
+    ルートの 35 番目の項目 <a href="35.Adding-optional-Actions-to-a-workflow.ja.html">Module "Adding optional Actions to a workflow"</a> で扱う optional action は、Local Action の App Studio での呼び方です：あるステップやケース全体に「任意の操作」を加え、ユーザーは使いたければ使い、メインのフローには影響しません。
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Pega によるプロセスの定義は何ですか？なぜ Process diagram も必要なのですか？</summary>
+    <div class="ans">プロセスは、論理的な順番で次々に起こることが見込まれる一連のステップです。しかし業務はしばしば順番どおりに進まないので、Process diagram はシェイプと接続線で高度な設定をして、フローが解決へと向かう道筋を制御します。</div></details>
+  <details class="quiz"><summary>Q2. Process diagram の緑の四角形、青の四角形、黄色の四角形、オレンジのひし形はそれぞれ何ですか？</summary>
+    <div class="ans">緑の四角形は Assignment（Collect information）、青の四角形は Subprocess（例えば Approve/Reject）、黄色の四角形は Automation shape、オレンジのひし形は Decision shape です。</div></details>
+  <details class="quiz"><summary>Q3. Decision shape の働きは何ですか？自動で進めるときの根拠は何ですか？</summary>
+    <div class="ans">Process diagram に、複数の結果を持てる<b>条件付きの道筋</b>を 1 つ加えます。根拠は<b>業務のロジックや一組の条件</b>で、ユーザーが人の判断を必要とする決定に集中できるようにします。</div></details>
+  <details class="quiz"><summary>Q4. Process diagram と Flow Action は、それぞれどんな問いに答えますか？</summary>
+    <div class="ans">Process diagram：フローが始めから終わりまで<b>どの道を進むか</b>。Flow Action：ユーザーがあるステップで<b>何をできるか</b>、フォームとどうやり取りするか。</div></details>
+  <details class="quiz"><summary>Q5. Connector Action と Local Action の違いは何ですか？それぞれ Process Modeler のどこで設定しますか？</summary>
+    <div class="ans">Connector はアサインメントを完了してケースを進め、<b>線のシェイプ</b>として設定します。Local はアサインメントを更新するだけで進まず、<b>Assignment のシェイプのプロパティパネル</b>で設定します。</div></details>
+</section>
+
+<!-- ================= 2. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:22%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td><b>Process</b></td><td>プロセス</td><td>論理的な順番で起こることが見込まれる一連のステップ</td></tr>
+    <tr><td><b>Process diagram</b></td><td>フロー図</td><td>シェイプと接続線で道筋を定めるプロセスの表示。つまり Flow Rule</td></tr>
+    <tr><td><b>Process Modeler</b></td><td>プロセスモデラー</td><td>App Studio で Process diagram を編集する道具</td></tr>
+    <tr><td><b>Configure Process</b></td><td>プロセスを設定する</td><td>Lifecycle で Process Modeler を開くアイコン</td></tr>
+    <tr><td><b>Shape / Connector</b></td><td>シェイプ / 接続線</td><td>フロー図の節点と矢印</td></tr>
+    <tr><td><b>Assignment shape</b></td><td>アサインメントのシェイプ</td><td>緑の四角形で、人がやる 1 つのステップ</td></tr>
+    <tr><td><b>Subprocess</b></td><td>サブプロセス</td><td>青の四角形で、中にそれ自身のフローがある。例えば Approve/Reject</td></tr>
+    <tr><td><b>Decision shape</b></td><td>デシジョンシェイプ</td><td>オレンジのひし形で、条件で分岐する</td></tr>
+    <tr><td><b>Conditional path</b></td><td>条件付きの道筋</td><td>Decision から出る、複数の結果を持てる道筋</td></tr>
+    <tr><td><b>Flow Action</b></td><td>フローアクション</td><td>ユーザーがあるステップでできること。Rule の種類は User Action</td></tr>
+    <tr><td><b>Connector Action</b></td><td>接続アクション</td><td>アサインメントを完了し、ケースが進む。線として設定する</td></tr>
+    <tr><td><b>Local Action</b></td><td>ローカルアクション</td><td>アサインメントを更新し、ケースは動かない。Assignment のプロパティで設定する</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Lifecycle の表示 vs Process diagram</h4>
+      <p>同じプロセスの 2 つの表示です。Lifecycle は<b>一直線の順番</b>しか表せず、Process diagram は <b>Decision、ジャンプ、合流</b>を加えられます。Decision shape は後者でしか加えられません。</p>
+    </div>
+    <div class="card">
+      <h4>Decision shape vs Approve/Reject</h4>
+      <p>Approve/Reject は<b>二択の Decision が組み込まれた Subprocess</b>（青）で、結果は<b>人</b>がボタンを押して決めます。Decision shape（オレンジ）の結果は<b>条件</b>で自動で決まり、結果が 2 つより多くてもかまいません。</p>
+    </div>
+    <div class="card">
+      <h4>Decision shape vs Business logic のルーティング</h4>
+      <p>どちらも条件を使います。Decision は<b>どの道を進むか</b>を決め、<a href="16.Routing-Assignments-to-users.ja.html#t1-6">16</a> の Business logic のルーティングは<b>このステップを誰に渡すか</b>を決めます。</p>
+    </div>
+    <div class="card">
+      <h4>Connector Action vs Local Action</h4>
+      <p>使い終わった後にケースが<b>進んで</b>いれば Connector、<b>その場にとどまって</b>いれば Local。Submit は Connector、「下書きを保存」は Local。</p>
+    </div>
+    <div class="card">
+      <h4>Flow Action vs Automation</h4>
+      <p>Flow Action は<b>人</b>がアサインメントで行う操作で、Automation は<b>システム</b>が自分で実行するシェイプです。一方は緑の四角形の上にあり、もう一方はそれ自体が黄色の四角形です。</p>
+    </div>
+    <div class="card">
+      <h4>Change Stage のシェイプ vs 34 の Skip の条件</h4>
+      <p>このページはフロー図に <b>Change Stage のシェイプを描いて</b>移るやり方、34 のモジュールはステージ / プロセスに<b>飛ばす条件を設定する</b>やり方です。前者は目に見える道筋、後者は宣言です。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で自作した練習問題で、場面は <b>GoGoRoad</b> が Assistance Request のフローをもっと賢くする、というものです。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>Q1. レッカーの距離が 100 km を超える依頼では「長距離の料金の確認」のステップが 1 つ増え、そうでなければ要りません。App Studio でどう実現しますか？どの表示で操作しますか？</summary>
+    <div class="ans">Process Modeler（プロセスの Configure Process のアイコンをクリック）で <b>Decision shape</b> を 1 つ加え、条件を「レッカーの距離 > 100」にします。Yes の分岐は新しい Collect information のステップにつないでから本線に戻し、No の分岐はそのまま本線を進みます。Lifecycle の表示では分岐を描けません。</div></details>
+  <details class="quiz"><summary>Q2. 業務アナリストが Process diagram で青い四角形を見て、それは何かと聞いてきました。</summary>
+    <div class="ans"><b>Subprocess</b> です。ふつうは Approve/Reject のステップで、中にそれ自身のフロー（承認 / 却下の 2 つの道）があります。</div></details>
+  <details class="quiz"><summary>Q3. プラチナ会員の依頼はマネージャーの承認が要らず、そのまま Service のステージに入ります。Decision の後のどの進み方を使いますか？29 のモジュールのどのシェイプを使いますか？</summary>
+    <div class="ans">「別のステージへ移る」です。Decision で会員のランクを判断し、プラチナの分岐を <b>Change to a Stage</b>（行き先は Service）につなぎ、ほかの分岐はふつうに Validation を進みます。</div></details>
+  <details class="quiz"><summary>Q4. Select service provider のステップで、CSR は「サービス業者を確定する」（ケースは続く）か「顧客に電話してメモを残す」（ケースはこのステップにとどまる）ことができます。2 つの操作はそれぞれどの種類の Flow Action ですか？Process Modeler でそれぞれどこに設定しますか？</summary>
+    <div class="ans">「サービス業者を確定する」は <b>Connector Action</b> で、このアサインメントから出ていく<b>接続線</b>として設定します。「メモを残す」は <b>Local Action</b> で、この <b>Assignment のシェイプのプロパティパネル</b>で設定します。</div></details>
+  <details class="quiz"><summary>Q5. 商品の破損の請求で購入者が「返金」か「交換」を選ぶとき、原ページがドロップダウン付きの 1 つのフォームではなく、2 つの Flow Action が必要だと言うのはなぜですか？</summary>
+    <div class="ans">2 つの選択では<b>必要な入力のフィールドが違い</b>（返金には口座の情報、交換には届け先の住所）、フォームの表示も違うかもしれないからです。Flow Action はユーザーがフォームとどうやり取りするかを制御するので、やり取りが違えば別の Flow Action になります。</div></details>
+  <details class="quiz"><summary>Q6. 信用スコアが 600 未満なら却下、600 から 700 なら人の判断に回し、700 を超えれば自動で承認します。1 つの Decision shape で 3 つの結果を表せますか？</summary>
+    <div class="ans">表せます。Decision shape は<b>2 つより多い結果</b>の条件付きの道筋に対応し、結果ごとに出ていく線が 1 本あります。3 つの結果の判断のロジックには 1 つのデシジョンテーブル（32 のモジュール）が向いていて、Decision shape がそれを参照すると 3 本の接続線が自動でできます。</div></details>
+  <details class="quiz"><summary>Q7. Collect information のステップの下にある Submit ボタンは、Rule のレベルでは何ですか？28 のモジュールの 18 種類の一覧のどれにあたりますか？</summary>
+    <div class="ans"><b>Flow Action</b>（Connector Action）です。Rule の種類は <b>User Action (Flow actions)</b> で、App Studio が自動で作り、自動で relevant record の印を付けます。</div></details>
+  <details class="quiz"><summary>Q8. 次のうち正しいのはどれですか？A. Decision shape は Case Lifecycle の表示で直接加えられる。B. Local Action が終わるとケースは次のシェイプへ進む。C. どの Process diagram にも既定で Start と End のシェイプがある。D. Approve/Reject は Process diagram ではオレンジのひし形である。</summary>
+    <div class="ans"><b>C</b> です。A は誤り：Decision は Process Modeler でしか加えられません。B は誤り：Local Action では進みません。D は誤り：Approve/Reject は青の四角形の Subprocess です。</div></details>
+</section>
+
+<!-- ================= 4. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="31.Calculating-fields-using-Decision-tables.ja.html">31. Module "Calculating fields using Decision tables"</a>（1 Topic、25 min）。このページの Decision shape の「条件」の分岐が 2、3 を超えたら、デシジョンテーブルで書くべきです。31 は計算フィールドの観点からまずデシジョンテーブルを一通り扱い、32 で Dev Studio のデシジョンテーブルで Decision shape を動かすやり方を扱います。</li>
+    <li><b>ルートの前の項目</b>：<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29. Module "Automation shapes in the Case Life Cycle"</a>。29 の 18 個のシェイプは、このページのフロー図ではどれも黄色の四角形です。Change to a Stage は、このページの 1.5 の 2 つ目の進み方を実現するものです。</li>
+    <li><b>このページで展開したこれまでのノート</b>：
+      <a href="27.Creating-a-Rule.ja.html#t1-3">27 の 1.3</a>（Flow Rule が Process diagram）、
+      <a href="17.Designing-an-approval-Process.ja.html#t1-5">17 の 1.5「Flow：承認した後、却下した後」</a>（Approve/Reject は Decision が組み込まれた Subprocess）、
+      <a href="16.Routing-Assignments-to-users.ja.html#t1-6">16 の 1.6「Business logic の条件によるルーティング」</a>（Decision shape と同じ種類の条件で、働きかける相手が違う）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-3">05 の 1.3「Create ステージ：2 つのプロセス」</a>（原ページの Flow Action の例で使われているのが、このステージのフロー図）。</li>
+    <li><b>続けて扱うモジュール</b>：<a href="34.Skipping-a-Process-or-a-Stage.ja.html">34. Skipping a Process or a Stage</a>（宣言して飛ばすやり方で、このページの 1.5 と対照）、<a href="35.Adding-optional-Actions-to-a-workflow.ja.html">35. Adding optional Actions to a workflow</a>（Local Action の App Studio での設定のしかたで、このページの 1.7 と対照）。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Automating workflow decisions」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

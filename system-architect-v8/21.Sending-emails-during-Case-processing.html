@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sending emails during Case processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Sending emails during Case processing</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="21.Sending-emails-during-Case-processing.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Email correspondence</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 三个问题：发给谁、写什么、何时发</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 发给谁之一：固定邮箱 vs 字段</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 发给谁之二：User reference</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 发给谁之三：Participants</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 写什么：富文本与模板</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 何时发之一：Send email Automation</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 何时发之二：Case-level notifications</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Sending emails during Case processing</h1>
+  <div class="cn">在 Case 处理过程中发送邮件 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>组织靠及时沟通让各方对一笔业务、一个任务有共同的理解。这个模块讲 Pega 怎样在 Case 生命周期里<b>自动发邮件</b>，把 Case 的变化告诉客户和用户。原文把整件事压成三个问题：<b>发给谁、怎么写、什么时候发</b>，本页就按这三个问题拆。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>在 Process 里发送自动化的邮件（correspondence）。</li>
+    <li>配置 Case 级的邮件通知（Case-level notifications）。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/sending-emails-during-case-processing/v7/in/96211" target="_blank">Module: Sending emails during Case processing (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Email correspondence</td><td><a href="https://academy.pega.com/topic/email-correspondence/v6/in/96211/66721" target="_blank">Topic: Email correspondence (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>三个问题各有几个答案，配邮件时从上往下各选一个：</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">发给谁（With whom）</div>
+      <div class="d">固定邮箱（不推荐）/ <b>Field</b>（字段里的邮箱）/ <b>User reference</b>（某个用户）/ <b>Participant</b>（Owner、Customer、Interested 或全部参与人）</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">怎么写（How composed）</div>
+      <div class="d">富文本编辑器，可插入 Case 字段；或用现成模板（自带 .pyID、.pyStatusWork 等 Case 数据）</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">什么时候发（When）</div>
+      <div class="d"><b>Send email Automation</b>：流程走到这个 Step 就发 ／ <b>Case-level notification</b>：Assignment 被路由进 Worklist 时自动发给 Worklist 的主人</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 05 / 29 模块的衔接</b>
+    <a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 的 1.6</a> 在 Resolution Stage 配过一个 Send email，<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-4">29 的 1.4</a> 把 Send email 当作 18 个 Automation 之一讲了面板。这两页都是"会配"；本页补的是"为什么这样选"：收件人为什么不该写死邮箱，什么时候该用 Participant 而不是字段，以及 Send email 之外还有一条 Case 级通知的路。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    原页面正文把三个问题的答案都写成了文字，只有两处是"Check your knowledge"互动题，没有交互图，所以补充框只有一个：1.7 Case-level notification 在 App Studio 里的配置入口。原文没写入口位置，按平台一般行为推断，<b>待截图核实</b>。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Email correspondence <span class="en">邮件通信</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Identify users with whom to communicate / Identify how to compose the correspondence / Identify when to communicate with users
+    <a href="https://academy.pega.com/topic/email-correspondence/v6/in/96211/66721" target="_blank">原页面 ↗</a></div>
+
+  <p>只有一个 Topic，按原文的三个问题拆成七个小节：1.2 到 1.4 是"发给谁"，1.5 是"怎么写"，1.6 和 1.7 是"什么时候发"。</p>
+
+  <h3 id="t1-1">1.1 三个问题：发给谁、写什么、何时发</h3>
+  <p>Pega 可以给所有相关方<b>自动发送邮件</b>（correspondence，通信）。原文的例子：一个车险理赔应用，理赔<b>提交成功时</b>给客户发一封邮件，之后理赔<b>状态每变一次</b>再发一封。</p>
+  <p>要把沟通做好，先回答三个问题：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① With whom</div><div class="who">要和谁沟通？</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② How composed</div><div class="who">内容怎么组织？</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">③ When</div><div class="who">什么时候发出？</div></div>
+  </div>
+
+  <h3 id="t1-2">1.2 发给谁之一：固定邮箱 vs 字段</h3>
+  <p>最直接的办法是写一个<b>固定邮箱地址</b>。问题是它依赖这个地址一直不变：地址一改，就得去改应用，否则邮件发不到该收的人手里。</p>
+  <p>为了避免反复改地址，Pega 提供三种"间接"指定收件人的方式：<b>字段（Fields）</b>、<b>用户引用（User references）</b>、<b>参与人（Participants）</b>。</p>
+  <p><b>字段</b>：按某个字段的值发邮件。例子：新客户注册账户，在 <b>Customer email</b> 字段里填了邮箱；提交后，Pega 用这个字段的值发确认邮件。邮箱跟着每个 Case 的数据走，换人、换地址都不用改应用。</p>
+
+  <h3 id="t1-3">1.3 发给谁之二：User reference</h3>
+  <p>要发给应用里的<b>某个用户</b>时，用 <b>user reference（用户引用）</b>字段。这类字段定义在 Case Type 和与之关联的 data object 里，可以在 Case Type 的数据模型里新建。</p>
+  <p>例子：IT 部门负责人要接收高优先级问题的状态变化。在数据模型里定义一个叫 <b>IT Manager</b> 的 user reference 字段，邮件就发给这个字段指向的用户。</p>
+  <div class="box">
+    <b>自动就有的两个 user reference</b>
+    对于和 Case Type 关联的<b>每一个</b> data type，数据模型里都会自动定义两个 user reference 字段：<b>Create Operator</b>（创建者）和 <b>Update Operator</b>（最后更新者）。原文的例子：一个应用有 Request、Results、Terms of use 三个 data type，每个下面都列着各自的 Create Operator 和 Update Operator。所以"通知创建这条记录的人"不用新建字段。
+  </div>
+  <div class="box tip">
+    <b>和 09 模块的衔接</b>
+    <a href="09.Capturing-and-presenting-data.html#t1-3">09 的 1.3</a> 把 User reference 列为一种 Field Type：选的是系统里已有的 operator，不是一段文本。正因为它指向的是一个用户而不是一串字符，邮件才能找到这个用户当前的邮箱。
+  </div>
+
+  <h3 id="t1-4">1.4 发给谁之三：Participants</h3>
+  <p><b>Case participant（Case 参与人）</b>是和一个 Case 有关的人、企业、组织。管理好参与人，就能定义他们和 Case 的关系，并把重要更新告诉他们。Pega 从参与人信息里找到收件人邮箱，邮件发给与所选参与人关联的<b>所有</b>用户。</p>
+  <p>例子：你们公司给某个组织的员工发放车贷。要把贷款进展通知这个组织的关键成员，就把他们加为 Car Loan Case 的参与人。</p>
+  <p>默认可用的参与人有三种：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Participant</th><th>是谁</th></tr>
+    <tr><td><b>Owner</b></td><td>创建这个 Case 的人。</td></tr>
+    <tr><td><b>Customer</b></td><td>Case 为之办理的那个人。他可能不处理 Case，但想要或需要知道每一次变化。</td></tr>
+    <tr><td><b>Interested</b></td><td>跟踪进度但不处理 Case 的人。</td></tr>
+  </table>
+  </div>
+  <p>除了选其中一个，还可以选择<b>发给所有参与人</b>。</p>
+  <div class="box">
+    <b>怎么在三种收件人方式之间选</b>
+    要发给 Case 数据里填的那个邮箱 → <b>Field</b>；要发给系统里某个具体用户（经理、审批人） → <b>User reference</b>；要发给一类和 Case 有关系的人（客户、关注者，可能不止一个） → <b>Participant</b>。三者都比固定邮箱好，因为人和地址变了，应用不用改。
+  </div>
+
+  <h3 id="t1-5">1.5 写什么：富文本与模板</h3>
+  <p>确定了收件人，再问自己：<b>内容怎么组织？</b></p>
+  <ul>
+    <li><b>富文本编辑器（rich text editor）</b>：可以写带格式的邮件，并<b>复用 Case 里的数据</b>。例如问候语里引用记录客户名和姓的字段，写出"尊敬的 某某 先生"。</li>
+    <li><b>现成的通信模板</b>：Pega 自带一些模板，用的是 Case 处理数据，例如 Case ID（<code>.pyID</code>）和 Case 状态（<code>.pyStatusWork</code>）。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 27 模块的衔接</b>
+    邮件模板在 Dev Studio 里就是 <b>Correspondence</b> Rule。<a href="27.Creating-a-Rule.html#t3-3">27 的 3.3</a> 讲 Instance key 时正好拿它举例：Correspondence 的键里多一个 correspondence type，所以同名同 class 的邮件模板和短信模板可以并存。
+  </div>
+
+  <h3 id="t1-6">1.6 何时发之一：Send email Automation</h3>
+  <p>最后一个问题：<b>什么时候发？</b>第一种答案是在 Case 里加一个 <b>Send email</b> Automation。Case 走到这个 Send email Step 时，邮件<b>自动</b>发给选定的收件方。</p>
+  <div class="flow">
+    <div class="st"><div class="name">选商品</div><div class="who">Place order Process</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">填收货地址</div><div class="who"></div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">选付款方式</div><div class="who"></div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">确认订单</div><div class="who">用户确认</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Send confirmation</div><div class="who">Send email Step，自动发确认邮件</div></div>
+  </div>
+  <p>这是原文的 Place order 例子：发邮件的时机由 Step 在流程里的<b>位置</b>决定，放在"确认订单"之后，邮件里才有完整的订单信息。</p>
+  <div class="box tip">
+    <b>练习实例里已经有一个</b>
+    GoGoRoad '25 练习实例的 Service Stage 预置了一个 Send email Step，叫 <b>Notify customer of assignment</b>（<a href="40.Configuring-and-automating-child-Cases.html">40 号</a>截图里看到的）。它就是本节这种"流程走到这里就发"的邮件，可以打开它对照本页 1.2 到 1.5 看收件人和正文是怎么配的。
+  </div>
+
+  <h3 id="t1-7">1.7 何时发之二：Case-level notifications</h3>
+  <p>第二种答案是在 <b>Case 级</b>配置邮件通知：当 Case 里的某个 <b>Assignment 被路由到一个 Worklist</b> 时，自动发通知。Case 级通知自动发给<b>这个 Worklist 的主人</b>。</p>
+  <div class="two">
+    <div class="card">
+      <h4>Send email Automation</h4>
+      <p>是流程里的<b>一个 Step</b>，收件人自己选（字段 / 用户 / 参与人），走到它就发。适合"在某个业务节点通知某人"。</p>
+    </div>
+    <div class="card">
+      <h4>Case-level notification</h4>
+      <p>不占流程里的位置，挂在 <b>Case 级</b>；触发条件是"Assignment 进了某人的 Worklist"，收件人固定是那个人。适合"有新任务了，提醒处理人"。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>和 16 模块的衔接</b>
+    "路由到 Worklist"就是 <a href="16.Routing-Assignments-to-users.html#t1-4">16 的 1.4</a> 讲的 Route to Specific user。所以 Case-level notification 跟着路由走：任务派给谁，谁就收到邮件。路由到 Work Queue（<a href="16.Routing-Assignments-to-users.html#t1-5">16 的 1.5</a>）时任务还没进任何人的 Worklist；这种情况发不发通知，原文没有说，不要想当然。
+  </div>
+  <div class="box extra">
+    <b>补充：Case-level notification 在哪配（待截图核实）</b>
+    原文只说"在 Case 级配置"，没写入口。按 Pega 平台的一般行为，在 App Studio 打开 Case Type，进 <b>Settings</b> 标签，左侧有一项 <b>Notifications</b>（通知），在那里打开"Assignment 路由到 Worklist 时通知"并选模板。菜单名以实例为准，做配套 Challenge 时请截图核对。
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. 原文说配邮件前要回答哪三个问题？</summary>
+    <div class="ans"><b>发给谁</b>（With whom）、<b>怎么写</b>（How composed）、<b>什么时候发</b>（When）。</div></details>
+  <details class="quiz"><summary>Q2. 为什么不推荐在邮件里写死一个固定邮箱？有哪三种替代方式？</summary>
+    <div class="ans">地址一变就得改应用，否则邮件发错人或发不到。替代方式：<b>Field</b>、<b>User reference</b>、<b>Participant</b>。</div></details>
+  <details class="quiz"><summary>Q3. 想通知"创建这条 Request 记录的人"，需要先新建一个 user reference 字段吗？</summary>
+    <div class="ans"><b>不需要</b>。每个和 Case Type 关联的 data type 都自动有 <b>Create Operator</b> 和 <b>Update Operator</b> 两个 user reference 字段。</div></details>
+  <details class="quiz"><summary>Q4. Owner、Customer、Interested 三种默认参与人分别是谁？</summary>
+    <div class="ans">Owner = <b>创建 Case 的人</b>；Customer = <b>Case 为之办理的人</b>，可能不处理但需要知道变化；Interested = <b>跟踪进度但不处理</b>的人。</div></details>
+  <details class="quiz"><summary>Q5. Send email Automation 和 Case-level notification 的触发条件分别是什么？</summary>
+    <div class="ans">Send email：Case <b>走到这个 Step</b> 时发。Case-level notification：<b>Assignment 被路由进 Worklist</b> 时，发给这个 Worklist 的主人。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Correspondence</td><td>通信</td><td>系统自动发出的邮件等通信内容；在 Dev Studio 里是 Correspondence Rule。</td></tr>
+    <tr><td>User reference</td><td>用户引用</td><td>指向系统里某个用户的字段，邮件发给这个用户。</td></tr>
+    <tr><td>Create Operator / Update Operator</td><td>创建者 / 更新者</td><td>每个关联 data type 自动有的两个 user reference 字段。</td></tr>
+    <tr><td>Case participant</td><td>Case 参与人</td><td>和 Case 有关的人、企业、组织。</td></tr>
+    <tr><td>Owner / Customer / Interested</td><td>所有者 / 客户 / 关注者</td><td>三种默认参与人：创建者 / 办理对象 / 跟进但不处理的人。</td></tr>
+    <tr><td>Rich text editor</td><td>富文本编辑器</td><td>写带格式邮件、插入 Case 字段的编辑器。</td></tr>
+    <tr><td>.pyID / .pyStatusWork</td><td>Case ID / Case 状态</td><td>现成模板里常用的两个 Case 数据。</td></tr>
+    <tr><td>Send email Automation</td><td>发送邮件自动化</td><td>流程里的 Step，走到即发。</td></tr>
+    <tr><td>Case-level notification</td><td>Case 级通知</td><td>Assignment 路由进 Worklist 时自动发给该 Worklist 主人。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的三组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Field vs User reference</h4>
+      <p>Field 里存的是<b>一个邮箱字符串</b>（客户自己填的）；User reference 指向<b>系统里的一个用户</b>，邮箱从用户记录上取。</p>
+    </div>
+    <div class="card">
+      <h4>User reference vs Participant</h4>
+      <p>User reference 是<b>一个</b>具体用户；Participant 是<b>一类关系</b>（客户、关注者），可能对应多个人，邮件发给所有关联用户。</p>
+    </div>
+    <div class="card">
+      <h4>Send email vs Case-level notification</h4>
+      <p>前者是流程里的 Step，<b>你选收件人</b>；后者挂在 Case 级，<b>收件人固定是 Worklist 主人</b>，跟着路由走。</p>
+    </div>
+    <div class="card">
+      <h4>Customer 参与人 vs Owner 参与人</h4>
+      <p>Owner 是<b>创建</b> Case 的人（常是客服）；Customer 是 Case <b>为之办理</b>的人（客户本人）。客户自助下单时两者可能是同一人。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样的知识点出题，场景换成一家<b>家电维修公司</b>的报修应用：客服代客户建单，技师上门维修，区域经理关注大额订单。</p>
+
+  <details class="quiz"><summary>1. 客户在报修表单里填了自己的邮箱，提交后要收到受理确认邮件。收件人用哪种方式？</summary>
+    <div class="ans"><b>Field</b>：用表单里 Customer email 这类字段的值。</div></details>
+  <details class="quiz"><summary>2. 大额维修单要通知"负责该区域的经理"，经理是系统里的用户。收件人用哪种方式？</summary>
+    <div class="ans"><b>User reference</b>：在数据模型里定义一个 Region Manager 之类的 user reference 字段，邮件发给它指向的用户。</div></details>
+  <details class="quiz"><summary>3. 客服代客户建单。Owner 参与人和 Customer 参与人分别是谁？</summary>
+    <div class="ans">Owner = <b>建单的客服</b>；Customer = <b>报修的客户</b>，他不处理 Case，但需要知道进展。</div></details>
+  <details class="quiz"><summary>4. 维修完成后要给客户、关注这单的销售都发一封"已完成"邮件。最省事的收件人选法？</summary>
+    <div class="ans">用 <b>Participant</b>，选"发给所有参与人"，或者分别选 Customer 和 Interested。</div></details>
+  <details class="quiz"><summary>5. 邮件正文要写"您的报修单 R-1023 当前状态为：处理中"。这两个值从哪来？</summary>
+    <div class="ans">在富文本编辑器或现成模板里引用 Case 数据：单号是 <b>.pyID</b>，状态是 <b>.pyStatusWork</b>。</div></details>
+  <details class="quiz"><summary>6. 每当有维修任务派到某个技师的 Worklist，技师都要收到一封提醒邮件。用 Send email Step 还是 Case-level notification？</summary>
+    <div class="ans"><b>Case-level notification</b>：触发条件就是 Assignment 路由进 Worklist，收件人自动是该 Worklist 的主人，不用在每个派单点各放一个 Send email。</div></details>
+  <details class="quiz"><summary>7. "客户确认维修方案后发方案确认邮件"，这封邮件该放在流程的什么位置？</summary>
+    <div class="ans">用 <b>Send email Step</b>，放在"客户确认方案"那一步<b>之后</b>，这样邮件里能带上已确认的方案内容。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Sending emails during Case processing v8"</b>，但本路线（System Architect v8）上 21 到 24 之后的 Challenge 是 <a href="25.Streamlining-Case-Workflows.html">25. "Streamlining Case Workflows"</a>，那道题考的是路由和 SLA，不考邮件。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder v7、Introduction to Pega Platform v8、System Architect v8。</li>
+    <li><b>路线上的上一项</b>：<a href="20.Escalating-late-work.html">20. Escalating late work</a>。那里的升级动作发的是系统通知，本页讲的是自己配的邮件。</li>
+    <li><b>路线上的下一项</b>：<a href="22.Creating-and-managing-teams-of-users.html">22. Creating and managing teams of users</a>（本次一起生成）。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 的 1.6</a>（第一次配 Send email），
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-4">29 的 1.4</a>（Send email 面板），
+      <a href="16.Routing-Assignments-to-users.html#t1-4">16 的 1.4</a>（Worklist，Case-level notification 的触发对象），
+      <a href="09.Capturing-and-presenting-data.html#t1-3">09 的 1.3</a>（User reference Field Type），
+      <a href="19.Completing-work-on-time.html#t1-5">19 的 1.5</a>（SLA 升级动作里的通知，是另一条发通知的路）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块的考点集中在 1.4 的三种参与人和 1.7 的两种发送时机。练习方法：随手想一个业务场景，按"发给谁 → 怎么写 → 何时发"三个问题各选一个答案，说出为什么不选另外几个。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Sending emails during Case processing」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a Rule</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a Rule</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="27.Creating-a-Rule.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Rules and Rule Types</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Rule とは</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Rule Type はテンプレート</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 App Studio は裏で Rule を作っている</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 モジュール化の 3 つの利点</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Rulesets</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 Ruleset：Rule のアルバム</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 バージョン番号 01-01-01 の読み方</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Ruleset stack：Bob と Tanya</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ベストプラクティス</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Rule creation</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 App Studio の各操作の裏で何ができるか</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Dev Studio の New Record フォーム：4 つの要素</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Instance key</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 Rule を作る 5 つの入口</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. Classes and class hierarchy</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 3 種類のクラス：Work / Integration / Data</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 親クラスと子クラス</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 クラス階層の 7 つのグループ</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 確認テスト</a></li>
+    <li><a href="#t5">5. Rule reuse through inheritance</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 Pattern inheritance：名前で探す</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 Directed inheritance：指名して探す</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 2 つの継承はどう組み合わさって探すか</a></li>
+    <li class="lvl2"><a href="#t5-q">5.4 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">6. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">7. モジュール総合問題</a></li>
+    <li><a href="#next">8. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a Rule</h1>
+  <div class="cn">Rule の作成：ルール、Ruleset、クラスと継承 —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">5 Topics</span>
+    <span class="tag">約 45 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>これまで App Studio で押してきたボタンの 1 つ 1 つの裏では、どれも <b>Rule</b> が作られていました。このモジュールで初めて幕を開けます：Rule とは何か、どの箱に入っているか（<b>Ruleset</b>）、どのラベルが貼られているか（<b>Class</b>）、実行時にシステムが何千何万もの Rule の中から使うべき 1 つをどう見つけるか（<b>Rule resolution</b> と<b>継承</b>）。CSA のルート全体でいちばん「土台」に近いモジュールで、この後のすべての Dev Studio の操作の文法の基礎でもあります。5 つの Topic は 1 段ずつ積み上がります：Rule → Ruleset → 作り方 → Class → 継承。</p>
+
+  <div class="box tip">
+    <b>これまでのノートとのつながり</b>
+    <a href="01.Low-code-defined.ja.html#t3-4">01 の 3.4</a> では 3 つの段落で Rule、Layer、Ruleset を紹介しましたが、このモジュールではそれぞれの言葉を 1 つの Topic に広げます。<a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t1-5">26 の 1.5</a> で扱った Situational Layer Cake の 4 つの層は、このページの 4.3 で具体的な<b>クラス名の接頭辞</b>（Org / Div / App / Work）になります。<a href="20.Escalating-late-work.ja.html">20</a> と <a href="25.Streamlining-Case-Workflows.ja.html">25</a> はどちらも「SLA Rule は Dev Studio でどんな姿か」を予告していましたが、このページの 3.2 から 3.4 では SLA Rule を例に New Record フォームを説明します。
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Pega Platform が Rule とクラスでアプリケーション設計の再利用をどう支えているかを説明できる。</li>
+    <li>どの Rule が Work、Data、Integration の 3 種類のクラスに属するかを見分けられる。</li>
+    <li>Rule の管理で Ruleset が果たす役割を言える。</li>
+    <li>クラス階層（class hierarchy）がアプリケーションの品質をどう高め、開発の時間をどう短くするかを説明できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/creating-rule/v6/in/96211" target="_blank">Module: Creating a Rule (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Rules and Rule Types</td><td><a href="https://academy.pega.com/topic/rules-and-rule-types/v6/in/96211/72701" target="_blank">Topic: Rules and Rule Types (v6)</a></td><td>10 min</td></tr>
+    <tr><td>2. Rulesets</td><td><a href="https://academy.pega.com/topic/rulesets/v7/in/96211/72701" target="_blank">Topic: Rulesets (v7)</a></td><td>5 min</td></tr>
+    <tr><td>3. Rule creation</td><td><a href="https://academy.pega.com/topic/rule-creation/v7/in/96211/72701" target="_blank">Topic: Rule creation (v7)</a></td><td>5 min</td></tr>
+    <tr><td>4. Classes and class hierarchy</td><td><a href="https://academy.pega.com/topic/classes-and-class-hierarchy/v7/in/96211/72701" target="_blank">Topic: Classes and class hierarchy (v7)</a></td><td>10 min</td></tr>
+    <tr><td>5. Rule reuse through inheritance</td><td><a href="https://academy.pega.com/topic/rule-reuse-through-inheritance/v7/in/96211/72701" target="_blank">Topic: Rule reuse through inheritance (v7)</a></td><td>10 min</td></tr>
+    <tr><td>7. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える：1 つの Rule の「3 つの座標」</h3>
+  <p>どの Rule も、同時に 3 つのものに属しています。この 3 つの座標がわかれば、5 つの Topic はそれぞれ 1 つの座標を説明しているだけです。</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Rule Type（どの種類の Rule か）</div><div class="d">Flow、Property、Section、Decision Table、SLA など。どんな動きを表すかを決める。Topic 1</div></div>
+    <div class="lvl process"><div class="t">Ruleset:Version（どの箱に入っているか）</div><div class="d">Expense:01-02-03。どのアプリケーションのバージョンと一緒にリリースされるか、誰が変えられるかを決める。Topic 2 / 3</div></div>
+    <div class="lvl step"><div class="t">Applies to class（どのクラスに貼られているか）</div><div class="d">TGB-HRApps-Work-Ticket。誰が継承でそれを使えるかを決める。Topic 4 / 5</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">実行時、システムは<b>クラスの継承の連なり × Ruleset stack</b> の 2 つの軸で探し、「いちばん具体的で、いちばん新しい」Rule を見つけます。この過程を <b>Rule resolution</b> と呼びます。</p>
+
+  <div class="box">
+    <b>このページの表記について</b>
+    原ページの 5 つの Topic はどれも本文 + インタラクティブな図です。取得できないインタラクティブな図は次のとおりです：Topic 2 のバージョン番号の 3 区分の図と Ruleset stack の比較の図（本文に番号ごとの説明があるので、このページはそれに沿って書いています）、Topic 3 の New Record フォームの + アイコンの図と「Create メニュー vs App Explorer で SLA を作る」の比較の図（3.2 / 3.4 は本文の表に沿って書き、画面の細部は補足 1）、Topic 4 の親子クラスの図とクラス階層の図（本文に項目ごとの番号付きの説明があるので、4.2 / 4.3 はそれに沿って書いています）、Topic 5 の ABCIns の継承の図と Case ID の検索の図（5.1 / 5.3 は本文に沿って書き、検索の例は補足 2 で本文の記述から補っています）。Topic 2 には Pega Infinity '26 のバージョン番号の例が出てくるので、この版の内容は 2026 年に更新されたものです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1. Rules and Rule Types ================= -->
+<section class="topic" id="t1">
+  <h2>1. Rules and Rule Types <span class="en">Rule と Rule Type</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Rules and Rule Types / Automated Rule creation in App Studio / Application modularity with Rules
+    <a href="https://academy.pega.com/topic/rules-and-rule-types/v6/in/96211/72701" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 Rule とは</h3>
+  <p><b>Rule（ルール）は Pega アプリケーションの基本の部品で、アプリケーションの動きを定めます。</b>原ページはチェスにたとえています：あなたと相手は一組の約束を守ることに同意します。例えば「ポーンは最初の 1 手で 1 マスか 2 マス進める」。この約束がチェスのルールです。同じように、ケースタイプに設定する「どう作り、どう処理し、どう解決するか」の指示が、アプリケーションの Rule です。Rule が表すのは<b>1 つのケースの動き</b>です：画面をどう表示するか、いつ Urgency が上がるか。</p>
+  <p>大事な一文：<b>Pega Platform は、あなたが作った Rule をもとに裏でアプリケーションのコードを生成します。</b>あなたはコードを書かず、Rule を書きます。コードは生成されるものです。</p>
+
+  <h3 id="t1-2">1.2 Rule Type はテンプレート</h3>
+  <p>どの Rule も、ある <b>Rule Type（ルールタイプ）</b>の<b>インスタンス</b>です。Rule Type は、その Rule がどの種類の動きを表すかを決めるもので、テンプレートにあたります。原ページの例：プロセスを表すのに使うのは <b>Flow Rule</b> です。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">App Studio での呼び方</th><th style="width:28%">裏の Rule Type</th><th>何を表すか</th></tr>
+    <tr><td>Process</td><td><b>Flow</b></td><td>ステップの順番と分岐</td></tr>
+    <tr><td>Field</td><td><b>Property</b></td><td>1 つのデータ項目</td></tr>
+    <tr><td>View</td><td><b>Section</b>（Constellation では View Rule）</td><td>画面の一部分</td></tr>
+    <tr><td>Custom SLA</td><td><b>Service-Level Agreement</b></td><td>ゴール、期限、エスカレーションの動作</td></tr>
+    <tr><td>Decision table（計算フィールド）</td><td><b>Decision Table</b></td><td>複数の条件で表を引いて値を返す</td></tr>
+    <tr><td>Approve/Reject の「承認」ボタン</td><td><b>Flow Action</b></td><td>あるステップでユーザーができる操作</td></tr>
+  </table>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">この表はこのページでの整理で、これまでのモジュールで見た App Studio の言葉と Rule Type を対応させたものです。原ページが挙げている例は Flow の 1 つだけです。</p>
+
+  <h3 id="t1-3">1.3 App Studio は裏で Rule を作っている</h3>
+  <p>アプリケーション設計の作業の大部分は App Studio で済ませられます。App Studio は簡単な画面を用意し、<b>裏の Rule を自動で作り、管理する</b>ので、開発者は業務に集中できます。原ページは 1 組のスクリーンショットで比べています：左は App Studio のケースライフサイクル上の 1 つのプロセス（いくつかの四角いステップ）、右は同じプロセスの Dev Studio での <b>Flow Rule</b>（Start、End、Assignment のシェイプと線のあるフロー図）。2 つは<b>同じものの 2 つの見え方</b>です。</p>
+  <div class="box tip">
+    <b>30 とのつながり</b>
+    右の Flow Rule のフロー図が、<a href="30.Automating-workflow-decisions.ja.html">30 のモジュール</a>で扱う Process diagram です。App Studio の Configure Process で開く Process Modeler が編集しているのは、この Flow Rule です。
+  </div>
+
+  <h3 id="t1-4">1.4 モジュール化の 3 つの利点</h3>
+  <p>1 つ 1 つ独立した Rule でケースの動きを表すと、アプリケーションは<b>モジュール化</b>されます。原ページの例：顧客の住所変更の状況を知らせるメールの内容を、ケースライフサイクルに埋め込まずに<b>独立した 1 つの Rule</b> にしておけば、メールの文面を変えても業務プロセスのほかの部分に影響しません。モジュール化には 3 つの利点があり、試験ではそれぞれの例がよく問われます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">利点</th><th style="width:40%">意味</th><th>原ページの例</th></tr>
+    <tr><td><b>Versioning</b><br>バージョン管理</td><td>ケースの動きを変えたいときは、Rule の<b>新しいバージョン</b>を作る。プラットフォームが変更の履歴を残すので、見返すことも<b>元に戻す</b>こともできる。どの Rule も 1 種類の動きしか表さないので、ほかの部分には影響しない。</td><td>開発者が UI のフォームを更新するときに、大事なフィールドを 1 つ消してしまった。フォームの履歴を見て変更前のバージョンに戻し、ほかの Rule には手を付けない。</td></tr>
+    <tr><td><b>Delegation</b><br>委任</td><td>Rule を<b>業務ユーザーに委任し</b>、業務の変化に合わせて彼ら自身が更新できるようにする。アプリケーションのほかの部分は変わらない。</td><td>経費の申請は 25 ドル以下なら自動で承認される。「25 ドル以下か」の Rule を経理部に委任すれば、経理部が自分で基準を 50 ドルに変えられ、<b>変更の依頼を出す必要がない</b>。</td></tr>
+    <tr><td><b>Reuse</b><br>再利用</td><td>すでにある動きが必要なときは、その Rule を<b>そのまま再利用する</b>。そうでなければ毎回設定し直さなければならない。</td><td>自動車保険の保険金請求のために作った「契約者情報」のフォームを、そのまま火災保険と海上保険の保険金請求でも再利用する。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原ページの Note：パラメーター化</b>
+    1 つの Rule の再利用性を高めるには、<b>パラメーター化（parametrization）</b>を使います：Rule のロジックを、固定のデータではなく渡されたパラメーターで動かします。こうすると重複したコードが減り、Rule の特殊化（specialization）の実装の時間が短くなります。<a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t1-3">26 の 1.3</a> の Configurable の指針は「ロジックを書き直さずに設定だけを調整する」と言っていましたが、パラメーター化はそれを 1 つの Rule のレベルで行うやり方です。
+  </div>
+  <div class="box tip">
+    <b>Delegation と 32 のつながり</b>
+    委任のいちばん典型的な対象はデシジョンテーブルです：<a href="32.Decision-tables-and-trees.ja.html#t1-2">32 の 1.2</a> で、Dev Studio でデシジョンテーブルを Process owner に委任し、列は変えられても行は変えられないように制限するやり方を扱います。
+  </div>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Rule と Rule Type はどんな関係ですか？</summary>
+    <div class="ans">どの Rule もある Rule Type の<b>インスタンス</b>です。Rule Type はテンプレートで、その Rule がどの種類の動きを表すかを決めます。プロセスを表すのは Flow Rule です。</div></details>
+  <details class="quiz"><summary>Q2. 「Pega のアプリケーションはコードを書かなくてよい」という言葉は、Rule のレベルでどう理解すればよいですか？</summary>
+    <div class="ans">開発者が作るのは Rule で、Pega Platform がそれらの Rule をもとに<b>裏でアプリケーションのコードを生成します</b>。コードは生成されるもので、あなたが保守するのは Rule です。</div></details>
+  <details class="quiz"><summary>Q3. App Studio でケースタイプにプロセスを 1 つ加えると、Dev Studio には何が増えますか？</summary>
+    <div class="ans"><b>Flow Rule</b> が 1 つ増え、Start / End のシェイプと線のあるフロー図として表示されます。App Studio のケースライフサイクルの表示とこの Flow Rule は、同じプロセスの 2 つの見え方です。</div></details>
+  <details class="quiz"><summary>Q4. 経理部は自動承認の基準を 25 ドルから 50 ドルに変えたいのですが、変更の依頼は出したくありません。モジュール化のどの利点を使いますか？どうしますか？</summary>
+    <div class="ans"><b>Delegation</b> です。基準を判定する Rule を経理部に委任すれば、彼ら自身が変更でき、アプリケーションのほかの部分には手を付けません。</div></details>
+  <details class="quiz"><summary>Q5. バージョン管理では、なぜ安全に元に戻せるのですか？</summary>
+    <div class="ans">どの Rule も 1 種類のケースの動きしか表さず、プラットフォームが Rule ごとに別々に変更の履歴を残しているからです。ある Rule を古いバージョンに戻しても、<b>ほかの Rule には影響しません</b>。</div></details>
+</section>
+
+<!-- ================= 2. Rulesets ================= -->
+<section class="topic" id="t2">
+  <h2>2. Rulesets <span class="en">Ruleset（ルールセット）</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 5 分 · 原ページの小見出し：Rulesets / Ruleset versioning / Ruleset stack / Ruleset best practices · 原ページの形式：本文 + 番号付きのインタラクティブな図 2 枚 + ベストプラクティスの一覧
+    <a href="https://academy.pega.com/topic/rulesets/v7/in/96211/72701" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 Ruleset：Rule のアルバム</h3>
+  <p>Rule をまとめてアプリケーションと一緒に配るには、それらを 1 つのグループに入れます。これを <b>Ruleset（ルールセット）</b>と呼びます。Ruleset は、1 つのアプリケーション（またはアプリケーションの大きな一部分）を定める Rule のまとまりを<b>識別し、保存し、管理</b>します。原ページのたとえ：<b>Rule は 1 曲の歌で、Ruleset は 1 枚のアルバムです。</b></p>
+  <p>Ruleset は<b>アプリケーションの間で共有</b>でき、いくつものアプリケーションが同じ Rule のまとまりを使えます。これが <a href="01.Low-code-defined.ja.html#t3-4">01 の 3.4</a> の「Ruleset ごとまとめて再利用する」の出どころです。</p>
+
+  <h3 id="t2-2">2.2 バージョン番号 01-01-01 の読み方</h3>
+  <p>開発者が Rule を入れる Ruleset の 1 つのインスタンスを <b>Ruleset version（ルールセットのバージョン）</b>と呼びます。内容を更新するときは<b>新しいバージョンを作ります</b>。新しいバージョンは<b>ロック解除（unlocked）</b>の状態で、Rule を変えたり加えたりできます。ベストプラクティスは、<b>古いバージョンをロックする（lock）</b>ことです。こうすれば、どの変更にもバージョンの記録が残り、見分けて管理しやすくなります。</p>
+  <p>Ruleset は<b>名前 + バージョン番号</b>で識別し、間はコロンでつなぎます：<code>Expense:01-02-03</code> は Expense という Ruleset の 01-02-03 版です。バージョン番号は 3 つに分かれ、どれも 2 桁の数字で 01 から 99 まで、全体として <code>01-01-01</code> から増えていきます。</p>
+  <div class="flow">
+    <div class="st"><div class="name">01 · Major メジャーバージョン</div><div class="who">アプリケーションの大きなリリースで、機能が広い範囲で変わる</div><ul><li>例：経費のアプリケーションを広げて、給与計算のために<b>従業員の休暇を追跡する</b>ようにするなら、新しいメジャーバージョンを作る</li></ul></div>
+    <div class="arrow">-</div>
+    <div class="st alt"><div class="name">02 · Minor マイナーバージョン</div><div class="who">メジャーバージョンの中での段階的なリリースや機能強化</div><ul><li>例：経費のアプリケーションに<b>出張経費の自動監査</b>を加えるなら、新しいマイナーバージョンを作る</li></ul></div>
+    <div class="arrow">-</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">03 · Patch パッチ</div><div class="who">バグの修正</div><ul><li>例：あるフィールドの<b>ラベルが間違っている</b>なら、新しいパッチバージョンを作ってラベルを直す</li></ul></div>
+  </div>
+  <div class="box">
+    <b>Pega の製品のバージョン番号 vs Ruleset のバージョン番号、混同しないこと</b>
+    2023 年から、Pega Infinity の<b>製品</b>のバージョン番号は <b>Year.Minor.Patch</b> の形式です。例えば Pega Infinity '26 は <code>26.1.1</code> です。一方、<b>Ruleset</b> のバージョン番号はいつも <b>Major-Minor-Patch</b> の 2 桁の数字 3 つで、例えば Pega Infinity '26 に付いてくるプラットフォームの Ruleset のバージョンは <code>08-26-02</code> です。一方はピリオド、もう一方はハイフン。一方は年から始まり、もう一方は 01 から数えます。
+  </div>
+
+  <h3 id="t2-3">2.3 Ruleset stack：Bob と Tanya</h3>
+  <p>どのアプリケーションも、一列に並んだ Ruleset でできています。これを <b>Ruleset stack（ルールセットスタック）</b>と呼びます。これが<b>システムがどの順番で各 Ruleset から使う Rule を探すか</b>を決めます。スタックの各項目は、その Ruleset の<b>バージョンのまとまり</b>を表します：書かれているバージョンから始まり、同じメジャーバージョンの中のそれより低いマイナーバージョンとパッチバージョンをすべて含みます。</p>
+  <p><b>アプリケーションのバージョンごとに、それぞれ独自の Ruleset stack があります</b>。そのため、アップグレードしたアプリケーションは新しい Ruleset のバージョンを参照して更新と新機能を受け取れ、古いバージョンのアプリケーションは影響を受けません。原ページは 1 つの話で説明しています：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Bob：最初のバージョン</h4>
+      <p>Bob は経費のアプリケーションの最初のバージョンのために、Process、UI、Notification などの Rule を作り、<code>Expense:01-01-01</code> に入れます。何回かの QA とバグの修正を経てバージョンは <code>01-01-05</code> まで上がり、本番に出ます。</p>
+      <p><b>アプリケーションのバージョン 01-01</b> の Ruleset stack は Bob のこれらのバージョンまでで、従業員が見るのは Bob が作った UI です。</p>
+    </div>
+    <div class="card">
+      <h4>Tanya：数か月後の機能強化</h4>
+      <p>方針が変わり、UI で情報を 1 つ多く集める必要が出ました。Tanya は<b>新しいマイナーバージョン</b> <code>Expense:01-02-01</code> で Rule を作って UI に SSN/TIN のフィールドを加え、このバージョンを<b>アップグレードしたアプリケーション</b>に入れます。</p>
+      <p><b>アプリケーションのバージョン 02-02</b> の Ruleset stack には Tanya の 01-02-01 が含まれます。新しいフィールドが見えるのは、このアプリケーションのバージョンを使うユーザーだけです。01-01 を使うユーザーは Bob の UI を使い続け、Tanya の開発中も影響を受けません。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>Ruleset stack と 26 の Layer Cake をつなげる</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t1-5">26 の 1.5</a> では、実行時に「上から下へいちばん具体的な 1 つを探す」と書きました。実装の上では、この「上下」が Ruleset stack の順番です：スタックのいちばん上がこのアプリケーション自身の Ruleset、その下が built-on のアプリケーションのもの、いちばん下が Pega のプラットフォームに付いてくるものです。同じ名前の Rule はスタックの上が優先されます。これは Rule resolution の 1 つの軸で、もう 1 つの軸が 5.3 のクラスの継承です。
+  </div>
+
+  <h3 id="t2-4">2.4 ベストプラクティス</h3>
+  <p>原ページは 3 組のベストプラクティスを挙げています。試験ではその中の具体的な決まり（特に名前の付け方の制限）が問われる可能性があります。</p>
+  <h4>名前の付け方</h4>
+  <ul>
+    <li><b>アプリケーションの Ruleset</b>：名前はほかと重ならず、業務の意味があり、覚えやすいものにする。例：銀行のアプリケーションで口座を管理する Ruleset は <code>Accounts</code>。</li>
+    <li><b>組織 / 事業部 / 共有の Ruleset</b>：会社と業務の用途がはっきりわかる言葉で始め、<b>わかりにくい略語を避ける</b>。例：<code>UPTC</code> ではなく <code>UPlusTelcoContracts</code> を使う。これで Ruleset の名前の重なりも避けられる。</li>
+    <li><b><code>Pega</code> や <code>Pega-</code> で始めない</b>。これはプラットフォームの内部で予約された接頭辞で、予期しない動きを引き起こす。</li>
+    <li><b>空白を使わない</b>。名前は<b>最大 32 文字</b>。</li>
+    <li><b>特殊文字を使わない</b>：ハイフン <code>-</code>、アンダースコア <code>_</code>、プラス <code>+</code>、引用符 <code>"</code>。これらの文字を含む Rule は、システムが保存させない。</li>
+  </ul>
+  <h4>保存</h4>
+  <ul>
+    <li>Ruleset は<b>それ自身のアプリケーションか共通のアプリケーション</b>にリファクタリングする。基礎の Ruleset を共有するのは、本当にいくつものアプリケーションで共有する必要があるときだけ。</li>
+    <li>開発は<b>いちばん上の Application Layer の Ruleset だけ</b>で行い、<b>built-on のアプリケーションはロックしたままにする</b>。</li>
+  </ul>
+  <h4>バージョン</h4>
+  <ul>
+    <li>アプリケーションサーバーやデータベースサーバーを新しい大きなバージョンにアップグレードするときは、アプリケーションの新しい<b>メジャーバージョン</b>を作ることを考える。</li>
+    <li>変更を追跡しやすいように、Ruleset のバージョンを<b>こまめに上げる</b>。</li>
+    <li>新しい Ruleset を作るときは、<b><code>@baseclass</code> から直接継承するいちばん上のクラス</b>を作る（@baseclass は 5.3 を参照）。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Ruleset とは何ですか？原ページはどんなたとえを使っていますか？</summary>
+    <div class="ans">Rule をまとめて配るためのグループで、1 つのアプリケーションを定める Rule のまとまりを識別し、保存し、管理します。たとえ：Rule は歌、Ruleset はアルバム。アプリケーションの間で共有できます。</div></details>
+  <details class="quiz"><summary>Q2. <code>Expense:01-02-03</code> のそれぞれの部分は何ですか？3 つの区分はそれぞれどんな変更を表しますか？</summary>
+    <div class="ans">Expense が Ruleset の名前で、01-02-03 がバージョン番号です。01 はメジャーバージョン（大きなリリース）、02 はマイナーバージョン（段階的な強化）、03 はパッチ（バグの修正）。どれも 2 桁の数字で、01 から 99 までです。</div></details>
+  <details class="quiz"><summary>Q3. すでに本番に出ている Ruleset の内容を更新する正しいやり方は何ですか？</summary>
+    <div class="ans"><b>新しい Ruleset version</b>（ロック解除の状態）を作ってその中で変え、古いバージョンを<b>ロック</b>します。古いバージョンを直接変えることはしません。</div></details>
+  <details class="quiz"><summary>Q4. Tanya は Expense:01-02-01 で SSN/TIN のフィールドを加えました。アプリケーションのバージョン 01-01 を使う従業員には、なぜそれが見えないのですか？</summary>
+    <div class="ans">アプリケーションのバージョンごとに独自の <b>Ruleset stack</b> があるからです。01-01 のスタックには 01-02-01 が含まれていないので、システムはそのスタックの中で Tanya の Rule を見つけられず、ユーザーに見えるのは Bob の UI のままです。</div></details>
+  <details class="quiz"><summary>Q5. 次の Ruleset の名前のうち、決まりに合わないのはどれですか：<code>Pega-Billing</code>、<code>UPTC</code>、<code>Customer_Orders</code>、<code>Accounts</code>？</summary>
+    <div class="ans"><code>Pega-Billing</code>（予約された接頭辞 + ハイフン）と <code>Customer_Orders</code>（アンダースコアがあり、システムが保存させない）は決まりに合いません。<code>UPTC</code> は保存はできますが、「わかりにくい略語を避ける」のベストプラクティスに反します。<code>Accounts</code> は決まりに合っています。</div></details>
+</section>
+
+<!-- ================= 3. Rule creation ================= -->
+<section class="topic" id="t3">
+  <h2>3. Rule creation <span class="en">Rule の作成</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 5 分 · 原ページの小見出し：Rule creation / Rule creation in Dev Studio / Rule creation methods · 原ページの形式：本文 + 表 2 つ + New Record フォームの + アイコンの図 + 縦線をドラッグして比べる図 1 枚
+    <a href="https://academy.pega.com/topic/rule-creation/v7/in/96211/72701" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 App Studio の各操作の裏で何ができるか</h3>
+  <p>App Studio で Case Designer を使うと、Rule は<b>あらかじめ決められた Application Rules Layer に自動で作られます</b>。ベストプラクティスは<b>App Studio で作業すること</b>です。App Studio は Rule を作るときにあらかじめ決められた既定値を使うので、Rule の作成にまつわる問題や間違いが減ります。原ページは 5 行の対照表を示しており、場面は HRApps（TGB 社の人事のアプリケーション）です：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">App Studio でやること</th><th>Dev Studio に現れる Rule</th></tr>
+    <tr><td><b>ケースタイプ</b>を新しく作る。例えば Employee relocation</td><td><code>TGB-HRApps-Work</code> から新しい Work クラス <code>TGB-HRApps-Work-EmployeeRelocation</code> が派生し、一組の Rule が付いてくる：データページ <code>D_EmployeeRelocation</code>、Case Type Rule <code>pyDefault</code>、Property <code>NewLocation</code> など</td></tr>
+    <tr><td>アプリケーションに <b>Mobile Channel</b> を加える。例えば Mobile HR</td><td><code>Data-Portal</code> クラスの下に UI Rule <code>MobileHR</code> が新しくできる</td></tr>
+    <tr><td>Case Manager で<b>プロセス</b>を加える。例えば Benefits enrollment の Pricing</td><td>Flow Rule <code>Pricing_Flow</code> が 1 つでき、applies to は <code>TGB-HRApps-Work-BenefitsEnrollment</code></td></tr>
+    <tr><td><b>ビュー</b>を加える。例えば Employee performance</td><td>Section Rule <code>RateEmployeePerformance</code> が 1 つでき、applies to は <code>TGB-HRApps-Work_EmployeeEvaluation</code>。クラスのコンテキストは自動で設定される</td></tr>
+    <tr><td>Data explorer で<b>データオブジェクト</b>を新しく作る。例えば Customer</td><td>データオブジェクトの種類と出どころに応じてデータページができる：<code>D_Customer</code>、<code>D_CustomerSavable</code>、<code>D_CustomerList</code></td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>10 / 12 とのつながり</b>
+    最後の行の 3 つのデータページは、まさに <a href="10.The-Data-Model.ja.html#t3-4">10 の 3.4「3 つの既定のデータページ」</a>です。<a href="12.Designing-the-Data-Model.ja.html#t1-2">12</a> で Customer のデータオブジェクトを作ったとき、裏ではこの 3 つの Rule ができていました。1 行目の <code>D_EmployeeRelocation</code> は、ケースタイプにもデータページが 1 つ付いてくることを示しています。
+  </div>
+  <div class="box">
+    <b>原ページの Note</b>
+    Dev Studio で作った Rule の<b>大部分</b>は App Studio からアクセスできますが、すべてではありません。Dev Studio にしかない高度な設定が必要なものもあります。Dev Studio にも、裏の Rule を作るためのウィザードがあります。それでもベストプラクティスは<b>App Studio で作業すること</b>で、作ったり変えたりするのが正しい Rule であることを保証します。
+  </div>
+
+  <h3 id="t3-2">3.2 Dev Studio の New Record フォーム：4 つの要素</h3>
+  <p>Rule の作り方や再利用のしかたをもっと細かく制御したいときは、Dev Studio で作ります。Dev Studio では <b>Record（レコード）</b>という言葉で Rule、Property、そのほかのオブジェクトをまとめて呼びます。新しく作るときは <b>New Record</b> フォームが開き、4 つのものを入力します：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">項目</th><th style="width:40%">何を入れるか</th><th>概要の図のどの座標にあたるか</th></tr>
+    <tr><td><b>Rule Type</b></td><td>機能は何か：Report Definition、Field Value、Data Type、Flow Action など</td><td>1 つ目の座標：どの種類の Rule か</td></tr>
+    <tr><td><b>Ruleset</b></td><td>どの Ruleset に入れるか。アプリケーションをまたいだ再利用の範囲を決める</td><td>2 つ目の座標：どの箱に入っているか</td></tr>
+    <tr><td><b>Apply to</b></td><td>どのクラスに貼るか：Work、Integration、Data、そのほか</td><td>3 つ目の座標：どのクラスに貼られているか</td></tr>
+    <tr><td><b>Label</b></td><td>名前。開発やテストのときにこれでその Rule を見つける</td><td>その識別子（identifier）</td></tr>
+  </table>
+  </div>
+  <p>この 4 つを合わせると、<b>アプリケーションの中で 1 つの Rule を一意に識別できます</b>。一意に識別できるからこそ、実行時にアプリケーションがある Rule を呼び出すとき、プラットフォームは <b>Rule resolution（ルールの解決）</b>でどれを動かすべきかを判断できます。</p>
+  <div class="box">
+    <b>ある種類の Rule の一覧をどこで見るか</b>
+    Dev Studio の左のナビゲーションメニューで <span class="kbd">Records</span> をクリックし、Rule Type を 1 つ選ぶと、その種類の Rule がすべて一覧になります。
+  </div>
+  <div class="box extra">
+    <b>補足 1：New Record フォームはどんな見た目か</b>
+    原ページは + アイコンの付いたインタラクティブな図です。Dev Studio の実際のフォームに沿うと：いちばん上が <b>Label</b> の入力欄で、右に <b>Identifier</b> が自動でできます（Label の空白を取り、単語の頭を大文字にしてつないだもので、手で直せます）。その下が <b>Context</b> のまとまりです：まず <b>Apply to</b>（クラスの選択欄で、階層をたどる検索付き）を選び、次に <b>Add to ruleset</b>（ドロップダウンで、今のアプリケーションの<b>ロック解除</b>された Ruleset のバージョンだけが並び、ロックされたものは出てきません。これは 2.2 で古いバージョンをロックせよと言ったことの直接の結果です）を選びます。Rule Type によっては専用の項目がさらに 1 つか 2 つあります。右下の <span class="kbd">Create and open</span> で作ってそのままフォームを開きます。Rule Type そのものはフォームの中で選ぶのではなく、どのメニューから入ってきたかで決まります（3.4 を参照）。
+  </div>
+
+  <h3 id="t3-3">3.3 Instance key</h3>
+  <p>プラットフォームは、システムの中のすべての Rule に一意の<b>インスタンスキー（instance key）</b>を作り、プロパティ <code>.pzInsKey</code> に保存します。ふつうは 4 つの部分でできていて、空白で区切られます：</p>
+  <ol>
+    <li>Rule Type の<b>内部名</b></li>
+    <li>Rule の <b>applies to class</b></li>
+    <li>Rule の<b>識別子</b></li>
+    <li>作成したときの<b>タイムスタンプ</b>。グリニッジ標準時（GMT）にそろえる</li>
+  </ol>
+  <p>原ページの例：2021 年 1 月 20 日の米国東部時間の午前 11:31:52 に SLA を 1 つ作り、Identifier に <code>StandardApproval</code>、Apply to に <code>MyOrg-MyApp-Work-CaseType</code> を入れました。その <code>.pzInsKey</code> は次のとおりです：</p>
+  <p><code>RULE-OBJ-SERVICELEVEL MYORG-MYAPP-WORK-CASETYPE STANDARDAPPROVAL #20210120T163152.765 GMT</code></p>
+  <p>注意点は 4 つ：内部名は <code>RULE-OBJ-SERVICELEVEL</code>（画面上の Service-Level Agreement ではない）、すべて<b>大文字</b>、タイムスタンプの 16:31:52 は 11:31:52 ET を GMT に直した結果、<code>#</code> の後ろがタイムスタンプ。</p>
+  <div class="box">
+    <b>原ページの Note：キーがもっと長い Rule Type もある</b>
+    例えば <b>Correspondence</b>（通知文）の Rule のインスタンスキーには、Correspondence type も含まれます。こうすると、メールを作る Correspondence と SMS を作る Correspondence が<b>同じ名前で同じクラス</b>でも見分けられます。<a href="21.Sending-emails-during-Case-processing.ja.html">21 のモジュール「Sending emails during Case processing」</a>で扱ったメールが、この Correspondence Rule です。
+  </div>
+
+  <h3 id="t3-4">3.4 Rule を作る 5 つの入口</h3>
+  <p>New Record フォームはいくつもの場所から開けます。<b>どこから入るかで、フォームにどれだけあらかじめ入力されているかが決まります</b>。Rule Type によっては、Dev Studio で新しく作るときに「App Studio のユーザーが使えるようにする」にチェックを入れられるものもあります（28 で扱う relevant record のことです）。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">入口</th><th>あらかじめ入力されているもの</th></tr>
+    <tr><td><b>Create メニュー</b>（上部バーの + アイコン）</td><td>Rule Type、アプリケーションのコンテキスト、Ruleset</td></tr>
+    <tr><td><b>App Explorer</b>（左のクラスツリーで、あるクラスを右クリックして新しく作る）</td><td>Rule Type、アプリケーションのコンテキスト、Ruleset、<b>Class</b></td></tr>
+    <tr><td><b>Rule を参照している場所</b>（あるフォームでまだない Rule を参照していて、その横の新規作成のアイコンをクリックする）</td><td>Rule Type、アプリケーションのコンテキスト、Ruleset、Class。<b>参照している場所にすでに名前が書かれていれば、Label と Identifier も入力済み</b></td></tr>
+    <tr><td><b>既存の Rule を開いて Save As をクリック</b></td><td>Rule Type、アプリケーションのコンテキスト、Ruleset、Class、Label、Identifier が<b>すべて入力済み</b>。ただし <b>Identifier、Class、Ruleset のうち少なくとも 1 つを変える</b>必要があり、そうしないと Create and open でエラーになる（もとの Rule とまったく同じになってしまうため）</td></tr>
+    <tr><td><b>Records explorer</b></td><td>アプリケーションのコンテキストと Ruleset だけ</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原ページの Tip</b>
+    Rule を参照している場所から新しく作るとき、Label には参照の欄にある Rule の名前がそのまま入ります。説明が読みやすくなるように、<b>Label に空白を入れる</b>ことを考えましょう（Identifier には影響しません）。
+  </div>
+  <p>原ページの最後の比較の図：<b>Create メニューから SLA を作る</b> vs <b>App Explorer から SLA を作る</b>。違いは Apply to だけです：前者は自分でクラスを選ぶ必要があり、後者は右クリックしたクラスがすでに入っています。</p>
+  <div class="box tip">
+    <b>19 / 20 / 25 とのつながり</b>
+    <a href="25.Streamlining-Case-Workflows.ja.html#t2-2">25 の 2.2</a> で選んだのは Custom SLA で、App Studio が裏で SLA Rule を 1 つ作ってくれていました。<b>Existing SLA</b> を選んだ場合、ドロップダウンに並ぶのは、Dev Studio でこの節のやり方で作り、relevant record として印を付けた SLA Rule です。<a href="20.Escalating-late-work.ja.html">20</a> で passed deadline の部分は Dev Studio で設定すると言いましたが、設定するのはこの Rule のフォームです。
+  </div>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ベストプラクティスが Dev Studio ではなく App Studio で Rule を作ることなのはなぜですか？</summary>
+    <div class="ans">App Studio は Rule を作るときに<b>あらかじめ決められた既定値</b>を使い、自動で Application Rules Layer に入れるので、Rule の作成にまつわる問題や間違いが減り、作ったり変えたりするのが正しい Rule であることが保証されるからです。</div></details>
+  <details class="quiz"><summary>Q2. New Record フォームの 4 つの要素は何ですか？それらを合わせるとどんな働きがありますか？</summary>
+    <div class="ans">Rule Type、Ruleset、Apply to、Label。4 つを合わせると 1 つの Rule を<b>一意に識別</b>でき、実行時にプラットフォームはそれを頼りに Rule resolution で動かすべき Rule を見つけます。</div></details>
+  <details class="quiz"><summary>Q3. <code>.pzInsKey</code> はふつうどの 4 つの部分でできていますか？タイムスタンプはどのタイムゾーンですか？</summary>
+    <div class="ans">Rule Type の内部名、applies to class、識別子、作成時のタイムスタンプ。タイムスタンプは <b>GMT</b> にそろえます。</div></details>
+  <details class="quiz"><summary>Q4. 既存の Rule を開いて Save As をクリックし、何も変えずに Create and open をクリックするとどうなりますか？</summary>
+    <div class="ans">エラーになります。Identifier、Class、Ruleset のうち<b>少なくとも 1 つを変える</b>必要があり、そうしないともとの Rule とまったく同じになります。</div></details>
+  <details class="quiz"><summary>Q5. Create メニューから SLA を作るときと App Explorer から作るときで、New Record フォームにあらかじめ入力される内容はどう違いますか？</summary>
+    <div class="ans">App Explorer では <b>Class</b>（Apply to）も入力済みになります。あるクラスのノードを右クリックして作るからです。Create メニューでは自分でクラスを選ぶ必要があります。</div></details>
+</section>
+
+<!-- ================= 4. Classes and class hierarchy ================= -->
+<section class="topic" id="t4">
+  <h2>4. Classes and class hierarchy <span class="en">クラスとクラス階層</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 10 分 · 原ページの小見出し：Classes / Parent and child classes / Class hierarchy · 原ページの形式：本文 + 番号付きのインタラクティブな図 2 枚（本文に項目ごとの説明あり）
+    <a href="https://academy.pega.com/topic/classes-and-class-hierarchy/v7/in/96211/72701" target="_blank">原ページ ↗</a></div>
+
+  <p>Pega では、Rule をケースタイプの間やアプリケーションの間で再利用でき、1 つのデータ項目からプロセス全体まで再利用できます。再利用は<b>品質を高め、開発の時間を短く</b>します。そして再利用の仕組みはクラスの上に成り立っています：<b>プラットフォームは Rule をその再利用性に応じてグループに分け、それぞれのグループをクラス（class）と呼びます</b>。</p>
+
+  <h3 id="t4-1">4.1 3 種類のクラス：Work / Integration / Data</h3>
+  <p>どのアプリケーションにも 3 種類のクラスがあり、試験では「ある Rule がどの種類に属するか」がよく問われます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">クラス</th><th style="width:38%">どんな Rule が入るか</th><th>例</th></tr>
+    <tr><td><b>Work class</b><br>Work クラス</td><td><b>ケースをどう処理するか</b>を表す Rule：プロセス、データ項目、ユーザーインターフェース</td><td>Assistance Request の Flow、そのフィールド、そのビュー</td></tr>
+    <tr><td><b>Integration class</b><br>Integration クラス（よく Int と略す）</td><td>アプリケーションが<b>ほかのシステムとどうやり取りするか</b>を表す Rule：外部の顧客データベースやサードパーティの Web サービスにつなぐ連携の資産</td><td>SOAP / REST のコネクター</td></tr>
+    <tr><td><b>Data class</b><br>Data クラス</td><td>アプリケーションの<b>データタイプ</b>を表す Rule</td><td>Customer のデータタイプ、Order items のデータタイプ</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>10 とのつながり</b>
+    <a href="10.The-Data-Model.ja.html#t3-2">10 の 3.2</a> で扱った「切り離し」は、ここで構造の上の居場所を得ます：Data クラスはデータがどんな形かを受け持ち、Integration クラスはデータがどこから来るかを受け持ち、Work クラスは業務プロセスだけを受け持ちます。3 つが分かれているので、データの出どころを変えても Work クラスには手を付けません。
+  </div>
+
+  <h3 id="t4-2">4.2 親クラスと子クラス</h3>
+  <p>クラスはクラスを含むことができます。ほかのクラスを含むほうが<b>親クラス（parent class）</b>、含まれるほうが<b>子クラス（child class）</b>です。<b>子クラスは、親クラスで定められたどの Rule も再利用（継承）できます。</b>原ページは IT のアプリケーションの図を使っており、番号ごとの説明は次のとおりです：</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">Work class</div><div class="d">アプリケーションのケースタイプごとに子クラスが 1 つあり、そのケースタイプだけの Rule が入る。例：IT Ticket と Laptop Request の 2 つのケースタイプを含む</div></div>
+    <div class="lvl process"><div class="t">IT Ticket Case Type class（親のケースタイプ）</div><div class="d">IT チケットの承認のプロセス、標準的なチケットの情報のフォーム、チケットに関係するプロパティ</div></div>
+    <div class="lvl step"><div class="t">Laptop Request Case Type class（子のケースタイプ）</div><div class="d">「汎用の IT チケットの特殊化版」として扱う。自分で持つもの：ノートパソコンの構成のプロセス、ノートパソコンの構成のフォーム、ノートパソコンの情報。それ以外は親クラスから継承する</div></div>
+  </div>
+  <p>同じ図には <b>Data class</b>（データタイプごとの Rule が入る。例えば Employee のデータタイプ）と <b>Int class</b>（SOAP、REST のコネクターなどの連携の Rule が入る）もあり、Work class と並んでいます。</p>
+  <div class="box">
+    <b>理解のポイント</b>
+    Laptop Request は IT Ticket をコピーしてから直すのではなく、<b>違いだけを書きます</b>：自分で追加するプロセス、フォーム、フィールドです。承認のプロセスや標準的な情報のフォームは書き直さず、IT Ticket からそのまま継承します。これは <a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t1-5">26 の 1.5</a> の「上の層には違いのあるいくつかの Rule だけを置く」と同じ考え方で、Layer がクラスに変わっただけです。
+  </div>
+
+  <h3 id="t4-3">4.3 クラス階層の 7 つのグループ</h3>
+  <p>クラスは層に分かれて何段もの<b>クラス階層（class hierarchy）</b>に並び、<b>いちばん具体的</b>なものから<b>いちばん汎用的</b>なものへと続きます。クラス階層は、開発者がアプリケーションの中でどの Rule を再利用できるかを決めます：<b>クラス階層を通じて届く Rule は使え、届かない Rule は使えません</b>。実行時に Rule を探すとき、プラットフォームは<b>いちばん具体的なクラスから始めて、だんだん汎用的なクラスへと広げていきます</b>。</p>
+  <h4>クラス名がそのまま位置を表す</h4>
+  <p>どのクラスの名前も、階層の中での位置を示しています。<b>ハイフン（-）が各段を区切ります</b>。<code>TGB-IT-Work</code> は <code>TGB-IT</code> の子クラスで、<code>TGB-IT</code> はさらに <code>TGB</code> の子クラスです。この決まりが 5.1 の pattern inheritance の土台です。</p>
+  <h4>7 つのグループ、具体から汎用へ</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:22%">グループ</th><th>何が入るか</th><th style="width:30%">例 / 説明</th></tr>
+    <tr><td>1</td><td><b>Case Type classes</b></td><td>1 つの具体的なケースタイプを表す。その Rule は<b>このケースタイプだけのもの</b>で、組織のほかの場所では再利用できない</td><td>経費の申請、自動車保険の保険金請求</td></tr>
+    <tr><td>2</td><td><b>Work classes</b></td><td>アプリケーションのすべてのケースタイプが入る。どのケースタイプも、どれかの Work クラスの下にある。Integration と Data のクラスは階層のどの段にも現れうるが、<b>Work クラスはふつう 3 つの中でいちばん具体的</b></td><td><code>TGB-IT-Work</code></td></tr>
+    <tr><td>3</td><td><b>Application classes</b></td><td>Application Layer：1 つのアプリケーションに必要な work、integration、data のクラスで、それらのクラスの間で共通の Rule を共有できるようにする</td><td><code>TGB-IT</code></td></tr>
+    <tr><td>4</td><td><b>Div / Unit classes</b></td><td>Division の層には事業部の work、data、integration のクラスが入る。<b>任意の</b> Unit の層には、もっと小さな単位のものが入る。<b>必要なときだけ作る</b></td><td>IT 部門全体で共有する承認のプロセス。オーストラリアの従業員だけに効く出張の方針</td></tr>
+    <tr><td>5</td><td><b>Organization classes</b></td><td>企業全体のすべてのアプリケーションのクラス。<b>組織全体で共通の data と integration のクラス</b>をよく置く</td><td><code>TGB</code></td></tr>
+    <tr><td>6</td><td><b>Other application classes</b></td><td>ほかのアプリケーションから来るクラス。例えば業界向けの Pega アプリケーションで、<b>framework layer</b> と呼ばれることもある。汎用のチケット管理のアプリケーションを土台にして、さまざまな IT チケットの種類にカスタマイズする。<b>任意</b>で、経験のある開発者がプロジェクトごとに決める</td><td>Pega の業界向けアプリケーション</td></tr>
+    <tr><td>7</td><td><b>Base classes</b></td><td>Pega Platform に付いてきて、ケースの処理の基本の機能を提供する</td><td>「誰がこのケースを作ったか」「アサインメントの完了にどれだけかかったか」を記録するデータ項目</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>原ページの Note</b>
+    組織の再利用の要求を満たすため、<b>Lead System Architect（LSA）とプロジェクトの責任者は、ふつう作業を始める前にクラス階層を設計しておきます</b>。System Architect としてのあなたは、決められた階層の中で Rule を作ることが多いですが、その階層を読めなければなりません。
+  </div>
+  <div class="box tip">
+    <b>7 つのグループと 26 の 4 つの層を対応させる</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t1-5">26 の 1.5</a> で Situational Layer Cake を扱ったときは Enterprise / Division / Application / Implementation の 4 つの名前を使いましたが、このページの 7 つのグループは同じ構造をクラス名の視点から見たものです：Organization classes ≈ Enterprise Layer、Div / Unit classes = Division Layer、Application classes + Work classes + Case Type classes を合わせたものが Application と Implementation の層の内容、Other application classes（framework）は built on される側のモジュールのアプリケーション、Base classes はプラットフォームの土台です。26 のページの紫の補足枠にあった対照を、このページの原文がそのまま示しています。
+  </div>
+
+  <h3 id="t4-q">4.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. アプリケーションの 3 種類のクラスには、それぞれどんな Rule が入りますか？REST のコネクターはどの種類に属しますか？</summary>
+    <div class="ans">Work クラスにはケースをどう処理するかの Rule（プロセス、データ項目、UI）、Integration クラスには外部のシステムとやり取りする Rule、Data クラスにはデータタイプの Rule が入ります。REST のコネクターは <b>Integration クラス</b>に属します。</div></details>
+  <details class="quiz"><summary>Q2. Laptop Request は IT Ticket の子のケースタイプです。IT Ticket の承認のプロセスを使えますか？書き直す必要はありますか？</summary>
+    <div class="ans">使えます。<b>継承</b>でそのまま使え、書き直す必要はありません。子クラスは親クラスで定められたどの Rule も再利用できます。Laptop Request は自分だけの部分（ノートパソコンの構成のプロセス、フォーム、フィールド）だけを書けば済みます。</div></details>
+  <details class="quiz"><summary>Q3. <code>TGB-IT-Work</code> というクラス名から何がわかりますか？</summary>
+    <div class="ans">ハイフンが段を区切っています：これは <code>TGB-IT</code> の子クラスで、<code>TGB-IT</code> は <code>TGB</code> の子クラスです。TGB が組織のレベル、TGB-IT がアプリケーションのレベル、TGB-IT-Work が Work クラスです。</div></details>
+  <details class="quiz"><summary>Q4. Case Type class の Rule は、組織のほかの場所で再利用できますか？</summary>
+    <div class="ans">できません。Case Type class の Rule は<b>そのケースタイプだけのもの</b>です。再利用したいなら、Rule をもっと上の段のクラス（work、application、division、organization）に置く必要があります。</div></details>
+  <details class="quiz"><summary>Q5. Division の層と Unit の層はいつ作りますか？クラス階層の設計は誰が受け持ちますか？</summary>
+    <div class="ans"><b>必要なときだけ</b>作ります。例えば IT 部門全体で共有する承認のプロセス（Division）、ある地域の従業員だけに効く方針（Unit）。クラス階層はふつう、<b>LSA とプロジェクトの責任者</b>が作業を始める前に設計します。</div></details>
+</section>
+
+<!-- ================= 5. Rule reuse through inheritance ================= -->
+<section class="topic" id="t5">
+  <h2>5. Rule reuse through inheritance <span class="en">継承による Rule の再利用</span></h2>
+  <div class="meta">Topic 5 に対応 · 約 10 分 · 原ページの小見出し：Pattern inheritance / Directed inheritance / Inheritance and Rule reuse · 原ページの形式：本文 + + アイコンのインタラクティブな図 2 枚
+    <a href="https://academy.pega.com/topic/rule-reuse-through-inheritance/v7/in/96211/72701" target="_blank">原ページ ↗</a></div>
+
+  <p><b>継承（inheritance）</b>によって、アプリケーションはすでにある Rule をほかのケースやアプリケーションのために再利用でき、<b>品質を犠牲にせずに開発とテストの時間を減らせます</b>。作業を始める前に、ある Rule がどれくらい再利用できるかを見極め、それからクラスと Ruleset の階層のどの段に置くかを決めます。Pega には 2 つの継承のしかたがあります。</p>
+
+  <h3 id="t5-1">5.1 Pattern inheritance：名前で探す</h3>
+  <p><b>Pattern inheritance（パターン継承）は自動です。</b><b>すでにあるクラス名の構造</b>を使って、どの Rule を再利用できるかを決めます：<b>クラス名の接頭辞が共通する</b>クラスを探します。Rule は、事業部や組織全体での適用範囲を表すように上の段にまとめられているので、pattern inheritance が後押しするのは<b>業務上の適合性（business suitability）</b>による再利用です。原ページの例：事業部のレベルで定めた「保険金請求の支払い処理」の Rule は、その事業部の下のどの保険金請求の部門でも再利用できます。</p>
+  <p>原ページの図は保険会社 ABCIns と、その 2 つの事業部です：</p>
+  <div class="hier">
+    <div class="lvl stage"><div class="t">ABCIns</div><div class="d">組織のレベルの親クラス</div></div>
+    <div class="lvl process"><div class="t">ABCIns-Consumer　｜　ABCIns-Business</div><div class="d">2 つの事業部で、どちらも ABCIns の子クラス</div></div>
+    <div class="lvl step"><div class="t">ABCIns-Consumer-PolicyProcessing　｜　ABCIns-Business-PolicyProcessing</div><div class="d">それぞれの保険契約の処理のアプリケーションで、それぞれ 1 つ上の段の子クラス</div></div>
+  </div>
+  <p><code>ABCIns-Consumer-PolicyProcessing</code> である Rule が見つからないときは、最後の部分を取って <code>ABCIns-Consumer</code> で探し、それでもなければさらに 1 つ取って <code>ABCIns</code> で探します。<b>設定は何も要らず、すべて名前の中のハイフンで決まります。</b>これが 4.3 の「クラス名がそのまま位置を表す」の使いどころです。</p>
+
+  <h3 id="t5-2">5.2 Directed inheritance：指名して探す</h3>
+  <p><b>Directed inheritance（指定継承）</b>は、<b>親クラスを明示的に指定する</b>継承で、<b>クラスの Rule のフォーム</b>に書きます。これを使って、<b>業務のクラス階層の外</b>にある Rule を再利用します：Pega のプラットフォームの標準の Rule や、ほかのアプリケーションの Rule です。Rule は「すべてのケースに当てはまるか、ある種類のケースに当てはまるか」でまとめられるので、directed inheritance が後押しするのは<b>機能上の適合性（functional suitability）</b>による再利用です。原ページの例：ある Rule は自動車保険のアプリケーションだけに限ることもでき、自動車保険、火災保険、海上保険のすべての実装に当てはめることもできます。</p>
+  <p>大事な働き：<b>directed inheritance は、アプリケーションのクラスに Pega の標準クラス（<code>Work-</code>、<code>Data-</code> など）の Rule を継承させる唯一の方法です</b>。<code>TGB-IT-Work</code> と <code>Work-</code> には共通の接頭辞がないので、pattern inheritance ではいつまでたってもたどり着けません。</p>
+  <div class="two">
+    <div class="card">
+      <h4>原ページの例</h4>
+      <p>TGB には IT のアプリケーション（Ticket のケース）と経理のアプリケーション（Purchase Request のケース）があります。どちらのケースも、作成者を記録するのにプロパティ <code>.pxCreateOpName</code> を使います。このプロパティは <code>Work-Cover</code> クラスで定められていて、2 つのケースは <b>directed inheritance</b> でそれを継承しています。</p>
+    </div>
+    <div class="card">
+      <h4>原ページの Note</h4>
+      <p>再利用が見込まれる Rule は<b>もっと上の親クラスに置き</b>、重複を避けます。すでにある Rule に似た新しい Rule を作るときは、いくつものバージョンをコピーするのではなく、<b>パラメーター付きの 1 つにリファクタリング</b>します（1.4 のパラメーター化）。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>05 / 25 とのつながり</b>
+    GoGoRoad で「Case ID」「作成日時」「作成者」といったフィールドを定めたことはありませんが、どのケースにもあります。これらは <code>Work-</code> 系の基本クラスのプロパティ（<code>pyID</code>、<code>pxCreateDateTime</code>、<code>pxCreateOpName</code>）で、GoGoRoad の Work クラスが directed inheritance で受け取ったものです。4.3 の 7 つ目のグループ Base classes の「誰がケースを作ったかを記録する」は、これらのことです。
+  </div>
+
+  <h3 id="t5-3">5.3 2 つの継承はどう組み合わさって探すか</h3>
+  <p>実行時に継承で Rule を探す順番は、原ページにとても正確に書かれていて、試験でよく問われます：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① まず pattern</div><div class="who">今のクラスから出発</div><ul><li>クラス名の接頭辞に沿って、1 段ずつ親クラスへと上がって探す</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">② 次に directed</div><div class="who">pattern で最後まで行っても見つからない</div><ul><li>クラスの Rule のフォームで指定された directed の親クラスへ飛ぶ</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 新しい起点で再び pattern</div><div class="who">directed の親クラスで ① を繰り返す</div><ul><li>①② を <code>@baseclass</code> まで繰り返す</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ それでも見つからない</div><div class="who">@baseclass にもない</div><ul><li>プラットフォームがエラーを出す</li></ul></div>
+  </div>
+  <p><b><code>@baseclass</code></b> は<b>究極の基本クラス（ultimate base class）</b>と呼ばれ、クラス階層の最後のクラスです。2.4 で、新しい Ruleset には「@baseclass から直接継承するいちばん上のクラス」が要ると書いたのは、検索の連なりが最後までたどり着けるようにするためです。</p>
+  <div class="box extra">
+    <b>補足 2：原ページの Case ID の検索の例</b>
+    原ページは + アイコンの図で説明しています：自動車保険の保険金請求のケースが「Case ID を保存するフィールド」を参照します。このアプリケーションは汎用の保険契約管理のアプリケーションの上に作られ（built on）、汎用のアプリケーションはさらに Pega Platform の上に作られています。本文に書かれた順番で検索の道筋を補うと：<code>…-AutoClaim</code> という Case Type class から pattern で上がり、自動車保険のアプリケーションの Work クラス、アプリケーションのクラスまで探してもない。directed の親クラス、つまり汎用の保険契約のアプリケーションの Work クラスへ飛び、そこから pattern で上がってもない。さらにその directed の親クラス <code>Work-Cover</code> か <code>Work-</code> へ飛び、ここで <code>pyID</code> が見つかる。連なりの中の「飛ぶ」はどれも directed で、「登る」はどれも pattern です。図の具体的なクラス名はこのページにはなく、構造だけを示しています。
+  </div>
+  <div class="box">
+    <b>Rule resolution の全体像</b>
+    この節で扱ったのはクラスの軸です。実際の Rule resolution は同時に、2.3 の Ruleset stack（同じクラスの同じ名前の Rule は、スタックの上のバージョンが優先）、Rule が使える状態か（Availability）、Circumstance（状況）などの条件を満たしているかも見ます。これらは SSA のルートで深く扱い、CSA で求められるのは 2 つの継承 + 検索の順番だけです。
+  </div>
+
+  <h3 id="t5-q">5.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Pattern inheritance は何で親クラスを判断しますか？設定は必要ですか？</summary>
+    <div class="ans"><b>クラス名の接頭辞</b>です：最後のハイフンの後ろを取った部分が親クラスです。<b>自動</b>で、設定は要りません。</div></details>
+  <details class="quiz"><summary>Q2. Directed inheritance はどこで設定しますか？主に何のために使いますか？</summary>
+    <div class="ans"><b>クラスの Rule のフォーム</b>で親クラスを明示的に指定します。業務のクラス階層の外の Rule、つまり Pega の標準クラス（<code>Work-</code>、<code>Data-</code>）やほかのアプリケーションの Rule を再利用するために使います。Pega の標準の Rule を継承する唯一の方法です。</div></details>
+  <details class="quiz"><summary>Q3. 2 つの継承は、それぞれどんな適合性による再利用を後押ししますか？</summary>
+    <div class="ans">Pattern：<b>業務上の適合性</b>（事業部や組織でまとめる）。Directed：<b>機能上の適合性</b>（すべてのケースに当てはまるか、ある種類のケースに当てはまるかでまとめる）。</div></details>
+  <details class="quiz"><summary>Q4. 実行時に Rule を探す順番は何ですか？見つからないときの終点はどこですか？</summary>
+    <div class="ans">まず pattern で上がり、最後まで行っても見つからなければ directed の親クラスへ飛び、そこを起点に再び pattern で上がります。これを <code>@baseclass</code>（究極の基本クラス）まで繰り返します。@baseclass にもなければ<b>エラー</b>になります。</div></details>
+  <details class="quiz"><summary>Q5. Ticket のケースにも Purchase Request のケースにも <code>.pxCreateOpName</code> がありますが、どちらのアプリケーションもそれを定めていません。どこから来たのですか？</summary>
+    <div class="ans"><code>Work-Cover</code> クラスで定められていて、2 つのケースは <b>directed inheritance</b> で継承しています。</div></details>
+</section>
+
+<!-- ================= 6. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>6. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td><b>Rule</b></td><td>ルール</td><td>アプリケーションの基本の部品で、ケースの動きを定める。プラットフォームはこれをもとにコードを生成する</td></tr>
+    <tr><td><b>Rule Type</b></td><td>ルールタイプ</td><td>Rule のテンプレートで、どの種類の動きを表すかを決める（Flow、Property、Section など）</td></tr>
+    <tr><td><b>Versioning / Delegation / Reuse</b></td><td>バージョン管理 / 委任 / 再利用</td><td>モジュール化の 3 つの利点</td></tr>
+    <tr><td><b>Parametrization</b></td><td>パラメーター化</td><td>パラメーターで Rule のロジックを動かし、重複を減らす</td></tr>
+    <tr><td><b>Ruleset</b></td><td>ルールセット</td><td>Rule をまとめて配るグループ。歌とアルバム</td></tr>
+    <tr><td><b>Ruleset version</b></td><td>ルールセットのバージョン</td><td>Major-Minor-Patch。例えば 01-02-03。古いバージョンはロックし、新しいバージョンはロック解除</td></tr>
+    <tr><td><b>Ruleset stack</b></td><td>ルールセットスタック</td><td>アプリケーションの Ruleset の順番で、探す順番を決める。アプリケーションのバージョンごとに独自のものがある</td></tr>
+    <tr><td><b>Record</b></td><td>レコード</td><td>Dev Studio で Rule、Property などのオブジェクトをまとめて呼ぶ言葉</td></tr>
+    <tr><td><b>New Record form</b></td><td>新規レコードのフォーム</td><td>4 つの要素：Rule Type / Ruleset / Apply to / Label</td></tr>
+    <tr><td><b>Rule resolution</b></td><td>ルールの解決</td><td>実行時にどの Rule を動かすべきかを決める過程</td></tr>
+    <tr><td><b>Instance key（.pzInsKey）</b></td><td>インスタンスキー</td><td>Rule Type の内部名 + クラス + 識別子 + GMT のタイムスタンプ</td></tr>
+    <tr><td><b>Class</b></td><td>クラス</td><td>再利用性に応じて Rule をまとめる入れ物</td></tr>
+    <tr><td><b>Work / Integration / Data class</b></td><td>Work クラス / Integration クラス / Data クラス</td><td>ケースの処理 / 外部との連携 / データタイプの定義</td></tr>
+    <tr><td><b>Parent / Child class</b></td><td>親クラス / 子クラス</td><td>子クラスは親クラスのすべての Rule を継承する</td></tr>
+    <tr><td><b>Class hierarchy</b></td><td>クラス階層</td><td>具体から汎用への何段もの構造。クラス名のハイフンが位置を表す</td></tr>
+    <tr><td><b>Framework layer</b></td><td>フレームワーク層</td><td>ほかのアプリケーションのクラスで、カスタマイズの土台になる。任意</td></tr>
+    <tr><td><b>Pattern inheritance</b></td><td>パターン継承</td><td>自動で、クラス名の接頭辞で探す。業務上の適合性</td></tr>
+    <tr><td><b>Directed inheritance</b></td><td>指定継承</td><td>クラスのフォームで明示的に指定する。機能上の適合性。Work- / Data- を継承する唯一の方法</td></tr>
+    <tr><td><b>@baseclass</b></td><td>究極の基本クラス</td><td>クラス階層の最後の行き先で、そこでも見つからなければエラー</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Rule Type vs Class</h4>
+      <p>Rule Type は「<b>それがどの種類のものか</b>」（Flow か Property か）に答え、Class は「<b>それが誰のものか</b>」（どのケースタイプ / アプリケーション / 組織に貼られているか）に答えます。1 つの Rule は両方を持っていて、概要の図の 2 つの別々の座標です。</p>
+    </div>
+    <div class="card">
+      <h4>Ruleset のバージョン番号 vs 製品のバージョン番号</h4>
+      <p>Ruleset：<code>01-02-03</code>、ハイフン、Major-Minor-Patch で、01 から数える。Pega Infinity の製品：<code>26.1.1</code>、ピリオド、Year.Minor.Patch。'26 に付いてくる Ruleset は <code>08-26-02</code>。</p>
+    </div>
+    <div class="card">
+      <h4>Pattern vs Directed</h4>
+      <p>Pattern は<b>自動</b>で、<b>名前</b>で決まり、業務の階層をたどり、先に探されます。Directed は<b>手で設定</b>し、<b>クラスのフォーム</b>で決まり、業務の階層の外の Work- / Data- やほかのアプリケーションへ飛び出し、pattern が最後まで行ってから出番が来ます。</p>
+    </div>
+    <div class="card">
+      <h4>Label vs Identifier</h4>
+      <p>Label は人が見るための名前で、空白を含められます。Identifier はシステムの識別子で、Label から空白を取って作られ、インスタンスキーに入ります。Save As のときに変えるべきなのは Identifier（または Class / Ruleset）で、Label を変えても数に入りません。</p>
+    </div>
+    <div class="card">
+      <h4>Work class vs Case Type class</h4>
+      <p>Work class は<b>すべてのケースタイプを入れる</b>入れ物（<code>TGB-IT-Work</code>）で、Case Type class は<b>ある 1 つの</b>ケースタイプ（<code>TGB-IT-Work-Ticket</code>）です。後者の Rule はほかのケースタイプから再利用できません。再利用したいなら Work class へ上げます。</p>
+    </div>
+    <div class="card">
+      <h4>App Studio で作る vs Dev Studio で作る</h4>
+      <p>App Studio で作る：自動で、既定値付きで、Application Rules Layer に入り、ほとんどが自動で relevant record になる。Dev Studio で作る：4 つの要素を自分で入力し、もっと上の段のクラスや共有の Ruleset に置ける。App Studio に戻すには手で relevant record の印を付ける必要がある。ベストプラクティスは、<b>App Studio で作れるものは App Studio で作る</b>ことです。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 7. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>7. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で自作した練習問題で、場面は <b>NorthWind</b> というホテルチェーンのグループです：組織のクラスは <code>NW</code> で、客室予約（<code>NW-Booking</code>）と会員サービス（<code>NW-Loyalty</code>）の 2 つのアプリケーションがあり、客室予約には Standard Booking と Group Booking の 2 つのケースタイプがあります。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>Q1. 業務アナリストが App Studio で Standard Booking に「到着予定時刻」のフィールドを加えました。Dev Studio にはどんな Rule が増えましたか？どのクラスに貼られていますか？</summary>
+    <div class="ans"><b>Property</b> の Rule が 1 つ増え、applies to は Standard Booking の Case Type class で、おおよそ <code>NW-Booking-Work-StandardBooking</code> です。App Studio が自動で作り、Application Rules Layer に入ります。</div></details>
+  <details class="quiz"><summary>Q2. 客室予約のアプリケーションが本番に出たときの Ruleset は <code>Booking:01-01-04</code> でした。今度「複数の部屋のまとめ予約」の機能を加えますが、これは段階的な機能強化です。新しいバージョン番号は何にすべきですか？古いバージョンはどう扱いますか？</summary>
+    <div class="ans">新しい<b>マイナーバージョン</b> <code>Booking:01-02-01</code> を作ります（Minor を 1 つ上げ、Patch は 01 に戻す）。古いバージョン 01-01-04 は<b>ロック</b>します。バグの修正だけなら 01-01-05、アプリケーションをまったく新しい事業に広げるならメジャーバージョンを上げて 02-01-01 です。</div></details>
+  <details class="quiz"><summary>Q3. 会員サービスのアプリケーションで、客室予約の「宿泊客の身分証明書のチェック」の Validate Rule をそのまま再利用したいと考えています。この Rule は今 <code>NW-Booking-Work</code> に貼られています。そのまま使えますか？どうすべきですか？</summary>
+    <div class="ans">使えません。<code>NW-Loyalty</code> と <code>NW-Booking-Work</code> には接頭辞の関係がないので、pattern では見つかりません。directed を設定すれば別ですが、それは 2 つの業務アプリケーションを固く結び付けてしまいます。正しいやり方：この Rule を<b>組織のレベルのクラス <code>NW</code> へ上げ</b>（または NW のレベルの Data クラスへ）、共有の Ruleset に入れれば、2 つのアプリケーションはどちらも pattern inheritance で受け取れます。</div></details>
+  <details class="quiz"><summary>Q4. Group Booking は Standard Booking の子のケースタイプです。Standard Booking には「確認メール」の Correspondence があり、Group Booking にもほとんど同じメールが必要ですが、冒頭に団体番号が 1 行多く入るだけです。いちばん手間がかからず、決まりにも合うやり方は何ですか？</summary>
+    <div class="ans">コピーは作りません。Group Booking は<b>継承</b>によって、すでに親クラスのメールの Rule を使えます。どうしても違いが必要なら、<b>メールの Rule をパラメーター化</b>し（団体番号をパラメーターにして、空なら表示しない）、Rule を 1 つのままにします。これは 1.4 のパラメーター化の Note と 5.2 の Note をそのまま当てはめたものです。</div></details>
+  <details class="quiz"><summary>Q5. 運営部は「何日前までなら無料でキャンセルできるか」の日数を自分で調整したく、毎回開発に頼みたくありません。モジュール化のどの利点を使いますか？この Rule はどの Rule Type である可能性がいちばん高いですか？</summary>
+    <div class="ans"><b>Delegation</b>：この Rule を運営部に委任します。いちばん可能性が高いのは <b>Decision Table</b>（客室の種類や会員のランクごとに違う日数を返す）か When Rule です。32 のモジュールで Decision Table の委任の選択肢を扱います。</div></details>
+  <details class="quiz"><summary>Q6. 開発者が Dev Studio の上部バーの Create メニューから SLA を新しく作ります。New Record フォームのどの項目を自分で入力する必要があり、App Explorer から作れば不要になりますか？</summary>
+    <div class="ans"><b>Apply to（Class）</b>です。Create メニューであらかじめ入力されるのは Rule Type、アプリケーションのコンテキスト、Ruleset だけです。App Explorer はあるクラスのノードで新しく作るので、Class も入力済みになります。</div></details>
+  <details class="quiz"><summary>Q7. ある SLA の instance key は <code>RULE-OBJ-SERVICELEVEL NW-BOOKING-WORK-GROUPBOOKING GROUPAPPROVAL #20260315T081200.000 GMT</code> です。ここからどの 4 つの情報が読み取れますか？</summary>
+    <div class="ans">Rule Type の内部名 RULE-OBJ-SERVICELEVEL（SLA）、applies to class は NW-Booking-Work-GroupBooking、識別子は GroupApproval、作成日時は 2026 年 3 月 15 日 08:12:00 GMT。</div></details>
+  <details class="quiz"><summary>Q8. どの Booking のケースにも <code>pxCreateDateTime</code>（作成日時）がありますが、NorthWind の開発者はそれを作ったことがありません。Group Booking のケースは実行時にどうやってこのプロパティを見つけますか？順番に答えてください。</summary>
+    <div class="ans"><code>NW-Booking-Work-GroupBooking</code> から pattern で上がります：<code>NW-Booking-Work</code> → <code>NW-Booking</code> → <code>NW</code> と探してもない。<code>NW-Booking-Work</code>（またはもっと上）のクラスのフォームで directed に指定された親クラス、<code>Work-</code> 系の基本クラスへ飛び、そこで見つかります。まず pattern、次に directed、そしてまた pattern。</div></details>
+  <details class="quiz"><summary>Q9. チームは共有の Ruleset に <code>NW_Common-Rules</code> という名前を付けようとしています。何が問題ですか？決まりに合う名前を 1 つ挙げてください。</summary>
+    <div class="ans">アンダースコアとハイフンを含んでいるので、<b>システムが保存させません</b>。決まりに合う書き方は、例えば <code>NorthWindCommon</code>：空白なし、特殊文字なし、Pega で始まらない、32 文字以内、会社と用途がわかる。</div></details>
+  <details class="quiz"><summary>Q10. 次のうち正しいのはどれですか？A. Data クラスは Application の層にしか現れない。B. Case Type class の Rule は、同じアプリケーションのほかのケースタイプから再利用できる。C. Work クラスはふつう 3 種類のクラスの中でいちばん具体的である。D. Division の層はどのアプリケーションにも必ずある。</summary>
+    <div class="ans"><b>C</b> です。A は誤り：Integration と Data のクラスは階層のどの段にも現れます。B は誤り：Case Type class の Rule はそのケースタイプだけのものです。D は誤り：Division / Unit の層は必要なときだけ作ります。</div></details>
+</section>
+
+<!-- ================= 8. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>8. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html">28. Module "Promoting rule reuse with relevant records"</a>（1 Topic、15 min）。このページの 3.4 で、Dev Studio で Rule を作るときに「App Studio のユーザーが使えるようにする選択肢があることもある」と書きましたが、28 のモジュール全体がこの選択肢、relevant record を扱います。</li>
+    <li><b>ルートの前の項目</b>：<a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26. Module "Modular architecture and enterprise reuse"</a>。26 は「なぜ層に分けるのか」を扱い、このページは「層は Pega ではクラスと呼ばれ、どう名前を付け、どう継承するか」を扱います。26 の 1.5 の補足枠にあった 2 組の層の名前の対照は、このページの 4.3 の原文が答えを示しています。</li>
+    <li><b>このページで展開したこれまでのノート</b>：
+      <a href="01.Low-code-defined.ja.html#t3-4">01 の 3.4「モジュール型の設計：ルールとレイヤー」</a>（そこでは 3 つの段落、このページでは 5 つの Topic）、
+      <a href="10.The-Data-Model.ja.html#t3-4">10 の 3.4「3 つの既定のデータページ」</a>（このページの 3.1 の表の最後の行で、データオブジェクトを作ったときに自動でできる Rule だと説明した）、
+      <a href="20.Escalating-late-work.ja.html">20. Escalating late work</a> と <a href="25.Streamlining-Case-Workflows.ja.html#t2-2">25 の 2.2</a>（どちらも「SLA Rule は Dev Studio でどんな姿か」を予告していた。このページの 3.2 から 3.4 で SLA Rule を例にした）、
+      <a href="21.Sending-emails-during-Case-processing.ja.html">21. Sending emails during Case processing</a>（そこで送ったメールが、このページの 3.3 の Note にある Correspondence Rule）。</li>
+    <li><b>後でこのページを使うモジュール</b>：<a href="30.Automating-workflow-decisions.ja.html">30. Automating workflow decisions</a>（Process diagram は、このページの 1.3 で言った Flow Rule の見え方）、<a href="32.Decision-tables-and-trees.ja.html">32. Decision tables and trees</a>（デシジョンテーブルの委任は、このページの 1.4 の Delegation の実際の操作）。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8（Business Architect v8 のルートにも入っている）。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html#t1-1">50. Challenge "Using Data Pages and Rules in branches"</a>（初めてブランチで開発する：ブランチはこのページの 2.1 の一時的な Ruleset で、2.3 のスタックのいちばん上に並ぶ。その 2.2 ではこのページの 3.2 の New Record フォームで Data Transform を作り、6.1 のマージではこのページの 2.2 で扱った行き先のバージョンを選ぶ）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating a Rule」モジュール (v6) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

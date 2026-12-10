@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automating workflow decisions</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Automating workflow decisions</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="30.Automating-workflow-decisions.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Process modeling fundamentals</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么需要 Process diagram</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 形状与颜色对照</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 怎么打开 Process Modeler</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Decision shape：让流程自己分叉</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Decision 之后的两种走法</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Flow Actions：用户在这一步能做什么</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Connector Action vs Local Action</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Automating workflow decisions</h1>
+  <div class="cn">让工作流自己做决定：Process diagram、Decision shape 与 Flow Action —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>到现在你画的 Process 都是<b>一条直线</b>：Step 1 → Step 2 → Step 3。真实业务不是这样：房龄超过某个年份要多做一项检测，低于就不用；信用分低但收入高的贷款申请要转人工。本模块引入 <b>Process diagram（流程图）</b>视图，在里面放 <b>Decision shape（决策形状）</b>让流程按条件分叉，并解释一个之前一直在用却没被点名的概念：<b>Flow Action（流程动作）</b>，也就是"用户在这一步能点哪些按钮"。</p>
+
+  <div class="box tip">
+    <b>和已有笔记的衔接</b>
+    <a href="27.Creating-a-Rule.html#t1-3">27 的 1.3</a> 那对截图（App Studio 的 Process vs Dev Studio 的 Flow Rule 流程图），右边那张就是本页的 Process diagram。<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-2">29 的 1.2</a> 说 Automation 也能在 Process Modeler 里加，本页 1.2 告诉你它们是黄色矩形。<a href="17.Designing-an-approval-Process.html#t1-5">17 的 1.5</a> 讲 Approve/Reject 批了之后、拒了之后走哪，那其实是一个内置好的 Decision；本页讲你自己画 Decision。<a href="16.Routing-Assignments-to-users.html#t1-6">16 的 1.6</a> Business logic 路由和本页的 Decision shape 用的是同一类条件，一个决定<b>给谁</b>，一个决定<b>走哪</b>。
+  </div>
+
+  <h3 style="margin-top:18px">学完本模块你应该能够</h3>
+  <ol>
+    <li>说明如何用 Process diagram 表达业务需求，建模复杂业务流程。</li>
+    <li>描述如何加入 Decision shape 让复杂流程的路径自动化。</li>
+    <li>说明 Process 里 Flow action 的用途。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/automating-workflow-decisions/v7/in/96211" target="_blank">Module: Automating workflow decisions (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Process modeling fundamentals</td><td><a href="https://academy.pega.com/topic/process-modeling-fundamentals/v1/in/96211/102556" target="_blank">Topic: Process modeling fundamentals (v1)</a>（小节：Process diagrams / Accessing Process diagrams / Decision shapes / Flow Actions）</td><td>15 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：一个带 Decision 的 Process diagram</h3>
+  <p>用原页面的信用检查例子。绿圆开始、红圆结束，中间一个橙色菱形把流程分成两条。</p>
+  <div class="flow">
+    <div class="st" style="background:#2b8a3e"><div class="name">● Start</div><div class="who">绿色圆</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">Collect applicant info</div><div class="who">绿色矩形 · Assignment</div><ul><li>用户填表</li><li>Flow Action：Submit</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">◆ Credit score ≥ 700?</div><div class="who">橙色菱形 · Decision</div><ul><li>Yes → 直接放款</li><li>No → 人工评估</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#1971c2"><div class="name">Approve/Reject</div><div class="who">蓝色矩形 · Subprocess</div><ul><li>只有 No 分支走这里</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e8b923;color:#222"><div class="name">Send email</div><div class="who">黄色矩形 · Automation</div></div>
+    <div class="arrow">→</div>
+    <div class="st res" style="background:#c92a2a"><div class="name">● End</div><div class="who">红色圆</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">颜色对应关系是原页面正文写明的，见 1.2。这张图的具体分支内容是本页按原页面"credit check process"例子补的。</p>
+
+  <div class="box">
+    <b>关于本页标注</b>
+    原页面一个 Topic，正文完整，抓不到的有：Lifecycle 与 Process diagram 的拖动竖线对比图（1.1 按正文描述）、Configure Process 图标位置截图（1.3 按 App Studio 实际界面补写为补充一）、信用检查流程的加号图（1.4 按正文补写为补充二）、Assistance Request Create Stage 的 Process diagram 截图（1.6 按 05 号里搭的流程推断）。原页面三处"对认证考试很重要"的延伸 Topic（Configuring complex Processes、Process Shapes、Flow Actions）需登录才有链接，本页未抓，正文已覆盖它们的核心概念。
+  </div>
+</header>
+
+<!-- ================= 1. Process modeling fundamentals ================= -->
+<section class="topic" id="t1">
+  <h2>1. Process modeling fundamentals <span class="en">流程建模基础</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Process diagrams / Accessing Process diagrams / Decision shapes / Flow Actions · 原页面形式：正文 + 拖动竖线对比图 + 加号交互图 + 两张截图
+    <a href="https://academy.pega.com/topic/process-modeling-fundamentals/v1/in/96211/102556" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么需要 Process diagram</h3>
+  <p>Pega 对 <b>Process</b> 的定义：<b>一系列预期按逻辑顺序依次发生的 Step</b>。但业务流程<b>经常不按顺序走</b>。所以 Pega 引入 <b>Process diagram（流程图）</b>的概念，让你做高级配置，<b>控制 Process 走向结案的路径</b>。</p>
+  <p>两个视图的关系：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Case Lifecycle designer 里的 Process</h4>
+      <p>Step 按<b>典型的顺序</b>排成一列。适合表达"正常情况下依次做什么"。你在 02 / 05 / 25 里一直用的就是它。</p>
+    </div>
+    <div class="card">
+      <h4>Process Modeler 里的 Process diagram</h4>
+      <p>用<b>图形形状 + 连接线（connector）</b>定义事件顺序。同一个 Process，多了分叉、跳转、自动步骤的能力。要让 Step <b>偏离</b>逻辑顺序，就在这里加形状。</p>
+    </div>
+  </div>
+  <p>形状和连线取决于<b>组成 Process 的 Step 类型</b>和<b>它们的先后顺序</b>。原页面的对比图左边是 Lifecycle 里一列 Step，右边是同一个 Process 的流程图，一一对应。</p>
+  <div class="box tip">
+    <b>和 27 的衔接</b>
+    Process diagram 就是 <a href="27.Creating-a-Rule.html#t1-3">27 的 1.3</a> 说的 <b>Flow Rule</b>。App Studio 的 Process Modeler 是编辑这条 Flow Rule 的简化界面，Dev Studio 里打开同一条 Flow Rule 能看到更多形状类型。
+  </div>
+
+  <h3 id="t1-2">1.2 形状与颜色对照</h3>
+  <p>Lifecycle 里每种 Step 有自己的图标和颜色，Process diagram 里每种形状也有对应的颜色和外形。原页面写明了这几组，考试会考"蓝色矩形是什么"：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Lifecycle 里</th><th style="width:26%">Process diagram 里</th><th>含义</th></tr>
+    <tr><td>—</td><td><b>绿色圆</b> Start</td><td>每个 Process diagram 默认都有</td></tr>
+    <tr><td>—</td><td><b>红色圆</b> End</td><td>每个 Process diagram 默认都有</td></tr>
+    <tr><td>绿色剪贴板 <b>Collect information</b></td><td><b>绿色矩形</b> Assignment</td><td>要人做的一步</td></tr>
+    <tr><td><b>Approve/Reject</b> Step</td><td><b>蓝色矩形</b> Subprocess</td><td>子流程：内部还有自己的流程</td></tr>
+    <tr><td><b>Automations</b>（Create Case、Send email、Change Stage 等）</td><td><b>黄色矩形</b> Automation shape</td><td><a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 18 个形状</a></td></tr>
+    <tr><td>Lifecycle 里没有</td><td><b>橙色菱形</b> Decision shape</td><td>本页主角，只能在 Process diagram 里加</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>记法</b>
+    绿=人（Assignment）、蓝=子流程、黄=机器（Automation）、橙菱=分叉。Start 绿 End 红像红绿灯。
+  </div>
+
+  <h3 id="t1-3">1.3 怎么打开 Process Modeler</h3>
+  <p>在 Case Lifecycle 里，点某个 Process 上的 <b>Configure Process</b> 图标，就打开 <b>Process Modeler</b>，在里面添加、编辑、删除 Process diagram 的形状。</p>
+  <div class="box extra">
+    <b>补充一：图标在哪</b>
+    原页面是一张截图。按 App Studio '25 的实际界面：鼠标悬停在 Lifecycle 里某个 Process 的<b>名称条</b>上，名称右侧会出现几个小图标，其中一个流程图样式的图标（方块加连线）就是 <b>Configure Process</b>；点它右侧打开 Process Modeler 面板，画布上是这个 Process 的流程图，顶部有 <span class="kbd">Add</span> 按钮（下拉里有 Collect information、Approve/Reject、Automations、<b>Decision</b> 等），右侧是选中形状的属性面板。改完点 <span class="kbd">Save</span>，回到 Lifecycle 视图时 Step 列表会按流程图重新排。
+  </div>
+
+  <h3 id="t1-4">1.4 Decision shape：让流程自己分叉</h3>
+  <p>Pega 能建模需要<b>分支或跳过某一步</b>的复杂 Case Lifecycle。原页面两个例子：</p>
+  <div class="two">
+    <div class="card">
+      <h4>例一：铅漆检测</h4>
+      <p>房子<b>超过</b>某个年龄，必须做铅漆检测；<b>低于</b>就不用。同一个流程，有的 Case 多走一步，有的不走。</p>
+    </div>
+    <div class="card">
+      <h4>例二：贷款审核</h4>
+      <p>信用分低、但收入高、背景调查通过的申请人，可能需要<b>贷款专员</b>评估其他无法自动化的因素。自动化能判的自动判，判不了的才给人。</p>
+    </div>
+  </div>
+  <p>把这些复杂决定按业务逻辑自动化，<b>让用户专注于需要人类专业判断的决定</b>。<b>Decision shape（决策形状）</b>是自动化复杂决定的基础：它给 Process diagram 加一条<b>支持多个结果的条件路径</b>。Decision shape 配置成<b>按业务逻辑或一组条件自动推进</b> Process。</p>
+  <div class="box extra">
+    <b>补充二：信用检查流程的加号图大概是什么</b>
+    原页面用一张加号图演示 credit check process。按正文结构补写：① Start；② Assignment "Collect applicant information"（绿）；③ Decision "Check credit score"（橙菱形），配置方式在 App Studio 里是选一个<b>条件</b>（When 条件、字段比较，或引用一张决策表，后者见 <a href="32.Decision-tables-and-trees.html#t1-4">32 的 1.4</a>）；④ 菱形引出两条连接线，每条线上标着结果名（如 Approved / Needs review）；⑤ Approved 那条直接连到 Automation "Send approval email"（黄）；⑥ Needs review 连到 Subprocess "Loan officer review"（蓝，内部是 Approve/Reject）；⑦ 两条线最终汇到 End。Decision 的每个可能结果<b>必须有一条出线</b>，否则保存报错。
+  </div>
+  <div class="box tip">
+    <b>和 16 / 17 的衔接</b>
+    <a href="16.Routing-Assignments-to-users.html#t1-6">16 的 1.6</a> Business logic 路由：按条件决定<b>给谁</b>。本页 Decision shape：按条件决定<b>走哪条路</b>。两者的条件写法一样（字段比较、And / Or），只是作用对象不同。<a href="17.Designing-an-approval-Process.html">17</a> 的 Approve/Reject 本身就内置了一个二选一 Decision（批 / 拒），所以在 Process diagram 里它是蓝色 Subprocess 而不是橙色菱形。
+  </div>
+
+  <h3 id="t1-5">1.5 Decision 之后的两种走法</h3>
+  <p>原页面说 Decision flow 有几种变体，点了两种：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">变体</th><th>做法</th><th style="width:30%">例子</th></tr>
+    <tr><td><b>继续往前，但按需多走一步</b></td><td>Decision 的某个结果连到一个额外的 Step，再汇回主线；其他结果直接走主线。你决定<b>什么时候需要额外处理</b>。</td><td>铅漆检测：老房子多走一步，新房子跳过</td></tr>
+    <tr><td><b>跳到另一个 Stage</b></td><td>Decision 的某个结果连到 <b>Change Stage</b> 形状（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29</a> 的三个之一），把 Case 送到 Lifecycle 里另一个 Stage。<b>跳过一个 Stage</b>就能支持不按顺序的处理。</td><td>VIP 客户免审批直接进 Service Stage</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>预告 <a href="34.Skipping-a-Process-or-a-Stage.html">34</a></b>
+    路线第 34 项 <a href="34.Skipping-a-Process-or-a-Stage.html">Module "Skipping a Process or a Stage"</a> 讲的是另一种跳法：不在流程图里画，而是在 Stage 或 Process 上直接配"满足某条件就跳过"。本页是画出来的跳转，34 是声明式的跳过，效果相似，配置位置不同。
+  </div>
+
+  <h3 id="t1-6">1.6 Flow Actions：用户在这一步能做什么</h3>
+  <p>Process diagram 画的是<b>Process 从头到尾的路径</b>；<b>Flow Action（流程动作）</b>定义的是<b>用户在 Process 里某一步能做什么</b>。</p>
+  <p>Flow Action 控制用户执行 Assignment 时<b>怎么和表单交互</b>。原页面例子：货损索赔流程，买家可以选<b>退款</b>或<b>换货</b>。这两个选择对应两个 Flow Action，<b>需要的输入字段不同，表单显示也可能不同</b>。</p>
+  <p>在 Process 里，Flow Action 关联到两种东西之一：</p>
+  <ul>
+    <li><b>连接线（connector）</b>：形状之间的箭头。</li>
+    <li><b>Assignment 形状</b>：绿色矩形。</li>
+  </ul>
+  <p>原页面用 <b>Assistance Request 的 Create Stage</b> 那张 Process diagram 做例子，标出了哪些是连接线上的 Flow Action、哪些是 Assignment 上的。按你在 <a href="05.Building-a-Case-Life-Cycle.html#t1-3">05 的 1.3</a> 搭的流程推断：Create Stage 里有 Enter customer information、Identify location、Identify vehicle 三个 Collect information Step，每个是一个绿色 Assignment，它们之间的箭头上各挂一个 Flow Action（默认就是那个 Submit / Continue 按钮）。</p>
+  <div class="box">
+    <b>你其实一直在用 Flow Action</b>
+    每个 Collect information Step 底部的 <b>Submit</b> 按钮，就是一个 Flow Action。<a href="17.Designing-an-approval-Process.html#t1-2">17</a> 的 Approve 和 Reject 是两个 Flow Action。App Studio 帮你自动建了它们，所以之前没被点名。<a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-4">28 的 1.4</a> 清单里的 User Action (Flow actions) 就是这个东西的 Rule 类型。
+  </div>
+
+  <h3 id="t1-7">1.7 Connector Action vs Local Action</h3>
+  <p>Flow Action 分两种，这是本 Topic 最常考的区分：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%"></th><th style="width:40%">Connector Action 连接动作</th><th>Local Action 本地动作</th></tr>
+    <tr><td><b>效果</b></td><td><b>完成</b> Assignment，Case <b>前进</b>到下一个形状</td><td><b>更新</b> Assignment，Case <b>不前进</b>，停在原地</td></tr>
+    <tr><td><b>在 Process Modeler 里配在哪</b></td><td>配成一条<b>线形状</b>（连接线）</td><td>配在 <b>Assignment 形状的属性面板</b>里</td></tr>
+    <tr><td><b>例子</b></td><td>Submit、Approve、Reject、"选退款" / "选换货"</td><td>"保存草稿"、"添加备注"、"上传附件"、"转派给同事"</td></tr>
+    <tr><td><b>数量</b></td><td>一个 Assignment 通常一到几个，每个是一条出线</td><td>可以挂很多个，用户从菜单里选</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>理解重点</b>
+    看<b>用完之后 Case 在哪</b>。点 Submit 后这一步没了，Case 到下一步，这是 Connector。点"保存草稿"后这一步还在，只是数据存了，这是 Local。同一个 Assignment 可以同时有两种：主按钮是 Connector，右上角的"…"菜单里是 Local。
+  </div>
+  <div class="box tip">
+    <b>预告 <a href="35.Adding-optional-Actions-to-a-workflow.html">35</a></b>
+    路线第 35 项 <a href="35.Adding-optional-Actions-to-a-workflow.html">Module "Adding optional Actions to a workflow"</a> 讲的 optional action，就是 Local Action 在 App Studio 里的叫法：给某一步或整个 Case 加"可选动作"，用户想用就用，不影响主流程。
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. Pega 对 Process 的定义是什么？为什么还需要 Process diagram？</summary>
+    <div class="ans">Process 是一系列预期按逻辑顺序依次发生的 Step。但业务经常不按顺序走，Process diagram 用形状和连接线做高级配置，控制流程走向结案的路径。</div></details>
+  <details class="quiz"><summary>Q2. Process diagram 里绿色矩形、蓝色矩形、黄色矩形、橙色菱形各是什么？</summary>
+    <div class="ans">绿色矩形 Assignment（Collect information）；蓝色矩形 Subprocess（如 Approve/Reject）；黄色矩形 Automation shape；橙色菱形 Decision shape。</div></details>
+  <details class="quiz"><summary>Q3. Decision shape 的作用是什么？它自动推进的依据是什么？</summary>
+    <div class="ans">给 Process diagram 加一条支持多个结果的<b>条件路径</b>。依据是<b>业务逻辑或一组条件</b>，让用户专注于需要人类判断的决定。</div></details>
+  <details class="quiz"><summary>Q4. Process diagram 和 Flow Action 分别回答什么问题？</summary>
+    <div class="ans">Process diagram：流程从头到尾<b>走哪条路</b>。Flow Action：用户在某一步<b>能做什么</b>、怎么和表单交互。</div></details>
+  <details class="quiz"><summary>Q5. Connector Action 和 Local Action 的区别？各配在 Process Modeler 的什么地方？</summary>
+    <div class="ans">Connector 完成 Assignment 并让 Case 前进，配成<b>线形状</b>；Local 只更新 Assignment 不前进，配在 <b>Assignment 形状的属性面板</b>。</div></details>
+</section>
+
+<!-- ================= 2. 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:22%">中文</th><th>一句话</th></tr>
+    <tr><td><b>Process</b></td><td>流程</td><td>预期按逻辑顺序发生的一系列 Step</td></tr>
+    <tr><td><b>Process diagram</b></td><td>流程图</td><td>用形状和连接线定义路径的 Process 视图；即 Flow Rule</td></tr>
+    <tr><td><b>Process Modeler</b></td><td>流程建模器</td><td>App Studio 里编辑 Process diagram 的工具</td></tr>
+    <tr><td><b>Configure Process</b></td><td>配置流程</td><td>Lifecycle 里打开 Process Modeler 的图标</td></tr>
+    <tr><td><b>Shape / Connector</b></td><td>形状 / 连接线</td><td>流程图的节点和箭头</td></tr>
+    <tr><td><b>Assignment shape</b></td><td>任务形状</td><td>绿色矩形，要人做的一步</td></tr>
+    <tr><td><b>Subprocess</b></td><td>子流程</td><td>蓝色矩形，内部有自己的流程，如 Approve/Reject</td></tr>
+    <tr><td><b>Decision shape</b></td><td>决策形状</td><td>橙色菱形，按条件分叉</td></tr>
+    <tr><td><b>Conditional path</b></td><td>条件路径</td><td>Decision 引出的、支持多结果的路径</td></tr>
+    <tr><td><b>Flow Action</b></td><td>流程动作</td><td>用户在某一步能做的事；Rule 类型叫 User Action</td></tr>
+    <tr><td><b>Connector Action</b></td><td>连接动作</td><td>完成 Assignment、Case 前进；配成线</td></tr>
+    <tr><td><b>Local Action</b></td><td>本地动作</td><td>更新 Assignment、Case 不动；配在 Assignment 属性里</td></tr>
+  </table>
+  </div>
+
+  <h3>易混点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Lifecycle 视图 vs Process diagram</h4>
+      <p>同一个 Process 的两个视图。Lifecycle 只能表达<b>直线顺序</b>；Process diagram 能加 <b>Decision、跳转、汇合</b>。Decision shape 只在后者里能加。</p>
+    </div>
+    <div class="card">
+      <h4>Decision shape vs Approve/Reject</h4>
+      <p>Approve/Reject 是<b>内置了二选一 Decision 的 Subprocess</b>（蓝色），结果由<b>人</b>点按钮决定；Decision shape（橙色）的结果由<b>条件</b>自动决定，可以多于两个结果。</p>
+    </div>
+    <div class="card">
+      <h4>Decision shape vs Business logic 路由</h4>
+      <p>都用条件。Decision 决定<b>走哪条路</b>；<a href="16.Routing-Assignments-to-users.html#t1-6">16</a> 的 Business logic 路由决定<b>这一步给谁</b>。</p>
+    </div>
+    <div class="card">
+      <h4>Connector Action vs Local Action</h4>
+      <p>用完之后 Case <b>前进</b>了是 Connector；<b>还停在原地</b>是 Local。Submit 是 Connector，"保存草稿"是 Local。</p>
+    </div>
+    <div class="card">
+      <h4>Flow Action vs Automation</h4>
+      <p>Flow Action 是<b>人</b>在 Assignment 上做的动作；Automation 是<b>系统</b>自己执行的形状。一个在绿色矩形上，一个本身是黄色矩形。</p>
+    </div>
+    <div class="card">
+      <h4>Change Stage 形状 vs 34 的 Skip 条件</h4>
+      <p>本页是在流程图里<b>画一个 Change Stage 形状</b>实现跳转；34 模块是在 Stage / Process 上<b>配一个跳过条件</b>。前者是显式路径，后者是声明。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样知识点自拟练习题，场景是 <b>GoGoRoad</b> 要让 Assistance Request 的流程更聪明。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>Q1. 拖车距离超过 100 公里的请求要多一步"长途费用确认"，否则不用。在 App Studio 里怎么实现？在哪个视图操作？</summary>
+    <div class="ans">在 Process Modeler（点 Process 的 Configure Process 图标）里加一个 <b>Decision shape</b>，条件"拖车距离 > 100"，Yes 分支连到新的 Collect information Step 再汇回主线，No 分支直接走主线。Lifecycle 视图画不了分叉。</div></details>
+  <details class="quiz"><summary>Q2. 一位业务分析师在 Process diagram 里看到一个蓝色矩形，问你那是什么。</summary>
+    <div class="ans"><b>Subprocess</b>，通常是 Approve/Reject Step，内部有自己的流程（批 / 拒两条路）。</div></details>
+  <details class="quiz"><summary>Q3. 白金会员的请求不需要经理审批，直接进 Service Stage。用 Decision 之后的哪种走法？用到 29 模块的哪个形状？</summary>
+    <div class="ans">"跳到另一个 Stage"。Decision 判断会员等级，白金分支连到 <b>Change to a Stage</b>（目标 Service），其他分支正常走 Validation。</div></details>
+  <details class="quiz"><summary>Q4. 在 Select service provider 这一步，CSR 可以"确认服务商"（Case 继续）或"给客户打电话记录备注"（Case 停在这一步）。两个动作分别是哪种 Flow Action？在 Process Modeler 里各配在哪？</summary>
+    <div class="ans">"确认服务商"是 <b>Connector Action</b>，配成从这个 Assignment 出去的<b>连接线</b>；"记录备注"是 <b>Local Action</b>，配在这个 <b>Assignment 形状的属性面板</b>里。</div></details>
+  <details class="quiz"><summary>Q5. 货损索赔里买家选"退款"或"换货"，为什么原页面说这需要两个 Flow Action 而不是一个带下拉的表单？</summary>
+    <div class="ans">两个选择<b>需要不同的输入字段</b>（退款要账户信息，换货要收货地址），表单显示也可能不同。Flow Action 控制用户怎么和表单交互，不同交互就是不同的 Flow Action。</div></details>
+  <details class="quiz"><summary>Q6. 信用分低于 600 直接拒绝，600 到 700 转人工，700 以上自动批准。一个 Decision shape 能表达三个结果吗？</summary>
+    <div class="ans">能。Decision shape 支持<b>多于两个结果</b>的条件路径，每个结果一条出线。三个结果的判断逻辑适合用一张决策表（32 模块），Decision shape 引用它后自动生成三条连接线。</div></details>
+  <details class="quiz"><summary>Q7. 每个 Collect information Step 底部的 Submit 按钮，在 Rule 层面是什么？属于 28 模块 18 类清单里的哪一类？</summary>
+    <div class="ans">一个 <b>Flow Action</b>（Connector Action）。Rule 类型是 <b>User Action (Flow actions)</b>，App Studio 自动建并自动标为 relevant record。</div></details>
+  <details class="quiz"><summary>Q8. 以下哪句话正确？A. Decision shape 可以直接在 Case Lifecycle 视图里添加；B. Local Action 完成后 Case 前进到下一个形状；C. 每个 Process diagram 默认包含 Start 和 End 形状；D. Approve/Reject 在 Process diagram 里是橙色菱形。</summary>
+    <div class="ans"><b>C</b>。A 错：Decision 只能在 Process Modeler 里加。B 错：Local Action 不前进。D 错：Approve/Reject 是蓝色矩形 Subprocess。</div></details>
+</section>
+
+<!-- ================= 4. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="31.Calculating-fields-using-Decision-tables.html">31. Module "Calculating fields using Decision tables"</a>（1 Topic，25 min）。本页 Decision shape 的"条件"如果超过两三个分支，就该用决策表来写；31 从计算字段的角度先把决策表讲一遍，32 再讲 Dev Studio 里用决策表驱动 Decision shape。</li>
+    <li><b>路线上的上一项</b>：<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html">29. Module "Automation shapes in the Case Life Cycle"</a>。29 的 18 个形状在本页的流程图里都是黄色矩形；Change to a Stage 是本页 1.5 第二种走法的实现。</li>
+    <li><b>本页展开的旧笔记</b>：
+      <a href="27.Creating-a-Rule.html#t1-3">27 的 1.3</a>（Flow Rule 就是 Process diagram）、
+      <a href="17.Designing-an-approval-Process.html#t1-5">17 的 1.5 "Flow：批了之后、拒了之后"</a>（Approve/Reject 是内置 Decision 的 Subprocess）、
+      <a href="16.Routing-Assignments-to-users.html#t1-6">16 的 1.6 "Business logic 条件路由"</a>（和 Decision shape 同一类条件，作用对象不同）、
+      <a href="05.Building-a-Case-Life-Cycle.html#t1-3">05 的 1.3 "Create Stage：两个 Process"</a>（原页面 Flow Action 例子用的正是这个 Stage 的流程图）。</li>
+    <li><b>后面会接着讲的模块</b>：<a href="34.Skipping-a-Process-or-a-Stage.html">34. Skipping a Process or a Stage</a>（声明式跳过，对照本页 1.5）、<a href="35.Adding-optional-Actions-to-a-workflow.html">35. Adding optional Actions to a workflow</a>（Local Action 的 App Studio 配法，对照本页 1.7）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Automating workflow decisions」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>
