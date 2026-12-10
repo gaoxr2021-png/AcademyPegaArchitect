@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Data Transforms</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Data Transforms</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="47.Using-Data-Transforms.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Use Data Transforms</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れ表を読む：2 つのこと、2 つのケースタイプ</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ pyWorkCover.InvoiceTotal と .InvoiceTotal を読み解く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Assistance Request：Service type の既定値を Flat tire にする</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Dev Studio で pyDefault を確かめる</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Service：Perform service に Run Data Transform の Step を加える</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Update Invoice total の Set の行を設定する</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 保存・プレビュー・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Using Data Transforms</h1>
+  <div class="cn">Data Transform を使う —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 45 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">App Studio + Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 47 番めの項目で、<a href="45.Application-data-manipulation.ja.html">45</a> / <a href="46.Application-data-manipulation-in-Dev-Studio.ja.html">46</a> の 2 つの Data Transform のモジュールと組になる Challenge です。1 つの Task で 2 つのことをします：Assistance Request の <b>Service type</b> に、作成のときの既定値 <b>Flat tire</b> を設定すること。<b>Service</b> の子ケースの Perform service の Process に <b>Run Data Transform</b> の Step を加え、子ケースの Invoice total を親ケースに書き戻すこと。1 つめは 45 の Topic 2（既定値 = pyDefault）を、2 つめは 45 の Topic 1（Run Data Transform Automation）を試すもので、しかも 2 つめでは Dev Studio にしかない書き方 <code>pyWorkCover.InvoiceTotal</code> を読み解く必要があり、これは 46 のレベルのことです。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    操作の小節ごとの「関連する概念」では、その手順をするのにかならずわかっていなければならない 1 つの概念を掘り下げています。★ の付いた 4 つの小節が、採点と理解のうえでいちばん大事です：<b>1.1（2 つの基準は 2 つのことで、それぞれどのケースタイプ、どの動くタイミング、どの Studio か）、1.2（<code>pyWorkCover.InvoiceTotal</code> と <code>.InvoiceTotal</code> がそれぞれ何を指すか、なぜ方向が子から親への書き込みか、なぜ LSA が Dev Studio でこの Data Transform をあらかじめ作っておくのか）、1.5（Run Data Transform の Step をどこに加えるか、なぜドロップダウンに Update Invoice total が見えるのか）、1.6（Set の行の 4 つの欄をどう埋めるか、逆に埋めるとどうなるか）</b>。1.3 / 1.4 / 1.7 はそのとおりにクリックすれば大丈夫です。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad の関係者は 2 つの自動化を求めています。1 つは、分析で顧客がいちばんよく電話してくるのは<b>パンク</b>だとわかったので、新しいケースを作るときに Service type をはじめから Flat tire にしておき、CSR のクリックを 1 回減らすこと。もう 1 つは、Project Manager が、<b>Service の子ケースの Invoice total を Assistance Request の親ケースの Invoice total に自動で戻す</b>ことを求めていて、Data Transform を使えば速く、写しまちがいもありません。そのために LSA はすでに Dev Studio で <b>Update Invoice total</b> という Data Transform を作り、それが親ケースに届くようにしています。あなたはそれをフローにつなぎ、Set の行を 1 つ埋めるだけです。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Assistance Request を新しく作る</div><div class="who">45 のモジュールの Topic 2 · pyDefault</div><ul><li>Create の画面を開いた時点で、Service type はもう <b>Flat tire</b></li><li>ユーザーはほかのものに変えることもできる</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② 親ケースが Service の子ケースを生む</div><div class="who">40 番ですでに組み立て済み</div><ul><li>Create Case + Wait</li><li>親ケースは Wait で子ケースの解決を待つ</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 子ケースがサービスを終え、Invoice total を入れる</div><div class="who">Service · Perform service の Process</div><ul><li>すぐあとに <b>Run Data Transform</b> の Step</li><li><b>Update Invoice total</b> を動かす：親.InvoiceTotal = 子.InvoiceTotal</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 親ケースが金額を受け取って請求書を出す</div><div class="who">40 番の 1.7 の請求のメール</div><ul><li>Resolution Stage の Send email の本文に差し込んだ Invoice total に値が入る</li></ul></div>
+  </div>
+  <p>① は Assistance Request の Settings で設定し、③ は Service の Life cycle で設定します。① を設定し終えたら <b>Dev Studio</b> で pyDefault を一度見る必要があり、③ の Set の行も Dev Studio に入って埋めることになるかもしれません。この問題は <a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33</a> に続いて 2 つめの、Studio を切り替える必要がある Challenge です。</p>
+
+  <h3>どの手順をどの Studio でするか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:30%">すること</th><th style="width:30%">どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>Service type の既定値を Flat tire にする</td><td><b>App Studio</b> → Case Types → Assistance Request → <b>Settings</b> タブ → <b>Data initialization</b></td><td><a href="45.Application-data-manipulation.ja.html#t2-2">45 の 2.2</a>：かんたんな「フィールド = 定数」の既定値はこのフォームの形の入口を使い、その裏で変えているのが pyDefault そのものなので、ルールを手で書く必要はありません。</td></tr>
+    <tr><td>2</td><td>pyDefault に 1 行増えたことを確かめる</td><td><b>Dev Studio</b> → App Explorer → Assistance Request → Data Model › Data Transform → <b>pyDefault</b></td><td>受け入れ表の Note が、Dev Studio で pyDefault を開いて確かめるようにはっきり言っています。<a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t1-3">46 の 1.3</a>：App Explorer は Dev Studio でこの 2 つの組み込みの Data Transform を見る入口です。見るだけで、変えません。</td></tr>
+    <tr><td>3</td><td>Perform service に Run Data Transform の Step を加え、Update Invoice total を選ぶ</td><td><b>App Studio</b> → Case Types → Service → Life cycle → Perform service → + Step → More → Automations</td><td><a href="45.Application-data-manipulation.ja.html#t1-3">45 の 1.3</a> の 2 つの使い方の 1 つめ：Run Data Transform Automation。Step は Case Designer のものなので、App Studio でだけ加えます。</td></tr>
+    <tr><td>4</td><td>Set の行を pyWorkCover.InvoiceTotal = .InvoiceTotal にする</td><td>App Studio の Step のパネルの横の <b>Edit</b>（鉛筆）→ Edit Data Transform のウィンドウ。埋められないときは <b>Open Data Transform in Dev Studio</b> をクリックして Definition タブで埋める</td><td>公式ドキュメント Creating a Data Transform in App Studio によると、App Studio の編集のウィンドウには Action / Target / Relation / Source の 4 つの欄しかなく、パラメーターと Pages &amp; Classes は Dev Studio に行く必要があります。pyWorkCover という page はまさに Pages &amp; Classes で定義されるもので、これが LSA がそれをあらかじめ作っておく理由です。1.2 を参照してください。</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。インスタンスの GoGoRoad は<b>あらかじめ組み立て済み</b>です：Assistance Request の Service type の Picklist（<a href="12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8</a>）、Invoice total のフィールド、Service の子ケースタイプとその Perform service の Process、そして LSA が作った <b>Update Invoice total</b> の Data Transform は、すべてすでに入っています。<b>Update Invoice total はあなたが作る必要はなく、同じ名前のものを作り直してもいけません</b>。あなたはそれを Step で選び、Set の行を 1 つ補うだけです。まちがえたらインスタンスを開き直せば大丈夫です。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>ケースの処理の途中で、Data Transform を使ってフィールドの値を設定・更新できる。</li>
+    <li>指定したフィールドにケースの作成のときの既定値を設定し、入力を速くできる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">このページの節</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/using-data-transforms/v2/in/96211" target="_blank">Challenge: Using Data Transforms (v2)</a>（Scenario、ログインの表、Acceptance criteria、Directions）</td><td>45 min</td></tr>
+    <tr><td>1. すべての操作手順のよりどころ</td><td><a href="https://docs.pega.com/category/using-data-transforms" target="_blank">docs.pega.com の合集：13. Using Data Transforms</a>（Journey map の technical documentation、10 編のうち 6 編を取得）</td><td>—</td></tr>
+    <tr><td>1.3 既定値</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/initializing-data-case-creation.html" target="_blank">Initializing data at Case creation</a>：Settings → Data initialization → Select field → Choose source type（Enter text / Another field）→ Save。冒頭の 1 文は「フィールドはまず relevant record でなければならない」</td><td>—</td></tr>
+    <tr><td>1.5 Run Data Transform の Step</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-data-transform-case-life-cycle.html" target="_blank">Populating Case data with a Data Transform</a>：Step → More → Automations → Run Data Transform → パネルで Data Transform を選ぶ。Before you begin は Data Transform が relevant record であることを求めている</td><td>—</td></tr>
+    <tr><td>1.6 Edit Data Transform のウィンドウ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-data-transform-app-studio.html" target="_blank">Creating a Data Transform in App Studio</a>：Edit アイコン → Action / Target / Relation / Source の 4 つの欄。パラメーターと Class は Open Data Transform in Dev Studio をクリックする必要がある</td><td>—</td></tr>
+    <tr><td>1.6 Set の行の決まり</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/data-transform-set-action.html" target="_blank">Data Transform form - Set action</a>：target equal to source。目標と出どころの class は同じでなくてよい。出どころはプロパティ、定数、式のどれでもよい</td><td>—</td></tr>
+    <tr><td>1.2 なぜ Dev Studio であらかじめ作るのか</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/data-transform-pages-classes-tab.html" target="_blank">Data Transform form - Completing the Pages &amp; Classes tab</a>：Definition で使う page の名前は、まずこのタブで page の名前と class を宣言しなければならない</td><td>—</td></tr>
+    <tr><td>背景（46 の 1.2）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/adding-data-transform-process.html" target="_blank">Adding Data Transform to a Process</a>：Dev Studio でつなぎの線に Apply Data Transform を設定する。この問題ではこの道は使わない。1.5 でその理由を説明する</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:22%">対象</th><th>受け入れの条件（英語の原文のまま）</th></tr>
+    <tr><td>1</td><td><code>Assistance Request</code> Case Type Settings</td><td>The default data value for the <code>Service type</code> field is initialized as <code>Flat tire</code>.<br><span style="color:var(--muted);font-size:14px">Note: In Dev Studio, open the <code>pyDefault</code> Data Transform for the Assistance Request Case Type and verify your change is reflected.</span></td></tr>
+    <tr><td>2</td><td><code>Service</code> Case Type → <code>Perform service</code> Process</td><td>Add a <b>Run Data Transform</b> automation Step. Select the <code>Update Invoice total</code> Data Transform. Configure the Data Transform to <b>Set</b> the target Invoice total field from the Assistance Request Case Type (<code>pyWorkCover.InvoiceTotal</code>) <b>equal to</b> the Invoice total field from the Service Case Type (<code>.InvoiceTotal</code>).</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">2 つめの条件の 1 文には 3 つの採点の点が詰まっています：Step があり、それが Run Data Transform であること、選んでいるのが <b>Update Invoice total</b> であること、その中の Set の行の目標と出どころの<b>方向が正しい</b>こと。1 つめの Note は採点の点ではなく、45 でいう「Data initialization が変えるのは pyDefault そのもの」を自分の目で見てもらうためのものです。</p>
+
+  <h3>2 つの基準 → 実は 2 つの別のこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">実はどういうことか</th><th style="width:34%">どこで設定するか</th><th>裏にあるモジュールの概念</th></tr>
+    <tr><td>1</td><td>Assistance Request の <b>pyDefault</b> に Set の行を 1 つ加える</td><td>App Studio → Settings → Data initialization で Service type を選び、Enter text で <code>Flat tire</code> を入れる。1.3 を参照。Dev Studio での確認は 1.4 を参照。</td><td><a href="45.Application-data-manipulation.ja.html#t2-2">45 の 2.2</a> Data initialization page。<a href="45.Application-data-manipulation.ja.html#t2-3">2.3</a> pyDefault はケースの作成のときに動く。<a href="45.Application-data-manipulation.ja.html#t2-4">2.4</a> かんたんな既定値はまずそれを使う。</td></tr>
+    <tr><td>2</td><td>子ケースのフローで<b>できあがった Data Transform を呼び</b>、そのただ 1 つの行を正しく埋める</td><td>App Studio → Service → Perform service → + Step → More → Automations → Run Data Transform → Update Invoice total を選ぶ → Edit → Set の行。1.5 / 1.6 を参照。</td><td><a href="45.Application-data-manipulation.ja.html#t1-1">45 の 1.1</a> Data Transform でできる 4 つのことのうちの「オブジェクトのあいだでデータを運ぶ」。<a href="45.Application-data-manipulation.ja.html#t1-3">1.3</a> Run Data Transform Automation。<a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t1-2">46 の 1.2</a> の「子ケースから親ケースにコピーし戻して請求書を作る」例がこの問題のひな形で、ただこの問題では繰り返しを使わない。</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ表の 3 つの名前：それぞれ何を指すか</h3>
+  <p>2 つめの条件の <code>pyWorkCover.InvoiceTotal</code> と <code>.InvoiceTotal</code> は見た目が似ていますが、2 つのケースの 2 つのフィールドを指しています。1.2 で掘り下げますが、ここではまず 3 つの名前を並べておきます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">書き方</th><th>何を指すか</th><th style="width:26%">この問題での使い方</th></tr>
+    <tr><td><code>Service type</code> → プロパティ名 <code>.ServiceType</code></td><td>Assistance Request 自身の Picklist のフィールドで、選択肢は Flat tire / Dead battery / Locked out / Out of gas（<a href="12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8</a>）</td><td>1.3 の Select field では表示名の Service type で選ぶ。1.4 で pyDefault に見えるのは <code>.ServiceType</code>。</td></tr>
+    <tr><td><code>.InvoiceTotal</code></td><td>点で始まる = <b>今のケース</b>。Data Transform は Service の子ケースで動くので、<b>Service の</b> Invoice total。</td><td>1.6 の <b>Source</b>（出どころ）。</td></tr>
+    <tr><td><code>pyWorkCover.InvoiceTotal</code></td><td><code>pyWorkCover</code> は子ケースにある、<b>親ケース</b>（cover）を指す標準の page の名前で、うしろの InvoiceTotal は <b>Assistance Request の</b> Invoice total（40 番の 1.7 のメールに差し込んだあのフィールド）。</td><td>1.6 の <b>Target</b>（目標）。</td></tr>
+  </table>
+  </div>
+
+  <h3>設定し終えた後の姿</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Case Type：Assistance Request（親）</div>
+      <div class="d">Settings › Data initialization：Service type = <b>Flat tire</b>　⇒　pyDefault に 1 行増える <code>Set .ServiceType equal to "Flat tire"</code></div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Service Stage → Process Create Service Case：Create Case（Service）→ Wait（40 番で設定したもの。この問題では触らない）</div>
+      <div class="d">親ケースはここで子ケースを生み、その解決を待つ</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Case Type：Service（子）· Process <b>Perform service</b></div>
+      <div class="d">……もとからある Step（Invoice total を入れる手順）→ <b>Run Data Transform</b>：<b>Update Invoice total</b>　＝　<code>Set pyWorkCover.InvoiceTotal equal to .InvoiceTotal</code></div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>45 / 46 / 40 / 28 のモジュールとのつながり</b>
+    1 つめの基準は <a href="45.Application-data-manipulation.ja.html#t2-2">45 の 2.2 / 2.3</a>（Data initialization page が pyDefault を変える、pyDefault は作成のときに動く）と <a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t1-3">46 の 1.3</a>（App Explorer で pyDefault を探す）に対応します。2 つめは <a href="45.Application-data-manipulation.ja.html#t1-3">45 の 1.3</a>（Run Data Transform Automation）と <a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t1-2">46 の 1.2</a>（子ケースのデータを親ケースにコピーし戻す例）に対応します。親子のケースは <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-5">40 の 1.5 / 1.6</a> で組み立てたもので、40 の Transfer information は<b>親から子へ</b>の 1 回きりのスナップショットですが、この問題は<b>子から親への書き戻し</b>で、方向が逆です。1.2 で比べます。Update Invoice total が Step のドロップダウンに出てくるのは、<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-5">28 の 1.5</a> で扱った relevant record の仕組みのおかげです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は上の表に挙げた公式ドキュメントをよりどころにしています。紫の「補足」の枠は、ドキュメントに書いておらず、Pega Platform '25 の標準的な動きから推測した部分で、全部で 4 か所です：<b>補足 1</b>（1.3）Picklist のフィールドで Data initialization の値の欄がどう見えるか。<b>補足 2</b>（1.4）App Explorer での pyDefault の具体的なパスと、Definition タブのいくつかの行の姿。<b>補足 3</b>（1.6）App Studio の Edit Data Transform のウィンドウの Target の欄で pyWorkCover を直接選べるかどうか、そして Dev Studio での Update Invoice total の Pages &amp; Classes がどうあるべきか。<b>補足 4</b>（1.5）Run Data Transform の Step を Perform service のどの位置に置くか。そのうち補足 3 は App Studio で埋め終えられるかどうかにかかわるので、<b>スクリーンショットで確かめる予定</b>です：問題を解くときに Target の欄で pyWorkCover が選べなかったら、補足 3 の Dev Studio の道で埋め、スクリーンショットを送ってください。40 番と同じやり方で訂正します。45 / 46 の 2 ページの紫の枠は、今回ドキュメントに覆されなかったので、変える必要はありません。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Use Data Transforms <span class="en">Data Transform を使う</span></h2>
+  <div class="meta">Task 1 に対応 · 約 45 分 · 原ページの小見出し：Acceptance criteria / Directions · 関係するモジュール：45（主）、46（主）、40、28、12
+    <a href="https://academy.pega.com/challenge/using-data-transforms/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 2 文ですが、このページでは 7 つの手順に分けます：まず 2 つの基準が 2 つのことであること（1.1）と、あの 2 つのプロパティの書き方（1.2）を理解し、次に 1 つめのことをし（1.3 で設定、1.4 で確認）、次に 2 つめのことをし（1.5 で Step を加え、1.6 で Set の行を埋める）、最後に保存してプレビューします（1.7）。45 分の所要時間の大半は 1.2 と 1.6 のためのものです：Step を加えるのは 30 秒ですが、Set の行を 1 つ逆に埋めると、問題全体が逆になってしまいます。</p>
+
+  <h3 id="t1-1">1.1 ★ 受け入れ表を読む：2 つのこと、2 つのケースタイプ</h3>
+  <p>2 つの基準はどちらも Data Transform という名前ですが、45 のモジュールの<b>2 つの Topic</b> のそれぞれの内容で、2 つのケースタイプに設定し、動くタイミングも違います。まずこの表を理解しておけば、問題を解くときに Service の Settings で Data initialization を探したり、Assistance Request に Step を加えようとしたりすることはありません。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%"></th><th style="width:43%">1 つめのこと：Service type の既定値を Flat tire にする</th><th>2 つめのこと：Invoice total を子から親へ書き戻す</th></tr>
+    <tr><td><b>どのケースタイプか</b></td><td><b>Assistance Request</b>（親）</td><td><b>Service</b>（子）</td></tr>
+    <tr><td><b>仕組み</b></td><td>ケースの作成のときにシステムが自動で動かす <b>pyDefault</b> の Data Transform に、Data initialization のページから 1 行加える。</td><td>フローがある Step まで来たときに、<b>あなたが指定した</b> Data Transform を動かす（Run Data Transform Automation）。</td></tr>
+    <tr><td><b>動くタイミング</b></td><td>Create をクリックしたその瞬間で、フォームはまだ表示されていない。</td><td>Perform service の Process がこの Step まで来たとき。</td></tr>
+    <tr><td><b>Data Transform はだれが作ったか</b></td><td>システムが自動で作った pyDefault（<a href="45.Application-data-manipulation.ja.html#t2-3">45 の 2.3</a>：ケースタイプにはじめてビューを作ったときにできている）。</td><td>LSA が Dev Studio であらかじめ作った <b>Update Invoice total</b>。あなたは作らず、選んで埋めるだけ。</td></tr>
+    <tr><td><b>45 / 46 のどの節か</b></td><td>45 の Topic 2（2.2 Data initialization、2.3 pyDefault）、46 の 1.3（App Explorer で pyDefault を見る）。</td><td>45 の Topic 1（1.1 何ができるか、1.3 Run Data Transform Automation）、46 の 1.2（子から親への例）。</td></tr>
+    <tr><td><b>Studio</b></td><td>App Studio で設定し、Dev Studio では見るだけ。</td><td>App Studio で Step を加える。Set の行は App Studio か Dev Studio で埋める（1.6）。</td></tr>
+    <tr><td><b>採点で見るもの</b></td><td>pyDefault に <code>Set .ServiceType equal to "Flat tire"</code> がある。</td><td>Perform service に Run Data Transform の Step があり、選んでいるのが Update Invoice total で、Set の行の目標が pyWorkCover.InvoiceTotal、出どころが .InvoiceTotal。</td></tr>
+  </table>
+  </div>
+  <h4>なぜ 1 つめのことに Run Data Transform の Step を使わず、2 つめのことに Data initialization を使わないのか</h4>
+  <ul>
+    <li><b>既定値はフォームが出る前に入っていなければならない。</b>Data initialization がつながっているのは pyDefault で、ケースが作られるとすぐに動くので、Create の画面を開いた時点で Service type はもう選ばれています。もし Create Stage の Run Data Transform の Step にすると、Step の順番が来てはじめて動くので、Create の画面より前にはそもそも番が回ってきません。</li>
+    <li><b>Invoice total は子ケースで後からはじめて生まれるデータ。</b>Data initialization は作成のときに 1 回動くだけで、そのときにはサービスはまだ終わっておらず、金額も空です。「金額が入った後」というタイミングでデータを運ぶには、フローに Step を 1 つ置くしかありません。</li>
+    <li><b>なぜ 40 番の Transfer information を使わないのか。</b><a href="40.Configuring-and-automating-child-Cases.ja.html#t1-5">40 の 1.5</a> の Transfer information は、Create Case のその瞬間の<b>親から子へ</b>の 1 回きりのスナップショットで、方向もタイミングも合いません。子ケースで後から生まれたデータを親ケースに戻すのは、Data Transform の仕事です。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    1 つめのことは<b>親ケースの pyDefault に 1 行加える</b>ことで、Settings › Data initialization から入ります。2 つめのことは<b>子ケースのフローに Step を 1 つ加えて LSA が作った Data Transform を呼ぶ</b>ことで、さらにその Set の行を 1 つ「親の Invoice total = 子の Invoice total」と埋めます。
+  </div>
+
+  <h3 id="t1-2">1.2 ★ pyWorkCover.InvoiceTotal と .InvoiceTotal を読み解く</h3>
+  <p>受け入れの 2 つめの条件の原文は "Set the target Invoice total field from the Assistance Request Case Type (<code>pyWorkCover.InvoiceTotal</code>) equal to the Invoice total field from the Service Case Type (<code>.InvoiceTotal</code>)" です。2 つのかっこの中の書き方は Dev Studio のレベルのプロパティの参照で、45 / 46 の Academy のページは正面からは扱っていませんが、これを理解しないと 1.6 はかならずまちがえます。</p>
+  <h4>3 つのポイント</h4>
+  <ul>
+    <li><b>点で始まる = 今のケース。</b><code>.InvoiceTotal</code> の前の点は「今処理しているオブジェクト」（Dev Studio では Primary page という）を表します。この Data Transform は <b>Service</b> の子ケースのフローで動くので、<code>.InvoiceTotal</code> は Service 自身の Invoice total です。<a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33</a> の <code>.TowCost * .05</code>、46 の補足の枠の <code>.DateofTravel</code> もみな同じ書き方です。</li>
+    <li><b>pyWorkCover = 自分の親ケース。</b>子ケースが親ケースに作られると、その実行時のデータ（Clipboard）に <b>pyWorkCover</b> という決まった名前の page ができ、それを作った cover のケース、つまり Assistance Request を指します。<code>pyWorkCover.InvoiceTotal</code> は「自分の親ケースの Invoice total」と読みます。名前の py という接頭辞は Pega の組み込みのオブジェクトの慣例で、pyDefault、pySetFieldDefaults と同じです。</li>
+    <li><b>Set の方向：目標 = 出どころ。</b>公式ドキュメント Set action の定義は 1 文だけです："set the target equal to the source"。この問題では目標が親（pyWorkCover.InvoiceTotal）、出どころが子（.InvoiceTotal）で、「親の Invoice total を子の Invoice total にする」と読みます。逆に書くと、親ケースの空の値で子ケースが入れたばかりの金額を上書きすることになり、実行時に見える現象は、子ケースの金額がゼロに消され、親ケースもまだ空のまま、というものです。</li>
+  </ul>
+  <h4>フィールドの名前 vs プロパティの識別子</h4>
+  <p>受け入れ表の前半で使っているのは表示名 <b>Invoice total</b>（空白あり）で、かっこの中で使っているのはプロパティの識別子 <b>InvoiceTotal</b>（空白なし）です。<a href="12.Designing-the-Data-Model.ja.html">12</a> でフィールドを作るときに入れたのは表示名で、システムが空白を取った識別子を自動で生みます。Data Transform の Target / Source の欄でフィールドを選ぶときに見えるのは、表示名のこともあれば識別子のこともありますが、2 つは同じものです。1.4 で pyDefault に見える <code>.ServiceType</code> も Service type の識別子です。</p>
+  <h4>なぜ LSA が Dev Studio でこの Data Transform をあらかじめ作るのか</h4>
+  <p>Scenario のあの 1 文 "created the Update Invoice total Data Transform in Dev Studio, so that the Data Transform can access the Service child Case" には技術的な理由があります。公式ドキュメント Completing the Pages &amp; Classes tab によると：Definition で使うどの page の名前も、まず <b>Pages &amp; Classes</b> タブでその page の名前と class を宣言しなければならず、そうしてはじめて実行時にシステムはプロパティをどこに探しに行けばよいかがわかります。<code>pyWorkCover</code> はまさにそうした page の名前で、そのタブに 1 行書く必要があります：Page Name <code>pyWorkCover</code>、Class は Assistance Request のクラス（<code>GoGoRoad-Work-AssistanceRequest</code> のような形）。そして公式ドキュメント Creating a Data Transform in App Studio は、App Studio の編集のウィンドウには Action / Target / Relation / Source の 4 つの欄しかなく、「パラメーター、class、そのほかの設定」は Open Data Transform in Dev Studio をクリックする必要がある、と言っています。だからこの Data Transform は、Dev Studio に入れる人がまず作って pyWorkCover を宣言しておかなければならず、そうしてはじめて、あなたは App Studio でそれを選び、埋められる可能性があるのです。</p>
+  <div class="box tip">
+    <b>28 のモジュールとのつながり：なぜドロップダウンに出てくるのか</b>
+    公式ドキュメント Populating Case data with a Data Transform の Before you begin には 1 つの条件があります："Mark the Data Transform as a relevant record"。Run Data Transform の Step のドロップダウンには relevant record しか並ばず、これは <a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-5">28 の 1.5</a> で扱った「App Studio のどの場所で relevant record が使われるか」の 1 つの例です。LSA は作ったときにすでに印を付けているので、ドロップダウンに Update Invoice total がそのまま見えます。見えないときにまずすべきなのは、Dev Studio の Relevant Records のページで確かめること（<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-6">28 の 1.6</a>）で、作り直すことではありません。
+  </div>
+
+  <h3 id="t1-3">1.3 Assistance Request：Service type の既定値を Flat tire にする</h3>
+  <h4>操作手順（公式ドキュメント Initializing data at Case creation）</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、<code>author@gogoroad</code> / <code>pega123!</code> でログインして App Studio に入ります。</li>
+    <li>左のナビゲーションの <b>Case Types</b> → <b>Assistance Request</b>。</li>
+    <li><b>Settings</b> タブに切り替え、左の一覧の <b>Data initialization</b> をクリックします。</li>
+    <li><b>Data initialization</b> の区で、<b>Select field</b> のドロップダウンから <b>Service type</b> を選びます。</li>
+    <li>値の欄の左の <b>Choose source type</b> アイコンをクリックし、<b>Enter text</b> を選びます（もう 1 つの選択肢 Another field は「ほかのフィールドの値を使う」もので、この問題では使いません）。</li>
+    <li>値の欄に <code>Flat tire</code> を入れます。大文字・小文字と空白は <a href="12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8</a> で設定した Picklist の選択肢のとおりにし、F は大文字、あいだに空白 1 つです。</li>
+    <li><span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：Picklist のフィールドの値の欄はどう見えるか</b>
+    ドキュメントの例はテキストのフィールドで、そのまま打ち込みます。Service type は Picklist なので、'25 の App Studio の動きでは、Enter text を選んだ後、値の欄は 4 つの選択肢を並べたドロップダウンになるかもしれず、テキストボックスのままかもしれません。ドロップダウンなら Flat tire を選び、テキストボックスなら選択肢のとおりに入れます。採点が比べるのは pyDefault に保存された文字列で、1 文字でもつづりをまちがえると（flat tire、Flat Tire）Create の画面で前もって選ばれません。スクリーンショットで確かめる予定です。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Data initialization のページは pyDefault のフォームの形の入口そのもの。</b><a href="45.Application-data-manipulation.ja.html#t2-2">45 の 2.2</a>：ここで「フィールド = 値」を 1 行加えるたびに、システムは pyDefault の Definition に Set を 1 行加えます。1.4 で Dev Studio に行って見るのがこの行です。</li>
+    <li><b>2 つの出どころ。</b>Enter text は定数で、Another field は「別のフィールドの値を写す」もので、Data Transform の Source にプロパティを入れるのにあたります。公式ドキュメント Initializing data の例は、ケースのラベルをある販促キャンペーンの名前にするものです。この問題は定数です。</li>
+    <li><b>既定値は固定された値ではない。</b>pyDefault は作成のその瞬間に 1 回書くだけで、Create の画面でユーザーは Service type を Dead battery に変えることもできます。「変えさせない」のは <a href="44.Validating-data.ja.html#t1-3">44 の 1.3</a> のフィールドの振る舞い（Disable）のことで、既定値のことではありません。</li>
+    <li><b>フィールドはまず relevant record でなければならない。</b>ドキュメントの Before you begin がそう求めています。App Studio でケースタイプに作ったフィールドには自動で印が付く（<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-3">28 の 1.3</a>）ので、Select field のドロップダウンに Service type がそのまま見え、別の操作はいりません。</li>
+    <li><b>なぜ pyDefault を直接変えるよりここを先に使うのか。</b><a href="45.Application-data-manipulation.ja.html#t2-4">45 の 2.4</a>：かんたんな「プロパティ = 定数 / 別のプロパティ」なら Data initialization で十分で、Clipboard page を参照したり、計算をしたり（46 の 1.4 のあの @addCalendar）する必要があるときにはじめて Dev Studio に行って手で変えます。この問題はいちばんかんたんな種類です。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 Dev Studio で pyDefault を確かめる</h3>
+  <p>この手順は採点されません。受け入れ表の Note がすすめる「一度自分の目で見る」です。これで 45 のモジュールでいちばん大事なあの 1 文が確かになります：<b>Data initialization が変えるのは pyDefault そのもの</b>。</p>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>Dev Studio に切り替える</b>：App Studio の右上の Studio の切り替えのドロップダウン（今のアプリケーションの名前と App Studio の字が表示されている）で、<b>Dev Studio</b> を選びます。</li>
+    <li>左の <b>App Explorer</b>（Dev Studio の左のサイドバーのリソースのブラウザー）で、いちばん上で Assistance Request に対応するケースタイプのクラスを選びます（Assistance Request と表示され、クラス名は <code>GoGoRoad-Work-AssistanceRequest</code> のような形）。</li>
+    <li><b>Data Model</b> → <b>Data Transform</b> を展開し、<b>pyDefault</b> を開きます。</li>
+    <li><b>Definition</b> タブに次の 1 行が見えるはずです：Action <b>Set</b>、Target <code>.ServiceType</code>、Relation equal to、Source <code>"Flat tire"</code>。<b>見るだけで、変えず、保存もしません</b>。</li>
+    <li>見終わったら <b>App Studio に戻ります</b>。次の手順はそちらでします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：pyDefault にはほかに何が見えるか</b>
+    標準的な動きでは、この pyDefault の Definition にあるのは、あなたが加えた 1 行だけではありません。ふつう 1 行めは親のクラスの pyDefault を呼ぶ <b>Apply Data Transform</b> で（これが <a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t2-4">46 の 2.4</a> で扱った Call superclass data transform のあの印で、<a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t2-5">2.5</a> の Work- pyDefault が Urgency などの共通の値を設定するものに対応します）、その後に pySetFieldDefaults を呼ぶ行もあるかもしれません。あなたが加えた Set の行はそれらの後にあります。App Explorer での Data Transform の分類名は Data Model の下の Data Transform で、見つからなければいちばん上の検索ボックスで pyDefault を直接検索し、結果のうち Applies To が Assistance Request のクラスのものを選びます。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>App Explorer は Dev Studio でクラスごとにルールを眺める入口。</b><a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t1-3">46 の 1.3</a> の図がまさにここです。同じ pyDefault を、App Studio では Data initialization から間接に変え、Dev Studio では直接開いて変えます。2 つの道が変えているのは同じルールです。</li>
+    <li><b>pyDefault と pySetFieldDefaults を混同しない。</b><a href="45.Application-data-manipulation.ja.html#t2-3">45 の 2.3</a>：pyDefault はケースの作成のときに動き、手で変えてよいもので、pySetFieldDefaults はビューの読み込みのときに動き、システムが保守していて、手で変えると上書きされます。あなたの Flat tire は pyDefault に出るはずで、pySetFieldDefaults には出ません。</li>
+    <li><b>ケースタイプごとにそれぞれの pyDefault がある。</b>同じ名前のルールはクラスごとに分かれていて、Assistance Request のものと Service のものは 2 つです（<a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t2-2">46 の 2.2</a> のルールの解決）。確かめるときは Applies To が Assistance Request であることを確認し、Service のほうを開いて効いていないと思いこまないようにします。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 ★ Service：Perform service に Run Data Transform の Step を加える</h3>
+  <h4>操作手順（公式ドキュメント Populating Case data with a Data Transform）</h4>
+  <ol>
+    <li><b>App Studio に戻った</b>ことを確かめます。左の <b>Case Types</b> → <b>Service</b>（子ケースタイプで、Assistance Request ではありません）。</li>
+    <li>Workflow タブの Life cycle で、<b>Perform service</b> という名前の Process を見つけます（どの Stage にあるかはインスタンスを正とします）。</li>
+    <li>マウスをこの Process の最後の Step の下に置き、<span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Run Data Transform</b> → <span class="kbd">Select</span> をクリックします。これは <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-2">40 の 1.2</a> で Create Case、Wait を加えたパスと同じで、Automation はみな More › Automations の中にあります。</li>
+    <li>右の Step のプロパティのパネルで、<b>Run Data Transform</b> のドロップダウンから <b>Update Invoice total</b> を選びます。<b>Define new Data Transform は選ばないでください</b>。それは空のものを新しく作ってしまいます。</li>
+    <li>Audit note は任意で、例えば <code>Invoice total copied to parent</code>。</li>
+    <li>まだ Save はクリックせず、続けて 1.6 をします。先に一度 Save してもかまいません。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 4：Step を Perform service のどの位置に置くか</b>
+    受け入れの条件は「Perform service の Process に加える」と言うだけで、位置は言っていないので、位置は採点されません。ただ業務のうえでは、<b>Invoice total を入れる Step の後</b>になければならず、そうでないと動くときに金額はまだ空で、親ケースに書き戻すのも空になります。標準のやり方では Process の<b>最後</b>に置きます。公式ドキュメントには注意が 1 つあります：もしこの Process にすでに Decision のような高度な Shape があると、Step を加える入口は Configure Process に変わり、Process Modeler に入って線をつなぐ必要があります。GoGoRoad の Perform service はふつうの一直線のフローのはずなので、そのまま + Step で大丈夫です。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Run Data Transform は 45 の 1.3 の 2 つの使い方の 1 つめ。</b>これは Automation の Step（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> の 18 の Shape の 1 つ）で、フローがそこまで来ると選んだ Data Transform を動かし、人の操作する画面はありません。2 つめの Pre/post-processing は人の Step の前後につなぐもので、この問題では使いませんが、どちらも「フローのある時点で Data Transform を 1 つ動かす」ものだと知っておきましょう。</li>
+    <li><b>なぜドロップダウンに Update Invoice total があるのか。</b>1.2 の最後の緑の枠を参照してください：それは relevant record だからです。同じドロップダウンにはほかの Data Transform も並んでいるかもしれないので、名前を確かめます。</li>
+    <li><b>Step の名前は採点されない。</b>新しい Step の名前は既定で Run Data Transform で、Update parent invoice total などに変えてもかまいません。受け入れの条件が調べるのは Step の種類と、それが呼ぶ Data Transform だけです。</li>
+    <li><b>46 の 1.2 の道はこの問題では使わない。</b>Dev Studio でも Process のつなぎの線に Apply Data Transform を設定でき（公式ドキュメント Adding Data Transform to a Process）、効果は同じですが、受け入れの条件ははっきり "a Run Data Transform automation Step" を求めていて、採点の点は Step です。つなぎの線に設定したものは Case Designer では見えず、採点のシステムも認めません。</li>
+  </ul>
+
+  <h3 id="t1-6">1.6 ★ Update Invoice total の Set の行を設定する</h3>
+  <h4>操作手順（公式ドキュメント Creating a Data Transform in App Studio の手順 5 から 9）</h4>
+  <ol>
+    <li>まだ加えたばかりの Step のプロパティのパネルにいて、Run Data Transform のドロップダウンでは Update Invoice total が選ばれています。ドロップダウンの横の <b>Edit</b>（鉛筆）アイコンをクリックし、<b>Edit Data Transform</b> のウィンドウを開きます。</li>
+    <li>ウィンドウは 1 行 4 つの欄の表です。1 行めに次のように入れます：
+      <ul>
+        <li><b>Action</b>：<b>Set</b></li>
+        <li><b>Target</b>：<code>pyWorkCover.InvoiceTotal</code>（親ケースの Invoice total）</li>
+        <li><b>Relation</b>：<b>equal to</b>（Set にはこの選択肢しかない）</li>
+        <li><b>Source</b>：<code>.InvoiceTotal</code>（Service 自身の Invoice total）</li>
+      </ul>
+    </li>
+    <li>ウィンドウの <span class="kbd">Submit</span> / <span class="kbd">Save</span> をクリックします。</li>
+    <li>ケースタイプの右上の <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：Target の欄で pyWorkCover が選べないときはどうするか</b>
+    ドキュメントは「Target の欄で影響を受けるオブジェクトを選ぶ」と書くだけです。'25 の App Studio の動きでは、この欄のフィールドの選択には<b>今のケースタイプ（Service）のフィールド</b>が並び、pyWorkCover という親ケースの page は一覧にあるとは限りません。バージョンによっては <code>pyWorkCover.InvoiceTotal</code> を直接打ち込めます。選ぶことも打ち込むこともできなければ、Dev Studio の道を使います：
+    <ol style="margin:6px 0 0">
+      <li>Edit Data Transform のウィンドウの右上の <b>Open Data Transform in Dev Studio</b> をクリックします（author のアカウントには Dev Studio の権限があるので、このボタンは見えるはずです）。</li>
+      <li>Dev Studio で開いた Update Invoice total のルールで、<b>Definition</b> タブの 1 行めに：Action <b>Set</b>、Target に手で <code>pyWorkCover.InvoiceTotal</code>、Relation equal to、Source に手で <code>.InvoiceTotal</code> を入れます。</li>
+      <li>ついでに <b>Pages &amp; Classes</b> タブを見ます：Page Name <code>pyWorkCover</code>、Class が Assistance Request のクラスという 1 行がすでにあるはずです。これが LSA があらかじめしておいた部分です（1.2 の最後）。この行がないと、Definition の pyWorkCover は解決できないと印が付きます。</li>
+      <li><span class="kbd">Save</span> をクリックし、App Studio に戻って、ケースタイプをもう一度 Save します。</li>
+    </ol>
+    どちらの道で埋められるかは、あなたが問題を解くときのスクリーンショットで確かめる予定です。
+  </div>
+  <div class="box">
+    <b>よくあるまちがい：目標と出どころを逆に書く</b>
+    Target を <code>.InvoiceTotal</code>、Source を <code>pyWorkCover.InvoiceTotal</code> にすると、「子ケースの Invoice total を親ケースのものにする」と読めてしまいます。親ケースにはこの時点でまだ金額がないので、結果は子ケースが入れたばかりの金額が消され、親ケースは空のままで、採点も通りません。埋め終えたら受け入れの原文を心の中で唱えましょう："Set the target <b>pyWorkCover.InvoiceTotal</b> equal to <b>.InvoiceTotal</b>"。Target が前、Source が後です。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Set の行の 4 つの欄。</b>Action は何をするか（Set は「代入」で、ほかに Append to、Update Page、For Each Page In などがあり、この問題では Set だけを使う）。Target は変えられるプロパティ。Relation は Set では equal to に決まっている。Source は値がどこから来るかで、プロパティ、定数（引用符の付いた "Flat tire"）、式のどれでもよい。1.4 で見た pyDefault のあの行もここと同じ構造で、Source が一方は定数、一方はプロパティであるだけです。</li>
+    <li><b>目標と出どころは別のクラスに属していてよい。</b>公式ドキュメント Set action ははっきり "The class of the target does not have to match the class of the source" と言っています。親ケースは Assistance Request のクラス、子ケースは Service のクラスで、1 行の Set でまたいでも問題ありません。ただし Pages &amp; Classes で pyWorkCover のクラスを宣言していることが前提です。</li>
+    <li><b>Data Transform の中身と、それを呼ぶ Step は別のもの。</b>Step は「この時点でそれを動かす」だけで、何を動かすかは Data Transform のルールに書かれています。だから 1.5 で Data Transform を正しく選んでも 1.6 で Set の行を埋めていなければ、実行時に Step はちゃんと動くのに何も起きません。これは <a href="27.Creating-a-Rule.ja.html">27</a> で扱った「Rule は独立した再利用できる単位」のもう 1 つの例です：同じ Update Invoice total を、後でほかの Step からまた呼べます。</li>
+    <li><b>40 の Transfer information と比べる。</b>Transfer information も「親のフィールド → 子のフィールド」の対応表ですが、Create Case のその瞬間に 1 回動くだけで、方向は親から子で、独立したルールではなく Step のパネルで設定します。Data Transform は独立したルールで、いつでも、どちらの方向にも動かせます。46 の 1.2 のあの「数量が 0 より大きい項目だけをコピーする」例は、Data Transform が繰り返しや条件も持てることを示していて、Transfer information にはできません。</li>
+  </ul>
+
+  <h3 id="t1-7">1.7 保存・プレビュー・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>2 つのケースタイプのどちらも <span class="kbd">Save</span> 済みにします。公式ドキュメントは Save and run を使わないように注意しています。</li>
+    <li><b>Assistance Request</b> に戻り、<span class="kbd">Preview</span> をクリックしてケースを新しく作ります。Create の画面で <b>Service type には Flat tire が前もって選ばれているはず</b>です。これが 1 つめのことの実行時の確認です。</li>
+    <li>そのまま Service Stage まで進みます。<a href="40.Configuring-and-automating-child-Cases.ja.html#t1-5">40</a> で設定した Create Case が <b>Service</b> の子ケースを生み、親ケースは Wait で止まります。</li>
+    <li>この Service の子ケースを開き、Perform service まで進んで、金額を入れる Step で <b>Invoice total</b> に見分けやすい数、例えば <code>120</code> を入れて送信します。フローは Run Data Transform の Step を通ります。</li>
+    <li>親の Assistance Request に戻り、その <b>Invoice total</b> を見ます：120 のはずです。これが 2 つめのことの実行時の確認です。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足：よくあるまちがいの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">現象</th><th>原因と対処</th></tr>
+      <tr><td>Create の画面で Service type が前もって選ばれていない</td><td>値のつづりが Picklist の選択肢と合っていない（flat tire / Flat Tire）。または変えた後に Save していない。または Service のケースタイプの Settings を変えてしまった。Dev Studio で Assistance Request の pyDefault にあの行があるか見ます。</td></tr>
+      <tr><td>Dev Studio で pyDefault にあの行が見つからない</td><td>開いたのが Service のクラスの pyDefault か、pySetFieldDefaults です。ルールの頭の Applies To が Assistance Request かどうか見ます。</td></tr>
+      <tr><td>Run Data Transform のドロップダウンに Update Invoice total がない</td><td>それが relevant record ではない（<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-6">28 の 1.6</a> で Relevant Records のページに行って確かめる）。または Assistance Request に Step を加えてしまい、それなら Service の Data Transform が並ばないのは当然です。同じ名前のものを新しく作らないでください。</td></tr>
+      <tr><td>Target の欄で pyWorkCover が選べない</td><td>正常です。App Studio の選択は今のケースのフィールドしか並べません。補足 3 のとおり Open Data Transform in Dev Studio を使います。</td></tr>
+      <tr><td>Dev Studio で pyWorkCover.InvoiceTotal が赤くなる / 解決できない</td><td>Pages &amp; Classes に pyWorkCover の行がないか、クラスをまちがえています。LSA がすでに作っているはずですが、本当になければ Page Name pyWorkCover、Class は Assistance Request のクラスを選ぶ行を 1 つ加えます。</td></tr>
+      <tr><td>子ケースを送信した後に金額が空になり、親ケースも空</td><td>Set の行が逆です。Target は pyWorkCover.InvoiceTotal、Source は .InvoiceTotal であるべきです。</td></tr>
+      <tr><td>親ケースの Invoice total がずっと空</td><td>Run Data Transform の Step を金額を入れる Step の前に置いた。または Step で選んだ Data Transform が新しく作った空のルール（Define new を選んだ）。または 1.6 のウィンドウで Submit していない、ケースタイプを Save していない。</td></tr>
+      <tr><td>Life cycle で Step を加えるときに + Step がなく、Configure Process しかない</td><td>この Process には高度な Shape が含まれているので、Process Modeler に入って Run Data Transform の Shape を加え、線をつなぐ必要があります。GoGoRoad の Perform service はふつうこうはなりませんが、出会ったら公式ドキュメント Creating a stand-alone Process の手順 2 のとおりに対処します。</td></tr>
+      <tr><td>Dev Studio のつなぎの線に Apply Data Transform を設定したら、採点が通らない</td><td>それは 46 の 1.2 のやり方で、効果は同じですが受け入れが求める Step ではありません。App Studio に戻って Run Data Transform の Step を加えます。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Service type の既定値は、なぜ Create Stage に Run Data Transform の Step を加えるのではなく、Settings › Data initialization で設定するのですか？</summary>
+    <div class="ans">既定値は Create の画面が<b>表示される前</b>に設定されていなければならないからです。Data initialization が変えるのは <b>pyDefault</b> で、それはケースが作られたその瞬間に動きます。Create Stage の Step は順番に実行されて来てはじめて動くので、Create の画面より前には番が回ってきません。しかも 45 の 2.4 のベストプラクティスでも、かんたんな既定値はまず Data initialization を使います。</div></details>
+  <details class="quiz"><summary>Q2. <code>pyWorkCover.InvoiceTotal</code> と <code>.InvoiceTotal</code> は、それぞれどのケースのフィールドを指しますか？ Set の行でどちらが Target で、どちらが Source ですか？</summary>
+    <div class="ans"><code>.InvoiceTotal</code> は点で始まり<b>今のケース</b>を表します。Data Transform は Service の子ケースで動くので、Service の Invoice total です。<code>pyWorkCover</code> は子ケースにある<b>親ケース</b>（Assistance Request）を指す page で、<code>pyWorkCover.InvoiceTotal</code> は親の Invoice total です。Set は「目標 = 出どころ」なので、<b>Target = pyWorkCover.InvoiceTotal、Source = .InvoiceTotal</b> で、子から親へ書き戻します。</div></details>
+  <details class="quiz"><summary>Q3. なぜ LSA は、あなたに App Studio で Define new Data Transform をさせるのではなく、先に Dev Studio で Update Invoice total を作っておくのですか？</summary>
+    <div class="ans">Definition で <b>pyWorkCover</b> という page を参照するには、まず <b>Pages &amp; Classes</b> タブでその page の名前と class（Assistance Request のクラス）を宣言しなければならず、App Studio の Edit Data Transform のウィンドウには Action / Target / Relation / Source の 4 つの欄しかなく、Pages &amp; Classes はできないからです。そのうえ、Step のドロップダウンに出てくるには relevant record として印を付ける必要もあります。</div></details>
+  <details class="quiz"><summary>Q4. 40 番にはすでに親子のケースのあいだでデータを渡す Transfer information があります。なぜ Invoice total もそれで渡せないのですか？</summary>
+    <div class="ans">Transfer information は <b>Create Case のその瞬間</b>に 1 回動くだけで、方向は<b>親から子</b>で、スナップショットだからです。Invoice total は子ケースが後でサービスを終えてはじめて生まれるもので、その後に<b>子から親へ書き戻す</b>必要があり、タイミングも方向も合わないので、フローの Run Data Transform の Step で Data Transform を動かすしかありません。</div></details>
+  <details class="quiz"><summary>Q5. Dev Studio で Process のつなぎの線に Apply Data Transform を設定しても金額を親ケースに書き戻せますが、そうすると採点は通りますか？</summary>
+    <div class="ans"><b>通りません</b>。効果は同じですが（46 の 1.2 で扱ったのがこの道です）、受け入れの条件ははっきり "a Run Data Transform automation <b>Step</b>" を求めていて、採点は Case Designer の Step とそれが選んだ Data Transform を見ます。つなぎの線の設定は Case Designer では見えません。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Data initialization</td><td>データの初期化</td><td>ケースタイプの Settings で作成のときの既定値を設定するページで、裏で pyDefault を変える。</td></tr>
+    <tr><td>pyDefault</td><td>—</td><td>ケースタイプごとに 1 つあり、ケースを作るときに自動で動く Data Transform。</td></tr>
+    <tr><td>Run Data Transform（Automation Step）</td><td>Data Transform を動かす Step</td><td>Step › More › Automations にある Shape で、フローがそこまで来ると選んだ Data Transform を動かす。</td></tr>
+    <tr><td>Update Invoice total</td><td>—</td><td>LSA が Dev Studio であらかじめ作った Data Transform で、この問題ではそれを選び、その Set の行を埋めるだけ。</td></tr>
+    <tr><td>Set · Target · Relation · Source</td><td>代入 · 目標 · 関係 · 出どころ</td><td>Data Transform の 1 行の 4 つの欄。Set の Relation は equal to に決まっている。目標 = 出どころ。</td></tr>
+    <tr><td>pyWorkCover</td><td>親ケース（cover）の page</td><td>子ケースにある、それを作った親ケースを指す標準の page の名前。</td></tr>
+    <tr><td><code>.Property</code>（点で始まる）</td><td>今のケースのプロパティ</td><td>Dev Studio の書き方での Primary page。Service で動くなら Service のフィールド。</td></tr>
+    <tr><td>Pages &amp; Classes</td><td>ページとクラスのタブ</td><td>Data Transform で使う page の名前は、まずここで class を宣言する必要がある。App Studio ではできない。</td></tr>
+    <tr><td>Relevant record</td><td>関連レコード</td><td>Run Data Transform のドロップダウンと Data initialization のフィールドの一覧には、これしか並ばない。</td></tr>
+    <tr><td>App Explorer</td><td>アプリケーションのブラウザー</td><td>Dev Studio の左でクラスごとにルールを探す場所で、1.4 で pyDefault を探すのに使う。</td></tr>
+    <tr><td>Open Data Transform in Dev Studio</td><td>—</td><td>App Studio の Edit Data Transform のウィンドウの右上のボタンで、Dev Studio に入って同じルールを編集する。</td></tr>
+    <tr><td>Apply Data Transform（connector）</td><td>つなぎの線での呼び出し</td><td>46 の 1.2 の Dev Studio のやり方で、効果は Step と同じ。この問題では使わない。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Data initialization vs Run Data Transform の Step</h4>
+      <p>前者は pyDefault を変え、ケースが作られたその瞬間に動き、既定値を設定するのに使います。後者はフローの Step の 1 つで、そこまで来てはじめて動き、処理の途中でデータを運ぶのに使います。この問題では 1 つのことに 1 つずつです。</p>
+    </div>
+    <div class="card">
+      <h4>pyWorkCover.InvoiceTotal vs .InvoiceTotal</h4>
+      <p>前者は親ケースのもの、後者は今の（子の）ケースのものです。Set は目標 = 出どころなので、親が Target、子が Source です。逆に書くと、子ケースの金額が親の空の値で上書きされます。</p>
+    </div>
+    <div class="card">
+      <h4>Transfer information vs Data Transform での書き戻し</h4>
+      <p>40 の Transfer information：子ケースを作るその瞬間、親から子へ、1 回きりのスナップショット、Step のパネルで設定する。この問題の Data Transform：いつでも、どちらの方向にも、独立したルール、繰り返しや条件も持てる。</p>
+    </div>
+    <div class="card">
+      <h4>Run Data Transform の Step vs つなぎの線の Apply Data Transform</h4>
+      <p>App Studio の Step は Case Designer で見え、採点されます。Dev Studio のつなぎの線の設定は Process Modeler でしか見えません。効果は同じですが、受け入れが求めるのは Step です。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>1 つめのこと：既定値</h3>
+  <ul>
+    <li>☐ 変えたのは <b>Assistance Request</b> の Settings › Data initialization で、Service のものではない。</li>
+    <li>☐ Select field = <b>Service type</b>、出どころは Enter text、値は <code>Flat tire</code>（F は大文字、空白 1 つ）。</li>
+    <li>☐ Save をクリックした。</li>
+    <li>☐ Dev Studio → App Explorer → Assistance Request → Data Transform → <b>pyDefault</b> に <code>Set .ServiceType equal to "Flat tire"</code> が見え、それに触っていない。</li>
+  </ul>
+  <h3>2 つめのこと：Run Data Transform</h3>
+  <ul>
+    <li>☐ <b>Service</b> のケースタイプの <b>Perform service</b> の Process に Step を加え、種類は <b>Run Data Transform</b>（More › Automations）。</li>
+    <li>☐ Step のパネルの Run Data Transform のドロップダウンで選んだのは<b>すでにある</b> <b>Update Invoice total</b> で、Define new ではない。</li>
+    <li>☐ Step の位置は Invoice total を入れる Step の<b>後</b>（採点されないが、プレビューで値が入るために必要）。</li>
+    <li>☐ Set の行：Action <b>Set</b>、Target <code>pyWorkCover.InvoiceTotal</code>、Relation equal to、Source <code>.InvoiceTotal</code>。</li>
+    <li>☐ Dev Studio の道を使った場合：Update Invoice total の Pages &amp; Classes に pyWorkCover の行があり、ルールを Save した。</li>
+    <li>☐ Service のケースタイプの右上で Save した。</li>
+  </ul>
+  <h3>プレビュー</h3>
+  <ul>
+    <li>☐ Assistance Request を新しく作ると、Create の画面で Service type に Flat tire が前もって選ばれている。</li>
+    <li>☐ 子の Service のケースで Invoice total を入れて送信すると、親ケースの Invoice total が同じ数になる。</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりの落とし穴</b>
+    この問題で入れる採点の文字列は <code>Flat tire</code> だけで、12 で作った Picklist の選択肢と 1 文字もちがいません。Set の行の 2 つのプロパティを手で打つなら、<code>pyWorkCover</code> の大文字・小文字（p は小文字、W と C は大文字）と、<code>InvoiceTotal</code> に空白がないことに注意し、出どころの前の<b>点</b>を落とさないようにします。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="46.Application-data-manipulation-in-Dev-Studio.ja.html">46. Module "Application data manipulation in Dev Studio"</a>。その 1.2 の「子ケースから親ケースにコピーし戻して請求書を作る」例が、この問題の 2 つめのことのひな形です。その 1.3 が、このページの 1.4 の入口です。</li>
+    <li><b>ルートの次の項目</b>：<a href="48.Accessing-sourced-data-in-a-Case.ja.html">48. Module "Accessing sourced data in a Case"</a>（続いて <a href="49.Saving-data-to-a-system-of-record.ja.html">49. Saving data to a system of record</a>）。「ケースの中でデータを運ぶ」から「外のデータソースからデータを取る」（Data Page）に移ります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="45.Application-data-manipulation.ja.html">45. Application data manipulation</a>（この問題の 2 つのことの概念のもと：1.3 Run Data Transform Automation、2.2 Data initialization、2.3 pyDefault）、
+      <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-5">40 の 1.5 / 1.6</a>（親子のケースがどうできたか、なぜ Transfer information ではこの問題の書き戻しの代わりにならないか）、
+      <a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-5">28 の 1.5 / 1.6</a>（なぜ Update Invoice total がドロップダウンに出てくるか、見えないときにどこで確かめるか）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8</a>（Service type の Picklist の 4 つの選択肢で、Flat tire のつづりのよりどころ）、
+      <a href="27.Creating-a-Rule.ja.html">27. Creating a Rule</a>（Data Transform は Rule Type の 1 つで、ルールの中身とそれを呼ぶ Step は別のもの）、
+      <a href="44.Validating-data.ja.html#t1-3">44 の 1.3</a>（既定値は変えられないということではなく、「変えさせない」のはフィールドの振る舞いの Disable のこと）、
+      <a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33</a>（前の Studio をまたぐ Challenge で、<code>.TowCost</code> のような点で始まる書き方はこのページの 1.2 と同じもの）。</li>
+      <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="58.Tracking-application-development.ja.html#t1-6">58 の 1.6</a>（Agile Workbench で「総額をサービス情報と請求書に入れる」User story を 1 つ補って記録する。この問題で実装したのがその 1 つめの受け入れ基準）。</li>
+      <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="62.Troubleshooting-a-Pega-Platform-application.ja.html#t1-6">62 の 1.6</a>（同じ「子ケースの値を親ケースに書き戻す」仕組みがうまくいかないときに、Tracer と Clipboard でどう調べるか：方向が逆、プロパティの選びまちがい、pyWorkCover を書いていない、Step が早すぎる）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて 2 つの文を言ってみましょう：<b>既定値 → Assistance Request の Settings › Data initialization で Service type = Flat tire にし、Dev Studio の pyDefault でその行を見る。書き戻し → Service の Perform service の最後に Run Data Transform の Step を加え、Update Invoice total を選び、Set pyWorkCover.InvoiceTotal equal to .InvoiceTotal</b>。さらに、なぜ LSA があらかじめ作る必要があるのかを 1 文加えます：pyWorkCover は Pages &amp; Classes で宣言する必要があり、App Studio の 4 つの欄のウィンドウではできないからです。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Using Data Transforms」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

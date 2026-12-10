@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application security</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application security</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="51.Application-security.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. The Security Checklist</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 安全不过关，就上不了线</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 四个关键安全领域</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 安全目标：AIC 三元组</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Security Checklist 是什么</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 最重要的一条：守住 Guardrail</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 任务按时机组织，不是每条都要做</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. Security policies</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 两层安全：挡外人 vs 管内人</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Payroll 例子：先写清谁能看什么</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 六种安全策略</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Lockout 策略的两种模式</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 多因素认证的三类因子</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li><a href="#t3">3. User authentication and authorization</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 两道关：你是谁 vs 你能做什么</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 认证：从密码到 SSO</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 授权：三种互补的模型</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 授权管的是运行时还是设计时</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#quiz">5. 模块综合测验</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Application security</h1>
+  <div class="cn">应用安全 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">约 40 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Security</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>到 50 号为止，路线一直在教"怎么把应用搭出来"。从这个模块开始转向另一半：<b>搭出来的东西怎么守住</b>。它是一个概念模块，不动手配什么，讲清三件事：上线前要过哪些安全关（Security Checklist）、能配哪些策略挡住坏人（Security policies）、"让谁进来"和"进来之后能做什么"为什么是两回事（authentication vs authorization）。下一个模块 <a href="52.Managing-application-access.html">52</a> 就在第三件事上往下挖一层，53 号 Challenge 再动手配。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 Security Checklist 功能的用途和好处。</li>
+    <li>解释安全策略如何保护系统免受未授权访问。</li>
+    <li>说出 Pega Platform 提供的几类安全策略。</li>
+    <li>在应用安全的语境下区分授权（authorization）和认证（authentication）。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/application-security/v6/in/96211" target="_blank">Module: Application security (v6)</a></td><td>—</td></tr>
+    <tr><td>1. The Security Checklist</td><td><a href="https://academy.pega.com/topic/security-checklist/v5/in/96211/102701" target="_blank">Topic: The Security Checklist (v5)</a></td><td>10 min</td></tr>
+    <tr><td>2. Security policies</td><td><a href="https://academy.pega.com/topic/security-policies/v6/in/96211/102701" target="_blank">Topic: Security policies (v6)</a></td><td>15 min</td></tr>
+    <tr><td>3. User authentication and authorization</td><td><a href="https://academy.pega.com/topic/user-authentication-and-authorization/v1/in/96211/102701" target="_blank">Topic: User authentication and authorization (v1)</a></td><td>10 min</td></tr>
+    <tr><td>5. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一句话主线：<b>先分清"挡外人"和"管内人"两层，再把四个安全领域对号入座，最后用 Checklist 按时机逐项落实。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">安全目标：AIC 三元组（1.3）</div>
+      <div class="d">Availability 可用 · Integrity 完整 · Confidentiality 保密。所有安全措施最终都为这三个字服务。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">第一层：Application-level security（2.1）＝ 挡外人</div>
+      <div class="d">认证（Authentication，3.2）+ 六种安全策略（Password / CAPTCHA / Lockout / Audit / MFA / Operator disablement，2.3）。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">第二层：Feature security（2.1）＝ 管内人</div>
+      <div class="d">授权（Authorization，3.3）：RBAC 按角色、ABAC 按属性、CBAC 按客户隐私请求。52 模块讲 RBAC 怎么配。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">落实与跟踪：Security Checklist（Topic 1）</div>
+      <div class="d">每个应用版本自动装一份任务清单，按"开发开始 / 开发中 / 部署前"排好；Deployment Manager 看它是否完成来决定能否上生产。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>一句话记住</b>
+    <b>认证管"你是谁"，授权管"你能做什么"</b>。前者是门卫查证件，后者是进门后给你的那张门禁卡能刷开哪几间屋。Pega 里前者靠 Operator ID + 密码 / SSO，后者靠 Access Group 和 Access Role（52 模块）。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    三个 Topic 的正文都比较完整，四个安全领域、六种策略、三种授权模型都有原文逐条说明，所以补充框很少。紫色框只有两处：<b>补充一</b>（1.4）Security Checklist 在 Dev Studio 里从哪打开；<b>补充二</b>（2.3）六种策略配在哪个页面。原页面没写入口，都是按平台一般行为推断，<b>待截图核实</b>。原页面每节末尾的 "Check your knowledge" 交互题抓不到，本页每节 5 道自测按正文知识点自拟。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. The Security Checklist <span class="en">安全检查清单</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Security goals / Security Checklist / Guardrail compliance / Security Checklist tasks
+    <a href="https://academy.pega.com/topic/security-checklist/v5/in/96211/102701" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 安全不过关，就上不了线</h3>
+  <p>原页面开头一句话很直接：<b>安全做得不够，应用可能根本部署不了</b>。两个原因：</p>
+  <ul>
+    <li><b>客户那边要过审。</b>大多数客户在允许项目团队把应用搬到生产环境之前，要让 IT 安全团队审一遍应用的安全。</li>
+    <li><b>Pega 自己也拦。</b>如果 Security Checklist 没完成，<b>Deployment Manager</b> 会阻止应用部署到生产环境。</li>
+  </ul>
+  <p>所以安全不是上线前一周才想的事。Topic 2 开头也说：安全要在开始搭建和配置应用<b>之前</b>就考虑。</p>
+
+  <h3 id="t1-2">1.2 四个关键安全领域</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">领域</th><th>管什么</th><th style="width:30%">例子</th></tr>
+    <tr><td><b>Data Encryption</b><br>数据加密</td><td>在不影响平台功能的前提下保护应用里的敏感数据。可以选加密类型，用来加解密<b>密码、属性、BLOB</b>。加密后的数据更容易满足隐私政策、法规和合同义务。</td><td>社保号、信用卡号、账号、地址</td></tr>
+    <tr><td><b>Authentication</b><br>认证</td><td>保证只有<b>身份经过验证</b>的用户和系统能访问应用。包括用户登录、平台调用外部服务、外部服务调用平台三种方向。</td><td>SSO 登录；输入用户 ID + 密码；外部身份提供方</td></tr>
+    <tr><td><b>Authorization</b><br>授权（也叫 access control）</td><td>登录<b>之后</b>，用户只能碰到被允许的平台功能、界面和数据。三种类型 RBAC / ABAC / CBAC，可单用也可组合，达到最严的控制。</td><td>见 3.3</td></tr>
+    <tr><td><b>Auditing</b><br>审计（也叫 accountability 问责）</td><td>系统性地评估信息系统的安全程度，看它多符合既定标准。平台默认跟踪登录失败、改密码等安全事件；还可以选择跟踪更多事件，以及 Rule 和数据的变更。</td><td>登录失败、密码修改、Rule 变更</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 44 / 50 模块的衔接</b>
+    <a href="44.Validating-data.html">44 号</a>练习里收的信用卡号、有效期，就是 Data Encryption 要保护的那类数据。<a href="50.Using-Data-Pages-and-Rules-in-branches.html">50 号</a> Task 3 里 CustomerID 属性表头那条 "History" 标签、合并向导记录的"谁合并了几条 Rule"，是 Auditing 里"跟踪 Rule 变更"的实例。
+  </div>
+
+  <h3 id="t1-3">1.3 安全目标：AIC 三元组</h3>
+  <p>Pega 把安全看作<b>和客户共同承担的责任</b>，共同目标是保住应用的 <b>AIC Triad</b>：</p>
+  <div class="two">
+    <div class="card"><h4>Availability 可用性</h4><p>防止<b>有权限的人</b>在访问系统或数据时被耽误。安全做过头导致合法用户进不来，也是失败。</p></div>
+    <div class="card"><h4>Integrity 完整性</h4><p>防止<b>没权限的人修改</b>系统或数据。</p></div>
+    <div class="card"><h4>Confidentiality 保密性</h4><p>防止<b>没权限的人访问</b>系统或数据。</p></div>
+    <div class="card"><h4>两句话合起来</h4><p>外人进不来、改不了；自己人只拿到干活必需的那部分功能和数据，不多给。后半句就是"最小权限"的意思。</p></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">业界通常把它叫 CIA triad，Pega 原文按 A、I、C 的顺序写成 AIC，三个字母的含义一样。</p>
+
+  <h3 id="t1-4">1.4 Security Checklist 是什么</h3>
+  <p><b>Security Checklist</b> 是 Pega Platform 帮客户<b>加固（harden）</b>应用和系统的一个关键功能：</p>
+  <ul>
+    <li><b>自动安装。</b>平台会为应用的<b>每个版本</b>自动装一个 <b>application guideline Rule</b> 实例，里面就是 Checklist 的任务，用来跟踪完成情况。</li>
+    <li><b>讲清责任分工。</b>它把你的责任和 Pega 的领先实践放在一起列出来，根据你的<b>部署模式</b>和<b>最终用户画像</b>标出关键任务。</li>
+    <li><b>讲清时机。</b>每项任务注明什么时候做：开发一开始、开发过程中、还是部署前。时机定对了，就避免昂贵的返工和后期重测。</li>
+    <li><b>可跟踪。</b>能看到每项的状态和整体完成度，进度一目了然。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：在哪里打开 Security Checklist（待截图核实）</b>
+    原页面没写入口。按 Pega Platform 的一般行为，它在 Dev Studio 顶部 <b>Configure</b> 菜单里和应用 / 安全相关的一组子菜单下，名字就叫 Security Checklist；打开后是一张任务表，每行一个任务，可以标记完成状态。具体菜单路径以实例为准。
+  </div>
+
+  <h3 id="t1-5">1.5 最重要的一条：守住 Guardrail</h3>
+  <p>原文说，任何 Pega 应用<b>最重要</b>的安全要求是<b>保持 guardrail 合规</b>。理由是：用自定义代码时，平台的安全功能<b>不一定能成功生效</b>。所以：</p>
+  <ul>
+    <li>用平台<b>内置的安全配置功能</b>保护应用。</li>
+    <li>不要依赖不是安全专家的开发者写的自定义代码。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 01 / 26 模块的衔接</b>
+    <a href="01.Low-code-defined.html">01 号</a>讲低代码"用配置代替写代码"，<a href="26.Modular-architecture-and-enterprise-reuse.html">26 号</a>讲复用平台自带的零件。这里给了同一条原则的安全版理由：自己写的代码不但难维护，还可能绕开平台的安全机制。
+  </div>
+
+  <h3 id="t1-6">1.6 任务按时机组织，不是每条都要做</h3>
+  <p>Checklist 的任务按<b>何时做</b>和<b>属于哪个安全领域</b>组织。领域包括：监控（monitoring）、认证、授权、审计、生产环境测试。看任务之前要先弄清：应用的性质、用了哪些平台功能、怎样部署、部署给谁。</p>
+  <ul>
+    <li><b>不是所有任务都适用于所有应用或版本。</b>取决于用了哪些功能、定制了多少、应用里产生和存储了多少敏感数据等。</li>
+    <li><b>Pega Cloud 客户有一部分自动完成。</b>保护部署环境的一些步骤按服务协议由 Pega 做了，可以跳过。</li>
+    <li><b>面向公众的应用要额外注意。</b>安全是公开应用的几个特殊考虑之一，原文指向另一篇 Basic requirements for deploying public-facing applications。</li>
+  </ul>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 如果 Security Checklist 没有完成，会对部署产生什么影响？</summary>
+    <div class="ans"><b>Deployment Manager</b> 会阻止应用部署到生产环境。另外大多数客户还要求 IT 安全团队审过才允许上生产。</div></details>
+  <details class="quiz"><summary>Q2. 四个关键安全领域分别是什么？各用一句话说清。</summary>
+    <div class="ans"><b>Data Encryption</b>：保护敏感数据（密码、属性、BLOB）；<b>Authentication</b>：只让身份经过验证的用户和系统进来；<b>Authorization</b>：进来之后只能碰被允许的功能和数据；<b>Auditing</b>：跟踪安全事件和 Rule / 数据变更，评估安全程度。</div></details>
+  <details class="quiz"><summary>Q3. AIC 三元组里，"合法用户登录被拖慢、进不来"违背的是哪一个？</summary>
+    <div class="ans"><b>Availability（可用性）</b>：它要求有权限的人访问系统或数据时不被耽误。</div></details>
+  <details class="quiz"><summary>Q4. Security Checklist 是怎么"出现"在应用里的？</summary>
+    <div class="ans">平台为应用的<b>每个版本自动安装</b>一个 application guideline Rule 实例，里面包含 Checklist 的任务，用来跟踪完成情况。不用手动建。</div></details>
+  <details class="quiz"><summary>Q5. 原文说任何 Pega 应用最重要的安全要求是什么？为什么？</summary>
+    <div class="ans"><b>保持 guardrail 合规</b>。因为用自定义代码时平台的安全功能不一定能生效，应当用内置的安全配置功能，而不是依赖非安全专家写的自定义代码。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Security policies <span class="en">安全策略</span></h2>
+  <div class="meta">对应 Topic 2 · 约 15 分钟 · 原页面小节：Security policies / Application security configuration on Pega Platform / Multi-factor Authentication policies
+    <a href="https://academy.pega.com/topic/security-policies/v6/in/96211/102701" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 两层安全：挡外人 vs 管内人</h3>
+  <p>考虑应用安全的时机是<b>早</b>：开始搭建和配置之前。要管两类安全：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Application-level security 应用级安全</h4>
+      <p>保护应用<b>不被外人和未授权用户</b>进入。你要做的：降低未授权用户闯入或偷数据的风险；识别哪些是需要访问的授权用户；建立密码和认证策略。可以用第三方安全工具、多因素认证等。目标是让未授权的人<b>不可能</b>闯入、读取或以其他方式访问应用。</p>
+    </div>
+    <div class="card">
+      <h4>Feature security 功能级安全</h4>
+      <p>决定<b>已授权用户</b>能碰哪些 Case Type、功能和数据。你要做的：为每个 Case Type 里识别出的 <b>Persona</b> 设置安全角色，让他们拿到需要的功能；阻止他们看到不该看的功能和数据；设计 RBAC、ABAC、CBAC。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>和 03 模块的衔接</b>
+    Feature security 里那句"为每个 Case Type 里识别出的 Persona 设置安全角色"，连起了 <a href="03.Inviting-users-to-an-application.html#t1-2">03 的 1.2</a>（Persona 是什么）和 <a href="03.Inviting-users-to-an-application.html#t1-7">1.7</a>（每个 Persona 背后有一个 Role）。03 讲 Persona 管"看到什么界面"，这里补上它还管"能做什么"。
+  </div>
+
+  <h3 id="t2-2">2.2 Payroll 例子：先写清谁能看什么</h3>
+  <p>原页面用一个薪资应用说明 feature security 怎么从需求里来：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">角色</th><th>看薪资历史</th><th style="width:26%">改薪资标准</th></tr>
+    <tr><td>普通经理</td><td>只看<b>直接下属</b>的；不能看同级或其他员工的</td><td><b>不能</b>手动改</td></tr>
+    <tr><td>薪资经理、CFO</td><td>看<b>所有员工</b>的</td><td><b>能</b>改</td></tr>
+  </table>
+  </div>
+  <p>原文的建议：写"经理"这条用户故事时，就要想清楚经理<b>能碰和不能碰</b>哪些薪资功能。把这张表在需求阶段写出来，后面配权限时就是照表填。</p>
+  <p style="color:var(--muted);font-size:14px">这个例子里"只看直接下属的"是按<b>数据属性</b>（员工的上级是谁）过滤，典型的 ABAC；"薪资经理能改、普通经理不能改"是按<b>角色</b>，典型的 RBAC。原文没点名，但正好对应 3.3 的两种模型。</p>
+
+  <h3 id="t2-3">2.3 六种安全策略</h3>
+  <p>限制未授权访问的一个办法是配置下面这些策略。它们都属于 2.1 的<b>应用级安全</b>：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">策略</th><th style="width:26%">管什么</th><th>可配的内容</th></tr>
+    <tr><td><b>Password</b></td><td>密码强度</td><td>Password policies 区：长度、复杂度、可预测性的要求。</td></tr>
+    <tr><td><b>CAPTCHA</b></td><td>检验输密码的是不是人</td><td>CAPTCHA policies 区：用默认实现或自定义实现；首次登录就要 CAPTCHA；登录失败后出 CAPTCHA 的概率。</td></tr>
+    <tr><td><b>Lockout</b></td><td>输错密码后系统怎么反应</td><td>Lockout policies 区：分启用 / 不启用"锁定惩罚"两种模式，见 2.4。</td></tr>
+    <tr><td><b>Audit</b></td><td>安全问题写进系统日志的详细程度</td><td>Audit policies 区：登录尝试记录多细。</td></tr>
+    <tr><td><b>Multi-factor authentication</b></td><td>要用户拿出多份证据证明身份</td><td>Multi-factor authentication policies (using one-time password) 区：通过邮件或短信发一次性密码，用户要在限定时间内输入才能完成登录。</td></tr>
+    <tr><td><b>Operator disablement</b></td><td>多久不活动就禁用用户</td><td>Operator disablement policy 区：连续不活动指定天数自动禁用；需要保留访问的人，把他的 operator ID 记录加进 <b>Exclusion list of operator IDs</b>。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">每种策略的具体设置和取值范围（最小值、最大值），原文指向另一篇文档 Security policies settings。</p>
+  <div class="box extra">
+    <b>补充二：这六种策略配在哪（待截图核实）</b>
+    原文用"Use the Password policies section"之类的说法，说明六种策略是<b>同一个页面上的六个区</b>。按 Pega Platform 的一般行为，这个页面叫 Security Policies，在 Dev Studio 顶部 Configure 菜单的 Org &amp; Security 下，和 52 模块会讲的 Access Manager 同属一组。页面顶部通常有一个总开关启用这些策略，以实例为准。
+  </div>
+
+  <h3 id="t2-4">2.4 Lockout 策略的两种模式</h3>
+  <div class="two">
+    <div class="card">
+      <h4>启用锁定惩罚（lockout penalty）</h4>
+      <p>① 设登录失败次数阈值；② 设首次锁定惩罚时长（秒），<b>反复失败会自动加长</b>惩罚时间；③ 保留指定分钟数内的登录失败日志。重点是"等一会儿再试，而且越试越久"。</p>
+    </div>
+    <div class="card">
+      <h4>不启用锁定惩罚</h4>
+      <p>① 设允许的登录失败次数，超了就<b>锁账号</b>；② 设账号锁定的时长（分钟）。重点是"错够次数就锁住一段时间"。</p>
+    </div>
+  </div>
+  <p>两种模式都是为了拖慢暴力破解：攻击者不能每秒试几千个密码。</p>
+
+  <h3 id="t2-5">2.5 多因素认证的三类因子</h3>
+  <p>密码只是认证用户的一种方式。开启多因素认证后，用户要提供<b>多份证据</b>才能进来：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">因子</th><th>含义</th><th style="width:30%">例子</th></tr>
+    <tr><td><b>Knowledge</b> 所知</td><td>只有用户<b>知道</b>的东西</td><td>密码</td></tr>
+    <tr><td><b>Possession</b> 所有</td><td>只有用户<b>拥有</b>的东西</td><td>独有的手机号（收一次性密码）</td></tr>
+    <tr><td><b>Being</b> 所是</td><td>用户<b>本身固有</b>的特征</td><td>指纹</td></tr>
+  </table>
+  </div>
+  <p><b>双因素认证（two-factor）是多因素认证的子集</b>：登录时提供两份证据。2.3 里 Pega 的 MFA 策略用"密码 + 邮件 / 短信一次性密码"，就是 Knowledge + Possession 的双因素。</p>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Application-level security 和 Feature security 各管什么？</summary>
+    <div class="ans">应用级安全挡<b>外人</b>：不让未授权的人进入、读取或访问应用（密码、认证策略、MFA 等）。功能级安全管<b>内人</b>：决定已授权用户能碰哪些 Case Type、功能和数据（为 Persona 设角色，设计 RBAC / ABAC / CBAC）。</div></details>
+  <details class="quiz"><summary>Q2. 想让连续 90 天没登录的账号自动失效，但某个出差很久的顾问要保留，该用哪个策略、怎么配？</summary>
+    <div class="ans"><b>Operator disablement</b> 策略：设不活动天数为 90；把那位顾问的 operator ID 记录加进 <b>Exclusion list of operator IDs</b>。</div></details>
+  <details class="quiz"><summary>Q3. 启用锁定惩罚时，攻击者反复输错密码会发生什么？</summary>
+    <div class="ans">每次触发阈值都要等一个惩罚时长才能再试，而且<b>反复失败会自动加长</b>惩罚时间。</div></details>
+  <details class="quiz"><summary>Q4. 密码 + 指纹属于哪两类因子？这算双因素还是多因素？</summary>
+    <div class="ans">密码是 <b>Knowledge</b>，指纹是 <b>Being</b>。提供两份证据是<b>双因素</b>认证，而双因素本身是多因素认证的子集，两种说法都对。</div></details>
+  <details class="quiz"><summary>Q5. Payroll 例子里"经理只能看直接下属的薪资历史"属于哪一层安全？</summary>
+    <div class="ans"><b>Feature security（功能级安全）</b>：经理已经是授权用户，问题是他能看到哪些数据。它不是挡外人的应用级安全。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. User authentication and authorization <span class="en">用户认证与授权</span></h2>
+  <div class="meta">对应 Topic 3 · 约 10 分钟 · 原页面小节：Authentication / Authorization
+    <a href="https://academy.pega.com/topic/user-authentication-and-authorization/v1/in/96211/102701" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 两道关：你是谁 vs 你能做什么</h3>
+  <p>管理应用访问的目标，同样是保住 1.3 的可用性、完整性、保密性。Pega 的访问功能<b>灵活而分层</b>：先保证只有特定用户能进来，进来之后只能做特定任务。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Authentication 认证</div><div class="who">第一道防线：你是谁？</div><ul><li>Operator ID（通常是邮箱）+ 密码</li><li>或 SSO：SAML 2.0 / OpenID Connect / token</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Authorization 授权</div><div class="who">进来之后：你能做什么？</div><ul><li>RBAC / ABAC / CBAC</li><li>运行时的数据和动作、设计时的 Rule 和工具</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">用户开始干活</div><div class="who">只看到、只能做被允许的</div><ul><li>52 模块：Access Group / Access Role 怎么实现 ②</li></ul></div>
+  </div>
+
+  <h3 id="t3-2">3.2 认证：从密码到 SSO</h3>
+  <ul>
+    <li><b>认证是第一道防线</b>，决定<b>谁</b>能访问应用。它保证只有身份经过验证的用户和系统能访问应用、网页、API 和数据。</li>
+    <li><b>三个方向</b>：校验用户凭据、平台调用外部服务、外部服务调用平台（和 1.2 的 Authentication 一行一致）。</li>
+    <li><b>最基本的凭据</b>：<b>Operator ID</b>（通常是用户的邮箱）+ 唯一的密码。系统先认证凭据，用户才能进应用。</li>
+    <li><b>更强的认证服务</b>：按组织的安全要求，可以用 <b>SAML 2.0、OpenID Connect、token 凭据</b>实现<b>单点登录（SSO）</b>。SSO 减少用户在多个系统间反复输凭据。</li>
+    <li><b>认证服务 Rule</b>：在 authentication service Rule 上配置多因素认证之类的策略，提升安全。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 03 模块、53 号 Challenge 的衔接</b>
+    本路线每个 Challenge 登录用的 <code>author@gogoroad</code> / <code>pega123!</code>，就是一个 Operator ID 加密码，最基本的认证方式。<a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6</a> 邀请用户时填邮箱，填的就是对方将来的 Operator ID。<a href="53.Managing-application-access-through-Personas.html">53 号</a>要用第二个账号 <code>user@gogoroad</code> 登录验证权限，认证过了、授权被挡住，正好体现两道关的区别。
+  </div>
+
+  <h3 id="t3-3">3.3 授权：三种互补的模型</h3>
+  <p><b>认证管谁能进，授权管进来后能做什么。</b>授权模型定义用户对应用具体功能的访问权。Pega 提供三种<b>互补</b>的模型：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">模型</th><th>怎么决定</th><th style="width:30%">什么时候想到它</th></tr>
+    <tr><td><b>RBAC</b><br>Role-based access control</td><td>把用户组织进<b>角色</b>，给每个角色分配合适的权限。</td><td>"经理能批、员工不能批"这种按岗位区分的需求。52 模块和 53 号 Challenge 都是它。</td></tr>
+    <tr><td><b>ABAC</b><br>Attribute-based access control</td><td>比较<b>对象</b>（Case、字段、文档）的特征和<b>请求者</b>的属性，决定能否访问。</td><td>"只能看自己部门的 Case""只能看直接下属的薪资"这种按数据内容区分的需求。</td></tr>
+    <tr><td><b>CBAC</b><br>Client-based access control</td><td>跟踪和处理<b>客户</b>查看、更新、删除其个人数据的请求，覆盖平台在各应用里存的客户数据。</td><td>欧盟 <b>GDPR</b> 及类似法规要求的"客户有权查看 / 删除自己的数据"。</td></tr>
+  </table>
+  </div>
+  <p>1.2 说过，三种模型可以单用也可以组合，达到最严的控制。</p>
+
+  <h3 id="t3-4">3.4 授权管的是运行时还是设计时</h3>
+  <p>两者都管。原文举了两组例子：</p>
+  <div class="two">
+    <div class="card"><h4>运行时（runtime）</h4><p>限制用户查看数据、执行某些动作。例：普通用户能打开 Case 但不能改，或者根本看不到某个 Case Type（53 号就是这个）。</p></div>
+    <div class="card"><h4>设计时（design time）</h4><p>限制谁能创建、更新、删除 Rule，或者谁能用某些开发工具，比如 <b>Tracer</b>。例：业务用户能进 App Studio 看，但不能改 Rule。</p></div>
+  </div>
+  <div class="box tip">
+    <b>和 41 模块的衔接</b>
+    <a href="41.Creating-and-setting-application-variables.html#t1-5">41 的 1.5</a> 那张表：Administrators 对 Configuration settings 能读写删、Users 只能读、Managers 对 Set 能写但对具体 setting 只读，就是一个现成的 RBAC 例子，也是设计时和运行时之间的一类权限。本页 3.3 给它起了名字。
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. 用一句话区分 authentication 和 authorization。</summary>
+    <div class="ans"><b>Authentication 管"你是谁、能不能进来"</b>，<b>Authorization 管"进来之后能做什么"</b>。</div></details>
+  <details class="quiz"><summary>Q2. Pega 里最基本的用户凭据是什么？更强的认证可以用哪些方式？</summary>
+    <div class="ans"><b>Operator ID</b>（通常是邮箱）+ 唯一密码。更强的方式有 <b>SAML 2.0、OpenID Connect、token 凭据</b>实现 SSO，以及在 authentication service Rule 上配多因素认证。</div></details>
+  <details class="quiz"><summary>Q3. "销售只能看自己负责区域的客户 Case"更适合哪种授权模型？</summary>
+    <div class="ans"><b>ABAC</b>：要比较 Case 的属性（区域）和请求者的属性（负责区域）。光按角色（都是"销售"）分不出来。</div></details>
+  <details class="quiz"><summary>Q4. 客户根据 GDPR 要求删除自己在系统里的所有个人数据，对应哪种模型？</summary>
+    <div class="ans"><b>CBAC（client-based access control）</b>：跟踪和处理客户查看、更新、删除其个人数据的请求。</div></details>
+  <details class="quiz"><summary>Q5. "只有高级开发者能用 Tracer"属于运行时授权还是设计时授权？</summary>
+    <div class="ans"><b>设计时</b>。原文把"决定谁能用某些开发工具（如 Tracer）"和"谁能创建 / 更新 / 删除 Rule"列为设计时的授权。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Review</span></h2>
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Security Checklist</td><td>安全检查清单</td><td>每个应用版本自动装的一份安全任务清单，按时机排好，跟踪完成度。</td></tr>
+    <tr><td>Deployment Manager</td><td>部署管理器</td><td>Checklist 没完成时会拦住应用上生产。</td></tr>
+    <tr><td>Application guideline Rule</td><td>应用指南规则</td><td>承载 Checklist 任务的那条 Rule 实例。</td></tr>
+    <tr><td>AIC Triad</td><td>AIC 三元组</td><td>Availability 可用 / Integrity 完整 / Confidentiality 保密。</td></tr>
+    <tr><td>Guardrail compliance</td><td>护栏合规</td><td>最重要的安全要求：用内置安全功能，不靠自定义代码。</td></tr>
+    <tr><td>Data Encryption</td><td>数据加密</td><td>加解密密码、属性、BLOB。</td></tr>
+    <tr><td>Authentication</td><td>认证</td><td>你是谁：Operator ID + 密码、SSO、外部身份提供方。</td></tr>
+    <tr><td>Authorization / Access control</td><td>授权 / 访问控制</td><td>你能做什么：RBAC、ABAC、CBAC。</td></tr>
+    <tr><td>Auditing / Accountability</td><td>审计 / 问责</td><td>跟踪安全事件和 Rule、数据变更。</td></tr>
+    <tr><td>Application-level security</td><td>应用级安全</td><td>挡外人：密码、认证、MFA 等策略。</td></tr>
+    <tr><td>Feature security</td><td>功能级安全</td><td>管内人：授权用户能碰哪些 Case Type、功能和数据。</td></tr>
+    <tr><td>Password / CAPTCHA / Lockout / Audit / MFA / Operator disablement</td><td>六种安全策略</td><td>同一页面上的六个区，都属于应用级安全。</td></tr>
+    <tr><td>Knowledge / Possession / Being</td><td>所知 / 所有 / 所是</td><td>多因素认证的三类因子。</td></tr>
+    <tr><td>SSO · SAML 2.0 · OpenID Connect</td><td>单点登录</td><td>一次登录访问多个系统的认证方式。</td></tr>
+    <tr><td>RBAC / ABAC / CBAC</td><td>基于角色 / 属性 / 客户的访问控制</td><td>三种互补的授权模型。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Authentication vs Authorization</h4><p>前者是门卫查证件（谁能进），后者是门禁卡能刷开哪几间（进来能做什么）。53 号用 user@gogoroad 登录成功但打不开 New Vendor，就是认证过了、授权被拦。</p></div>
+    <div class="card"><h4>Application-level vs Feature security</h4><p>前者挡外人（六种策略都在这层）；后者管内人（Persona、角色、RBAC）。"锁定输错密码的账号"是前者，"经理不能改薪资"是后者。</p></div>
+    <div class="card"><h4>RBAC vs ABAC</h4><p>RBAC 看<b>你是什么角色</b>；ABAC 看<b>这条数据和你的属性是否匹配</b>。"经理能批"是 RBAC，"只能批自己部门的"是 ABAC。</p></div>
+    <div class="card"><h4>Auditing（领域）vs Audit policy（策略）</h4><p>Auditing 是四大安全领域之一，范围很广（安全事件、Rule 变更、数据变更）；Audit policy 是六种策略之一，只管"登录尝试写进日志多详细"。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样知识点换成一家<b>网上银行</b>的场景自拟，先自己作答再展开答案。</p>
+  <details class="quiz"><summary>1. 银行项目下周要上生产，但安全团队发现 Security Checklist 还有几项没勾。会发生什么？</summary>
+    <div class="ans">Deployment Manager 会拦住应用部署到生产环境；而且客户的 IT 安全团队通常也不会放行。应当按 Checklist 的时机要求补完（原则上这些任务应该在开发早期就做）。</div></details>
+  <details class="quiz"><summary>2. 客户的账号和卡号在数据库里要不可读，属于四大领域中的哪一个？</summary>
+    <div class="ans"><b>Data Encryption（数据加密）</b>：加解密密码、属性、BLOB，满足隐私和法规要求。</div></details>
+  <details class="quiz"><summary>3. 有人在一分钟内对同一账号尝试了 500 个密码。哪两种策略可以一起挡住？</summary>
+    <div class="ans"><b>Lockout</b>（错够次数锁定或加长等待）和 <b>CAPTCHA</b>（登录失败后要求验证是人）。再加 <b>MFA</b> 的话，即使猜中密码也进不来。</div></details>
+  <details class="quiz"><summary>4. 银行要求员工用公司统一身份登录，不再单独设 Pega 密码。用什么实现？</summary>
+    <div class="ans">用 <b>SSO</b>，通过 <b>SAML 2.0</b> 或 <b>OpenID Connect</b> 接公司的身份提供方，属于认证（authentication）。</div></details>
+  <details class="quiz"><summary>5. "柜员能开户但不能批大额贷款，贷款经理能批"，是哪一层安全、哪种模型？</summary>
+    <div class="ans">功能级安全（feature security），<b>RBAC</b>：按岗位角色区分权限。</div></details>
+  <details class="quiz"><summary>6. 一位开发者说："我写个自定义 Java 检查权限，比平台自带的灵活。"按本模块应该怎么回应？</summary>
+    <div class="ans">最重要的安全要求是<b>保持 guardrail 合规</b>。自定义代码下平台安全功能不一定能生效，应当用内置的安全配置功能（RBAC / ABAC 等），不要依赖非安全专家写的自定义代码。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Configuring security policies v7"</b>，但本路线（System Architect v8）表上 51、52 之后的 Challenge 是 <b><a href="53.Managing-application-access-through-Personas.html">53. "Managing application access through Personas"</a></b>，考的是 52 模块的 RBAC，不考本模块的六种策略。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>路线上的上一项</b>：<a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Challenge "Using Data Pages and Rules in branches"</a>。数据这一段结束，从这里转向安全。</li>
+    <li><b>路线上的下一项</b>：<a href="52.Managing-application-access.html">52. Module "Managing application access"</a>（本次一起生成），把本页 3.3 的 RBAC 展开成 Access Group、Access Role、ARO、Access Deny；接着是 <a href="53.Managing-application-access-through-Personas.html">53. Challenge</a>。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="03.Inviting-users-to-an-application.html#t1-2">03 的 1.2 / 1.6 / 1.7</a>（Persona、邀请用户、Persona 与 Role，本页 2.1 feature security 的起点）、
+      <a href="41.Creating-and-setting-application-variables.html#t1-5">41 的 1.5</a>（Configuration settings 的默认 RBAC 表）、
+      <a href="01.Low-code-defined.html">01. Low-code defined</a>（用配置代替写代码，1.5 guardrail 的出发点）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    本模块是概念题的重灾区。合上页面能说出三组"一对"就够了：<b>认证 vs 授权</b>、<b>应用级 vs 功能级</b>、<b>RBAC vs ABAC</b>；再能数出六种策略和三类 MFA 因子。然后直接去 52，把授权落到 Access Group 上。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Application security」模块 (v6) 整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

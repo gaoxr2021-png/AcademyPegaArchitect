@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data in Dev Studio</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data in Dev Studio</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="43.Validating-data-in-Dev-Studio.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data validation in Dev Studio</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 どんなときに App Studio では足りないか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Validate Rule：Flow Action との関係</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Edit Validate Rule：プロパティの形を検証する</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 使い方の例 その 1：形の検証（ZIP Code）</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 使い方の例 その 2：条件で検証を限る（Input による限定）</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 使い方の例 その 3：Validation Function で複雑な比較をする</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Validating data in Dev Studio</h1>
+  <div class="cn">Dev Studio でデータの検証を広げる —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>前のモジュールで扱った業務ロジックの検証は、App Studio ではただ 1 つのことしかできません：<b>1 つのフィールドの値を定数か別のフィールドと真偽で比べること</b>です。「ある形に合っていなければならない」「ユーザーが前に入れた別の値によって検証のルールを決める」といった、より複雑な場面に出会うと、App Studio では足りず、<b>Dev Studio</b> に切り替えて <b>Validate Rule</b> と関数のライブラリで実現します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>App Studio では設定できない高度な検証の場面を見分けられる。</li>
+    <li>Dev Studio で Validate Rule を作って設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/validating-data-dev-studio/v7/in/96211" target="_blank">Module: Validating data in Dev Studio (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Data validation in Dev Studio</td><td><a href="https://academy.pega.com/topic/data-validation-dev-studio/v4/in/96211/67561" target="_blank">Topic: Data validation in Dev Studio (v4)</a></td><td>15 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>1 本の筋：<b>Validate Rule は入れ物、Edit Validate Rule は形を受け持ち、Input による限定は「いつどのルールを使うか」を受け持ち、Function は複雑な比較を受け持つ。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Validate Rule</div>
+      <div class="d">Flow Action に掛ける検証のルール。App Studio が自動で作ったルールも、ここで広げられる。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Edit Validate Rule（形）</div>
+      <div class="d">Java のコードでパターンの一致を調べ、クライアント側でその場で検証する。プロパティに単独で使うことも、Validate Rule から呼ぶこともできる。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Input による限定（条件で検証を切り替える）</div>
+      <div class="d">Input property / Proposed work status / Flow Action / Stage の 4 つのやり方で、同じフィールドに場面ごとに違う検証の条件を当てる。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Validation Function（複雑な比較）</div>
+      <div class="d">App Studio ではできない比較（日付の範囲、添付ファイルの確認など）を、Validate Rule の関数のライブラリで実現する。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>ひとことで覚える</b>
+    App Studio でできるのは<b>2 つの値の真偽の比較</b>です。Dev Studio の Validate Rule は<b>形の一致、条件によるルールの切り替え、用意された関数の呼び出し</b>ができ、同じことの能力を広げたもので、別の仕組みを一から作るわけではありません。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」の枠で示しているのは、原ページがインタラクティブな画像（+ のアイコンをクリックすると開く）で示し、本文では 1 つずつ書いていない画面の細部で、Pega Platform の標準的な動きに沿って補っています。3 つの使い方の場面、Validate Rule の定義、Input による限定の 4 つのやり方など、原文にはっきりした文章の裏付けがある部分には補足を付けていません。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data validation in Dev Studio <span class="en">Dev Studio でのデータの検証</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Validate Rules / Use case ×3
+    <a href="https://academy.pega.com/topic/data-validation-dev-studio/v4/in/96211/67561" target="_blank">原ページ ↗</a></div>
+
+  <p>これはこのモジュールのただ 1 つの Topic で、「App Studio で何ができないか、Dev Studio は何でそれを補うか」を軸に、3 つの実際の場面を 1 つずつ分けて説明します。</p>
+
+  <h3 id="t1-1">1.1 どんなときに App Studio では足りないか</h3>
+  <p>App Studio で設定できる Validation Condition は、<b>1 つのフィールドの値</b>を<b>定数の値か別のフィールドの値</b>と<b>真 / 偽で比べる</b>ことしかできません。より複雑な検証の場面には、Dev Studio の <b>Validate Rule</b> が持つ能力が必要です。原ページは、Dev Studio でしか設定できない 3 つの場面を挙げています：</p>
+  <ul>
+    <li>カナダの顧客が住所を入れるとき、<b>郵便番号</b>はカナダの郵便番号の標準の<b>形</b>に合っていなければならない。</li>
+    <li>投資家が投資口座を開くとき、経験のレベルを判断するアンケートに答える必要があり、<b>経験の豊富な</b>人だけが口座で<b>信用取引（margin trading）</b>を始められる——これは「別のフィールドの値によって検証のルールを決める」ことです。</li>
+    <li>医療保険のプランに申し込むとき、申込者は医療情報を第三者に開示することを認める<b>同意書</b>をアップロードしなければならない——これは「添付ファイルがあるかを検証する」ことです。</li>
+  </ul>
+  <p>この 3 つの場面は、この節の後の 3 つの使い方の例：<b>形の一致、条件によるルールの切り替え、関数による複雑な確認</b>にそれぞれ当たります。</p>
+
+  <h3 id="t1-2">1.2 Validate Rule：Flow Action との関係</h3>
+  <p><b>Validate Rule</b> は、ユーザーが出したデータが、ケースが先へ進むのに必要な<b>条件</b>を満たしていることを確かめます。Validate Rule を <b>Flow Action</b> に割り当てると、アプリケーションが処理できない情報をユーザーが入れるのを止め、処理のエラーを減らせます。</p>
+  <p>Dev Studio では、App Studio が自動で作った Validate Rule を<b>広げる</b>ことも、<b>Process</b> の分類の下で Validate Rule を<b>新しく作る</b>こともできます。</p>
+
+  <div class="box tip">
+    <b>27 モジュールとのつながり</b>
+    Validate Rule そのものが、<a href="27.Creating-a-Rule.ja.html#t1-2">27. Creating a Rule の 1.2</a> で扱った <b>Rule Type</b> の 1 つです：テンプレートで、インスタンスにすると具体的なルールになります。App Studio が裏で Validate Rule を自動で作るのは、<a href="27.Creating-a-Rule.ja.html#t3-1">27 の 3.1</a> で扱った「App Studio の各手順の裏で Rule が作られる」もう 1 つの例です。
+  </div>
+
+  <h3 id="t1-3">1.3 Edit Validate Rule：プロパティの形を検証する</h3>
+  <p><b>Edit Validate Rule</b> はふつう<b>プロパティ（property）</b>に使われ、<b>Java のコード</b>でできており、プロパティの値を定めた<b>パターン（pattern）</b>と比べます。パターンに一致すれば入力は有効と判断し、そうでなければシステムはその入力にエラーの印を付けます。</p>
+  <p>例：Edit Validate Rule で、あるプロパティの値が<b>7 けたの数字で、3 けためと 4 けための間にスペースが 1 つある</b>かを確かめられます。</p>
+
+  <div class="box">
+    <b>注意：これはセキュリティのリスクになるところ</b>
+    アプリケーションに<b>カスタムの Java のコード</b>を持ち込むかもしれないので、Edit Validate Rule はアプリケーションにとって<b>潜在的なセキュリティのリスク</b>があります。使うときはコードの出どころと中身に気を付けましょう。
+  </div>
+
+  <p>Edit Validate Rule は<b>クライアント側の検証（client-side validation）</b>に使われます：ユーザーが入れた値は<b>サーバーに問い合わせなくても</b>すぐに検証され、検証はユーザーが<b>フィールドの値を変えたとき</b>に起きます。Edit Validate Rule をプロパティに当てるには、そのプロパティの Rule のフォームの <b>Advanced タブ</b>の <b>Use Validate</b> のフィールドでそれを参照します。</p>
+  <div class="box">
+    <b>2026-12-06 追記：あらかじめ定義された Edit Validate にだけ成り立つ</b>
+    SSA のルートの <a href="../senior-system-architect-v8/25.Validating-data-against-a-pattern.ja.html#t1-3">25 Validating data against a pattern の 1.3</a>（Pega '25 / '26 版の Topic）は、Edit Validate を 2 種類に分けています：プラットフォームが<b>あらかじめ定義した</b>もの（SSN、TIN、Aadhaar ID など）は、クライアント側でユーザーがフィールドを離れたときに検証します。<b>カスタムの Java</b> で書いたものは、サーバー側でユーザーがフォームを送信したときに検証します。上の「クライアント側の検証、フィールドの値を変えたとき」という説明は、前者にだけ成り立ちます。
+  </div>
+
+  <div class="box tip">
+    <b>ヒント：Validate Rule から呼ぶこともできる</b>
+    <b>Validate Rule</b> から Edit Validate Rule を呼ぶこともできます。こうして呼ぶと、検証はシステムが<b>Validate Rule を動かす</b>とき、つまり<b>ユーザーがフォームを送信した</b>ときに起きます——プロパティに直接掛けたときの「その場のクライアント側の検証」とは別のきっかけです。
+  </div>
+
+  <h3 id="t1-4">1.4 使い方の例 その 1：形の検証（ZIP Code）</h3>
+  <p>業務ロジックは、ユーザーの入力がある決まった基準を満たすことを求めることがあります。例えば郵便番号、メールアドレス、電話番号で、こうした形は地域によって違うことがよくあります。アプリケーションは、ユーザーが入れた内容がその地域の決まった形に合っていることをまず確かめてから、その連絡先の情報が「正確」であることをさらに確かめます。</p>
+
+  <div class="box extra">
+    <b>補足：Validate Rule から Edit Validate Rule を呼んで US ZIP Code を検証する</b>
+    原ページは画像で次のことを見せています：ユーザーが入れた郵便番号が<b>アメリカの ZIP Code</b> の形（5 けたの数字が必要）に合っていることを確かめます。やり方は、<b>Validate Rule</b> からパターンの一致を調べる <b>Edit Validate Rule</b> を呼び、後者の Java のコードで値が 5 けたの数字かを確かめます。
+  </div>
+
+  <h3 id="t1-5">1.5 使い方の例 その 2：条件で検証を限る（Input による限定）</h3>
+  <p>業務ロジックは、アプリケーションが<b>条件によって違う検証の仕方を使う</b>ことを求めることがあります——条件は、ユーザーの入力、ケースの状態や Stage、あるユーザーの動作などです。これは <b>Validate Rule</b> で実現できます。</p>
+
+  <div class="box">
+    <b>場面：新しく開く投資口座の信用取引</b>
+    金融会社は、顧客が<b>信用取引の融資（margin loan）</b>で証券を売買するのを認めており、ローンの残高と口座の価値の一定の割合（例えば 30%）を保つことを求めています。経験の豊富な投資家は追加の証拠金（margin call）のリスクが低く、経験の少ない投資家はリスクが高いです。そのうえ、毎年の払い込みが制限されている口座（退職口座など）では、信用取引はまったく禁じられています。この要件を満たすには、<b>口座の種類と経験のレベルによって</b>検証のロジックを条件付きにする必要があります。
+  </div>
+
+  <p>Validate Rule の <b>Input タブ</b>では、どのやり方で検証を限るか、つまり「何によってこの検証を当てるかどうかを決めるか」を選べます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">限定のやり方</th><th>説明</th><th>例</th></tr>
+    <tr><td><b>Input property</b></td><td>ユーザーが出したデータで限る</td><td>新しい投資口座の例では、経験のレベルと口座の種類の 2 つのフィールドで検証のロジックを細かくする。</td></tr>
+    <tr><td><b>Proposed work status</b></td><td>アプリケーションがケースに付ける Status で限る</td><td>クレジットカードの申し込み：Pending-Qualification のときは信用スコアが 600 まで低くてもよいが、Approved では最低 725 を求める。</td></tr>
+    <tr><td><b>Flow Action</b></td><td>ユーザーがする動作で限る</td><td>社員の情報のフォームで開始日を求める：新入社員の Onboarding では日付が未来であることを、年次の評価では日付が過去であることを求める。</td></tr>
+    <tr><td><b>Stages</b></td><td>ケースが今いる Stage で限る</td><td>住宅ローン / ホームエクイティローンの申し込み：Submission Stage では見込みの収入だけを求め、Approval Stage では確かめた具体的な数値に替えることを求める。</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>42 モジュールとのつながり</b>
+    原文は特に次のことを指摘しています：<b>Stage で検証を限る</b>このやり方は、実は<b>App Studio でも設定できます</b>。それが <a href="42.Validating-data-against-business-logic.ja.html#t1-5">42. Validating data against business logic の 1.5 で扱った Stage-entry Validation</a> です。ほかの 3 つ（Input property、Proposed work status、Flow Action）は<b>Dev Studio でしか設定できず</b>、App Studio には対応する入口がありません。
+  </div>
+
+  <div class="box extra">
+    <b>補足：Experience level で信用取引のチェックボックスを検証するかを決める</b>
+    原ページは図で次のことを見せています：フォームの <b>Experience level</b> のドロップダウンで選んだ値が、送信のときにどの Validation Condition を当てるかを決めます——Experienced か Professional を選ぶと信用取引を始められ、「信用取引を有効にする」チェックボックスは検証されません。Limited を選んで、ユーザーがこのチェックボックスに印を入れると、エラーになります。これがまさに <b>Input property</b> のやり方で検証を限った具体的な効果です。
+  </div>
+
+  <h3 id="t1-6">1.6 使い方の例 その 3：Validation Function で複雑な比較をする</h3>
+  <p>App Studio が対応しているのは、2 つのプロパティの値の間、またはプロパティの値と定数の間の<b>真偽の比較</b>です。この比較で求める効果が出せないときは、Dev Studio の Validate Rule のフォームで <b>Validation Functions（検証の関数）</b>のライブラリを使えます。例えば、ある日付が<b>過去 4 週から 8 週</b>の間に入っているかを確かめる、ユーザーがケースにある種類の<b>添付ファイル</b>をすでにアップロードしたかを確かめる、などです。どの Function にもそれ専用のフィールドの組があり、具体的な検証の動きを設定します。</p>
+
+  <div class="box extra">
+    <b>補足：Function で添付ファイルがアップロードされたかを確かめる</b>
+    原ページは 1 つの例を見せています：Validate Rule で <b>"A [attachment category] is [attached/not attached] to the current Case"</b> という Function を使い、ユーザーが手続きの一部として身分を証明する添付ファイルをすでにアップロードしたことを確かめます。設定のときは、この Function が出すフィールドで、添付ファイルの分類（category）と期待する状態（attached / not attached）を選ぶだけです。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. App Studio の Validation Condition でできる比較の能力の境目はどこですか？</summary>
+    <div class="ans"><b>1 つのフィールドの値</b>を<b>定数か別のフィールドの値</b>と<b>真 / 偽で比べる</b>ことしかできません。この境目を超えるもの（形の一致、条件による切り替え、複雑な関数）には、Dev Studio の Validate Rule が必要です。</div></details>
+  <details class="quiz"><summary>Q2. Edit Validate Rule はクライアント側の検証ですか、サーバー側の検証ですか？きっかけは何ですか？</summary>
+    <div class="ans">あらかじめ定義されたものは<b>クライアント側の検証</b>です：サーバーに問い合わせる必要がなく、ユーザーが<b>フィールドの値を変えたとき</b>にすぐ検証します（カスタムの Java で書いたものはサーバー側で、送信のときに検証します。SSA 25 の 1.3 を参照）。Validate Rule から呼ばれたときは、きっかけは<b>ユーザーがフォームを送信した</b>ときに変わります。</div></details>
+  <details class="quiz"><summary>Q3. Validate Rule の Input タブには、検証を限るどんな 4 つのやり方がありますか？そのうちどれが App Studio でも設定できますか？</summary>
+    <div class="ans">4 つ：<b>Input property、Proposed work status、Flow Action、Stages</b>。そのうち <b>Stages</b>（Stage で限る）は App Studio でも設定でき、それが Stage-entry Validation です。ほかの 3 つは Dev Studio でしか設定できません。</div></details>
+  <details class="quiz"><summary>Q4. 「ユーザーが身分証明の添付ファイルをすでにアップロードしたか」を検証するには、Validate Rule のどの能力を使うべきですか？</summary>
+    <div class="ans"><b>Validation Function のライブラリ</b>にある添付ファイルを確かめる Function（"A [category] is [attached/not attached] to the current Case" など）を使います。これは App Studio のかんたんな真偽の比較の能力を超えています。</div></details>
+  <details class="quiz"><summary>Q5. Edit Validate Rule にセキュリティのリスクがあると考えられているのはなぜですか？</summary>
+    <div class="ans"><b>カスタムの Java のコード</b>でできており、アプリケーションにセキュリティの危険を持ち込むかもしれないからです。コードの出どころと中身に気を付ける必要があります。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Validate Rule</td><td>検証ルール</td><td>Flow Action に掛けるルールで、データがケースを続けるのに必要な条件を満たしていることを確かめる。</td></tr>
+    <tr><td>Edit Validate Rule</td><td>形の検証ルール</td><td>Java でパターンの一致を調べるプロパティ単位の検証。プラットフォームがあらかじめ定義したものはクライアント側でその場で効き、カスタムの Java のものはサーバー側で送信のときに効く。</td></tr>
+    <tr><td>Use Validate</td><td>—</td><td>プロパティの Rule のフォームの Advanced タブで Edit Validate Rule を参照するフィールド。</td></tr>
+    <tr><td>Input property</td><td>入力のプロパティによる限定</td><td>ユーザーが入れた別のフィールドの値によって、どの検証を使うかを限る。</td></tr>
+    <tr><td>Proposed work status</td><td>予定の作業状態による限定</td><td>ケースの Status で検証を限る。</td></tr>
+    <tr><td>Flow Action による限定</td><td>—</td><td>ユーザーがする動作で検証を限る。</td></tr>
+    <tr><td>Stages による限定</td><td>—</td><td>ケースが今いる Stage で検証を限る。App Studio では Stage-entry Validation に当たる。</td></tr>
+    <tr><td>Validation Function</td><td>検証の関数</td><td>Dev Studio の関数のライブラリで、App Studio ではできない複雑な比較（日付の範囲、添付ファイルの確認など）を受け持つ。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 2 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Validate Rule vs Edit Validate Rule</h4>
+      <p>Validate Rule は Flow Action に掛ける<b>全体の検証のルール</b>で、関数を呼んだり Input による限定をしたりできます。Edit Validate Rule は<b>形の一致</b>だけを受け持つプロパティ単位のルールで、単独でも使え、Validate Rule から呼ばれることもあります。</p>
+    </div>
+    <div class="card">
+      <h4>Stage による限定：App Studio か Dev Studio か</h4>
+      <p>Input による限定の 4 つのやり方のうち、<b>Stage による限定だけ</b>は App Studio でも設定できます（Stage-entry Validation）。Input property、Proposed work status、Flow Action の 3 つは<b>Dev Studio</b> の Validate Rule でしか設定できません。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、場面は引き続き<b>ホテルの予約システム</b>です。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. システムは「会員カードの番号」が 8 けたの数字 + チェックディジット 1 けたの決まった形であることを検証する必要があります。これは App Studio で設定できる真偽の比較に当たりますか？何を使うべきですか？</summary>
+    <div class="ans">かんたんな真偽の比較には<b>当たらず</b>、<b>形の一致</b>に当たるので、Dev Studio で <b>Edit Validate Rule</b>（Java のパターンの一致）を使う必要があります。プロパティの Advanced タブに単独で掛けることも、Validate Rule から呼ぶこともできます。</div></details>
+  <details class="quiz"><summary>2. 「予約の取り消し」の Flow Action では取り消しの理由を入れる必要がありますが、「予約の変更」の Flow Action では必要ありません。どの Input による限定のやり方を使うべきですか？</summary>
+    <div class="ans"><b>Flow Action</b> による限定を使います：ユーザーがする具体的な動作によって、同じフィールドに Flow Action ごとに違う検証の条件を当てます。</div></details>
+  <details class="quiz"><summary>3. VIP 会員とふつうの会員では、「スイート」を予約するときに許されるスイートの種類の範囲が違います（会員のランクのフィールドで判断）。どの Input による限定のやり方を使うべきですか？</summary>
+    <div class="ans"><b>Input property</b> による限定を使います：ユーザーの情報の「会員のランク」というプロパティの値によって、どの検証のロジックを当てるかを決めます。原文の投資口座を経験のレベルで判断する例と同じ構造です。</div></details>
+  <details class="quiz"><summary>4. 「チェックイン」Stage に入るには手付金が支払い済みでなければなりません。この Stage による限定の検証は App Studio で設定できますか、それとも Dev Studio に行かなければなりませんか？</summary>
+    <div class="ans"><b>App Studio で設定できます</b>。Stage による検証の限定は、App Studio では <b>Stage-entry Validation</b>（42 モジュールで扱った）に当たり、Input による限定の 4 つのやり方のうち、App Studio でもできるただ 1 つのものです。</div></details>
+  <details class="quiz"><summary>5. システムは、ユーザーがこの 2 週間のうちに身分証明書をスキャンした添付ファイルをアップロードしたかを確かめる必要があります。どの能力で実現すべきですか？</summary>
+    <div class="ans">Dev Studio の Validate Rule の <b>Validation Function</b>（添付ファイルの確認 + 日付の範囲の関数）を使います。これは App Studio のかんたんな真偽の比較の能力の範囲を超えています。</div></details>
+  <details class="quiz"><summary>6. チームは、複雑なメールアドレスの形の検証をするカスタムの Java のコードを書き、Email のプロパティの Advanced タブに直接掛けようとしています。何に気を付ける必要がありますか？</summary>
+    <div class="ans">これは <b>Edit Validate Rule</b> を使うことで、<b>カスタムの Java のコードがもたらす潜在的なセキュリティのリスク</b>に気を付ける必要があります。また、<a href="../senior-system-architect-v8/25.Validating-data-against-a-pattern.ja.html#t1-3">SSA 25 の 1.3</a> によれば、カスタムの Java で書いた Edit Validate は<b>サーバー側で、ユーザーがフォームを送信したときに</b>検証し、値を変えたときのクライアント側のその場の検証ではありません（それはプラットフォームがあらかじめ定義したいくつかにだけ成り立つ）。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Validating data in Dev Studio v8"</b> ですが、このルート（System Architect v8）の表で対応するのは <b>44. Challenge "Validating data"</b>（42、43 の 2 つのモジュールをまとめて試す）です。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：Data and Integration Essentials v4、System Architect v8。</li>
+    <li><b>ルートの次の項目</b>：<a href="44.Validating-data.ja.html">44. Challenge "Validating data"</a>（1 Task、15 min）。その 1.1 の最後で、あの問題でなぜ Validate Rule を 1 つも使わないのかを 1 つずつ説明しており、このページの 1.3 / 1.5 / 1.6 がちょうど外された 3 つの場合です。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="42.Validating-data-against-business-logic.ja.html">42. Validating data against business logic</a>（このモジュールの前提。App Studio で何ができるか。このモジュールはそれで何ができないかを扱う）、
+      <a href="27.Creating-a-Rule.ja.html">27. Creating a Rule</a>（Rule Type、App Studio の裏で Rule が自動で作られる仕組み。Validate Rule はまさに Rule Type の 1 つ）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    Challenge "Validating data" に取りかかる前に、頭の中でこの表を一通りなぞりましょう：<b>検証するものが形 → Edit Validate Rule を思い浮かべる。条件で検証のルールを切り替える → Input タブの 4 つの限定のやり方を思い浮かべる。App Studio では比べられない複雑な判断をする → Validation Function を思い浮かべる</b>。3 つから 1 つをはっきりさせておけば、Challenge の受け入れの条件はたいていそのまま当てはめられます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Validating data in Dev Studio」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

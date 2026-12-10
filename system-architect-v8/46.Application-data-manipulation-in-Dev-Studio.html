@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application data manipulation in Dev Studio</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application data manipulation in Dev Studio</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="46.Application-data-manipulation-in-Dev-Studio.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data Transforms and default values</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 和 45 号的衔接：入口换到了 Dev Studio</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 在 Process 流程里调用 Data Transform</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 在 App Explorer 里设默认值</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 用 Expression 算默认值</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Superclass feature</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 为什么要模块化默认值</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 运行时怎么找、怎么调用</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 例子：Claim → Home → Rental 三层分工</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 怎么配置：同名 + Call superclass</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 内置的 Work- pyDefault</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Application data manipulation in Dev Studio</h1>
+  <div class="cn">在 Dev Studio 中操纵应用数据 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">约 25 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>上一模块在 App Studio 里用了 Data Transform 搬数据、填默认值。这个模块换到 <b>Dev Studio</b>，多两件 App Studio 做不到的事：<b>在 Process 流程里手动调用 Data Transform</b>，以及<b>让默认值按 Class 层级分工、自动叠加</b>（Superclass feature）。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>在流程中配置 Data Transform，把数据从一个属性/Case 复制到另一个。</li>
+    <li>解释如何用 Data Transform 设置 Case 的默认值。</li>
+    <li>识别 Data Transform superclassing 的好处。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/application-data-manipulation-dev-studio/v2/in/96211" target="_blank">Module: Application data manipulation in Dev Studio (v2)</a></td><td>—</td></tr>
+    <tr><td>1. Data Transforms and default values</td><td><a href="https://academy.pega.com/topic/data-transforms-and-default-values/v2/in/96211/67516" target="_blank">Topic: Data Transforms and default values (v2)</a></td><td>10 min</td></tr>
+    <tr><td>2. Superclass feature</td><td><a href="https://academy.pega.com/topic/superclass-feature/v5/in/96211/67516" target="_blank">Topic: Superclass feature (v5)</a></td><td>10 min</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一句话主线：<b>Dev Studio 里，Data Transform 能被流程手动调用，默认值还能按 Class 层级分层管理。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Process 里调用 Data Transform</div>
+      <div class="d">在 Connector 属性窗口选 Apply Data Transform，比 App Studio 的 Automation Shape 更灵活（可以带循环逻辑）。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">用 Expression 算默认值</div>
+      <div class="d">pyDefault 里不只能填常量，还能用 @CurrentDateTime()、@addCalendar() 这类函数算出来。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Superclass feature：按层级分工</div>
+      <div class="d">Claim（通用默认值）→ Home（本类特有）→ Rental（更细的特有值），逐级往下叠加，不用在每个子类里重复写通用部分。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>一句话记住</b>
+    45 号讲的是"Data Transform 能干什么"，这一号讲的是"在 Dev Studio 里怎么把它用得更灵活"：能塞进流程的任何一步，能用函数算值，还能顺着 Class 继承链自动叠加多层默认值。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框标出的是原页面通过交互图片（点击 + 图标才展开）表达、正文没有逐条写出的界面细节，按 Pega 平台标准行为补充。Superclass 的发现顺序（原文明确列了四步）有文字依据，但<b>调用顺序</b>（先跑哪一层）原文没有直接给出结论，本页按"子类覆盖父类"这条明确规则反推，并在对应小节标注为推断。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data Transforms and default values <span class="en">数据转换与默认值</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Calling Data Transforms in flows / Data Transforms for default property values
+    <a href="https://academy.pega.com/topic/data-transforms-and-default-values/v2/in/96211/67516" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 和 45 号的衔接：入口换到了 Dev Studio</h3>
+  <p>Data Transform 把源数据从一种<b>格式或 Class</b> 转换成目标数据的另一种<b>格式或 Class</b>，用来<b>初始化、操纵、映射和转换</b>与 Case 相关的数据——这和 <a href="45.Application-data-manipulation.html#t1-1">45. Application data manipulation 的 1.1</a> 讲的是同一件事。这个模块要新增的是两个 App Studio 没有的能力：<b>在 Process 流程里手动调用</b>，以及<b>跨 Class 层级复用</b>（下一个 Topic）。</p>
+
+  <h3 id="t1-2">1.2 在 Process 流程里调用 Data Transform</h3>
+  <p>在 Dev Studio 里打开一个 <b>Process</b>，可以直接从<b>流程图</b>里调用 Data Transform：点击一个<b>连接线（connector）</b>，打开 Connector properties 窗口，在 <b>Set properties</b> 区域选择 <b>Apply Data Transform</b>。</p>
+
+  <div class="box">
+    <b>例子：汽车维修的父子 Case，只搬"数量大于零"的项</b>
+    一个汽车维修的<b>父 Case</b>，有一个负责提供必要维修服务的<b>子 Case</b>。子 Case 里有一份可能用到的配件和服务清单，含单价。用户实际用到的配件和服务要复制回父 Case 去开发票。用 Data Transform<b>遍历</b>这份清单，<b>只复制数量大于零</b>的条目到父 Case——这是"复制时顺手做筛选/计算"的典型用法，App Studio 的 Run Data Transform Automation 做不到这种带循环逻辑的搬运，需要在 Dev Studio 里配。
+  </div>
+
+  <h3 id="t1-3">1.3 在 App Explorer 里设默认值</h3>
+  <p>和 45 号讲的一样：<b>Data initialization page 更新的是 pyDefault</b>；简单默认值优先用 Data initialization page，复杂逻辑才直接编辑 pyDefault。第一次为 Case Type 创建 View 时，Pega Platform 会自动创建 <b>pyDefault</b> 和 <b>pySetFieldDefaults</b> 这两个 Data Transform；创建新 Case 时，<b>pyDefault 被调用来设置该 Case 的默认值</b>。</p>
+
+  <div class="box extra">
+    <b>补充：在 App Explorer 里找到这两个 Data Transform</b>
+    原页面用图片展示：在 Dev Studio 的 <b>App Explorer</b> 里，按 Case Type 展开，能看到并打开 <b>pyDefault</b> 和 <b>pySetFieldDefaults</b> 这两条规则——这是 Dev Studio 视角下访问它们的入口，App Studio 里则是通过 Data initialization page 间接编辑。
+  </div>
+
+  <div class="box tip">
+    <b>提示：还是那条 Caution</b>
+    <b>不要修改 pySetFieldDefaults</b>——它会在 View 配置过程中被系统自动修改，手动改动可能被覆盖。原文这次特别点名<b>System Architect</b>不应该改它，说明这是角色职责上的一条红线，不只是"建议"。
+  </div>
+
+  <h3 id="t1-4">1.4 用 Expression 算默认值</h3>
+  <p>Data Transform 里设默认值，不一定是写死的常量，也可以用<b>表达式（Expression）</b>算出来。</p>
+
+  <div class="box extra">
+    <b>补充：pyDefault 里用函数算日期</b>
+    原页面用图片展示旅行预订应用的 pyDefault 配置：<b>Date of Travel</b>（.DateofTravel）字段用 <b>@CurrentDateTime()</b> 函数设成当前日期；<b>Date of Return</b> 字段用 <b>@addCalendar(.DateOfTravel, "0", "0", "0", "7", "0", "0", "0")</b> 设成 Date of Travel 之后 <b>7 天</b>。这两个函数的详细参数可参考官方文档 <b>Building Expressions with Expression Builder</b>。
+  </div>
+
+  <div class="box tip">
+    <b>和 09 模块的衔接</b>
+    <a href="09.Capturing-and-presenting-data.html#t2-3">09. Capturing and presenting data 的 2.3</a> 讲过 Functions，<a href="09.Capturing-and-presenting-data.html#t2-4">2.4</a> 讲过 Expressions——@CurrentDateTime() 和 @addCalendar() 正是那里说的"系统自带的函数"，只是这里用在了 Data Transform 的默认值字段上，而不是普通的计算字段。
+  </div>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 在 Dev Studio 的 Process 流程图里，从哪里能调用一个 Data Transform？</summary>
+    <div class="ans">点击流程图上的<b>连接线（connector）</b>，打开 Connector properties 窗口，在 <b>Set properties</b> 区域选择 <b>Apply Data Transform</b>。</div></details>
+  <details class="quiz"><summary>Q2. 汽车维修父子 Case 的例子里，为什么不能用 App Studio 的 Run Data Transform Automation 直接搬数据？</summary>
+    <div class="ans">因为这里需要<b>遍历一份清单并按条件筛选</b>（只复制数量大于零的条目），这种带循环判断的搬运逻辑要在 <b>Dev Studio</b> 的 Data Transform 里配，不是简单的一次性复制。</div></details>
+  <details class="quiz"><summary>Q3. pyDefault 和 pySetFieldDefaults 在 Dev Studio 里的入口是什么？</summary>
+    <div class="ans">在 <b>App Explorer</b> 里按 Case Type 展开就能找到并打开这两条规则。</div></details>
+  <details class="quiz"><summary>Q4. 要把"Date of Return"设成"Date of Travel 之后 7 天"，应该怎么配？</summary>
+    <div class="ans">在 pyDefault 里用<b>表达式</b>，调用 <b>@addCalendar(.DateOfTravel, ..., "7", ...)</b> 函数算出来，而不是写一个固定日期。</div></details>
+  <details class="quiz"><summary>Q5. 原文特别提到"System Architect 不应该修改 pySetFieldDefaults"，这句话在强调什么？</summary>
+    <div class="ans">强调这<b>不只是一条建议，而是角色职责上的红线</b>：pySetFieldDefaults 由系统在 View 配置时自动维护，人为改动容易被覆盖，造成"改了却不生效"的困惑。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Superclass feature <span class="en">超类特性</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Data Transform superclass feature use case / Configure the superclass feature
+    <a href="https://academy.pega.com/topic/superclass-feature/v5/in/96211/67516" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 为什么要模块化默认值</h3>
+  <p>开发者可以用<b>超类（superclass）</b>让 Data Transform 更模块化：把多个 Data Transform 组合起来，在<b>类层级结构的多个层次</b>上分别设值。用好这个特性能提升 Data Transform 的<b>可维护性</b>。</p>
+
+  <div class="box tip">
+    <b>和 27 模块的衔接</b>
+    这里的"类层级结构"就是 <a href="27.Creating-a-Rule.html#t4-2">27. Creating a Rule 的 4.2</a> 讲过的<b>父类与子类</b>。Superclass feature 本质是让 Data Transform 也<b>沿着 Class 继承链</b>逐层生效，和 Rule 解析时"先找子类、再往父类找"的思路是同一套体系的延伸。
+  </div>
+
+  <h3 id="t2-2">2.2 运行时怎么找、怎么调用</h3>
+  <p>Superclass feature 在 Data Transform 上启用后，运行时 Pega Platform 会：</p>
+  <ol>
+    <li>识别当前 Class 的<b>父类</b>。</li>
+    <li>识别<b>下一层父类</b>，一直往上找，直到找到<b>最高层的父类</b>。</li>
+    <li>找到对应的 <b>Data Transform</b>。</li>
+    <li><b>调用</b>这些 Data Transform。</li>
+  </ol>
+
+  <div class="box extra">
+    <b>补充：调用顺序是从顶层父类往下、还是从子类往上</b>
+    原文只明确了<b>查找</b>顺序（子类 → 父类 → 更高层父类），没有直接写<b>调用</b>顺序。但 2.4 明确说"父类和子类都设置了同一个属性时，<b>子类的 Data Transform 会覆盖父类的</b>"，据此可以反推：<b>调用顺序是从最高层父类开始，往下依次调用，最后调用最具体的子类</b>——这样子类才能"覆盖"先跑过的父类设置的值。这一点原页面没有用文字直接给出结论，属于按逆向推理做的补充，建议去 Academy 交互图核对。
+  </div>
+
+  <h3 id="t2-3">2.3 例子：Claim → Home → Rental 三层分工</h3>
+  <p>假设有一个 <b>Claim</b> 类，下面有 <b>Home</b> 子类，Home 下面又有 <b>Rental</b> 子类，每一层都有自己的 Data Transform 来设默认值。把<b>公共的</b>默认值放在 Claim 类，<b>特有的</b>值放在各自的子类。</p>
+
+  <p>该 Case Type 需要两个来自父类的字段：<b>Date of loss</b> 和 <b>Address</b>。三层的 <b>SetDefault</b> Data Transform 分工如下：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">类</th><th>SetDefault 负责设置</th></tr>
+    <tr><td><b>Claim</b>（顶层）</td><td>公共默认值：<b>Date of loss</b>、<b>Prefix</b>（Case ID 前缀）</td></tr>
+    <tr><td><b>Home</b>（中间层）</td><td><b>Address</b></td></tr>
+    <tr><td><b>Rental</b>（最具体的子类）</td><td><b>Name on lease</b></td></tr>
+  </table>
+  </div>
+
+  <div class="box">
+    <b>注意：Superclass feature 什么时候自动启用</b>
+    如果 App Studio<b>自动创建</b>了默认字段，Superclass feature 就会被启用。也就是说，很多时候你不需要手动去勾选它，App Studio 生成的结构已经帮你打开了。
+  </div>
+
+  <div class="box extra">
+    <b>补充：Rental Case 创建时的 Rule 执行顺序</b>
+    原页面用一张点击式交互图，展示 Case Type Rental 创建、且所有层级都启用了 Superclass feature 时的 <b>Rule execution sequence</b>。结合 2.2 的推断，大致顺序是：先跑 <b>Claim 的 SetDefault</b>（设好 Date of loss、Prefix），再跑 <b>Home 的 SetDefault</b>（设好 Address），最后跑 <b>Rental 的 SetDefault</b>（设好 Name on lease）——层层叠加，最终这个 Rental Case 上四个字段都有默认值。
+  </div>
+
+  <h3 id="t2-4">2.4 怎么配置：同名 + Call superclass</h3>
+  <p>要配置 Superclass feature，在 Dev Studio 里：在<b>每一层 Class</b>都创建一个<b>同名</b>的 Data Transform，并确保在需要的 Data Transform 上勾选 <b>Call superclass Data Transform</b> 选项。如果父类和子类都指定了同一个属性，<b>子类的 Data Transform 会覆盖父类的</b>。</p>
+
+  <div class="box tip">
+    <b>和 26 模块的衔接</b>
+    这种"公共逻辑放上层、特有逻辑放子类"的思路，正是 <a href="26.Modular-architecture-and-enterprise-reuse.html#t1-1">26. Modular architecture and enterprise reuse 的 1.1</a> 讲的模块化复用原则的一个具体应用：减少重复、提升可维护性，原文的 Note 也直接指向了那篇文档（Application modularization, encapsulation, and naming for better reuse and maintenance）。
+  </div>
+
+  <h3 id="t2-5">2.5 内置的 Work- pyDefault</h3>
+  <p>Pega Platform 自带标准的 <b>pyDefault</b> Data Transform，放在 Case Type 继承的<b>工作类（work class）</b>里。标准的 <b>Work- pyDefault</b> 设置了<b>所有 Case Type 通用</b>的属性值，包括工作状态（work status）、紧急度（work Urgency）、操作员的组织信息。</p>
+
+  <div class="box tip">
+    <b>提示：可以在自己的 Case Type 里覆盖</b>
+    例如 <b>Work- pyDefault</b> 把 work Urgency 默认设成 <b>10</b>。如果你想让自己 Case Type 里的 Case 优先级更高，可以在<b>该 Case Type 自己的 pyDefault</b> 里把 Urgency 改成比如 <b>40</b>——这正是 2.4 讲的"子类覆盖父类"在内置 Data Transform 上的实际应用：不用改 Pega 自带的 Work- pyDefault，只在自己那一层覆盖即可。
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. 启用 Superclass feature 后，Pega Platform 在运行时按什么顺序查找 Data Transform？</summary>
+    <div class="ans">先识别<b>当前 Class 的父类</b>，再一层层往上识别<b>更高层父类</b>，直到找到<b>最高层父类</b>，然后找到对应的 Data Transform 并调用。</div></details>
+  <details class="quiz"><summary>Q2. Claim → Home → Rental 三层例子里，"Address"这个默认值应该配在哪一层？</summary>
+    <div class="ans">配在 <b>Home</b> 类的 SetDefault Data Transform 里，因为 Address 是 Home 及其子类共用、但不是 Claim 全部子类都需要的字段。</div></details>
+  <details class="quiz"><summary>Q3. 要配置 Superclass feature，Dev Studio 里具体要做什么？</summary>
+    <div class="ans">在<b>每一层 Class</b> 建<b>同名</b>的 Data Transform，并在需要的那条上勾选 <b>Call superclass Data Transform</b> 选项。</div></details>
+  <details class="quiz"><summary>Q4. 父类和子类的 Data Transform 都设置了同一个属性，最终生效的是哪个？</summary>
+    <div class="ans"><b>子类的设置会覆盖父类的</b>。</div></details>
+  <details class="quiz"><summary>Q5. 想让自己 Case Type 的 Case 默认更高优先级，需要修改 Pega 自带的 Work- pyDefault 吗？</summary>
+    <div class="ans"><b>不需要</b>。在自己 Case Type 的 pyDefault 里覆盖 Urgency 值即可（比如从默认的 10 改成 40），不要去改 Pega 自带的 Work- pyDefault。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Connector properties</td><td>连接线属性窗口</td><td>流程图里点连接线打开的窗口，能配 Apply Data Transform。</td></tr>
+    <tr><td>App Explorer</td><td>—</td><td>Dev Studio 里按 Class 浏览、找到 pyDefault/pySetFieldDefaults 的地方。</td></tr>
+    <tr><td>Expression Builder</td><td>表达式生成器</td><td>写 @CurrentDateTime()、@addCalendar() 这类函数表达式的工具。</td></tr>
+    <tr><td>Superclass feature</td><td>超类特性</td><td>让 Data Transform 沿 Class 继承链逐层生效、子类覆盖父类的机制。</td></tr>
+    <tr><td>Call superclass Data Transform</td><td>—</td><td>配置 Superclass feature 时要勾选的选项。</td></tr>
+    <tr><td>Work- pyDefault</td><td>—</td><td>Pega 内置的工作类默认值 Data Transform，设 work status/Urgency 等通用属性。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的两组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>App Studio 的 Data initialization page vs Dev Studio 的 pyDefault</h4>
+      <p>两者最终都是配 <b>pyDefault</b>，区别只是入口：简单场景走 App Studio 的表单化入口，复杂逻辑（引用 Clipboard Page、Expression、Superclass）要去 Dev Studio 直接编辑规则。</p>
+    </div>
+    <div class="card">
+      <h4>查找顺序 vs 调用顺序（Superclass）</h4>
+      <p>原文明确的是<b>查找</b>顺序：子类往上找到最高层父类。<b>调用</b>顺序是从顶层父类先跑、子类最后跑（这样才能"覆盖"），这点本页按规则反推，不是原文直接给出的结论。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，场景延续<b>网上书店</b>订单系统，先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. "拆单发货"父 Case 需要把子 Case 里"实际发货数量大于零"的商品行复制回父 Case 生成发票。这个逻辑该在哪配？</summary>
+    <div class="ans">在 Dev Studio 的 <b>Process 流程</b>里，点连接线打开 Connector properties，用 <b>Apply Data Transform</b> 调用一个能遍历并按条件筛选的 Data Transform。</div></details>
+  <details class="quiz"><summary>2. "预计送达日期"要设成"下单日期 + 3 天"，这个默认值该怎么算？</summary>
+    <div class="ans">在 pyDefault 里用<b>表达式</b>，调用类似 <b>@addCalendar(.OrderDate, ..., "3", ...)</b> 的函数，不写死一个日期。</div></details>
+  <details class="quiz"><summary>3. 图书类（Book）、电子书子类（EBook）、有声书子类（Audiobook）都需要"出版社"这个公共默认值，但只有 Audiobook 需要"朗读者"默认值。应该怎么分层？</summary>
+    <div class="ans">"出版社"放在<b>顶层 Book 类</b>的 SetDefault 里，让所有子类共享；"朗读者"只放在 <b>Audiobook 子类</b>自己的 SetDefault 里。</div></details>
+  <details class="quiz"><summary>4. Book 类和 Audiobook 子类都设置了"格式"属性的默认值，运行时最终生效的是哪一个？</summary>
+    <div class="ans"><b>Audiobook（子类）的设置生效</b>，子类会覆盖父类的默认值。</div></details>
+  <details class="quiz"><summary>5. 要让 Audiobook 的 SetDefault 在启用 Superclass feature 之后，也把 Book 类的公共默认值带上，需要勾选什么选项？</summary>
+    <div class="ans">在 Audiobook 的 Data Transform 上勾选 <b>Call superclass Data Transform</b>。</div></details>
+  <details class="quiz"><summary>6. 想把所有新建订单的默认 Urgency 从 Pega 自带的 10 改成 30，应该改哪里？</summary>
+    <div class="ans">在<b>自己 Case Type 的 pyDefault</b> 里覆盖 Urgency 值，<b>不要改</b> Pega 自带的 <b>Work- pyDefault</b>。</div></details>
+  <details class="quiz"><summary>7. 一位开发者在 pySetFieldDefaults 里加了一段自定义逻辑，过几天配置 View 之后逻辑消失了。原因和该怎么改？</summary>
+    <div class="ans">pySetFieldDefaults 由系统在配置 View 时<b>自动维护</b>，手改会被覆盖；同样的逻辑应该放进 <b>pyDefault</b>。</div></details>
+  <details class="quiz"><summary>8. 要在 Dev Studio 的 App Explorer 里找到某个 Case Type 的默认值配置，应该找哪两个规则？</summary>
+    <div class="ans"><b>pyDefault</b>（Case 创建时触发）和 <b>pySetFieldDefaults</b>（View 加载时触发，由 pyDefault 调用）。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Manipulating application data in Dev Studio v3"</b>，但本路线（System Architect v8）表上对应的是 <b>47. Challenge "Using Data Transforms"</b>（很可能把 45、46 两个模块合在一起考）。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：Data and Integration Essentials v4、System Architect v8。</li>
+    <li><b>路线上的下一项</b>：<a href="47.Using-Data-Transforms.html">47. Challenge "Using Data Transforms"</a>（1 Task，45 min）。本页 1.2 那个"子 Case 复制回父 Case 开发票"的例子就是它第二件事的原型（不带循环），本页 1.3 的 App Explorer 是它 1.4 核对 pyDefault 的入口。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="45.Application-data-manipulation.html">45. Application data manipulation</a>（本模块的前置，App Studio 层面能做到什么，本模块讲 Dev Studio 多出来的能力），
+      <a href="27.Creating-a-Rule.html#t4-2">27. Creating a Rule 的 4.2</a>（父类与子类，Superclass feature 依赖的类层级结构），
+      <a href="26.Modular-architecture-and-enterprise-reuse.html#t1-1">26. Modular architecture and enterprise reuse 的 1.1</a>（Superclass 背后的模块化复用原则），
+      <a href="09.Capturing-and-presenting-data.html#t2-3">09. Capturing and presenting data 的 2.3 / 2.4</a>（Functions 与 Expressions，本模块 1.4 用到的 @CurrentDateTime()、@addCalendar()）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做 Challenge 之前，先想清楚一件事：<b>验收条件要求的默认值/数据搬运，是"一次性、简单"的（走 Data initialization page 或 Run Data Transform Automation），还是"跨层级、可复用"的（走 Superclass）</b>。选错工具往往不是配不出效果，而是配出来但难维护、后续加新 Class 时要重复劳动。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Application data manipulation in Dev Studio」模块 (v2) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

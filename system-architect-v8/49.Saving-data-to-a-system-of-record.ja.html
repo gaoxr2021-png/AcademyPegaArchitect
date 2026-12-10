@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saving data to a system of record</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Saving data to a system of record</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="49.Saving-data-to-a-system-of-record.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Savable Data Pages</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Savable Data Page とは何か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Save plan：7 つの保存のしかた</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 トランザクションの処理と 3 つの動かし方</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 自動で埋めるプロパティと組み合わせる：かならず Copy</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 更新か新規作成か：Lookup vs Data Transform</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Update Details Action</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. Save Data Page Automation</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 フローで「いつ書き戻すか」を示す</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 PartsRUs の例</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 明示的 vs 暗黙的な Data Page の指定</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Audit note</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Saving data to a system of record</h1>
+  <div class="cn">データを system of record に保存し戻す —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>前のモジュール 48 で扱ったのは「<b>読む</b>」ことでした：Data Page が外部からデータを取ってケースに使わせます。このモジュールでは「<b>書く</b>」ことを扱います：ケースで変え終えたデータを、もともとの家である <b>system of record（SOR、記録のシステム）</b>にどう押し戻すか。答えはやはり Data Page で、ただ Edit mode を <b>Savable</b> に変え、さらにフローに <b>Save Data Page</b> の Step を 1 つ置いて、いつ書くかを決めます。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>system of record を更新するうえでの savable Data Page の役割を見分けられる。</li>
+    <li>savable Data Page に save plan を定義して system of record を更新できる。</li>
+    <li>Save Data Page の Step で system of record を更新する Process を定義できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/saving-data-system-record/v7/in/96211" target="_blank">Module: Saving data to a system of record (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Savable Data Pages</td><td><a href="https://academy.pega.com/topic/savable-data-pages/v5/in/96211/67621" target="_blank">Topic: Savable Data Pages (v5)</a></td><td>15 min</td></tr>
+    <tr><td>2. Save Data Page Automation</td><td><a href="https://academy.pega.com/topic/save-data-page-automation/v5/in/96211/67621" target="_blank">Topic: Save Data Page Automation (v5)</a></td><td>10 min</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>書き戻しの 1 本の流れは 3 つの層に分かれます：<b>Data Page が「どう書くか」を定義し、Step が「いつ書くか」を決め、トランザクションが「全部成功するか全部成功しないか」を保証する</b>。</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Savable Data Page</div>
+      <div class="d">Edit mode = Savable の Data Page。上半分の Data source が「読む」を、下半分の <b>Data save options（save plan）</b>が「書く」を受け持つ。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Save plan（Topic 1）</div>
+      <div class="d">7 つの保存のしかた：Database save / update / delete、Connector（REST だけ対応）、Robotic automation、Robotic desktop automation、Activity。複数設定でき、それぞれに When の条件を 1 つ付ける。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">動かすタイミング（主に Topic 2）</div>
+      <div class="d">Save Data Page Automation の Step（フローの中）、Flow Action の後処理、activity の Save-DataPage メソッドの 3 つから 1 つ。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">トランザクションの処理</div>
+      <div class="d">flow / Flow Action から動かすときは Pega が自動でトランザクションを管理する。activity から動かすときは全体のトランザクションに乗るか、別のトランザクションにするかを選べる。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>48 のモジュールとのつながり</b>
+    <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t1-5">48 の 1.5</a> で Edit mode を扱ったときに Savable がはじめて出てきました。<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t4-3">48 の 4.3</a> で Copy のやり方を扱ったときに「stale page error」の伏線を張りました。<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t3-2">48 の 3.2</a> の「席を 1 分に 1 回更新する」例は、このページの 1.1 で「席を選び終えたら書き戻す」として続きを扱います。3 つの伏線をこのページですべて回収します。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    2 つの Topic の本文はまとまっていて、「番号付きの対照図」の 4 つの説明も原ページが全部書いているので、補足の枠は 2 か所だけです：1.2 の 7 つの保存のしかたを選ぶための覚え方（原文の決まりに沿って整理）、2.1 の App Studio のライフサイクルでこの Step を加えるメニューのパス。2 つめは Pega Platform の一般的な動きから推測した画面の入口なので、<b>スクリーンショットで確かめる予定</b>です。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Savable Data Pages <span class="en">保存できるデータページ</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Data save options / Transaction handling / Data instance update and data instance creation
+    <a href="https://academy.pega.com/topic/savable-data-pages/v5/in/96211/67621" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 Savable Data Page とは何か</h3>
+  <p><b>Savable Data Page</b> は、Data Page の中の page か page list のデータを、<b>その system of record に保存し戻す</b>ことができます。この SOR が Pega 自身でも外部のデータベースでもかまいません。これを使えば、アプリケーションはケースのデータを<b>リアルタイムで</b> SOR に更新できます。さらにトランザクションを管理でき、途中でエラーが起きても（例えばネットワークが切れても）、2 つのシステムは同期を保ちます。</p>
+
+  <div class="box">
+    <b>例：TGB の社員の席の割り当て</b>
+    TGB 社は外部のデータベースを HR のデータの SOR にしていて、そのうちの 1 つの表に社員の席が入っています。入社のフローで、HR の担当者は新しい社員に空いているオフィスか席を 1 つ割り当てます。送信した後、アプリケーションはこの席のレコードを「ある社員 ID に割り当て済み」に<b>更新</b>し、ほかの HR の担当者が次の新しい社員に席を割り当てるときにはそれを選べないようにします。
+  </div>
+  <p>この例はちょうど <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t3-2">48 の 3.2</a> の続きです：あちらでは「1 分ごとの更新」で 2 人が同じ席を選ぶのをできるだけ防ぎ、こちらでは送信のときに結果を SOR に<b>書き戻し</b>、重複の割り当てを根本からふさぎます。読むことと書くことを合わせて、はじめて完全なやり方になります。</p>
+
+  <h3 id="t1-2">1.2 Save plan：7 つの保存のしかた</h3>
+  <p>Savable Data Page の <b>data save plan（保存の計画）</b>は保存をどう実行するかを決めるもので、Data Page の <b>Data save options</b> の区で設定します。保存のしかたは<b>複数</b>設定でき、それぞれに、いつそれを使うかを決める <b>When Rule</b> を 1 つ結び付けます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">保存のしかた</th><th>何をするか</th><th>ポイント</th></tr>
+    <tr><td><b>Database save</b></td><td><b>1 つの page</b> を SOR の<b>1 行</b>として保存する</td><td>先に Data Transform で対応付けてデータを準備できる（Data Page の構造と目標の class が合わないとき）。<b>トランザクションの完全性を保証し</b>、全体として成功するか全体として失敗する。<b>Page の構造だけに対応</b>。</td></tr>
+    <tr><td><b>Database update</b></td><td>同じトランザクションの範囲で、内部の SOR にすでにあるレコードを<b>更新</b>する</td><td>—</td></tr>
+    <tr><td><b>Database delete</b></td><td>トランザクションの操作の一部として、内部の SOR からレコードを<b>削除</b>する</td><td>—</td></tr>
+    <tr><td><b>Connector</b></td><td><b>REST</b> の統合で外部の SOR に書く</td><td><b>REST だけに対応</b>し、SOAP などほかのコネクターは save plan では対応していない。</td></tr>
+    <tr><td><b>Robotic automation</b></td><td>無人の RPA で外部の SOR に書く</td><td>API がないか、直接つなぐのが不便なときに使う。</td></tr>
+    <tr><td><b>Robotic desktop automation</b></td><td>デスクトップの RDA で外部のシステムの画面を操作してデータを更新する</td><td>システムをサービスや API で統合できないときに使う。</td></tr>
+    <tr><td><b>Activity</b></td><td>activity を呼んで独自の保存のロジックを実行する</td><td>いちばん柔軟で、ローカルのデータベースの操作も、どのコネクター（REST、SOAP を含む）の呼び出しもできる。ただし<b>トランザクションをもともと保証しない</b>ので、一貫性とエラーの処理は自分で受け持つ。<b>できるだけ使わない</b>。</td></tr>
+  </table>
+  </div>
+  <p><b>複数の表</b>に同時に送信するときは、save plan で When の条件を使います：条件が true のものが実行され、すべての条件が false のときは <b>Otherwise</b> のものが実行されます。</p>
+
+  <div class="box extra">
+    <b>補足：どう選ぶか（上の表の決まりに沿って整理した覚え方）</b>
+    原ページは 7 つのしかたを 1 つずつ並べただけです。そこで示された決まりに沿うと、選ぶ順番を 1 本にまとめられます：
+    <ol style="margin:6px 0 0">
+      <li>SOR が Pega の中にあり、構造が Page → <b>Database save</b>（トランザクション付きで、第一の選択肢）。</li>
+      <li>SOR が外部のシステムで、REST の API がある → <b>Connector</b>。</li>
+      <li>外部のシステムに SOAP かほかの API しかない → <b>Activity</b> で呼ぶしかなく、一貫性は自分で保証する。</li>
+      <li>外部のシステムにまったく API がない → <b>Robotic automation</b> か <b>Robotic desktop automation</b>。</li>
+    </ol>
+    これは整理したもので、原文の表ではありません。Module Quiz は言い方を変えて同じ決まりを問うかもしれません。
+  </div>
+
+  <div class="box tip">
+    <b>48 のモジュールとの対照</b>
+    48 の <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t2-1">2.1</a> では Data source の 9 つの種類を並べ、ここでは save option の 7 つの種類を並べています。どちらにも Connector、Activity、2 種類の Robotic automation があります。読む側には Lookup、Report definition、Aggregate があり、書く側には Database save / update / delete があります。条件で 1 つを選ぶ + Otherwise という仕組みも、両側でまったく同じです（<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t2-2">48 の 2.2</a>）。
+  </div>
+
+  <h3 id="t1-3">1.3 トランザクションの処理と 3 つの動かし方</h3>
+  <p>savable Data Page で SOR に書くときは、Pega に<b>組み込まれたトランザクションの処理（transaction handling）</b>を借りられます。</p>
+  <div class="box">
+    <b>トランザクションがないとどうなるか：ネットでの支払いの例</b>
+    ネットで買い物をしてクレジットカードで支払います。銀行の引き落としは成功しましたが、ネットワークの問題で、ネットショップは支払いの通知をずっと受け取れませんでした。トランザクションの処理があれば、引き落としと支払いの通知は<b>同じトランザクション</b>に入ります：どちらかが失敗すれば、2 つのシステムの変更はどちらも更新の前の状態に<b>ロールバック</b>されます——カードは引き落とされず、注文も処理されません。
+  </div>
+
+  <p>save plan を動かすやり方は 3 つあります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">動かし方</th><th>トランザクションをだれが管理するか</th></tr>
+    <tr><td>flow Rule に <b>Save Data Page Automation の Step</b> を加える（Topic 2）</td><td>Pega が<b>自動で</b>管理する</td></tr>
+    <tr><td><b>Flow Action</b> Rule に<b>後処理（post-processing）</b>を加える</td><td>Pega が<b>自動で</b>管理する</td></tr>
+    <tr><td>activity Rule で <b>Save-DataPage</b> メソッドを呼ぶ</td><td>自分で選ぶ：<b>ほかの部分といっしょにコミットする</b>か、<b>別のトランザクションにする</b>か</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>45 のモジュールとのつながり</b>
+    2 つめのやり方の「後処理」は、<a href="45.Application-data-manipulation.ja.html#t1-3">45 の 1.3</a> で扱った Pre/post-processing そのものです。ただあちらの後処理が動かすのは Data Transform で、こちらが動かすのは保存です。
+  </div>
+
+  <h3 id="t1-4">1.4 自動で埋めるプロパティと組み合わせる：かならず Copy</h3>
+  <p><b>自動で埋めるプロパティ（auto-populated property）</b>は、指定した Data Page から直接データを取る page か page list のプロパティです（<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t4-1">48 の Topic 4</a>）。これを使えば、アプリケーションは大事なパラメーターの変化をいつも見張っている必要がなく、保守しやすく、性能も上がります。埋め方には Refer と Copy の 2 つがあります。</p>
+  <p>Savable Data Page は、自動で埋めるプロパティのもとにできます：Pega は Data Page の <b>Data source</b> の区でプロパティを埋め、<b>Data save options</b> の区でデータソースを更新します。</p>
+  <div class="box">
+    <b>注意：このときは Refer ではなく Copy を使う</b>
+    savable Data Page で自動で埋めるプロパティにデータを渡すときは、プロパティに <b>Copy data from a Data Page</b> を選びます。Refer を選ぶと、保存を動かす<b>前に</b>データが思いがけず上書きされることがあります。理由はこう理解できます：Refer ではプロパティは Data Page を指しているだけなので、Data Page が更新されると、ユーザーがまだ保存していない変更もいっしょに消えてしまいます。Copy では変更がプロパティに残り、Save Data Page の Step が来て書くのを待ちます。
+  </div>
+
+  <h3 id="t1-5">1.5 更新か新規作成か：Lookup vs Data Transform</h3>
+  <p>Savable Data Page で<b>すでにある</b>レコードを更新するときは、ふつう一意のキー + <b>Lookup</b> をデータソースにします。レコードを<b>新しく作る</b>ときは、キーがよく自動で生まれるので、<b>Data Transform</b> をデータソースにします：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Data Page がすること</th><th>キーの値があるか</th><th>データソース</th></tr>
+    <tr><td>データのインスタンスを更新する</td><td><b>ある</b></td><td><b>Lookup</b></td></tr>
+    <tr><td>データのインスタンスを新しく作る</td><td><b>ない</b></td><td><b>Data Transform</b></td></tr>
+  </table>
+  </div>
+
+  <p>1 つの savable Data Page には、<b>複数のデータソースと複数の save plan を同時に設定</b>でき、1 つのページで新規作成と更新の両方を受け持てます。例：自動で埋めるプロパティにユーザーの口座の情報が入っていて、ユーザーは古くからの顧客（SOR にレコードがある）かもしれず、登録する新しい顧客かもしれません：</p>
+  <div class="two">
+    <div class="card">
+      <h4>古くからの顧客：SOR にレコードがある</h4>
+      <p>データソースは <b>Lookup</b> を使い、レコードのキーの値をパラメーターとして渡します。書き戻すときは <b>Database save</b> を使い、同じくキーの値を渡します。</p>
+    </div>
+    <div class="card">
+      <h4>新しい顧客：SOR にレコードがない</h4>
+      <p>データソースは <b>Data Transform</b> を使い、パラメーターは渡しません。Database save のときもパラメーターは渡しません。</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <b>注意：新規作成と更新の両方に対応するときは、キーのパラメーターを任意にする</b>
+    キーのパラメーターが<b>必須</b>だと、新しく作るときにキーがないためにエラーになり、Data Page のレコードを保存できません。だから 1 つのページで新規作成と更新の両方を受け持つときは、キーの値を指定するパラメーターを必須ではなく<b>任意（optional）</b>にするべきです。
+  </div>
+  <div class="box tip">
+    <b>ベストプラクティス：新規作成に使う savable Data Page に Index のパラメーターを加える</b>
+    レコードを新しく作るのに使う savable Data Page には、<b>Index</b> のパラメーターを加えることをすすめます（Copy のやり方の自動で埋めるプロパティを使うつもりでなければ）。そうすれば guardrail の警告を避けられ、同じ画面でこの Data Page を何度も使えます。理屈は <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t2-3">48 の 2.3</a> と同じです：パラメーターの値がちがえば別のインスタンスで、Index があれば同じ画面のいくつかの新しいレコードがそれぞれのインスタンスを持てます。
+  </div>
+
+  <h3 id="t1-6">1.6 Update Details Action</h3>
+  <p>データオブジェクトでは、<b>Update Details Action</b> を使えば、データオブジェクト全体を書き直すのではなく、変える必要のある部分の情報だけを更新できます。この Action は追加の検証や、データの前処理と後処理にも対応しています。具体的な設定のしかたは公式ドキュメント Configuring the Update Details Action for data objects を参照してください。</p>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Database save は List の構造の Data Page に対応していますか？ トランザクションのうえで Activity のやり方とどうちがいますか？</summary>
+    <div class="ans"><b>対応していません</b>。Page の構造だけに対応しています。Database save は<b>トランザクションの完全性を保証し</b>ますが、Activity のやり方はトランザクションをもともと保証せず、一貫性は自分で処理する必要があります。</div></details>
+  <details class="quiz"><summary>Q2. 外部のシステムが SOAP の API しか持っていません。save plan で Connector をそのまま選べますか？</summary>
+    <div class="ans"><b>選べません</b>。save plan の Connector は <b>REST</b> だけに対応しています。SOAP は <b>Activity</b> のやり方で呼ぶしかありません。</div></details>
+  <details class="quiz"><summary>Q3. save plan を動かす 3 つのやり方は何ですか？ どれならトランザクションの範囲を自分で選べますか？</summary>
+    <div class="ans">① flow の Save Data Page Automation の Step、② Flow Action の後処理、③ activity で Save-DataPage メソッドを呼ぶこと。前の 2 つは Pega が自動でトランザクションを管理し、<b>activity だけ</b>が全体のトランザクションに乗るか、別のトランザクションにするかを選べます。</div></details>
+  <details class="quiz"><summary>Q4. savable Data Page で自動で埋めるプロパティにデータを渡すとき、プロパティは Refer と Copy のどちらを選ぶべきですか？ なぜですか？</summary>
+    <div class="ans"><b>Copy</b> です。Refer を選ぶと、保存を動かす前にデータが思いがけず上書きされることがあるからです。</div></details>
+  <details class="quiz"><summary>Q5. 1 つの savable Data Page でレコードの新規作成も更新もしたいとき、キーのパラメーターは必須と任意のどちらにすべきですか？</summary>
+    <div class="ans"><b>任意</b>です。新しく作るときにはキーの値がないので、必須にするとエラーになり、保存できません。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Save Data Page Automation <span class="en">データページを保存する自動化</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Save Data Page Automation configuration（番号付きの対照の説明 4 つを含む）
+    <a href="https://academy.pega.com/topic/save-data-page-automation/v5/in/96211/67621" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 フローで「いつ書き戻すか」を示す</h3>
+  <p>Data Page に save plan を設定し終えたら、さらにケースのライフサイクルに <b>Save Data Page Automation の Step</b> を置き、ケースの処理がどの手順まで来たら SOR を更新するかを示す必要があります。この Step は、savable Data Page に設定した save plan に沿って、更新のトランザクションを自動で終わらせます。</p>
+  <p>役割の分担ははっきりしています：<b>Data Page が「どう書くか」を、Step が「いつ書くか」を受け持ちます</b>。</p>
+  <div class="box extra">
+    <b>補足：App Studio のどこからこの Step を加えるか（スクリーンショットで確かめる予定）</b>
+    原ページは Dev Studio の flow Rule しか見せていません。Pega Platform の一般的な動きでは、App Studio のケースのライフサイクルで、これは <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-2">29 の 1.2</a> で扱ったほかの Automation と同じく、Process の中の <span class="kbd">+ Step</span> › More › Automations から入り、名前は Save data page です。パネルの選択肢の名前と位置はインスタンスを正とし、実際に操作するときはスクリーンショットと照らし合わせてください。
+  </div>
+  <div class="box">
+    <b>2026-09-24 公式ドキュメントにより補正：Save data page の入口</b>
+    50 番の Challenge をしたときに、公式ドキュメント <a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/adding-save-data-page-setup.html" target="_blank">Adding a Save Data Page step</a> を取得しました。上の紫の枠は入口を Life cycle の + Step › More › Automations と推測していましたが、ドキュメントが書いている入口は <b>Dev Studio</b> の左の Case Types → Process の <b>Configure process</b> → <b>Add a flow shape</b> › <b>Automations</b> › <b>Save data page</b> → Select で、つまり Dev Studio の Process Modeler で加えます。<b>2026-09-29 インスタンスのスクリーンショットによる補記：</b>App Studio のキャンバスの Automations のメニューには Save data page がなく、App Studio からは Open process in Dev Studio をクリックしてそちらに移る必要があります。Shape の名前が <b>Save data page</b> であることは確かになりました。Step のパネルのフィールドの名前もはっきりしました：<b>Data Page Name</b>（明示的）、<b>Use associated property</b> のチェックボックス + <b>Autopopulate Property Name</b>（暗黙的で、このページの 2.3 に対応）。完全な手順は <a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html#t5-2">50 の 5.2</a> を参照してください。
+  </div>
+
+  <h3 id="t2-2">2.2 PartsRUs の例</h3>
+  <p>flow Rule では、<b>Save Data Page Automation を Assignment の後に置き</b>、データを SOR に保存し戻します。</p>
+  <div class="flow">
+    <div class="st"><div class="name">仕入れ先の情報を入れる</div><div class="who">Assignment</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">部品の契約の情報を入れる</div><div class="who">Assignment</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">返品センターの情報を入れる</div><div class="who">Assignment</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">登録を送信する</div><div class="who">Assignment</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Save Data Page</div><div class="who">Data Page とキーを渡し、データをデータベースに送信する</div></div>
+  </div>
+  <p>PartsRUs Auto のすべての部品の仕入れ先は、認定された仕入れ先として登録する必要があります。仕入れ先がすべての情報を入れて送信すると、フローの Save Data Page Automation がデータをデータベースに書き込みます。開発者はこの Step に <b>Data Page とキー</b>をかならず渡さなければなりません。</p>
+  <div class="box tip">
+    <b>ヒント：複数のデータソースに書くなら、Step を複数置く</b>
+    複数のデータソースに送信するときは、flow に Save Data Page Automation の Step を<b>複数</b>加えます。
+  </div>
+
+  <h3 id="t2-3">2.3 明示的 vs 暗黙的な Data Page の指定</h3>
+  <p>Save Data Page Automation に、どの savable Data Page を保存するかを伝えるやり方は 2 つあります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th>明示的（explicit）</th><th>暗黙的（implicit）</th></tr>
+    <tr><td><b>どう設定するか</b></td><td><b>Data Page Name</b> のフィールドに Data Page を入れるか選ぶ</td><td><b>Use associated property</b> に印を入れ、savable Data Page が自動で埋める page / page list のプロパティを入れるか選ぶ</td></tr>
+    <tr><td><b>パラメーターはどこから来るか</b></td><td>Data Page のパラメーターが Step の設定のパネルの <b>Parameters</b> の区に並び、そこで値を入れる</td><td>パラメーターは Step で入れるのではなく、<b>プロパティの Rule</b> から渡される</td></tr>
+    <tr><td><b>どんなときに向くか</b></td><td>データが Data Page にあり、この Step でパラメーターの値がわかっているとき</td><td>データがケースの自動で埋めるプロパティ（1.4 でいう Copy のプロパティ）にあり、パラメーターがすでにプロパティに設定されているとき</td></tr>
+  </table>
+  </div>
+  <p>「どんなときに向くか」の行は前の 2 行から導いた使い方の説明で、原ページにはこの行はありません。</p>
+  <p>原ページの番号付きの対照図の 1 つめの説明は、さらにこう言っています：この設定は<b>性能を上げ、メモリーの必要量を減らす</b>ことができ、とくにアプリケーションで複数の requestor が同じ情報にアクセスする必要があるときにそうです。</p>
+
+  <h3 id="t2-4">2.4 Audit note</h3>
+  <p>明示的でも暗黙的でも、<b>Audit note</b> を入れられます：保存の動作が終わった後、ケース（work object）の監査の記録に説明を 1 つ書きます。これで後から「この SOR のレコードはどのケースのどの手順で書き戻されたのか」を調べやすくなります。</p>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. save plan を設定し終えたのに、データが一度も SOR に書き込まれません。いちばんありそうな見落としは何ですか？</summary>
+    <div class="ans"><b>動かすこと</b>を見落としています：フローに Save Data Page Automation の Step（か Flow Action の後処理、activity での呼び出し）を置いていません。save plan はどう書くかを定義するだけで、自分では実行されません。</div></details>
+  <details class="quiz"><summary>Q2. Save Data Page Automation はふつう flow のどの位置に置きますか？</summary>
+    <div class="ans">データを集める <b>Assignment の後</b>に置き、ユーザーが入れ終えて送信した後に SOR に書き戻します。</div></details>
+  <details class="quiz"><summary>Q3. 顧客のデータベースと注文のデータベースの 2 つのデータソースに同時に書くには、flow でどう設定しますか？</summary>
+    <div class="ans">Save Data Page Automation の Step を<b>2 つ</b>加え、それぞれが対応する savable Data Page を保存するようにします。</div></details>
+  <details class="quiz"><summary>Q4. Use associated property に印を入れた後、Data Page のパラメーターはどこで入れますか？</summary>
+    <div class="ans">Step では入れず、パラメーターは<b>プロパティの Rule</b> から渡されます。</div></details>
+  <details class="quiz"><summary>Q5. Audit note は Data Page を明示的に指定したときにしか入れられませんか？</summary>
+    <div class="ans"><b>いいえ</b>。明示的と暗黙的のどちらのやり方でも Audit note を入れられます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>System of record（SOR）</td><td>記録のシステム</td><td>ある種類のデータが正式に置かれている場所で、Pega でも外部のデータベースでもよい。</td></tr>
+    <tr><td>Savable Data Page</td><td>保存できるデータページ</td><td>Edit mode が Savable の Data Page で、データを SOR に書き戻せる。</td></tr>
+    <tr><td>Data save plan / Data save options</td><td>保存の計画</td><td>Data Page でどう書き戻すかを決める区で、複数設定でき、それぞれに When の条件を付ける。</td></tr>
+    <tr><td>Database save / update / delete</td><td>—</td><td>1 行を書く（トランザクション付き、Page の構造だけ）/ 内部のレコードを更新する / 内部のレコードを削除する。</td></tr>
+    <tr><td>Connector（save plan の中）</td><td>コネクター</td><td>外部の SOR に書く。REST だけに対応。</td></tr>
+    <tr><td>Transaction handling</td><td>トランザクションの処理</td><td>複数の側の更新を、全部成功させるか全部ロールバックする。</td></tr>
+    <tr><td>Save-DataPage</td><td>—</td><td>activity で save plan を動かすメソッドで、トランザクションの範囲を選べる。</td></tr>
+    <tr><td>Auto-populated property</td><td>自動で埋めるプロパティ</td><td>Data Page から直接データを取る page / page list のプロパティ。</td></tr>
+    <tr><td>Save Data Page Automation</td><td>データページを保存する自動化</td><td>フローで save plan をいつ実行するかを決める Step。</td></tr>
+    <tr><td>Use associated property</td><td>—</td><td>Data Page を暗黙的に指定する：自動で埋めるプロパティを通じてそれを見つける。</td></tr>
+    <tr><td>Audit note</td><td>監査のメモ</td><td>保存の後にケースの監査の記録に書き込む説明。</td></tr>
+    <tr><td>Update Details Action</td><td>—</td><td>データオブジェクトの変える必要のある部分だけを更新し、検証と前後の処理に対応する。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Save plan vs Save Data Page の Step</h4>
+      <p>Save plan は <b>Data Page に</b>あり、<b>どう書くか</b>を定義します。Step は<b>フローに</b>あり、<b>いつ書くか</b>を決めます。Step がなければ、save plan は自分では動きません。</p>
+    </div>
+    <div class="card">
+      <h4>Database save vs Activity</h4>
+      <p>Database save は<b>トランザクションを保証し</b>、Page の構造だけに対応します。Activity は<b>いちばん柔軟</b>（SOAP を呼べる）ですが、トランザクションと一貫性は自分で保証する必要があり、できるだけ使いません。</p>
+    </div>
+    <div class="card">
+      <h4>更新 vs 新規作成のデータソース</h4>
+      <p>キーがある → <b>Lookup</b>（更新）。キーがない → <b>Data Transform</b>（新規作成）。両方があるときは、キーのパラメーターを<b>任意</b>にします。</p>
+    </div>
+    <div class="card">
+      <h4>明示的 vs 暗黙的な指定</h4>
+      <p>明示的：Data Page Name を入れ、パラメーターは <b>Step で入れる</b>。暗黙的：Use associated property で、パラメーターは<b>プロパティの Rule から来る</b>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた問題で、場面は 48 番の<b>チェーンの薬局</b>の続きです：調剤が終わったら店舗の在庫を減らし、患者の調剤の記録を更新する必要があります。</p>
+
+  <details class="quiz"><summary>1. 調剤が終わったら店舗の在庫を減らします。店舗の在庫は外部のシステムにあり、REST の API があります。save plan はどのやり方を選びますか？</summary>
+    <div class="ans"><b>Connector</b>（REST）です。save plan の Connector は REST だけに対応していて、ちょうど合います。</div></details>
+  <details class="quiz"><summary>2. 医療保険のシステムには SOAP の API しかなく、調剤の記録を書き戻す必要があります。save plan はどうしますか？ どんなリスクがありますか？</summary>
+    <div class="ans"><b>Activity</b> のやり方で SOAP のコネクターを呼ぶしかありません。リスクは、Activity が<b>トランザクションをもともと保証しない</b>ことで、一貫性とエラーの処理を自分で実装する必要があります。</div></details>
+  <details class="quiz"><summary>3. 在庫を減らすことと調剤の記録を書くことは同時に成功しなければならず、そうでなければどちらも無効です。何で保証しますか？ どこから動かすのがいちばん手間がかかりませんか？</summary>
+    <div class="ans">Pega の<b>トランザクションの処理</b>で保証します。flow の <b>Save Data Page Automation の Step</b>（か Flow Action の後処理）から動かすと、Pega が<b>自動で</b>トランザクションを管理するので、いちばん手間がかかりません。</div></details>
+  <details class="quiz"><summary>4. 患者の資料の page のプロパティを savable Data Page で自動で埋めています。薬剤師が画面で患者の電話番号を変えましたが、送信する前に変更が消えていることに気づきました。いちばんありそうな原因は？</summary>
+    <div class="ans">プロパティが <b>Copy</b> ではなく <b>Refer</b> を使っています。Refer では Data Page が更新されると、保存していない変更が上書きされます。savable Data Page でデータを渡すプロパティは Copy を使うべきです。</div></details>
+  <details class="quiz"><summary>5. 同じ患者の Data Page で「古くからの患者の資料の更新」と「新しい患者の登録」の両方に対応したいです。データソースとキーのパラメーターをどう設定しますか？</summary>
+    <div class="ans">データソースを 2 つにします：キーがあるときは <b>Lookup</b>、キーがないときは <b>Data Transform</b> です。キーのパラメーターは<b>任意</b>にし、そうでないと新しく作るときにキーがなくてエラーになります。</div></details>
+  <details class="quiz"><summary>6. フローに Save Data Page の Step を設定しました。後で監査するときに「どの手順で在庫を書いたか」がわかるようにしたいです。どうしますか？</summary>
+    <div class="ans">Step に <b>Audit note</b> を入れます。保存の後にケースの監査の記録に書き込まれます。</div></details>
+  <details class="quiz"><summary>7. 患者の資料を保存するときに stale page error が出ました。どう対処しますか？</summary>
+    <div class="ans">page をはじめて埋めた後に、もとのデータがほかの人に変えられています。page を <b>Clipboard から取り除き</b>、アプリケーションに今の版を読み込み直させてから、保存をやり直します（48 の 4.3）。</div></details>
+  <details class="quiz"><summary>8. Save Data Page の Step で Use associated property を使いましたが、パネルにパラメーターを入れる場所が見つかりません。設定が壊れているのですか？</summary>
+    <div class="ans">いいえ。暗黙的に指定するときは、Data Page のパラメーターは<b>プロパティの Rule から渡される</b>ので、Step ではもともとパラメーターを入れません。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Saving data to a system of record v8"</b> ですが、このルート（System Architect v8）の表ですぐ後に続くのは <b><a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. Challenge "Using Data Pages and Rules in branches"</a></b>（6 Tasks、1 h 20 min）で、おそらく 48、49 をまとめて試すものです。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：Data and Integration Essentials v4、System Architect v8、Solution Builder Intermediate v1。</li>
+    <li><b>ルートの前の項目</b>：<a href="48.Accessing-sourced-data-in-a-Case.ja.html">48. Module "Accessing sourced data in a Case"</a>。48 は読むこと、このページは書くことを扱います。</li>
+    <li><b>ルートの次の項目</b>：<a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. Challenge "Using Data Pages and Rules in branches"</a>（6 Tasks、1 h 20 min）。このページの 1.4（かならず Copy）がその Task 3 で、2.1 / 2.3（Step がいつ書くかを受け持つ、暗黙的な指定）がその Task 5 です。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="10.The-Data-Model.ja.html#t3-4">10. The Data Model の 3.4</a>（3 つの既定の Data Page のうち「書くことを受け持つ」もので、それがこのページの savable Data Page）、
+      <a href="45.Application-data-manipulation.ja.html#t1-3">45 の 1.3</a>（Pre/post-processing で、このページの 1.3 の 2 つめの動かし方）、
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-2">29. Automation shapes in the Case Life Cycle の 1.2</a>（Automation の Step を加える入口）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    48 と 49 を合わせて 1 枚の図を描きましょう：左に Data source の 9 種類（読む）、右に save option の 7 種類（書く）、真ん中に Data Page の 4 つの要素、下に Refer / Copy の 2 つのケースへの入れ方と Save Data Page の Step。これが描ければ、50 番の Challenge の 6 つの Task はおおむね対応が付きます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Saving data to a system of record」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

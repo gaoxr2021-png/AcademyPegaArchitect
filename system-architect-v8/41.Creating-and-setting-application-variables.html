@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating and setting application variables</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating and setting application variables</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="41.Creating-and-setting-application-variables.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Configuration Sets</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么需要 Configuration settings</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 三种典型用法</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 在哪管理：Configurations landing page</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 开发细节：谁建、生成什么、谁能看</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 权限：默认 RBAC</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 部署：命名与打包</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 引用：在 Condition Builder 里使用</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating and setting application variables</h1>
+  <div class="cn">创建并设置应用变量 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>这个模块回答的问题是：<b>把"会变的数字/开关"写死在流程里，客户要改一次你就要发一次代码，怎么办？</b>
+  Pega 的答案是 <b>Configuration settings（配置设置）</b>——一种不用切到设计态环境（比如 App Studio 之外）就能被运行时读取、甚至运行时改的参数，按 <b>Configuration Set（配置集）</b>分组管理。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>创建并设置可自定义的 Application Settings（应用配置）。</li>
+    <li>用一个共同元素把 Configuration settings 组织进 Configuration Sets。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/creating-and-setting-application-variables/v5/in/96211" target="_blank">Module: Creating and setting application variables (v5)</a></td><td>—</td></tr>
+    <tr><td>1. Configuration Sets</td><td><a href="https://academy.pega.com/topic/configuration-sets/v4/in/96211/67666" target="_blank">Topic: Configuration Sets (v4)</a></td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>只有一个 Topic，但四个概念是包含关系：<b>设置分组 → 具体设置 → 打包部署 → 被引用</b>。</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Configuration Set（配置集）</div>
+      <div class="d">按一个共同元素分组的容器。例：某个 Case Type 的配置、某个功能模块的配置。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Configuration setting（配置设置）</div>
+      <div class="d">具体的一条可调参数。数据类是 <b>Data-Configuration-Setting</b>，本质是一条数据实例，不是硬编码的值。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">打包部署</div>
+      <div class="d">生成产品文件时勾选 <b>Include associated data</b>，配置值随部署文件一起带走。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">在 Condition Builder 中引用</div>
+      <div class="d">哪里需要判断"这个功能开不开""这个流程走哪条路"，就在条件里选这个 Configuration setting，而不是写死一个常量。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>一句话记住</b>
+    先分组（Set），再定参数（setting），最后在 Condition Builder 里<b>引用</b>它——而不是把值写死在 Rule 里。改配置不用发布新代码，这正是它替代 Dynamic System Settings（DSS）的原因。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框里的内容，是原页面通过交互图片（点击 + 图标才展开）表达、正文文字没有逐条写出的知识点，按 Pega 平台的标准行为做了补充说明，方便自学时不留空白。RBAC 权限表、部署规则等有原文明确数据支持的内容，未做补充说明。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configuration Sets <span class="en">配置集</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Development / Referencing Configuration settings
+    <a href="https://academy.pega.com/topic/configuration-sets/v4/in/96211/67666" target="_blank">原页面 ↗</a></div>
+
+  <p>这是本模块唯一的 Topic。内容不多，但涉及"为什么要有它""怎么管理它""谁能改它""怎么用它"四条主线，本页按这个顺序拆开讲。</p>
+
+  <h3 id="t1-1">1.1 为什么需要 Configuration settings</h3>
+  <p>应用交付给不同客户、部署到不同环境时，总有一些参数需要因地制宜：某个功能这个客户要开、那个客户要关；某个金额门槛这个环境是 5000，那个环境是 8000。如果这些差异写在 Rule 里，每次调整都要走<b>Rule 覆盖（override）</b>或改代码，升级和部署的时间成本会越滚越大。</p>
+  <p><b>Configuration settings（配置设置）</b>给开发者一个统一、一致的框架，把这些"可能因客户或环境而不同"的应用设置暴露出来，交由运行时配置，而不是写死。</p>
+
+  <div class="box extra">
+    <b>补充：和 DSS 的关系</b>
+    原文用一条 Note 提到：早期版本里，<b>Dynamic System Settings（DSS，动态系统设置）</b>承担的正是这种"运行时可调参数"的角色。<b>Configuration settings 应该取代 DSS</b>，提供增强的功能和更简单的维护方式。看到旧项目里的 DSS，可以理解为它是 Configuration settings 的前身。
+  </div>
+
+  <h3 id="t1-2">1.2 三种典型用法</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">用法</th><th>例子</th></tr>
+    <tr><td><b>控制功能是否启用</b></td><td>发邮件是很多 Process 里都有的 Action。如果邮件集成还没配完，或者某个环境不该发邮件，用一个 Configuration setting 就能把这个功能关掉，不用改代码。</td></tr>
+    <tr><td><b>决定 Process 走哪条路</b></td><td>某个审批需要"金额超过门槛才要经理审批"，把这个门槛金额存成 Configuration setting，以后调整门槛只改配置值，不用碰 Rule。</td></tr>
+    <tr><td><b>控制 UI 呈现</b></td><td>敏捷开发下，每个迭代都会给某个 Process 引入变化。用 Configuration setting 控制"变化说明"是否显示；等用户熟悉了新流程，把配置改掉即可隐藏这段提示，无需重新设计 View。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-3">1.3 在哪管理：Configurations landing page</h3>
+  <p>入口在 App Studio 的 <b>Settings 标签 → Configurations</b>，进入 Configurations landing page（配置总览页）。</p>
+
+  <div class="box extra">
+    <b>补充：Configurations landing page 上能看到什么</b>
+    原页面用一张点击式交互图展示这个页面。按 Pega 平台的标准行为，通常会看到：
+    <ul>
+      <li>已创建的 <b>Configuration Set</b> 列表，每个 Set 是一张卡片或一行。</li>
+      <li>点开一个 Set，能看到它下面挂着的所有 <b>Configuration setting</b>，含名称和当前值。</li>
+      <li>新建 Set、新建 setting 的入口按钮。</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <b>注意：新建的 Set 不会立刻出现</b>
+    Configuration Set 刚创建时<b>不会出现在 Configuration landing 上</b>，要等它<b>至少有一条 Configuration setting</b> 之后才会显示。空的 Set 对运行时没有意义，所以列表里也就不展示。
+  </div>
+
+  <h3 id="t1-4">1.4 开发细节：谁建、生成什么、谁能看</h3>
+  <p>Configuration Sets 在 <b>App Studio</b> 中创建和维护。但创建过程中，Pega 会在背后生成 <b>class、Data Page、property</b> 这类 Rule，这些 Rule 在 <b>Dev Studio</b> 里都能看到。应用到 Configuration Sets 上的 <b>Ruleset</b>，是从应用当前可写的开放 Ruleset 里自动派生的。</p>
+  <p>Configuration settings 本身是 <b>Data-Configuration-Setting</b> 类的<b>数据实例</b>，不是一个新的 Rule 类型。</p>
+
+  <div class="box extra">
+    <b>补充：Configuration setting 的属性字段</b>
+    原页面用一张点击式交互图展示新建 setting 时填的字段。按标准行为，通常包括：名称（Key）、值（Value，可以是文本/数字/布尔等不同数据类型）、描述（说明用途），以及它所属的 Configuration Set。
+  </div>
+
+  <h3 id="t1-5">1.5 权限：默认 RBAC</h3>
+  <p>Configuration settings 使用<b>基于角色的访问控制（RBAC）</b>，为标准的 administrator、manager、user 三种角色分配默认权限：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">角色</th><th>Configuration Sets<br><span style="font-weight:400;font-size:13px">(Pega-Configuration)</span></th><th>Configuration settings<br><span style="font-weight:400;font-size:13px">(Data-Configuration-Setting)</span></th></tr>
+    <tr><td><b>Administrators</b><br><span style="font-size:13px;color:var(--muted)">PegaRULES:SysAdm4</span></td><td>Read / Write / Delete</td><td>Read / Write / Delete</td></tr>
+    <tr><td><b>Users</b><br><span style="font-size:13px;color:var(--muted)">PegaRULES:User4</span></td><td>Read</td><td>Read</td></tr>
+    <tr><td><b>Managers</b><br><span style="font-size:13px;color:var(--muted)">PegaRULES:WorkMgr4</span></td><td>Read / Write / Delete</td><td>Read</td></tr>
+  </table>
+  </div>
+  <p>注意 Manager 这一行是<b>不对称</b>的：能读写删 <b>Set 本身</b>（比如新建一个分组），但对 Set 下的<b>具体 setting 只读</b>——真正改配置值的权限收在 Administrator 手里。管理员可以按需调整这些默认权限，让 user 和 manager 也能写、删。</p>
+
+  <h3 id="t1-6">1.6 部署：命名与打包</h3>
+  <p>Configuration Sets 定义在 <b>Pega-Configuration</b> 类结构下，会被包含进产品 Rule 生成的部署文件里。Set 的名称保存为一个 class Rule 的 <b>pyLabel</b> 值，<b>最长 64 个字符</b>。</p>
+  <p>要让 Configuration settings（数据）跟着一起部署，需要在创建产品文件时勾选 <b>Include associated data（包含关联数据）</b>复选框——不勾的话，只打包了 Rule，运行时环境里不会有实际的配置值。</p>
+
+  <h3 id="t1-7">1.7 引用：在 Condition Builder 里使用</h3>
+  <p>定义好的 Configuration settings，可以在应用的<b>各处</b>用 <b>Condition Builder（条件生成器）</b>引用。Condition Builder 提供一个菜单，让你选择一个 Configuration Set 和其下的 Configuration setting。</p>
+
+  <div class="box extra">
+    <b>补充：Condition Builder 里怎么选</b>
+    原页面用一张点击式交互图展示这个过程。按标准行为，大致是：先在下拉里选目标 <b>Configuration Set</b>，选中后第二个下拉只列出这个 Set 下的 <b>Configuration setting</b>；选定后，这个 setting 就像一个属性字段一样，可以和比较符、其他值组合成一条条件。
+  </div>
+
+  <div class="box tip">
+    <b>和 34 模块的衔接</b>
+    Condition Builder 拼出来的条件，结构和 <a href="34.Skipping-a-Process-or-a-Stage.html#t1-1">34. Skipping a Process or a Stage 的 1.1</a> 讲的"<b>字段 + 比较符 + 值</b>"完全一样，区别只是这里"字段"的一方可以换成一个 Configuration setting，而不局限于 Case 的属性。学会了那边的三段式，这里直接套用。
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. Configuration setting 属于哪个类？它是 Rule 还是数据？</summary>
+    <div class="ans">属于 <b>Data-Configuration-Setting</b> 类，是这个类的<b>数据实例</b>，不是一种新的 Rule 类型。</div></details>
+  <details class="quiz"><summary>Q2. 一个新建的 Configuration Set，为什么在 Configurations landing page 上看不到？</summary>
+    <div class="ans">因为它<b>还没有任何 Configuration setting</b>。Set 要至少挂一条 setting 才会出现在 landing page 上。</div></details>
+  <details class="quiz"><summary>Q3. 默认 RBAC 下，Manager 对 Configuration Set 和 Configuration setting 的权限分别是什么？</summary>
+    <div class="ans">对 <b>Configuration Set</b> 是 Read/Write/Delete；对 <b>Configuration setting</b> 只有 <b>Read</b>。改配置值的写权限默认只给 Administrator。</div></details>
+  <details class="quiz"><summary>Q4. 要让配置值随产品文件一起部署到新环境，创建产品文件时要做什么？</summary>
+    <div class="ans">勾选 <b>Include associated data</b> 复选框，否则只打包 Rule 结构，不带实际的配置数据。</div></details>
+  <details class="quiz"><summary>Q5. Configuration setting 定义好之后，在哪里、用什么工具让它真正影响功能开关或流程走向？</summary>
+    <div class="ans">在应用各处用 <b>Condition Builder</b> 引用它：先选 Configuration Set，再选其下的 setting，把它当作条件的一方参与比较。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Configuration Set</td><td>配置集</td><td>按一个共同元素分组的 Configuration settings 容器。</td></tr>
+    <tr><td>Configuration setting</td><td>配置设置</td><td>一条具体的可调参数，Data-Configuration-Setting 类的实例。</td></tr>
+    <tr><td>Application Settings</td><td>应用配置</td><td>模块标题里的说法，泛指可自定义暴露给运行时的设置，即 Configuration settings。</td></tr>
+    <tr><td>Dynamic System Settings（DSS）</td><td>动态系统设置</td><td>Configuration settings 的前身，功能被后者取代。</td></tr>
+    <tr><td>Configurations landing page</td><td>配置总览页</td><td>App Studio → Settings → Configurations，管理所有 Set 和 setting 的地方。</td></tr>
+    <tr><td>RBAC</td><td>基于角色的访问控制</td><td>按 administrator / manager / user 三种角色分配默认读写删权限。</td></tr>
+    <tr><td>pyLabel</td><td>—</td><td>保存 Configuration Set 名称的字段，最长 64 字符。</td></tr>
+    <tr><td>Include associated data</td><td>包含关联数据</td><td>产品文件打包时的复选框，勾选后配置值随部署文件一起带走。</td></tr>
+    <tr><td>Condition Builder</td><td>条件生成器</td><td>用菜单方式引用 Configuration setting、拼出判断条件的工具。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的两组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Configuration Set vs Configuration setting</h4>
+      <p>Set 是<b>容器/分组</b>，setting 是容器里<b>具体的一条参数</b>。新建 Set 不会立刻可见，要等它下面有至少一条 setting。</p>
+    </div>
+    <div class="card">
+      <h4>Set 和 setting 的权限不对称</h4>
+      <p>默认 RBAC 下，Manager 能读写删 <b>Set 本身</b>（分组结构），但对 <b>setting 的值只能读</b>。别把"能管理分组"和"能改配置值"混为一谈。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，场景换成一家<b>连锁餐饮企业</b>的订餐应用，不同门店和地区需要不同的营业参数。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 总部想让"外卖配送费"这个数字，各门店能各自设置且随时可调，不需要开发改代码重新发布。应该用什么机制？</summary>
+    <div class="ans">建一个 <b>Configuration setting</b>（比如按门店分组进一个 Configuration Set），把配送费存成配置值，在流程里通过 Condition Builder 引用它，而不是写死在 Rule 里。</div></details>
+  <details class="quiz"><summary>2. 新建了一个"华东区门店配置"的 Configuration Set，保存后去 Configurations landing page 却找不到它，是不是配置坏了？</summary>
+    <div class="ans">不是坏了。这是正常现象：<b>新建的 Set 在还没有任何 Configuration setting 之前不会出现在 landing page 上</b>，先给它加一条 setting 就会显示。</div></details>
+  <details class="quiz"><summary>3. 门店经理反馈自己能看到配送费配置，但改不了。这是权限问题还是缺陷？</summary>
+    <div class="ans">是<b>默认 RBAC 的正常行为</b>：Manager 对 Configuration setting 默认只有 Read 权限，改值默认需要 Administrator。如果确实要让经理能改，需要管理员显式调整权限。</div></details>
+  <details class="quiz"><summary>4. 把应用打包成产品文件迁移到新环境后，配送费配置在新环境里是空的，流程里的判断全部失效。最可能漏了什么？</summary>
+    <div class="ans">创建产品文件时很可能<b>没有勾选 Include associated data</b>，导致只打包了 Rule 结构，没带上实际的配置数据。</div></details>
+  <details class="quiz"><summary>5. "满 100 减 20"的促销门槛金额要能灵活调整，且不同区域门槛不同。应该在哪一层建 Configuration Set 比较合理？</summary>
+    <div class="ans">按<b>区域</b>这个共同元素建 Set（例如"华东区促销配置""华南区促销配置"），每个 Set 下放该区域的门槛金额 setting，这正是"按共同元素分组"的用法。</div></details>
+  <details class="quiz"><summary>6. 流程里要判断"是否达到满减门槛"，应该用什么工具把这个 Configuration setting 接进判断逻辑？</summary>
+    <div class="ans"><b>Condition Builder</b>：选中对应的 Configuration Set 和 setting，把它当作条件的一方，和订单金额做比较，和 34 模块讲的"字段+比较符+值"结构一致。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Creating and setting application variables v6"</b>，但本路线（System Architect v8）表上紧接着的下一项是 <b>44. Challenge "Validating data"</b>（对应 42 / 43 两个模块），并不是这个名字。以路线页链接为准，两个名字都记一下就好。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：Data and Integration Essentials v4、System Architect v8。</li>
+    <li><b>路线上的下一项</b>：<a href="42.Validating-data-against-business-logic.html">42. Module "Validating data against business logic"</a>、<a href="43.Validating-data-in-Dev-Studio.html">43. Module "Validating data in Dev Studio"</a>，随后是 <a href="44.Validating-data.html">44. Challenge "Validating data"</a>（那道题的值是 Today，用不上 Configuration setting，但它的 1.4 末尾给了一个会用上本页 1.7 的变体需求）。这三个模块本次一起生成。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="34.Skipping-a-Process-or-a-Stage.html">34. Skipping a Process or a Stage</a>（Condition 的"字段+比较符+值"结构，Condition Builder 引用 Configuration setting 时用的是同一套结构），
+      <a href="27.Creating-a-Rule.html">27. Creating a Rule</a>（Ruleset、class 等背景概念，Configuration Set 背后生成的 Rule 都属于这一套体系）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="51.Application-security.html#t3-3">51 的 3.3</a>（本页 1.5 那张默认权限表属于 RBAC，51 给它起了名字）、<a href="52.Managing-application-access.html#t1-4">52 的 1.4</a>（表里的 PegaRULES:SysAdm4 / User4 / WorkMgr4 就是 Access Role，挂在 Access Group 上）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    这个模块的重点不是记住界面长什么样，而是记住一条判断标准：<b>什么值该做成 Configuration setting</b>——凡是"不同客户/环境/阶段需要不同取值，但取值本身不该触发 Rule 覆盖"的场景，都优先考虑它。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating and setting application variables」模块 (v5) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

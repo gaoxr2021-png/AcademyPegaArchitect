@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skipping a Process or a Stage</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Skipping a Process or a Stage</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="34.Skipping-a-Process-or-a-Stage.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Conditional execution of Processes and Stages</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Condition：field + comparator + value</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 跳过 Process：默认总是运行</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 跳过 Stage：默认永不跳过</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 组合多个条件</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Skipping a Process or a Stage</h1>
+  <div class="cn">跳过 Process 或 Stage —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="27.Creating-a-Rule.html#t1-3">27 模块</a>把 Process diagram 画成一条固定路径，<a href="30.Automating-workflow-decisions.html#t1-5">30 模块 1.5</a>又讲了用 Decision shape "画出来"的分支。本模块讲第三种控制流程走向的办法，而且不用画：直接在 Case Life Cycle 的某个 Process 或 Stage 上挂一个<b>条件（Condition）</b>，运行时系统自己判断该项要不要执行。<b>Process 默认总是运行，Stage 默认永不跳过</b>——这一组"默认值相反"的设定是本模块最容易记混也最容易考的地方。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说出如何跳过一个 Process 或 Stage。</li>
+    <li>配置一个条件，决定何时跳过某个 Process。</li>
+    <li>配置一个条件，决定何时跳过某个 Stage。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/skipping-process-or-stage/v7/in/96211" target="_blank">Module: Skipping a Process or a Stage (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Conditional execution of Processes and Stages</td><td><a href="https://academy.pega.com/topic/conditional-execution-processes-and-stages/v6/in/96211/67056" target="_blank">Topic: Conditional execution of Processes and Stages (v6)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Conditional execution of Processes and Stages / Skipping a Process or Stage / Building conditions</span></td><td>5 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>原页面用车险案例：出险后先判断有没有人伤，<b>File auto accident claim</b> 这个 Process 永远跑，<b>File personal injury claim</b> 只有 Was a party injured = Yes 才跑。这就是"两个默认值相反"最直观的样子——不加条件时，前者一定跑，后者不存在跳过的问题（因为它压根没被配成会跳过）。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">Start</div><div class="who">汽车出险</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">File auto accident claim</div><div class="who">Process · 无条件 · 总是运行</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">File personal injury claim</div><div class="who">Process · 条件：Was a party injured = Yes</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Resolve</div><div class="who">结案</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#495057">灰：无条件的 Process，恒定运行</span>
+    <span style="--c:#c2255c">红：有条件的 Process，条件不满足就跳过</span>
+  </div>
+
+  <div class="box tip">
+    <b>接上 30 模块的预告</b>
+    <a href="30.Automating-workflow-decisions.html#t1-5">30 模块 1.5</a>说过："跳到另一个 Stage"是画出来的跳转（Decision shape 连到 Change Stage 形状）。本模块是<b>声明式</b>的跳过：不画连接线，而是在 Process 或 Stage 本身的属性面板上配条件。两者效果都是"某段流程被绕过"，配置的位置和思路完全不同——画连接线属于 Process diagram，配条件属于 Process/Stage 自身的设置项。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    原页面用"点击 + 图标"的交互图讲解配置界面，文字部分只给了业务场景。本页最初有 2 处紫色补充（1.2 Process 的条件面板、1.3 Stage 的条件面板），2026-09-22 生成 <a href="36.Using-Conditions-and-optional-Actions.html">36 Challenge</a> 时抓到两篇官方文档，确认设置项的真实名称是 <b>Start Process (otherwise skip)</b> 和 <b>Skip Stage</b> 两个下拉框，两处已改成黄色更正框，术语表与自测题答案同步更正。现在本页没有紫色补充框。两处在线小测（Check your knowledge）已用本页自测题替代。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Conditional execution of Processes and Stages <span class="en">条件化执行</span></h2>
+  <p class="meta">对应 Topic: Conditional execution of Processes and Stages（5 min）</p>
+
+  <h3 id="t1-1">1.1 Condition：field + comparator + value</h3>
+  <p>你可以给 Case Life Cycle 里的 Process 或 Stage 定义一个<b>条件（Condition）</b>，控制它在某个 Case 实例里到底要不要执行。条件由三部分组成：</p>
+  <ul>
+    <li><b>Field（字段）</b>：要检查的属性，例如 Was a party injured。</li>
+    <li><b>Comparator（比较符）</b>：等于、大于、小于等。</li>
+    <li><b>Value（值）</b>：拿来比较的值，例如 Yes、USD 50。</li>
+  </ul>
+  <p>运行时系统读取 Case 当前的字段值，和条件比较，结果决定这个 Process 或 Stage <b>运行</b>还是<b>跳过</b>。同一个条件配置，落在 Process 上和落在 Stage 上，"不配条件时的默认行为"正好相反——这就是接下来两节的重点。</p>
+
+  <h3 id="t1-2">1.2 跳过 Process：默认总是运行</h3>
+  <p>在 Case Life Cycle 里选中某个 <b>Process</b>，可以配置一个条件来决定它<b>要不要开始</b>。<b>默认情况下 Process 总是启动</b>（Always start），除非你给它加了条件。</p>
+  <p>原页面的例子：出险 Case 里，<b>File auto accident claim</b> 这个 Process 没有配任何条件，所以每次出险都会执行。<b>File personal injury claim</b> 配置了条件 <b>Was a party injured 等于 Yes</b>，只有伤人事故才会触发这个 Process；如果只是车损、没人受伤，这个 Process 就被跳过，Case 直接往后走。</p>
+  <div class="box">
+    <b>2026-09-22 按官方文档更正：Process 的条件设置项叫 Start Process (otherwise skip)</b>
+    本框原为紫色补充，按交互图推断写成"一组单选项 Always start / Only start if"。抓到官方文档 <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-conditions-starting-process.html" target="_blank">Defining Conditions for starting a Process</a> 后确认：在 Lifecycle 里点 Process 名字，属性面板 <b>General</b> 标签有一个下拉框 <b>Start Process (otherwise skip)</b>，三个选项：<b>Always</b>（默认）、<b>Custom Condition</b>（点旁边的 Configure Conditions 图标，在 Configure condition 窗口里选字段、比较符、值，可 Add a row 加多条并选 AND / OR）、<b>Existing Condition</b>（引用应用里已有的 When 条件，并指定 true 还是 false 时启动）。括号里的 otherwise skip 就是"不满足则整个 Process 跳过"。实操见 <a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 Challenge 的 2.2</a>。
+  </div>
+
+  <h3 id="t1-3">1.3 跳过 Stage：默认永不跳过</h3>
+  <p>在 Case Life Cycle 里选中某个 <b>Stage</b>，同样可以配置条件，但决定的是它<b>要不要被跳过</b>。<b>默认情况下 Stage 永不跳过</b>（Never skip），除非你给它加了跳过条件——这正好和 Process 的默认值相反：Process 默认"会做"，Stage 默认"不会跳"。</p>
+  <div class="box">
+    <b>2026-09-22 按官方文档更正：Stage 的条件设置项叫 Skip Stage</b>
+    本框原为紫色补充，写成"一组单选项 Never skip / Skip this stage if"。官方文档 <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-conditions-skipping-stage.html" target="_blank">Defining Conditions for skipping a Stage</a> 的写法：在 Lifecycle 里点 Stage 名字，属性面板 <b>General</b> 标签有一个下拉框 <b>Skip Stage</b>，三个选项：<b>Never</b>（默认）、<b>Custom Condition</b>（同样在 Configure condition 窗口里配，多条件可 AND / OR）、<b>Existing Condition</b>（引用已有 When 条件，并指定 true 还是 false 时跳过）。条件满足时整个 Stage（含其下所有 Process 和 Step）被绕过，Case 进入下一个 Stage。文档还补了一条本页原来没有的限制：<b>Create Stage 和序列里的最后一个 Stage 不能跳过</b>。
+  </div>
+  <div class="box tip">
+    <b>易混点预告</b>
+    "跳过 Process" 和 "跳过 Stage" 的默认值不同，1.2 和 1.3 分别对应"要不要开始"和"要不要跳过"两种反着问的问题。第 2 节的对比卡片会把这组默认值再列一次，考试常考"某个没配条件的 Process/Stage 会不会执行"。
+  </div>
+
+  <h3 id="t1-4">1.4 组合多个条件</h3>
+  <p>一个 Process 或 Stage 可以挂<b>多个条件</b>，多个条件之间默认是<b>与（AND）</b>关系：全部满足才算条件成立。</p>
+  <p>原页面把 1.2 的例子升级：一开始 File personal injury claim 只看"Was a party injured 等于 Yes"一个条件；后来业务方要求追加"Expense total 大于 USD 50"，于是条件变成两条：<b>Was a party injured 等于 Yes</b> <b>并且</b> <b>Expense total 大于 USD50</b>。现在只有"有人伤 且 费用超过 50 美元"才会触发这个 Process；只伤人但费用很低，或者费用很高但没人伤，都不会触发。</p>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. 一个 Condition 由哪三部分组成？</summary>
+    <div class="ans">Field（字段）、Comparator（比较符）、Value（值）。</div></details>
+  <details class="quiz"><summary>Q2. 一个 Process 没有配置任何条件，它会执行吗？一个 Stage 没有配置任何条件呢？</summary>
+    <div class="ans">Process 默认<b>总是执行</b>（Always start）；Stage 默认<b>永不跳过</b>（Never skip），也就是也会正常执行。两者结论相同（都会执行），但默认设置的名字和逻辑方向相反。</div></details>
+  <details class="quiz"><summary>Q3. 要让某个 Process 只在特定情况下才启动，应该怎么配？</summary>
+    <div class="ans">在该 Process 的属性面板 General 标签里，把 <b>Start Process (otherwise skip)</b> 从默认的 <b>Always</b> 改成 <b>Custom Condition</b>（或 Existing Condition），再配置 field / comparator / value 条件。</div></details>
+  <details class="quiz"><summary>Q4. 要让某个 Stage 在特定情况下被绕过，应该怎么配？</summary>
+    <div class="ans">在该 Stage 的属性面板 General 标签里，把 <b>Skip Stage</b> 从默认的 <b>Never</b> 改成 <b>Custom Condition</b>（或 Existing Condition），再配置条件。条件满足时整个 Stage（含其下所有 Process）都会被跳过。</div></details>
+  <details class="quiz"><summary>Q5. 一个 Process 挂了两个条件，两者是什么关系？举例说明只满足一个条件会发生什么。</summary>
+    <div class="ans">默认是<b>与（AND）</b>关系，必须全部满足才算条件成立。例如条件是"Was a party injured = Yes 且 Expense total > USD50"，如果只有人受伤但费用不到 50 美元，条件不成立，这个 Process 仍会被跳过。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Condition</td><td>条件</td><td>field + comparator + value 三部分组成，判断 Process/Stage 要不要执行。</td></tr>
+    <tr><td>Comparator</td><td>比较符</td><td>等于、大于、小于等，用来比较字段值和给定值。</td></tr>
+    <tr><td>Start Process (otherwise skip)</td><td>启动 Process（否则跳过）</td><td>Process 属性面板 General 标签的下拉框；默认 <b>Always</b>，不加条件时恒定执行。</td></tr>
+    <tr><td>Custom Condition / Existing Condition</td><td>自定义条件 / 已有条件</td><td>两个下拉框共用的另两个选项：现场写条件，或引用应用里已有的 When 条件。</td></tr>
+    <tr><td>Skip Stage</td><td>跳过 Stage</td><td>Stage 属性面板 General 标签的下拉框；默认 <b>Never</b>，不加条件时恒定执行、不会被跳过。Create Stage 和最后一个 Stage 不能跳过。</td></tr>
+    <tr><td>Configure Conditions 图标 / Configure condition 窗口</td><td>配置条件</td><td>选 Custom Condition 后点旁边的图标打开，一行三格：字段、比较符、值；Add a row 加多条。</td></tr>
+    <tr><td>AND（多条件组合）</td><td>与</td><td>一个 Process/Stage 上的多个条件默认全部满足才成立。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的三组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Process 的默认值 vs Stage 的默认值</h4>
+      <p>Process 的下拉框叫 <b>Start Process (otherwise skip)</b>，默认 <b>Always</b>（会做）；Stage 的叫 <b>Skip Stage</b>，默认 <b>Never</b>（不会跳）。问法不同、答案方向相反，但结果都是"不配置就正常执行"。加条件后，Process 问"要不要开始"，Stage 问"要不要跳过"。</p>
+    </div>
+    <div class="card">
+      <h4>跳过 Stage vs 跳过 Stage 里的某个 Process</h4>
+      <p>跳过 Stage 会连带跳过它下面<b>全部</b> Process 和 Step；跳过某个 Process 只影响那一个 Process，Stage 里其他 Process 照常运行。粒度不同，配置的对象也不同。</p>
+    </div>
+    <div class="card">
+      <h4>本模块的"条件跳过" vs <a href="30.Automating-workflow-decisions.html#t1-5">30 模块</a>的"画出来的跳转"</h4>
+      <p>30 模块用 Decision shape 连一条线到 Change Stage 形状，是<b>画在流程图里</b>的跳转；本模块是在 Process/Stage 属性面板里<b>声明式</b>配条件，不用画连接线。两者都能实现"跳过一段流程"，但配置入口完全不同。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>员工报销 Case</b>。报销 Case 有 Submit、Manager Review、Finance Review 三个 Stage；Finance Review 下有 Audit expense（审计费用）Process。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 公司规定：金额低于 100 美元的报销不需要 Finance Review 这个 Stage。应该在哪里配、配成什么？</summary>
+    <div class="ans">在 <b>Finance Review Stage</b> 的属性面板里，把 <b>Skip Stage</b> 从默认的 <b>Never</b> 改成 <b>Custom Condition</b>，条件为 <b>Amount 小于 USD100</b>。</div></details>
+  <details class="quiz"><summary>2. Manager Review Stage 没有配置任何跳过条件，员工提交一笔报销后，这个 Stage 会执行吗？</summary>
+    <div class="ans">会。Stage 的 Skip Stage 默认 <b>Never</b>，不配置条件就正常执行。</div></details>
+  <details class="quiz"><summary>3. Audit expense 这个 Process 只有在金额超过 500 美元时才需要跑，应该怎么配？</summary>
+    <div class="ans">在 <b>Audit expense Process</b> 的属性面板里，把 <b>Start Process (otherwise skip)</b> 从默认的 <b>Always</b> 改成 <b>Custom Condition</b>，条件为 <b>Amount 大于 USD500</b>。</div></details>
+  <details class="quiz"><summary>4. 现在业务方又要求：Audit expense 只在"金额超过 500 美元 <b>并且</b> 报销类型是 Travel"时才跑。条件应该怎么改？</summary>
+    <div class="ans">在同一个 Process 上再加一条条件 <b>Expense type 等于 Travel</b>，两条条件默认按 <b>AND</b> 组合：Amount &gt; USD500 <b>且</b> Expense type = Travel，两者都满足才触发。</div></details>
+  <details class="quiz"><summary>5. 判断题：给 Stage 配置了 Skip Stage 条件之后，它下面的 Process 各自还能单独配置自己的启动条件。</summary>
+    <div class="ans"><b>对</b>。Stage 层面的跳过条件和它内部各 Process 的启动条件是两层独立的配置，互不冲突；Stage 被跳过时其下 Process 自然也不会跑，但 Stage 正常执行时，各 Process 仍按自己的条件各自判断。</div></details>
+  <details class="quiz"><summary>6. Submit Stage 完全没有配置过任何条件，Finance Review Stage 配了 Skip Stage 条件。两者的默认逻辑一致吗？</summary>
+    <div class="ans">一致。两个 Stage 的 Skip Stage 默认值都是 <b>Never</b>；Submit 保持默认（不跳），Finance Review 是在默认基础上改成 Custom Condition 加了一条跳过条件，两者出发点相同，只是 Finance Review 多配了一步。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="33.Using-Decision-tables-and-Decision-trees.html">33. Challenge "Using Decision tables and Decision trees"</a>。那个 Challenge 讲"算出一个值"的条件逻辑（Decision table/tree），本模块讲"要不要执行"的条件逻辑，思路相通，用途不同。</li>
+    <li><b>路线上的下一项</b>：<a href="35.Adding-optional-Actions-to-a-workflow.html">35. Module "Adding optional Actions to a workflow"</a>（1 Topic，15 min）。接着 <a href="36.Using-Conditions-and-optional-Actions.html">36. Challenge "Using Conditions and optional Actions"</a>（2 Tasks，1 h），把本模块和 35 模块的条件逻辑放到同一个练习场景里；本页 1.2 对应那页的 2.2 / 2.3。</li>
+    <li><b>本模块页面推荐的 Challenge</b>：Skipping a process based on business context v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>推荐 Challenge 名字和路线表不一致</b>
+        路线页上本模块标注的配套 Challenge 是"Skipping a process based on business context"，但 System Architect v8 路线表第 36 项是"Using Conditions and optional Actions"（合并了本模块与 35 模块的知识点）。以路线表链接为准，想单独练"跳过"这一个点也可以去 Academy 搜前一个名字。
+      </div>
+    </li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="30.Automating-workflow-decisions.html#t1-5">30 模块 1.5</a>（画在流程图里的跳转，与本模块声明式跳过对照）、
+      <a href="27.Creating-a-Rule.html#t1-3">27 模块 1.3</a>（Process diagram 的基本形状）、
+      <a href="32.Decision-tables-and-trees.html">32. Decision tables and trees</a> 与 <a href="33.Using-Decision-tables-and-Decision-trees.html">33. 配套 Challenge</a>（同属条件逻辑家族，但算的是值而不是要不要执行）。</li>
+    <li><b>后续会深入的模块</b>：<a href="35.Adding-optional-Actions-to-a-workflow.html">35. Adding optional Actions to a workflow</a>（另一种不影响主流程走向的灵活配置）、<a href="37.Identifying-duplicate-Cases.html">37. Identifying duplicate Cases</a>（路线上紧接着的下一组，转向 Case 与 Case 之间的关系）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    记住一句话："Process 默认做，Stage 默认不跳"，再记住"多条件是 AND"。
+    <br>动手：接着 <a href="05.Building-a-Case-Life-Cycle.html">05 模块</a>搭的 Case Life Cycle，点一个 Process 名字找到 <b>Start Process (otherwise skip)</b>，再点一个 Stage 名字找到 <b>Skip Stage</b>，各切到 Custom Condition 打开 Configure condition 窗口看看长什么样，不用真的保存也能建立肌肉记忆。真正要配的时候去做 <a href="36.Using-Conditions-and-optional-Actions.html">36 Challenge</a>。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Skipping a Process or a Stage」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

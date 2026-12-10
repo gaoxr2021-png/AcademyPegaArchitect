@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring and automating child Cases</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring and automating child Cases</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="40.Configuring-and-automating-child-Cases.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Configure and automate a Case</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れ表を読む：4 つの基準、3 つのモジュール</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ログインして Search duplicate Cases Process を作る</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Basic conditions：車の 4 つのフィールド</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Weighted conditions：住所の 3 フィールドを各 25、しきい値 50</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Create Case Step：Service の子ケースを作り 5 つのフィールドを渡す</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Wait Step：Service の解決を待つ</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Send email Step：顧客に請求書を送る</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 保存・プレビュー・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 確認テスト</a></li>
+    <li><a href="#t2">2. Create Views</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 受け入れ表を読む：3 つのビュー、2 つのケースタイプ</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Select service provider：Boolean と条件付きで表示する Identify location</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Confirm request details：Assistance Request Info を埋め込む</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Full Case View：History タブを加える</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 保存・プレビュー・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring and automating child Cases</h1>
+  <div class="cn">重複チェック、子ケースの作成、その解決待ち、請求書の送信、そしてビューの仕上げ —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 45 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは <a href="37.Identifying-duplicate-Cases.ja.html">37</a>、<a href="38.Creating-a-child-Case.ja.html">38</a>、<a href="39.Pausing-and-resuming-Case-processing.ja.html">39</a> の 3 つのモジュールに共通の練習で、さらに Send email Step（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-4">29 の 1.4</a>）と一連のビューの設定（<a href="13.Application-user-interface-design.ja.html">13</a> / <a href="14.Creating-Views.ja.html">14</a>）が加わります。Task 1 では、Assistance Request がはじめて別のケースを「生み出し」ます：Create Stage でまず重複をチェックし、Service Stage で <b>Service</b> の子ケースを作って 5 組のデータを渡し、そのあと親ケースは止まって子ケースの解決を待ち、最後に Resolution Stage で顧客に請求書のメールを自動で送ります。Task 2 は UI の仕上げです：親ケースの 1 つのフォームに「住所を変更できる」オプションを加え、子ケースの 1 つのフォームに親ケースから渡された情報を埋め込み、子ケースの Full Case View に History タブを 1 つ加えます。</p>
+  <div class="box tip">
+    <b>このページの書き方：飛ばして学び、すぐに問題に取りかかる読者のために</b>
+    各操作の節の「関連する概念」では、リンクを示すだけでなく、<b>この手順をするために必ずわかっていなければならないその 1 つの概念</b>をしっかり説明しています。★ の付いた節は、採点と理解のうえでいちばん大事なところです：<b>1.1（4 つの基準は 4 つの別々のことで、それぞれどのモジュールから来ているか）、1.3 / 1.4（Basic と Weighted の 2 つのダイアログにそれぞれ何を入れるか、25 × 3 と 50 の関係）、1.5（Transfer information のウィンドウと Assistance Request Info ビューがどこから来るか）、1.6（Wait Step はなぜ Create Case の後でなければならないか、All / Any と To be resolved をどう選ぶか）、2.2（Visibility の Custom condition）、2.3（ビューの埋め込み、2 列、見出しを外す、Instructions の上書きの 4 つが同じパネルにある）</b>。ほかの手順は書いてあるとおりにクリックすれば十分です。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad の Project Manager は、Assistance Request と Service の 2 つのワークフローの効率を上げたいと考えており、LSA は 4 つのフローの要件（Task 1）と 3 つのビューの要件（Task 2）を出しました：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Create Stage で自動の重複チェック</div><div class="who">Task 1 · 37 モジュール</div><ul><li>同じ車、近い住所の重複したリクエストを、作成の段階で止める</li><li>Basic：車の Make / Model / Model Year / Color</li><li>Weighted：住所の Street / City / State を各 25、50 以上で重複の疑い</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Service Stage で子ケースを作る</div><div class="who">Task 1 · 38 モジュール</div><ul><li>新しい Process <b>Create Service Case</b></li><li>Create Case Step で <b>Service</b> の子ケースを 1 つ作る</li><li>Customer ID、Service address、Service provider、Service type、Vehicle information を渡す</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 親ケースが子ケースの解決を待つ</div><div class="who">Task 1 · 39 モジュール</div><ul><li>同じ Process に <b>Wait</b> Step を加える</li><li>Case Dependency：Service が Resolved になるのを待つ</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 請求書のメールを自動で送る</div><div class="who">Task 1 · 29 モジュール 1.4</div><ul><li>Resolution Stage の Review service summary の後</li><li>宛先 = Customer ID の Email address</li><li>本文に Card type と Invoice total を含める</li></ul></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st"><div class="name">⑤ サービスの住所を変更できるようにする</div><div class="who">Task 2 · Assistance Request</div><ul><li>Select service provider ビューに Boolean の <b>Modify service address</b> を加える</li><li>印を入れたときだけ <b>Identify location</b> ビューを表示する</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">⑥ 子ケースでリクエストの詳細を確認する</div><div class="who">Task 2 · Service</div><ul><li>Confirm request details ビューに <b>Assistance Request Info</b> を埋め込む</li><li>2 列、見出しなし、Step の説明を上書き</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">⑦ 子ケースの History タブ</div><div class="who">Task 2 · Service</div><ul><li>Full Case View の Tabs 区に <b>History</b> を加える</li><li>Case ID、Create datetime、Create operator name、Urgency、Work status を置く</li></ul></div>
+  </div>
+  <p>① から ④ が Task 1 で、すべて Assistance Request の Life cycle で行います。⑤ は Assistance Request で、⑥ ⑦ は Service の子ケースタイプで行います。7 つとも <b>App Studio</b> の中で済み、Dev Studio に切り替える必要も、Process Modeler を開く必要もありません。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。インスタンスの GoGoRoad は<b>あらかじめ組み立てられて</b>います：Assistance Request の 4 つの Primary Stage、<a href="12.Designing-the-Data-Model.ja.html">12</a> で作ったデータモデル（Customer、Vehicle information、Service address、Payment information、Service type）、そしてすでに <b>Confirm request details</b> Step を持つ <b>Service</b> ケースタイプが入っています。あなたがするのは「Step を加え、パネルを設定し、ビューを変える」ことだけです。間違えたらインスタンスを開き直せば大丈夫です。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>Basic と Weighted の 2 種類の条件で Search duplicate Cases Step を設定し、重複の疑いのあるケースを見つけられる。</li>
+    <li>親子のケースの間のデータの受け渡しのマッピングを設定できる。</li>
+    <li>Wait Step でケースの処理を一時停止させられる。</li>
+    <li>Boolean のフィールドと Custom condition で、ビューの条件付きの表示を設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. Challenge の概要と受け入れ基準</td><td><a href="https://academy.pega.com/challenge/configuring-and-automating-child-cases/v2/in/96211" target="_blank">Challenge: Configuring and automating child Cases (v2)</a> の Scenario と 2 つの Task の Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Configure and automate a Case</td><td>Task 1 の Journey map のリンク <a href="https://docs.pega.com/category/configuring-and-automating-cases" target="_blank">公式ドキュメント集「8. Configuring and automating Cases」</a>（Process の追加 / Step の追加の 2 本 + 重複チェック、子ケース、親子のデータ、Wait、Send email が各 1 本）</td><td>30 min</td></tr>
+    <tr><td>1.2 Process を作り、Step を加える</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-sequential-process-stage.html" target="_blank">Adding a sequential Process to a Stage</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-single-steps-processes.html" target="_blank">Adding Steps to Processes</a></td><td>—</td></tr>
+    <tr><td>1.3 / 1.4 重複チェックの条件</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/finding-duplicate-cases.html" target="_blank">Finding duplicate Cases</a>（Searching duplicate Cases / Defining basic Conditions / Defining a threshold with weighted Conditions / Defining Views for duplicate Cases search results の 4 つの段を含む）</td><td>—</td></tr>
+    <tr><td>1.5 Create Case とデータの受け渡し</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-child-case-type.html" target="_blank">Creating a child Case Type in Case Designer</a>（App Studio のやり方。この問題はこれを正とする）。<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/sharing-data-between-parent-child-cases.html" target="_blank">Sharing data between parent and child Cases</a>（Dev Studio のやり方。背景として読むだけ）</td><td>—</td></tr>
+    <tr><td>1.6 Wait Step</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/pausing-resuming-processes-case.html" target="_blank">Pausing and resuming Processes in Cases</a></td><td>—</td></tr>
+    <tr><td>1.7 Send email</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/sending-automatic-emails-cases.html" target="_blank">Sending automatic emails from Cases</a></td><td>—</td></tr>
+    <tr><td>2. Create Views</td><td>Task 2 の Journey map のリンク <a href="https://docs.pega.com/category/creating-views" target="_blank">公式ドキュメント集「4. Creating Views」</a>（Creating Views、Configuring forms、Configuring a Full Page View など 7 本。どれも概要レベル）</td><td>15 min</td></tr>
+    <tr><td>2.2 / 2.3 フォームの設定</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-views.html" target="_blank">Creating Views</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-forms.html" target="_blank">Configuring forms</a>（Layout、Instructions、Advanced の「埋め込んだビューが列のレイアウトを受け継ぐ」）</td><td>—</td></tr>
+    <tr><td>2.2 Visibility の Custom condition</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/common-field-settings-const.html" target="_blank">Configuring common field settings</a>（Configuring field behavior の段）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/using-conditional-logic.html" target="_blank">Using custom conditions</a>（Condition builder の入れ方）——<b>ドキュメント集にはなく、検索で補った</b></td><td>—</td></tr>
+    <tr><td>2.4 History タブ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-full-view.html" target="_blank">Configuring a Full Page View</a>（Tabs の段）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-tabs.html" target="_blank">Configuring tabs</a>（<b>ドキュメント集にはなく、検索で補った</b>：タブの中に内容をどう加えるか）</td><td>—</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>ドキュメント集の中の「それらしく見えるが足りない」2 本</b>
+    Task 2 のドキュメント集の <b>Creating Views</b> と <b>Configuring forms</b> は、「Configure のアイコンをクリックすると labels and visibility を設定できる」までしか書いておらず、Visibility のドロップダウンに何があるか、Condition builder をどう埋めるかは書いていません。<b>Configuring a Full Page View</b> は、Tabs 区で <span class="kbd">Add</span> して名前を付けるところまでで、タブの中にフィールドをどう置くかは書いていません。この 2 か所は受け入れの採点のポイントなので、このページは検索で補った <b>Configuring common field settings</b>、<b>Using custom conditions</b>、<b>Configuring tabs</b> の 3 本に沿って書いています。Task 1 のドキュメント集の <b>Sharing data between parent and child Cases</b> は Dev Studio の Data propagation のページで、この問題では App Studio の Create Case Step で Transfer information を設定すれば十分です。これに従って Dev Studio に行かないでください。
+  </div>
+
+  <h3>受け入れ基準：まずこの 2 つの表を覚える</h3>
+  <p>Academy は<b>名前、設定する場所、条件の内容</b>で自動採点します。受け入れ表の英語はすべてそのまま残し、日本語は説明だけにしています。</p>
+
+  <h4>表 1（Task 1）：Assistance Request のライフサイクルの 4 つのこと</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:26%">対象</th><th style="width:36%">要件</th><th>説明</th></tr>
+    <tr><td>1</td><td>Create Stage の新しい Process <code>Search duplicate Cases</code>。Step <code>Search duplicate Cases</code>（Automation）を含む</td><td>Process は <b>Create request</b> と <b>Enter payment information</b> の間にある。Basic conditions：Vehicle information の <b>Make、Model、Model Year、Color</b>。Weighted conditions：Service address の <b>Street、City、State</b> を各 <b>25</b>。しきい値 <b>50</b></td><td>4 つの Basic がすべて同じでなければ重み付けに進まない。3 つの Weighted のうちどれか 2 つが当たれば 50 になる。1.2 から 1.4 を参照。</td></tr>
+    <tr><td>2</td><td>Service Stage の新しい Process <code>Create Service Case</code>。Step <b>Create Case</b>（Automation）を含む</td><td><b>Service</b> の子ケースを作る。<b>Customer ID、Service address、Service provider、Service type、Vehicle information</b> を渡す。<b>Assistance Request Info</b> ビューにマッピングする</td><td>Transfer information のウィンドウで 5 行のマッピングを作り、"Add mapped fields to Assistance Request Info View" に印を入れる。1.5 を参照。</td></tr>
+    <tr><td>3</td><td>同じ Process の <b>Wait</b> Step</td><td>Service Case が <b>resolved</b> になるまで Assistance Request を一時停止する</td><td>Wait type = Case Dependency で、Service が To be resolved になるのを待つ。Create Case の後に置かなければならない。1.6 を参照。</td></tr>
+    <tr><td>4</td><td>Resolution Stage の <b>Send email</b> Step</td><td><b>Customer ID の Email address</b> に送る。本文に <b>Payment information の Card type</b> と <b>Invoice total</b> を含める</td><td>Send to = Field で 2 段のパスを選ぶ。本文は Insert property で 2 つのフィールドを差し込む。1.7 を参照。</td></tr>
+  </table>
+  </div>
+
+  <h4>表 2（Task 2）：3 つのビュー</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:26%">対象</th><th style="width:36%">要件</th><th>説明</th></tr>
+    <tr><td>1</td><td>Assistance Request · <code>Select service provider</code> ビュー</td><td>Boolean のフィールド <b>Modify service address</b> を加える</td><td>フィールドを新しく作り、型は Boolean。2.2 を参照。</td></tr>
+    <tr><td>2</td><td>同じビュー</td><td>その下に <b>Identify location</b> ビューを加える。Visibility は <b>Custom condition</b>：Modify service address が <b>true</b> のときに表示する</td><td>既存の Partial View を埋め込み、その Configure で表示の条件を設定する。2.2 を参照。</td></tr>
+    <tr><td>3</td><td>Service · <code>Confirm request details</code> ビュー</td><td><b>Assistance Request Info</b> ビューを表示する。<b>2 列</b>のレイアウトで、<b>見出しなし</b>。Step の説明は<b>上書き</b>（Override）され、説明の文はビューの中に書く</td><td>Layout、Instructions、ビューの埋め込み、見出しを外す、の 4 つが 1 つの Edit View パネルにある。2.3 を参照。</td></tr>
+    <tr><td>4</td><td>Service · <b>Full Case Page</b> の Tabs 区</td><td>新しいタブ <b>History</b> を加え、<b>Case ID、Create datetime、Create operator name、Urgency、Work status</b> を表示する</td><td>UX タブ → Full Page View → Tabs → Add、それからタブの中に入って 5 つのシステムのフィールドを置く。2.4 を参照。</td></tr>
+  </table>
+  </div>
+
+  <h4>8 つの基準は実は 7 つのことで、それぞれの裏に 1 つのモジュールの概念がある</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">基準</th><th style="width:30%">実はどんなことか</th><th style="width:28%">どこで設定するか</th><th>裏にあるモジュールの概念</th></tr>
+    <tr><td>表 1 の 1</td><td>作成の段階に「重複チェックの関門」を 1 つ加える</td><td>Create Stage → 新しい Process → Search duplicate Cases Step のプロパティのパネル</td><td><a href="37.Identifying-duplicate-Cases.ja.html#t1-2">37 の 1.2</a> Basic は必要条件、Weighted は点数付け。<a href="37.Identifying-duplicate-Cases.ja.html#t1-4">1.4</a> の重み付けの計算例</td></tr>
+    <tr><td>表 1 の 2</td><td>親ケースに子ケースを 1 つ生ませ、データのスナップショットを 1 部渡す</td><td>Service Stage → 新しい Process → Create Case Step のプロパティのパネル → Transfer information のウィンドウ</td><td><a href="38.Creating-a-child-Case.ja.html#t1-1">38 の 1.1</a> 階層のモデル、<a href="38.Creating-a-child-Case.ja.html#t1-3">1.3</a> Create Case Step、<a href="38.Creating-a-child-Case.ja.html#t1-4">1.4</a> 伝播 = スナップショット</td></tr>
+    <tr><td>表 1 の 3</td><td>親ケースがここで止まって子ケースを待つ</td><td>同じ Process、Create Case の後ろの Wait Step のプロパティのパネル</td><td><a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-3">39 の 1.3</a> Case Dependency、<a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-5">1.5</a> Wait はアサインメントではない</td></tr>
+    <tr><td>表 1 の 4</td><td>解決の前に、フィールドを含むメールを自動で 1 通送る</td><td>Resolution Stage → Review service summary の後ろの Send email Step</td><td><a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-4">29 の 1.4</a> Send email の使い方の例。<a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6</a> Customer ID という Data reference のパス</td></tr>
+    <tr><td>表 2 の 1、2</td><td>スイッチのフィールド 1 つで、ビューの一部を表示するかどうかを切り替える</td><td>Select service provider Step → Configure view → Edit View パネル → 埋め込んだビューの行の Configure → Visibility</td><td><a href="14.Creating-Views.ja.html#t1-7">14 の 1.7</a> あるビューを別のビューに埋め込む。<a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2</a> Custom Condition の書き方（対象がビューに変わる）</td></tr>
+    <tr><td>表 2 の 3</td><td>子ケースのフォームに、親ケースから渡された情報を見せる</td><td>Service ケースタイプ → Confirm request details Step → Configure view</td><td><a href="13.Application-user-interface-design.ja.html#t3-3">13 の 3.3</a> 列の数、<a href="13.Application-user-interface-design.ja.html#t3-4">3.4</a> Instructions。1.5 の印で作られる Assistance Request Info ビュー</td></tr>
+    <tr><td>表 2 の 4</td><td>子ケースのページ全体に、読み取り専用のタブを 1 つ加える</td><td>Service ケースタイプ → UX タブ → Full Page View → Tabs</td><td><a href="13.Application-user-interface-design.ja.html#t1-3">13 の 1.3</a> Full Page View の 3 つの列、<a href="13.Application-user-interface-design.ja.html#t2-4">2.4</a> Summary panel と Details / Pulse のタブ</td></tr>
+  </table>
+  </div>
+
+  <h4>受け入れ表の所有格 's：5 つのデータのパスはどこから来るか</h4>
+  <p>受け入れ表には "Vehicle information's Make"、"Service address's Street"、"Customer ID's Email address"、"Payment information's Card type" が何度も出てきます。この所有格はヒントです：<b>これらは Assistance Request の上に直接あるフィールドではなく、まず入れ物のフィールドを選んでから展開する必要があります</b>。初心者がいちばんつまずきやすいのは、フィールドの一覧で Make、Street、Email address を直接探して見つからないことです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">パス</th><th style="width:32%">入れ物のフィールドは何か</th><th>この問題でどこに使うか</th></tr>
+    <tr><td><code>Vehicle information › Make / Model / Model Year / Color</code></td><td>Assistance Request の上の <b>Embedded data</b> のフィールドで、Vehicle information のオブジェクトを指す（<a href="14.Creating-Views.ja.html#t1-2">14 の 1.2</a> でその Primary Fields を設定した）</td><td>1.3 の 4 つの Basic conditions</td></tr>
+    <tr><td><code>Service address › Street / City / State</code></td><td>同じく Embedded data で、Service address のオブジェクトを指す</td><td>1.4 の 3 つの Weighted conditions</td></tr>
+    <tr><td><code>Customer ID › Email address</code></td><td><b>Data reference</b> のフィールドで、Customer のレコード 1 件を指す（<a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6</a>）。36 の Coverage level、Enrollment も同じパスを通る</td><td>1.7 の Send to = Field の宛先</td></tr>
+    <tr><td><code>Payment information › Card type</code></td><td>Embedded data、Single record で、Payment information のオブジェクトを指す（<a href="12.Designing-the-Data-Model.ja.html#t1-7">12 の 1.7</a>）</td><td>1.7 のメールの本文</td></tr>
+    <tr><td><code>Invoice total</code></td><td>Assistance Request そのもののフィールド（インスタンスにあらかじめある）。所有格がなく、そのまま選ぶ</td><td>1.7 のメールの本文</td></tr>
+  </table>
+  </div>
+
+  <h3>終えた後の姿：まずこの 1 枚を覚える</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Case Type：Assistance Request（親）</div>
+      <div class="d">4 つの Primary Stage は変えず、そこに新しい Process を 2 つ、自動化の Step を 3 つ加え、ビューを 1 つ変える。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Create　· Create request（変えない）　→　<b>Search duplicate Cases</b>（新しい Process）：Step Search duplicate Cases　→　Enter payment information（36 で設定した開始条件は変えない）</div>
+      <div class="d">Basic：Vehicle information › Make / Model / Model Year / Color をそれぞれ is same、When = and。Weighted：Service address › Street / City / State を各 25。And weighted Conditions sum at least <b>50</b>。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Validation（36 の Decision、変えない）</div>
+      <div class="d">この問題では触らない。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Service　· Assign service provider：Step Select service provider（<b>ビューを変える</b>：+ Boolean Modify service address、+ Identify location ビュー、Visibility = Custom condition）　→　<b>Create Service Case</b>（新しい Process）：Step <b>Create Case</b>（Service、5 項目を Transfer → Assistance Request Info ビュー）→ Step <b>Wait</b>（Case Dependency · All · Service · To be resolved）</div>
+      <div class="d">まずサービス業者を選び、次に子ケースを作ってサービス業者も一緒に渡し、それから止まって待つ。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Stage：Resolution　· Invoice customer：Step Review service summary　→　Step <b>Send email</b>（Send to = Field · Customer ID › Email address。本文に Payment information › Card type、Invoice total を含める）</div>
+      <div class="d">子ケースが解決されると親ケースが再開し、CSR がサービスの要約を見直し、システムが請求書を送る。</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Case Type：<b>Service</b>（子、インスタンスにあらかじめある）　· Step Confirm request details のビュー：Layout Two column · Instructions Override · <b>Assistance Request Info</b> を埋め込む（見出しなし）　· Full Page View → Tabs：Details、Pulse、<b>History</b>（Case ID、Create datetime、Create operator name、Urgency、Work status）</div>
+      <div class="d">子ケースの Assistance Request Info ビューは 1.5 で印を入れると自動で作られ、中身はちょうど親ケースから渡された 5 つのフィールドです。</div>
+    </div>
+  </div>
+
+  <h4>どの手順をどこで設定するか</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:28%">すること</th><th style="width:40%">どこで</th><th>なぜそこなのか</th></tr>
+    <tr><td>1</td><td>新しい Process を作り、自動化の Step を加える（Process × 2、Step × 4）</td><td>Assistance Request → <b>Workflow</b> タブ → Life cycle → Stage の下の <span class="kbd">+ Process</span>。Process の下の <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b></td><td>4 つの Step はすべて Automation shape（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> の 18 個のうちの 1 つ）で、どれも More › Automations の中にあります。Step のメニューの 1 段目には Collect information などの人による Step しかありません。</td></tr>
+    <tr><td>2</td><td>重複チェックの条件、受け渡しのマッピング、待つ条件、メールの内容</td><td>対応する Step をクリック → 右側の <b>Step のプロパティのパネル</b>（それぞれのボタン：Add basic Condition / Add weighted Condition、Transfer information to new Case、Wait type、Send to / Compose）</td><td>Automation のパラメーターはすべてプロパティのパネルにあり、Process Modeler に入る必要はありません。</td></tr>
+    <tr><td>3</td><td>Select service provider、Confirm request details の 2 つのフォーム</td><td>Life cycle で Step をクリック → パネルの <span class="kbd">Configure view</span> → Configure User Action ダイアログ → <b>View</b> タブ → 右側の Edit View パネル</td><td>Step のフォームのビューは Workflow タブから入ります（<a href="13.Application-user-interface-design.ja.html#t3-1">13 の 3.1</a>）。UX タブの Forms の一覧からも入れますが、最初はここで初期化する必要があります。</td></tr>
+    <tr><td>4</td><td>History タブ</td><td>Service ケースタイプ → <b>UX</b> タブ → <b>Full Page View</b> → Tabs 区</td><td>Full Page View はどの Step にも属さず、UX タブにしかありません（<a href="13.Application-user-interface-design.ja.html#t1-4">13 の 1.4</a>）。</td></tr>
+  </table>
+  </div>
+  <p>最初から最後まで <b>App Studio</b> です。Task 1 のドキュメント集の Sharing data between parent and child Cases が扱っているのは Dev Studio の Settings → Data propagation で、それは別の道です。この問題では使いません。</p>
+
+  <div class="box tip">
+    <b>37 / 38 / 39 / 29 / 13 / 14 モジュールとのつながり：この問題は 6 つのモジュールをそれぞれ 1 回ずつ使う</b>
+    表 1 の 1 つめは、まるごと <a href="37.Identifying-duplicate-Cases.ja.html#t1-2">37 の 1.2</a>（Basic はすべて当たる必要があり、Weighted は点数がしきい値を超える）と <a href="37.Identifying-duplicate-Cases.ja.html#t1-3">1.3</a>（見つかったら止まり、見つからなければ黙って通す）に当たります。2 つめは <a href="38.Creating-a-child-Case.ja.html#t1-3">38 の 1.3</a>（Create Case Step）と <a href="38.Creating-a-child-Case.ja.html#t1-4">1.4</a>（伝播 = スナップショット。この問題の 5 つのフィールドはサービスの実行中にもう変わらないので、スナップショットが合っている）に当たります。3 つめは <a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-3">39 の 1.3</a> に当たり、そのページの黄色の枠「先に Create Case、後に Wait」は、この問題では同じ Process の前後 2 つの Step になります。4 つめは <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-4">29 の 1.4</a> の使い方の例の実践で、<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-6">05 の 1.6</a> のメールの発展版でもあります：あのときは送るだけでしたが、今は宛先も本文もフィールドから来ます。表 2 の 3 つは、<a href="13.Application-user-interface-design.ja.html#t3-3">13 の 3.3 / 3.4</a>（列の数、Instructions）、<a href="14.Creating-Views.ja.html#t1-7">14 の 1.7</a>（Request review を承認のフォームに埋め込んだ。この問題で埋め込むのは Identify location と Assistance Request Info）、<a href="13.Application-user-interface-design.ja.html#t2-4">13 の 2.4</a>（Full Page View の左の列の Details / Pulse のタブ。この問題で 3 つめを加える）に当たります。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Challenge の原ページには受け入れ表と数行の Directions しかありません。このページの操作手順は、2 つの Journey map のドキュメント集の 9 本と、検索で補った 3 本（Configuring common field settings、Using custom conditions、Configuring tabs）をよりどころにしています。ドキュメントに書いておらず、Pega Platform '25 の App Studio の標準的な動きに沿って補ったものは紫の「補足」の枠に入れており、全部で 7 か所です：
+    補足 1（1.2）新しい Process を Stage の末尾に加えた後、2 つの Process の間にどうドラッグするか。補足 2（1.3）Basic condition のダイアログで Embedded data のフィールドをどう展開するか、Current Case の欄の既定値。補足 3（1.5）'To' field で子ケースに同じ名前のフィールドがないときにどう作るか。補足 4（1.7）インスタンスにあらかじめある Send email がなぜこの問題で設定するものではないか、そして Insert property での 2 段のフィールドの選び方。補足 5（2.2）Boolean のフィールドの Condition builder での比較演算子の見た目。補足 6（2.3）埋め込んだビューの見出しを外すスイッチの名前。補足 7（2.4）History タブの 5 つのシステムのフィールドがフィールドの一覧でどう表示されるか。
+    また、公式ドキュメントに沿って<b>2 つの古いノートの紫の推測を訂正しました</b>：<a href="38.Creating-a-child-Case.ja.html#t1-3">38 の補足 1、補足 2</a> にはもともと「App Studio では一度に子ケースを 1 つしか作れない」「マッピングのパネルは元 → 先の行 + Add field」と書いていましたが、ドキュメントでは App Studio の Create Case Step に <b>Create multiple Cases using a list</b> の選択肢があり、マッピングのウィンドウは <b>Transfer information</b> という名前で、列の名前は <b>'From' field / 'To' field</b>、その下に <b>Add mapped fields to … View</b> のチェックボックスもあります。<a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-3">39 の補足 1、補足 2</a> の設定項目の名前もドキュメントに沿って補いました（Wait for all child Cases to be resolved、To be resolved / To reach status、Consider status after wait begins、Users can choose to continue Process、Set date/time interval）。どちらのページも黄色の訂正の枠にしています。
+    <b>2026-09-23 にインスタンスのスクリーンショットで 1.5 を確かめました</b>：Create Case の Step のパネルは Create のラジオボタンのグループ（Case / Child case / Remote case）+ Case type のドロップダウンで、ドキュメントに書いてある Create the following Case のドロップダウンではありません。1.5 の手順と黄色の枠はスクリーンショットに沿って書き直しました。スクリーンショットで同時に、Resolution Stage にはあらかじめあるメールの Step がないこと、Search duplicate Cases Process の位置が Create request と Enter payment information の間であることも確かめられました。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure and automate a Case <span class="en">重複チェック、子ケースの作成、その待機、メール送信</span></h2>
+  <div class="meta">Task 1 に対応 · 約 30 分 · 原ページの小見出し：Acceptance criteria / Directions · 関連モジュール：37 Identifying duplicate Cases、38 Creating a child Case、39 Pausing and resuming Case processing、29 Automation shapes
+    <a href="https://academy.pega.com/challenge/configuring-and-automating-child-cases/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 4 つの文で、それぞれが自動化の Step 1 つに当たります。4 つの Step の加え方はまったく同じで（<span class="kbd">+ Step</span> → More → Automations → 1 つ選ぶ → Select）、違いはすべて<b>プロパティのパネル</b>に何を入れるかです。この Task で学ぶ価値があるのは、4 枚のパネルそれぞれのフィールドの意味と、2 つの順番です：重複チェックの Process は Create request と Enter payment information の間にはさむこと、Wait は Create Case の後に置くこと。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 ★ 受け入れ表を読む：4 つの基準、3 つのモジュール</h3>
+  <p>表 1 の 4 つはそれぞれ独立しており、どの順番でやってもかまいませんが、Stage の左から右へ：Create → Service → Resolution の順がおすすめです。始める前に、それぞれの「採点のポイント」に丸を付けておきましょう：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:22%">採点で見るもの</th><th style="width:38%">いちばん間違えやすいところ</th><th>正しい書き方</th></tr>
+    <tr><td>1</td><td>Process の<b>位置</b>と<b>名前</b>。4 つの Basic、3 つの Weighted の<b>フィールド</b>と<b>重み</b>。<b>しきい値</b></td><td>Step を Create request の Process にそのまま入れてしまう。重みを 50 / しきい値を 75 にしてしまう。Model Year を落とす</td><td>新しい Process の名前は <code>Search duplicate Cases</code> で、間にはさむ。4 つの Basic はすべて is same。3 つの Weighted は各 25。sum at least 50</td></tr>
+    <tr><td>2</td><td>Process の名前 <code>Create Service Case</code>。子ケースタイプは <b>Service</b>。<b>5 組</b>のフィールドをすべて渡す。Assistance Request Info ビューに印を入れた</td><td>Create のラジオボタンで Case（トップレベル）を選んでしまう。"Service" をもう 1 つ新しく作ってしまう。Service provider を渡し忘れる。ビューの印を忘れる</td><td>Create = <b>Child case</b>、Case type は<b>既存の</b> Service を選ぶ。Transfer information で 5 行。Add mapped fields に印を入れる</td></tr>
+    <tr><td>3</td><td>Wait が Create Case の<b>後</b>にある。Wait type が <b>Case Dependency</b>。待つのは Service が <b>To be resolved</b> になること</td><td>Wait を Create Case の前に置く。Timer を選ぶ。To reach status を選んで具体的な状態を 1 つ選んでしまう</td><td>同じ Process で Create Case → Wait。Case Dependency · All · Service · To be resolved</td></tr>
+    <tr><td>4</td><td>Send email が <b>Resolution</b> Stage にある。Send to が <b>Customer ID › Email address</b>。本文に <b>Card type</b> と <b>Invoice total</b> を含める</td><td>Send to で Email address の種類を選んで決まったアドレスを手で入れてしまう。本文に文字だけ書いてフィールドを差し込まない</td><td>Send to = <b>Field</b>。Compose で <b>Insert property</b> を使って 2 つのフィールドを差し込む</td></tr>
+  </table>
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>4 つの Step はすべて Automation で、どれもアサインメントを生みません。</b>Search duplicate Cases は例外的に止まって人を待つ「ことがあります」（重複の疑いが見つかったときだけ止まる。<a href="37.Identifying-duplicate-Cases.ja.html#t1-3">37 の 1.3</a> を参照）。Wait も止まりますが、どちらも止まって待つのは「人がフォームを埋めること」ではなく、「1 つの判断」か「別のケース」です。Create Case と Send email は一瞬で終わります。</li>
+    <li><b>Process は自動化の Step の入れ物です。</b>受け入れ基準が、既存の Process に Step を加えるのではなく<b>新しい</b> Process を 2 つ求めているのは、自動化と人によるフォームを分けて置くことで、ライフサイクルの図を見ればどの部分がシステムのする仕事かが一目でわかるようにするためです。<a href="25.Streamlining-Case-Workflows.ja.html">25</a> で扱った、Multi-step Form で人による Step をいくつも 1 つの Process に入れるのと同じ「グループにまとめる」考え方です。</li>
+  </ul>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 ログインして Search duplicate Cases Process を作る</h3>
+  <h4>操作手順（公式ドキュメント Adding a sequential Process to a Stage、Searching duplicate Cases）</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、<code>author@gogoroad</code> / <code>pega123!</code> でログインして App Studio に入ります。</li>
+    <li>左のナビゲーションで <b>Case Types</b> をクリックし、<b>Assistance Request</b> を開きます。<b>Workflow</b> タブの Life cycle のビューのままにします。</li>
+    <li><b>Create</b> Stage の Process の一覧の末尾で <span class="kbd">+ Process</span> をクリックし、<code>Search duplicate Cases</code> と名前を付けます。</li>
+    <li>この新しい Process を <b>Create request</b> と <b>Enter payment information</b> の間にドラッグします（補足 1 を参照）。</li>
+    <li>新しい Process の下で <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Search duplicate Cases</b> → <span class="kbd">Select</span> をクリックします。Step の名前は既定の <code>Search duplicate Cases</code> のままにします。</li>
+    <li>まだ Save はクリックせず、そのまま 1.3 に進んで条件を設定します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：新しい Process を真ん中にどう移すか</b>
+    公式ドキュメントには「Stage に Process を加える」とだけあり、並べ替えは書いていません。App Studio '25 の動きでは、<span class="kbd">+ Process</span> で加えた Process はいつもその Stage のいちばん下に並びます。マウスを Process の名前の左に置くとドラッグのハンドルが出るので、押したまま上下にドラッグすれば位置を入れ替えられます。Stage の中の Process は上から下の順に実行されるので、重複チェックの Process は Create request の下、Enter payment information の上になければなりません。ドラッグできないときは、Process の名前をクリックしてプロパティのパネルを開き、上下に動かすアイコンがあるかを見てください。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>なぜ Create request の後に置くのか。</b>重複チェックで比べる車の情報と住所は、Create request という Multi-step Form の Identify vehicle、Identify location の 2 画面で入力されます（<a href="14.Creating-Views.ja.html#t1-4">14 の 1.4</a>）。前に置くとフィールドはまだ空で、Basic conditions は空と空を比べることになり、いつでも「同じ」になります。</li>
+    <li><b>なぜ Enter payment information の前に置くのか。</b>重複したリクエストなら、CSR にクレジットカードをもう一度入力させるべきではありません。重複チェックの価値は「早く止めるほど手間が省ける」ことで、これが <a href="37.Identifying-duplicate-Cases.ja.html#t1-1">37 の 1.1</a> で扱った重複ケースのコストです。</li>
+    <li><b>Search duplicate Cases は 18 個の Automation shape の 1 つ</b>で、<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> の「ケースを動かす」グループにあり、Create Case と同じグループです。</li>
+  </ul>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 ★ Basic conditions：車の 4 つのフィールド</h3>
+  <h4>操作手順（公式ドキュメント Defining basic Conditions for Case Types）</h4>
+  <ol>
+    <li>加えたばかりの <b>Search duplicate Cases</b> Step をクリックし、右のプロパティのパネルで <span class="kbd">Add basic Condition</span> をクリックします。</li>
+    <li>ダイアログが開きます。各行は 3 つの欄です：<b>Potential duplicate</b>（既存のケースのフィールド）、<b>Comparator</b>（比較演算子）、<b>Current Case</b>（今のケースのフィールド）。1 行目：Potential duplicate で <b>Vehicle information › Make</b> を、Comparator で <b>is same</b> を選びます（補足 2 を参照）。</li>
+    <li><span class="kbd">Add a row</span> をクリックし、続けて <b>Vehicle information › Model</b>、<b>Vehicle information › Model Year</b>、<b>Vehicle information › Color</b> を加えます。比較演算子はどれも is same です。</li>
+    <li>ダイアログの上の <b>When</b> の下のつなぎの言葉は <b>and</b> のままにします（4 つすべてを満たす必要がある）。</li>
+    <li><span class="kbd">OK</span> をクリックします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：Embedded data のフィールドの展開の仕方、Current Case の欄に何を入れるか</b>
+    ドキュメントの例はトップレベルのフィールドの "Email is same" です。この問題の 4 つのフィールドはどれも Vehicle information という Embedded data のフィールドの下にあります。App Studio のフィールドの選択の動きでは、Potential duplicate の欄でまず <b>Vehicle information</b> を選ぶと右に展開の矢印が出るので、次に <b>Make</b> を選びます。パスは Vehicle information › Make か <code>.VehicleInformation.Make</code> と表示されます。is same を選ぶと、<b>Current Case</b> の欄はふつう自動で同じフィールドが入ります（比べているのは「新しいケースの Make と古いケースの Make が同じ」ということ）。自動で入らなければ、同じパスを手で選びます。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Basic conditions は「必要条件」であり、「性能のフィルター」でもあります。</b><a href="37.Identifying-duplicate-Cases.ja.html#t1-2">37 の 1.2</a> では、Basic を満たさなければそもそも重み付けに進まないと説明しました。公式ドキュメントはエンジニアリング上の理由を 1 つ加えています：Basic conditions は、まず候補のケースをごく小さな集まりに絞ってから重み付けを計算するので、Basic が厳しく、インデックスが効くほど、重複チェックは速くなります。ドキュメントはさらに、Basic の条件が参照するフィールドはデータベースで<b>列として公開</b>（exposed as columns）されている必要があると注意しています。練習のインスタンスではすでに処理済みで、本番のプロジェクトでは LSA がすることです。</li>
+    <li><b>4 つは and でつなぎます。</b>Make、Model、Model Year、Color の 4 つがすべて同じではじめて「同じ車」です。or を選ぶと、同じ Toyota のリクエストがすべて候補になり、重み付けの段階で計算するものが一気に増え、CSR にたくさんのにせの疑いを知らせることにもなります。</li>
+    <li><b>is same と is equal to の違い。</b>Basic の条件で比べるのは「2 つのケースの同じフィールド」なので、比較演算子は <b>is same</b> です（左右どちらもフィールド）。Weighted の条件の例に出てくる "Room number is equal to 1006" は、フィールドを<b>定数</b>と比べるものです。この問題の 2 種類の条件はどれもフィールドどうしなので、すべて is same です。</li>
+  </ul>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 ★ Weighted conditions：住所の 3 フィールドを各 25、しきい値 50</h3>
+  <h4>操作手順（公式ドキュメント Defining a threshold with weighted Conditions for a Case Type）</h4>
+  <ol>
+    <li>同じ Step のプロパティのパネルのまま、<span class="kbd">Add weighted Condition</span> をクリックします。</li>
+    <li>ダイアログで <b>Weight</b> に <code>25</code> を入れます（1 から 100）。その下の 3 つの欄は 1.3 と同じです：Potential duplicate で <b>Service address › Street</b>、Comparator は <b>is same</b>、Current Case は同じフィールド。<span class="kbd">OK</span> をクリックします。</li>
+    <li>さらに 2 回 <span class="kbd">Add weighted Condition</span> をクリックし、<b>Service address › City</b>、<b>Service address › State</b> を加えます。Weight はどちらも 25 です。</li>
+    <li>パネルの下の <b>And weighted Conditions sum at least</b> に <code>50</code> を入れます。</li>
+    <li>右上の <span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>25 × 3 = 75、しきい値 50 は、「3 つの住所のフィールドのうち 2 つが当たれば重複の疑い」という意味です。</b>State だけが同じ（25）では足りません。Street と City が同じ（50）なら線に届きます。3 つとも同じ（75）でも届きます。これは <a href="37.Identifying-duplicate-Cases.ja.html#t1-4">37 の 1.4</a> の保険の損害調査の計算例の GoGoRoad 版です：「住所がだいたい同じなら同じ場所とみなす」という手間のかかる判断を、重みとしきい値で数字にしています。</li>
+    <li><b>公式ドキュメントの TIP：しきい値はすべての重みの合計より低くするべきです。</b>75 にすると「3 つとも同じでなければならない」になってしまい、それを Basic に入れるのと変わらず、重み付けの意味（一部が違ってもよい）がなくなります。25 にすると「どれか 1 つが同じならよい」と同じで、ゆるすぎます。50 は「過半数」の選択です。</li>
+    <li><b>実行時に CSR に何が見えるか。</b>Basic がすべて当たり、重み付けが 50 以上のとき、ケースは止まり、重複の疑いのあるケースの表を表示します。各行に <b>Why is this shown here?</b> のリンクがあり、開くと各条件の一致した値と点数への寄与が並びます。CSR はどちらかを選びます：今のケースを重複として<b>解決する</b>（状態は Resolved-Duplicate）か、<b>Ignore and continue</b> で先へ進むかです。これが <a href="37.Identifying-duplicate-Cases.ja.html#t1-3">37 の 1.3</a> の 6 つの手順の図の ③b → ④a / ④b です。</li>
+    <li><b>採点はされないが知っておく価値があるもの：Configure view。</b>プロパティのパネルには <span class="kbd">Configure view</span> のボタンもあり、結果の表にどの列を出すか、Instructions に何を書くかを変えられます。この問題の受け入れ基準は触れていないので、既定のままでかまいません。</li>
+  </ul>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 ★ Create Case Step：Service の子ケースを作り 5 つのフィールドを渡す</h3>
+  <h4>操作手順（公式ドキュメント Creating a child Case Type in Case Designer。パネルの各項目は 2026-09-23 のインスタンスのスクリーンショットで確かめた）</h4>
+  <ol>
+    <li><b>Service</b> Stage までスクロールします。Process の一覧の末尾で <span class="kbd">+ Process</span> をクリックし、<code>Create Service Case</code> と名前を付けます。<b>Assign service provider</b> の後に並び、ちょうど欲しい順番になります（先にサービス業者を選び、それからサービス業者を子ケースに渡す）。</li>
+    <li>新しい Process の下で <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Create Case</b> → <span class="kbd">Select</span> をクリックします。Step の名前はシェイプの上でそのまま変え、<code>Create Service Case</code> にします（オレンジの封筒のアイコンのマス。プロパティのパネルには名前の欄がない）。</li>
+    <li>それをクリックすると、右のプロパティのパネルの見出しは <b>Step</b> で、上から下に 4 つのまとまりがあります：
+      <ul>
+        <li><b>Create</b> のラジオボタンのグループ、3 つの項目 <b>Case</b> / <b>Child case</b> / <b>Remote case</b>。<b>Child case</b> を選びます（既定でこれ。Case を選ぶと独立したトップレベルのケースになり、1.6 の Wait はそれを待てない）。</li>
+        <li><b>Case type</b> のドロップダウン（赤い星の必須）で、<b>既存の</b> <b>Service</b> を選びます。ここで新しく作っては<b>いけません</b>（同じ名前の空のケースタイプがもう 1 つでき、Task 2 で変える Confirm request details ビューはその中にない）。</li>
+        <li>2 つのチェックボックス：<b>Create multiple cases using a list</b>（この問題では入れない）、<b>Transfer information to new case</b>（次の手順で入れる）。</li>
+        <li><b>Audit note</b> のテキストボックス：任意で、1 文書くとケースの履歴に記録されます。この問題では空のままにします。</li>
+      </ul>
+    </li>
+    <li><b>Transfer information to new case</b> に印を入れると、<b>Transfer information</b> のウィンドウが開きます。2 列：<b>'From' field</b>（親ケースのフィールド）、<b>'To' field</b>（子ケースのフィールド）。5 組を 1 行ずつ埋めます。各行の 'To' の欄は<b>下矢印キー</b>を押して同じ名前のフィールドを選びます（補足 3 を参照）：
+      <div class="table-wrap" style="margin-top:6px">
+      <table>
+        <tr><th style="width:40%">'From' field（Assistance Request）</th><th style="width:40%">'To' field（Service）</th><th>フィールドの型</th></tr>
+        <tr><td>Customer ID</td><td>Customer ID</td><td>Data reference</td></tr>
+        <tr><td>Service address</td><td>Service address</td><td>Embedded data</td></tr>
+        <tr><td>Service provider</td><td>Service provider</td><td>インスタンスにあらかじめある</td></tr>
+        <tr><td>Service type</td><td>Service type</td><td>Picklist</td></tr>
+        <tr><td>Vehicle information</td><td>Vehicle information</td><td>Embedded data</td></tr>
+      </table>
+      </div>
+    </li>
+    <li>ウィンドウの下の <b>View</b> 区で <b>Add mapped fields to Assistance Request Info View</b> に印を入れます。これが受け入れ基準のいう「Assistance Request Info ビューにマッピングする」です。</li>
+    <li><span class="kbd">OK</span>、右上の <span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <div class="box">
+    <b>実際の画面と公式ドキュメントの違い 1 つ（2026-09-23 にインスタンスのスクリーンショットで確かめた）</b>
+    ドキュメント Creating a child Case Type in Case Designer には、<b>Create Case</b> の名前の欄と、<b>Create the following Case</b> のドロップダウン（中に Create new Case Type の選択肢がある）が書かれています。'25 のインスタンスの Step のパネルはそうではありません：名前の欄はなく（名前はシェイプの上で変える）、代わりに <b>Create</b> のラジオボタンのグループ（Case / Child case / Remote case）と必須の <b>Case type</b> のドロップダウンがあります。2 つのチェックボックスは小文字の <b>Create multiple cases using a list</b>、<b>Transfer information to new case</b> と書かれ、下に <b>Audit note</b> が 1 つ増えています。Transfer information のウィンドウそのものはスクリーンショットで開いていなかったので、ドキュメントどおりに書いています。この Create のラジオボタンのグループは、<a href="38.Creating-a-child-Case.ja.html#t1-3">38 の補足 1</a> の「App Studio ではトップレベルか子かの選択を見せない」という推測もくつがえしたので、そのページはもう一度訂正しました。
+  </div>
+  <div class="box extra">
+    <b>補足 3：'To' field で子ケースに同じ名前のフィールドがないときはどうするか</b>
+    ドキュメントには「下矢印キーを押して先のフィールドを選ぶ」とだけあります。App Studio '25 の動きでは、ドロップダウンに並ぶのは <b>Service</b> ケースタイプにすでにあるフィールドです。練習のインスタンスの Service には、おそらくこの 5 つの同じ名前のフィールドがあらかじめあります（Task 2 でそのビューに使うため）。一覧にない項目があれば、'To' の欄に同じ名前を直接入力すると、同じ名前・同じ型のフィールドを<b>新しく作る</b>ようにシステムがすすめてきます。Embedded data のフィールド（Service address、Vehicle information）はまるごとマッピングすればよく、子のフィールドを 1 つずつ設定する必要はありません。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Create Case Step は <a href="38.Creating-a-child-Case.ja.html#t1-3">38 の 1.3</a> そのものです。</b>これで作られたケースは今のケースの下にぶら下がり、<a href="38.Creating-a-child-Case.ja.html#t1-1">38 の 1.1</a> の階層のモデルでいう子ケースです。子ケースは自分の Case ID と自分のライフサイクルを持ち、別の人（サービス業者）が処理しているかもしれません。親ケースは始めることと待つことだけを受け持ちます。</li>
+    <li><b>Transfer information は <a href="38.Creating-a-child-Case.ja.html#t1-4">38 の 1.4</a> で扱った伝播（スナップショット）です。</b>子ケースが作られたその時点で、親ケースの 5 つのフィールドの値が<b>コピー</b>されます。その後で親ケースが変わっても、子ケースは追いかけません。この問題でスナップショットが合っている理由：サービス業者はもう決まっており、車の情報は変わらず、住所も手配の後に変わるべきではありません。38 で挙げた「旅程は変わる」は参照が必要な反例で、ここには当てはまりません。</li>
+    <li><b>Customer ID は例外で、「コピーするのはポインター」です。</b>Data reference のフィールドが持っているのは Customer のレコードを指すキーの値で、このキーの値を子ケースにコピーした後も、子ケースが読むのは Customer の表の<b>今の</b>名前やメールアドレスです。そのため、Customer ID を渡すことはスナップショット（キーは変わらない）であり、同期も保たれます（顧客の情報が変われば子ケースにも新しい値が見える）。これは <a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6</a> で Data reference を作ったときに仕込んでおいた利点です。</li>
+    <li><b>Assistance Request Info ビューは「おまけで付いてくる」ものです。</b>Add mapped fields に印を入れると、システムは <b>Service</b> ケースタイプに読み取り専用の Partial View を 1 つ自動で作ります。名前は親のケースタイプに合わせて付けられ、中身はちょうどこの 5 つのフィールドです。Task 2 の 2.3 は、これを Confirm request details のフォームに埋め込むことです。この印を入れなければ 2.3 で埋め込むものがなく、ビューを自分で作ってフィールドを 1 つずつ加えることになります。</li>
+    <li><b>パネルにある、この問題では使わない 2 つの選択肢。</b>Create multiple cases using a list（1 つのリストのフィールドに沿って、同じ種類の子ケースを一度にいくつも作る。例えば荷物 1 つごとにケースを 1 つ作る）。Create のラジオボタンのグループの <b>Case</b>（独立したトップレベルのケースになり、今のケースの下にぶら下がらないので、Wait の Case Dependency はそれを待てない）と <b>Remote case</b>（別のシステムにケースを作る）。これらがあることは知っておきましょう。試験で「トップレベル vs 子」の違いが問われるかもしれません。</li>
+  </ul>
+
+  <!-- 1.6 -->
+  <h3 id="t1-6">1.6 ★ Wait Step：Service の解決を待つ</h3>
+  <h4>操作手順（公式ドキュメント Pausing and resuming Processes in Cases）</h4>
+  <ol>
+    <li>同じ <b>Create Service Case</b> Process のまま、Create Case Step の<b>下</b>で <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Wait</b> → <span class="kbd">Select</span> をクリックします。Create Case の後に並んでいることを確かめます。</li>
+    <li>プロパティのパネルの <b>Wait type</b> で <b>Case Dependency</b> を選びます。</li>
+    <li>2 つの書き方からどちらか 1 つを選びます：
+      <ul>
+        <li><b>書き方 A（おすすめ、受け入れ基準の原文にいちばん近い）</b>：<b>Wait for</b> の 1 つめのドロップダウンで <b>All</b>、2 つめのドロップダウンで <b>Service</b> を選び、その下のラジオボタンで <b>To be resolved</b> を選びます。</li>
+        <li><b>書き方 B</b>：<b>Wait for all child Cases to be resolved</b> にそのまま印を入れます。今の Service Stage より前に作られる子ケースは 1 種類だけなので、結果は同じです。</li>
+      </ul>
+    </li>
+    <li><b>Consider status after wait begins</b> は入れても入れなくてもかまいません（この問題の子ケースは作られたばかりで、すでに Resolved になっていることはありえないので、違いはない）。<b>Users can choose to continue Process</b> は既定で印が入っているので、そのままにします。</li>
+    <li>右上の <span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <div class="box">
+    <b>公式ドキュメントの 2 つの決まり</b>
+    ① <b>Wait Step の前に Create Case Step がすでになければなりません</b>（Before you begin の 1 つめ）。② 実行時、Wait に着いたときに子ケースが 1 つも作られていなければ、<b>既定では Wait をそのまま飛ばして先へ進みます</b>。この動きを変えるには、Process Modeler に入って Wait のシェイプのプロパティで <b>Evaluate wait conditions, even if no child Cases are created</b> に印を入れます。この問題では Create Case がすぐ前の手順にあるので、この印は気にしなくてかまいません。この 2 つが、<a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-3">39 の 1.3</a> の黄色の枠「順番を間違えてはいけない」の出どころです。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Case Dependency は「別のケースを待つ」、Timer は「時間を待つ」です。</b><a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-2">39 の 1.2</a> の 2 種類の Wait type です。この問題の業務は「サービスが終わってはじめて見直しと請求ができる」で、よりどころは Service Case の状態であって時間ではないので、Case Dependency を選びます。Timer を選ぶと採点に通りません。</li>
+    <li><b>To be resolved の定義：状態が "Resolved-" で始まること。</b>Resolved-Completed、Resolved-Cancelled、Resolved-Duplicate はどれも含まれます。これは <b>To reach status</b> で具体的な状態を 1 つ選ぶより確かです：サービス業者がサービスを取り消して Service が Resolved-Cancelled になったときも、親ケースは再開して処理に行くべきで、来るはずのない Resolved-Completed をいつまでも待つべきではありません。</li>
+    <li><b>All と Any。</b>この問題では親ケース 1 つが Service の子ケースを 1 つしか作らないので、All と Any は同じ結果です。ただ、概念は区別しておきましょう：入社のケースが IT、HR、Facilities の 3 つの子ケースを作り、「3 つとも終わる」必要があれば All を、「どれか 1 社のサービス業者が引き受ければ続ける」なら Any を選びます。</li>
+    <li><b>Users can choose to continue Process は CSR のための裏口です。</b>印が入っていると、待っている親ケースに「続ける」アクションが出て、CSR が手で待つのを飛ばせます。これを残すのは GoGoRoad の実際（サービス業者が電話で完了を確かめたのに、システムでは解決されていない）に合っています。厳しく禁止したいなら印を外します。</li>
+    <li><b>Wait はアサインメントではありません。</b><a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-5">39 の 1.5</a>：Wait の間、親ケースはだれの Worklist にもなく、だれもタスクを「やり残して」いません。システムがイベントを待っているだけです。これが Automations に分類されている理由でもあります。</li>
+  </ul>
+
+  <!-- 1.7 -->
+  <h3 id="t1-7">1.7 Send email Step：顧客に請求書を送る</h3>
+  <h4>操作手順（公式ドキュメント Sending automatic emails from Cases）</h4>
+  <ol>
+    <li><b>Resolution</b> Stage までスクロールし、<b>Review service summary</b> Step を見つけます（Invoice customer Process の中にあり、インスタンスのスクリーンショットではこの Process のただ 1 つの Step）。その<b>下</b>で <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Send email</b> → <span class="kbd">Select</span> をクリックします。Step の名前は <code>Send invoice</code> などにできます（補足 4 を参照）。</li>
+    <li>プロパティのパネルの <b>Send to</b> のドロップダウンで <b>Field</b> を選び、フィールドの選択で、まず <b>Customer ID</b> を選んで展開し、<b>Email address</b> を選びます。パスは Customer ID › Email address と表示されます。</li>
+    <li><b>Subject</b> に文字列の式を入れます。例えば <code>"Your GoGoRoad invoice for " + .pyID</code>、またはかんたんに <code>"GoGoRoad service invoice"</code> とします。</li>
+    <li><b>Message content</b> 区で <span class="kbd">Compose</span> をクリックし、リッチテキストエディターで本文を書きます。フィールドを置きたい位置まで書いたら、ツールバーの <b>Insert property</b> のアイコンをクリックします：
+      <ul>
+        <li>1 回目は <b>Payment information › Card type</b> を選びます。</li>
+        <li>2 回目は <b>Invoice total</b> を選びます。</li>
+      </ul>
+      フィールドの前後にはそれぞれスペースを 1 つ残します（ドキュメントの TIP。文字とくっついてしまうのを防ぐ）。任意で、<b>Link</b> のアイコンをクリックして Link to current Case に印を入れ、顧客にケースを見るためのリンクを渡せます。</li>
+    <li><span class="kbd">Done</span>、右上の <span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 4：インスタンスにすでにあるメールの Step はこれではない。2 段のフィールドの差し込み方</b>
+    2026-09-23 のインスタンスのスクリーンショットでは、Resolution Stage の Invoice customer Process には Review service summary <b>しか</b>なく、メールの Step はないので、新しく加える必要があります。インスタンスにあらかじめある Send email は確かに 1 つあり、<b>Notify customer of assignment</b> という名前ですが、それは <b>Service</b> Stage の Assign service provider Process の中にあり（サービス業者を選んだ後に顧客に知らせる）、請求書のメールではないので、変えないでください。<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-6">05 の 1.6</a> のメールは自分で組み立てたインスタンスのもので、この練習のインスタンスとは関係ありません。Insert property の選択は、App Studio '25 の動きでは Send to と同じく段階的です：まず Payment information をクリックし、次に Card type をクリックします。Invoice total は Assistance Request そのもののフィールドなので、1 段で届きます。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Send to の 4 つの選択肢のどれを選ぶかは「宛先がどこから来るか」で決まります。</b><b>Email address</b>：決まったアドレスを手で入れる。運用のメールボックスに送るのに向いています。<b>Field</b>：ケースのあるフィールドから読む。顧客に送るのに向いており、ドキュメントによれば<b>最大 4 段</b>の入れ子の参照に対応しています。この問題は 2 段です。<b>User reference</b>：フィールドにアプリケーションのユーザーが 1 人入っている。<b>Participant</b>：ケースのある種類の関係者（Owner など）に送る。受け入れ基準の "Customer ID's Email address" を満たせるのは Field だけです。</li>
+    <li><b>本文のフィールドは実行時に置き換えられます。</b>Compose で差し込むのはプロパティへの参照で、値ではありません。送るその瞬間に、今のケースの Card type と Invoice total を読みます。これも、<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-4">29 の 1.4</a> の使い方の例でいう「Automation にはそれぞれ独自のパラメーターがある」の例です。</li>
+    <li><b>これは 36 の Invoice customer の開始条件と重なります。</b><a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-3">36 の 2.3</a> では、Invoice customer Process に "Coverage level is not equal to Gold" のときだけ始まるように設定しました。この問題の Send email をこの Process に置くということは、<b>ゴールドの顧客には請求書のメールが届かない</b>ということで、業務に合っています（彼らは支払わない）。インスタンスで Review service summary が別の Process にあれば、それに合わせて置きます。</li>
+    <li><b>前提：送信のメールアカウント。</b>ドキュメントの Before you begin は、システムに outbound email account が設定されている必要があると注意しています。練習のインスタンスでは設定済みで、本番の環境では管理者の仕事で、SSA のルートで扱います。</li>
+  </ul>
+
+  <!-- 1.8 -->
+  <h3 id="t1-8">1.8 保存・プレビュー・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>右上の <span class="kbd">Save</span> をクリックします。ドキュメントは<b>Save and run を使わないように</b>と何度も強調しています。これはケースタイプを頻繁に保存し、複数人で開発しているときにほかの人の変更を上書きしてしまいます。ケースを動かすには <span class="kbd">Preview</span> を使います。</li>
+    <li>一度プレビューします：1 つめの Assistance Request を作り、車と住所を適当に入れ、Service Stage まで進めてサービス業者を選び、Lifecycle で Create Service Case が光り、親ケースの状態が待つ状態に変わることを見ます。左側か Utilities で、新しく作られた <b>Service</b> の子ケースが見えます。</li>
+    <li>その Service の子ケースを開き、最後まで送信して Resolved にし、親ケースに戻ると、親ケースはすでに Wait から再開して Review service summary で止まっているはずです。</li>
+    <li>2 つめの Assistance Request を作り、車の Make / Model / Model Year / Color を<b>1 つめとまったく同じ</b>にし、住所の Street と City も同じにします（State は何でもよい）。Create request を送信した後に重複の疑いの表が出て、Why is this shown here? をクリックすると 50 点が見えるはずです。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">現象</th><th>原因と対処</th></tr>
+    <tr><td>Create request を送信した後に重複チェックのポップアップが出ない</td><td>Basic のどれか 1 つが当たっていない（2 つめのケースの Color のつづりが違うと当たらない）。または重み付けが 50 に届かない（State だけが同じ）。または Process の位置が Create request より前にある。</td></tr>
+    <tr><td>Step のメニューに Search duplicate Cases / Create Case / Wait / Send email が見つからない</td><td>これらは <b>More › Automations</b> の中にあり、1 段目には人による Step しかありません。</td></tr>
+    <tr><td>Case type のドロップダウンに Service がない</td><td>ほかのケースタイプで操作していないかを確かめます。インスタンスに本当に Service がないときだけ、<code>Service</code> という名前のケースタイプを新しく作り、Task 2 の前にそれに Confirm request details Step を加えます。（この行はもともとドキュメントの古い画面の Create the following Case のドロップダウンで書いていましたが、2026-12-08 に 1.5 のインスタンスのスクリーンショットに合わせて Case type のドロップダウンに改めました。）</td></tr>
+    <tr><td>親ケースが止まらず、そのまま Resolution に着いた</td><td>Wait が Create Case の前に並んでいる。または Wait type で Timer を選んだ。または子ケースが作られていない（Create Case が保存されていない）。</td></tr>
+    <tr><td>Send to で Email address が見つからない</td><td>まず Customer ID を選んでから展開します。Send to の種類は <b>Field</b> でなければならず、Email address ではありません。</td></tr>
+    <tr><td>Transfer information のウィンドウの 'To' の欄が空</td><td><b>下矢印キー</b>を押してはじめて一覧が出ます。または Service ケースタイプに同じ名前のフィールドがないので、名前を入力して新しく作ります（補足 3）。</td></tr>
+  </table>
+  </div>
+
+  <!-- 1.9 -->
+  <h3 id="t1-q">1.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 重複チェックの Process はなぜ Create request と Enter payment information の間にはさむのですか？Create Stage のいちばん最後に置いてはだめですか？</summary>
+    <div class="ans">最後に置いてもチェックはできますが、そのときには CSR はもうクレジットカードを入力し終えており、重複したリクエストのために 1 画面よけいに入力したことになります。Create request の前に置くのはさらに悪く、車と住所がまだ入力されておらず、Basic conditions が比べるのは空の値で、すべて「同じ」かすべて違うかのどちらかになり、重複チェックが効きません。間にはさむのは「比べる情報がちょうどそろい、まだよけいな作業をしていない」位置です。</div></details>
+  <details class="quiz"><summary>Q2. 3 つの Weighted を各 25、しきい値 50 とします。Street と State だけが同じで City が違うとき、重複の疑いになりますか？しきい値を 75 に変えるとどうなりますか？</summary>
+    <div class="ans">なります。25 + 25 = 50 ≥ 50 です。75 に変えると 3 つとも同じでなければならなくなり、それを Basic conditions に入れるのと同じで、重み付けの「一部が違ってもよい」という意味がなくなります。ドキュメントの TIP も、しきい値は重みの合計より低くするべきだと言っています。</div></details>
+  <details class="quiz"><summary>Q3. Create Case Step のパネルの Create のラジオボタンでは Case と Child case のどちらを選びますか？Case type はなぜ新しく Service という名前のものを作るのではなく、既存の Service を選ぶのですか？</summary>
+    <div class="ans"><b>Child case</b> を選びます：Case を選ぶと独立したトップレベルのケースになり、Assistance Request の下にぶら下がらないので、1.6 の Wait（Case Dependency）はそれを待てません。Case type で既存のものを選ぶのは、インスタンスに Confirm request details Step を持つ Service ケースタイプがすでにあり、Task 2 でそのビューと Full Page View を変えるからです。同じ名前のものを新しく作ると空の入れ物ができ、子ケースはその空の入れ物で作られ、Task 2 の 3 つの基準はすべて空振りになります。そのうえ、同じ名前のケースタイプが 2 つあると、採点もあなた自身も混乱します。</div></details>
+  <details class="quiz"><summary>Q4. Customer ID を子ケースに渡すのは「スナップショット」ですか「参照」ですか？顧客が後でメールアドレスを変えたら、子ケースに見えるのは新しいものですか古いものですか？</summary>
+    <div class="ans">受け渡しの仕組みはスナップショット（フィールドの値をコピーする）ですが、Customer ID は Data reference で、値そのものは Customer のレコードを指すキーなので、コピーされるのはキーで情報ではありません。子ケースはこのキーを通じて Customer の表の今の値を読むので、見えるのは<b>新しい</b>メールアドレスです。対して Vehicle information は Embedded data で、コピーされるのは情報そのものなので、親ケースで車の色を変えても子ケースは追いかけません。</div></details>
+  <details class="quiz"><summary>Q5. Wait Step を Case Dependency · Any · Service · To reach status = Resolved-Completed に設定しました。サービス業者がサービスを取り消して Service が Resolved-Cancelled になったとき、親ケースは再開しますか？どう設定すべきですか？</summary>
+    <div class="ans">再開しません。Resolved-Completed というただ 1 つの正確な状態だけを待つので、親ケースはいつまでもぶら下がったままです（CSR が「続ける」の裏口を使わない限り）。<b>To be resolved</b> を選ぶべきです：Resolved- で始まる状態ならどれでもよいので、取り消しでも親ケースは再開して処理に行けます。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create Views <span class="en">親ケースのフォーム 1 つ、子ケースのフォーム 1 つとタブ 1 つ</span></h2>
+  <div class="meta">Task 2 に対応 · 約 15 分 · 原ページの小見出し：Acceptance criteria / Directions · 関連モジュール：13 Application user interface design、14 Creating Views
+    <a href="https://academy.pega.com/challenge/configuring-and-automating-child-cases/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Task 2 の Directions は 3 つの文で、3 つのビューがあり、2 つのケースタイプに分かれています。はじめの 2 つは Step の<b>フォームのビュー</b>（Life cycle から入る）で、3 つめは <b>Full Page View</b>（UX タブから入る）です。操作の量は多くありませんが、2.2 の Visibility の条件と 2.3 の 4 つを兼ねたパネルは、初心者がよくつまずくところです。</p>
+
+  <!-- 2.1 -->
+  <h3 id="t2-1">2.1 受け入れ表を読む：3 つのビュー、2 つのケースタイプ</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:18%">Case Type</th><th style="width:26%">View</th><th style="width:22%">ビューの種類</th><th>何を変えるか</th></tr>
+    <tr><td>1</td><td>Assistance Request</td><td>Select service provider</td><td>Step のフォームのビュー（Default form）</td><td>+ Boolean のフィールド。+ Identify location ビューを埋め込む。埋め込んだビューに Visibility を設定する</td></tr>
+    <tr><td>2</td><td>Service</td><td>Confirm request details</td><td>Step のフォームのビュー（Default form）</td><td>Layout を 2 列。Instructions を上書き。+ Assistance Request Info ビューを埋め込む。埋め込んだビューは見出しなし</td></tr>
+    <tr><td>3</td><td>Service</td><td>Full Page View</td><td>ケースのページ全体のビュー（UX タブ）</td><td>Tabs 区に + History タブ、5 つのシステムのフィールドを置く</td></tr>
+  </table>
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>フォームのビューと Full Page View は、<a href="13.Application-user-interface-design.ja.html#t1-2">13 の 1.2</a> の 4 種類のビューのうちの 2 つです。</b>前者は「1 つの Step に属し」、CSR がその手順で埋めます。後者は「ケース全体に属し」、いつケースを開いてもそれです。入口が違います：前者は Workflow タブで Step をクリック、後者は UX タブです。</li>
+    <li><b>ビューを埋め込む（embed）ことは再利用です。</b><a href="14.Creating-Views.ja.html#t1-7">14 の 1.7</a> では Request review を承認のフォームに埋め込みました。この問題では 2 回埋め込みます：Identify location を Select service provider に（Create Stage にすでにある住所のフォームを再利用）、Assistance Request Info を Confirm request details に（1.5 で自動で作られたビューを再利用）。<a href="13.Application-user-interface-design.ja.html#t1-5">13 の 1.5</a> のベストプラクティス「再利用できるなら描き直さない」が、ここで実を結びます。</li>
+  </ul>
+
+  <!-- 2.2 -->
+  <h3 id="t2-2">2.2 ★ Select service provider：Boolean と条件付きで表示する Identify location</h3>
+  <h4>操作手順（公式ドキュメント Configuring forms、Configuring common field settings、Using custom conditions。ダイアログの名前は 14 で確かめたインスタンスのスクリーンショットに沿う）</h4>
+  <ol>
+    <li>Assistance Request → Workflow → Life cycle → Service Stage → <b>Select service provider</b> Step をクリック → プロパティのパネルで <span class="kbd">Configure view</span> をクリックします。</li>
+    <li><b>Configure User Action</b> ダイアログが開き、<b>View</b> タブのままで、右側が <b>Edit View: Select service provider</b> のパネルです。</li>
+    <li>Fields 区で <span class="kbd">+ Add</span> → <b>Create new field</b>：Name は <code>Modify service address</code>、Type は <b>Boolean</b>、Display as は Checkbox のまま → <span class="kbd">Submit</span>。フィールドの一覧の末尾に現れます。</li>
+    <li>もう一度 <span class="kbd">+ Add</span> をクリックし、選択のメニューで <b>Views</b> の欄に切り替え、<b>Identify location</b> を選びます。Modify service address の下に現れます。下になければ、下にドラッグします。</li>
+    <li><b>Identify location</b> の行の右の <b>Configure</b>（歯車）アイコンをクリックします。<b>Conditions</b> 区で <b>Visibility</b> のドロップダウンを <b>Custom condition</b> にすると、横に設定のアイコンが出るので、それをクリックします。</li>
+    <li><b>Condition builder</b> ダイアログ：<b>Select field</b> で <b>Modify service address</b> を選び、真ん中の比較演算子で <b>is equal to</b> を、右の値で <b>true</b> を選びます（補足 5 を参照）。<span class="kbd">Submit</span>。</li>
+    <li>Configure ダイアログに戻って <span class="kbd">Save</span>。Edit View パネルで <span class="kbd">Save</span>。Configure User Action ダイアログで <span class="kbd">Submit</span>。ケースタイプの右上の <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 5：Boolean のフィールドの Condition builder での比較演算子</b>
+    ドキュメント Using custom conditions の例は Text のフィールドです（Marital status is equal to Single、値は Enter text で入力）。Boolean のフィールドは、App Studio '25 の動きでは真ん中のドロップダウンに <b>is equal to</b> / <b>is not equal to</b> が出て、右の値は自由なテキストではなく <b>true / false</b> の二択です。バージョンによっては比較演算子がそのまま <b>is true</b> / <b>is false</b> と表示されます。どちらの書き方でも採点は通り、意味はどちらも「印を入れたときだけ表示する」です。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Visibility の 3 段階。</b>公式ドキュメントの Configuring field behavior の段には、Conditions 区の 3 つのドロップダウンが並んでいます：<b>Required</b>（必須）、<b>Disable</b>（見えるが編集できない）、<b>Visibility</b>（表示するかどうか）。どのドロップダウンも、おおよそ Always / Custom condition / When Rule の 3 段階です。この問題では Visibility の Custom condition を使います。これは <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2</a> の Process の開始条件の Custom Condition と同じ Condition builder で、掛ける対象が Process からビューの中の 1 行に変わっただけです。</li>
+    <li><b>Condition builder の 3 つの欄。</b>フィールド、比較演算子、値です。値は <b>Enter text</b>（定数）か <b>Another field</b>（別のフィールドと比べる）にできます。複数の行は and / or でつなぐか、Advanced mode に入って (1 OR 2) AND 3 と書きます。この問題では 1 行で十分です。</li>
+    <li><b>なぜ Boolean をスイッチにするのか。</b>Boolean は真か偽しかなく、「この部分を広げるかどうか」にいちばんすっきりしています。Picklist をスイッチにすると、比べる値をもう 1 つ選ぶ必要があります。<a href="13.Application-user-interface-design.ja.html#t5-4">13 の 5.4</a>：Boolean の既定のコントロールは Checkbox で、ちょうど「印を 1 つ入れる」ものです。</li>
+    <li><b>Identify location は Create Stage のフォームで、Service Stage で再利用されます。</b>その中の Service address のフィールドは、1.4 の重み付けの条件、1.5 の受け渡しのマッピングにあるのと<b>同じフィールド</b>です。CSR がここで住所を変えると、その後の Create Case が子ケースに渡すのは変えた後の住所です——これがまさに Scenario のいう「サービス業者を選ぶ前にサービスの住所を変えられる」です。ただし、1.2 の重複チェックは Create Stage で古い住所ですでに計算済みで、住所を変えても重複チェックはやり直されないことに注意しましょう。</li>
+    <li><b>Visibility は埋め込んだビューの行に設定し、Identify location ビューの中には設定しません。</b>ビューの中の設定は、それを埋め込んでいるすべての場所に効きます。この行の設定は「Select service provider に埋め込まれたこの 1 つ」にだけ効きます。Create Stage の Identify location は影響を受けず、いつもどおり表示されます。</li>
+  </ul>
+
+  <!-- 2.3 -->
+  <h3 id="t2-3">2.3 ★ Confirm request details：Assistance Request Info を埋め込む</h3>
+  <h4>操作手順（公式ドキュメント Configuring default forms）</h4>
+  <ol>
+    <li>左のナビゲーションの Case Types → <b>Service</b> を開く → Workflow → Life cycle で <b>Confirm request details</b> Step を見つけてクリック → <span class="kbd">Configure view</span>。</li>
+    <li>Edit View パネルの上：<b>Layout</b> のドロップダウンで <b>Two column</b>（2 列）を選びます。</li>
+    <li><b>Instructions</b> のドロップダウンで <b>Override Case Step instructions</b> を選び、出てくる <b>Instruction text</b> に説明を書きます。例えば <code>Confirm the assistance request details below before the service provider performs any work.</code></li>
+    <li>Fields 区で <span class="kbd">+ Add</span> → <b>Views</b> の欄に切り替え → <b>Assistance Request Info</b> を選びます。</li>
+    <li>その行の <b>Configure</b> アイコンをクリックし、見出しを消し（補足 6 を参照）、<span class="kbd">Save</span>。</li>
+    <li>右のプレビューで埋め込んだビューがまだ 1 列なら、パネルの下の <b>Advanced</b> を開き、<b>Embedded Views inherit parent's View's column layout</b> に印を入れて、2 列に合わせます。</li>
+    <li>Edit View で <span class="kbd">Save</span> → ダイアログで <span class="kbd">Submit</span> → ケースタイプで <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 6：埋め込んだビューの見出しを外すスイッチ</b>
+    ドキュメントには「Configure のアイコンをクリックすると labels and visibility を定義できる」とだけあります。App Studio '25 の動きでは、埋め込んだビューの行の Configure ダイアログに <b>Show heading</b>（または Heading / Label）という項目があり、既定ではビューの名前 "Assistance Request Info" をグループの見出しとして表示します。この印を外す（または Label で None を選ぶ）のが、受け入れ基準のいう "configured without a heading" です。ダイアログが <b>Field label</b> のドロップダウンなら、<b>Custom</b> を選んで文字を空にしても同じ効果になります。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>4 つのことが 1 つのパネルにあります。</b>Layout（<a href="13.Application-user-interface-design.ja.html#t3-3">13 の 3.3</a>）、Instructions（<a href="13.Application-user-interface-design.ja.html#t3-4">13 の 3.4</a>）、Fields 区にビューを加えること、埋め込んだ行の Configure はすべて Edit View パネルにあり、上から下がちょうど操作の順番です。</li>
+    <li><b>Override Case Step instructions と Case Step instructions の違い。</b>Case Step instructions は Step のプロパティのパネルに書いた説明を使います（Step に効く）。Override は<b>このビュー自身の説明</b>で、Step の説明を上書きします。受け入れ基準の "Case Step Instructions are overridden. User instructions related to the Step are provided in the View" の 2 文を合わせると、Override を選んで文を書くことになります。None は 3 つめの段階で、何も表示しません。</li>
+    <li><b>Assistance Request Info は Service ケースタイプの上にあり、Assistance Request の上にはありません。</b>1.5 で Add mapped fields に印を入れたとき、システムは<b>子</b>のケースタイプにビューを作る（フィールドも子ケースの上にある）ので、Service の Views の一覧で見つかり、Assistance Request では見つかりません。</li>
+    <li><b>埋め込んだビューが読み取り専用か編集できるかは、親のフォームに従います。</b>Confirm request details はフォームのビューなので、埋め込んだ Assistance Request Info のフィールドは編集できます。業務上、CSR はこの手順で「確認する」だけでよいので、変更を禁じたければ、埋め込んだ行の Configure で Edit mode を Read-only にできます（Configuring common field settings の Managing editing options の段）。受け入れ基準は求めていないので、しなくてもかまいません。</li>
+  </ul>
+
+  <!-- 2.4 -->
+  <h3 id="t2-4">2.4 Full Case View：History タブを加える</h3>
+  <h4>操作手順（公式ドキュメント Configuring a Full Page View、Configuring tabs）</h4>
+  <ol>
+    <li>同じ <b>Service</b> ケースタイプのまま <b>UX</b> タブに切り替え、右側で <b>Full Page View</b> を選びます。</li>
+    <li>パネルで <b>Tabs</b> 区を見つけ（既定で Details、Pulse がある）、<span class="kbd">Add</span> をクリックし、New tab ダイアログの Name に <code>History</code> を入れる → <span class="kbd">Submit</span>。</li>
+    <li>Tabs 区の <b>History</b> という名前のリンクをクリックして、<b>Edit tab</b> パネルに入ります。<span class="kbd">Add</span> をクリックし、5 つのフィールドを順に選びます（補足 7 を参照）：<b>Case ID</b>、<b>Create date/time</b>、<b>Create operator name</b>、<b>Urgency</b>、<b>Work status</b>。</li>
+    <li>パネルの上の <span class="kbd">Back</span> をクリックして、Full Page View のメインのパネルに戻ります。</li>
+    <li>右上の <span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 7：5 つのシステムのフィールドは一覧で何と呼ばれているか</b>
+    受け入れ表に書かれているのは Case ID、Create datetime、Create operator name、Urgency、Work status です。これらはどのケースにもあるシステムのフィールドで、内部の名前は <code>pyID</code>、<code>pxCreateDateTime</code>、<code>pxCreateOpName</code>、<code>pxUrgencyWork</code>、<code>pyStatusWork</code> です。App Studio '25 の動きでは、フィールドの選択に表示されるのはラベルの名前で、おおよそ <b>Case ID</b>、<b>Create date/time</b>（または Create datetime）、<b>Create operator name</b>（または Created by）、<b>Urgency</b>、<b>Work status</b> です。一覧の下のほうのシステムのフィールドのグループにあり、はじめの数文字を入力して絞り込むのがいちばん速いです。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Full Page View の構造。</b><a href="13.Application-user-interface-design.ja.html#t1-3">13 の 1.3</a> の 3 つの列：左の Summary panel（Tabs を含む）、真ん中のフォームの区、右の Utilities。公式ドキュメントは、このページの設定項目を Heading / Subheading、Highlighted fields、Summary、<b>Tabs</b>、Utilities、Options と並べています。この問題では Tabs だけに触れます。</li>
+    <li><b>タブは独立したビューではありません。</b>Configuring tabs のドキュメントははっきり tabs are not separate Views と言っており、あるタブをほかの場所で参照することはできません。そのため、History タブに置いたフィールドはこの Full Page View にそのまま属し、ほかの場所で再利用したければ別にビューを作る必要があります。2.3 で埋め込んだ Assistance Request Info と比べると、あちらは本物のビューで、再利用できます。</li>
+    <li><b>タブにも Visibility と count を設定できます。</b>Configure のアイコンには Show tab count（件数の表示。例えば一覧の行数）と Visibility（例えばデスクトップでだけ表示する）があります。この問題では使いませんが、知っておきましょう。</li>
+    <li><b>なぜ History という名前なのにこの 5 つのフィールドを置くのか。</b>Scenario では、District Manager が「Case ID、Work Status などを見やすくしたい」と言っています。これは監査のログ（それは Utilities の Case history ウィジェット）ではなく、いくつかの大事な状態のフィールドを 1 つのタブに集めただけです。名前は業務側が決めたものなので、そのとおりに書けば大丈夫です。</li>
+  </ul>
+
+  <!-- 2.5 -->
+  <h3 id="t2-5">2.5 保存・プレビュー・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>2 つのケースタイプとも <span class="kbd">Save</span> します。</li>
+    <li>Assistance Request を 1 つ Select service provider までプレビューします：既定では住所のフォームは<b>見えません</b>。Modify service address に印を入れると、Identify location の Street / City / State の 3 つのフィールドがすぐに現れるはずです。</li>
+    <li>続けて Service の子ケースが作られた後でそれを開くと、Confirm request details のフォームは親ケースから渡された 5 つのフィールドを 2 列で表示し、上に "Assistance Request Info" のグループの見出しはなく、Step の説明はあなたが書いた文になっているはずです。</li>
+    <li>子ケースのページ全体の左側に Details、Pulse、<b>History</b> の 3 つのタブがあり、History に 5 つの値がすべてあるはずです。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">現象</th><th>原因と対処</th></tr>
+    <tr><td>Boolean に印を入れても Identify location が出てこない</td><td>Visibility をほかの行に設定した。または条件を is equal to false と書いた。または Configure ダイアログの Save をクリックし忘れた。</td></tr>
+    <tr><td>Views の欄に Assistance Request Info がない</td><td>1.5 で Add mapped fields to … View に印を入れていない。または Assistance Request で探している。それは <b>Service</b> の上にあります。</td></tr>
+    <tr><td>埋め込んだビューがまだ 1 列</td><td>Advanced → Embedded Views inherit parent's View's column layout に印を入れます。</td></tr>
+    <tr><td>History タブが空</td><td>タブを加えただけで中に入ってフィールドを加えていない。タブの<b>名前</b>をクリックして Edit tab に入ってから Add します。</td></tr>
+    <tr><td>UX タブの Forms の一覧に Select service provider が見つからない</td><td>ドキュメントの NOTE：Forms の一覧に並ぶのは<b>Workflow タブで初期化した</b> Step のビューだけです。まず Life cycle から Step → Configure view に一度入って Save します。</td></tr>
+  </table>
+  </div>
+
+  <!-- 2.6 -->
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Identify location の Visibility はどの層に設定しますか：ビューの中、埋め込んだ行の Configure、それとも Step の Conditions タブ？それぞれ影響の範囲はどう違いますか？</summary>
+    <div class="ans"><b>埋め込んだ行の Configure</b> に設定します。影響するのは Select service provider に埋め込んだこの 1 つだけで、Create Stage の Identify location はいつもどおり表示されます。ビューの中に設定すると、それを使うすべての場所に影響します。Step の Conditions タブが受け持つのは Step 全体の検証の条件で、ある行を表示するかどうかは受け持ちません。</div></details>
+  <details class="quiz"><summary>Q2. Instructions の 3 つの選択肢 None / Case Step instructions / Override Case Step instructions は、それぞれ何を表示しますか？受け入れ基準が求めているのはどれですか？</summary>
+    <div class="ans">None：説明を表示しない。Case Step instructions：Step のプロパティのパネルに書いた説明を表示する。Override：このビュー自身に書いた Instruction text を表示し、Step の説明を上書きする。受け入れ基準は "overridden … provided in the View" と書いているので、<b>Override</b> を選んで文を書きます。</div></details>
+  <details class="quiz"><summary>Q3. Assistance Request Info ビューはなぜ Service の Views の一覧にあり、Assistance Request にはないのですか？</summary>
+    <div class="ans">これは 1.5 で Add mapped fields to … View に印を入れたとき、システムが<b>子</b>のケースタイプ（Service）に作ったもので、渡されたフィールドを見せるためのものです。フィールドもビューも子ケースに属します。親ケースにはもともとこれらのフィールドがあり、このビューは必要ありません。</div></details>
+  <details class="quiz"><summary>Q4. History タブの 5 つのフィールドは、ほかのビューで「History タブを参照して」再利用できますか？</summary>
+    <div class="ans">できません。公式ドキュメント：tabs are not separate Views。タブの中身はこの Full Page View に属します。再利用したければ、本物の Partial View（例えば Details のテンプレート）を作ってこの 5 つのフィールドを置き、それをタブとほかの場所に加える必要があります。</div></details>
+  <details class="quiz"><summary>Q5. 埋め込んだ Assistance Request Info が 2 列のレイアウトでも 1 列で表示されます。考えられる原因と直し方は？</summary>
+    <div class="ans">埋め込んだビューは、既定では自分のテンプレートのレイアウトを保ちます。直し方：親のフォームの Edit View パネルの <b>Advanced</b> で <b>Embedded Views inherit parent's View's column layout</b> に印を入れ、親のフォームの 2 列を受け継がせます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Search duplicate Cases（Step）</td><td>重複チェックのステップ</td><td>Automation shape。Basic がすべて当たり、重み付けがしきい値以上のときだけ止まって人に見せる。</td></tr>
+    <tr><td>Basic condition</td><td>基本条件</td><td>すべて満たす必要があるフィルターの条件。ダイアログの 3 つの欄 Potential duplicate / Comparator / Current Case、行の間は and / or。</td></tr>
+    <tr><td>Weighted condition · Weight</td><td>重み付きの条件 · 重み</td><td>満たせば点数を加える（1 から 100）。この問題では 3 つを各 25。</td></tr>
+    <tr><td>And weighted Conditions sum at least</td><td>重みの合計のしきい値</td><td>パネルでしきい値を入れる行。この問題では 50。重みの合計より低くするべき。</td></tr>
+    <tr><td>is same</td><td>同じ</td><td>フィールドどうしの比較演算子。この問題の 7 つの条件はすべてこれ。</td></tr>
+    <tr><td>Why is this shown here?</td><td>なぜこれが表示されるのか</td><td>重複の疑いの結果の表のリンク。各条件の一致した値と点数が並ぶ。</td></tr>
+    <tr><td>Create Case（Step）</td><td>ケース作成のステップ</td><td>Automation shape。今のケースの下に子ケースを作る。</td></tr>
+    <tr><td>Create：Case / Child case / Remote case</td><td>どの種類を作るか</td><td>Create Case のパネルの上のラジオボタンのグループ（インスタンスのスクリーンショットで確認）。この問題は Child case。ドキュメントでは Create the following Case のドロップダウンと書かれており、古い画面。</td></tr>
+    <tr><td>Case type</td><td>ケースタイプ</td><td>Create Case のパネルの必須のドロップダウン。既存の Service を選ぶ。</td></tr>
+    <tr><td>Transfer information to new case</td><td>新しいケースに情報を渡す</td><td>印を入れると Transfer information のウィンドウが開き、'From' field / 'To' field の 2 列で 1 行ずつマッピングする。</td></tr>
+    <tr><td>Add mapped fields to … View</td><td>マッピングしたフィールドをビューに加える</td><td>Transfer information のウィンドウの View 区のチェックボックス。Assistance Request Info ビューを作る。</td></tr>
+    <tr><td>Create multiple cases using a list</td><td>リストでまとめて作る</td><td>Create Case のパネルのチェックボックス。1 つの List のフィールドに沿って、同じ種類の子ケースを一度にいくつも作る。この問題では使わない。</td></tr>
+    <tr><td>Audit note</td><td>監査メモ</td><td>Create Case のパネルの下のテキストボックス。1 文書くとケースの履歴に記録される。この問題では空のまま。</td></tr>
+    <tr><td>Wait（Step）· Wait type</td><td>待つステップ · 待つ種類</td><td>Automation shape。Wait type は Timer / Case Dependency の二択。</td></tr>
+    <tr><td>Wait for (All / Any) (Case Type)</td><td>すべて / どれか 1 つを待つ</td><td>Case Dependency の 2 つのドロップダウン。この問題では All · Service。</td></tr>
+    <tr><td>To be resolved / To reach status</td><td>Resolved まで / ある状態まで</td><td>前者：状態が Resolved- で始まればよい。後者：具体的な状態を 1 つ指定する。</td></tr>
+    <tr><td>Consider status after wait begins</td><td>待ち始めた後の状態だけを数える</td><td>チェックボックス。子ケースが Wait の前にすでに目標の状態になっていたとき、それを数に入れるかどうか。</td></tr>
+    <tr><td>Users can choose to continue Process</td><td>ユーザーが続けられる</td><td>チェックボックス、既定で印あり。CSR が手で待つのを飛ばすための裏口。</td></tr>
+    <tr><td>Evaluate wait conditions, even if no child Cases are created</td><td>子ケースがなくても評価する</td><td>Process Modeler の Wait のシェイプのチェックボックス。入れないと、子ケースがないとき Wait をそのまま飛ばす。</td></tr>
+    <tr><td>Send email（Step）· Send to</td><td>メール送信のステップ · 宛先のよりどころ</td><td>Send to は 4 つから 1 つ：Email address / Field / User reference / Participant。この問題では Field。</td></tr>
+    <tr><td>Compose · Insert property</td><td>作成 · プロパティの差し込み</td><td>リッチテキストエディターと、そのツールバーのフィールドを差し込むアイコン。実行時に値に置き換えられる。</td></tr>
+    <tr><td>Configure view · Configure User Action</td><td>ビューの設定</td><td>Step のパネルのボタンと、それが開くダイアログ（View / Conditions / Pre-Post Processing の 3 つのタブ）。</td></tr>
+    <tr><td>Visibility · Custom condition</td><td>表示 · カスタムの条件</td><td>フィールドや埋め込んだビューの Configure の Conditions 区のドロップダウン。Custom condition で Condition builder が開く。</td></tr>
+    <tr><td>Condition builder</td><td>条件ビルダー</td><td>フィールド / 比較演算子 / 値の 3 つの欄。値は Enter text か Another field。複数の行は and / or か Advanced mode。</td></tr>
+    <tr><td>Layout · Two column</td><td>レイアウト · 2 列</td><td>Default form のパネルの上の列の数のドロップダウン。</td></tr>
+    <tr><td>Instructions · Override Case Step instructions</td><td>説明 · Step の説明を上書きする</td><td>None / Case Step instructions / Override の 3 つから 1 つ。Override のときは Instruction text に自分の説明を書く。</td></tr>
+    <tr><td>Embedded Views inherit parent's View's column layout</td><td>埋め込んだビューが親の列のレイアウトを受け継ぐ</td><td>Edit View パネルの Advanced のチェックボックス。</td></tr>
+    <tr><td>Full Page View · Tabs</td><td>ページ全体のビュー · タブ区</td><td>UX タブのケースのページ全体。Tabs 区は既定で Details、Pulse があり、Add できる。</td></tr>
+    <tr><td>Edit tab · Back</td><td>タブの編集 · 戻る</td><td>タブの名前をクリックして入るパネルと、メインのパネルに戻るボタン。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 5 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Basic condition vs Weighted condition</h4>
+      <p>Basic は門です：すべて当たらなければ次へ進まず、点数も付けません。Weighted ははかりです：門を通ってからはかりに乗り、当たった条件ごとにその重みを加え、合計がしきい値以上ではじめて疑いとみなします。この問題では「同じ車」が門（4 つのフィールドを and）、「住所がだいたい同じ」がはかり（3 つを各 25、50 を超える）です。住所も Basic に入れると、住所がまったく同じでなければ止めなくなり、番地を 1 つ打ち間違えただけで見逃します。</p>
+    </div>
+    <div class="card">
+      <h4>Transfer information（App Studio）vs Data propagation（Dev Studio）</h4>
+      <p>同じことの 2 つの入口です。App Studio では Create Case Step のパネルで Transfer information に印を入れて 1 行ずつマッピングし、ついでにビューも作られます。Dev Studio ではケースタイプの Settings → Data propagation で設定し、Data Transform を掛けることもできます。ドキュメント集の Sharing data が扱っているのは後者で、この問題では前者だけが必要です。どちらで設定した伝播も「作るときに 1 回コピーする」ものです。</p>
+    </div>
+    <div class="card">
+      <h4>To be resolved vs To reach status</h4>
+      <p>前者は「Resolved- で始まるどの状態でも」で、取り消しも完了も重複も含まれます。後者は「ちょうどこの 1 つの状態」です。業務上求めているのは「子ケースをもう処理する必要がない」ときに親ケースが再開することなので、前者を選びます。後者は「子ケースが Pending-Approval になったら親ケースが少し動くべき」といった途中の同期に向いています。</p>
+    </div>
+    <div class="card">
+      <h4>Visibility の Custom condition vs Process の Start Process の条件</h4>
+      <p>同じ Condition builder で、掛ける対象が違います。36 では Process に掛けて、その流れを動かすかどうかを受け持ちます。この問題ではビューの中の 1 行に掛けて、その UI の部分を表示するかどうかを受け持ちます。前者はケースの進み方に影響し、後者は画面にだけ影響します。書き方はどちらもフィールド · 比較演算子 · 値です。</p>
+    </div>
+    <div class="card">
+      <h4>Case Step instructions vs Override Case Step instructions</h4>
+      <p>説明の文の置き場所は 2 つあります：Step のプロパティのパネルに 1 つ、ビューのパネルに 1 つ。Case Step instructions を選ぶとビューは Step の説明を借り、Override を選ぶとビューは自分の説明を使って Step の説明を上書きします。同じビューを 2 つの Step で再利用しているとき、Override なら 2 か所で同じ文が表示され、Case Step instructions なら 2 か所でそれぞれの Step の文が表示されます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Self-check</span></h2>
+  <p>Challenge は自動採点なので、提出の前にこのリストを一通り確かめましょう。</p>
+
+  <h3>Task 1 · 重複チェック</h3>
+  <ul>
+    <li>☐ Create Stage に Process <b>Search duplicate Cases</b> があり、位置は Create request の後、Enter payment information の前。</li>
+    <li>☐ その中に <b>Search duplicate Cases</b> の自動化の Step が 1 つある（Create request の Process に加えたのではない）。</li>
+    <li>☐ Basic conditions が 4 つ：Vehicle information › <b>Make、Model、Model Year、Color</b>、比較演算子は is same、When = <b>and</b>。</li>
+    <li>☐ Weighted conditions が 3 つ：Service address › <b>Street、City、State</b>、Weight は各 <b>25</b>。</li>
+    <li>☐ And weighted Conditions sum at least = <b>50</b>。</li>
+  </ul>
+
+  <h3>Task 1 · 子ケースと待機</h3>
+  <ul>
+    <li>☐ Service Stage に Process <b>Create Service Case</b> がある。</li>
+    <li>☐ その 1 つめの Step が <b>Create Case</b>（シェイプの名前は Create Service Case）で、パネルは Create = <b>Child case</b>、Case type = 既存の <b>Service</b>（アプリケーションに Service という名前のケースタイプが 2 つめに増えていない）。</li>
+    <li>☐ Transfer information が 5 行：<b>Customer ID、Service address、Service provider、Service type、Vehicle information</b>、'To' はどれも選ばれている。</li>
+    <li>☐ <b>Add mapped fields to Assistance Request Info View</b> に印が入っている。Service ケースタイプの Views に Assistance Request Info が見える。</li>
+    <li>☐ 2 つめの Step が <b>Wait</b> で、Create Case の<b>後</b>に並んでいる。</li>
+    <li>☐ Wait type = <b>Case Dependency</b>。Wait for <b>All</b> · <b>Service</b> · <b>To be resolved</b>（または Wait for all child Cases to be resolved に印）。</li>
+  </ul>
+
+  <h3>Task 1 · メール</h3>
+  <ul>
+    <li>☐ Resolution Stage の Review service summary の後に Send email Step が<b>1 つ</b>ある（空の 2 つめが増えていない）。</li>
+    <li>☐ Send to = <b>Field</b>、フィールドは <b>Customer ID › Email address</b>。</li>
+    <li>☐ Subject が空でない。</li>
+    <li>☐ 本文に <b>Payment information › Card type</b> と <b>Invoice total</b> の 2 つのプロパティが差し込まれている（Compose でプロパティの印が見え、手で打った文字ではない）。</li>
+  </ul>
+
+  <h3>Task 2 · 3 つのビュー</h3>
+  <ul>
+    <li>☐ Assistance Request の Select service provider ビューに Boolean のフィールド <b>Modify service address</b> がある（つづり、大文字小文字が同じ）。</li>
+    <li>☐ その下に <b>Identify location</b> ビューが埋め込まれている。</li>
+    <li>☐ Identify location の行の Visibility = <b>Custom condition</b>：Modify service address is equal to <b>true</b>。</li>
+    <li>☐ Service の Confirm request details ビュー：Layout = <b>Two column</b>。</li>
+    <li>☐ Instructions = <b>Override Case Step instructions</b>、Instruction text が空でない。</li>
+    <li>☐ <b>Assistance Request Info</b> ビューが埋め込まれ、見出しが消してある。</li>
+    <li>☐ Service の Full Page View → Tabs に <b>History</b> があり、中に <b>Case ID、Create date/time、Create operator name、Urgency、Work status</b> の 5 つのフィールドがある。</li>
+  </ul>
+
+  <h3>保存</h3>
+  <ul>
+    <li>☐ Assistance Request と Service の 2 つのケースタイプとも Save してあり、右上に未保存の知らせがない。</li>
+    <li>☐ Preview で動かした：Boolean に印を入れると住所のフォームが出る。子ケースが作られ、親ケースが待ち、子ケースが解決されると親ケースが再開する。同じ車・同じ住所の 2 つのリクエストで重複チェックが働く。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>つづりと選択のわな</b>
+    新しく付ける名前は 4 つあります：<b>Search duplicate Cases</b>（Process）、<b>Create Service Case</b>（Process）、<b>Modify service address</b>（フィールド）、<b>History</b>（タブ）。受け入れ表のとおりに書き、Cases は複数形、Case は単数形であることに注意しましょう。正しく選ぶべきもの：<b>Child case であって Case ではない</b>、<b>既存の Service であって新規ではない</b>、<b>Case Dependency であって Timer ではない</b>、<b>To be resolved であって To reach status ではない</b>、<b>Field であって Email address ではない</b>、<b>25 であって 50 ではない</b>、<b>50 であって 75 ではない</b>、<b>true であって false ではない</b>、<b>Override であって Case Step instructions ではない</b>。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="39.Pausing-and-resuming-Case-processing.ja.html">39. Module "Pausing and resuming Case processing"</a>。このページの 1.6 は、その 1.3（Case Dependency）と「先に Create、後に Wait」の黄色の枠の実践です。</li>
+    <li><b>ルートの次の項目</b>：<a href="41.Creating-and-setting-application-variables.ja.html">41. Module "Creating and setting application variables"</a>。ここからデータの検証とデータの操作に話が移ります：41 アプリケーションの変数、<a href="42.Validating-data-against-business-logic.ja.html">42</a> / <a href="43.Validating-data-in-Dev-Studio.ja.html">43</a> 検証、<a href="44.Validating-data.ja.html">44 Challenge "Validating data"</a>（その Required と、このページの 2.2 の Visibility は同じ Conditions 区にある）。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このページで使ったこれまでのノート</b>：
+      <a href="37.Identifying-duplicate-Cases.ja.html#t1-2">37 の 1.2 / 1.3 / 1.4</a>（Basic と Weighted、6 つの手順の判定、重み付けの計算例。このページの 1.3 / 1.4）、
+      <a href="38.Creating-a-child-Case.ja.html#t1-3">38 の 1.3 / 1.4</a>（Create Case Step、伝播 = スナップショット。このページの 1.5）、
+      <a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-3">39 の 1.3 / 1.5</a>（Case Dependency、Wait はアサインメントではない。このページの 1.6）、
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3 / 1.4</a>（18 個の Automation shape のグループ分け、Send email の使い方の例。このページの 4 つの Step はすべてその中のもの）、
+      <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2 / 2.3</a>（Custom Condition の Condition builder、Invoice customer の開始条件。このページの 1.7 / 2.2）、
+      <a href="14.Creating-Views.ja.html#t1-4">14 の 1.4 / 1.7</a>（Identify location のフォームの成り立ち、あるビューを別のビューに埋め込む。このページの 2.2 / 2.3）、
+      <a href="13.Application-user-interface-design.ja.html#t1-3">13 の 1.3 / 2.4 / 3.3 / 3.4</a>（Full Page View の 3 つの列、Tabs、Layout、Instructions。このページの 2.3 / 2.4）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6 / 1.7</a>（Customer ID という Data reference、Payment information という Embedded data。このページのすべての 's のパスのもと）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-6">05 の 1.6</a>（Resolution Stage のメールの最初の版）。</li>
+    <li><b>このページで訂正した古いノート</b>：<a href="38.Creating-a-child-Case.ja.html#t1-3">38 の補足 1、補足 2</a>、<a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-3">39 の補足 1、補足 2</a>。どちらも、このページで取得した公式ドキュメントに沿って黄色の訂正の枠を加えてあります。</li>
+      <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="54.Configuring-UI-elements.ja.html#t2-3">54. Configuring UI elements の 2.3 / 2.6</a>（Visibility の 5 つの選択肢。2.2 の条件付きの表示は Custom Condition に当たり、いつ When Rule に切り替えるか）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて 4 つの文を言ってみましょう：<b>重複チェック → 新しい Process を間にはさみ、Basic 4 つを and、Weighted 3 つを各 25 で 50 を超える。子ケースを作る → Create Case で既存の Service を選び、Transfer で 5 行、Add mapped fields に印。待つ → すぐ後ろの Wait で、Case Dependency · All · Service · To be resolved。送る → Send to = Field で Customer ID › Email address を選び、本文は Insert property で 2 つのフィールド</b>。Task 2 は 1 文で覚えます：<b>Visibility は埋め込んだ行に設定し、4 つを兼ねたパネルは上から Layout → Instructions → ビューの Add → Configure で見出しを外す</b>。
+    <br>手を動かして広げる：採点に通った後で、1.6 の Users can choose to continue Process の印を外し、もう一度 Preview して、親ケースが待っているときに Actions のメニューから何が消えたかを見てみましょう。さらに 1.4 のしきい値を 75 に変え、同じ車で State が違う 2 つのリクエストで「3 つとも同じでなければ止めない」ことを確かめましょう。どちらも採点はされませんが、重みと裏口の 2 つの概念をしっかり身に付けられます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Configuring and automating child Cases」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

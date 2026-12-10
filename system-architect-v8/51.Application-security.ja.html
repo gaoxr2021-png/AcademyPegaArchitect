@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application security</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application security</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="51.Application-security.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. The Security Checklist</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 セキュリティが不十分だと本番に出せない</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 4 つの重要なセキュリティ領域</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 セキュリティの目標：AIC の 3 要素</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Security Checklist とは何か</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 いちばん大事なこと：Guardrail を守る</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 タスクは時期ごとに整理され、全部やるわけではない</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. Security policies</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 2 層のセキュリティ：外の人を防ぐ vs 中の人を管理する</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Payroll の例：誰が何を見られるかを先に書く</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 6 種類のセキュリティポリシー</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Lockout ポリシーの 2 つのモード</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 多要素認証の 3 種類の要素</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li><a href="#t3">3. User authentication and authorization</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 2 つの関門：あなたは誰か vs 何ができるか</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 認証：パスワードから SSO まで</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 認可：補い合う 3 つのモデル</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 認可が管理するのは実行時か設計時か</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">5. モジュール総合問題</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Application security</h1>
+  <div class="cn">アプリケーションのセキュリティ —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">約 40 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Security</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p>50 番までのルートは、ずっと「アプリケーションをどう作るか」を教えてきました。このモジュールからもう半分に移ります：<b>作ったものをどう守るか</b>です。これは概念のモジュールで、手を動かして何かを設定することはなく、3 つのことをはっきりさせます：本番に出す前にどのセキュリティの関門を通るか（Security Checklist）、悪い人を防ぐためにどんなポリシーを設定できるか（Security policies）、「誰を入れるか」と「入った後に何ができるか」がなぜ別のことなのか（authentication vs authorization）。次のモジュール <a href="52.Managing-application-access.ja.html">52</a> は 3 つめのことをもう 1 段掘り下げ、53 番の Challenge で実際に設定します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Security Checklist の機能の目的と利点を説明できる。</li>
+    <li>セキュリティポリシーが権限のないアクセスからシステムをどう守るかを説明できる。</li>
+    <li>Pega Platform が用意しているセキュリティポリシーの種類を挙げられる。</li>
+    <li>アプリケーションのセキュリティの文脈で、認可（authorization）と認証（authentication）を区別できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/application-security/v6/in/96211" target="_blank">Module: Application security (v6)</a></td><td>—</td></tr>
+    <tr><td>1. The Security Checklist</td><td><a href="https://academy.pega.com/topic/security-checklist/v5/in/96211/102701" target="_blank">Topic: The Security Checklist (v5)</a></td><td>10 min</td></tr>
+    <tr><td>2. Security policies</td><td><a href="https://academy.pega.com/topic/security-policies/v6/in/96211/102701" target="_blank">Topic: Security policies (v6)</a></td><td>15 min</td></tr>
+    <tr><td>3. User authentication and authorization</td><td><a href="https://academy.pega.com/topic/user-authentication-and-authorization/v1/in/96211/102701" target="_blank">Topic: User authentication and authorization (v1)</a></td><td>10 min</td></tr>
+    <tr><td>5. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>ひとことでいうと：<b>まず「外の人を防ぐ」と「中の人を管理する」の 2 層を分け、次に 4 つのセキュリティ領域をあてはめ、最後に Checklist で時期ごとに 1 つずつ実施する。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">セキュリティの目標：AIC の 3 要素（1.3）</div>
+      <div class="d">Availability 可用性 · Integrity 完全性 · Confidentiality 機密性。すべてのセキュリティ対策は、最終的にこの 3 つのためにあります。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">第 1 層：Application-level security（2.1）＝ 外の人を防ぐ</div>
+      <div class="d">認証（Authentication、3.2）+ 6 種類のセキュリティポリシー（Password / CAPTCHA / Lockout / Audit / MFA / Operator disablement、2.3）。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">第 2 層：Feature security（2.1）＝ 中の人を管理する</div>
+      <div class="d">認可（Authorization、3.3）：RBAC はロールで、ABAC は属性で、CBAC は顧客のプライバシーの要求で。52 モジュールで RBAC の設定のしかたを扱います。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">実施と追跡：Security Checklist（Topic 1）</div>
+      <div class="d">アプリケーションのバージョンごとにタスクのリストが自動で入り、「開発の始め / 開発中 / デプロイ前」の順に並んでいます。Deployment Manager はそれが完了しているかを見て、本番に出せるかを決めます。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    <b>認証は「あなたは誰か」、認可は「あなたは何ができるか」</b>を管理します。前者は門番が身分証を確かめること、後者は中に入った後に渡されるカードキーでどの部屋が開けられるかです。Pega では前者は Operator ID + パスワード / SSO で、後者はアクセスグループとアクセスロール（52 モジュール）で実現します。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    3 つの Topic の本文はかなりまとまっていて、4 つのセキュリティ領域、6 種類のポリシー、3 つの認可モデルはどれも原文が 1 つずつ説明しているので、補足の枠は少なめです。紫の枠は 2 か所だけ：<b>補足 1</b>（1.4）Security Checklist を Dev Studio のどこから開くか、<b>補足 2</b>（2.3）6 種類のポリシーをどの画面で設定するか。原ページは入口を書いていないので、どちらも Pega Platform の一般的な動きから推測したもので、<b>スクリーンショットで確かめる予定</b>です。原ページの各節の最後にある "Check your knowledge" のインタラクティブな問題は取得できないので、このページの各節の 5 問の確認テストは本文の要点から作ったものです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. The Security Checklist <span class="en">セキュリティのチェックリスト</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Security goals / Security Checklist / Guardrail compliance / Security Checklist tasks
+    <a href="https://academy.pega.com/topic/security-checklist/v5/in/96211/102701" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 セキュリティが不十分だと本番に出せない</h3>
+  <p>原ページの冒頭の 1 文はとても率直です：<b>セキュリティが不十分だと、アプリケーションはそもそもデプロイできないかもしれない</b>。理由は 2 つ：</p>
+  <ul>
+    <li><b>お客さまの側で審査がある。</b>多くのお客さまは、プロジェクトチームがアプリケーションを本番環境に移すことを許す前に、IT のセキュリティチームにアプリケーションのセキュリティを一度審査させます。</li>
+    <li><b>Pega 自身も止める。</b>Security Checklist が完了していないと、<b>Deployment Manager</b> はアプリケーションを本番環境にデプロイさせません。</li>
+  </ul>
+  <p>だからセキュリティは、本番の 1 週間前に考えることではありません。Topic 2 の冒頭も言っています：セキュリティはアプリケーションを作り、設定し始める<b>前</b>から考えるべきです。</p>
+
+  <h3 id="t1-2">1.2 4 つの重要なセキュリティ領域</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">領域</th><th>何を管理するか</th><th style="width:30%">例</th></tr>
+    <tr><td><b>Data Encryption</b><br>データの暗号化</td><td>プラットフォームの機能をそこなわずに、アプリケーションの中の機密データを守ります。暗号化の種類を選んで、<b>パスワード、プロパティ、BLOB</b> の暗号化と復号に使えます。暗号化したデータは、プライバシーポリシー、法規制、契約上の義務を満たしやすくなります。</td><td>社会保障番号、クレジットカード番号、口座番号、住所</td></tr>
+    <tr><td><b>Authentication</b><br>認証</td><td><b>身元が確かめられた</b>ユーザーとシステムだけがアプリケーションにアクセスできるようにします。ユーザーのログイン、プラットフォームが外部のサービスを呼ぶ、外部のサービスがプラットフォームを呼ぶ、の 3 つの方向があります。</td><td>SSO のログイン、ユーザー ID + パスワードの入力、外部の ID プロバイダー</td></tr>
+    <tr><td><b>Authorization</b><br>認可（access control ともいう）</td><td>ログインした<b>後</b>、ユーザーは許されたプラットフォームの機能、画面、データだけに触れられます。RBAC / ABAC / CBAC の 3 種類があり、単独でも組み合わせても使え、いちばん厳しい制御にできます。</td><td>3.3 を参照</td></tr>
+    <tr><td><b>Auditing</b><br>監査（accountability 説明責任ともいう）</td><td>情報システムのセキュリティの程度を体系的に評価し、決められた基準にどれだけ合っているかを見ます。プラットフォームは既定でログインの失敗やパスワードの変更などのセキュリティイベントを追跡します。さらに追跡するイベントや、ルールとデータの変更を選んで追跡することもできます。</td><td>ログインの失敗、パスワードの変更、ルールの変更</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>44 / 50 とのつながり</b>
+    <a href="44.Validating-data.ja.html">44 番</a>の練習で受け取ったクレジットカード番号と有効期限は、まさに Data Encryption が守るべき種類のデータです。<a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50 番</a> Task 3 の CustomerID のプロパティのヘッダーにある "History" タブや、マージのウィザードが記録する「誰が何件のルールをマージしたか」は、Auditing の「ルールの変更を追跡する」の実例です。
+  </div>
+
+  <h3 id="t1-3">1.3 セキュリティの目標：AIC の 3 要素</h3>
+  <p>Pega はセキュリティを<b>お客さまと一緒に負う責任</b>と考えていて、共通の目標はアプリケーションの <b>AIC Triad</b> を守ることです：</p>
+  <div class="two">
+    <div class="card"><h4>Availability 可用性</h4><p><b>権限のある人</b>がシステムやデータにアクセスするときに妨げられないようにします。セキュリティをやりすぎて正当なユーザーが入れないのも失敗です。</p></div>
+    <div class="card"><h4>Integrity 完全性</h4><p><b>権限のない人が</b>システムやデータを<b>変更する</b>ことを防ぎます。</p></div>
+    <div class="card"><h4>Confidentiality 機密性</h4><p><b>権限のない人が</b>システムやデータに<b>アクセスする</b>ことを防ぎます。</p></div>
+    <div class="card"><h4>2 つの文にまとめると</h4><p>外の人は入れず、変えられない。中の人は仕事に必要な分の機能とデータだけを受け取り、それ以上は渡さない。後半はいわゆる「最小権限」の考え方です。</p></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">業界ではふつう CIA triad と呼びますが、Pega の原文は A、I、C の順に AIC と書いています。3 文字の意味は同じです。</p>
+
+  <h3 id="t1-4">1.4 Security Checklist とは何か</h3>
+  <p><b>Security Checklist</b> は、Pega Platform がお客さまのアプリケーションとシステムを<b>堅牢化（harden）</b>するのを助ける重要な機能です：</p>
+  <ul>
+    <li><b>自動で入る。</b>プラットフォームはアプリケーションの<b>バージョンごとに</b> <b>application guideline Rule</b> のインスタンスを自動で入れます。その中身が Checklist のタスクで、完了の状況を追跡するのに使います。</li>
+    <li><b>責任の分担をはっきりさせる。</b>あなたの責任と Pega の先進的なやり方を並べて示し、あなたの<b>デプロイのモデル</b>と<b>エンドユーザーの像</b>に応じて重要なタスクに印を付けます。</li>
+    <li><b>時期をはっきりさせる。</b>各タスクに、いつやるかが書いてあります：開発の始め、開発のあいだ、デプロイの前。時期を正しく決めれば、高くつく手戻りや後からのテストのやり直しを避けられます。</li>
+    <li><b>追跡できる。</b>各項目の状態と全体の完了度が見え、進み具合がひと目でわかります。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：Security Checklist をどこで開くか（スクリーンショットで確かめる予定）</b>
+    原ページは入口を書いていません。Pega Platform の一般的な動きでは、Dev Studio の上の <b>Configure</b> メニューの中の、アプリケーション / セキュリティに関するサブメニューのまとまりの下にあり、名前はそのまま Security Checklist です。開くとタスクの表で、1 行に 1 つのタスクがあり、完了の状態に印を付けられます。具体的なメニューのパスはインスタンスで確かめてください。
+  </div>
+
+  <h3 id="t1-5">1.5 いちばん大事なこと：Guardrail を守る</h3>
+  <p>原文によると、どの Pega アプリケーションでも<b>いちばん大事</b>なセキュリティの要件は <b>guardrail に従い続けること</b>です。理由は：独自のコードを使うと、プラットフォームのセキュリティ機能が<b>うまく効かないことがある</b>からです。だから：</p>
+  <ul>
+    <li>プラットフォームに<b>組み込まれたセキュリティ設定の機能</b>でアプリケーションを守ります。</li>
+    <li>セキュリティの専門家でない開発者が書いた独自のコードに頼らないようにします。</li>
+  </ul>
+  <div class="box tip">
+    <b>01 / 26 とのつながり</b>
+    <a href="01.Low-code-defined.ja.html">01 番</a>はローコードの「コードを書く代わりに設定する」を、<a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26 番</a>はプラットフォームに付いている部品の再利用を扱いました。ここでは同じ原則のセキュリティ版の理由が示されています：自分で書いたコードは保守しにくいだけでなく、プラットフォームのセキュリティの仕組みを迂回してしまうことがあります。
+  </div>
+
+  <h3 id="t1-6">1.6 タスクは時期ごとに整理され、全部やるわけではない</h3>
+  <p>Checklist のタスクは<b>いつやるか</b>と<b>どのセキュリティ領域に属するか</b>で整理されています。領域には、監視（monitoring）、認証、認可、監査、本番環境のテストがあります。タスクを見る前に、まずはっきりさせておくこと：アプリケーションの性質、どのプラットフォームの機能を使っているか、どうデプロイするか、誰に向けてデプロイするか。</p>
+  <ul>
+    <li><b>すべてのタスクがすべてのアプリケーションやバージョンにあてはまるわけではない。</b>どの機能を使っているか、どれだけカスタマイズしたか、アプリケーションでどれだけの機密データが生まれ保存されるか、などによります。</li>
+    <li><b>Pega Cloud のお客さまは一部が自動で済む。</b>デプロイ環境を守る手順の一部はサービス契約に沿って Pega が行っているので、飛ばせます。</li>
+    <li><b>一般に公開するアプリケーションは特に注意する。</b>セキュリティは公開アプリケーションの特別な考慮点の 1 つで、原文は別の記事 Basic requirements for deploying public-facing applications を示しています。</li>
+  </ul>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Security Checklist が完了していないと、デプロイにどんな影響がありますか？</summary>
+    <div class="ans"><b>Deployment Manager</b> がアプリケーションを本番環境にデプロイさせません。さらに、多くのお客さまは IT のセキュリティチームの審査を通ってはじめて本番に出すことを許します。</div></details>
+  <details class="quiz"><summary>Q2. 4 つの重要なセキュリティ領域はそれぞれ何ですか？ 1 文ずつで説明してください。</summary>
+    <div class="ans"><b>Data Encryption</b>：機密データ（パスワード、プロパティ、BLOB）を守る。<b>Authentication</b>：身元が確かめられたユーザーとシステムだけを入れる。<b>Authorization</b>：入った後は許された機能とデータだけに触れられる。<b>Auditing</b>：セキュリティイベントとルール / データの変更を追跡し、セキュリティの程度を評価する。</div></details>
+  <details class="quiz"><summary>Q3. AIC の 3 要素のうち、「正当なユーザーのログインが遅くなる、入れない」に反しているのはどれですか？</summary>
+    <div class="ans"><b>Availability（可用性）</b>：権限のある人がシステムやデータにアクセスするときに妨げられないことを求めています。</div></details>
+  <details class="quiz"><summary>Q4. Security Checklist はどのようにアプリケーションに「現れる」のですか？</summary>
+    <div class="ans">プラットフォームがアプリケーションの<b>バージョンごとに自動で</b> application guideline Rule のインスタンスを入れます。その中に Checklist のタスクがあり、完了の状況を追跡するのに使います。手で作る必要はありません。</div></details>
+  <details class="quiz"><summary>Q5. 原文によると、どの Pega アプリケーションでもいちばん大事なセキュリティの要件は何ですか？ なぜですか？</summary>
+    <div class="ans"><b>guardrail に従い続けること</b>です。独自のコードではプラットフォームのセキュリティ機能が効かないことがあるので、組み込みのセキュリティ設定の機能を使い、セキュリティの専門家でない人が書いた独自のコードに頼らないようにします。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Security policies <span class="en">セキュリティポリシー</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 15 分 · 原ページの小見出し：Security policies / Application security configuration on Pega Platform / Multi-factor Authentication policies
+    <a href="https://academy.pega.com/topic/security-policies/v6/in/96211/102701" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 2 層のセキュリティ：外の人を防ぐ vs 中の人を管理する</h3>
+  <p>アプリケーションのセキュリティを考える時期は<b>早く</b>：作り始め、設定し始める前です。管理するセキュリティは 2 種類あります：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Application-level security アプリケーションレベルのセキュリティ</h4>
+      <p>アプリケーションに<b>外の人や権限のないユーザー</b>が入らないように守ります。やること：権限のないユーザーが入りこんだりデータを盗んだりするリスクを下げる。アクセスが必要な権限のあるユーザーが誰かを見きわめる。パスワードと認証のポリシーを作る。第三者のセキュリティツールや多要素認証などを使えます。目標は、権限のない人がアプリケーションに入りこむ、読む、そのほかの方法でアクセスすることを<b>できなくする</b>ことです。</p>
+    </div>
+    <div class="card">
+      <h4>Feature security 機能レベルのセキュリティ</h4>
+      <p><b>権限のあるユーザー</b>がどのケースタイプ、機能、データに触れられるかを決めます。やること：各ケースタイプで見きわめた <b>Persona</b> ごとにセキュリティのロールを設定し、必要な機能を渡す。見るべきでない機能やデータが見えないようにする。RBAC、ABAC、CBAC を設計する。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>03 モジュールとのつながり</b>
+    Feature security の「各ケースタイプで見きわめたペルソナごとにセキュリティのロールを設定する」という 1 文は、<a href="03.Inviting-users-to-an-application.ja.html#t1-2">03 の 1.2</a>（ペルソナとは何か）と <a href="03.Inviting-users-to-an-application.ja.html#t1-7">1.7</a>（どのペルソナの後ろにも 1 つの Role がある）をつないでいます。03 ではペルソナは「どの画面が見えるか」を管理すると扱いましたが、ここでは「何ができるか」も管理することが加わります。
+  </div>
+
+  <h3 id="t2-2">2.2 Payroll の例：誰が何を見られるかを先に書く</h3>
+  <p>原ページは給与のアプリケーションを使って、feature security が要件からどう出てくるかを説明しています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">ロール</th><th>給与の履歴を見る</th><th style="width:26%">給与の基準を変える</th></tr>
+    <tr><td>ふつうのマネージャー</td><td><b>直属の部下</b>の分だけ見られる。同じ階層やほかの社員の分は見られない</td><td>手で変えることは<b>できない</b></td></tr>
+    <tr><td>給与のマネージャー、CFO</td><td><b>全社員</b>の分を見られる</td><td>変えることが<b>できる</b></td></tr>
+  </table>
+  </div>
+  <p>原文のアドバイス：「マネージャー」のユーザーストーリーを書くときに、マネージャーが給与のどの機能に<b>触れられ、触れられないか</b>をはっきり考えておくこと。この表を要件の段階で書いておけば、後で権限を設定するときは表のとおりに埋めるだけです。</p>
+  <p style="color:var(--muted);font-size:14px">この例の「直属の部下の分だけ見られる」は<b>データの属性</b>（社員の上司が誰か）で絞るもので、典型的な ABAC です。「給与のマネージャーは変えられ、ふつうのマネージャーは変えられない」は<b>ロール</b>によるもので、典型的な RBAC です。原文は名前を挙げていませんが、ちょうど 3.3 の 2 つのモデルにあたります。</p>
+
+  <h3 id="t2-3">2.3 6 種類のセキュリティポリシー</h3>
+  <p>権限のないアクセスを制限する方法の 1 つが、次のポリシーを設定することです。どれも 2.1 の<b>アプリケーションレベルのセキュリティ</b>に属します：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">ポリシー</th><th style="width:26%">何を管理するか</th><th>設定できる内容</th></tr>
+    <tr><td><b>Password</b></td><td>パスワードの強さ</td><td>Password policies の区：長さ、複雑さ、推測されやすさの要件。</td></tr>
+    <tr><td><b>CAPTCHA</b></td><td>パスワードを入れているのが人かどうかを確かめる</td><td>CAPTCHA policies の区：既定の実装か独自の実装を使う。最初のログインから CAPTCHA を求める。ログインに失敗した後に CAPTCHA を出す確率。</td></tr>
+    <tr><td><b>Lockout</b></td><td>パスワードをまちがえた後にシステムがどう反応するか</td><td>Lockout policies の区：「ロックアウトのペナルティ」を有効にする / しないの 2 つのモードがあり、2.4 を参照。</td></tr>
+    <tr><td><b>Audit</b></td><td>セキュリティの問題をシステムのログにどれだけ詳しく書くか</td><td>Audit policies の区：ログインの試みをどれだけ詳しく記録するか。</td></tr>
+    <tr><td><b>Multi-factor authentication</b></td><td>身元を証明するために複数の証拠をユーザーに求める</td><td>Multi-factor authentication policies (using one-time password) の区：メールかショートメッセージでワンタイムパスワードを送り、ユーザーが決められた時間内に入力してはじめてログインが終わる。</td></tr>
+    <tr><td><b>Operator disablement</b></td><td>どれだけ使われないとユーザーを無効にするか</td><td>Operator disablement policy の区：決めた日数続けて使われないと自動で無効にする。アクセスを残す必要がある人は、その operator ID のレコードを <b>Exclusion list of operator IDs</b> に加える。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">各ポリシーの具体的な設定と値の範囲（最小値、最大値）について、原文は別の文書 Security policies settings を示しています。</p>
+  <div class="box extra">
+    <b>補足 2：この 6 種類のポリシーをどこで設定するか（スクリーンショットで確かめる予定）</b>
+    原文は "Use the Password policies section" のような言い方をしているので、6 種類のポリシーは<b>同じ 1 つの画面の 6 つの区</b>だとわかります。Pega Platform の一般的な動きでは、この画面は Security Policies という名前で、Dev Studio の上の Configure メニューの Org &amp; Security の下にあり、52 モジュールで扱う Access Manager と同じまとまりに入っています。画面の上にはふつう、これらのポリシーを有効にする全体のスイッチがあります。インスタンスで確かめてください。
+  </div>
+
+  <h3 id="t2-4">2.4 Lockout ポリシーの 2 つのモード</h3>
+  <div class="two">
+    <div class="card">
+      <h4>ロックアウトのペナルティ（lockout penalty）を有効にする</h4>
+      <p>① ログイン失敗の回数のしきい値を決める。② 最初のロックアウトのペナルティの長さ（秒）を決め、<b>失敗をくり返すと自動で</b>ペナルティの時間が<b>長くなる</b>。③ 決めた分数のあいだのログイン失敗のログを残す。ポイントは「しばらく待ってから試す、しかも試すほど長くなる」です。</p>
+    </div>
+    <div class="card">
+      <h4>ロックアウトのペナルティを有効にしない</h4>
+      <p>① 許すログイン失敗の回数を決め、超えたら<b>アカウントをロック</b>する。② アカウントをロックする長さ（分）を決める。ポイントは「決めた回数まちがえたら、しばらくロックする」です。</p>
+    </div>
+  </div>
+  <p>どちらのモードも総当たりの攻撃を遅らせるためのものです：攻撃者が 1 秒に何千ものパスワードを試せないようにします。</p>
+
+  <h3 id="t2-5">2.5 多要素認証の 3 種類の要素</h3>
+  <p>パスワードはユーザーを認証する方法の 1 つにすぎません。多要素認証をオンにすると、ユーザーは<b>複数の証拠</b>を出してはじめて入れます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">要素</th><th>意味</th><th style="width:30%">例</th></tr>
+    <tr><td><b>Knowledge</b> 知識</td><td>ユーザーだけが<b>知っている</b>もの</td><td>パスワード</td></tr>
+    <tr><td><b>Possession</b> 所有</td><td>ユーザーだけが<b>持っている</b>もの</td><td>本人だけの携帯電話番号（ワンタイムパスワードを受け取る）</td></tr>
+    <tr><td><b>Being</b> 生体</td><td>ユーザー<b>自身にそなわった</b>特徴</td><td>指紋</td></tr>
+  </table>
+  </div>
+  <p><b>二要素認証（two-factor）は多要素認証の一部</b>です：ログインのときに 2 つの証拠を出します。2.3 の Pega の MFA ポリシーは「パスワード + メール / ショートメッセージのワンタイムパスワード」を使うので、Knowledge + Possession の二要素です。</p>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Application-level security と Feature security はそれぞれ何を管理しますか？</summary>
+    <div class="ans">アプリケーションレベルのセキュリティは<b>外の人</b>を防ぎます：権限のない人がアプリケーションに入る、読む、アクセスすることを許しません（パスワード、認証のポリシー、MFA など）。機能レベルのセキュリティは<b>中の人</b>を管理します：権限のあるユーザーがどのケースタイプ、機能、データに触れられるかを決めます（ペルソナにロールを設定し、RBAC / ABAC / CBAC を設計する）。</div></details>
+  <details class="quiz"><summary>Q2. 90 日続けてログインしていないアカウントを自動で無効にしたいが、長く出張しているあるコンサルタントは残したい。どのポリシーをどう設定しますか？</summary>
+    <div class="ans"><b>Operator disablement</b> ポリシーです：使われない日数を 90 にし、そのコンサルタントの operator ID のレコードを <b>Exclusion list of operator IDs</b> に加えます。</div></details>
+  <details class="quiz"><summary>Q3. ロックアウトのペナルティを有効にしているとき、攻撃者がパスワードをくり返しまちがえると何が起きますか？</summary>
+    <div class="ans">しきい値に達するたびに、ペナルティの時間を待たないと次を試せません。しかも<b>失敗をくり返すと自動で</b>ペナルティの時間が<b>長くなり</b>ます。</div></details>
+  <details class="quiz"><summary>Q4. パスワード + 指紋はどの 2 種類の要素ですか？ これは二要素ですか、多要素ですか？</summary>
+    <div class="ans">パスワードは <b>Knowledge</b>、指紋は <b>Being</b> です。2 つの証拠を出すのは<b>二要素</b>認証で、二要素そのものが多要素認証の一部なので、どちらの言い方も正しいです。</div></details>
+  <details class="quiz"><summary>Q5. Payroll の例の「マネージャーは直属の部下の給与の履歴だけ見られる」は、どの層のセキュリティですか？</summary>
+    <div class="ans"><b>Feature security（機能レベルのセキュリティ）</b>です：マネージャーはすでに権限のあるユーザーで、問題はどのデータを見られるかです。外の人を防ぐアプリケーションレベルのセキュリティではありません。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. User authentication and authorization <span class="en">ユーザーの認証と認可</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 10 分 · 原ページの小見出し：Authentication / Authorization
+    <a href="https://academy.pega.com/topic/user-authentication-and-authorization/v1/in/96211/102701" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 2 つの関門：あなたは誰か vs 何ができるか</h3>
+  <p>アプリケーションへのアクセスを管理する目標も、やはり 1.3 の可用性、完全性、機密性を守ることです。Pega のアクセスの機能は<b>柔軟で層になって</b>います：まず決まったユーザーだけが入れるようにし、入った後は決まったタスクだけができるようにします。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Authentication 認証</div><div class="who">最初の防衛線：あなたは誰か</div><ul><li>Operator ID（ふつうはメールアドレス）+ パスワード</li><li>または SSO：SAML 2.0 / OpenID Connect / token</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Authorization 認可</div><div class="who">入った後：あなたは何ができるか</div><ul><li>RBAC / ABAC / CBAC</li><li>実行時のデータと動作、設計時のルールとツール</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">ユーザーが仕事を始める</div><div class="who">許されたものだけが見え、できる</div><ul><li>52 モジュール：アクセスグループ / アクセスロールで ② をどう実現するか</li></ul></div>
+  </div>
+
+  <h3 id="t3-2">3.2 認証：パスワードから SSO まで</h3>
+  <ul>
+    <li><b>認証は最初の防衛線</b>で、<b>誰が</b>アプリケーションにアクセスできるかを決めます。身元が確かめられたユーザーとシステムだけが、アプリケーション、Web ページ、API、データにアクセスできるようにします。</li>
+    <li><b>3 つの方向</b>：ユーザーの資格情報を確かめる、プラットフォームが外部のサービスを呼ぶ、外部のサービスがプラットフォームを呼ぶ（1.2 の Authentication の行と同じ）。</li>
+    <li><b>いちばん基本の資格情報</b>：<b>Operator ID</b>（ふつうはユーザーのメールアドレス）+ その人だけのパスワード。システムが先に資格情報を認証してはじめて、ユーザーはアプリケーションに入れます。</li>
+    <li><b>もっと強い認証サービス</b>：組織のセキュリティの要件に応じて、<b>SAML 2.0、OpenID Connect、token の資格情報</b>で<b>シングルサインオン（SSO）</b>を実現できます。SSO は、ユーザーが複数のシステムのあいだで何度も資格情報を入れる手間を減らします。</li>
+    <li><b>認証サービスのルール</b>：authentication service Rule で多要素認証のようなポリシーを設定し、セキュリティを高めます。</li>
+  </ul>
+  <div class="box tip">
+    <b>03 モジュール、53 番の Challenge とのつながり</b>
+    このルートのどの Challenge でもログインに使う <code>author@gogoroad</code> / <code>pega123!</code> は、Operator ID とパスワードの組で、いちばん基本の認証のやり方です。<a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6</a> でユーザーを招待するときに入れたメールアドレスは、その人の将来の Operator ID です。<a href="53.Managing-application-access-through-Personas.ja.html">53 番</a>では 2 つめのアカウント <code>user@gogoroad</code> でログインして権限を確かめます。認証は通り、認可で止められるので、2 つの関門の違いがちょうど表れます。
+  </div>
+
+  <h3 id="t3-3">3.3 認可：補い合う 3 つのモデル</h3>
+  <p><b>認証は誰が入れるかを、認可は入った後に何ができるかを管理します。</b>認可のモデルは、アプリケーションの具体的な機能へのユーザーのアクセス権を決めます。Pega は<b>補い合う</b> 3 つのモデルを用意しています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">モデル</th><th>どう決めるか</th><th style="width:30%">どんなときに思い出すか</th></tr>
+    <tr><td><b>RBAC</b><br>Role-based access control</td><td>ユーザーを<b>ロール</b>にまとめ、ロールごとに適切な権限を割り当てます。</td><td>「マネージャーは承認でき、社員は承認できない」のような職務で分ける要件。52 モジュールも 53 番の Challenge もこれです。</td></tr>
+    <tr><td><b>ABAC</b><br>Attribute-based access control</td><td><b>対象</b>（ケース、フィールド、文書）の特徴と<b>要求する人</b>の属性を比べて、アクセスできるかを決めます。</td><td>「自分の部署のケースだけ見られる」「直属の部下の給与だけ見られる」のようなデータの中身で分ける要件。</td></tr>
+    <tr><td><b>CBAC</b><br>Client-based access control</td><td><b>顧客</b>が自分の個人データを見る、更新する、削除する要求を追跡し処理します。プラットフォームが各アプリケーションに保存している顧客のデータが対象です。</td><td>EU の <b>GDPR</b> や似た法規制が求める「顧客は自分のデータを見る / 削除する権利がある」。</td></tr>
+  </table>
+  </div>
+  <p>1.2 で触れたように、3 つのモデルは単独でも組み合わせても使え、いちばん厳しい制御にできます。</p>
+
+  <h3 id="t3-4">3.4 認可が管理するのは実行時か設計時か</h3>
+  <p>両方です。原文は 2 組の例を挙げています：</p>
+  <div class="two">
+    <div class="card"><h4>実行時（runtime）</h4><p>ユーザーがデータを見ることや、ある動作をすることを制限します。例：ふつうのユーザーはケースを開けるが変えられない、またはあるケースタイプがまったく見えない（53 番がこれです）。</p></div>
+    <div class="card"><h4>設計時（design time）</h4><p>誰がルールを作成、更新、削除できるか、または誰がある開発ツール、たとえば <b>Tracer</b> を使えるかを制限します。例：業務のユーザーは App Studio に入って見られるが、ルールは変えられない。</p></div>
+  </div>
+  <div class="box tip">
+    <b>41 モジュールとのつながり</b>
+    <a href="41.Creating-and-setting-application-variables.ja.html#t1-5">41 の 1.5</a> の表：Administrators は Configuration settings を読み書き・削除でき、Users は読むだけ、Managers は Set には書けるが個々の setting は読むだけ。これはそのまま使える RBAC の例で、設計時と実行時のあいだにある種類の権限でもあります。このページの 3.3 がそれに名前を付けました。
+  </div>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. authentication と authorization を 1 文で区別してください。</summary>
+    <div class="ans"><b>Authentication は「あなたは誰か、入れるかどうか」</b>を、<b>Authorization は「入った後に何ができるか」</b>を管理します。</div></details>
+  <details class="quiz"><summary>Q2. Pega でいちばん基本のユーザーの資格情報は何ですか？ もっと強い認証にはどんな方法がありますか？</summary>
+    <div class="ans"><b>Operator ID</b>（ふつうはメールアドレス）+ その人だけのパスワードです。もっと強い方法には、<b>SAML 2.0、OpenID Connect、token の資格情報</b>による SSO と、authentication service Rule で設定する多要素認証があります。</div></details>
+  <details class="quiz"><summary>Q3. 「営業は自分が担当する地域の顧客のケースだけ見られる」に向いているのはどの認可のモデルですか？</summary>
+    <div class="ans"><b>ABAC</b> です：ケースの属性（地域）と要求する人の属性（担当地域）を比べる必要があります。ロールだけ（みんな「営業」）では分けられません。</div></details>
+  <details class="quiz"><summary>Q4. 顧客が GDPR にもとづいて、システムにある自分の個人データをすべて削除するよう求めました。どのモデルにあたりますか？</summary>
+    <div class="ans"><b>CBAC（client-based access control）</b>です：顧客が自分の個人データを見る、更新する、削除する要求を追跡し処理します。</div></details>
+  <details class="quiz"><summary>Q5. 「上級の開発者だけが Tracer を使える」は実行時の認可ですか、設計時の認可ですか？</summary>
+    <div class="ans"><b>設計時</b>です。原文は「誰がある開発ツール（Tracer など）を使えるか」と「誰がルールを作成 / 更新 / 削除できるか」を設計時の認可として挙げています。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Security Checklist</td><td>セキュリティのチェックリスト</td><td>アプリケーションのバージョンごとに自動で入るセキュリティのタスクのリストで、時期の順に並び、完了度を追跡する。</td></tr>
+    <tr><td>Deployment Manager</td><td>デプロイマネージャー</td><td>Checklist が完了していないと、アプリケーションが本番に出るのを止める。</td></tr>
+    <tr><td>Application guideline Rule</td><td>アプリケーションのガイドラインのルール</td><td>Checklist のタスクを入れておくルールのインスタンス。</td></tr>
+    <tr><td>AIC Triad</td><td>AIC の 3 要素</td><td>Availability 可用性 / Integrity 完全性 / Confidentiality 機密性。</td></tr>
+    <tr><td>Guardrail compliance</td><td>ガードレールへの準拠</td><td>いちばん大事なセキュリティの要件：組み込みのセキュリティ機能を使い、独自のコードに頼らない。</td></tr>
+    <tr><td>Data Encryption</td><td>データの暗号化</td><td>パスワード、プロパティ、BLOB を暗号化・復号する。</td></tr>
+    <tr><td>Authentication</td><td>認証</td><td>あなたは誰か：Operator ID + パスワード、SSO、外部の ID プロバイダー。</td></tr>
+    <tr><td>Authorization / Access control</td><td>認可 / アクセス制御</td><td>あなたは何ができるか：RBAC、ABAC、CBAC。</td></tr>
+    <tr><td>Auditing / Accountability</td><td>監査 / 説明責任</td><td>セキュリティイベントとルール、データの変更を追跡する。</td></tr>
+    <tr><td>Application-level security</td><td>アプリケーションレベルのセキュリティ</td><td>外の人を防ぐ：パスワード、認証、MFA などのポリシー。</td></tr>
+    <tr><td>Feature security</td><td>機能レベルのセキュリティ</td><td>中の人を管理する：権限のあるユーザーがどのケースタイプ、機能、データに触れられるか。</td></tr>
+    <tr><td>Password / CAPTCHA / Lockout / Audit / MFA / Operator disablement</td><td>6 種類のセキュリティポリシー</td><td>同じ画面の 6 つの区で、どれもアプリケーションレベルのセキュリティに属する。</td></tr>
+    <tr><td>Knowledge / Possession / Being</td><td>知識 / 所有 / 生体</td><td>多要素認証の 3 種類の要素。</td></tr>
+    <tr><td>SSO · SAML 2.0 · OpenID Connect</td><td>シングルサインオン</td><td>1 回のログインで複数のシステムにアクセスする認証のやり方。</td></tr>
+    <tr><td>RBAC / ABAC / CBAC</td><td>ロール / 属性 / 顧客にもとづくアクセス制御</td><td>補い合う 3 つの認可のモデル。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Authentication vs Authorization</h4><p>前者は門番が身分証を確かめること（誰が入れるか）、後者はカードキーでどの部屋が開くか（入って何ができるか）。53 番で user@gogoroad でログインには成功したのに New Vendor が開けないのは、認証は通り、認可で止められたということです。</p></div>
+    <div class="card"><h4>Application-level vs Feature security</h4><p>前者は外の人を防ぐ（6 種類のポリシーはすべてこの層）。後者は中の人を管理する（ペルソナ、ロール、RBAC）。「パスワードをまちがえたアカウントをロックする」は前者、「マネージャーは給与を変えられない」は後者です。</p></div>
+    <div class="card"><h4>RBAC vs ABAC</h4><p>RBAC は<b>あなたがどのロールか</b>を見ます。ABAC は<b>このデータとあなたの属性が合っているか</b>を見ます。「マネージャーは承認できる」は RBAC、「自分の部署の分だけ承認できる」は ABAC です。</p></div>
+    <div class="card"><h4>Auditing（領域）vs Audit policy（ポリシー）</h4><p>Auditing は 4 大セキュリティ領域の 1 つで、範囲が広い（セキュリティイベント、ルールの変更、データの変更）。Audit policy は 6 種類のポリシーの 1 つで、「ログインの試みをログにどれだけ詳しく書くか」だけを管理します。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で、場面を<b>ネット銀行</b>に変えて作った問題です。まず自分で答えてから答えを開いてください。</p>
+  <details class="quiz"><summary>1. 銀行のプロジェクトは来週本番に出す予定ですが、セキュリティチームが Security Checklist にまだ印の付いていない項目がいくつかあると気づきました。何が起きますか？</summary>
+    <div class="ans">Deployment Manager がアプリケーションを本番環境にデプロイさせません。さらに、お客さまの IT のセキュリティチームもふつうは通しません。Checklist の時期の指定に沿って残りを終わらせるべきです（本来、これらのタスクは開発の早い段階でやるものです）。</div></details>
+  <details class="quiz"><summary>2. 顧客の口座番号とカード番号をデータベースの中で読めないようにする必要があります。4 大領域のどれにあたりますか？</summary>
+    <div class="ans"><b>Data Encryption（データの暗号化）</b>です：パスワード、プロパティ、BLOB を暗号化・復号し、プライバシーと法規制の要件を満たします。</div></details>
+  <details class="quiz"><summary>3. 誰かが 1 分のあいだに同じアカウントに 500 のパスワードを試しました。どの 2 つのポリシーで一緒に防げますか？</summary>
+    <div class="ans"><b>Lockout</b>（決めた回数まちがえたらロックする、または待つ時間を長くする）と <b>CAPTCHA</b>（ログインに失敗した後、人かどうかを確かめる）です。さらに <b>MFA</b> を加えれば、パスワードを当てられても入れません。</div></details>
+  <details class="quiz"><summary>4. 銀行は社員に会社の統一の ID でログインさせ、Pega のパスワードを別に設けないことを求めています。何で実現しますか？</summary>
+    <div class="ans"><b>SSO</b> を使い、<b>SAML 2.0</b> か <b>OpenID Connect</b> で会社の ID プロバイダーにつなぎます。これは認証（authentication）にあたります。</div></details>
+  <details class="quiz"><summary>5. 「窓口の係は口座を開けるが高額のローンは承認できず、ローンのマネージャーは承認できる」は、どの層のセキュリティで、どのモデルですか？</summary>
+    <div class="ans">機能レベルのセキュリティ（feature security）で、<b>RBAC</b> です：職務のロールで権限を分けています。</div></details>
+  <details class="quiz"><summary>6. ある開発者が「独自の Java で権限を確かめるほうが、プラットフォームに付いているものより柔軟だ」と言いました。このモジュールにしたがうと、どう答えるべきですか？</summary>
+    <div class="ans">いちばん大事なセキュリティの要件は <b>guardrail に従い続けること</b>です。独自のコードではプラットフォームのセキュリティ機能が効かないことがあるので、組み込みのセキュリティ設定の機能（RBAC / ABAC など）を使い、セキュリティの専門家でない人が書いた独自のコードに頼らないようにします。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されるおすすめの Challenge は <b>"Configuring security policies v7"</b> ですが、このルート（System Architect v8）の表で 51、52 の後にある Challenge は <b><a href="53.Managing-application-access-through-Personas.ja.html">53. "Managing application access through Personas"</a></b> で、52 モジュールの RBAC を試すもので、このモジュールの 6 種類のポリシーは試しません。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>ルートの前の項目</b>：<a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. Challenge "Using Data Pages and Rules in branches"</a>。データのまとまりが終わり、ここからセキュリティに移ります。</li>
+    <li><b>ルートの次の項目</b>：<a href="52.Managing-application-access.ja.html">52. Module "Managing application access"</a>（今回一緒に作成）。このページの 3.3 の RBAC を、アクセスグループ、アクセスロール、ARO、Access Deny に広げます。続いて <a href="53.Managing-application-access-through-Personas.ja.html">53. Challenge</a> です。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="03.Inviting-users-to-an-application.ja.html#t1-2">03 の 1.2 / 1.6 / 1.7</a>（ペルソナ、ユーザーの招待、ペルソナと Role。このページの 2.1 の feature security の出発点）、
+      <a href="41.Creating-and-setting-application-variables.ja.html#t1-5">41 の 1.5</a>（Configuration settings の既定の RBAC の表）、
+      <a href="01.Low-code-defined.ja.html">01. Low-code defined</a>（コードを書く代わりに設定する。1.5 の guardrail の出発点）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールは概念の問題がとくに多いところです。ページを閉じて 3 組の「対」が言えれば十分です：<b>認証 vs 認可</b>、<b>アプリケーションレベル vs 機能レベル</b>、<b>RBAC vs ABAC</b>。さらに 6 種類のポリシーと MFA の 3 種類の要素を数え上げられれば OK です。それから 52 に進み、認可をアクセスグループに落としこみましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Application security」モジュール (v6) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

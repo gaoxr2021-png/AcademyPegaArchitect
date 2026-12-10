@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Managing application access</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Managing application access</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="52.Managing-application-access.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Application access</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Persona 与 Role：业务画像 vs 任务权限</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 每个 Role 带一个默认界面</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 RBAC 与两个前提</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Access Role 与 Access Group</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 多个 Role 冲突时：取最宽松</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li><a href="#t2">2. Access control</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 两个入口：Persona access 页 vs Access Manager</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 背后的两种记录：ARO 与 Access Deny</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Persona access 页面</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Access Manager</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Production level：0 到 5</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Managing application access</h1>
+  <div class="cn">管理应用访问 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">约 25 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Security</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="51.Application-security.html">51 模块</a>把授权分成 RBAC、ABAC、CBAC 三种。本模块只讲 <b>RBAC（基于角色的访问控制）</b>在 Pega 里怎么落地：用户靠 <b>Operator ID</b> 进门，靠 <b>Access Group</b> 拿到一组 <b>Access Role</b>，每个 Role 对每类 Case 有一组"能开、能改、能跑报表……"的开关。开关在哪里拨，有 App Studio 的 <b>Persona access 页面</b>和 Dev Studio 的 <b>Access Manager</b> 两个入口。<a href="53.Managing-application-access-through-Personas.html">53 号 Challenge</a> 就是在前一个入口上拨四个开关。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>解释 Access Group 在管理用户对应用的访问中扮演什么角色。</li>
+    <li>用 Persona access 页面和 Access Manager 管理 Pega 应用的基于角色的安全。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/managing-application-access/v7/in/96211" target="_blank">Module: Managing application access (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Application access</td><td><a href="https://academy.pega.com/topic/application-access/v6/in/96211/73731" target="_blank">Topic: Application access (v6)</a></td><td>10 min</td></tr>
+    <tr><td>2. Access control</td><td><a href="https://academy.pega.com/topic/access-control/v5/in/96211/73731" target="_blank">Topic: Access control (v5)</a></td><td>10 min</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一句话主线：<b>Operator ID 管认证；Access Group 挂 Access Role 管授权；每个 Role 对每个类有一条 ARO 记着开关；Access Deny 是额外的一把锁。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Operator ID（用户，1.3）</div>
+      <div class="d">登录凭据，负责<b>认证</b>。每个 Operator 属于一个或多个 Access Group。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Access Group（1.4）＝ App Studio 里的 Persona / 角色</div>
+      <div class="d">一组权限，指向某个应用，引用一个或多个 Access Role。多个 Role 冲突时取<b>最宽松</b>的（1.5）。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Access Role（1.4）</div>
+      <div class="d">按岗位给用户分类（User、Manager……）。对每个类（Case Type）有一组权限。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Access of Role to Object（ARO）· Access Deny（2.2）</div>
+      <div class="d">ARO：这个 Role 对这个类能 Open / Modify / Delete / Run reports……，值是 0 到 5 或一个 Access When 条件（2.5）。Access Deny：显式拒绝，覆盖 ARO。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 03 模块的衔接</b>
+    <a href="03.Inviting-users-to-an-application.html#t1-7">03 的 1.7</a> 说"Persona 是壳，Role 是芯"，补充框里还列了"Persona 在 Dev Studio 对应 Access Group、Role 对应 Access Role"。本模块就是把那个补充框展开成正文：原文明说 <b>Dev Studio 里的 Access Group 对应 App Studio 里给用户分配的角色</b>。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    两个 Topic 各有两三张交互图（点 + 图标、拖竖线）抓不到，按平台一般行为补写了三处紫色框：<b>补充一</b>（1.2）healthcare 例子里的几个角色和各自的默认界面；<b>补充二</b>（1.3）Operator ID 记录上和认证有关的几项；<b>补充三</b>（2.3 / 2.4）Persona access 页面和 Access Manager 的界面构成。2.3 的入口和勾选项已经用 53 号 Challenge 抓到的官方文档 Configuring access options for a Persona 核实，写进了正文；界面布局仍<b>待截图核实</b>。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application access <span class="en">应用访问</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Application access / The role-based access control model / Access Roles and Access Groups
+    <a href="https://academy.pega.com/topic/application-access/v6/in/96211/73731" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 Persona 与 Role：业务画像 vs 任务权限</h3>
+  <div class="two">
+    <div class="card"><h4>Persona</h4><p>从<b>业务结果</b>的角度定义用户和应用的关系："这类人来应用是为了达成什么"。</p></div>
+    <div class="card"><h4>Role 角色</h4><p>从<b>具体任务</b>的角度定义用户怎么和应用交互。Role 决定用户在应用里<b>能做什么、不能做什么</b>。把用户分配到某个 Role，他才能在 Case 处理中干自己的活。</p></div>
+  </div>
+  <p>原页面的例子：医疗应用里，<b>病人和医生</b>要做完全不同的事。给两者定义不同的 Role，每个用户才能看到正确的界面、用到该用的功能。</p>
+
+  <h3 id="t1-2">1.2 每个 Role 带一个默认界面</h3>
+  <p>每个 Role 有一个<b>默认的 Channel interface</b>，决定用户登录后看到哪个屏幕。Channel interface 也叫<b>用户界面</b>。Role 可以关联两类 Channel：</p>
+  <ul>
+    <li><b>Studio Channel</b>：App Studio、Admin Studio、Dev Studio（给开发和管理人员）。</li>
+    <li><b>Channel interface</b>：Work Portal，或者应用专属的 Channel，比如 Doctor Portal（给业务用户）。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：healthcare 例子里的角色（原页面是点 + 图标的交互图）</b>
+    按 Pega Platform 的一般做法，这类应用通常至少有三类角色：<b>病人</b>（默认进一个自助 Portal，只能看和提交自己的请求）、<b>医生</b>（默认进 Doctor Portal，处理分给自己的 Case）、<b>管理员 / 开发者</b>（默认进 App Studio 或 Dev Studio）。同一个人登录后落在哪个屏幕，就看他的 Role 默认关联了哪个 Channel。具体例子以 Academy 原图为准。
+  </div>
+  <div class="box tip">
+    <b>和 03 模块的衔接</b>
+    <a href="03.Inviting-users-to-an-application.html#t1-2">03 的 1.2</a> 讲 Persona 决定"用户看到哪个 Channel"。这里说的是同一件事的底层：界面其实挂在 Role 上，Persona 通过它背后的 Role 拿到默认界面。
+  </div>
+
+  <h3 id="t1-3">1.3 RBAC 与两个前提</h3>
+  <p>应用和数据安全关系到客户流失、数据泄露、法律和财务处罚。控制用户能用哪些功能，是满足常见安全要求的办法，这就是 <b>RBAC</b>：通过定义带有相应授权和权限的角色来配置访问。原文提醒，配好访问控制只是安全的一方面，完整的安全实践要看 <a href="51.Application-security.html#t1-4">51 的 Security Checklist</a>。</p>
+  <p>访问控制靠两件事，每件事在 Pega 里由不同的记录负责：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:34%">做什么</th><th>由哪些记录负责</th></tr>
+    <tr><td><b>认证</b></td><td>确认用户身份，核实他被允许访问应用</td><td><b>Operator ID</b> 记录</td></tr>
+    <tr><td><b>授权</b></td><td>决定用户能看哪些数据、能执行哪些动作</td><td><b>Access Group</b> 记录和<b>应用</b>记录</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充二：Operator ID 记录上和认证有关的几项（原页面是点 + 图标的交互图）</b>
+    按一般行为，Operator ID 记录上和访问有关的主要是：用户标识（通常是邮箱）和密码（认证用）；所属的一个或多个 <b>Access Group</b>，其中一个是默认的（登录后先进哪个应用、用哪套权限）；组织、部门、单位等组织信息。第一项负责认证，第二项把用户接到授权上。以 Academy 原图为准。
+  </div>
+
+  <h3 id="t1-4">1.4 Access Role 与 Access Group</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Access Role 访问角色</h4>
+      <p>按<b>岗位</b>给用户分类。每个 Access Role 代表一组用户怎样和应用交互来创建、处理 Case。例：采购申请应用里，<b>任何用户</b>都能提交申请，<b>只有经理</b>能批准。对每个 Access Role，你配置它对某个类的实例能做哪些动作，比如能创建、修改哪类 Case。</p>
+    </div>
+    <div class="card">
+      <h4>Access Group 访问组</h4>
+      <p>系统里的<b>一组权限</b>。每个 Access Group 引用<b>一个或多个</b> Access Role。允许一组引用多个 Role，是鼓励<b>模块化</b>的安全设计：用粒度细的 Role 组合出复杂的需求。可以建多个 Access Group 指向同一个应用，实现不同层级的访问控制。</p>
+    </div>
+  </div>
+  <p><b>对应关系</b>：原文注明，Dev Studio 里的 Access Group 对应开发者在 App Studio 里给用户分配的角色。所以在 App Studio 给用户选 Persona，本质上是把他放进一个 Access Group。</p>
+  <p style="color:var(--muted);font-size:14px">原页面最后一张图对比了一个管理员 Access Group 和一个用户 Access Group 记录的差别（引用的 Role、可用的 Studio / Portal 不同），图片内容抓不到。</p>
+
+  <h3 id="t1-5">1.5 多个 Role 冲突时：取最宽松</h3>
+  <p>如果一个 Access Group 引用的几个 Role 配置互相冲突，Pega Platform 在所有冲突的 Role 里<b>取最宽松（most permissive）</b>的那个设置。</p>
+  <div class="flow">
+    <div class="st alt"><div class="name">User Access Role</div><div class="who">请假申请</div><ul><li>禁止 approve</li><li>禁止 submit</li></ul></div>
+    <div class="arrow">＋</div>
+    <div class="st process"><div class="name">Manager Access Role</div><div class="who">请假申请</div><ul><li>允许 approve</li><li>允许 submit</li></ul></div>
+    <div class="arrow">＝</div>
+    <div class="st res"><div class="name">Manager Access Group 的成员</div><div class="who">两个 Role 都引用</div><ul><li><b>能 approve、能 submit</b></li></ul></div>
+  </div>
+  <div class="box">
+    <b>注意：想"收紧"权限时，这条规则会让你白忙</b>
+    因为取的是最宽松，在一个 Role 上把某个动作关掉，只要同一个 Access Group 里<b>还有另一个 Role 允许</b>，用户照样能做。53 号 Challenge 关掉 Users Persona 对 New Vendor 的权限后，要用 user@gogoroad 实际登录验证，就是为了确认没有别的 Role 把它放开。真要"无论如何都不许"，用 2.2 的 Access Deny。
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. Persona 和 Role 分别从什么角度定义用户？</summary>
+    <div class="ans">Persona 从<b>业务结果</b>定义用户和应用的关系；Role 从<b>具体任务</b>定义用户怎么交互，决定能做什么、不能做什么。</div></details>
+  <details class="quiz"><summary>Q2. 用户登录后看到 Work Portal 还是 App Studio，由什么决定？</summary>
+    <div class="ans">由他的 <b>Role 默认关联的 Channel interface</b> 决定。Role 可关联 Studio Channel（App / Admin / Dev Studio）或业务 Channel（Work Portal、Doctor Portal 等）。</div></details>
+  <details class="quiz"><summary>Q3. 认证和授权分别由哪些记录负责？</summary>
+    <div class="ans">认证靠 <b>Operator ID</b> 记录；授权靠 <b>Access Group</b> 记录和<b>应用</b>记录。</div></details>
+  <details class="quiz"><summary>Q4. 为什么 Pega 允许一个 Access Group 引用多个 Access Role？</summary>
+    <div class="ans">为了<b>模块化</b>的安全设计：用粒度细的 Role 组合出复杂需求，而不是为每种组合单独造一个大 Role。</div></details>
+  <details class="quiz"><summary>Q5. 一个 Access Group 引用了 User 和 Manager 两个 Role，前者禁止批准、后者允许批准。这个组的成员能批准吗？</summary>
+    <div class="ans"><b>能</b>。冲突时取所有冲突 Role 里<b>最宽松</b>的设置。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Access control <span class="en">访问控制</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Access control for a Case Type / Persona access landing page / Access Manager / Access control and system type
+    <a href="https://academy.pega.com/topic/access-control/v5/in/96211/73731" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 两个入口：Persona access 页 vs Access Manager</h3>
+  <p>Pega 提供两个界面简化安全记录的配置，都是给某个 Access Group 关联的 Access Role 设权限：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">App Studio：User management / Persona access 页</th><th>Dev Studio：Access Manager</th></tr>
+    <tr><td><b>入口</b></td><td>App Studio 导航栏 <b>Users › User management</b>，选一个 Persona</td><td>Dev Studio 顶部 <b>Configure › Org &amp; Security › Access Manager</b></td></tr>
+    <tr><td><b>什么时候用</b></td><td><b>能用就优先用它</b>（原文建议）</td><td>App Studio 给不了的权限，比如<b>删除 Case 实例</b></td></tr>
+    <tr><td><b>操作对象</b></td><td>Persona（背后是 Access Group）</td><td>Access Group / Access Role</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面在这里用一张左右拖动的对比图展示两个界面，图片内容抓不到，见 2.3 / 2.4 的补充框。</p>
+
+  <h3 id="t2-2">2.2 背后的两种记录：ARO 与 Access Deny</h3>
+  <p>Case Type 的访问控制由两类记录管理，两类都能从 Persona access 页或 Access Manager 编辑：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Access of Role to Object（ARO）</h4>
+      <p>给某个 Access Group 的成员指定对<b>某个类的实例</b>的权限。把 ARO 设成 <b>No Access</b> 就是拒绝。53 号抓到的官方文档列出了它的开关：<b>Open / Modify / Delete instances</b>、<b>Run reports</b>、<b>Execute activities</b>，以及给开发者用的 <b>Open / Modify / Delete rules</b>。每个开关填一个 production level（2.5）或一个 Access When 规则名。</p>
+    </div>
+    <div class="card">
+      <h4>Access Deny</h4>
+      <p>用来<b>覆盖 ARO</b>、显式拒绝访问，用在法规或政策<b>明确要求拒绝</b>的场合。即使 ARO 已经是 No Access，Access Deny 仍然多加一层保险。</p>
+    </div>
+  </div>
+  <ul>
+    <li><b>系统级也能拒绝。</b>原文 Tip：对一个类的拒绝还可能取决于每个 Pega 实例在系统级定义的权限。ARO 和 Access Deny 的细节属于进阶主题。</li>
+    <li><b>最佳实践。</b>能用 Persona access 页或 Access Manager 就不要直接改 ARO / Access Deny 的 Rule 表单。在 App Studio 配置，应用更容易保持最新。</li>
+  </ul>
+  <div class="box tip">
+    <b>1.5 的"最宽松"和这里的 Access Deny 怎么配合</b>
+    ARO 之间取最宽松，所以单靠把某个 ARO 设成 No Access，可能被同组另一个 Role 的 ARO 放开。Access Deny 是覆盖 ARO 的，正好补上这个漏洞：它说"不许"就是不许。
+  </div>
+
+  <h3 id="t2-3">2.3 Persona access 页面</h3>
+  <p>入口（原文）：App Studio 导航栏点 <b>Users › User management</b>，然后选要编辑的 Persona。53 号 Challenge 抓到的官方文档 <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-access-options-persona.html" target="_blank">Configuring access options for a Persona</a> 把后面的步骤写全了：</p>
+  <ol>
+    <li><b>Personas</b> 标签选一个 Persona。</li>
+    <li><b>Access</b> 标签，选要配的对象：<b>Case types</b>、<b>Data objects</b> 或 <b>Configuration sets</b>。</li>
+    <li>对象那一行点 <b>Configure access</b>，在弹出窗口勾选要授予的动作，Save。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">勾选框</th><th>允许什么</th><th style="width:28%">注意</th></tr>
+    <tr><td><b>Open</b></td><td>打开 Case 查看</td><td>只有 Case Type 有</td></tr>
+    <tr><td><b>Run reports</b></td><td>运行时生成汇总列表，比如这个 Case Type 所有未结 Case 的列表</td><td>—</td></tr>
+    <tr><td><b>Modify</b></td><td>运行时修改，比如更新 Case 信息、改 data object 的属性值</td><td>改 Case 还要同时勾 Open</td></tr>
+    <tr><td><b>View audit history</b></td><td>查看 Case 处理过程中值的变化</td><td><b>影响当前 workpool 里所有 Case Type</b></td></tr>
+    <tr><td><b>Delete</b></td><td>删除 data object</td><td>只有 Data object 有</td></tr>
+  </table>
+  </div>
+  <p>设了 Access Control Policy 的话，它会<b>覆盖</b> Access 标签上的选项。文档还有一个前提：要先给 Persona 开放对 Case Type 的访问（Granting Personas access to Channels and pages），Access 标签里才会列出那个 Case Type。</p>
+  <div class="box extra">
+    <b>补充三：Persona access 页和 Access Manager 长什么样（原页面是点 + 图标的交互图，待截图核实）</b>
+    按一般行为：Persona access 页的 Access 标签是一张表，每行一个 Case Type，列出这个 Persona 当前被允许的动作，行末是 Configure access 链接。Access Manager 有 <b>Work &amp; Process</b>（按 Case Type 配运行时权限）等几个标签，顶部选 Access Group，表格里每个 Case Type 一行，可以展开看每个动作，单元格用图标表示 Full Access / No Access / Conditional。53 号抓到的文档 Viewing authorizations for Case Type items in all Access Groups 证实了 Work &amp; Process 标签、Access Group 下拉里有 All Access Groups 选项、以及 Export authorizations 导出 PDF；要管 Case Type，登录者的 Access Group 要带 SecurityAdministrator 类角色。
+  </div>
+
+  <h3 id="t2-4">2.4 Access Manager</h3>
+  <p>入口（原文）：Dev Studio 顶部 <b>Configure › Org &amp; Security › Access Manager</b>。它和 Persona access 页编辑的是同一批 ARO / Access Deny 记录，但能做得更多：</p>
+  <ul>
+    <li><b>删除 Case 实例</b>的权限只能在这里给（2.1）。</li>
+    <li>可以按 Access Group 看、也可以选 All Access Groups 横向对比所有组对某个 Case Type 的权限（只能看不能改）。</li>
+    <li>能导出一份所有授权的 PDF，方便给安全团队审（对应 <a href="51.Application-security.html#t1-1">51 的 1.1</a> "上线前 IT 安全团队要审"）。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 Production level：0 到 5</h3>
+  <p>本地部署（on-premises）的系统里，管理员可以按环境定义用户的访问权限。<b>Production level</b> 标明这个环境的用途，控制允许哪些类型的改动。开发时权限可以宽一点方便调试，生产环境要严。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">值</th><th>含义</th></tr>
+    <tr><td><b>5</b></td><td>Production system 生产</td></tr>
+    <tr><td><b>4</b></td><td>Staging system 预发布</td></tr>
+    <tr><td><b>3</b></td><td>Quality assurance system 测试</td></tr>
+    <tr><td><b>2</b></td><td>Development system 开发</td></tr>
+    <tr><td><b>1</b></td><td>Sandbox system 沙箱</td></tr>
+    <tr><td><b>0</b></td><td>Deny the action 拒绝</td></tr>
+  </table>
+  </div>
+  <p><b>规则</b>：除了 No Access，当 ARO 上的<b>访问控制值 ≥ 系统的 production level</b> 时才允许。</p>
+  <div class="flow">
+    <div class="st"><div class="name">给 Authors 的"删除"设 2</div><div class="who">直接改 ARO 记录</div><ul><li>意思：开发及以下的环境允许</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">在开发系统（level 2）</div><div class="who">2 ≥ 2</div><ul><li>Access Manager 显示 <b>Full Access</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">搬到生产系统（level 5）</div><div class="who">2 &lt; 5</div><ul><li>Access Manager 显示 <b>No Access</b></li></ul></div>
+  </div>
+  <p>好处是：应用在开发、测试、生产之间迁移时，<b>不用重新设权限</b>，同一份 ARO 在不同环境自动表现不同。</p>
+  <div class="box">
+    <b>注意：Access Manager 只会写 0 或 5</b>
+    在 Access Manager 里改访问控制，Pega 只往 ARO / Access Deny 里写 <b>0</b>（拒绝）或 <b>5</b>（所有环境都允许）。想要 1 到 4 这种"只在某些环境允许"的值，必须<b>直接打开记录</b>改。Access Manager 显示的是当前系统下的实际效果。
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Persona access 页和 Access Manager 各在哪里？原文建议优先用哪个？</summary>
+    <div class="ans">Persona access 页：App Studio › Users › User management，选 Persona。Access Manager：Dev Studio › Configure › Org &amp; Security › Access Manager。能用就<b>优先用 Persona access 页</b>。</div></details>
+  <details class="quiz"><summary>Q2. 什么权限只能在 Access Manager 里给？</summary>
+    <div class="ans"><b>删除 Case 实例</b>。Persona access 页的 Delete 勾选框只对 data object 有。</div></details>
+  <details class="quiz"><summary>Q3. ARO 设成 No Access 已经是拒绝了，为什么还需要 Access Deny？</summary>
+    <div class="ans">Access Deny 用来<b>覆盖 ARO</b>、显式拒绝，满足法规或政策要求的明确拒绝，多加一层保险。多个 Role 的 ARO 取最宽松，单靠一个 No Access 可能被别的 Role 放开，Access Deny 不会。</div></details>
+  <details class="quiz"><summary>Q4. ARO 上某个动作的值是 3，这个动作在 QA 系统和生产系统上分别允许吗？</summary>
+    <div class="ans">QA 系统 level 3：3 ≥ 3，<b>允许</b>。生产系统 level 5：3 &lt; 5，<b>不允许</b>。</div></details>
+  <details class="quiz"><summary>Q5. 想在 Access Manager 里把某权限设成"只在开发环境允许"，做得到吗？</summary>
+    <div class="ans"><b>做不到</b>。Access Manager 只写 0 或 5。要设 1 到 4，得直接打开 ARO（或 Access Deny）记录改值。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Persona</td><td>用户画像</td><td>从业务结果定义用户；App Studio 里的概念，背后是 Access Group。</td></tr>
+    <tr><td>Role / Access Role</td><td>角色 / 访问角色</td><td>从具体任务定义用户能做什么；按岗位分类，对每个类有一组权限。</td></tr>
+    <tr><td>Access Group</td><td>访问组</td><td>一组权限，指向应用、引用一个或多个 Access Role；对应 App Studio 里给用户分配的角色。</td></tr>
+    <tr><td>Operator ID</td><td>操作员 ID</td><td>用户记录，负责认证。</td></tr>
+    <tr><td>Channel interface</td><td>渠道界面 / 用户界面</td><td>Role 的默认登录界面：Studio 或 Portal。</td></tr>
+    <tr><td>RBAC</td><td>基于角色的访问控制</td><td>本模块全部内容；用 Access Group / Role / ARO 实现。</td></tr>
+    <tr><td>Most permissive</td><td>最宽松原则</td><td>多个 Role 冲突时取最宽松的设置。</td></tr>
+    <tr><td>User management · Persona access landing page</td><td>用户管理 · Persona 访问页</td><td>App Studio › Users › User management，选 Persona 配权限；优先用它。</td></tr>
+    <tr><td>Access Manager</td><td>访问管理器</td><td>Dev Studio › Configure › Org &amp; Security；能给删除 Case 的权限。</td></tr>
+    <tr><td>Access of Role to Object（ARO）</td><td>角色对对象的访问</td><td>某 Role 对某类的 Open / Modify / Delete / Run reports 等开关。</td></tr>
+    <tr><td>Access Deny</td><td>访问拒绝</td><td>覆盖 ARO 的显式拒绝，多一层保险。</td></tr>
+    <tr><td>Open · Modify · Run reports · View audit history</td><td>打开 · 修改 · 跑报表 · 看审计历史</td><td>Persona access 页 Configure access 窗口里 Case Type 的四个勾选框（53 号就是它们）。</td></tr>
+    <tr><td>Production level</td><td>生产级别</td><td>1 沙箱 … 5 生产，0 拒绝；ARO 值 ≥ 系统级别才允许。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Access Group vs Access Role</h4><p>Group 是"一包"，指向应用并装着若干 Role；Role 是"一种岗位"，对每个类有权限开关。给用户的是 Group，权限写在 Role 上。</p></div>
+    <div class="card"><h4>Persona access 页 vs Access Manager</h4><p>同一批记录的两个入口。前者在 App Studio、优先用，但删不了 Case；后者在 Dev Studio、更全，但只会写 0 或 5。</p></div>
+    <div class="card"><h4>ARO 的 No Access vs Access Deny</h4><p>都是"不许"。前者会被同组另一个 Role 的宽松 ARO 盖过（最宽松原则）；后者覆盖 ARO，说不许就是不许。</p></div>
+    <div class="card"><h4>值 5 vs 值 2</h4><p>5 = 所有环境都允许（Access Manager 打开开关写的就是 5）；2 = 只在开发和沙箱允许，搬到测试、预发布、生产自动变成不许。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面换成一家<b>保险公司理赔系统</b>自拟，先自己作答再展开答案。</p>
+  <details class="quiz"><summary>1. 理赔员登录后应该直接进理赔 Portal，而 IT 同事登录后进 Dev Studio。这由什么决定？</summary>
+    <div class="ans">由各自 <b>Role 默认关联的 Channel interface</b> 决定：理赔员的 Role 关联理赔 Portal，IT 的 Role 关联 Dev Studio。</div></details>
+  <details class="quiz"><summary>2. 理赔主管既要做理赔员的所有事，又要能批大额赔付。最模块化的配法是什么？</summary>
+    <div class="ans">给主管建一个 Access Group，<b>同时引用</b>"理赔员" Role 和"审批" Role，而不是造一个把两者合在一起的大 Role。</div></details>
+  <details class="quiz"><summary>3. 上一题的主管组里，"理赔员" Role 禁止批赔付、"审批" Role 允许。主管能批吗？</summary>
+    <div class="ans"><b>能</b>。冲突时取<b>最宽松</b>的设置。</div></details>
+  <details class="quiz"><summary>4. 业务要求"外包理赔员不许看任何理赔的审计历史"，在 App Studio 怎么配？要注意什么？</summary>
+    <div class="ans">Users › User management › 选外包 Persona › Access 标签 › Case types › 理赔 Case Type 行点 Configure access › 取消 <b>View audit history</b> › Save。注意这个选项<b>影响当前 workpool 里所有 Case Type</b>，不只是理赔这一个。</div></details>
+  <details class="quiz"><summary>5. 监管规定"任何人都不得删除已结案理赔"，即使将来有人不小心给某个 Role 开了删除权限也要挡住。用什么？</summary>
+    <div class="ans"><b>Access Deny</b>：显式拒绝、覆盖 ARO，不受最宽松原则影响。</div></details>
+  <details class="quiz"><summary>6. 想让开发者在开发环境能删理赔 Case 方便调试，但到生产自动不能删，不想每次迁移都改权限。怎么设？</summary>
+    <div class="ans">直接打开对应的 <b>ARO 记录</b>，把删除设成 <b>2</b>（开发系统）。开发环境 2 ≥ 2 允许，生产 2 &lt; 5 不允许。Access Manager 只能写 0 或 5，做不到。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Managing application access v7"</b>，本路线（System Architect v8）表上对应的是 <b><a href="53.Managing-application-access-through-Personas.html">53. "Managing application access through Personas"</a></b>。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>路线上的上一项</b>：<a href="51.Application-security.html">51. Module "Application security"</a>（本次一起生成）。本页是它 3.3 里 RBAC 的展开。</li>
+    <li><b>路线上的下一项</b>：<a href="53.Managing-application-access-through-Personas.html">53. Challenge "Managing application access through Personas"</a>（本次一起生成）：在本页 2.3 的 Persona access 页上，把 Users Persona 对 New Vendor 的四个勾选框全部取消。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="03.Inviting-users-to-an-application.html#t1-7">03 的 1.6 / 1.7</a>（邀请用户、Persona 与 Role，本页 1.1 / 1.4 的起点）、
+      <a href="36.Using-Conditions-and-optional-Actions.html#t2-5">36 的 2.5</a>（从 Stage 移除 Persona：那是"这个 Stage 由谁处理"，不是本页的"能不能打开"，两件事别混）、
+      <a href="41.Creating-and-setting-application-variables.html#t1-5">41 的 1.5</a>（Configuration settings 的默认 RBAC：Administrators / Users / Managers 三个 Access Group）。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="55.Configuring-Portal-content.html#t3-4">55 的 3.4</a>（Dashboard 共享给 Access Group = 共享给 Persona，1.4 的又一处应用）、<a href="56.Creating-a-Constellation-Portal.html#t1-2">56 的 1.2</a>（2.3 四个勾选框的另一种组合：只开 Run reports 和 View audit history）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做 53 之前在脑子里过一遍这条链：<b>user@gogoroad → Access Group（= Users Persona）→ Access Role → New Vendor 类上的 ARO → Open / Modify / Run reports / View audit history</b>。你在 App Studio 取消勾选，改的就是链尾那条 ARO。再记住两个坑：最宽松原则可能让你白改，View audit history 会波及整个 workpool。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Managing application access」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

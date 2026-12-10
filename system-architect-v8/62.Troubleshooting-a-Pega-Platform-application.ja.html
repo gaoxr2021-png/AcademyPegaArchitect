@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Troubleshooting a Pega Platform application</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Troubleshooting a Pega Platform application</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="62.Troubleshooting-a-Pega-Platform-application.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Troubleshoot a Pega Platform application</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れを読む：「ツールを使った」が 2 つ、本当に出す結果が 1 つ</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Dev Studio で問題を再現する</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Tracer の設定：GoGoRoad のルールセットだけを追跡する</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Select services を追跡し、イベントの行を読む</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Clipboard：2 つのケースのメモリの値を見る</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ ルールを直す</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 もう一度実行して確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Troubleshooting a Pega Platform application</h1>
+  <div class="cn">Pega のアプリケーションの問題を調べる —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 35 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">DevOps</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 62 番めの項目で、<a href="61.Debugging-application-errors.ja.html">61 Debugging application errors</a> のセットの Challenge です。症状は：子のケース <b>Service</b> の <b>Services total</b> が、親のケース <b>Assistance Request</b> の <b>Service total</b> に正しく持ち帰られていない、というものです。<b>Tracer</b> で Service のケースの <b>Run Data Transform</b> の自動化のステップが実行時に実際何をしたかを見て、<b>Clipboard</b> で 2 つのケースのメモリの実際の値を見て、原因を見つけ、ルールを正しく直します。これは <a href="47.Using-Data-Transforms.ja.html">47</a> でやった「Invoice total を親のケースに持ち帰る」と同じしくみで、今回はそれがこわれているだけです。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    ★ の付いた小節がいちばん大事です：<b>1.1</b>（2 つの基準はどちらも「あるツールを使った」と書いているが、Directions の最後の手順は本当に直すことを求めている）、<b>1.3</b>（Rulesets to trace で GoGoRoad だけを残す）、<b>1.4</b>（たくさんのイベントの行の中から Data Transform の行を探し、どの page で何を設定したかを見る）、<b>1.5</b>（Clipboard で pyWorkPage と親のケースの page のどの属性を見るか）、<b>1.6</b>（よくある 4 つの根本原因を 1 つずつどう消していくか）。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>関係者と開発チームとの話し合いのあと、あなたは Roadside Assistance のアプリケーションが子のケース <b>Service</b> の <b>Services total</b> のフィールドの値を、親のケース <b>Assistance Request</b> の <b>Service total</b> のフィールドにコピーすると考えていました。ところがテストすると、2 つの値が合わないことがわかりました（原ページにはスクリーンショットがある）。すでに LSA に報告していて、今度はあなたが調べて解決します。</p>
+  <div class="flow">
+    <div class="st"><div class="name">子のケース：Service</div><div class="who">Select services View</div><ul><li>ユーザーがサービスを選び、<b>Services total</b> を計算</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Run Data Transform Step</div><div class="who">自動化のステップ</div><ul><li>値を親のケースに書くはず</li><li><b>ここで問題が起きている</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">親のケース：Assistance Request</div><div class="who">症状</div><ul><li><b>Service total</b> が子のケースの値と一致しない</li></ul></div>
+  </div>
+
+  <h3>どの手順をどの Studio でするか</h3>
+  <p>Directions ははっきりと <b>Dev Studio</b> でケースを作り、ツールを使うことを求めています：Tracer も Clipboard も Dev Studio のフッターの Developer toolbar にあります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">すること</th><th style="width:34%">どこで</th><th>なぜそこなのか</th></tr>
+    <tr><td>1</td><td>Assistance Request のケースを作って問題を再現する</td><td><b>Dev Studio</b>（見出しの行の Create / 新規作成のメニュー、または Dev Studio からポータルを起動）</td><td>Directions の原文は "In Dev Studio, create an Assistance Request Case"：Tracer が追跡するのは今のセッションなので、同じ Studio で操作するのがいちばんわかりやすい。</td></tr>
+    <tr><td>2</td><td>Tracer の設定、記録、分析</td><td>Dev Studio のフッターの <b>Developer toolbar › Tracer</b> › ツールバーの Settings / Play / Pause</td><td><a href="61.Debugging-application-errors.ja.html#t1-2">61 の 1.2</a> の Dev Studio の入口。</td></tr>
+    <tr><td>3</td><td>メモリの値を見る</td><td>Dev Studio のフッターの <b>Developer toolbar › Clipboard</b></td><td>Clipboard は今のリクエスターのセッションの page と属性の値を示す。</td></tr>
+    <tr><td>4</td><td>ルールを直す</td><td>Service または Assistance Request のケースタイプのルール：ふつうは Run Data Transform Step の設定（App Studio のプロセスのキャンバス）か、それが呼ぶ Data Transform（Dev Studio）</td><td>Directions の原文は "Modify either the Service Case Type or Assistance Request Case Type Rules"：問題はどちら側にもありうる。</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックしてインスタンスを起動します。初期化には最大 5 分かかります。2 つのフィールドの名前は 1 文字ちがうことに注意してください：子のケースは <b>Services total</b>（複数形）、親のケースは <b>Service total</b>（単数形）です。これ自体が手がかりの 1 つで、1.6 を参照してください。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>Pega のアプリケーションで、親子のケースのあいだのデータの受けわたしのずれを見つける。</li>
+    <li>Pega の Tracer のツールで実行時のふるまいを分析し、ルールの実行の問題を切り分ける。</li>
+    <li>ケースタイプのルールを変え、関係するケースのあいだでデータが正しく受けわたされるようにする。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/troubleshooting-pega-platform-application/v2/in/96211" target="_blank">Challenge: Troubleshooting a Pega Platform application (v2)</a></td><td>35 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/troubleshooting-platform-application" target="_blank">docs.pega.com のコレクション：21. Troubleshooting a Pega Platform application</a>（6 本。このページでは下の 3 本を取得）</td><td>—</td></tr>
+    <tr><td>1.3 設定</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-tracer-settings.html" target="_blank">Configuring Tracer settings</a>（61 番の 2.3 もこれを使った）</td><td>—</td></tr>
+    <tr><td>1.4 記録</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/tracing-capturing-events.html" target="_blank">Tracing and capturing events</a></td><td>—</td></tr>
+    <tr><td>1.5 Clipboard</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/using-clipboard-tool.html" target="_blank">Using the Clipboard tool</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:18%">ツール</th><th>受け入れの条文（英語の原文のまま）</th></tr>
+    <tr><td>1</td><td>Tracer</td><td>Pega Platform's <b>Tracer</b> tool is used to evaluate the behavior of the <b>Run Data Transform</b> automation Step for a <b>Service</b> Case at run time.</td></tr>
+    <tr><td>2</td><td>Clipboard</td><td>Pega Platform's <b>Clipboard</b> tool is used to evaluate the values that are stored in memory for the <b>Service</b> and <b>Assistance Request</b> Cases at run time.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">2 つの基準はどちらも「ツールで見た」と言っているだけですが、Directions の最後の手順は「Service または Assistance Request のケースタイプのルールを変え、値が正しく受けわたされるようにする」です。採点はツールが使われたかどうかだけを見るかもしれません（Tracer と Clipboard を使うと記録が残る）が、問題をやる目的は直すことです。</p>
+
+  <h3>2 つの基準 → 実は 1 本のトラブルシューティングの流れ</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">手順</th><th style="width:30%">何をするか</th><th style="width:28%">どの問いに答えるか</th><th>うしろにあるモジュールの概念</th></tr>
+    <tr><td>①</td><td>再現：ケースを 1 つ作り、2 つの値が合わないことを確かめる</td><td>問題はいつも起きるか？</td><td>—</td></tr>
+    <tr><td>②</td><td>Tracer で Select services の手順を追跡する（基準 1）</td><td>Run Data Transform は実行されたか？ 実行されたのはどの Data Transform か？ どの page でか？ 結果は Good か Fail か？</td><td><a href="61.Debugging-application-errors.ja.html#t1-4">61 の 1.4</a> の根本原因の探し方。<a href="61.Debugging-application-errors.ja.html#t2-3">2.3</a> の Rulesets to trace。</td></tr>
+    <tr><td>③</td><td>Clipboard で 2 つのケースの値を見る（基準 2）</td><td>子のケースの Services total はいくつか？ 親のケースの Service total には何が書かれたか？</td><td>Clipboard の page のツリー（1.5）。</td></tr>
+    <tr><td>④</td><td>ルールを直し、もう一度実行して確かめる</td><td>直した後、2 つの値は一致したか？</td><td><a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a> の pyWorkCover。<a href="47.Using-Data-Transforms.ja.html#t1-6">1.6</a> の Set の行。</td></tr>
+  </table>
+  </div>
+
+  <h3>直した後の姿</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">親のケース：Assistance Request</div><div class="d">フィールド <b>Service total</b> = 子のケースの Services total</div></div>
+    <div class="lvl stage"><div class="t">子のケース：Service</div><div class="d">Select services View でサービスを入力 → <b>Services total</b> を計算</div></div>
+    <div class="lvl process"><div class="t">Run Data Transform Step（位置は Services total を計算した後）</div><div class="d">呼ぶ Data Transform：Set <b>pyWorkCover.ServiceTotal</b> = <b>.ServicesTotal</b>（左がターゲット、右がソース。属性の名前はインスタンスを正とする）</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>47、61 とのつながり</b>
+    「子のケースの値を親のケースに書き戻す」は <a href="47.Using-Data-Transforms.ja.html#t1-5">47 の 1.5 / 1.6</a> で一度やりました：Service の Perform service に Run Data Transform Step を加え、Update Invoice total を呼び、Set を 1 行：<code>pyWorkCover.InvoiceTotal</code> = <code>.InvoiceTotal</code>。この問題は同じ構造なので、1.6 の 4 つの根本原因は、ほぼ 47 のその手順でまちがえうるところです。ツールの使い方はすべて <a href="61.Debugging-application-errors.ja.html">61</a> からです：Dev Studio のフッターの入口（1.2）、Status を読む（1.4）、Settings で自分のルールセットだけを残す（2.3）。GoGoRoad は Constellation のアプリケーションなので、<b>Breakpoints と Watch は使えません</b>（<a href="61.Debugging-application-errors.ja.html#t2-4">61 の 2.4</a>）。だから Tracer のイベントの行と Clipboard にたよります。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Tracer の設定、記録、Clipboard の画面の説明は、上の表の公式ドキュメントによるものです。紫の「補足」の枠はドキュメントに書かれておらず、プラットフォームの標準の動きから推測した部分で、全部で 3 か所あり、<b>どれもスクリーンショットで確かめる予定</b>です：<b>補足 1</b>（1.2）Dev Studio でケースを新しく作る入口。<b>補足 2</b>（1.4）Tracer で Data Transform の行がどう見えるか、開くと何が見えるか。<b>補足 3</b>（1.6）このインスタンスでの問題の<b>具体的な</b>根本原因。原ページは症状のスクリーンショットだけを示していて、原因は言っていません（それは自分で見つけるもの）。このページでは、いちばんよくある 4 つの原因と、それぞれの Tracer / Clipboard での見え方を並べました。インスタンスで見たものを正とします。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Troubleshoot a Pega Platform application <span class="en">アプリケーションの問題を調べる</span></h2>
+  <div class="meta">Task 1 に対応 · 約 35 分 · Directions：ログイン → Dev Studio でケースを作って再現 → Tracer の Settings で GoGoRoad だけを残す → ケースを新しく作り、Select services のときに記録 → 分析 → ルールを直す
+    <a href="https://academy.pega.com/challenge/troubleshooting-pega-platform-application/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 受け入れを読む：「ツールを使った」が 2 つ、本当に出す結果が 1 つ</h3>
+  <p>2 つのツールはそれぞれ 1 つの問いに答え、両方合わせてはじめて場所を突きとめられます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">ツール</th><th style="width:36%">答える問い</th><th>この問題で見るもの</th></tr>
+    <tr><td><b>Tracer</b></td><td><b>何が起きたか</b>：どのルールが、どの順番で、どの page で実行され、結果はどうだったか</td><td>Run Data Transform Step が実行されたか。呼んだのはどの Data Transform か。Step Page は子のケースの作業ページか。Status は Good か Fail か</td></tr>
+    <tr><td><b>Clipboard</b></td><td><b>今どうなっているか</b>：メモリの各 page の属性の今の値</td><td>子のケースの Services total、親のケースの Service total がそれぞれいくつか</td></tr>
+  </table>
+  </div>
+  <p><b>関連する概念：過程と状態。</b>Tracer が見るのは<b>過程</b>（録画のようなもの）で、Clipboard が見るのは<b>ある瞬間の状態</b>（写真のようなもの）です。写真だけを見ると「値がまちがっている」ことはわかっても、誰がまちがって書いたのかはわかりません。録画だけを見ると、イベントの行が多すぎて、属性の最後の値が見えるとはかぎりません。まず Tracer で「値を書いたステップ」を見つけ、それから Clipboard で「書きこまれた値」を確かめる。2 つの基準が対応しているのは、この 2 つの動作です。</p>
+
+  <h3 id="t1-2">1.2 Dev Studio で問題を再現する</h3>
+  <p><b>操作手順</b></p>
+  <ol>
+    <li><code>author@gogoroad</code> / <code>pega123!</code> でログインし、<b>Dev Studio</b> に切りかえます。</li>
+    <li><b>Assistance Request</b> のケースを新しく作り、流れにそって Service の子のケースまで進み、<b>Select services</b> でサービスを選び、子のケースの <b>Services total</b> を書きとめます。</li>
+    <li>親のケースに戻って <b>Service total</b> を見て、2 つの値が一致しないことを確かめます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：Dev Studio でケースを新しく作る入口（スクリーンショットで確かめる予定）</b>
+    プラットフォームの一般的な画面では、Dev Studio の見出しの行に <b>Create</b>（+）メニューがあり、その中でアプリケーションのケースタイプを選んでケースを新しく作れます。見出しの行の Launch portal で Work Portal を開いて、その中で作ることもできます。Directions は "In Dev Studio, create an Assistance Request Case" とだけ言っているので、インスタンスを正とします。
+  </div>
+  <p><b>関連する概念：まず確実に再現する。</b>トラブルシューティングの最初の手順はいつも、問題を<b>確実に起こす</b>ことです：同じ操作で毎回まちがう。再現できない問題は Tracer でもつかまえられません。今回の入力（どのサービスを選んだか）と 2 つの値を書きとめ、直した後に同じ入力で確かめます。</p>
+
+  <h3 id="t1-3">1.3 ★ Tracer の設定：GoGoRoad のルールセットだけを追跡する</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Configuring Tracer settings</i>）</p>
+  <ol>
+    <li>Dev Studio のフッターの Developer toolbar で <b>Tracer</b> のアイコンをクリックし、Tracer のウィンドウを開きます。</li>
+    <li>Tracer のツールバーで <b>Settings</b> をクリックします。</li>
+    <li><b>Rulesets to trace</b> の区で、<b>GoGoRoad だけに印を入れ</b>、ほかのルールセットはすべて外します。</li>
+    <li>ほかの区は既定のままにします（Event types に Data Transform の種類のイベントが含まれていることを確かめる）。任意：General options で <b>Abbreviate Events</b> に印を入れて、性能への影響を軽くします。</li>
+    <li><b>OK</b> をクリックします。</li>
+  </ol>
+  <p><b>関連する概念：範囲をしぼってはじめてはっきり見える。</b>絞りこまないと、1 回のフォームの送信で数百から数千行のプラットフォームのルール（UI、データベース、キャッシュ）が記録されます。問題は GoGoRoad 自身の設定にあるので、GoGoRoad のルールセットだけを追跡すれば、残った数十行の中でその Data Transform をすぐに見つけられます。<a href="61.Debugging-application-errors.ja.html#t2-1">61 の 2.1</a>：Tracer はリソースをたくさん使うので、必要なものだけを記録します。</p>
+
+  <h3 id="t1-4">1.4 ★ Select services を追跡し、イベントの行を読む</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Tracing and capturing events</i>）</p>
+  <ol>
+    <li>Assistance Request のケースを新しく作り、Service の子のケースの <b>Select services</b> の画面まで進み、<b>まだ送信しません</b>。</li>
+    <li>Tracer のウィンドウで <b>Play</b> をクリックして追跡を始めます。Tracer のウィンドウをずらすか最小化して、Dev Studio が見えるようにします。</li>
+    <li>Select services でサービスを選んで送信し、流れに Run Data Transform Step を通らせます。</li>
+    <li>Tracer のウィンドウに戻り、<b>Pause</b> をクリックします。</li>
+    <li>イベントの行の中で、Event Type が <b>Data Transform</b> の行を探し（Constellation のアプリケーションでは、まず request ID で自分の送信を見つける。<a href="61.Debugging-application-errors.ja.html#t1-5">61 の 1.5</a>）、見ます：ルールの名前は何か、<b>Step Page</b> はどの page か、<b>Status</b> は Good か。</li>
+    <li>この行をクリックして開き、イベントのプロパティを見ます：実行したときの page の各属性の値です。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：Tracer で見る 3 つのこと（スクリーンショットで確かめる予定）</b>
+    プラットフォームの一般的な動きでは：① <b>この行があるかどうか</b>。なければ Run Data Transform Step がそもそも実行されていない（ステップがこの道すじにない、または別のプロセスにある）。② <b>Name</b> が予想した Data Transform（たとえば Update Service total のような名前）か。別の Data Transform を呼んでいても「値が正しくない」として現れる。③ <b>Step Page</b> は子のケースの作業ページ（pyWorkPage）のはずで、開くと実行の前後の属性が見られる。Status が Fail のときは、どのステップが先にエラーになったかを前にさかのぼって見ます（<a href="61.Debugging-application-errors.ja.html#t1-4">61 の 1.4</a>）。インスタンスを正とします。
+  </div>
+  <p><b>関連する概念：なぜ Select services のときに記録を始めるのか。</b>Directions の原文："Play the Tracer tool to capture the behavior of the GoGoRoad Ruleset only for the Select services View"。先に問題の画面まで進んでから Play を押せば、記録されるのはこの 1 回の送信で起きたイベントだけで、その前のケースの作成や Create ステージの数百行にうもれません。これが <a href="61.Debugging-application-errors.ja.html#t2-1">61 の 2.1</a> の「調べたい部分に着く前に一時停止しておく」の実際の使い方です。</p>
+
+  <h3 id="t1-5">1.5 ★ Clipboard：2 つのケースのメモリの値を見る</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Using the Clipboard tool</i>）</p>
+  <ol>
+    <li>Dev Studio のフッターの Developer toolbar で <b>Clipboard</b> をクリックします。</li>
+    <li>Clipboard の見出しの行で<b>スレッド（Thread）</b>を選びます：開いている各タブにはそれぞれのスレッドがあり、<b>作業項目のスレッドはその Case ID の名前になっています</b>。まず Service の子のケースのスレッドを選びます。</li>
+    <li>左のパネルで <b>User Pages › pyWorkPage</b>（今のケースの作業ページ）を開き、右のパネルで <b>Services total</b> の値を探します。</li>
+    <li>次に親のケースを見ます：Assistance Request のスレッドに切りかえてその pyWorkPage を見るか、子のケースのスレッドで親のケースの page（pyWorkCover）を探し、<b>Service total</b> の値を探します。</li>
+    <li>くらべます：子のケースの値は正しいか？ 親のケースの値は空か、古い値か、それとも別の数か？</li>
+  </ol>
+  <p><b>関連する概念：Clipboard の構成。</b>ドキュメント：左のパネルは選んだスレッドの page のツリーで、<b>User Pages</b>（ふつうの処理で作られるトップレベルの page。pyWorkPage はここ）、<b>Data Pages</b>（読み取り専用）、<b>Linked Property Pages</b>、<b>System Pages</b> に分かれます。右のパネルは選んだ page の単一値の属性の名前と値を示します。属性の参照の書き方はツリーの構成と 1 対 1 で対応していて、たとえば <code>pyWorkPage.pxFlow(VacationRequest).pyConfirmationNote</code> はツリーを 1 段ずつ下りていくものです。<code>pyWorkCover</code> は子のケースの中で親のケースを指す page で、<a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a> で説明しました。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Clipboard で見えたもの</th><th>何がわかるか</th></tr>
+    <tr><td>子のケースの Services total そのものが空または 0</td><td>値が Select services で計算されていない。問題は子のケースの計算にあるか、Run Data Transform が値の計算<b>より前</b>に動いている</td></tr>
+    <tr><td>子のケースは正しく、親のケースが変わっていない</td><td>Data Transform が値を親のケースに書いていない：ターゲットの page / 属性をまちがえているか、そもそも実行されていない</td></tr>
+    <tr><td>子のケースは正しく、親のケースに別の値が書かれた</td><td>ソースの属性を選びまちがえた（たとえば 1 つのサービスの金額を選んだ）</td></tr>
+    <tr><td>親のケースの値が逆に子のケースに書かれた</td><td>Set の向きが逆</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-6">1.6 ★ ルールを直す</h3>
+  <p>1.4 と 1.5 で見つけたことにそって、次のよくある 4 つの根本原因と照らし合わせ、1 つずつ消していきます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">根本原因</th><th style="width:36%">Tracer / Clipboard での見え方</th><th>どう直すか</th></tr>
+    <tr><td>1</td><td>Set の<b>向きが逆</b></td><td>Data Transform は実行され（Good）、親のケースの値は変わらず、子のケースの Services total が親のケースの値で上書きされた</td><td>Set は「ターゲット = ソース」：ターゲット <code>pyWorkCover.ServiceTotal</code>、ソース <code>.ServicesTotal</code>（<a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a>）</td></tr>
+    <tr><td>2</td><td>属性の<b>選びまちがい</b>（Service total / Services total は名前が似すぎている）</td><td>実行されたが、別の属性に書いた、または別の属性を読んだ</td><td>両側の属性の識別子を確かめる：親のケースは Service total、子のケースは Services total</td></tr>
+    <tr><td>3</td><td>ターゲットに <b>pyWorkCover を書いていない</b></td><td>実行され、Step Page は子のケースの pyWorkPage で、値が子のケース自身に書かれた</td><td>ターゲットの前に <code>pyWorkCover.</code> を加える。親のケースの page こそが書きこみのターゲット</td></tr>
+    <tr><td>4</td><td>ステップの<b>位置が早すぎる</b></td><td>Data Transform が実行されたとき、Services total がまだ空（Clipboard でイベントのときの値を見る）</td><td>Run Data Transform Step を Select services の後に移す（App Studio のプロセスのキャンバス、<a href="47.Using-Data-Transforms.ja.html#t1-5">47 の 1.5</a>）</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 3：このインスタンスの具体的な根本原因（インスタンスを正とする）</b>
+    原ページは症状のスクリーンショットだけを示していて、原因は自分で見つける必要があります。上の 4 つは「子のケースの値を親のケースに持ち帰る」でいちばんよくまちがえるところで、47 番のその手順でどれもまちがえる可能性があります。インスタンスではそのうちのどれかかもしれませんし、別のもの（たとえば Run Data Transform Step が名前の似た別の Data Transform を呼んでいる）かもしれません。見つけたら対応するルールを直します：Data Transform を直すなら Dev Studio でその Data Transform の Definition タブを開きます。ステップの位置や呼ぶ Data Transform の名前を直すなら Service のケースタイプの流れで直します。終わったらスクリーンショットを送ってもらえれば、ここを本文に書きかえられます。
+  </div>
+  <p><b>関連する概念：どのケースタイプを直すか。</b>Directions は「Service または Assistance Request のケースタイプのルールを変える」と言っています。Run Data Transform Step とそれが呼ぶ Data Transform はどちらも <b>Service</b>（子のケース）の側に属するので、ほとんどの場合直すのは Service です。親のケースの Service total のフィールドそのものに問題がある（たとえば別の計算で上書きされている）ときだけ、Assistance Request を直します。</p>
+
+  <h3 id="t1-7">1.7 もう一度実行して確かめる・トラブルシューティング</h3>
+  <ol>
+    <li>変更を保存します。</li>
+    <li>1.2 と同じ入力で Assistance Request のケースをもう 1 つ作り、Select services まで進んで送信します。</li>
+    <li>親のケースの Service total が子のケースの Services total と等しくなるはずです。</li>
+    <li>任意：もう一度 Tracer を開いて Data Transform の行が Good であることを確かめ、さらに Clipboard で 2 つの値を確かめます。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">現象</th><th style="width:33%">考えられる原因</th><th>対処</th></tr>
+    <tr><td>Tracer のウィンドウがまっ白</td><td>Play をクリックしていない、または Rulesets to trace に 1 つも印がない</td><td>Settings で GoGoRoad に印を入れ、Play します。</td></tr>
+    <tr><td>行が多すぎて Data Transform が見つからない</td><td>ルールセットで絞りこんでいない、または Play が早すぎた</td><td>1.3 にそって GoGoRoad だけを残し、1.4 にそって Select services まで進んでから Play します。</td></tr>
+    <tr><td>Clipboard で子のケースの pyWorkPage が見つからない</td><td>スレッドを選びまちがえた</td><td>Clipboard の見出しの行で、子のケースの ID の名前のスレッドに切りかえます。</td></tr>
+    <tr><td>Breakpoint を置いて Data Transform で止めたい</td><td>Constellation のアプリケーションは対応していない</td><td>代わりに Tracer のイベントの行 + Clipboard を使います（<a href="61.Debugging-application-errors.ja.html#t2-4">61 の 2.4</a>）。</td></tr>
+    <tr><td>直してもまだ正しくない</td><td>古いケースのデータを変えた、または同じ名前の別の Data Transform を変えた</td><td><b>新しい</b>ケースで確かめます。Tracer でルールの名前とルールセットを確かめます。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Tracer と Clipboard はそれぞれどの問いに答えますか？</summary>
+    <div class="ans">Tracer：<b>何が起きたか</b>（どのルール、順番、どの page、結果）。Clipboard：<b>今どうなっているか</b>（メモリの各 page の属性の今の値）。</div></details>
+  <details class="quiz"><summary>Q2. なぜ Tracer の Rulesets to trace で GoGoRoad だけを残すのですか？</summary>
+    <div class="ans">問題はアプリケーション自身の設定にあるからです。プラットフォームのルールセットを除けば、数百行のイベントが数十行に減り、Data Transform の行をすぐに見つけられ、性能への影響も軽くなります。</div></details>
+  <details class="quiz"><summary>Q3. なぜ先に Select services の画面まで進んでから Play をクリックするのですか？</summary>
+    <div class="ans">この 1 回の送信で起きたイベントだけを記録し、その前のケースの作成や Create ステージの大量のイベントにうもれないようにするためです。</div></details>
+  <details class="quiz"><summary>Q4. Clipboard で、子のケースの作業ページは何という名前ですか？ 子のケースの中で親のケースを指す page は何という名前ですか？</summary>
+    <div class="ans">子のケースの作業ページは <b>pyWorkPage</b>、親のケースを指すのは <b>pyWorkCover</b> です。</div></details>
+  <details class="quiz"><summary>Q5. Data Transform は実行され、Status は Good ですが、親のケースの値は変わらず、子のケースの Services total が逆に親のケースの古い値になりました。いちばん考えられるまちがいは何ですか？</summary>
+    <div class="ans">Set の<b>向きが逆</b>です：ターゲットは <code>pyWorkCover.ServiceTotal</code>、ソースは <code>.ServicesTotal</code> であるべきです。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Services total / Service total</td><td>サービスの合計（子 / 親）</td><td>子の Case Service のフィールド / 親の Case Assistance Request のフィールドで、名前は s 1 文字ちがう。</td></tr>
+    <tr><td>Run Data Transform</td><td>データ変換を実行するステップ</td><td>自動化のステップで、Data Transform を 1 つ呼ぶ。</td></tr>
+    <tr><td>Select services</td><td>サービスを選ぶビュー</td><td>子のケースでサービスを入力し、Services total を計算する画面。</td></tr>
+    <tr><td>Developer toolbar</td><td>開発者のツールバー</td><td>Dev Studio のフッターで、Tracer と Clipboard の入口。</td></tr>
+    <tr><td>Rulesets to trace</td><td>追跡するルールセット</td><td>この問題では GoGoRoad だけに印を入れる。</td></tr>
+    <tr><td>Play / Pause</td><td>追跡の開始 / 一時停止</td><td>問題の画面まで進んでから Play し、送信した後に Pause する。</td></tr>
+    <tr><td>Step Page</td><td>ステップの page</td><td>イベントがどの page で実行されたか。</td></tr>
+    <tr><td>Clipboard</td><td>クリップボードのツール</td><td>今のセッションのメモリの page と属性の値を示す。</td></tr>
+    <tr><td>Thread</td><td>スレッド</td><td>タブごとに 1 つ。作業項目のスレッドは Case ID の名前。</td></tr>
+    <tr><td>User Pages / Data Pages / System Pages</td><td>—</td><td>Clipboard の左の page のツリーのまとまり。</td></tr>
+    <tr><td>pyWorkPage / pyWorkCover</td><td>—</td><td>今のケースの作業ページ / 子のケースの中で親のケースを指す page。</td></tr>
+  </table>
+  </div>
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Tracer vs Clipboard</h4><p>Tracer は<b>録画</b>（過程、順番）。Clipboard は<b>写真</b>（ある瞬間の値）。まず Tracer で値を書いたステップを見つけ、それから Clipboard で値を確かめる。</p></div>
+    <div class="card"><h4>Services total vs Service total</h4><p>子のケースは複数形の <b>Services total</b>、親のケースは単数形の <b>Service total</b>。名前が似すぎていて、属性の選びまちがいが起きやすい。</p></div>
+    <div class="card"><h4>pyWorkPage vs pyWorkCover</h4><p>子のケースの中では：pyWorkPage は<b>子のケース自身</b>、pyWorkCover は<b>親のケース</b>。親のケースに書き戻すなら、ターゲットはかならず pyWorkCover で始まる。</p></div>
+    <div class="card"><h4>ステップが実行された vs 正しく実行された</h4><p>Tracer の Status が Good なのは<b>エラーにならなかった</b>ということだけで、<b>値が正しく書かれた</b>ことではない。向きが逆、属性のまちがい、ターゲットに pyWorkCover を書いていない、はどれも Good になる。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Dev Studio で Assistance Request のケースを作り、2 つの値が一致しないことを確かめた。</li>
+    <li>☐ Tracer の Settings で Rulesets to trace は <b>GoGoRoad</b> だけに印を入れた。</li>
+    <li>☐ Select services の画面で Play を始め、送信した後に Pause し、イベントの行で Run Data Transform が呼んだ Data Transform を見つけた。</li>
+    <li>☐ Clipboard で Service の子のケースの Services total と Assistance Request の親のケースの Service total を見た。</li>
+    <li>☐ 根本原因を見つけ、対応するルールを直して保存した。</li>
+    <li>☐ 新しいケースで確かめた：親のケースの Service total = 子のケースの Services total。</li>
+  </ul>
+  <div class="box">
+    <b>点を落としやすいところ</b>
+    Tracer だけを見て Clipboard を開いていない（基準 2 をしていない）、Tracer でルールセットの絞りこみをしていない、古いケースで確かめた、Data Transform を直したのに保存していない・チェックインしていない。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="61.Debugging-application-errors.ja.html">61. Module "Debugging application errors"</a>。この問題のツールの使い方：1.2 の入口、1.4 の Status、2.3 の Settings、2.4 のなぜ Breakpoint / Watch が使えないか。</li>
+    <li><b>ルートの次の項目</b>：<a href="63.Exploring-application-data-with-Insights.ja.html">63. Module "Exploring application data with Insights"</a>、続いて <a href="64.Using-Insights.ja.html">64. Challenge "Using Insights"</a>。「1 つのケースを調べる」から「たくさんのケースを集計する」に移ります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2 / 1.5 / 1.6</a>（同じしくみが正しく動くときの姿）、
+      <a href="38.Creating-a-child-Case.ja.html">38</a>（親子のケース）、
+      <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-5">40 の 1.5</a>（Service の子のケースを作ってフィールドを渡す。向きは親から子）、
+      <a href="60.Testing-Pega-Platform-applications.ja.html">60</a>（ユニットテスト：問題を見つける。この問題：原因を探す）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じてトラブルシューティングの 4 つの手順を言ってみましょう：<b>再現 → Tracer（GoGoRoad だけを残し、Select services まで進んでから Play）で値を書いたステップを見つける → Clipboard で子と親の 2 つの値を確かめる → 4 つの根本原因と照らし合わせてルールを直し、新しいケースで確かめる</b>。さらに、子のケースの中で pyWorkPage と pyWorkCover がそれぞれ誰を指すかを言いましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Troubleshooting a Pega Platform application」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

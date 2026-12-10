@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Conditions and optional Actions</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Conditions and optional Actions</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="36.Using-Conditions-and-optional-Actions.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Use Conditions and optional Actions</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ログインして Optional Actions のパネルを開く</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ あらかじめ設定された Cancel request を Case-wide Action として加える</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ なぜそれがケースを Cancellation ステージへ送れるのか</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 保存、プレビュー、トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Use Conditions with Stages and Processes</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 受け入れ表を読み解く：5 つの基準は 3 つのこと</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Enter payment information：Start Process の条件</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Invoice customer：同じ条件をもう一度設定する</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Decision + Change Stage で Approve/Reject を置き換える</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Validation ステージのペルソナを外す</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 保存、プレビュー、トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">4. 完了後のセルフチェック</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Using Conditions and optional Actions</h1>
+  <div class="cn">フローに自分で判断させる：条件、任意のアクション、自動の判断 —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">約 1 時間</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは <a href="34.Skipping-a-Process-or-a-Stage.ja.html">34</a>、<a href="35.Adding-optional-Actions-to-a-workflow.ja.html">35</a> の 2 つのモジュールと対になる練習で、<a href="30.Automating-workflow-decisions.ja.html">30</a> の Decision shape と <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html">29</a> の Change Stage も使います。3 つの業務の要件が、「フローに自分で判断させる」3 つの手法に当たります：<b>任意のアクション</b>（ユーザーが取り消したいときに取り消す）、<b>開始の条件</b>（ゴールドの顧客は支払いを通らない）、<b>自動の判断</b>（未加入なら加入の手続きへ回し、もうマネージャーに手で承認させない）。終えると、<a href="05.Building-a-Case-Life-Cycle.ja.html">05</a> で組んだ Assistance Request がはじめて「顧客の状況に応じて違う道を通る」力を持ち、しかも Validation ステージには人の作業がもう 1 つもなくなります。</p>
+  <div class="box tip">
+    <b>このページの書き方：モジュールをざっと見ただけで、直接課題に来た読者のために</b>
+    操作の各小節の「関連する概念」では、リンクを示すだけでなく、<b>その手順を行うのにどうしても理解しておくべき 1 つの概念</b>をしっかり説明しています：定義、なぜここでそう選ぶのか、実行時に何が見えるか。★ の付いた小節が、採点と理解の上でいちばん大事です：<b>1.2（あらかじめ設定されたプロセスを Case-wide Action としてどう付けるか）、1.3（任意のプロセスがなぜステージを変えられるのか）、2.1（5 つの基準を 3 つのことに分け、Customer ID というデータの道筋を押さえる）、2.2（Start Process (otherwise skip) という 1 つのドロップダウン）、2.4（Decision + Change Stage で承認の分岐を組み直す）</b>。ほかの手順はそのとおりにクリックすれば済みます。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad の Project Manager が、Assistance Request ケースタイプについて 3 つの改善を挙げました：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① CSR がいつでも依頼を取り消せる</div><div class="who">Task 1 · 任意のアクション</div><ul><li>あらかじめ設定された <b>Cancel request</b> プロセスを <b>Case-wide</b> の Optional Action として付ける</li><li>取り消すとケースは <b>Cancellation</b> ステージに入り、顧客は確認のメールを自動で受け取る（設定済み）</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② ゴールドの顧客には請求しない</div><div class="who">Task 2 · 開始の条件</div><ul><li><b>Enter payment information</b> と <b>Invoice customer</b> の 2 つのプロセス</li><li>Coverage level が <b>Gold に等しくない</b>ときだけ始める</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ マネージャーがもう 1 件ずつ手で審査しない</div><div class="who">Task 2 · 自動の判断</div><ul><li>Validate request の Approve/Reject ステップを消す</li><li>代わりに <b>Decision</b>：未加入 → <b>Approval Rejection</b> ステージ、加入済み → 続ける</li><li>Validation ステージにはもうペルソナを付けない</li></ul></div>
+  </div>
+  <p>① が Task 1、② ③ が Task 2 です。3 つのうち Process Modeler を開いて図を描く必要があるのは ③ だけで、① ② はどちらもケースライフサイクルのプロパティのパネルで何回かクリックすれば終わります。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。インスタンスの GoGoRoad は<b>あらかじめ組まれた</b>もので、Assistance Request のライフサイクル、Customer のデータオブジェクト、Cancel request プロセス、Cancellation ステージがすでに入っています。あなたが行うのは「付けること」と「条件を加えること」だけです。間違えたらインスタンスを開き直せば大丈夫です。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>手による承認の代わりに自動の判断のロジックを設計し、処理のボトルネックを減らせる。</li>
+    <li>プロセスにカスタムの開始の条件を設定し、ワークフローのある部分をいつ実行するかを制御できる。</li>
+    <li>Case-wide の任意のアクションを設定し、ユーザーにケースを柔軟に扱う力を与えられる。</li>
+    <li>任意のアクションで、ケースのステージ間の自動の移動をモデル化できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. Challenge の概要と受け入れ基準</td><td><a href="https://academy.pega.com/challenge/using-conditions-and-optional-actions/v2/in/96211" target="_blank">Challenge: Using Conditions and optional Actions (v2)</a> の Scenario と 2 つの Task の Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Use Conditions and optional Actions</td><td>Task 1 の Journey map のリンク <a href="https://docs.pega.com/category/using-conditions-and-optional-actions" target="_blank">公式ドキュメント集「Using Conditions and Optional Actions」</a>（When Rule 3 本 + 任意のアクション 4 本）</td><td>20 min</td></tr>
+    <tr><td>1.2 Case-wide Action を付ける</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-optional-actions-cases.html" target="_blank">Adding optional Actions to Cases</a>。対照として <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-optional-actions-stages.html" target="_blank">Adding optional Actions to Stages</a></td><td>—</td></tr>
+    <tr><td>1.2 Visible の設定（この課題では変えない）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/displaying-supporting-processes-conditionally.html" target="_blank">Displaying supporting Processes conditionally</a></td><td>—</td></tr>
+    <tr><td>2. Use Conditions with Stages and Processes</td><td>Task 2 の Journey map のリンク <a href="https://docs.pega.com/category/using-conditions-with-stages-and-processes" target="_blank">公式ドキュメント集「Using Conditions with Stages and Processes」</a>（ステージの条件 2 本 + Decision 3 本）</td><td>40 min</td></tr>
+    <tr><td>2.2 / 2.3 プロセスの開始の条件</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-conditions-starting-process.html" target="_blank">Defining Conditions for starting a Process</a>（<b>ドキュメント集にはこの 1 本がなく</b>、docs.pega.com の検索で見つけたもの。下の説明を参照）</td><td>—</td></tr>
+    <tr><td>2.4 Decision と Change Stage</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-decisions-process.html" target="_blank">Adding Decisions to Processes</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/changing-decision-logic-process.html" target="_blank">Changing the decision logic in a Process</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-conditional-path-process.html" target="_blank">Adding a conditional path to a Process</a>（Dev Studio での書き方で、背景としてのみ）</td><td>—</td></tr>
+    <tr><td>参考（この課題では使わない）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-conditions-skipping-stage.html" target="_blank">Defining Conditions for skipping a Stage</a>、つまり <a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-3">34 モジュールの 1.3</a> の公式の出典</td><td>—</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>ドキュメント集の中の「それらしく見える」ドキュメントは、この課題が求めるものではない</b>
+    Task 1 のドキュメント集にある <b>Displaying supporting Processes conditionally</b> が扱うのは<b>任意のプロセスの Visible の設定</b>（いつ Actions メニューに表示するか）で、Task 2 で設定する<b>主な道筋のプロセスの開始の条件</b>ではありません。2 つの設定はどちらも「条件」と呼ばれ、どちらも Always / Custom Condition / Existing Condition の三択ですが、一方は Optional Actions のパネルにあり、もう一方は Lifecycle のプロセスのプロパティのパネルにあります。Task 2 に本当に当たるドキュメント <b>Defining Conditions for starting a Process</b> はどちらのドキュメント集にも入っておらず、このページでは docs.pega.com で検索して見つけました。3 章の紛らわしい点でもう一度比べます。
+  </div>
+
+  <h3>受け入れ基準：まずこの 2 つの表を覚える</h3>
+  <p>Academy は<b>名前、設定した場所、条件の中身</b>で自動採点します。受け入れ表の英語はすべてそのまま残し、日本語では説明だけをしています。</p>
+
+  <h4>表 1（Task 1）：Cancel request を Case-wide の Optional Action として付ける</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">対象</th><th style="width:32%">要件</th><th>説明</th></tr>
+    <tr><td>Process <code>Cancel request</code></td><td>LSA が<b>あらかじめ設定済み</b></td><td>作る必要も中身を変える必要もない。中にはすでに「Cancellation ステージへ移る」動作が入っている。1.3 を参照。</td></tr>
+    <tr><td>Case Type <code>Assistance Request</code></td><td>Cancel request を <b>Case-wide Optional Action</b> として加える</td><td>Optional Actions のパネルの <b>Case-wide Actions</b> の区画に付け、Stage-only にはしない。この Task で手を動かすのはここだけ。1.2 を参照。</td></tr>
+    <tr><td>Stage <code>Cancellation</code></td><td>設定済み。Cancel request を選ぶとケースはここに入る</td><td>代わりの（Alternate）ステージで、顧客はここで取り消しのメールを自動で受け取る。プレビューのときにケースが本当にここへ来たかを確かめるだけでよい。1.3、1.4 を参照。</td></tr>
+  </table>
+  </div>
+
+  <h4>表 2（Task 2）：2 つの開始の条件 + 1 つの自動の判断 + ペルソナを外す</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:28%">対象</th><th style="width:34%">要件</th><th>説明</th></tr>
+    <tr><td>1</td><td>Process <code>Enter payment information</code>（Create ステージ）</td><td><b>Customer ID の Coverage level が Gold に等しくない</b>ときだけ始める</td><td>プロセスのプロパティのパネル → Start Process (otherwise skip) = Custom Condition。2.2 を参照。</td></tr>
+    <tr><td>2</td><td>Process <code>Invoice customer</code>（Resolution ステージ）</td><td>同上</td><td>同じ条件を別のプロセスにもう一度設定する。2.3 を参照。</td></tr>
+    <tr><td>3</td><td>Step <code>Validate request</code>（Approve/Reject、Validation ステージの Validate request プロセスの中）</td><td><b>自動の Decision</b> で置き換える</td><td>Process Modeler を開き、承認のシェイプを消して Decision を置く。2.4 を参照。</td></tr>
+    <tr><td>4</td><td>その Decision</td><td><b>Customer ID の Enrollment が false</b> → Change Stage → <b>Approval Rejection</b>。そうでなければ End へ続ける</td><td>Decision の When / Go to / Otherwise go to の 3 項目に、Change Stage の自動化のシェイプを 1 つ加える。2.4 を参照。</td></tr>
+    <tr><td>5</td><td>Stage <code>Validation</code></td><td>ペルソナを 1 つも関連付け<b>ない</b></td><td><a href="25.Streamlining-Case-Workflows.ja.html#t1-2">25 の 1.2</a> で付けた Manager を外す。2.5 を参照。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">条件の 3 つの値はどれも <a href="12.Designing-the-Data-Model.ja.html">12</a> で作ったデータモデルから来ています：<b>Customer ID</b> はケースの上で Customer オブジェクトを指す Data reference のフィールド、<b>Coverage level</b> は Customer の Picklist（Gold / Standard）、<b>Enrollment</b> は Customer の Boolean です。そのため、条件でフィールドを選ぶには 2 段たどる必要があります：まず Customer ID、次にそれを開いて Coverage level か Enrollment を選びます。</p>
+
+  <h3>終えた後の姿：まずこの 1 枚を覚える</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Case Type：Assistance Request　· Optional Actions → Case-wide Actions：<b>Cancel request</b>（Process、Visible = Always）</div>
+      <div class="d">どのステージでも CSR が Actions メニューからクリックできる。クリックすると、プロセスの中の Change Stage がケースを代わりのステージ <b>Cancellation</b> へ送る（メールを送り、ケースを解決する）。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Create　· Process Create request（変えない）　· Process <b>Enter payment information</b>：Start Process (otherwise skip) = Custom Condition、<code>Customer ID › Coverage level</code> is not equal to <code>Gold</code></div>
+      <div class="d">ゴールドの顧客は依頼を作った後、支払いの情報をそのまま飛ばして Validation に入る。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Validation　· Personas &amp; Channels：<b>（空）</b>　· Process Validate request：Start → <b>Decision</b>「Customer enrolled?」</div>
+      <div class="d">When：<code>Customer ID › Enrollment</code> is equal to <code>false</code> → Go to <b>Change Stage → Approval Rejection</b>、Otherwise go to <b>End</b>。ステージ全体に人のステップがないので、ペルソナは付けない。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Stage：Service（変えない）　→　Stage：Resolution　· Process <b>Invoice customer</b>：Create と同じ条件、Coverage level is not equal to Gold</div>
+      <div class="d">ゴールドの顧客には請求書を作らず、請求のメールも送らない。</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Alternate Stages：<b>Approval Rejection</b>（設定済み：CSR に顧客の加入の手続きをするよう促す）　· <b>Cancellation</b>（設定済み：顧客に取り消しの確認のメールを送る）</div>
+      <div class="d">前者には 2.4 の Change Stage で入り、後者には 1.2 で付けた Cancel request で入る。この課題では両者の中身は変えない。</div>
+    </div>
+  </div>
+
+  <h4>どの手順をどこで設定するか</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:30%">やること</th><th style="width:38%">どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>Cancel request を付ける</td><td>Case Type → <b>Workflow</b> タブ → 右上の <b>Optional Actions</b> → <b>Case-wide Actions</b> の区画</td><td>任意のアクションは主な道筋にないので、Lifecycle の図にはなく、専用のパネルがある。</td></tr>
+    <tr><td>2</td><td>2 つのプロセスの開始の条件</td><td>Workflow → Lifecycle → <b>プロセスの名前</b>（ステップではない）をクリック → プロパティのパネルの <b>General</b> → <b>Start Process (otherwise skip)</b></td><td>条件はプロセスのレベルに付き、ステップのパネルにはこのドロップダウンがない。</td></tr>
+    <tr><td>3</td><td>承認を消し、Decision を加え、Change Stage を加える</td><td>Lifecycle → Validate request プロセスにマウスを乗せる → <b>Configure Process</b> のアイコン → Process Modeler</td><td>分岐はフロー図に描く必要があり、プロパティのパネルでは描けない。</td></tr>
+    <tr><td>4</td><td>Validation のペルソナを外す</td><td>Lifecycle → Validation ステージの下の <b>Personas &amp; Channels</b> の区画</td><td>ペルソナとステージの関連付けはここに表示され、05 / 25 で加えたときもここだった。</td></tr>
+  </table>
+  </div>
+  <p>全部 <b>App Studio</b> で行い、Dev Studio に切り替える必要はありません。Process Modeler は App Studio の中のキャンバスで、<a href="30.Automating-workflow-decisions.ja.html#t1-3">30 の 1.3</a> で開き方を扱いました。</p>
+
+  <div class="box tip">
+    <b>34 / 35 / 30 / 29 モジュールとのつながり：この課題は 4 つのモジュールをそれぞれ一度ずつ使う</b>
+    表 1 全体は <a href="35.Adding-optional-Actions-to-a-workflow.ja.html#t1-2">35 の 1.2</a>（何ステップもあるなら Optional <b>Process</b>）と <a href="35.Adding-optional-Actions-to-a-workflow.ja.html#t1-3">1.3</a>（いつでも使える → <b>Case-wide</b>）に当たります。表 2 の 1、2 は <a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-2">34 の 1.2</a>（プロセスは既定でいつも始まり、条件を付けてはじめて飛ばされる）に当たります。3、4 は <a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4</a>（Decision shape の 3 つの要素）と <a href="30.Automating-workflow-decisions.ja.html#t1-5">1.5</a> の「別のステージへ移る」進み方に当たり、Change Stage のシェイプそのものは <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> に挙げた 18 個の 1 つです。5 は <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-8">05 の 1.8</a> と <a href="25.Streamlining-Case-Workflows.ja.html#t1-2">25 の 1.2</a> の逆です：そのとき付けた Manager を、人の作業がなくなったので外します。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Challenge の原ページには受け入れ表と数行の Directions しかありません。このページの操作手順は、2 つの Journey map のドキュメント集の 4 本と、検索で補って取得した 1 本（Defining Conditions for starting a Process）をもとにしています。ドキュメントに書かれておらず、Pega Platform '25 の App Studio の標準的な動きに沿って補った内容は紫の「補足」の枠に入れ、全部で 5 か所あります：
+    補足 1（1.2）Action メニューの More で、あらかじめ設定されたプロセスがどこに並ぶか。補足 2（1.3）Cancel request プロセスと Cancellation ステージの中がおおよそどうなっているか。補足 3（2.2）Configure condition のウィンドウで Data reference のフィールドを 2 段開く方法と、Gold の値の入れ方。補足 4（2.4）シェイプを消し、Change Stage のシェイプを加える具体的なクリック。補足 5（2.5）ペルソナを外すアイコンの位置。
+    さらに公式ドキュメントにより<b>これまでのノートの 2 か所を訂正しました</b>：<a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-2">34 ページの補足 1、補足 2</a> はもとは設定項目を "Always start / Only start if" と "Never skip / Skip this stage if" と書いていましたが、ドキュメントでの本当の名前は <b>Start Process (otherwise skip)</b> と <b>Skip Stage</b> の 2 つのドロップダウンで、選択肢はどちらも Always（または Never）/ Custom Condition / Existing Condition です。<a href="35.Adding-optional-Actions-to-a-workflow.ja.html#t1-1">35 ページの補足 1</a> はもとはパネルを「組み込み / カスタムでグループ分け」と書いていましたが、実際は <b>Case-wide Actions / Stage-only Actions</b> の区画に分かれています。両ページとも黄色の訂正の枠に改めました。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Use Conditions and optional Actions <span class="en">依頼の取り消しをいつでも使えるアクションにする</span></h2>
+  <div class="meta">Task 1 に対応 · 約 20 分 · 原ページの小見出し：Acceptance criteria / Directions · 関係するモジュール：35 Adding optional Actions to a workflow、29 Automation shapes、02 Alternate Stage
+    <a href="https://academy.pega.com/challenge/using-conditions-and-optional-actions/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 1 文だけです：「Assistance Request ケースタイプで、受け入れ基準のとおりに、あらかじめ設定された Cancel request という Case-wide の Optional Action を加える。」操作そのものは十数秒で終わりますが、その十数秒の裏には 2 つの判断（Action か Process か？Case-wide か Stage-only か？）と 1 つの仕組み（任意のプロセスはなぜステージを変えられるのか？）があります。この Task で学ぶべきなのはこの 3 点で、数回のクリックではありません。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 ログインして Optional Actions のパネルを開く</h3>
+  <h4>操作手順（公式ドキュメント Adding optional Actions to Cases の手順 1 から 2）</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、<code>author@gogoroad</code> / <code>pega123!</code> でログインして App Studio に入ります。</li>
+    <li>左のナビゲーションで <b>Case Types</b> をクリックし、<b>Assistance Request</b> を開きます。</li>
+    <li><b>Workflow</b> タブのケースライフサイクルの右上で、<span class="kbd">Optional Actions</span> をクリックします。</li>
+    <li>パネルは 2 つの区画に分かれています：<b>Case-wide Actions</b>（ケースの全期間で使える）と <b>Stage-only Actions</b>（ステージごとにグループ分けされ、そのステージでだけ使える）。どちらの区画にも、新しく加えるための <span class="kbd">Action</span> ボタンが 1 つあります。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Case-wide か Stage-only かは、業務の上で「その仕事がどの段階でまだ意味を持つか」で決まる。</b>Scenario の原文は、CSR が<b>いつでも</b>取り消せる（cancel at any time）必要があるというものなので、Case-wide です。<a href="35.Adding-optional-Actions-to-a-workflow.ja.html#t1-3">35 の 1.3</a> のネット通販の Cancel Order の例と比べてください：そこでは Confirm Billing Details の 1 つのステージでしか取り消せない（注文していなければ取り消すものがなく、発送したらオンラインでは取り消せない）ので、Stage-only でした。同じ「取り消し」でも、範囲を決めるのは業務の決まりで、アクションそのものではありません。</li>
+    <li><b>このパネルが 35 ページでいう「右上の Optional Actions」</b>で、Pega に組み込まれた Case-wide Action（Edit details、Change Stage など）も Case-wide の区画に並んでいます。あなたが付ける Cancel request はそれらと並びます。</li>
+  </ul>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 ★ あらかじめ設定された Cancel request を Case-wide Action として加える</h3>
+  <h4>操作手順（公式ドキュメント Adding optional Actions to Cases の手順 3 から 6）</h4>
+  <ol>
+    <li><b>Case-wide Actions</b> の区画で <span class="kbd">Action</span> をクリックします。</li>
+    <li>出てきたメニューには 4 種類あります：<b>Collect information</b>（アサインメントを 1 つ新しく作る）、<b>Process</b>（空のプロセスを 1 つ新しく作る）、<b>Multi-step Form</b>（複数ステップのフォームを新しく作る）、<b>More</b>（アプリケーションに<b>すでにある</b>アクションを選ぶ）。Cancel request は LSA があらかじめ作ったものなので、<b>More を選び</b>、Process は選ばないでください。</li>
+    <li>More で開いた選択のボックスで <b>Cancel request</b> を見つけ、<span class="kbd">Select</span> をクリックします。</li>
+    <li>それが Case-wide Actions の一覧に出てきます。それをクリックし、右のプロパティのパネルの <b>Visible</b> は既定の <b>Always</b> のままにします（Scenario はいつでも使えることを求めており、表示の条件は要らない）。</li>
+    <li>右上の <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：More の中で、あらかじめ設定されたプロセスはどこに並ぶか</b>
+    公式ドキュメントは "More &gt; User Actions &gt; [Action name] &gt; Select" という 1 本の道筋しか書いていません。'25 の App Studio の動きに沿うと、More で開くのは同じ選択のボックスで、中にはアプリケーションにすでにある User Action とプロセスが種類ごとにグループ分けされて並び、Cancel request はプロセスとして <b>Processes</b> のグループに出てきます。一覧が長ければ、選択のボックスの上の検索の欄に <code>Cancel</code> と入れます。User Actions のグループしか見えず Cancel request がないなら、まずクリックしたのが Case-wide の区画の Action ボタンかを確かめ、次につづりの間違いがないかを確かめてください。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>なぜそれは Optional <em>Action</em> ではなく Optional <em>Process</em> なのか。</b><a href="35.Adding-optional-Actions-to-a-workflow.ja.html#t1-2">35 の 1.2</a> の判断の基準はステップの数です：1 ステップで終えられるなら Action、何ステップも要るなら Process。救援の依頼を取り消すには、少なくとも「確認 / 理由を入れる → ケースを Cancellation へ移す → メールを送る」が必要で、何ステップもあるので、LSA はそれをプロセスとして作りました。受け入れ表に書かれているのも "a Process called Cancel request" です。</li>
+    <li><b>「あらかじめ設定済み」とは、この Flow ルールがすでにアプリケーションのルールセットにあるということ</b>（<a href="27.Creating-a-Rule.ja.html#t1-3">27 の 1.3</a>：プロセスは Dev Studio では Flow Rule の 1 つ）。あなたが Optional Actions のパネルで行うのは、それをこのケースタイプの Case-wide Action として<b>登録する</b>ことだけで、すでにあるルールに入口を 1 つ加えるのに当たり、ルールそのものは一文字も変えません。もし間違えて <b>Process</b> のメニュー項目を選ぶと、システムは空のプロセスを新しく作ります。それを Cancel request と名前を変えても、LSA のものではなく、中に Change Stage はないので、採点で不合格になります。</li>
+    <li><b>Visible は「表示の条件」で、「開始の条件」ではない。</b>Visible は、このアクションがいつ Actions メニューに出てくるかを決め、選択肢は Always / Custom Condition / Existing Condition です。これが Task 1 のドキュメント集の Displaying supporting Processes conditionally で扱っていることです。Task 2 で設定する Start Process (otherwise skip) とは別のドロップダウンで、違う 2 つのことを担当しているので、混同しないでください。</li>
+    <li><b>実行時にそれがどこにあるか。</b>ケースのページの上の <b>Actions</b> メニューの中です。ケースの概要のパネルのボタンには昇格しません。<a href="35.Adding-optional-Actions-to-a-workflow.ja.html#t1-4">35 の 1.4</a> で述べたとおり、Promoted Action が対応するのは user Action だけで、Optional Process は昇格しないからです。</li>
+  </ul>
+  <div class="box">
+    <b>公式ドキュメントにある Constellation の注意点</b>
+    あるアサインメントを処理している途中で Actions メニューからアクションを始めると、今のフォームの保存していない変更が<b>すぐに保存され、送信されます</b>。その後で出てきたアクションのウィンドウを取り消しても同じです。つまり、CSR が支払いの情報を半分入れたところで Cancel request をクリックすると、その半分はもうケースに保存されています。これは Constellation のアプリケーションの動きで、採点には出ませんが、プレビューのときに出会います。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 ★ なぜそれがケースを Cancellation ステージへ送れるのか</h3>
+  <p>この節は操作がなく、理解の問題です。受け入れ表は「Cancel request を選ぶと、ケースはあらかじめ設定された Cancellation ステージへ移る」と書いています。任意のアクションは <a href="30.Automating-workflow-decisions.ja.html#t1-7">30 の 1.7</a> の定義では Local Action で、「使い終わってもケースはその場にとどまる」はずです。では、ケースはどうして動いたのでしょうか？</p>
+  <h4>中をどう見るか</h4>
+  <ol>
+    <li>Optional Actions のパネルで <b>Cancel request</b> にマウスを乗せ、<b>Configure Process</b> のアイコン（Lifecycle で Process Modeler を開くのと同じアイコン）をクリックして、そのフロー図を見ます。</li>
+    <li>Lifecycle に戻り、主な道筋の下にある代わりのステージの並びで <b>Cancellation</b> をクリックし、どんなステップがあるかを見ます。見終わったら何も変えないでください。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：あらかじめ設定された 2 つのものはおおよそどうなっているか</b>
+    Challenge のページはそれらの中身を書いていないので、Scenario の要件から推測します：<b>Cancel request</b> プロセスの中には少なくとも 1 つの <b>Change Stage</b> の自動化のシェイプ（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a>）があり、行き先のステージは Cancellation です。その前に、CSR に取り消しの理由を入れさせる Collect information があるかもしれません。<b>Cancellation</b> は Alternate Stage（<a href="02.Defining-a-Case-Lifecycle.ja.html">02</a> で扱った代わりのステージ）で、中には顧客に確認のメールを送る <b>Send email</b> の自動化のシェイプ（29 の 1.4）があり、ステージを終えた後の行き先は Resolve the case のはずです。あなたのインスタンスで見えたものを正としてください。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>「ケースを進めない」とは、任意のアクションという仕組みそのものの話で、その中のシェイプの話ではない。</b>Local Action は今のアサインメントを終えず、主な道筋を一歩も進めません。しかし、プロセスの中に Change Stage のシェイプが描かれていれば、そこまで実行したときにケースは<b>はっきりと</b>別のステージへ送られます。この移動はシェイプから来るもので、「任意のアクション」という身分から来るものではありません。そのため、「任意のアクション + Change Stage」は組み合わせ技です：入口はいつでも使え（任意のアクションが与える）、行き先はフロー図が決める（Change Stage が与える）。これがまさに学習目標の 4 つ目「任意のアクションでケースのステージ間の移動をモデル化する」の意味です。</li>
+    <li><b>30 の 1.5、34 との対照。</b><a href="30.Automating-workflow-decisions.ja.html#t1-5">30 の 1.5</a> は、Decision を Change Stage につなぐのが「描いた移動」だと述べました。ここも同じ種類の移動で、引き金が「条件」から「ユーザーがメニューをクリックすること」に変わっただけです。<a href="34.Skipping-a-Process-or-a-Stage.ja.html">34</a> の宣言型の飛ばし方は図をまったく描かない、3 つ目の手法です。この課題では 3 つの手法をすべて使います：1.2 はユーザーが引き金を引く移動、2.2 は宣言型の飛ばし方、2.4 は条件が引き金を引く移動です。</li>
+    <li><b>なぜ Cancellation は代わりのステージとして作られているのか。</b>ふつうの道筋にはなく、取り消すときだけ入るので Alternate Stage にしており、<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-7">05 の 1.7</a> で Approval Rejection を作った理由と同じです。ケースが代わりのステージに入ると、ふつうはそのまま解決され、主な道筋には戻りません。</li>
+  </ul>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 保存、プレビュー、トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>右上の <span class="kbd">Save</span> をクリック済みで、保存していないという表示がないことを確かめます。</li>
+    <li><span class="kbd">Preview</span> をクリックして Assistance Request を 1 件新しく作ります。フォームは適当に埋めるか、最初の画面で右上の <b>Actions</b> メニューを開けば、<b>Cancel request</b> が見えるはずです。</li>
+    <li>それをクリックし、プロセスの求めに沿って最後まで埋めて（確認の画面があれば）送信します。ケースのステージの表示が <b>Cancellation</b> に移り、その後（設定しだいで）解決されるはずです。</li>
+  </ol>
+  <div class="box">
+    <b>公式ドキュメントの注意：Save and run で何度もテストしない</b>
+    ドキュメントはどの 1 本の最後でも強調しています：何度も Save すると、同じケースタイプでのほかの開発者の作業を上書きしてしまいます。何も変えずにただ動かしてみたいだけでもそうです。試しに動かすには <b>Preview</b> を使い、変えた後で一度 Save しましょう。
+  </div>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:38%">起きること</th><th>原因と対処</th></tr>
+    <tr><td>More の中に Cancel request が見つからない</td><td>選択のボックスの検索の欄に Cancel と入れる。クリックしたのが、あるステージの下ではなく <b>Case-wide Actions</b> の区画の Action ボタンかを確かめる。</td></tr>
+    <tr><td>一覧に空の Cancel request が出て、開いてもシェイプが 1 つもない</td><td><b>Process</b> のメニュー項目を選んで 1 つ新しく作ってしまった。マウスを乗せて削除し、1.2 のとおり More であらかじめ設定されたものを選ぶ。</td></tr>
+    <tr><td>Actions メニューに Cancel request が見えない</td><td>Save していない。または Stage-only の区画に付けてしまい、そのステージにしか出ない。Case-wide に移す。</td></tr>
+    <tr><td>Cancel request をクリックしたのに、ケースが Cancellation に入らない</td><td>あらかじめ設定されたプロセスの Change Stage は LSA の担当で、あなたの課題は付けることだけ。まず 1.3 のとおりプロセスを開いて、中に Change Stage → Cancellation があるかを確かめる。なければインスタンスを開き直す。</td></tr>
+  </table>
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Scenario は、CSR が「いつでも」取り消せる必要があると言っています。これで Cancel request は Optional Actions のパネルのどの区画に付けることが決まりますか？「サービスプロバイダーを手配する前だけ取り消せる」に変わったら、どの区画に付けますか？</summary>
+    <div class="ans">いつでも → <b>Case-wide Actions</b>。サービスプロバイダーを手配する前だけに変わったら → <b>Stage-only Actions</b> で、Create と Validation の 2 つのステージの下に付けます（Stage-only は一度に 1 つのステージにしか効かないので、2 つのステージなら 2 回付ける）。</div></details>
+  <details class="quiz"><summary>Q2. Action ボタンをクリックした後、なぜ Process ではなく More を選ぶのですか？両者で作られるものは何が違いますか？</summary>
+    <div class="ans"><b>Process</b> は空のプロセスを 1 つ新しく作ります。<b>More</b> はアプリケーションにすでにある User Action やプロセスから 1 つ選んで付けます。Cancel request は LSA があらかじめ設定したもので、中にはすでに Change Stage → Cancellation があり、More で選んだものだけがそれです。新しく作った同じ名前のプロセスは別の空のルールで、採点では認められません。</div></details>
+  <details class="quiz"><summary>Q3. Local Action の定義は「使い終わってもケースは進まない」なのに、Cancel request はケースを Cancellation ステージへ送りました。矛盾していますか？</summary>
+    <div class="ans">矛盾していません。「進まない」とは任意のアクションという仕組みそのものの話で、今のアサインメントを終えず、主な道筋を進めないということです。ケースがステージを変えるのは、プロセスの中の <b>Change Stage のシェイプ</b>を実行した結果で、フロー図の中のシェイプから来るものであり、「任意のアクション」という身分から来るものではありません。</div></details>
+  <details class="quiz"><summary>Q4. Cancel request を付けた後、それは Promoted Action としてケースの概要のパネルのボタンに出てきますか？なぜですか？</summary>
+    <div class="ans"><b>出てきません</b>。Promoted Action が対応するのは user Action だけで、Cancel request は Optional <b>Process</b> なので、何番目にあっても昇格しません。Actions メニューにだけ出てきます。</div></details>
+  <details class="quiz"><summary>Q5. プロパティのパネルの Visible のドロップダウンと、Task 2 で設定する Start Process (otherwise skip) のドロップダウンは、それぞれ何を担当していますか？</summary>
+    <div class="ans"><b>Visible</b>（Optional Actions のパネルの中）：任意のアクションを<b>いつ Actions メニューに表示するか</b>。<b>Start Process (otherwise skip)</b>（Lifecycle のプロセスのプロパティのパネルの中）：主な道筋のプロセスを<b>始めるかどうか</b>で、満たさなければ飛ばします。2 つの選択肢は同じ見た目（Always / Custom Condition / Existing Condition）ですが、対象も場所も違います。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Use Conditions with Stages and Processes <span class="en">ゴールドは支払いなし、未加入は加入手続きへ、マネージャーは審査しない</span></h2>
+  <div class="meta">Task 2 に対応 · 約 40 分 · 原ページの小見出し：Acceptance criteria / Directions · 関係するモジュール：34 Skipping a Process or a Stage、30 Automating workflow decisions、29 Automation shapes、17 Designing an approval Process、12 Designing the Data Model、25 Streamlining Case Workflows
+    <a href="https://academy.pega.com/challenge/using-conditions-and-optional-actions/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 4 文、受け入れ表は 5 項目です。この節では、まずそれらを 3 つのことにそろえ（2.1）、それからことごとに進めます：2 つの開始の条件（2.2、2.3）、1 回のフロー図の手術（2.4）、1 つの後片付け（2.5）。2.4 はこの Challenge で Process Modeler で図を描くただ 1 つの場所で、「正しく見えるのに採点で通らない」ものをいちばん作りやすい場所でもあるので、少し時間をかけましょう。</p>
+
+  <!-- 2.1 -->
+  <h3 id="t2-1">2.1 ★ 受け入れ表を読み解く：5 つの基準は 3 つのこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">基準</th><th style="width:26%">実はどんなことか</th><th style="width:30%">どこで設定するか</th><th>裏にあるモジュールの概念</th></tr>
+    <tr><td>1、2</td><td><b>2 つのプロセスの開始の条件</b>：ゴールドの顧客は支払いを通らず、請求書も作らない</td><td>Lifecycle → プロセスの名前をクリック → General → Start Process (otherwise skip)</td><td><a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-2">34 の 1.2</a>：プロセスは既定でいつも始まり、条件を付けると満たさないときに飛ばされる</td></tr>
+    <tr><td>3、4</td><td><b>手による承認を自動の判断に置き換える</b>：未加入 → Approval Rejection、加入済み → 続ける</td><td>Lifecycle → Validate request プロセス → Configure Process → Process Modeler</td><td><a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4</a> の Decision shape + <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> の Change Stage</td></tr>
+    <tr><td>5</td><td><b>Validation のペルソナを外す</b>：このステージにはもう人が関わらない</td><td>Lifecycle → Validation ステージ → Personas &amp; Channels</td><td><a href="25.Streamlining-Case-Workflows.ja.html#t1-2">25 の 1.2</a>：ペルソナをステージに付けるのは「誰が関わるか」の設計の宣言</td></tr>
+  </table>
+  </div>
+
+  <h4>3 か所の条件のロジックはライフサイクルのどこにあるか</h4>
+  <div class="flow">
+    <div class="st"><div class="name">Create</div><div class="who">CSR</div><ul><li>Create request</li><li><b>Enter payment information</b><br>開始の条件：Coverage level ≠ Gold</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Validation</div><div class="who">（ペルソナなし）</div><ul><li>Validate request：<b>Decision</b><br>Enrollment = false → Approval Rejection<br>そうでなければ → End</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Service</div><div class="who">CSR · 変えない</div><ul><li>Select service provider</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Resolution</div><div class="who">CSR</div><ul><li><b>Invoice customer</b><br>開始の条件：Coverage level ≠ Gold</li></ul></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">青：プロセスの開始の条件（宣言型の飛ばし方）</span>
+    <span style="--c:#c2255c">赤：プロセスの中の Decision（描いた分岐）</span>
+  </div>
+
+  <h4>条件の 3 つの値はどこから来るか：Customer ID というデータの道筋</h4>
+  <p>3 つの条件はどれも顧客のプロパティを参照する必要がありますが、Assistance Request そのものには Coverage level と Enrollment のフィールドがありません。それらは <b>Customer</b> のデータオブジェクトにあり、ケースは <b>Customer ID</b> という Data reference のフィールドである顧客を指しています（<a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6</a>）。そのため、条件のウィンドウでフィールドを選ぶときは、まず <b>Customer ID</b> を選び、それを開いて <b>Coverage level</b> か <b>Enrollment</b> を選ぶ必要があり、道筋を書くと <code>Customer ID › Coverage level</code> です。受け入れ表の "the Customer ID's Coverage level" という所有格は、この道筋のことを言っています。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">フィールド</th><th style="width:18%">どのオブジェクトにあるか</th><th style="width:20%">型 / 値</th><th>この課題でどう使うか</th></tr>
+    <tr><td><code>Customer ID</code></td><td>Assistance Request（ケース）</td><td>Data reference → Customer、1 件</td><td>条件の道筋の 1 段目。</td></tr>
+    <tr><td><code>Coverage level</code></td><td>Customer</td><td>Picklist：<code>Gold</code> / <code>Standard</code></td><td>is not equal to <code>Gold</code>。大文字小文字は 12 で設定した選択肢と同じにする。</td></tr>
+    <tr><td><code>Enrollment</code></td><td>Customer</td><td>Boolean：true / false</td><td>is equal to <code>false</code>。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ Task 2 をひとことで覚える</b>
+    2 つのプロセスで設定するのは「<b>始めるかどうか</b>」（34 の宣言型の飛ばし方で、プロセスのパネルの 1 つのドロップダウン）、Validation で設定するのは「<b>始めた後どこへ行くか</b>」（30 の描いた分岐で、Process Modeler の 1 つの Decision）。前者はプロセスを丸ごと飛ばし、後者はプロセスの中で道を変えます。
+  </div>
+  <div class="box">
+    <b>「Gold に等しくない」と「Standard に等しい」は同じではない</b>
+    今は Coverage level に選択肢が 2 つしかないので、2 つの書き方の結果はとりあえず同じです。しかし受け入れ表が書いているのは <b>is not equal to Gold</b> で、採点はそれで確かめます。業務の上でもこう書くべきです：後で Silver、Platinum が加わると、「Standard に等しい」はそれらを取りこぼしますが、「Gold に等しくない」は正しいままです。顧客の記録で Coverage level が空のとき、「Gold に等しくない」なら支払いのフローはふだんどおり始まります（安全な既定）が、「Standard に等しい」だと空の値の顧客も請求なしで通してしまいます。条件を書くときに考えるのは「どんな場合が例外か」で、「どんな場合がふつうか」ではありません。
+  </div>
+
+  <!-- 2.2 -->
+  <h3 id="t2-2">2.2 ★ Enter payment information：Start Process の条件</h3>
+  <h4>操作手順（公式ドキュメント Defining Conditions for starting a Process）</h4>
+  <ol>
+    <li><b>Workflow</b> タブの Lifecycle の表示に戻ります。<b>Create</b> ステージでプロセス <b>Enter payment information</b> を見つけます（その下には同じ名前の Collect information のステップがある。<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-3">05 の 1.3</a> で作ったもの）。</li>
+    <li><b>プロセスの名前をクリック</b>します。その下のステップではありません。右にプロセスのプロパティのパネルが出ます。</li>
+    <li><b>General</b> タブでドロップダウン <b>Start Process (otherwise skip)</b> を見つけます。既定は <b>Always</b> です。<b>Custom Condition</b> に変えます。</li>
+    <li>ドロップダウンの横の <b>Configure Conditions</b> のアイコン（歯車）をクリックし、<b>Configure condition</b> のウィンドウを開きます。</li>
+    <li>条件の 1 行の 3 つのマス：フィールドで <b>Customer ID</b> → 開く → <b>Coverage level</b> を選び、比較演算子で <b>is not equal to</b> を選び、値に <code>Gold</code> を入れます。</li>
+    <li><span class="kbd">Submit</span> をクリックします。ドロップダウンの横に条件の要約が出るはずです。</li>
+    <li>右上の <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：Configure condition のウィンドウでの 2 段のフィールドと Gold の値</b>
+    ドキュメントは「Condition、comparator、value を 1 つずつ選ぶ」と書くだけで、Data reference のフィールドの開き方は書いていません。'25 の App Studio の動きに沿うと：フィールドのドロップダウンにはケースのフィールドが並び、Data reference の型のフィールド（Customer ID）の右に開くための矢印があり、それを開くと Customer オブジェクトのフィールドが並ぶので、Coverage level を選びます。値のマスは、Picklist のフィールドでは Gold / Standard のドロップダウンがそのまま出ることも、文字の入力欄のこともあります。入力欄なら 12 で設定した選択肢のとおり <code>Gold</code> と、最初の文字を大文字で入れます。比較演算子の原文は <b>is not equal to</b> で、"not equals" ではありません。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Start Process (otherwise skip) という名前そのものが 34 モジュールの内容のすべて。</b>選択肢は 3 つ：<b>Always</b>（既定でいつも始まる。34 の 1.2 の「プロセスは既定でいつも実行される」）、<b>Custom Condition</b>（その場で条件を 1 本か何本か書く）、<b>Existing Condition</b>（アプリケーションにすでにある When の条件を選び、それが true と false のどちらのときに始めるかを指定する）。かっこの中の otherwise skip は、条件を満たさないときの結果をはっきり言っています：<b>プロセスが丸ごと飛ばされ</b>、その下のステップは 1 つも実行されず、ケースはそのままステージの次のプロセスか次のステージに入ります。</li>
+    <li><b>ステージの Skip Stage のドロップダウンとは向きが逆。</b>ステージのプロパティのパネルで対応するドロップダウンは <b>Skip Stage</b> といい、既定は <b>Never</b> で、条件を設定すると「満たせば飛ばす」です。プロセスのほうは「満たしたときだけ始める」です。これが <a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-3">34 の 1.3</a> で強調した「2 つの既定値は向きが逆」です。この課題ではプロセスだけを設定し、ステージは 1 つも飛ばしません。</li>
+    <li><b>いくつもの条件の組み合わせ。</b>ウィンドウで Add a row をクリックすると 2 本目を加えられ、行どうしは既定で AND ですが、OR にも変えられます（<a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-4">34 の 1.4</a> では AND だけを扱いましたが、公式ドキュメントでは OR もできると説明している）。この課題では 1 本で足ります。</li>
+    <li><b>実行時に何が見えるか。</b><a href="12.Designing-the-Data-Model.ja.html">12</a> で登録した顧客で試します：Jane Mitchell は Gold で、Create request を終えた後に Enter payment information のフォームが<b>出ず</b>、そのまま Validation に入ります。Francis James、Howard Thomas は Standard で、支払いのフォームはふだんどおり出ます。ケースの履歴には、そのプロセスが飛ばされたことが 1 件記録されます。</li>
+  </ul>
+  <div class="box tip">
+    <b>34 ページとのつながり：言葉の 1 か所の訂正</b>
+    34 ページでは、そのときインタラクティブな図から推測してこの設定を "Always start / Only start if" と書きました。公式ドキュメントを取得して、本当の名前は <b>Start Process (otherwise skip)</b> で、選択肢は Always / Custom Condition / Existing Condition だと確かめました。ステージのほうは <b>Skip Stage</b> で、選択肢は Never / Custom Condition / Existing Condition です。34 ページの 2 つの紫の枠は黄色の訂正の枠に改めましたが、概念そのものは変わっていません。
+  </div>
+
+  <!-- 2.3 -->
+  <h3 id="t2-3">2.3 Invoice customer：同じ条件をもう一度設定する</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Lifecycle の <b>Resolution</b> ステージで、プロセス <b>Invoice customer</b> の名前をクリックします（<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-6">05 の 1.6</a> で作ったもので、中はサービスの要約の確認 + 請求のメールの送信）。</li>
+    <li>General → <b>Start Process (otherwise skip)</b> → <b>Custom Condition</b> → Configure Conditions。</li>
+    <li>条件は 2.2 と同じ：<b>Customer ID › Coverage level</b> · <b>is not equal to</b> · <code>Gold</code>。Submit。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>なぜ 2 つのプロセスに別々に設定し、一度で済ませないのか。</b>開始の条件はプロセスのレベルに付き、2 つのプロセスはそれぞれ独立したルールなので、「スイッチを 1 つ共有する」場所がありません。一度少なく書きたいなら、正式なやり方は、2.2 で設定した後に条件を When Conditions のライブラリに入れておき、ここで <b>Existing Condition</b> を選んでそれを参照することです。これが <a href="27.Creating-a-Rule.ja.html#t1-4">27 の 1.4</a> で扱ったルールの再利用で、Task 1 のドキュメント集に When Rule のドキュメントが 3 本入っている理由でもあります。採点はどちらの書き方も認めるので、このページでは Custom Condition で 2 回書くのがいちばん手間がかかりません。</li>
+    <li><b>Invoice customer を飛ばすということは、請求のメールも送らないということ。</b>プロセスが飛ばされると、その中のステップはすべて実行されず、Send email も含みます。これは業務に合っています：ゴールドの顧客には請求しないので、当然請求書も受け取るべきではありません。もし業務が「請求はしないがサービスの要約のメールは 1 通送る」ことを求めるなら、プロセスを丸ごと飛ばすことはできず、メールを外に出すか、プロセスの中に Decision を加える必要があります。</li>
+  </ul>
+
+  <!-- 2.4 -->
+  <h3 id="t2-4">2.4 ★ Decision + Change Stage で Approve/Reject を置き換える</h3>
+  <p>手を動かす前に、どんな図にするかをはっきりさせましょう。今の Validate request のプロセスは：<b>Start → Validate request（Approve/Reject、GoGoRoad:Managers にルーティング）→ End</b> で、Reject のときはステップに付いている Flow の設定で Approval Rejection に移ります（<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-4">05 の 1.4</a>）。直した後はこうなります：<b>Start → Decision「Customer enrolled?」→（Enrollment = false）Change Stage → Approval Rejection、（otherwise）→ End</b>。人のステップは 1 つもありません。</p>
+  <h4>操作手順（公式ドキュメント Adding Decisions to Processes に、シェイプの削除と Change Stage を加えたもの）</h4>
+  <ol>
+    <li>Lifecycle で <b>Validation</b> ステージの下のプロセス <b>Validate request</b> にマウスを乗せ、<b>Configure Process</b> のアイコンをクリックして Process Modeler を開きます（<a href="30.Automating-workflow-decisions.ja.html#t1-3">30 の 1.3</a>）。</li>
+    <li><b>承認のシェイプを消す</b>：まん中の Approve/Reject のアサインメントのシェイプ（緑の四角で、名前は Validate request）をクリックして選び、削除します。Start と End の間は今つながっていません。</li>
+    <li><b>Decision を加える</b>：キャンバスの上で <b>Add a flow shape</b> → <b>Decision</b> をクリックします。シェイプの <b>[Decision]</b> という文字をクリックして、意味のある名前、例えば <code>Customer enrolled?</code> に変えます。Start の右へドラッグします。</li>
+    <li><b>Change Stage を加える</b>：もう一度 Add a flow shape をクリック → 自動化のグループで <b>Change Stage</b> を選びます（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> の 18 個の 1 つ）。Decision の下か右下へドラッグします。それをクリックし、プロパティのパネルの <b>Stage</b> で <b>Approval Rejection</b> を選びます。ついでにシェイプの名前を <code>Send to Approval Rejection</code> に変えてもよいです。</li>
+    <li><b>線をつなぐ</b>：Start から Decision へ接続線を 1 本ドラッグし、Decision から Change Stage へ 1 本、さらに Decision から End へ 1 本ドラッグします。公式ドキュメントのヒント：<b>接続線が緑になって</b>はじめてつながったことになり、灰色や赤はつながっていません。</li>
+    <li><b>Decision を設定する</b>：Decision のシェイプをクリックし、プロパティのパネルで：
+      <ul>
+        <li><b>When</b> で <b>Custom Condition</b> を選び、Configure Conditions のアイコンをクリックして、条件を <b>Customer ID › Enrollment</b> · <b>is equal to</b> · <code>false</code> にします。Submit。</li>
+        <li><b>Go to</b> で <b>Send to Approval Rejection</b>（あの Change Stage のシェイプ）を選びます。</li>
+        <li><b>Otherwise go to</b> で <b>End</b> を選びます。</li>
+      </ul>
+    </li>
+    <li>プロパティのパネルを閉じ、3 本の線がどれも緑で、孤立したシェイプがないことを確かめます。右上の <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 4：シェイプを消し、Change Stage を加える具体的なクリック</b>
+    ドキュメント Adding Decisions to Processes は「すでにあるプロセス」から話を始めており、古いシェイプの消し方は書いていません。Change Stage のシェイプの加え方もほかのドキュメントに散らばっています。'25 の App Studio の動きに沿うと：シェイプを選んでからキーボードの <b>Delete</b> を押すか、シェイプの右上に出るごみ箱のアイコンをクリックすれば、どちらでも消せます。シェイプを消すと、その両端の接続線も一緒に消えます。Add a flow shape のメニューでは、Decision は基本のシェイプのグループに、Change Stage は <b>Automations</b> のグループにあります（29 モジュールの 1.2 でいう「Process Modeler で自動化のシェイプを加える」のと同じ入口）。Change Stage のプロパティのパネルの Stage のドロップダウンには、このケースタイプのすべてのステージが、主な道筋のものも代わりのものも並びます。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>あなたは Approve/Reject に付いていたあの分岐を組み直しているだけで、もう人は要らない。</b><a href="17.Designing-an-approval-Process.ja.html#t1-5">17 の 1.5</a> で扱ったとおり、Approve/Reject のステップは中身として Decision が組み込まれた Subprocess です：マネージャーがどちらのボタンをクリックするかでどの線を通るかが決まり、Flow タブの "If rejected then Change Stage → Approval Rejection" がその却下の線です。今は「マネージャーの判断」を「システムが Enrollment で判断する」に変えるだけで、分岐そのものはまだあるので、Decision と Change Stage の 2 つのシェイプを自分で描き、当時 Flow タブが隠していたものを目に見えるようにする必要があります。</li>
+    <li><b>Decision shape の 3 つの要素：When、Go to、Otherwise go to</b>（<a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4</a>）。When は判断の条件、Go to は条件が真のときに行くシェイプ、Otherwise go to は偽のときに行くシェイプです。2 本の出ていく線にはどちらも行き先が必要で、Decision に出ていく線が 1 本だけではいけません。公式ドキュメント Changing the decision logic は、Decision の <b>Type</b> を Decision table、Decision tree、Boolean expression などに変えられるとも述べています（<a href="32.Decision-tables-and-trees.ja.html">32</a> の内容）。この課題は Boolean のフィールド 1 つなので、Custom Condition で足ります。</li>
+    <li><b>条件の向きは逆に書いても結果は同じだが、受け入れ表の言い方どおりに書くのがおすすめ。</b>「Enrollment is equal to false → Go to Change Stage、Otherwise → End」と「Enrollment is equal to true → Go to End、Otherwise → Change Stage」は論理として同じです。受け入れ表の原文は "If Enrollment is false, the Decision changes to a Stage" なので、それどおりに書くのが採点といちばんずれにくくなります。</li>
+    <li><b>「Otherwise は End へ続ける」とはどういうことか。</b>Validate request プロセスの End に着くと、このプロセスは終わります。Validation ステージにはほかのプロセスがないので、ステージも終わり、ケースは Service ステージに入ります。加入済みの顧客にとって、Validation 全体はとどまる時間ゼロの一瞬です。</li>
+    <li><b>Change Stage の後に何が起きるか。</b>ケースは Approval Rejection の代わりのステージに入り、そこには CSR に顧客の加入の手続きをさせるステップが設定されています（Scenario の "prompted to enroll the customer"）。その後でケースを解決するか主な道筋に戻るかは、そのステージの設定で決まり（<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-7">05 の 1.7</a> で検討した）、この課題では変えません。</li>
+    <li><b>ついでに消えるもの。</b>あの Approve/Reject のステップには、<a href="25.Streamlining-Case-Workflows.ja.html">25</a> で設定したルーティング（Work Queue GoGoRoad:Managers）と Custom SLA（15 分 / 30 分）が付いています。シェイプを消すとこの 2 つの設定も一緒に消え、それがまさに業務の求める「マネージャーはもう 1 件ずつ審査しない」です。Work Queue そのものは残っていて、ほかのステップでも使えます。</li>
+  </ul>
+  <div class="box">
+    <b>よくある間違い</b>
+    ① Approve/Reject を消さず、その後ろに Decision を加えただけ。人による承認が残っていて、「置き換え」にならない。② 接続線が灰色で、つながって見えて実はつながっていない。公式ドキュメントは緑になることをわざわざ注意している。③ Decision に Go to だけを設定し、Otherwise go to を設定していない。加入済みの顧客が止まってしまう。④ Change Stage のシェイプを置いたが Stage を選んでいない、または Cancellation を選んだ。⑤ 条件のフィールドで、Customer ID › Enrollment ではなく、ケースにない Enrollment をそのまま選んだ。⑥ 直した後 Save せずに Preview に行った。
+  </div>
+
+  <!-- 2.5 -->
+  <h3 id="t2-5">2.5 Validation ステージのペルソナを外す</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Lifecycle の表示に戻り、<b>Validation</b> ステージの下の <b>Personas &amp; Channels</b> の区画を見ます。今は <b>Manager</b> が表示されています（<a href="25.Streamlining-Case-Workflows.ja.html#t1-2">25 の 1.2</a> で付けたもの）。</li>
+    <li>このステージから Manager を外し、この区画を空にします。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 5：ペルソナを外すアイコン</b>
+    2 つのドキュメント集のどちらにも、この手順のドキュメントはありません。'25 の App Studio の動きに沿うと：Personas &amp; Channels の区画の Manager のアイコンにマウスを乗せると、外すための（×）アイコンが出るので、それをクリックします。アイコンをクリックしてペルソナの小さなパネルを開き、そこから外すこともできます。外すのは<b>このステージと Manager の関連付け</b>だけで、Manager というペルソナ、そのワークキュー、ほかのステージのペルソナには影響しません。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>ペルソナをステージに付けるのは「誰がこの段階に関わるか」の設計の宣言</b>（<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-8">05 の 1.8</a>、25 の 1.2）。2.4 の後、Validation には Decision と Change Stage が 1 つずつ残るだけで、どれもシステムが行うもので、人は関わりません。「マネージャーが関わる」という宣言はもう成り立ちません。受け入れ表の 5 項目めが確かめているのはこの一貫性です。</li>
+    <li><b>ルーティングにも権限にも影響しない。</b>25 ページでは、ペルソナと Route to は別のものだと強調しました。ペルソナを外してもタスクの行き先は 1 つも変わりません。逆に、マネージャーがもうタスクを受け取らなくなる理由は、2.4 で承認のステップを消したことです。2 つはそれぞれ独立しており、受け入れ表で別々に並べているのもそのためです。</li>
+  </ul>
+
+  <!-- 2.6 -->
+  <h3 id="t2-6">2.6 保存、プレビュー、トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ケースタイプを <span class="kbd">Save</span> したことを確かめます。</li>
+    <li><span class="kbd">Preview</span> で新しいケースを作り、Identify customer の画面で <b>Jane Mitchell</b>（Gold、Enrollment true）を選びます：Create request を送信した後、支払いのフォームが<b>出ず</b>、ケースはそのまま Validation を通って <b>Service</b> ステージに着き、最後まで承認のタスクはありません。</li>
+    <li>もう 1 件ケースを作って <b>Francis James</b>（Standard、Enrollment true）を選びます：支払いのフォームが<b>出て</b>、その後は同じくそのまま Service に着きます。</li>
+    <li>Enrollment = false の線を確かめたいなら、未加入の顧客が 1 人必要です。12 で登録した 3 人はどれも true なので、App Studio の Data で Customer に Enrollment に印のない記録を 1 件加えるか、誰か 1 人を一時的に false に変え、ケースを作って <b>Approval Rejection</b> に入るかを見ます。採点は実行の結果を確かめないので、この手順は自分で確かめるためだけのものです。</li>
+  </ol>
+  <h4>トラブルシューティング</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:38%">起きること</th><th>原因と対処</th></tr>
+    <tr><td>プロセスのプロパティのパネルに Start Process (otherwise skip) が見つからない</td><td>プロセスではなくステップをクリックした。ステップのパネルにはこのドロップダウンがない。Lifecycle に戻ってプロセスの行の名前をクリックする。</td></tr>
+    <tr><td>Configure condition のフィールドの一覧に Coverage level がない</td><td>それは Customer オブジェクトにある。まず Customer ID を選び、右の開く矢印をクリックしてから探す。</td></tr>
+    <tr><td>ゴールドの顧客にまだ支払いのフォームが見える</td><td>値の大文字小文字が違う（gold / GOLD）。または比較演算子を is equal to にした。または Save していない。</td></tr>
+    <tr><td>Process Modeler で Decision の Go to のドロップダウンに Change Stage のシェイプがない</td><td>Change Stage をまだキャンバスに置いていない、または線をつないでいない。先にシェイプを加えて緑の線でつなぎ、それから Decision の設定に戻る。</td></tr>
+    <tr><td>加入済みの顧客のケースが Validation で止まって動かない</td><td>Decision の Otherwise go to が End を指していない、または Decision → End の線がつながっていない。</td></tr>
+    <tr><td>プレビューのとき、マネージャーのキューにまだ承認のタスクが出る</td><td>Approve/Reject のシェイプを消していない、または消して Save していない。Process Modeler に戻り、Start から End の間に Decision と Change Stage しかないことを確かめる。</td></tr>
+    <tr><td>Validation の下にまだ Manager が表示されている</td><td>2.5 をやっていない、または Save していない。</td></tr>
+  </table>
+  </div>
+
+  <!-- 2.7 -->
+  <h3 id="t2-q">2.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 受け入れ表の 1、2 はプロセスとステップのどちらに設定しますか？ドロップダウンの名前と既定値は何ですか？</summary>
+    <div class="ans"><b>プロセス</b>に設定します（Enter payment information と Invoice customer の 2 つのプロセス）。ドロップダウンの名前は <b>Start Process (otherwise skip)</b> で、既定は <b>Always</b>。Custom Condition に変えて、Customer ID › Coverage level is not equal to Gold を設定します。</div></details>
+  <details class="quiz"><summary>Q2. なぜ条件のフィールドで Coverage level をそのまま選べず、先に Customer ID を選ぶ必要があるのですか？</summary>
+    <div class="ans">Coverage level は <b>Customer</b> のデータオブジェクトのフィールドで、Assistance Request にはありません。ケースは Data reference のフィールド <b>Customer ID</b> で 1 件の Customer の記録を指しているので、まず Customer ID を選んでから開いて Coverage level を選ぶ必要があり、道筋は Customer ID › Coverage level です。</div></details>
+  <details class="quiz"><summary>Q3. Approve/Reject を Decision に置き換えた後、なぜ追加で Change Stage のシェイプを置く必要があるのですか？</summary>
+    <div class="ans">もとの却下の道筋は、Approve/Reject のステップの Flow の設定があなたの代わりに隠していた "If rejected then Change Stage → Approval Rejection" でした。ステップを消すとこの設定もなくなり、Decision そのものは分岐するだけでステージを変えないので、Approval Rejection を指す <b>Change Stage</b> の自動化のシェイプをはっきり置き、Decision の Go to がそれを指すようにする必要があります。</div></details>
+  <details class="quiz"><summary>Q4. Decision の When を "Enrollment is equal to true" と書き、Go to で End を、Otherwise go to で Change Stage を選びました。これは正しいですか？</summary>
+    <div class="ans">論理としては<b>同じ</b>で、実行の結果も同じです。しかし受け入れ表の原文は "If Enrollment is false, the Decision changes to a Stage" なので、それどおりに "Enrollment is equal to false → Go to Change Stage、Otherwise → End" と書くのが採点といちばんずれにくく、このページでは後者をおすすめします。</div></details>
+  <details class="quiz"><summary>Q5. なぜ Validation ステージの Manager のペルソナを外すのですか？外した後、マネージャーは承認のタスクを受け取らなくなるのですか？</summary>
+    <div class="ans">外すのは、Validation が今はすべてシステムの動作（Decision + Change Stage）で、人が関わらず、「マネージャーがこの段階に関わる」という設計の宣言がもう成り立たないからです。しかし、マネージャーが承認のタスクを受け取らなくなるのはペルソナを外したから<b>ではなく</b>、2.4 で GoGoRoad:Managers にルーティングしていた Approve/Reject のステップを消したからです。ペルソナの関連付けとルーティングは独立した 2 つのことです。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Optional Action / optional Process</td><td>任意のアクション / 任意のプロセス</td><td>ユーザーが自分から引き金を引く、主な道筋にないアクション。1 ステップなら Action、何ステップもあるなら Process。Cancel request は Process。</td></tr>
+    <tr><td>Case-wide Actions / Stage-only Actions</td><td>ケース全体で使える / ステージに限る</td><td>Optional Actions のパネルの 2 つの区画。「いつでも取り消せる」→ Case-wide。</td></tr>
+    <tr><td>More（Action メニューの項目）</td><td>既存のアクションを選ぶ</td><td>アプリケーションにすでにある User Action / Process から 1 つ選んで付ける。あらかじめ設定された Cancel request はここから選ぶ。</td></tr>
+    <tr><td>Visible</td><td>表示の条件</td><td>任意のアクションのプロパティのパネルのドロップダウン：Always / Custom Condition / Existing Condition で、いつ Actions メニューに出るかを担当する。</td></tr>
+    <tr><td>Start Process (otherwise skip)</td><td>プロセスを始める（さもなければ飛ばす）</td><td>Lifecycle のプロセスのプロパティのパネルの General タブのドロップダウンで、既定は Always。この課題では 2 か所で Custom Condition を設定する。</td></tr>
+    <tr><td>Skip Stage</td><td>ステージを飛ばす</td><td>ステージのプロパティのパネルの対応するドロップダウンで、既定は Never。この課題では使わず、34 の 1.3 で扱ったのがこれ。</td></tr>
+    <tr><td>Custom Condition / Existing Condition</td><td>カスタムの条件 / 既存の条件</td><td>前者はその場でフィールド + 比較演算子 + 値を書く。後者はアプリケーションにすでにある When の条件を参照し、再利用できる。</td></tr>
+    <tr><td>Configure condition のウィンドウ</td><td>条件を設定するウィンドウ</td><td>1 行に 3 つのマス。Add a row で行を加え、行どうしは AND / OR。</td></tr>
+    <tr><td>Data reference（Customer ID）</td><td>データの参照</td><td>ケースの上で Customer の記録を指すフィールド。条件ではまずそれを選んでから開いて Customer のフィールドを選ぶ。</td></tr>
+    <tr><td>Decision shape</td><td>デシジョンシェイプ</td><td>Process Modeler の分岐：When / Go to / Otherwise go to。</td></tr>
+    <tr><td>Change Stage（automation shape）</td><td>ステージの変更</td><td>29 の 18 個の自動化のシェイプの 1 つ。この課題では 2 か所で使う：Cancel request の中（設定済み）と Validate request の中（あなたが描く）。</td></tr>
+    <tr><td>Alternate Stage</td><td>代わりのステージ</td><td>ふつうの道筋にないステージ。Approval Rejection も Cancellation もそう。</td></tr>
+    <tr><td>Configure Process</td><td>プロセスを設定する</td><td>プロセスにマウスを乗せると出るアイコンで、Process Modeler を開く。</td></tr>
+    <tr><td>Personas &amp; Channels</td><td>ペルソナとチャネル</td><td>Lifecycle で各ステージの下にある区画で、そのステージに関連付けたペルソナを表示する。この課題では Validation のものを空にする。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Start Process (otherwise skip) vs Skip Stage vs Visible</h4>
+      <p>3 つのドロップダウンの選択肢は同じ見た目（Always または Never / Custom Condition / Existing Condition）ですが、対象が違います：1 つ目は主な道筋の<b>プロセス</b>にあり、始めるかどうかを担当します。2 つ目は<b>ステージ</b>にあり、丸ごと飛ばすかどうかを担当します。3 つ目は<b>任意のアクション</b>にあり、メニューに表示するかどうかを担当します。この課題で使うのは 1 つ目だけで、Task 1 のドキュメント集の Displaying supporting Processes conditionally が扱うのは 3 つ目です。</p>
+    </div>
+    <div class="card">
+      <h4>"is not equal to Gold" vs "is equal to Standard"</h4>
+      <p>選択肢が 2 つの今は結果が同じですが、受け入れ表が書いているのは前者です。前者は Silver、Platinum が加わったときやフィールドが空のときでも支払いのフローを始めます（安全な既定）が、後者はそうした場合をすべて無料として扱ってしまいます。条件には「例外は何か」を書き、「ふつうは何か」を書かないこと。</p>
+    </div>
+    <div class="card">
+      <h4>Approve/Reject に付いている分岐 vs 目に見える Decision + Change Stage</h4>
+      <p>Approve/Reject のステップは Decision が組み込まれた Subprocess で、却下の線は Flow タブに隠れており、マネージャーがボタンを押すことが「条件」です。自動の判断に変えると、条件はフィールドの値になり、分岐もステージの変更も、2 つのシェイプとして自分で描く必要があります。ステップを消したのに Decision を 1 つ置いただけ、というのがいちばんよくある作りかけです。</p>
+    </div>
+    <div class="card">
+      <h4>任意のアクションは「ケースを進めない」 vs Cancel request はステージを変えた</h4>
+      <p>「進めない」とは任意のアクションの仕組みの話で、今のアサインメントを終えず、主な道筋の次へ進まないということです。ケースが Cancellation に入るのは、プロセスの中の Change Stage のシェイプの効果です。入口は任意のアクションが与え、行き先はシェイプが決め、2 つが重なってはじめて「任意のアクションでステージの移動をモデル化する」ことになります。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完了後のセルフチェック <span class="en">Self-check</span></h2>
+  <p>Challenge は自動で採点されるので、提出する前にこのチェックリストで一通り確認しましょう。</p>
+
+  <h3>Task 1 · Cancel request</h3>
+  <ul>
+    <li>☐ Optional Actions のパネルの <b>Case-wide Actions</b> の区画に <b>Cancel request</b> がある（どのステージの Stage-only の区画にもない）。</li>
+    <li>☐ それは <b>More</b> で選んだあらかじめ設定されたプロセスで、開くと中にすでにあるシェイプ（Change Stage → Cancellation を含む）が見え、あなたが新しく作った空のプロセスではない。</li>
+    <li>☐ 同じ名前の空のプロセスが 1 つ余分にできていない。</li>
+    <li>☐ Visible は Always のまま。</li>
+  </ul>
+
+  <h3>Task 2 · 2 つの開始の条件</h3>
+  <ul>
+    <li>☐ Create ステージのプロセス <b>Enter payment information</b>：Start Process (otherwise skip) = <b>Custom Condition</b>、条件 <b>Customer ID › Coverage level</b> · <b>is not equal to</b> · <b>Gold</b>。</li>
+    <li>☐ Resolution ステージのプロセス <b>Invoice customer</b>：同上。</li>
+    <li>☐ 2 か所とも、ステップやステージではなく<b>プロセス</b>に設定した。</li>
+    <li>☐ Gold は最初の文字が大文字で、Customer の Picklist の選択肢と同じ。</li>
+  </ul>
+
+  <h3>Task 2 · Validate request の自動の判断</h3>
+  <ul>
+    <li>☐ Process Modeler で、Start と End の間に Approve/Reject のシェイプが<b>ない</b>。</li>
+    <li>☐ <b>Decision</b> が 1 つある：When = Custom Condition、<b>Customer ID › Enrollment</b> · is equal to · <b>false</b>。</li>
+    <li>☐ <b>Change Stage</b> のシェイプが 1 つあり、Stage = <b>Approval Rejection</b>。</li>
+    <li>☐ Decision の <b>Go to</b> = その Change Stage、<b>Otherwise go to</b> = <b>End</b>。</li>
+    <li>☐ Start → Decision、Decision → Change Stage、Decision → End の 3 本の接続線がどれも<b>緑</b>。</li>
+  </ul>
+
+  <h3>Task 2 · Persona</h3>
+  <ul>
+    <li>☐ Validation ステージの下の Personas &amp; Channels が<b>空</b>。</li>
+    <li>☐ ほかのステージのペルソナ（CSR）を間違えて消していない。</li>
+  </ul>
+
+  <h3>保存</h3>
+  <ul>
+    <li>☐ ケースタイプを Save しており、右上に保存していないという表示がない。</li>
+    <li>☐ Preview で、ゴールドの顧客がそのまま Service に着き、Standard の顧客には支払いのフォームが出ることを試した。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>つづりと選択の落とし穴</b>
+    今回は新しく付ける名前がなく、すべて選ぶものです：<b>Process ではなく More</b>（Task 1）、<b>ステップではなくプロセス</b>（開始の条件）、<b>is equal to ではなく is not equal to</b>、<b>gold ではなく Gold</b>、<b>true ではなく false</b>（または逆に書くなら 2 本の出ていく線も対応して入れ替える）、<b>Cancellation ではなく Approval Rejection</b>（Change Stage の行き先）。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="35.Adding-optional-Actions-to-a-workflow.ja.html">35. Module "Adding optional Actions to a workflow"</a>。このページの Task 1 は、その 1.2（Action か Process か）、1.3（Case-wide か Stage-only か）、1.4（昇格できるか）の 3 つの節の実際の操作です。</li>
+    <li><b>ルートの次の項目</b>：<a href="37.Identifying-duplicate-Cases.ja.html">37. Module "Identifying duplicate Cases"</a>（1 Topic、10 min）。続いて <a href="38.Creating-a-child-Case.ja.html">38. Creating a child Case</a>、<a href="39.Pausing-and-resuming-Case-processing.ja.html">39. Pausing and resuming Case processing</a>、<a href="40.Configuring-and-automating-child-Cases.ja.html">40. Challenge "Configuring and automating child Cases"</a>（2 Tasks、45 min）。このまとまりは、「1 つのケースの中をどう進むか」から「いくつものケースの間をどう関係付けるか」に話が移ります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このページで使ったこれまでのノート</b>：
+      <a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-2">34 の 1.2</a>（プロセスは既定でいつも始まる。このページの 2.2 / 2.3 の理論）、
+      <a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4 / 1.5</a>（Decision shape の 3 つの要素と、Change Stage につなぐ進み方。このページの 2.4）、
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a>（18 個の自動化のシェイプの中での Change Stage の位置）、
+      <a href="17.Designing-an-approval-Process.ja.html#t1-5">17 の 1.5</a>（Approve/Reject に付いている却下の線。このページではそれを目に見えるようにした）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6</a>（Customer ID という Data reference。条件の 2 段のフィールドの道筋の出どころ）、
+      <a href="25.Streamlining-Case-Workflows.ja.html#t1-2">25 の 1.2</a>（Manager のペルソナはそのとき付けたもので、このページの 2.5 で外す。そのページのルーティングと SLA も承認のステップと一緒に消えた）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-4">05 の 1.4 / 1.7</a>（Approve/Reject と Approval Rejection の代わりのステージの成り立ち）、
+      <a href="27.Creating-a-Rule.ja.html#t1-4">27 の 1.4</a>（Existing Condition は When の条件の再利用そのもの）。</li>
+    <li><b>続けて扱うモジュール</b>：<a href="32.Decision-tables-and-trees.ja.html">32. Decision tables and trees</a>（Decision の Type をデシジョンテーブルやデシジョンツリーに変えるときの書き方。公式ドキュメント Changing the decision logic で触れている選択肢）、<a href="21.Sending-emails-during-Case-processing.ja.html">21. Sending emails during Case processing</a>（Cancellation ステージのあの確認のメールのカスタムの書き方：受信者に Customer の参加者を選ぶのはそのページの 1.4、本文にフィールドを差し込むのは 1.5 を参照）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて 3 つの文を言ってみましょう：<b>取り消し → Case-wide の任意のプロセスで、More から選ぶ。ゴールド → プロセスの Start Process (otherwise skip) に Custom Condition を設定する。未加入 → Process Modeler で Decision の Go to を Change Stage → Approval Rejection に向け、Otherwise は End へ</b>。さらに道筋を 1 つ覚えましょう：Customer ID › Coverage level。
+    <br>手を動かして広げる：Challenge の採点に通った後、2.2 の条件を Configure condition のウィンドウの Actions → Add to When Conditions library で保存し、2.3 で Existing Condition としてそれを参照してみましょう。この手順は採点されませんが、27 モジュールの「ルールの再利用」のいちばん小さな実践であり、Task 1 のドキュメント集に When Rule のドキュメントが 3 本ある理由でもあります。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Using Conditions and optional Actions」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

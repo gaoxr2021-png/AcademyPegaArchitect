@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Conditions and optional Actions</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Conditions and optional Actions</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="36.Using-Conditions-and-optional-Actions.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Use Conditions and optional Actions</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 登录并打开 Optional Actions 面板</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 把预配置的 Cancel request 加为 Case-wide Action</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 它为什么能把 Case 送进 Cancellation Stage</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li><a href="#t2">2. Use Conditions with Stages and Processes</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 读懂验收表：五条验收是三件事</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Enter payment information：Start Process 条件</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Invoice customer：同样的条件再配一次</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ 用 Decision + Change Stage 替换 Approve/Reject</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 移除 Validation Stage 的 Persona</a></li>
+    <li class="lvl2"><a href="#t2-6">2.6 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t2-q">2.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Using Conditions and optional Actions</h1>
+  <div class="cn">让流程自己判断：条件、可选动作与自动决策 —— 中文学习页（Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 1 小时</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 <a href="34.Skipping-a-Process-or-a-Stage.html">34</a>、<a href="35.Adding-optional-Actions-to-a-workflow.html">35</a> 两个模块的配套练习，同时把 <a href="30.Automating-workflow-decisions.html">30</a> 的 Decision shape 和 <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html">29</a> 的 Change Stage 也用上了。三条业务需求对应三种"让流程自己判断"的手法：<b>可选动作</b>（用户想取消就取消）、<b>启动条件</b>（金卡客户不走付款）、<b>自动决策</b>（没入会就转去补入会，不再让经理人工审批）。做完之后，<a href="05.Building-a-Case-Life-Cycle.html">05</a> 搭的 Assistance Request 第一次有了"按客户情况走不同路"的能力，而且 Validation Stage 里再也没有人工环节。</p>
+  <div class="box tip">
+    <b>本页的写法：为走马观花看过模块、直接来做题的读者准备</b>
+    每个操作小节的"涉及的概念"不只给链接，而是把<b>做这一步必须懂的那一个概念</b>讲透：定义、为什么这里这样选、运行时会看到什么。带 ★ 的小节是判分和理解上最关键的：<b>1.2（预配置的 Process 怎么挂成 Case-wide Action）、1.3（可选 Process 为什么能换 Stage）、2.1（五条验收拆成三件事，以及 Customer ID 这条数据路径）、2.2（Start Process (otherwise skip) 这一个下拉框）、2.4（Decision + Change Stage 重建审批分叉）</b>。其余步骤照着点就行。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>GoGoRoad 的 Project Manager 提了三条改进，都针对 Assistance Request Case Type：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① CSR 随时能取消请求</div><div class="who">Task 1 · 可选动作</div><ul><li>把预配置的 <b>Cancel request</b> Process 挂成 <b>Case-wide</b> Optional Action</li><li>取消后 Case 进 <b>Cancellation</b> Stage，客户自动收到确认邮件（已预配）</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">② 金卡客户不收费</div><div class="who">Task 2 · 启动条件</div><ul><li><b>Enter payment information</b> 与 <b>Invoice customer</b> 两个 Process</li><li>只在 Coverage level <b>不等于 Gold</b> 时才启动</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 经理不再逐条人工审</div><div class="who">Task 2 · 自动决策</div><ul><li>删掉 Validate request 的 Approve/Reject Step</li><li>换成 <b>Decision</b>：未入会 → <b>Approval Rejection</b> Stage；已入会 → 继续</li><li>Validation Stage 不再挂 Persona</li></ul></div>
+  </div>
+  <p>① 是 Task 1，② ③ 是 Task 2。三件事里只有 ③ 需要打开 Process Modeler 画图，① ② 都在 Case Life Cycle 的属性面板里点几下就完成。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多等 5 分钟。实例里的 GoGoRoad 是<b>预先搭好</b>的：Assistance Request 的生命周期、Customer 数据对象、Cancel request Process、Cancellation Stage 都已经在里面，你只做"挂接"和"加条件"。做错了重开实例即可。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>设计自动决策逻辑来替代人工审批，减少处理瓶颈。</li>
+    <li>给 Process 配置自定义启动条件，控制某段工作流何时执行。</li>
+    <li>配置 Case-wide 可选动作，给用户灵活处理 Case 的能力。</li>
+    <li>用可选动作建模 Case 在 Stage 之间的自动转换。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 挑战概览与验收标准</td><td><a href="https://academy.pega.com/challenge/using-conditions-and-optional-actions/v2/in/96211" target="_blank">Challenge: Using Conditions and optional Actions (v2)</a> 的 Scenario 与两个 Task 的 Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Use Conditions and optional Actions</td><td>Task 1 的 Journey map 链接 <a href="https://docs.pega.com/category/using-conditions-and-optional-actions" target="_blank">官方文档合集「Using Conditions and Optional Actions」</a>（When Rule 三篇 + 可选动作四篇）</td><td>20 min</td></tr>
+    <tr><td>1.2 挂接 Case-wide Action</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-optional-actions-cases.html" target="_blank">Adding optional Actions to Cases</a>；对照 <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-optional-actions-stages.html" target="_blank">Adding optional Actions to Stages</a></td><td>—</td></tr>
+    <tr><td>1.2 Visible 设置（本题不用改）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/displaying-supporting-processes-conditionally.html" target="_blank">Displaying supporting Processes conditionally</a></td><td>—</td></tr>
+    <tr><td>2. Use Conditions with Stages and Processes</td><td>Task 2 的 Journey map 链接 <a href="https://docs.pega.com/category/using-conditions-with-stages-and-processes" target="_blank">官方文档合集「Using Conditions with Stages and Processes」</a>（Stage 条件两篇 + Decision 三篇）</td><td>40 min</td></tr>
+    <tr><td>2.2 / 2.3 Process 启动条件</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-conditions-starting-process.html" target="_blank">Defining Conditions for starting a Process</a>（<b>合集里没有这篇</b>，是用 docs.pega.com 搜索找到的，见下方说明）</td><td>—</td></tr>
+    <tr><td>2.4 Decision 与 Change Stage</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-decisions-process.html" target="_blank">Adding Decisions to Processes</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/changing-decision-logic-process.html" target="_blank">Changing the decision logic in a Process</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-conditional-path-process.html" target="_blank">Adding a conditional path to a Process</a>（Dev Studio 写法，只作背景）</td><td>—</td></tr>
+    <tr><td>参考（本题不用）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-conditions-skipping-stage.html" target="_blank">Defining Conditions for skipping a Stage</a>，即 <a href="34.Skipping-a-Process-or-a-Stage.html#t1-3">34 模块 1.3</a> 的官方出处</td><td>—</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>合集里那篇"看着像"的文档不是本题要的</b>
+    Task 1 合集里的 <b>Displaying supporting Processes conditionally</b> 讲的是<b>可选 Process 的 Visible 设置</b>（什么时候在 Actions 菜单里显示），不是 Task 2 要配的<b>主线 Process 的启动条件</b>。两个设置都叫"条件"、都是 Always / Custom Condition / Existing Condition 三选一，但一个在 Optional Actions 面板里、一个在 Lifecycle 的 Process 属性面板里。Task 2 真正对应的文档 <b>Defining Conditions for starting a Process</b> 两个合集都没收，本页是在 docs.pega.com 搜到的。第 3 节易混点里再对比一次。
+  </div>
+
+  <h3>验收标准：先记住这两张表</h3>
+  <p>Academy 按<b>名称、配置位置、条件内容</b>自动判分。验收表里的英文一律原样保留，中文只做解释。</p>
+
+  <h4>表一（Task 1）：Cancel request 挂成 Case-wide Optional Action</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">对象</th><th style="width:32%">要求</th><th>解释</th></tr>
+    <tr><td>Process <code>Cancel request</code></td><td>已由 LSA <b>预配置</b></td><td>不用建、不用改内容。它内部已经含"换到 Cancellation Stage"的动作。见 1.3。</td></tr>
+    <tr><td>Case Type <code>Assistance Request</code></td><td>Cancel request 加为 <b>Case-wide Optional Action</b></td><td>在 Optional Actions 面板的 <b>Case-wide Actions</b> 区挂接，不是 Stage-only。这是本 Task 唯一要动手的地方。见 1.2。</td></tr>
+    <tr><td>Stage <code>Cancellation</code></td><td>已预配置；选 Cancel request 后 Case 进入这里</td><td>一个备选（Alternate）Stage，客户在这里自动收到取消邮件。你只需在预览时确认 Case 确实到了这里。见 1.3、1.4。</td></tr>
+  </table>
+  </div>
+
+  <h4>表二（Task 2）：两个启动条件 + 一个自动决策 + 去掉 Persona</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:28%">对象</th><th style="width:34%">要求</th><th>解释</th></tr>
+    <tr><td>1</td><td>Process <code>Enter payment information</code>（Create Stage）</td><td>只在 <b>Customer ID 的 Coverage level 不等于 Gold</b> 时启动</td><td>Process 属性面板 → Start Process (otherwise skip) = Custom Condition。见 2.2。</td></tr>
+    <tr><td>2</td><td>Process <code>Invoice customer</code>（Resolution Stage）</td><td>同上</td><td>同一个条件在另一个 Process 上再配一次。见 2.3。</td></tr>
+    <tr><td>3</td><td>Step <code>Validate request</code>（Approve/Reject，在 Validation Stage 的 Validate request Process 里）</td><td>被<b>自动 Decision</b> 替换</td><td>打开 Process Modeler，删掉审批形状，放一个 Decision。见 2.4。</td></tr>
+    <tr><td>4</td><td>那个 Decision</td><td><b>Customer ID 的 Enrollment 为 false</b> → Change Stage → <b>Approval Rejection</b>；否则继续到 End</td><td>Decision 的 When / Go to / Otherwise go to 三项，加一个 Change Stage 自动化形状。见 2.4。</td></tr>
+    <tr><td>5</td><td>Stage <code>Validation</code></td><td><b>没有</b>关联任何 Persona</td><td>把 <a href="25.Streamlining-Case-Workflows.html#t1-2">25 的 1.2</a> 挂上去的 Manager 摘掉。见 2.5。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">条件里的三个值都来自 <a href="12.Designing-the-Data-Model.html">12</a> 建的数据模型：<b>Customer ID</b> 是 Case 上指向 Customer 对象的 Data reference 字段，<b>Coverage level</b> 是 Customer 的 Picklist（Gold / Standard），<b>Enrollment</b> 是 Customer 的 Boolean。所以条件里选字段要走两级：先 Customer ID，再展开选 Coverage level 或 Enrollment。</p>
+
+  <h3>做完之后的样子：先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Case Type：Assistance Request　· Optional Actions → Case-wide Actions：<b>Cancel request</b>（Process，Visible = Always）</div>
+      <div class="d">任何 Stage 里 CSR 都能从 Actions 菜单点它；点了之后 Process 内部的 Change Stage 把 Case 送进备选 Stage <b>Cancellation</b>（发邮件、结案）。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Create　· Process Create request（不动）　· Process <b>Enter payment information</b>：Start Process (otherwise skip) = Custom Condition，<code>Customer ID › Coverage level</code> is not equal to <code>Gold</code></div>
+      <div class="d">金卡客户建完请求直接跳过付款信息，进入 Validation。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Validation　· Personas &amp; Channels：<b>（空）</b>　· Process Validate request：Start → <b>Decision</b>「Customer enrolled?」</div>
+      <div class="d">When：<code>Customer ID › Enrollment</code> is equal to <code>false</code> → Go to <b>Change Stage → Approval Rejection</b>；Otherwise go to <b>End</b>。整个 Stage 没有人工 Step，所以不挂 Persona。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Stage：Service（不动）　→　Stage：Resolution　· Process <b>Invoice customer</b>：同 Create 里的条件，Coverage level is not equal to Gold</div>
+      <div class="d">金卡客户不开票、不发账单邮件。</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Alternate Stages：<b>Approval Rejection</b>（预配好：提示 CSR 给客户办入会）　· <b>Cancellation</b>（预配好：给客户发取消确认邮件）</div>
+      <div class="d">前者由 2.4 的 Change Stage 进入，后者由 1.2 挂上的 Cancel request 进入。本题不改它们的内容。</div>
+    </div>
+  </div>
+
+  <h4>哪一步在哪里配</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:30%">要做的事</th><th style="width:38%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>挂接 Cancel request</td><td>Case Type → <b>Workflow</b> 标签 → 右上 <b>Optional Actions</b> → <b>Case-wide Actions</b> 区</td><td>可选动作不在主线上，所以不在 Lifecycle 图里，有自己的面板。</td></tr>
+    <tr><td>2</td><td>两个 Process 的启动条件</td><td>Workflow → Lifecycle → 点 <b>Process 名字</b>（不是 Step）→ 属性面板 <b>General</b> → <b>Start Process (otherwise skip)</b></td><td>条件挂在 Process 这一层，Step 面板里没有这个下拉框。</td></tr>
+    <tr><td>3</td><td>删审批、加 Decision、加 Change Stage</td><td>Lifecycle → 悬停 Validate request Process → <b>Configure Process</b> 图标 → Process Modeler</td><td>分叉要画在流程图里，属性面板画不了。</td></tr>
+    <tr><td>4</td><td>去掉 Validation 的 Persona</td><td>Lifecycle → Validation Stage 下方 <b>Personas &amp; Channels</b> 区</td><td>Persona 与 Stage 的关联就显示在这里，05 / 25 加的时候也是这里。</td></tr>
+  </table>
+  </div>
+  <p>全程都在 <b>App Studio</b>，不用切 Dev Studio。Process Modeler 是 App Studio 里的画布，<a href="30.Automating-workflow-decisions.html#t1-3">30 的 1.3</a> 讲过怎么打开。</p>
+
+  <div class="box tip">
+    <b>和 34 / 35 / 30 / 29 模块的衔接：本题把四个模块各用了一次</b>
+    表一整条对应 <a href="35.Adding-optional-Actions-to-a-workflow.html#t1-2">35 的 1.2</a>（多步的用 Optional <b>Process</b>）和 <a href="35.Adding-optional-Actions-to-a-workflow.html#t1-3">1.3</a>（随时能用 → <b>Case-wide</b>）。表二第 1、2 条对应 <a href="34.Skipping-a-Process-or-a-Stage.html#t1-2">34 的 1.2</a>（Process 默认总是启动，加条件后才会跳过）。第 3、4 条对应 <a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4</a>（Decision shape 三要素）和 <a href="30.Automating-workflow-decisions.html#t1-5">1.5</a>"跳到另一个 Stage"那种走法，Change Stage 形状本身是 <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a> 列的 18 个之一。第 5 条反向对应 <a href="05.Building-a-Case-Life-Cycle.html#t1-8">05 的 1.8</a> 和 <a href="25.Streamlining-Case-Workflows.html#t1-2">25 的 1.2</a>：当时挂上去的 Manager，现在因为没有人工环节而摘掉。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Challenge 原页面只有验收表和几行 Directions。本页操作步骤以两个 Journey map 合集里的四篇文档，加上搜索补抓的一篇（Defining Conditions for starting a Process）为依据；文档没写、按 Pega Platform '25 App Studio 标准行为补写的放在紫色"补充"框里，共 5 处：
+    补充一（1.2）Action 菜单的 More 里预配置 Process 排在哪；补充二（1.3）Cancel request Process 和 Cancellation Stage 内部大概长什么样；补充三（2.2）Configure condition 窗口里 Data reference 字段怎么展开两级、Gold 值怎么填；补充四（2.4）删形状、加 Change Stage 形状的具体点击；补充五（2.5）移除 Persona 的图标位置。
+    另外按官方文档<b>更正了两处旧笔记</b>：<a href="34.Skipping-a-Process-or-a-Stage.html#t1-2">34 页补充一、补充二</a>原来把设置项写成 "Always start / Only start if" 和 "Never skip / Skip this stage if"，文档里的真实名称是 <b>Start Process (otherwise skip)</b> 与 <b>Skip Stage</b> 两个下拉框，选项都是 Always（或 Never）/ Custom Condition / Existing Condition；<a href="35.Adding-optional-Actions-to-a-workflow.html#t1-1">35 页补充一</a>原来写面板"按内置 / 自定义分组"，实际是按 <b>Case-wide Actions / Stage-only Actions</b> 分区。两页都已改成黄色更正框。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Use Conditions and optional Actions <span class="en">把取消请求做成随时可用的动作</span></h2>
+  <div class="meta">对应 Task 1 · 约 20 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：35 Adding optional Actions to a workflow、29 Automation shapes、02 Alternate Stage
+    <a href="https://academy.pega.com/challenge/using-conditions-and-optional-actions/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 只有一句："在 Assistance Request Case Type 里，按验收标准添加一个预配置的 Case-wide Optional Action，叫 Cancel request。"操作本身十几秒就做完，但这十几秒背后有两个判断（Action 还是 Process？Case-wide 还是 Stage-only？）和一个机制（可选 Process 凭什么能换 Stage？）。本 Task 值得学的是这三点，不是那几下点击。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 登录并打开 Optional Actions 面板</h3>
+  <h4>操作步骤（官方文档 Adding optional Actions to Cases 第 1 到 2 步）</h4>
+  <ol>
+    <li>在 Challenge 页面点 <span class="kbd">Log In</span>，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进入 App Studio。</li>
+    <li>左侧导航点 <b>Case Types</b>，打开 <b>Assistance Request</b>。</li>
+    <li>在 <b>Workflow</b> 标签的 Case Life Cycle 右上角，点 <span class="kbd">Optional Actions</span>。</li>
+    <li>面板分两区：<b>Case-wide Actions</b>（整个 Case 期间可用）和 <b>Stage-only Actions</b>（按 Stage 分组，只在该 Stage 可用）。每区都有一个 <span class="kbd">Action</span> 按钮用来新增。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Case-wide 还是 Stage-only，看业务上"这件事在哪些阶段还有意义"。</b>Scenario 的原话是 CSR 要能<b>在任何时候</b>取消（cancel at any time），所以是 Case-wide。对照 <a href="35.Adding-optional-Actions-to-a-workflow.html#t1-3">35 的 1.3</a> 里网购 Cancel Order 的例子：那里只在 Confirm Billing Details 一个 Stage 能取消（没下单没得取消，发货了不能线上取消），所以是 Stage-only。同一个"取消"，范围由业务规则决定，不是由动作本身决定。</li>
+    <li><b>这个面板就是 35 页说的"右上角 Optional Actions"</b>，Pega 内置的 Case-wide Action（如 Edit details、Change Stage）也列在 Case-wide 区里。你挂上去的 Cancel request 会和它们并排。</li>
+  </ul>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 ★ 把预配置的 Cancel request 加为 Case-wide Action</h3>
+  <h4>操作步骤（官方文档 Adding optional Actions to Cases 第 3 到 6 步）</h4>
+  <ol>
+    <li>在 <b>Case-wide Actions</b> 区点 <span class="kbd">Action</span>。</li>
+    <li>弹出的菜单里有四类：<b>Collect information</b>（新建一个 Assignment）、<b>Process</b>（新建一个空 Process）、<b>Multi-step Form</b>（新建多步表单）、<b>More</b>（挑选应用里<b>已经存在</b>的动作）。Cancel request 是 LSA 预先建好的，<b>选 More</b>，不要选 Process。</li>
+    <li>在 More 打开的选择框里找到 <b>Cancel request</b>，点 <span class="kbd">Select</span>。</li>
+    <li>它出现在 Case-wide Actions 列表里。点它，右侧属性面板里的 <b>Visible</b> 保持默认 <b>Always</b>（Scenario 要求随时可用，不需要显示条件）。</li>
+    <li>右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：More 里预配置 Process 排在哪</b>
+    官方文档只写了 "More &gt; User Actions &gt; [Action name] &gt; Select" 这一条路径。按 '25 App Studio 的行为，More 打开的是同一个选择框，里面按类型分组列出应用里已有的 User Action 和 Process，Cancel request 作为 Process 会出现在 <b>Processes</b> 一组。列表长的话用选择框顶部的搜索框输 <code>Cancel</code>。如果只看到 User Actions 一组而没有 Cancel request，先确认你点的是 Case-wide 区的 Action 按钮，再确认没有拼错。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>为什么它是 Optional <em>Process</em> 而不是 Optional <em>Action</em>。</b><a href="35.Adding-optional-Actions-to-a-workflow.html#t1-2">35 的 1.2</a> 的判断标准是步数：一步能做完用 Action，要走几步用 Process。取消一个救援请求至少要"确认 / 填原因 → 把 Case 转到 Cancellation → 发邮件"，是多步，所以 LSA 把它建成了 Process。验收表里写的也是 "a Process called Cancel request"。</li>
+    <li><b>"预配置"意味着这条 Flow 规则已经在应用的 Ruleset 里</b>（<a href="27.Creating-a-Rule.html#t1-3">27 的 1.3</a>：Process 在 Dev Studio 里就是一条 Flow Rule）。你在 Optional Actions 面板里做的只是把它<b>登记</b>为这个 Case Type 的 Case-wide Action，相当于给已有规则加一个入口，规则本身一个字不改。如果你误选了 <b>Process</b> 菜单项，系统会新建一条空 Process，即便你把它改名成 Cancel request，它也不是 LSA 那条、里面没有 Change Stage，判分会失败。</li>
+    <li><b>Visible 是"显示条件"，不是"启动条件"。</b>Visible 决定这条动作什么时候出现在 Actions 菜单里，选项 Always / Custom Condition / Existing Condition。这就是 Task 1 合集里 Displaying supporting Processes conditionally 那篇讲的东西。它和 Task 2 要配的 Start Process (otherwise skip) 是两个不同的下拉框，管两件不同的事，别混。</li>
+    <li><b>运行时它会在哪。</b>Case 页面顶部 <b>Actions</b> 菜单里。它不会被提升成 Case 摘要面板上的按钮，因为 <a href="35.Adding-optional-Actions-to-a-workflow.html#t1-4">35 的 1.4</a> 说过 Promoted Action 只支持 user Action，Optional Process 不会被提升。</li>
+  </ul>
+  <div class="box">
+    <b>官方文档的一条 Constellation 注意事项</b>
+    在处理某个 Assignment 的过程中从 Actions 菜单启动一个动作，会<b>立刻保存并提交</b>当前表单里没保存的改动，即使随后把弹出的动作窗口取消了也一样。也就是说 CSR 填了一半付款信息又点了 Cancel request，那一半已经存进 Case 了。这是 Constellation 应用的行为，判分不考，但做预览时会遇到。
+  </div>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 ★ 它为什么能把 Case 送进 Cancellation Stage</h3>
+  <p>这一节不用操作，是理解题。验收表说"选了 Cancel request 之后 Case 会移到预配置的 Cancellation Stage"。可选动作按 <a href="30.Automating-workflow-decisions.html#t1-7">30 的 1.7</a> 的定义是 Local Action，"用完 Case 原地不动"。那 Case 怎么动了？</p>
+  <h4>怎么看它内部</h4>
+  <ol>
+    <li>在 Optional Actions 面板里悬停 <b>Cancel request</b>，点 <b>Configure Process</b> 图标（和 Lifecycle 里打开 Process Modeler 是同一个图标），看它的流程图。</li>
+    <li>回到 Lifecycle，主线下方的备选 Stage 那一排里点 <b>Cancellation</b>，看它有哪些 Step。看完什么都别改。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：预配置的两样东西大概长什么样</b>
+    Challenge 页没有描述它们的内部，按 Scenario 的要求推断：<b>Cancel request</b> Process 里至少有一个 <b>Change Stage</b> 自动化形状（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a>），目标 Stage 是 Cancellation；前面可能还有一个 Collect information 让 CSR 填取消原因。<b>Cancellation</b> 是一个 Alternate Stage（<a href="02.Defining-a-Case-Lifecycle.html">02</a> 讲的备选阶段），里面有一个 <b>Send email</b> 自动化形状（29 的 1.4）给客户发确认邮件，Stage 完成后的去向应该是 Resolve the case。以你实例里看到的为准。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>"不推进 Case"说的是可选动作这个机制本身，不是它内部的形状。</b>Local Action 不会完成当前 Assignment、不会让主线往前走一步。但 Process 里如果画了一个 Change Stage 形状，执行到那里 Case 就被<b>明确地</b>送去另一个 Stage——这个移动来自形状，不来自"可选动作"这个身份。所以"可选动作 + Change Stage"是一个组合技：入口随时可用（可选动作提供），去向由流程图决定（Change Stage 提供）。这正是学习目标第 4 条"用可选动作建模 Case 在 Stage 之间的转换"的意思。</li>
+    <li><b>和 30 的 1.5、34 的对照。</b><a href="30.Automating-workflow-decisions.html#t1-5">30 的 1.5</a> 讲 Decision 连到 Change Stage 是"画出来的跳转"，这里是同一种跳转，只是触发者从"条件"换成了"用户点菜单"。<a href="34.Skipping-a-Process-or-a-Stage.html">34</a> 的声明式跳过则完全不画图，是第三种。三种手法本题全用到了：1.2 是用户触发的跳转，2.2 是声明式跳过，2.4 是条件触发的跳转。</li>
+    <li><b>Cancellation 为什么做成备选 Stage。</b>它不在正常路径上，只有取消时才进，所以是 Alternate Stage，和 <a href="05.Building-a-Case-Life-Cycle.html#t1-7">05 的 1.7</a> 建 Approval Rejection 的理由一样。Case 进了备选 Stage 通常直接结案，不回主线。</li>
+  </ul>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>确认右上角 <span class="kbd">Save</span> 已点过、没有未保存提示。</li>
+    <li>点 <span class="kbd">Preview</span> 新建一个 Assistance Request。表单随便填，或者直接在第一屏就打开右上角 <b>Actions</b> 菜单，应该能看到 <b>Cancel request</b>。</li>
+    <li>点它，按 Process 的要求填完（如果有确认屏），提交。Case 的 Stage 指示条应该跳到 <b>Cancellation</b>，随后（视预配置）结案。</li>
+  </ol>
+  <div class="box">
+    <b>官方文档的提醒：不要用 Save and run 反复测试</b>
+    文档在每篇末尾都强调：频繁 Save 会覆盖其他开发者在同一个 Case Type 上的工作，即便你什么都没改只是想跑一下。用 <b>Preview</b> 来试运行，改完再 Save 一次。
+  </div>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:38%">现象</th><th>原因与处理</th></tr>
+    <tr><td>More 里找不到 Cancel request</td><td>用选择框的搜索框输 Cancel；确认点的是 <b>Case-wide Actions</b> 区的 Action 按钮，不是某个 Stage 下面的。</td></tr>
+    <tr><td>列表里出现了一个空的 Cancel request，点开没有任何形状</td><td>你选了 <b>Process</b> 菜单项新建了一条。悬停它点删除，再按 1.2 用 More 选预配置的那条。</td></tr>
+    <tr><td>Actions 菜单里看不到 Cancel request</td><td>没 Save；或者挂到了 Stage-only 区，只在那个 Stage 出现。移到 Case-wide。</td></tr>
+    <tr><td>点了 Cancel request，Case 没进 Cancellation</td><td>预配置 Process 的 Change Stage 是 LSA 的事，你的任务只是挂接。先按 1.3 打开 Process 确认里面有 Change Stage → Cancellation；没有就重开实例。</td></tr>
+  </table>
+  </div>
+
+  <!-- 1.5 -->
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. Scenario 说 CSR 要能"随时"取消。这决定了 Cancel request 挂在 Optional Actions 面板的哪一区？如果改成"只有还没派出服务商之前才能取消"，该挂哪一区？</summary>
+    <div class="ans">随时 → <b>Case-wide Actions</b>。改成只在派出服务商之前 → <b>Stage-only Actions</b>，挂在 Create 和 Validation 两个 Stage 下（Stage-only 一次只对一个 Stage，两个 Stage 要挂两次）。</div></details>
+  <details class="quiz"><summary>Q2. 点 Action 按钮后为什么要选 More 而不是 Process？两者建出来的东西有什么区别？</summary>
+    <div class="ans"><b>Process</b> 会新建一条空的 Process；<b>More</b> 是从应用里已有的 User Action 和 Process 里挑一条挂上来。Cancel request 是 LSA 预配置的，里面已经有 Change Stage → Cancellation，只有 More 挑到的才是它；新建的同名 Process 是另一条空规则，判分不认。</div></details>
+  <details class="quiz"><summary>Q3. Local Action 的定义是"用完 Case 不前进"，Cancel request 却把 Case 送进了 Cancellation Stage。矛盾吗？</summary>
+    <div class="ans">不矛盾。"不前进"说的是可选动作机制本身：它不完成当前 Assignment、不推进主线。Case 换 Stage 是 Process 里的 <b>Change Stage 形状</b>执行的结果，来自流程图里的形状，不来自"可选动作"这个身份。</div></details>
+  <details class="quiz"><summary>Q4. Cancel request 挂好后，它会不会作为 Promoted Action 出现在 Case 摘要面板的按钮上？为什么？</summary>
+    <div class="ans"><b>不会</b>。Promoted Action 只支持 user Action，Cancel request 是 Optional <b>Process</b>，无论排在第几都不会被提升。它只出现在 Actions 菜单里。</div></details>
+  <details class="quiz"><summary>Q5. 属性面板里的 Visible 下拉框和 Task 2 要配的 Start Process (otherwise skip) 下拉框，各管什么？</summary>
+    <div class="ans"><b>Visible</b>（Optional Actions 面板里）：可选动作<b>什么时候显示</b>在 Actions 菜单。<b>Start Process (otherwise skip)</b>（Lifecycle 的 Process 属性面板里）：主线 Process <b>要不要启动</b>，不满足就跳过。两者选项长得一样（Always / Custom Condition / Existing Condition），但对象和位置都不同。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Use Conditions with Stages and Processes <span class="en">金卡免付款、未入会转补办、经理不用审</span></h2>
+  <div class="meta">对应 Task 2 · 约 40 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：34 Skipping a Process or a Stage、30 Automating workflow decisions、29 Automation shapes、17 Designing an approval Process、12 Designing the Data Model、25 Streamlining Case Workflows
+    <a href="https://academy.pega.com/challenge/using-conditions-and-optional-actions/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 有四句，验收表有五条。本节先把它们对齐成三件事（2.1），然后按事做：两个启动条件（2.2、2.3）、一次流程图手术（2.4）、一个收尾（2.5）。2.4 是本 Challenge 唯一要在 Process Modeler 里画图的地方，也是最容易做出"看起来对、判分不过"的地方，多花点时间。</p>
+
+  <!-- 2.1 -->
+  <h3 id="t2-1">2.1 ★ 读懂验收表：五条验收是三件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">验收条</th><th style="width:26%">其实是一件什么事</th><th style="width:30%">在哪配</th><th>背后的模块概念</th></tr>
+    <tr><td>1、2</td><td><b>两个 Process 的启动条件</b>：金卡客户不走付款、不开票</td><td>Lifecycle → 点 Process 名 → General → Start Process (otherwise skip)</td><td><a href="34.Skipping-a-Process-or-a-Stage.html#t1-2">34 的 1.2</a>：Process 默认总是启动，加条件后不满足就跳过</td></tr>
+    <tr><td>3、4</td><td><b>把人工审批换成自动决策</b>：未入会 → Approval Rejection，已入会 → 继续</td><td>Lifecycle → Validate request Process → Configure Process → Process Modeler</td><td><a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4</a> Decision shape + <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a> Change Stage</td></tr>
+    <tr><td>5</td><td><b>去掉 Validation 的 Persona</b>：这个 Stage 不再有人参与</td><td>Lifecycle → Validation Stage → Personas &amp; Channels</td><td><a href="25.Streamlining-Case-Workflows.html#t1-2">25 的 1.2</a>：Persona 挂在 Stage 上是"谁参与"的设计声明</td></tr>
+  </table>
+  </div>
+
+  <h4>三处条件逻辑落在生命周期的哪里</h4>
+  <div class="flow">
+    <div class="st"><div class="name">Create</div><div class="who">CSR</div><ul><li>Create request</li><li><b>Enter payment information</b><br>启动条件：Coverage level ≠ Gold</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Validation</div><div class="who">（无 Persona）</div><ul><li>Validate request：<b>Decision</b><br>Enrollment = false → Approval Rejection<br>否则 → End</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Service</div><div class="who">CSR · 不动</div><ul><li>Select service provider</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Resolution</div><div class="who">CSR</div><ul><li><b>Invoice customer</b><br>启动条件：Coverage level ≠ Gold</li></ul></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#1c7ed6">蓝：Process 的启动条件（声明式跳过）</span>
+    <span style="--c:#c2255c">红：Process 内部的 Decision（画出来的分叉）</span>
+  </div>
+
+  <h4>条件里的三个值从哪来：Customer ID 这条数据路径</h4>
+  <p>三个条件都要引用客户的属性，但 Assistance Request 自己身上没有 Coverage level 和 Enrollment 字段。它们在 <b>Customer</b> 数据对象上，Case 通过 <b>Customer ID</b> 这个 Data reference 字段指向某一位客户（<a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6</a>）。所以在条件窗口里选字段时，要先选 <b>Customer ID</b>，再展开它选 <b>Coverage level</b> 或 <b>Enrollment</b>，路径写出来是 <code>Customer ID › Coverage level</code>。验收表里 "the Customer ID's Coverage level" 这个所有格就是在说这条路径。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">字段</th><th style="width:18%">在哪个对象上</th><th style="width:20%">类型 / 取值</th><th>本题怎么用</th></tr>
+    <tr><td><code>Customer ID</code></td><td>Assistance Request（Case）</td><td>Data reference → Customer，单条</td><td>条件路径的第一级。</td></tr>
+    <tr><td><code>Coverage level</code></td><td>Customer</td><td>Picklist：<code>Gold</code> / <code>Standard</code></td><td>is not equal to <code>Gold</code>。大小写要和 12 里配的选项一致。</td></tr>
+    <tr><td><code>Enrollment</code></td><td>Customer</td><td>Boolean：true / false</td><td>is equal to <code>false</code>。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 一句话记住 Task 2</b>
+    两个 Process 配的是"<b>要不要开始</b>"（34 的声明式跳过，Process 面板一个下拉框），Validation 里配的是"<b>开始之后往哪走</b>"（30 的画出来的分叉，Process Modeler 里一个 Decision）。前者跳过整个 Process，后者在 Process 内部换路。
+  </div>
+  <div class="box">
+    <b>"不等于 Gold"和"等于 Standard"不是一回事</b>
+    现在 Coverage level 只有两个选项，两种写法结果暂时相同。但验收表写的是 <b>is not equal to Gold</b>，判分按这个查。业务上也应该这样写：以后加了 Silver、Platinum，"等于 Standard"会漏掉它们，"不等于 Gold"仍然正确；客户记录里 Coverage level 为空时，"不等于 Gold"会让付款流程照常启动（安全的默认），"等于 Standard"则会把空值客户也放过去不收费。写条件时想的是"什么情况下例外"，而不是"什么情况下正常"。
+  </div>
+
+  <!-- 2.2 -->
+  <h3 id="t2-2">2.2 ★ Enter payment information：Start Process 条件</h3>
+  <h4>操作步骤（官方文档 Defining Conditions for starting a Process）</h4>
+  <ol>
+    <li>回到 <b>Workflow</b> 标签的 Lifecycle 视图。在 <b>Create</b> Stage 里找到 Process <b>Enter payment information</b>（它下面有一个同名的 Collect information Step，<a href="05.Building-a-Case-Life-Cycle.html#t1-3">05 的 1.3</a> 建的）。</li>
+    <li><b>点 Process 的名字</b>，不是点它下面的 Step。右侧出现 Process 属性面板。</li>
+    <li>在 <b>General</b> 标签里找到下拉框 <b>Start Process (otherwise skip)</b>，默认是 <b>Always</b>。改成 <b>Custom Condition</b>。</li>
+    <li>点下拉框旁边的 <b>Configure Conditions</b> 图标（齿轮），打开 <b>Configure condition</b> 窗口。</li>
+    <li>一行条件三格：字段选 <b>Customer ID</b> → 展开 → <b>Coverage level</b>；比较符选 <b>is not equal to</b>；值填 <code>Gold</code>。</li>
+    <li>点 <span class="kbd">Submit</span>。下拉框旁应显示条件摘要。</li>
+    <li>右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：Configure condition 窗口里的两级字段和 Gold 值</b>
+    文档只写"选一个 Condition、一个 comparator、一个 value"，没写 Data reference 字段怎么展开。按 '25 App Studio 的行为：字段下拉列出 Case 的字段，Data reference 类型的字段（Customer ID）右侧有一个展开箭头，点开后列出 Customer 对象的字段，选 Coverage level。值那一格对 Picklist 字段可能直接给出 Gold / Standard 的下拉，也可能是文本框；是文本框就照 12 里配的选项原样输入 <code>Gold</code>，首字母大写。比较符的原文是 <b>is not equal to</b>，不是 "not equals"。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Start Process (otherwise skip) 这个名字本身就是 34 模块的全部内容。</b>三个选项：<b>Always</b>（默认，总是启动，就是 34 的 1.2 说的"Process 默认总是运行"）、<b>Custom Condition</b>（现场写一条或几条条件）、<b>Existing Condition</b>（选一条应用里已有的 When 条件，并指定它为 true 还是 false 时启动）。括号里的 otherwise skip 说清了不满足条件的后果：<b>整个 Process 跳过</b>，它下面的 Step 一个都不执行，Case 直接进入 Stage 里的下一个 Process 或下一个 Stage。</li>
+    <li><b>它和 Stage 的 Skip Stage 下拉框方向相反。</b>Stage 属性面板里对应的下拉框叫 <b>Skip Stage</b>，默认 <b>Never</b>，配条件后是"满足就跳"；Process 的是"满足才启动"。这就是 <a href="34.Skipping-a-Process-or-a-Stage.html#t1-3">34 的 1.3</a> 强调的"两个默认值方向相反"。本题只配 Process，Stage 一个都不跳。</li>
+    <li><b>多条件的组合。</b>窗口里点 Add a row 可以加第二条，行之间默认 AND，也能改成 OR（<a href="34.Skipping-a-Process-or-a-Stage.html#t1-4">34 的 1.4</a> 只讲了 AND，官方文档说明还可以 OR）。本题一条就够。</li>
+    <li><b>运行时会看到什么。</b>用 <a href="12.Designing-the-Data-Model.html">12</a> 录的客户测试：Jane Mitchell 是 Gold，建完 Create request 后<b>不会出现</b> Enter payment information 表单，直接进 Validation；Francis James、Howard Thomas 是 Standard，付款表单照常出现。Case 的历史里会记一条该 Process 被跳过。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 34 页的衔接：一处措辞更正</b>
+    34 页当时按交互图推断把这个设置写成 "Always start / Only start if"。抓到官方文档后确认真实名称是 <b>Start Process (otherwise skip)</b>，选项 Always / Custom Condition / Existing Condition；Stage 那边是 <b>Skip Stage</b>，选项 Never / Custom Condition / Existing Condition。34 页的两个紫色框已改成黄色更正框，概念本身没变。
+  </div>
+
+  <!-- 2.3 -->
+  <h3 id="t2-3">2.3 Invoice customer：同样的条件再配一次</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Lifecycle 的 <b>Resolution</b> Stage 里点 Process <b>Invoice customer</b> 的名字（<a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 的 1.6</a> 建的，里面是复核服务摘要 + 发账单邮件）。</li>
+    <li>General → <b>Start Process (otherwise skip)</b> → <b>Custom Condition</b> → Configure Conditions。</li>
+    <li>条件同 2.2：<b>Customer ID › Coverage level</b> · <b>is not equal to</b> · <code>Gold</code>。Submit。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>为什么两个 Process 要分别配，而不是配一次。</b>启动条件挂在 Process 这一层，两个 Process 各是一条独立的规则，没有"共用一个开关"的地方。想少写一遍，正规做法是 2.2 配完后把条件存进 When Conditions 库，这里选 <b>Existing Condition</b> 引用它——这就是 <a href="27.Creating-a-Rule.html#t1-4">27 的 1.4</a> 讲的规则复用，也是 Task 1 合集里放了三篇 When Rule 文档的原因。判分对两种写法都认，本页用 Custom Condition 写两遍最省事。</li>
+    <li><b>跳过 Invoice customer 意味着连账单邮件也不发。</b>Process 被跳过时它里面的所有 Step 都不执行，包括 Send email。这符合业务：金卡客户不收费，自然也不该收到账单。如果业务要求"不收费但发一封服务摘要邮件"，就不能整条 Process 跳过，得把邮件挪出来或在 Process 里加 Decision。</li>
+  </ul>
+
+  <!-- 2.4 -->
+  <h3 id="t2-4">2.4 ★ 用 Decision + Change Stage 替换 Approve/Reject</h3>
+  <p>先想清楚要画成什么样，再动手。现在 Validate request 这条 Process 是：<b>Start → Validate request（Approve/Reject，路由给 GoGoRoad:Managers）→ End</b>，Reject 时由 Step 自带的 Flow 设置换到 Approval Rejection（<a href="05.Building-a-Case-Life-Cycle.html#t1-4">05 的 1.4</a>）。改完要变成：<b>Start → Decision「Customer enrolled?」→（Enrollment = false）Change Stage → Approval Rejection；（otherwise）→ End</b>。没有任何人工 Step。</p>
+  <h4>操作步骤（官方文档 Adding Decisions to Processes，加上删形状与 Change Stage）</h4>
+  <ol>
+    <li>Lifecycle 里悬停 <b>Validation</b> Stage 下的 Process <b>Validate request</b>，点 <b>Configure Process</b> 图标，打开 Process Modeler（<a href="30.Automating-workflow-decisions.html#t1-3">30 的 1.3</a>）。</li>
+    <li><b>删掉审批形状</b>：点选中间那个 Approve/Reject 的 Assignment 形状（绿色矩形，名字是 Validate request），删除。Start 和 End 之间现在是断开的。</li>
+    <li><b>加 Decision</b>：画布上方点 <b>Add a flow shape</b> → <b>Decision</b>。点形状上的 <b>[Decision]</b> 文字，改成有意义的名字，例如 <code>Customer enrolled?</code>。拖到 Start 右边。</li>
+    <li><b>加 Change Stage</b>：再点 Add a flow shape → 自动化一组里选 <b>Change Stage</b>（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a> 的 18 个之一）。拖到 Decision 的下方或右下。点它，属性面板里 <b>Stage</b> 选 <b>Approval Rejection</b>，可以顺手把形状名改成 <code>Send to Approval Rejection</code>。</li>
+    <li><b>连线</b>：从 Start 拖一条连接线到 Decision；从 Decision 拖一条到 Change Stage；再从 Decision 拖一条到 End。官方文档的提示：<b>连接线变绿</b>才算连上，灰的或红的都没连上。</li>
+    <li><b>配 Decision</b>：点 Decision 形状，属性面板里：
+      <ul>
+        <li><b>When</b> 选 <b>Custom Condition</b>，点 Configure Conditions 图标，条件：<b>Customer ID › Enrollment</b> · <b>is equal to</b> · <code>false</code>。Submit。</li>
+        <li><b>Go to</b> 选 <b>Send to Approval Rejection</b>（那个 Change Stage 形状）。</li>
+        <li><b>Otherwise go to</b> 选 <b>End</b>。</li>
+      </ul>
+    </li>
+    <li>关掉属性面板，检查三条线都是绿的、没有孤立的形状。右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充四：删形状和加 Change Stage 的具体点击</b>
+    文档 Adding Decisions to Processes 从"已有 Process"讲起，没写怎么删旧形状；Change Stage 形状的加法也分散在别的文档里。按 '25 App Studio 的行为：选中形状后按键盘 <b>Delete</b>，或者点形状右上角出现的垃圾桶图标，都能删；删形状会一起删掉它两端的连接线。Add a flow shape 的菜单里，Decision 在基础形状一组，Change Stage 在 <b>Automations</b> 一组（和 29 模块 1.2 说的"在 Process Modeler 里加自动化形状"是同一个入口）。Change Stage 属性面板里的 Stage 下拉列出本 Case Type 的所有 Stage，主线和备选都在。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>你在重建 Approve/Reject 自带的那个分叉，只是不再需要人。</b><a href="17.Designing-an-approval-Process.html#t1-5">17 的 1.5</a> 讲过，Approve/Reject Step 本质是一个带内置 Decision 的 Subprocess：经理点哪个按钮决定走哪条线，Flow 标签里的 "If rejected then Change Stage → Approval Rejection" 就是那条拒绝线。现在把"经理判断"换成"系统按 Enrollment 判断"，分叉本身还在，所以要亲手画出 Decision 和 Change Stage 这两个形状，把当年 Flow 标签替你藏起来的东西显式化。</li>
+    <li><b>Decision shape 三要素：When、Go to、Otherwise go to</b>（<a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4</a>）。When 是判断条件；Go to 是条件为真时去的形状；Otherwise go to 是为假时去的形状。两条出线都必须有目标，Decision 不能只有一条出线。官方文档 Changing the decision logic 还说 Decision 的 <b>Type</b> 可以换成 Decision table、Decision tree、Boolean expression 等（<a href="32.Decision-tables-and-trees.html">32</a> 的内容），本题一个布尔字段，Custom Condition 足够。</li>
+    <li><b>条件的方向可以反着写，结果一样，但推荐按验收表的说法写。</b>"Enrollment is equal to false → Go to Change Stage，Otherwise → End"和"Enrollment is equal to true → Go to End，Otherwise → Change Stage"逻辑等价。验收表原文是 "If Enrollment is false, the Decision changes to a Stage"，按它写最不容易和判分脱节。</li>
+    <li><b>"Otherwise 继续到 End"意味着什么。</b>到了 Validate request Process 的 End，这个 Process 结束；Validation Stage 里没有别的 Process，Stage 也就完成，Case 进入 Service Stage。整个 Validation 对已入会客户来说是零停留的一瞬。</li>
+    <li><b>Change Stage 之后发生什么。</b>Case 进入 Approval Rejection 备选 Stage，那里预配了让 CSR 给客户办入会的 Step（Scenario 说的 "prompted to enroll the customer"）。它之后是结案还是回主线，由那个 Stage 的设置决定（<a href="05.Building-a-Case-Life-Cycle.html#t1-7">05 的 1.7</a> 讨论过），本题不改。</li>
+    <li><b>顺带删掉的东西。</b>那个 Approve/Reject Step 上挂着 <a href="25.Streamlining-Case-Workflows.html">25</a> 配的路由（Work Queue GoGoRoad:Managers）和 Custom SLA（15 分钟 / 30 分钟）。形状删了，这两项配置随之消失，这正是业务要的"经理不再逐条审"。Work Queue 本身还在，别的 Step 还能用。</li>
+  </ul>
+  <div class="box">
+    <b>常见错法</b>
+    ① 没删 Approve/Reject，只是在它后面加了 Decision——人工审批还在，不算"替换"。② 连接线是灰色的，看着连上了其实没连；官方文档专门提醒要绿。③ Decision 只配了 Go to，没配 Otherwise go to，已入会的客户会卡死。④ Change Stage 形状放了但 Stage 没选，或选成了 Cancellation。⑤ 条件字段直接选了 Case 上不存在的 Enrollment，而不是 Customer ID › Enrollment。⑥ 改完没 Save 就去 Preview。
+  </div>
+
+  <!-- 2.5 -->
+  <h3 id="t2-5">2.5 移除 Validation Stage 的 Persona</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>回到 Lifecycle 视图，看 <b>Validation</b> Stage 下方的 <b>Personas &amp; Channels</b> 区，现在显示 <b>Manager</b>（<a href="25.Streamlining-Case-Workflows.html#t1-2">25 的 1.2</a> 挂的）。</li>
+    <li>把 Manager 从这个 Stage 移除，让这一区变空。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充五：移除 Persona 的图标</b>
+    两个合集都没有这一步的文档。按 '25 App Studio 的行为：悬停 Personas &amp; Channels 区里的 Manager 头像，会出现一个移除（×）图标，点它即可；也可以点头像打开 Persona 小面板，从那里移除。移除的只是<b>这个 Stage 与 Manager 的关联</b>，Manager 这个 Persona、它的 Work Queue、其他 Stage 上的 Persona 都不受影响。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Persona 挂在 Stage 上是"谁参与这一阶段"的设计声明</b>（<a href="05.Building-a-Case-Life-Cycle.html#t1-8">05 的 1.8</a>、25 的 1.2）。2.4 之后 Validation 里只剩一个 Decision 和一个 Change Stage，全是系统做的，没有人参与，声明"经理参与"就不成立了。验收表第 5 条查的就是这个一致性。</li>
+    <li><b>它不影响路由，也不影响权限。</b>25 页强调过 Persona 和 Route to 是两回事。摘掉 Persona 不会让任何任务改道；反过来，2.4 删掉审批 Step 才是让经理不再收到任务的原因。两件事各自独立，验收表分开列也是这个意思。</li>
+  </ul>
+
+  <!-- 2.6 -->
+  <h3 id="t2-6">2.6 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>确认 Case Type 已 <span class="kbd">Save</span>。</li>
+    <li><span class="kbd">Preview</span> 新建 Case，Identify customer 那一屏选 <b>Jane Mitchell</b>（Gold、Enrollment true）：Create request 提交后<b>不出现</b>付款表单，Case 直接过 Validation 到 <b>Service</b> Stage，全程没有审批任务。</li>
+    <li>再建一个 Case 选 <b>Francis James</b>（Standard、Enrollment true）：付款表单<b>出现</b>，之后同样直达 Service。</li>
+    <li>想验证 Enrollment = false 那条线，需要一位未入会的客户。12 录的三位都是 true，可以在 App Studio 的 Data 里给 Customer 加一条 Enrollment 不勾的记录，或临时把某位改成 false，再建 Case 看它是否进 <b>Approval Rejection</b>。判分不检查运行结果，这一步只为自己确认。</li>
+  </ol>
+  <h4>排错</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:38%">现象</th><th>原因与处理</th></tr>
+    <tr><td>Process 属性面板里找不到 Start Process (otherwise skip)</td><td>点到了 Step 而不是 Process。Step 面板没有这个下拉框，回到 Lifecycle 点 Process 那一行的名字。</td></tr>
+    <tr><td>Configure condition 的字段列表里没有 Coverage level</td><td>它在 Customer 对象上。先选 Customer ID，点右侧展开箭头再找。</td></tr>
+    <tr><td>Gold 客户还是看到了付款表单</td><td>值大小写不一致（gold / GOLD）；或比较符选成了 is equal to；或没 Save。</td></tr>
+    <tr><td>Process Modeler 里 Decision 的 Go to 下拉里没有 Change Stage 形状</td><td>Change Stage 还没放到画布上，或者没连线。先加形状、连绿线，再回来配 Decision。</td></tr>
+    <tr><td>已入会客户的 Case 停在 Validation 不动</td><td>Decision 的 Otherwise go to 没指到 End，或 Decision → End 的线没连上。</td></tr>
+    <tr><td>预览时经理队列里仍出现审批任务</td><td>Approve/Reject 形状没删，或者删了没 Save。回 Process Modeler 看 Start 到 End 之间只该有 Decision 和 Change Stage。</td></tr>
+    <tr><td>Validation 下方还显示 Manager</td><td>2.5 没做或没 Save。</td></tr>
+  </table>
+  </div>
+
+  <!-- 2.7 -->
+  <h3 id="t2-q">2.7 自测</h3>
+  <details class="quiz"><summary>Q1. 验收表第 1、2 条要配在 Process 上还是 Step 上？下拉框叫什么、默认值是什么？</summary>
+    <div class="ans">配在 <b>Process</b> 上（Enter payment information 和 Invoice customer 两条 Process）。下拉框叫 <b>Start Process (otherwise skip)</b>，默认 <b>Always</b>，改成 Custom Condition 后配 Customer ID › Coverage level is not equal to Gold。</div></details>
+  <details class="quiz"><summary>Q2. 为什么条件字段不能直接选 Coverage level，要先选 Customer ID？</summary>
+    <div class="ans">Coverage level 是 <b>Customer</b> 数据对象的字段，不在 Assistance Request 上。Case 通过 Data reference 字段 <b>Customer ID</b> 指向一条 Customer 记录，所以要先选 Customer ID 再展开选 Coverage level，路径是 Customer ID › Coverage level。</div></details>
+  <details class="quiz"><summary>Q3. 把 Approve/Reject 换成 Decision 之后，为什么还要额外放一个 Change Stage 形状？</summary>
+    <div class="ans">原来的拒绝路径是 Approve/Reject Step 的 Flow 设置替你藏着的 "If rejected then Change Stage → Approval Rejection"。删掉 Step 后这条设置也没了，Decision 本身只会分叉、不会换 Stage，所以要显式放一个 <b>Change Stage</b> 自动化形状指向 Approval Rejection，并让 Decision 的 Go to 指向它。</div></details>
+  <details class="quiz"><summary>Q4. Decision 的 When 写成 "Enrollment is equal to true"，Go to 选 End，Otherwise go to 选 Change Stage。这样对吗？</summary>
+    <div class="ans">逻辑上<b>等价</b>，运行结果一样。但验收表的原文是 "If Enrollment is false, the Decision changes to a Stage"，按它写成 "Enrollment is equal to false → Go to Change Stage，Otherwise → End" 最不容易和判分脱节，本页推荐后者。</div></details>
+  <details class="quiz"><summary>Q5. 为什么要把 Validation Stage 的 Manager Persona 摘掉？摘掉之后经理是不是就收不到审批任务了？</summary>
+    <div class="ans">摘掉是因为 Validation 现在全是系统动作（Decision + Change Stage），没有人参与，"经理参与这一阶段"的设计声明不再成立。但经理收不到审批任务<b>不是</b>因为摘 Persona，而是因为 2.4 删掉了那个路由给 GoGoRoad:Managers 的 Approve/Reject Step。Persona 关联和路由是两件独立的事。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Optional Action / optional Process</td><td>可选动作 / 可选流程</td><td>用户自愿触发、不在主线上的动作；一步用 Action，多步用 Process。Cancel request 是 Process。</td></tr>
+    <tr><td>Case-wide Actions / Stage-only Actions</td><td>整案可用 / 限定 Stage</td><td>Optional Actions 面板的两个区。"随时能取消"→ Case-wide。</td></tr>
+    <tr><td>More（Action 菜单项）</td><td>选已有动作</td><td>从应用里已存在的 User Action / Process 里挑一条挂上来；预配置的 Cancel request 从这里选。</td></tr>
+    <tr><td>Visible</td><td>显示条件</td><td>可选动作属性面板里的下拉框：Always / Custom Condition / Existing Condition，管它何时出现在 Actions 菜单。</td></tr>
+    <tr><td>Start Process (otherwise skip)</td><td>启动 Process（否则跳过）</td><td>Lifecycle 里 Process 属性面板 General 标签的下拉框，默认 Always；本题两处配 Custom Condition。</td></tr>
+    <tr><td>Skip Stage</td><td>跳过 Stage</td><td>Stage 属性面板里的对应下拉框，默认 Never。本题不用，34 的 1.3 讲的就是它。</td></tr>
+    <tr><td>Custom Condition / Existing Condition</td><td>自定义条件 / 已有条件</td><td>前者现场写字段 + 比较符 + 值；后者引用应用里已有的 When 条件，可复用。</td></tr>
+    <tr><td>Configure condition 窗口</td><td>配置条件窗口</td><td>三格一行；Add a row 加行，行间 AND / OR。</td></tr>
+    <tr><td>Data reference（Customer ID）</td><td>数据引用</td><td>Case 上指向 Customer 记录的字段；条件里要先选它再展开选 Customer 的字段。</td></tr>
+    <tr><td>Decision shape</td><td>决策形状</td><td>Process Modeler 里的分叉：When / Go to / Otherwise go to。</td></tr>
+    <tr><td>Change Stage（automation shape）</td><td>更改阶段</td><td>29 的 18 个自动化形状之一；本题两处用到：Cancel request 内部（预配）和 Validate request 里（你画）。</td></tr>
+    <tr><td>Alternate Stage</td><td>备选阶段</td><td>不在正常路径上的 Stage；Approval Rejection 和 Cancellation 都是。</td></tr>
+    <tr><td>Configure Process</td><td>配置流程</td><td>悬停 Process 出现的图标，打开 Process Modeler。</td></tr>
+    <tr><td>Personas &amp; Channels</td><td>角色与渠道</td><td>Lifecycle 里每个 Stage 下方的区域，显示该 Stage 关联的 Persona；本题把 Validation 的清空。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Start Process (otherwise skip) vs Skip Stage vs Visible</h4>
+      <p>三个下拉框选项长得一样（Always 或 Never / Custom Condition / Existing Condition），对象不同：第一个在主线 <b>Process</b> 上，管要不要启动；第二个在 <b>Stage</b> 上，管要不要整段跳过；第三个在<b>可选动作</b>上，管要不要显示在菜单里。本题只用第一个；Task 1 合集里那篇 Displaying supporting Processes conditionally 讲的是第三个。</p>
+    </div>
+    <div class="card">
+      <h4>"is not equal to Gold" vs "is equal to Standard"</h4>
+      <p>现在两个选项时结果相同，但验收表写的是前者。前者在新增 Silver、Platinum 或字段为空时仍然让付款流程启动（安全默认），后者会把这些情况都当成免费。写条件写"例外是什么"，不写"正常是什么"。</p>
+    </div>
+    <div class="card">
+      <h4>Approve/Reject 自带的分叉 vs 显式的 Decision + Change Stage</h4>
+      <p>Approve/Reject Step 是带内置 Decision 的 Subprocess，拒绝线藏在 Flow 标签里；经理点按钮就是"条件"。换成自动决策后，条件变成字段值，分叉和换 Stage 都要你亲手画出两个形状。删了 Step 却只放一个 Decision，是最常见的半成品。</p>
+    </div>
+    <div class="card">
+      <h4>可选动作"不推进 Case" vs Cancel request 换了 Stage</h4>
+      <p>"不推进"说的是可选动作机制：不完成当前 Assignment、不走主线下一步。Case 进 Cancellation 是 Process 里 Change Stage 形状的效果。入口由可选动作提供，去向由形状决定，两者叠加才是"用可选动作建模 Stage 转换"。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Self-check</span></h2>
+  <p>Challenge 是自动判分的，提交前对着这张清单过一遍。</p>
+
+  <h3>Task 1 · Cancel request</h3>
+  <ul>
+    <li>☐ Optional Actions 面板的 <b>Case-wide Actions</b> 区里有 <b>Cancel request</b>（不在任何 Stage 的 Stage-only 区）。</li>
+    <li>☐ 它是通过 <b>More</b> 挑的预配置 Process，点开能看到里面已有的形状（含 Change Stage → Cancellation），不是你新建的空 Process。</li>
+    <li>☐ 没有多出一条同名的空 Process。</li>
+    <li>☐ Visible 保持 Always。</li>
+  </ul>
+
+  <h3>Task 2 · 两个启动条件</h3>
+  <ul>
+    <li>☐ Create Stage 的 Process <b>Enter payment information</b>：Start Process (otherwise skip) = <b>Custom Condition</b>，条件 <b>Customer ID › Coverage level</b> · <b>is not equal to</b> · <b>Gold</b>。</li>
+    <li>☐ Resolution Stage 的 Process <b>Invoice customer</b>：同上。</li>
+    <li>☐ 两处都配在 <b>Process</b> 上，不是 Step 或 Stage。</li>
+    <li>☐ Gold 首字母大写，和 Customer 的 Picklist 选项一致。</li>
+  </ul>
+
+  <h3>Task 2 · Validate request 的自动决策</h3>
+  <ul>
+    <li>☐ Process Modeler 里 Start 和 End 之间<b>没有</b> Approve/Reject 形状。</li>
+    <li>☐ 有一个 <b>Decision</b>：When = Custom Condition，<b>Customer ID › Enrollment</b> · is equal to · <b>false</b>。</li>
+    <li>☐ 有一个 <b>Change Stage</b> 形状，Stage = <b>Approval Rejection</b>。</li>
+    <li>☐ Decision 的 <b>Go to</b> = 那个 Change Stage；<b>Otherwise go to</b> = <b>End</b>。</li>
+    <li>☐ Start → Decision、Decision → Change Stage、Decision → End 三条连接线都是<b>绿色</b>。</li>
+  </ul>
+
+  <h3>Task 2 · Persona</h3>
+  <ul>
+    <li>☐ Validation Stage 下方 Personas &amp; Channels 为<b>空</b>。</li>
+    <li>☐ 其他 Stage 的 Persona（CSR）没被误删。</li>
+  </ul>
+
+  <h3>保存</h3>
+  <ul>
+    <li>☐ Case Type 已 Save，右上角没有未保存提示。</li>
+    <li>☐ 用 Preview 试过 Gold 客户直达 Service、Standard 客户出现付款表单。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>拼写与选择陷阱</b>
+    这次没有要新起的名字，全是选：<b>More 不是 Process</b>（Task 1）、<b>Process 不是 Step</b>（启动条件）、<b>is not equal to 不是 is equal to</b>、<b>Gold 不是 gold</b>、<b>false 不是 true</b>（或者反着写但两条出线要对应换）、<b>Approval Rejection 不是 Cancellation</b>（Change Stage 的目标）。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="35.Adding-optional-Actions-to-a-workflow.html">35. Module "Adding optional Actions to a workflow"</a>。本页 Task 1 是它的 1.2（Action 还是 Process）、1.3（Case-wide 还是 Stage-only）、1.4（能不能被提升）三节的实操。</li>
+    <li><b>路线上的下一项</b>：<a href="37.Identifying-duplicate-Cases.html">37. Module "Identifying duplicate Cases"</a>（1 Topic，10 min）。接着 <a href="38.Creating-a-child-Case.html">38. Creating a child Case</a>、<a href="39.Pausing-and-resuming-Case-processing.html">39. Pausing and resuming Case processing</a>、<a href="40.Configuring-and-automating-child-Cases.html">40. Challenge "Configuring and automating child Cases"</a>（2 Tasks，45 min）。这一组从"单个 Case 内部怎么走"转向"多个 Case 之间怎么关联"。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本页用到的旧笔记</b>：
+      <a href="34.Skipping-a-Process-or-a-Stage.html#t1-2">34 的 1.2</a>（Process 默认总是启动，本页 2.2 / 2.3 的理论）、
+      <a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4 / 1.5</a>（Decision shape 三要素、连到 Change Stage 的走法，本页 2.4）、
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a>（Change Stage 形状在 18 个自动化形状里的位置）、
+      <a href="17.Designing-an-approval-Process.html#t1-5">17 的 1.5</a>（Approve/Reject 自带的拒绝线，本页把它显式化）、
+      <a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6</a>（Customer ID 这条 Data reference，条件里两级字段路径的来源）、
+      <a href="25.Streamlining-Case-Workflows.html#t1-2">25 的 1.2</a>（Manager Persona 是那时挂上去的，本页 2.5 摘掉；那页的路由和 SLA 也随审批 Step 一起删掉了）、
+      <a href="05.Building-a-Case-Life-Cycle.html#t1-4">05 的 1.4 / 1.7</a>（Approve/Reject 与 Approval Rejection 备选 Stage 的来历）、
+      <a href="27.Creating-a-Rule.html#t1-4">27 的 1.4</a>（Existing Condition 就是 When 条件的复用）。</li>
+    <li><b>后面会接着讲的模块</b>：<a href="32.Decision-tables-and-trees.html">32. Decision tables and trees</a>（Decision 的 Type 换成决策表或决策树时的写法，官方文档 Changing the decision logic 里提到的选项）、<a href="21.Sending-emails-during-Case-processing.html">21. Sending emails during Case processing</a>（Cancellation Stage 里那封确认邮件的自定义写法：收件人选 Customer 参与人见那页 1.4，正文插字段见 1.5）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述三句话：<b>取消 → Case-wide 可选 Process，从 More 里挑；金卡 → Process 的 Start Process (otherwise skip) 配 Custom Condition；未入会 → Process Modeler 里 Decision 的 Go to 指向一个 Change Stage → Approval Rejection，Otherwise 到 End</b>。再记一条路径：Customer ID › Coverage level。
+    <br>动手延伸：Challenge 判分过了之后，试着把 2.2 的条件用 Configure condition 窗口里的 Actions → Add to When Conditions library 存起来，再到 2.3 用 Existing Condition 引用它。这一步不判分，但它是 27 模块"规则复用"最小的一次实践，也是 Task 1 合集里三篇 When Rule 文档存在的理由。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Using Conditions and optional Actions」Challenge (v2) 与 docs.pega.com 两个文档合集整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

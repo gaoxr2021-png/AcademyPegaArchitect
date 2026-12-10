@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Identifying duplicate Cases</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Identifying duplicate Cases</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="37.Identifying-duplicate-Cases.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Duplicate search</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ重複を調べるのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Basic conditions と Weighted conditions</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 全体の流れ：6 つの判定の手順</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 事例の分析：保険の事前承認の重み付けの計算</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 カスタマイズできる 2 か所</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Identifying duplicate Cases</h1>
+  <div class="cn">重複したケースを見つける —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 モジュールの 1.3</a> の「ケースを動かす」グループで <b>Search duplicate Cases</b> というシェイプに触れましたが、そのときは「設定した条件で自動で重複を調べる」という一言だけでした。このモジュールではその一言を広げます：システムは「似ているかどうか」をどう判断するのか、どこまで似ていれば人に一度見てもらう価値があるのか、見た後で人は何ができるのか。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Search duplicate Cases の重複判定のロジックが重複したケースをどう見つけるかを説明できる。</li>
+    <li>Basic conditions と Weighted conditions の違いを説明できる。</li>
+    <li>Search for duplicate Cases のステップを 1 つ設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/identifying-duplicate-cases/v6/in/96211" target="_blank">Module: Identifying duplicate Cases (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Duplicate search</td><td><a href="https://academy.pega.com/topic/duplicate-search/v7/in/96211/67036" target="_blank">Topic: Duplicate search (v7)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Search duplicate Cases Step / Customizations to the search duplicate Step behavior / Duplicate Case analysis</span></td><td>5 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える</h3>
+  <p>ケースが <b>Search duplicate Cases</b> のステップに着くと、システムはまず<b>厳しい条件</b>で既存のケースをふるいにかけ、残ったものを<b>ゆるい条件で採点し</b>、点数が十分に高いものだけを人に見せます。2 つの関門は、それぞれ 1.2 の 2 種類の条件に当たります。</p>
+  <div class="flow">
+    <div class="st"><div class="name">ステップに入る</div><div class="who">新しいケース</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">① Basic conditions</div><div class="who">すべて満たしたときだけ候補 · AND</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">② Weighted conditions</div><div class="who">1 本ずつ点数を足す · しきい値に届いたものだけ</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">ユーザーに表示する</div><div class="who">Resolve as duplicate か Ignore and continue</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#c2255c">赤：厳しい関門、1 本でも満たさなければ外れる</span>
+    <span style="--c:#495057">灰：点数を足し、しきい値に届いたものだけ表示する</span>
+  </div>
+
+  <div class="box tip">
+    <b>29 モジュールとのつながり</b>
+    <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> では、Search duplicate Cases を「ケースを動かす」グループの Automation shape に分類しました。しかし Send email や Change Stage のように「黙って実行し終えたら進む」自動化とは少し違います：<b>重複の可能性があるものが見つかると止まり、結果をユーザーに表示して、人の判断を待ちます</b>。見つからなかったときだけ、ふつうの自動化のシェイプのように静かに終わり、ケースは次のステップへ進みます。この点は 1.1 で広げます。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページは数字の付いた図 1 枚で処理の順番を説明していますが、図の文章の説明そのものが、それぞれの数字に当たる動作をすでにはっきり書いています（1.3 で引いている 6 つの手順は原文そのもの）。そのため、このページには、プラットフォームの標準的な動きに沿って補った紫の補足の内容は<b>ありません</b>。1.4 の事例の分析の数字（重み、しきい値）はすべて原文のデータです。1 つのオンラインの小テスト（Check your knowledge）は、このページの確認テストで置き換えています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Duplicate search <span class="en">重複の検索</span></h2>
+  <p class="meta">Topic: Duplicate search に対応（5 min）</p>
+
+  <h3 id="t1-1">1.1 なぜ重複を調べるのか</h3>
+  <p>ユーザーがケースを出すとき、システムには中身がほとんど同じケースがすでにあるかもしれません。原ページの 2 つの例：2 件の購入の依頼に同じ日付と同じ品目の一覧が入っている、または同じ顧客名が入っている。もっと典型的なのは保険の場面です：ある患者のひざの手術で、病院の管理者が電話で承認番号を申し込んだところ、<b>前の日</b>に医師の助手が<b>同じ患者、同じ医師、同じ手術日</b>の事前承認をすでに FAX で申し込んでいた。この 2 つの申し込みは本質的に同じことで、それぞれ別々に処理すると、患者は承認番号を 2 つ受け取り、保険会社も同じ手術を二重に審査することになります。</p>
+  <p>Pega Platform には <b>Search duplicate Cases Process</b> があり、ケースライフサイクルでは <b>Search duplicate Cases Step</b> の形で現れ、こうしたことが起きたときにユーザーがすぐに気づいて処理できるよう助けます。</p>
+  <div class="box tip">
+    <b>1 回きりの判断ではなく、「ふるい + 採点」の 2 つの関門</b>
+    システムは単純に「まったく同じか」を問うのではありません。まず<b>厳しい条件</b>で明らかに関係のないケースを除き、残った候補を<b>1 本ずつ採点し</b>、点数が十分に高いものだけを重複の可能性ありと認めます。これが 1.2 で扱う Basic conditions と Weighted conditions です。
+  </div>
+
+  <h3 id="t1-2">1.2 Basic conditions と Weighted conditions</h3>
+  <p>ケースが Search duplicate Cases のステップに入ると、システムは 2 種類の条件で、それをデータベースにすでにあるケースと 1 件ずつ比べます：</p>
+  <ul>
+    <li><b>Basic conditions（基本の条件）</b>：まずこれで<b>範囲を狭めます</b>。既存のケースは、すべての Basic conditions を<b>すべて満たして</b>はじめて「重複の可能性あり」として次の関門に進む資格を持ちます。これは<b>厳しい関門（AND）</b>で、1 本でも欠けてはいけません。</li>
+    <li><b>Weighted conditions（重み付きの条件）</b>：Basic conditions のふるいを通った後、システムはこの組の条件を続けて評価します。どの条件にも<b>重みの値（1 から 100）</b>が付いていて、この一致が「似ているかどうか」を判断するときに持つ<b>相対的な大事さ</b>を表します。</li>
+  </ul>
+  <p><b>真と評価された</b> Weighted condition ごとに、システムはその重みの値を合計の点数に足していきます。ある既存のケースの合計点があらかじめ決めた<b>しきい値（threshold）</b>に<b>達するか上回る</b>と、そのケースは<b>重複の可能性あり</b>として印が付けられます。</p>
+  <div class="box">
+    <b>理解のポイント：なぜ 2 段に分けるのか</b>
+    Basic conditions は「明らかに関係のないものを除く」担当で、動きは速く、判断はかたい（すべて当たるか外れるか）です。Weighted conditions は「残った候補から本当に似ているものを選ぶ」担当で、より柔軟です：ある 1 本が一致しなくても、ほかの条件の重みが十分に高く、足してしきい値を超えれば、やはり印が付きます。2 段が組み合わさることで、膨大なデータをすべて細かく採点することにはならず（性能）、条件が 1 本合わないからといって本当の重複を見逃すこともありません（見逃し）。
+  </div>
+
+  <h3 id="t1-3">1.3 全体の流れ：6 つの判定の手順</h3>
+  <p>原ページは図 1 枚と数字の説明で処理の順番を説明しています。インタラクティブな内容は取得できないので、文章の説明に沿って 6 つの手順に戻しました：</p>
+  <div class="flow">
+    <div class="st alt"><div class="name">① Basic conditions を評価する</div><div class="who">既存のケースがすべてを満たすか</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">②a 満たすケースがない</div><div class="who">ステップは終わり、ケースは次のステップへ</div></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st alt"><div class="name">②b 満たすケースがある</div><div class="who">→ Weighted conditions を評価し、1 本ずつ点数を足す</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③a しきい値に届くケースがない</div><div class="who">ステップは終わり、ケースは次のステップへ</div></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st alt"><div class="name">③b しきい値に届くケースがある</div><div class="who">→ これらの「重複の可能性があるケース」をユーザーに表示して見てもらう</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④a Resolve current Case</div><div class="who">ユーザーが重複と認める：今のケースは Resolved-Duplicate で解決され、処理は終わる</div></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st res"><div class="name">④b Ignore and continue</div><div class="who">ユーザーが重複ではないと認める：プロセスの次のステップへ進む</div></div>
+  </div>
+  <div class="box tip">
+    <b>2 回の「ステップが終わる」は意味が違う</b>
+    ②a は「候補さえ見つからなかった」（Basic conditions を満たすものがない）、③a は「候補はあるが点数が足りない」（Basic は満たしたが Weighted のしきい値を超えない）です。2 つの場合に共通するのは、<b>ユーザーがまったく邪魔されない</b>ことです：Search duplicate Cases のステップは静かに終わり、ケースはふだんどおり先へ進みます。本当に止まって人の判断を待つのは ③b だけで、これが概要でいう「見つかったときだけ止まる」です。
+  </div>
+
+  <h3 id="t1-4">1.4 事例の分析：保険の事前承認の重み付けの計算</h3>
+  <p>1.1 の保険の場面に戻ると、原ページは具体的な数字を示しています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">条件</th><th style="width:18%">種類</th><th style="width:16%">重み</th><th>説明</th></tr>
+    <tr><td>Patient date of birth（患者の生年月日）</td><td><b>Basic</b></td><td>—</td><td>厳しい関門：完全に一致してはじめて比較を続ける。</td></tr>
+    <tr><td>Surgeon name（執刀医）</td><td>Weighted</td><td>25</td><td>4 本の Weighted condition が、それぞれ 25 点を占める。</td></tr>
+    <tr><td>Surgical type（手術の種類）</td><td>Weighted</td><td>25</td><td></td></tr>
+    <tr><td>Procedure（術式）</td><td>Weighted</td><td>25</td><td></td></tr>
+    <tr><td>Procedure date（手術日）</td><td>Weighted</td><td>25</td><td></td></tr>
+  </table>
+  </div>
+  <p>しきい値は <b>50</b> にします。2 つ目の申し込み（電話と FAX で、同じことを 2 回出したもの）は、患者の生年月日という Basic condition でもとの申し込みと一致するので、Weighted の評価に進みます。4 本の Weighted condition はすべて一致し、合計点は <b>25 × 4 = 100</b> で、しきい値 50 を大きく超えるので、システムはもとの申し込みを重複の可能性ありとして表示します。保険会社のオペレーターは、確かに同じ手術の重複した申し込みだと判断し、後から来たものを <b>Resolved-Duplicate で解決し</b>、もとの申し込みに必要な情報を足して、電話してきた病院の管理者にもとの承認番号を伝えます。</p>
+  <div class="box tip">
+    <b>しきい値は満点にそろえる必要はない</b>
+    この例は 4 本すべてが当たってちょうど 100 点なので、「すべて一致しないと重複にならない」と思いがちです。実際にはしきい値は 50 で、<b>surgeon name</b> と <b>procedure date</b> の 2 本だけが一致しても（25 + 25 = 50）、同じように重複の可能性ありとして印が付きます。Weighted conditions の設計のねらいは、まさに「一部の一致でも似ているとみなす」ことで、これが Basic conditions（すべて当たる必要がある）とのいちばん大きな違いです。
+  </div>
+
+  <h3 id="t1-5">1.5 カスタマイズできる 2 か所</h3>
+  <p>原ページは、業務の必要に応じてカスタマイズできる動きを 2 か所挙げています：</p>
+  <ul>
+    <li><b>解決の後でもとのケースを開く</b>：ユーザーが今のケースを重複と判定して Resolved-Duplicate で解決した後、ユーザーが<b>そのもとのケースを直接開いて</b>必要な更新（例えば事例のように情報を足す）をできるよう設定でき、別に探す必要がありません。</li>
+    <li><b>確認の画面をカスタマイズする</b>：Search duplicate Case というこの自動化に<b>専用のビュー</b>を設定し、既定の表示を使う代わりに、ユーザーが判断するときに見る必要のある情報（例えば 2 件のケースの大事なフィールドを横に並べて比べる）を入れられます。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Basic conditions と Weighted conditions の組み合わせの論理はそれぞれ何ですか？</summary>
+    <div class="ans">Basic conditions は<b>すべて満たして（AND）</b>はじめて候補になります。Weighted conditions は<b>1 本ずつ重みの点数を足し</b>、合計点がしきい値に達するか上回ってはじめて重複の可能性ありとなります。</div></details>
+  <details class="quiz"><summary>Q2. ある既存のケースがすべての Basic conditions を満たしましたが、Weighted conditions の合計点がしきい値に届きませんでした。何が起きますか？</summary>
+    <div class="ans">このケースはユーザーに表示<b>されません</b>。しきい値に届く既存のケースが<b>1 件もなければ</b>、Search duplicate Cases のステップはそのまま終わり、今のケースはプロセスの次のステップへ進みます。</div></details>
+  <details class="quiz"><summary>Q3. ユーザーは重複の可能性のある一覧を見た後、どんな 2 つの処理ができますか？それぞれの結果は何ですか？</summary>
+    <div class="ans"><b>Resolve current Case</b>：重複と認め、今のケースは <b>Resolved-Duplicate</b> で解決され、処理は終わります。<b>Ignore and continue</b>：重複ではないと認め、ケースはプロセスの次のステップへ進みます。</div></details>
+  <details class="quiz"><summary>Q4. 保険の事前承認の事例で、しきい値は 50、4 本の Weighted condition はそれぞれ 25 点です。2 本だけが一致したら、重複の可能性ありとして印が付きますか？</summary>
+    <div class="ans"><b>付きます</b>。2 本で 25 点ずつ、合計 50 点でしきい値に届くので、印が付いてユーザーに表示され、4 本すべてが当たる必要はありません。</div></details>
+  <details class="quiz"><summary>Q5. Search duplicate Cases は Automation shape に分類されていますが、Send email のような自動化のシェイプと動きの上で何が違いますか？</summary>
+    <div class="ans">Send email などのシェイプは実行し終えたらそのまま終わり、人は関わりません。Search duplicate Cases も、重複の可能性があるものが<b>見つからない</b>ときは静かに終わりますが、しきい値に届く重複の可能性があるものが<b>見つかった</b>ときは<b>止まって</b>結果をユーザーに表示し、人の判断（Resolve か Ignore）を待ちます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Search duplicate Cases Step</td><td>重複を調べるステップ</td><td>ケースライフサイクルで重複を調べるロジックを実現するステップで、入るとすぐ比較が始まる。</td></tr>
+    <tr><td>Basic condition</td><td>基本の条件</td><td>すべて満たす必要がある厳しい関門で、まず候補の範囲を狭めるのに使う。</td></tr>
+    <tr><td>Weighted condition</td><td>重み付きの条件</td><td>1 本ずつに 1 から 100 の重みが付き、満たした条件の点数を足していく。</td></tr>
+    <tr><td>Threshold</td><td>しきい値</td><td>足した点数がこの値に達するか上回ってはじめて、重複の可能性ありとして印が付く。</td></tr>
+    <tr><td>Resolved-Duplicate</td><td>解決済み-重複</td><td>ユーザーが今のケースを重複と認めたときの解決の状態。</td></tr>
+    <tr><td>Ignore and continue</td><td>無視して続ける</td><td>ユーザーが重複ではないと認め、ケースはもとのフローを続ける。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 2 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Basic conditions vs Weighted conditions</h4>
+      <p>Basic は「すべて当たる必要がある」厳しい関門で、あるケースが採点に進む資格があるかを決めます。Weighted は「点数を足す」ゆるい一致で、採点に進んだケースのうち誰の点数が十分に高いかを決めます。前者は候補の<b>数</b>を、後者は候補の<b>質</b>を制御します。</p>
+    </div>
+    <div class="card">
+      <h4>「ステップが終わる」（見つからない）vs「ユーザーに表示する」（見つかった）</h4>
+      <p>重複の可能性があるものが見つからなければ（Basic で止まっても、しきい値で止まっても）、Search duplicate Cases のステップは静かに終わり、ユーザーは重複を調べたことにまったく気づきません。本当にしきい値に届いたときだけフローを止め、結果を出して人に判断させます。これが、ふつうの Assignment ではなく Automation shape に分類されている理由でもあります：既定の道筋は自動で、人が入るのは必要なときだけです。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、新しい場面に変えています：<b>ネット通販の返金の申し込み</b>。システムに設定した重複を調べる条件：Basic condition は<b>注文番号が属する顧客のアカウント</b>が一致すること。Weighted conditions は<b>商品の SKU</b>（30 点）、<b>返金の額</b>（30 点）、<b>申し込みの日付が 3 日以内</b>（20 点）で、しきい値は 50。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 顧客 A が返金の申し込みを 1 件出しました。システムには顧客 B の返金のケースがすでに 1 件あり、商品の SKU も金額も同じです。このケースは Weighted の評価に進みますか？</summary>
+    <div class="ans"><b>進みません</b>。Basic condition はアカウントが一致することを求めており、顧客 A と顧客 B は違うアカウントなので、顧客 B のケースは Basic conditions の関門で除かれ、Weighted の評価には進みません。</div></details>
+  <details class="quiz"><summary>2. 同じ顧客のアカウントで、既存のケースが「商品の SKU」（30 点）だけ一致し、ほかは一致しません。合計点はいくつですか？重複の可能性ありとして印が付きますか？</summary>
+    <div class="ans">合計点は <b>30</b> で、しきい値 50 に届かないので、印は<b>付かず</b>、ユーザーにも表示されません。</div></details>
+  <details class="quiz"><summary>3. 同じ顧客のアカウントで、既存のケースが「返金の額」（30 点）と「申し込みの日付が 3 日以内」（20 点）に一致し、SKU は一致しません。合計点はいくつですか？結果はどうなりますか？</summary>
+    <div class="ans">合計点は <b>30 + 20 = 50</b> でしきい値に届くので、SKU が一致しなくても<b>重複の可能性ありとして印が付き</b>、ユーザーに表示されて確認を受けます。</div></details>
+  <details class="quiz"><summary>4. ユーザーが確認して、問題 3 のケースが確かに重複した申し込みだと認めました。次にどう処理すべきですか？</summary>
+    <div class="ans"><b>Resolve current Case</b> を選び、今の（新しく出された）ケースを <b>Resolved-Duplicate</b> で解決します。「解決の後でもとのケースを開く」を設定していれば、ついでにもとの申し込みを開いて情報を足すこともできます。</div></details>
+  <details class="quiz"><summary>5. ユーザーが確認して、これは重複ではなく偶然似ていただけだと判断しました。次に何が起きますか？</summary>
+    <div class="ans"><b>Ignore and continue</b> を選び、今のケースはプロセスの次のステップへ<b>進み</b>、ふだんどおり処理されます。</div></details>
+  <details class="quiz"><summary>6. 「商品の SKU」の重みを 30 から 50 に変え、しきい値は変えないとすると、もともと「SKU だけ一致する」ケースはどう変わりますか？</summary>
+    <div class="ans">合計点が <b>50</b> になってしきい値に届くので、「印が付かない」から「<b>重複の可能性ありとして印が付く</b>」に変わります。重みを調整すると、過去のどのケースを人に見せるかが直接変わります。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="36.Using-Conditions-and-optional-Actions.ja.html">36. Challenge "Using Conditions and optional Actions"</a>。その Challenge は「フローのある部分を実行するかどうか」を、このモジュールは「このケースを重複として扱うかどうか」を扱います。どちらも自動化のシェイプに判断のロジックを加えるものですが、目的が違います。</li>
+    <li><b>ルートの次の項目</b>：<a href="38.Creating-a-child-Case.ja.html">38. Module "Creating a child Case"</a>（1 Topic、15 min）。続いて <a href="39.Pausing-and-resuming-Case-processing.ja.html">39. Pausing and resuming Case processing</a>、<a href="40.Configuring-and-automating-child-Cases.ja.html">40. Challenge "Configuring and automating child Cases"</a>（2 Tasks、45 min。このモジュールの 1.2 / 1.4 の Basic と Weighted は、そのページの <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-3">1.3 / 1.4</a> で実際に操作する）。このまとまりは、「1 つのケースの中をどう進むか」から「いくつものケースの間をどう関係付けるか」に話が移ります。</li>
+    <li><b>このモジュールのページでおすすめされている Challenge</b>：Adding a duplicate Case Type search v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>ルート表には専用の Challenge がない</b>
+        System Architect v8 のルート表は 37 の後にすぐ 38、39 が続き、両者に共通する Challenge が 40 番目の項目です。「重複を調べる」点だけを練習したいなら、前者の名前で Academy を検索できますが、このディレクトリでは専用の番号を付けていません。
+      </div>
+    </li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a>（18 個の Automation shape の中での Search duplicate Cases の位置。このモジュールはその詳しい説明）、
+      <a href="17.Designing-an-approval-Process.ja.html">17. Designing an approval Process</a>（「システムがやり終えて、人が判断する」もう一つの型。1.1 で触れた混ざった動きと比べられる）。</li>
+    <li><b>後でさらに深く扱うモジュール</b>：<a href="38.Creating-a-child-Case.ja.html">38. Creating a child Case</a>（同じ「ケースどうしの関係を扱う」まとまり）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    判断の順番を一言で覚えましょう：<b>まず Basic を通り（すべて当たって資格を得る）、次に Weighted を計算する（足してしきい値に届けば数に入る）</b>。しきい値は条件がすべて当たることを求めない、というのがいちばん出題されやすく、いちばん逆に覚えやすい点です。
+    <br>手を動かす：手元に App Studio の環境があれば、あるケースタイプのあるステージで、プロセスに Search duplicate Cases のステップを 1 つ加え、設定のパネルで Basic conditions と Weighted conditions がそれぞれどんな 2 つの区画になっているか、しきい値をどこに入れるかを見てみましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Identifying duplicate Cases」モジュール (v6) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

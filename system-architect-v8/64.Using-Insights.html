@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Insights</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Insights</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="64.Using-Insights.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Use Insights</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂验收：两个 Insight 的六个要素</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 打开 Explore Data，选 Assistance Request</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 表格型：六列</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 表格型：分组和"最近 30 天"过滤</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 保存为 Insight，可见性 Public</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 柱状图：一个度量、两个维度</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Using Insights</h1>
+  <div class="cn">使用 Insight —— Challenge 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Reporting</span>
+    <span class="tag">App Studio · Explore Data</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 System Architect v8 路线的第 64 项，<a href="63.Exploring-application-data-with-Insights.html">63 Exploring application data with Insights</a> 的配套 Challenge。在 <b>Explore Data</b> 里对 Assistance Request 建两个 Insight，都看"最近 30 天建的 Case 有多少、各是什么状态"：一个<b>表格</b>（六列、按 Work Status 分组、按创建时间过滤），一个<b>柱状图</b>（数 Case ID，先按 Work Status、再按创建日拆开）。两个都设成 <b>Public</b>。</p>
+
+  <div class="box tip">
+    <b>本页的阅读方式</b>
+    带 ★ 的小节最关键：<b>1.1</b>（两条验收各拆成六个要素，对应 Explore Data 里的哪个区）、<b>1.4</b>（"相对日期"过滤：要的是"最近 30 天"这个滚动区间，不是固定日期）、<b>1.6</b>（Measures 放什么、Dimensions 放什么、两个维度的先后顺序和 Day 这个 Date part）。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>GoGoRoad 干系人的一条业务需求：要一份报表，统计<b>过去一个月</b>建了多少 Assistance Request Case。你作为项目里的 System Architect，要定义这份报表：跟踪<b>滚动 30 天</b>内提交的 Assistance Request 的状态，做成一个<b>表格型 Insight</b> 和一个<b>图表型 Insight</b>，都显示请求的数量和状态。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Explore Data</div><div class="who">63 的 1.1</div><ul><li>选 Assistance Request</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② 表格型 Insight</div><div class="who">63 的 1.4</div><ul><li>六列 · 按 Work Status 分组</li><li>Create datetime 最近 30 天</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 柱状图 Insight</div><div class="who">63 的 1.5</div><ul><li>Count(Case ID)</li><li>Work Status → Create date/time (Day)</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 都设 Public</div><div class="who">63 的 2.3</div><ul><li>别人能看，能放进 landing page</li></ul></div>
+  </div>
+
+  <h3>哪一步在哪里配</h3>
+  <p>全部在 App Studio 左侧导航的 <b>Explore Data</b>（Directions 原话 "Using the Explore Data tab"）。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">要做的事</th><th style="width:34%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>开一次新查询</td><td>Explore Data › 右上角 <b>Explore Data</b> › 选 Assistance Request（文档 Creating Insights）</td><td>Insight 从一次查询存出来（<a href="63.Exploring-application-data-with-Insights.html#t1-1">63 的 1.1</a>）。</td></tr>
+    <tr><td>2</td><td>列、分组、过滤</td><td>右侧定制面板 <b>Data</b> 标签：Fields / Groups / Filters</td><td><a href="63.Exploring-application-data-with-Insights.html#t1-4">63 的 1.4</a>。</td></tr>
+    <tr><td>3</td><td>图表的度量和维度</td><td>同一面板：<b>Display as</b> 选柱状图，Measures / Dimensions</td><td><a href="63.Exploring-application-data-with-Insights.html#t1-5">63 的 1.5</a>。</td></tr>
+    <tr><td>4</td><td>保存、设可见性</td><td>右上角 <b>Save as Insight</b> › 对话框的 <b>Visibility</b></td><td>文档 Creating Insights / Managing the visibility of Insights。</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动实例，初始化最多等 5 分钟。新实例里 Assistance Request 的 Case 可能很少；"最近 30 天"过滤后如果表格是空的，先在 Portal 里建两三个 Case 再看。验收没给 Insight 名字，起一个看得懂的即可（例如 Assistance Requests last 30 days）。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>在 Explore Data 里建一个按业务需求组织 Case 数据的表格型 Insight。</li>
+    <li>在 Explore Data 里建一个按业务需求显示数据的柱状图 Insight。</li>
+    <li>用合适的列、分组、过滤，让 Insight 显示要求的数据。</li>
+    <li>用 Pega GenAI 生成自定义 Insight。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、验收标准</td><td><a href="https://academy.pega.com/challenge/using-insights/v2/in/96211" target="_blank">Challenge: Using Insights (v2)</a></td><td>15 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/using-insights" target="_blank">docs.pega.com 合集：23. Using Insights</a>（11 篇，本页抓了下面 5 篇）</td><td>—</td></tr>
+    <tr><td>1.2 / 1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/creating-insights.html" target="_blank">Creating Insights</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/managing-insights-visibility.html" target="_blank">Managing the visibility of Insights</a></td><td>—</td></tr>
+    <tr><td>1.3 / 1.4</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/customizing-list-insights.html" target="_blank">Customizing table-based Insights</a></td><td>—</td></tr>
+    <tr><td>1.6</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/customizing-chart-insights.html" target="_blank">Customizing chart-based Insights</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/grouping-insights-data.html" target="_blank">Grouping information by dates</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:16%">Insight</th><th>验收条（英文原样）</th></tr>
+    <tr><td>1</td><td>表格型</td><td>There is a <b>table-based</b> Insight that displays the number and status of Assistance Request Cases submitted over the last 30 days. The columns for the table include: <b>Label, Case ID, Create datetime, Create operator name, Service type, and Work Status</b> fields. The table should be <b>grouped by Work Status</b>. The table should be <b>filtered on the Create datetime</b> field for the <b>relative period on or after the last 30 days</b>. This Insight should be <b>visible to the public</b>.</td></tr>
+    <tr><td>2</td><td>柱状图</td><td>There is a <b>column chart</b>-based Insight that displays the number and status of Assistance Request Cases submitted in the past 30 days. The chart should display the <b>count of Cases based on Case ID</b>. The dimensions should be <b>Work Status</b> followed by <b>(Day) Create date/time</b>. This Insight should be <b>visible to the public</b>.</td></tr>
+  </table>
+  </div>
+
+  <h3>两条验收 → 十二个要素</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">要素</th><th style="width:34%">表格型</th><th style="width:30%">柱状图</th><th>在 Explore Data 的哪里</th></tr>
+    <tr><td>对象</td><td colspan="2">Assistance Request</td><td>右上角 Explore Data 选择</td></tr>
+    <tr><td>显示为</td><td>Table</td><td><b>Column chart</b></td><td>Display as</td></tr>
+    <tr><td>内容</td><td>六列：Label、Case ID、Create datetime、Create operator name、Service type、Work Status</td><td>Measures：<b>Case ID（Count）</b></td><td>Fields / Measures</td></tr>
+    <tr><td>归类</td><td>Groups：<b>Work Status</b></td><td>Dimensions：<b>Work Status</b>，然后 <b>Create date/time（Day）</b></td><td>Groups / Dimensions</td></tr>
+    <tr><td>过滤</td><td><b>Create datetime</b> 在最近 30 天内（相对时间）</td><td>验收没写；按场景"过去 30 天"建议同样加上</td><td>Filters</td></tr>
+    <tr><td>可见性</td><td colspan="2"><b>Public</b></td><td>Save as Insight › Visibility</td></tr>
+  </table>
+  </div>
+
+  <h3>配完之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">Explore Data › Assistance Request</div><div class="d">Insight 列表里多出两条，Visibility 都是 Public</div></div>
+    <div class="lvl stage"><div class="t">表格型 Insight</div><div class="d">六列 · Groups：Work Status · Filters：Create date/time 最近 30 天</div></div>
+    <div class="lvl process"><div class="t">柱状图 Insight</div><div class="d">Measures：Count of Case ID · Dimensions：Work Status → Create date/time（Day）</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>和 63、56 的衔接</b>
+    表格型的四个区来自 <a href="63.Exploring-application-data-with-Insights.html#t1-4">63 的 1.4</a>，柱状图的 Measures / Dimensions 来自 <a href="63.Exploring-application-data-with-Insights.html#t1-5">1.5</a>。六列里的 Case ID、Create datetime、Create operator name、Work Status 四个，和 <a href="56.Creating-a-Constellation-Portal.html#t1-5">56 的 1.5</a> 给 Assistance Request List View 加的列一模一样：56 是给 landing page 上的<b>列表 View</b> 加列，本题是在 Explore Data 里给 <b>Insight</b> 加列，两套东西，入口不同。设成 Public 的原因在 <a href="63.Exploring-application-data-with-Insights.html#t2-3">63 的 2.3</a>：只有 public Insight 能放到 Portal 的 landing page 上。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Explore Data 的入口、各区的拖放、日期过滤和 Date parts、保存和可见性，都来自上表的官方文档。紫色"补充"框是文档没写、按平台标准行为推断的部分，共两处，<b>都待截图核实</b>：<b>补充一</b>（1.4）相对日期过滤对话框里"最近 30 天"的具体选法；<b>补充二</b>（1.5）Visibility 列表里 Public 的确切写法（文档的例子只写了 Shared 和它下面的 access group / everyone / specific users）。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Use Insights <span class="en">使用 Insight</span></h2>
+  <div class="meta">对应 Task 1 · 约 15 分钟 · Directions：登录 → 用 Explore Data 建表格型 Insight → 用 Explore Data 建柱状图 Insight
+    <a href="https://academy.pega.com/challenge/using-insights/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂验收：两个 Insight 的六个要素</h3>
+  <p>上面"十二个要素"表已经把验收拆开。这里讲两个容易读错的地方：</p>
+  <ul>
+    <li><b>"number and status"</b>：两个 Insight 都要能看出"多少个"和"什么状态"。表格靠<b>按 Work Status 分组</b>（每组的行数就是数量），图表靠<b>数 Case ID、按 Work Status 拆</b>。</li>
+    <li><b>"Work Status followed by (Day) Create date/time"</b>：两个维度<b>有先后</b>。第一个维度是主分类（每种状态一组柱子），第二个维度在每组里再按天拆。顺序反了，图就变成"每天一组，组里按状态拆"，看起来完全不同。</li>
+  </ul>
+  <p><b>涉及的概念：同一份数据，两种呈现。</b>表格适合<b>查明细</b>（某个 Case 是谁建的、什么服务类型），图表适合<b>看趋势和比例</b>（哪种状态最多、哪天建得最多）。干系人要两个，是因为两种需求都有。</p>
+
+  <h3 id="t1-2">1.2 打开 Explore Data，选 Assistance Request</h3>
+  <p><b>操作步骤</b>（文档 <i>Creating Insights</i>）</p>
+  <ol>
+    <li>以 <code>author@gogoroad</code> 登录 App Studio，左侧导航点 <b>Explore Data</b>。</li>
+    <li>右上角点 <b>Explore Data</b>，选 <b>Assistance Request</b>。</li>
+    <li>出现一个默认表格，右侧是定制面板，<b>Data</b> 标签上有 Display as、Fields、Groups、Filters、Sorting，最右边是 <b>Available fields</b>。</li>
+  </ol>
+  <div class="box">
+    <b>注意：默认 Insight 是只读的</b>
+    文档原话：Pega Platform '25.1.1 里，<b>从 Case Type 或 Data Type 自动生成的默认 Insight 是只读的</b>，打开编辑后改不了显示选项、删不了列，Save Changes 按钮也不起作用。要改，就点 <b>Save As</b> 存一个可编辑的副本，或者按上面第 2 步新建一个自定义 Insight。本题用第 2 步新建，避开这个坑。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 表格型：六列</h3>
+  <p><b>操作步骤</b>（文档 <i>Customizing table-based Insights</i> › Add columns）</p>
+  <ol>
+    <li><b>Display as</b> 保持 <b>Table</b>。</li>
+    <li>从 <b>Available fields</b> 依次把六个字段拖进 <b>Fields</b> 区：<b>Label</b>、<b>Case ID</b>、<b>Create date/time</b>、<b>Create operator</b>（验收写作 Create operator name）、<b>Service type</b>、<b>Work Status</b>。</li>
+    <li>默认已经在 Fields 里、但验收没要的列，可以留着（验收写 "include"），也可以删掉让表格更干净。</li>
+  </ol>
+  <p><b>涉及的概念：字段名的几种写法。</b>验收写 Create datetime、Create operator name，界面上可能显示为 Create date/time、Create operator。它们背后是平台自带的 Case 属性（创建时间、创建人），56 号已经见过一次（<a href="56.Creating-a-Constellation-Portal.html#t1-5">56 的 1.5</a> 黄框）。找不到时在 Available fields 的搜索框搜 Create。Service type 是 GoGoRoad 自己的字段（<a href="12.Designing-the-Data-Model.html#t1-8">12 的 1.8</a> 建的 Picklist）。</p>
+
+  <h3 id="t1-4">1.4 ★ 表格型：分组和"最近 30 天"过滤</h3>
+  <p><b>操作步骤：分组</b>（文档 › Group data）</p>
+  <ol>
+    <li>从 Available fields 把 <b>Work Status</b> 拖进 <b>Groups</b> 区。</li>
+  </ol>
+  <p><b>操作步骤：过滤</b>（文档 › Apply basic filters）</p>
+  <ol>
+    <li>把 <b>Create date/time</b> 拖进 <b>Filters</b> 区。</li>
+    <li>在弹出的过滤对话框里，比较运算选"在……之后或等于"一类（on or after），值用<b>相对日期</b>：最近 <b>30</b> 天。</li>
+    <li>点 <b>Submit</b>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：相对日期怎么选（待截图核实）</b>
+    文档的例子是"为 Order date time 指定一个日期部分，显示 2021 年之后的记录"和"用比较运算和相对日期显示今年之前的记录"，说明过滤对话框支持<b>相对日期</b>。按平台一般界面，选了 is on or after 之后，值那一栏可以切换"固定日期 / 相对日期"，相对日期里选 Last + 30 + Days（或 "30 days ago"）。验收原话是 "relative period on or after the last 30 days"。以实例为准。
+  </div>
+  <p><b>涉及的概念：相对日期 vs 固定日期。</b>场景说"滚动 30 天"：今天看是 30 天前到今天，明天看就自动往后挪一天。填一个<b>固定日期</b>（比如 9 月 25 日之后）今天看是对的，下个月就错了。所以必须用<b>相对日期</b>。</p>
+
+  <h3 id="t1-5">1.5 ★ 保存为 Insight，可见性 Public</h3>
+  <p><b>操作步骤</b>（文档 <i>Creating Insights</i> / <i>Managing the visibility of Insights</i>）</p>
+  <ol>
+    <li>右上角点 <b>Save as Insight</b>。</li>
+    <li>在 <b>Save as Insight</b> 对话框里填名字（例如 <code>Assistance Requests last 30 days</code>）。</li>
+    <li><b>Visibility</b> 列表选 <b>Public</b>。</li>
+    <li>点 <b>Submit</b>。保存后它出现在 Explore Data 的 Insight 列表里。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：Visibility 列表的选项（待截图核实）</b>
+    文档的例子是"在 Visibility 列表选 Shared，再在 Shared 列表里选共享给 access group、everyone 或指定用户"。验收要 "visible to the public"：Visibility 列表里若直接有 <b>Public</b> 就选它；若只有 Private / Shared，就选 Shared › <b>everyone</b>。保存后要改，打开 Insight › Edit › 右上角 Actions › <b>Insight details</b> 里改 Visibility。以实例为准。
+  </div>
+  <p><b>涉及的概念：可见性决定能放到哪。</b><a href="63.Exploring-application-data-with-Insights.html#t2-3">63 的 2.3</a>：放到 Portal landing page 的 Insight 必须是 public。文档也说"管理员把 Insight 设成 public，才能在 landing page 上使用"。默认的 Private 只有你自己看得到。</p>
+
+  <h3 id="t1-6">1.6 ★ 柱状图：一个度量、两个维度</h3>
+  <p><b>操作步骤</b>（文档 <i>Customizing chart-based Insights</i> / <i>Grouping information by dates</i>）</p>
+  <ol>
+    <li>Explore Data › 右上角 <b>Explore Data</b> › 再选一次 <b>Assistance Request</b>，开一个新查询。</li>
+    <li><b>Display as</b> 选 <b>Column chart</b>（柱状图）。</li>
+    <li>把 <b>Case ID</b> 拖进 <b>Measures</b>，旁边的 Actions 里聚合方式选 <b>Count</b>。</li>
+    <li>把 <b>Work Status</b> 拖进 <b>Dimensions</b>（第一个）。</li>
+    <li>再把 <b>Create date/time</b> 拖进 <b>Dimensions</b>（第二个，放在 Work Status 下面），点它旁边的 <b>More › Date parts</b>，选 <b>Day</b>。</li>
+    <li>建议同样把 Create date/time 拖进 Filters，设最近 30 天（同 1.4）。验收标题和场景都说"过去 30 天"。</li>
+    <li><b>Save as Insight</b>，起名（例如 <code>Assistance Requests by status last 30 days</code>），Visibility <b>Public</b>，Submit。</li>
+  </ol>
+  <p><b>涉及的概念：Day 和 Day of month 不一样。</b>文档 <i>Grouping information by dates</i> 举了 Month 和 Month of year 的区别：<b>Month</b> 是"每个月单独一组"（2026 年 9 月、10 月……），<b>Month of year</b> 是"把不同年份的同一个月合在一起"。Day 同理：验收要的 "(Day) Create date/time" 是<b>每一天单独一组</b>，不是"每月几号"合并。</p>
+
+  <h3 id="t1-7">1.7 排错</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">现象</th><th style="width:33%">可能原因</th><th>处理</th></tr>
+    <tr><td>改了列，Save Changes 没反应</td><td>编辑的是自动生成的<b>默认 Insight</b>（只读）</td><td>点 <b>Save As</b> 存副本，或按 1.2 新建（1.2 黄框）。</td></tr>
+    <tr><td>Available fields 里找不到某个字段</td><td>属性没优化或没标 relevant record</td><td><a href="63.Exploring-application-data-with-Insights.html#t3-2">63 的 3.2</a>：没优化 → Show/hide columns 里没有；没标 relevant → 完全看不到。</td></tr>
+    <tr><td>表格是空的</td><td>最近 30 天没有 Case，或过滤写成了固定日期</td><td>先建几个 Case；检查过滤是相对日期。</td></tr>
+    <tr><td>改了 Object Type 后设置全没了</td><td>文档原话：换对象会丢掉全部设置</td><td>重新选 Assistance Request 再配一遍。</td></tr>
+    <tr><td>Display as 里没有 Column chart，只有 Simple Value</td><td>Dimensions 是空的</td><td>先把 Work Status 拖进 Dimensions（<a href="63.Exploring-application-data-with-Insights.html#t1-6">63 的 1.6</a>）。</td></tr>
+    <tr><td>图上每天一组、组里按状态拆</td><td>两个维度顺序反了</td><td>Work Status 在前，Create date/time（Day）在后。</td></tr>
+    <tr><td>新加的列不显示</td><td>浏览器缓存</td><td>无痕窗口打开，或清 session storage（<a href="63.Exploring-application-data-with-Insights.html#t3-3">63 的 3.3</a>）。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. 表格型 Insight 里，Work Status 放在 Groups 还是 Fields？两个都放可以吗？</summary>
+    <div class="ans">验收要<b>按 Work Status 分组</b>，所以它要进 <b>Groups</b>；验收也要它作为一列，所以 <b>Fields</b> 里也放。两个都放可以。</div></details>
+  <details class="quiz"><summary>Q2. "最近 30 天"为什么必须用相对日期？</summary>
+    <div class="ans">需求是<b>滚动</b> 30 天，每天自动往后挪。固定日期只在今天对，以后就错了。</div></details>
+  <details class="quiz"><summary>Q3. 柱状图的 Measures 和 Dimensions 各放什么？</summary>
+    <div class="ans">Measures：<b>Case ID，聚合 Count</b>。Dimensions：<b>Work Status</b>，然后 <b>Create date/time（Date parts = Day）</b>。</div></details>
+  <details class="quiz"><summary>Q4. 打开 Assistance Request 自带的 Insight 改列，Save Changes 点了没用。为什么？怎么办？</summary>
+    <div class="ans">从 Case Type 自动生成的<b>默认 Insight 是只读的</b>。点 <b>Save As</b> 存一个可编辑副本，或新建自定义 Insight。</div></details>
+  <details class="quiz"><summary>Q5. 为什么两个 Insight 都要设成 Public？</summary>
+    <div class="ans">验收要求；而且只有 public Insight 才能放到 Portal 的 landing page 上，供其他用户使用。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Explore Data（按钮）</td><td>探索数据</td><td>Explore Data 页面右上角，选对象开始新查询。</td></tr>
+    <tr><td>Data tab</td><td>数据标签</td><td>定制面板：Display as、Fields / Measures、Groups / Dimensions、Filters、Sorting。</td></tr>
+    <tr><td>Available fields</td><td>可用字段</td><td>最右侧的字段列表，拖到各区。</td></tr>
+    <tr><td>Column chart</td><td>柱状图</td><td>本题第二个 Insight 的 Display as。</td></tr>
+    <tr><td>Count</td><td>计数</td><td>Measures 里 Case ID 的聚合方式。</td></tr>
+    <tr><td>Date parts: Day</td><td>日期部分：天</td><td>每一天单独一组（不是"每月几号"合并）。</td></tr>
+    <tr><td>Relative date</td><td>相对日期</td><td>"最近 30 天"这种随今天滚动的区间。</td></tr>
+    <tr><td>Save as Insight / Save As</td><td>另存为 Insight / 另存为</td><td>把查询存成新 Insight / 把只读默认 Insight 存成可编辑副本。</td></tr>
+    <tr><td>Visibility: Public</td><td>可见性：公开</td><td>所有用户可见，能放进 landing page。</td></tr>
+    <tr><td>Insight details</td><td>Insight 详情</td><td>编辑时 Actions 菜单里，保存后改可见性的地方。</td></tr>
+  </table>
+  </div>
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Groups vs Filters</h4><p>Groups 把行<b>归类</b>，不减少数据；Filters 把不要的行<b>去掉</b>。本题：按状态归类，去掉 30 天以前的。</p></div>
+    <div class="card"><h4>第一个维度 vs 第二个维度</h4><p>第一个是<b>主分组</b>（每种状态一组柱子），第二个在组内<b>再拆</b>（每天一根）。顺序反了图就完全不同。</p></div>
+    <div class="card"><h4>Day vs Day of month</h4><p>Day：<b>每个日期单独一组</b>。Day of month：把不同月份的<b>同一天号合并</b>（所有 1 号一组）。本题要 Day。</p></div>
+    <div class="card"><h4>Insight 的列 vs List View 的列</h4><p>本题在 Explore Data 里给 <b>Insight</b> 加列；56 号在 Case Type 的 UX 标签给 <b>List View</b> 加列。字段一样，是两套东西。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ 表格型 Insight 的对象是 Assistance Request，Display as = Table。</li>
+    <li>☐ 六列都在：Label、Case ID、Create date/time、Create operator、Service type、Work Status。</li>
+    <li>☐ Groups 里是 Work Status。</li>
+    <li>☐ Filters 里 Create date/time 是<b>相对</b>的最近 30 天（on or after）。</li>
+    <li>☐ 柱状图 Insight：Display as = Column chart，Measures = Case ID（Count）。</li>
+    <li>☐ Dimensions 顺序：Work Status 在前，Create date/time（Day）在后。</li>
+    <li>☐ 两个 Insight 的 Visibility 都是 Public（或 Shared › everyone）。</li>
+    <li>☐ 两个都出现在 Explore Data 的 Insight 列表里。</li>
+  </ul>
+  <div class="box">
+    <b>容易丢分的地方</b>
+    在只读的默认 Insight 上改（存不上）、过滤用了固定日期、维度顺序反了、Date part 选了 Month、忘了设 Public。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="63.Exploring-application-data-with-Insights.html">63. Module "Exploring application data with Insights"</a>。本题的概念来源：1.4 表格四区、1.5 Measures / Dimensions、2.3 public 才能进 landing page、3.2 / 3.3 排错。</li>
+    <li><b>路线上的下一项</b>：<a href="65.Localizing-application-content.html">65. Module "Localizing application content"</a>，接着路线的最后一项 <a href="66.Localizing-application-content-Challenge.html">66. Challenge "Localizing application content"</a>。</li>
+    <li><b>所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="56.Creating-a-Constellation-Portal.html#t1-6">56 的 1.6</a>（把 Insight 放进 Dashboard page）、
+      <a href="56.Creating-a-Constellation-Portal.html#t1-5">56 的 1.5</a>（List View 的同样几列）、
+      <a href="55.Configuring-Portal-content.html#t3-3">55 的 3.3</a>（Dashboard 的可见性）、
+      <a href="12.Designing-the-Data-Model.html#t1-8">12 的 1.8</a>（Service type Picklist）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述：<b>Explore Data › Explore Data › Assistance Request → 表格：六列进 Fields、Work Status 进 Groups、Create date/time 相对 30 天进 Filters → Save as Insight，Public → 再开一次：Column chart、Count(Case ID) 进 Measures、Work Status + Create date/time(Day) 进 Dimensions → Save as Insight，Public</b>。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Using Insights」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

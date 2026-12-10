@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decision tables and trees</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Decision tables and trees</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="32.Decision-tables-and-trees.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Decision tables in Dev Studio</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 App Studio 的表在 Dev Studio 里是什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 委托给 Process owner</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Evaluate all rows：返回所有命中行</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Results 标签的其他选项</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 驱动流程：Decision shape</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 驱动路由：Decision table router</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. Decision trees</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 决策树是什么：面试评分例子</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Condition branch 的三个部分</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 嵌套分支：采购审批例子</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 在哪里能引用决策树</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. Decision tree or Decision table</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 一条判断标准：同一组属性还是不同属性</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 两个例子</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 不能互换的情况与选错的后果</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 自测</a></li>
+    <li><a href="#t4">4. Decision Rule conflicts</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 两种内置测试</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Show conflicts：哪一行永远到不了</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 Show completeness：漏了哪些组合</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">5. 术语表与易混点</a></li>
+    <li><a href="#quiz">6. 模块综合测验</a></li>
+    <li><a href="#next">7. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Decision tables and trees</h1>
+  <div class="cn">决策表与决策树 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">约 35 分钟</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="31.Calculating-fields-using-Decision-tables.html">31</a> 讲了决策表在 App Studio 里给字段算值。本模块进 Dev Studio，决策表多出四种能力（委托、返回所有命中行、驱动 Decision shape、驱动路由），再引入它的兄弟 <b>Decision tree（决策树）</b>，给出两者的选择标准，最后讲两种 Rule 自带的<b>冲突测试</b>和<b>完整性测试</b>。这是 31 / 32 / 33 决策小单元的核心，33 号 Challenge 会同时用到表和树。模块页标 Intermediate，因为全部操作在 Dev Studio。</p>
+
+  <div class="box tip">
+    <b>和已有笔记的衔接</b>
+    <a href="31.Calculating-fields-using-Decision-tables.html#t1-3">31 的 1.3</a> 的"第一行命中即停"是本页 1.3 Evaluate all rows 的对照面。<a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4</a> Decision shape 的"条件"在本页 1.5 变成一张决策表。<a href="16.Routing-Assignments-to-users.html#t1-6">16 的 1.6</a> Business logic 路由在本页 1.6 有 Dev Studio 版本：Decision table router。<a href="27.Creating-a-Rule.html#t1-4">27 的 1.4</a> 说模块化三收益之一是 Delegation，本页 1.2 是它最典型的实操。<a href="18.Cascading-approvals.html">18</a> 的 authority matrix（审批人矩阵）在本页 1.3 和 3.3 各出现一次：它是 Evaluate all rows 的典型用途，也是<b>只能用决策表不能用决策树</b>的场景。
+  </div>
+
+  <h3 style="margin-top:18px">学完本模块你应该能够</h3>
+  <ol>
+    <li>区分决策表、决策树和简单的 When 条件。</li>
+    <li>说明决策表和决策树怎么返回结果。</li>
+    <li>配置一张决策表。</li>
+    <li>配置一棵决策树。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/decision-tables-and-trees/v5/in/96211" target="_blank">Module: Decision tables and trees (v5)</a></td><td>—</td></tr>
+    <tr><td>1. Decision tables in Dev Studio</td><td><a href="https://academy.pega.com/topic/decision-tables-dev-studio/v5/in/96211/73581" target="_blank">Topic: Decision tables in Dev Studio (v5)</a></td><td>10 min</td></tr>
+    <tr><td>2. Decision trees</td><td><a href="https://academy.pega.com/topic/decision-trees/v4/in/96211/73581" target="_blank">Topic: Decision trees (v4)</a></td><td>10 min</td></tr>
+    <tr><td>3. Decision tree or Decision table</td><td><a href="https://academy.pega.com/topic/decision-tree-or-decision-table/v6/in/96211/73581" target="_blank">Topic: Decision tree or Decision table (v6)</a></td><td>5 min</td></tr>
+    <tr><td>4. Decision Rule conflicts</td><td><a href="https://academy.pega.com/topic/decision-rule-conflicts/v4/in/96211/73581" target="_blank">Topic: Decision Rule conflicts (v4)</a></td><td>5 min</td></tr>
+    <tr><td>6. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：表 vs 树 一眼分辨</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Decision table 决策表</h4>
+      <p><b>每一列测同一个属性</b>，每一行是一种组合。形状是<b>整齐的网格</b>。适合"很多组合，但都在看同几个属性"。</p>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Account =</th><th>Customer =</th><th>Fee</th></tr>
+        <tr><td>Checking</td><td>Basic</td><td>10</td></tr>
+        <tr><td>Checking</td><td>Premium</td><td>0</td></tr>
+        <tr><td>Savings</td><td>Basic</td><td>5</td></tr>
+      </table>
+      </div>
+    </div>
+    <div class="card">
+      <h4>Decision tree 决策树</h4>
+      <p><b>每一枝可以测不同的属性</b>，真了才往下看更细的枝。形状是<b>缩进的枝干</b>。适合"条件之间有依赖，先看这个再看那个"。</p>
+      <p style="font-family:monospace;font-size:13px;line-height:1.7">if Amount > 100<br>&nbsp;&nbsp;if Dept = Consulting → Compliance<br>&nbsp;&nbsp;otherwise → Work manager<br>otherwise → Not needed</p>
+    </div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">两者都是"条件 + 结果 + otherwise"，都能挂在 Flow、Declare Expression、Activity、Router 上。选错的症状：表里出现空格子 → 该用树；树里出现重复条件 → 该用表。</p>
+
+  <div class="box">
+    <b>关于本页标注</b>
+    四个 Topic 正文完整，抓不到的是截图：Delegation options 区域、Results 区域（1.2 / 1.4 按正文写出字段名，界面布局在补充一）；面试评分决策树图、条件设置图、嵌套分支图（2.1 / 2.3 按正文还原成缩进文本）；表 vs 树界面对比图和账户类型对比图（3.2 / 3.3 按正文描述）；冲突测试和完整性测试的四张截图（4.2 / 4.3 按正文给的具体数值还原）。Topic 1 的加号图"决策表怎么在 Process 里自动化决策"按正文两小节写成 1.5 / 1.6。
+  </div>
+</header>
+
+<!-- ================= 1. Decision tables in Dev Studio ================= -->
+<section class="topic" id="t1">
+  <h2>1. Decision tables in Dev Studio <span class="en">Dev Studio 里的决策表</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Decision tables in Dev Studio / Decision logic maintenance / Options for returning a result / Direct flow processing · 原页面形式：正文 + 两张截图 + 一张加号交互图
+    <a href="https://academy.pega.com/topic/decision-tables-dev-studio/v5/in/96211/73581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 App Studio 的表在 Dev Studio 里是什么</h3>
+  <p>决策表用一组条件测属性值、返回相应结果。App Studio 里用它算字段值（31）。Dev Studio 里决策表有<b>更多能力</b>：把决策逻辑的维护<b>委托</b>出去、<b>扩展返回结果</b>的选项、<b>驱动流程走向</b>。</p>
+  <div class="box">
+    <b>原页面的 Note</b>
+    你在 App Studio 里为计算字段建的决策表，在 Dev Studio 里是一条 <b>Decision Table Rule</b>，建在 <b>Work- class</b> 上。所以 31 里 YPlus 那张运费表，打开 Dev Studio 就能在 Records › Decision › Decision Table 里找到，Apply to 是那个 Case Type 的 Work class。
+  </div>
+  <div class="box tip">
+    <b>和 27 的衔接</b>
+    这正是 <a href="27.Creating-a-Rule.html#t3-1">27 的 3.1</a> 那张"App Studio 做的事 → Dev Studio 里的 Rule"对照表又多了一行：App Studio 建决策表 → Dev Studio 里一条 Decision Table Rule on Work-。
+  </div>
+
+  <h3 id="t1-2">1.2 委托给 Process owner</h3>
+  <p>组织可以把某些 Rule 的维护<b>委托（delegate）</b>给管理 Case Lifecycle 里某个 Process 的干系人，原页面叫他们 <b>Process owner（流程负责人）</b>。他们懂业务环境，能快速发现影响结果的变化。在 Dev Studio 里把决策表委托给 Process owner，他就能按需更新决策逻辑。<b>这种做法最适合小改动。</b></p>
+  <p>原页面例子：物流经理第一版把"加急发货"的订单门槛设为 USD 500。为了跟竞争对手，想降到 USD 400。<b>不用</b>提需求让开发者改应用、发补丁上生产，Process owner 通过委托<b>直接在生产环境改门槛</b>。</p>
+  <h4>Delegation options：控制他能改什么</h4>
+  <p>委托时，在 Rule 表单 <b>Results 标签</b>的 <b>Delegation options</b> 区域控制 Process owner 可用的配置项。原页面例子：<b>允许加列、不允许加行</b>。</p>
+  <div class="box">
+    <b>为什么要限制</b>
+    改格子里的数（400 → 500）是安全的；加一行等于加一种新情形，可能和已有行冲突（4.2）；加一列等于引入新属性，可能引用不存在的字段。委托的精神是"让业务改参数，不让业务改结构"，Delegation options 就是那道闸。
+  </div>
+  <div class="box tip">
+    <b>和 27 的衔接</b>
+    <a href="27.Creating-a-Rule.html#t1-4">27 的 1.4</a> Delegation 举的例子是"报销 25 美元自动批，会计部自己改成 50"，那条 Rule 就是一张委托出去的决策表（或 When）。本节是它的 Dev Studio 配置面。
+  </div>
+  <div class="box extra">
+    <b>补充一：Results 标签大致布局</b>
+    原页面两张截图抓不到。按 Dev Studio 决策表 Rule 表单：顶部标签有 <b>Table</b>（编辑条件和行）、<b>Results</b>、Pages &amp; Classes、History 等。Results 标签从上到下：<b>Evaluate all rows</b> 复选框；<b>Allowed to return values</b> 区域（Evaluate all rows 勾上后变灰）；<b>Additional Allowed Results</b> 可展开列表；<b>Preset properties</b>（运行前先算的属性）；再往下是 <b>Delegation options</b>，里面是若干复选框，如 Allow adding rows、Allow adding columns、Allow editing return values 等。具体项名以你的实例为准，这段是布局推断。
+  </div>
+
+  <h3 id="t1-3">1.3 Evaluate all rows：返回所有命中行</h3>
+  <p>给字段算值的决策表<b>只返回一个结果</b>。Dev Studio 里可以让决策表<b>返回全部成功匹配的结果</b>，或者顺带<b>设置其他属性的值</b>。</p>
+  <p>在 Results 标签勾上 <b>Evaluate all rows</b>：系统<b>检查表里所有行</b>，每一行条件满足就执行那一行定义的动作和返回计算。<b>不勾</b>：找到第一个为真的行就停（31 讲的默认行为）。</p>
+  <div class="two">
+    <div class="card">
+      <h4>原页面例子：审批人矩阵</h4>
+      <p>报销超过 USD 500 要<b>经理</b>批；超过 USD 5,000 <b>还要</b>总监批。一个 Case 可能需要多级审批，用决策表建一个 <b>authority matrix（审批人矩阵）</b>：每个可能的审批人一行。勾上 Evaluate all rows，每行都检查，条件满足的行把对应审批人<b>加进矩阵</b>。USD 6,000 的报销命中两行，矩阵里有经理和总监两个人。</p>
+    </div>
+    <div class="card">
+      <h4>原页面的 Note</h4>
+      <p>Evaluate all rows 设为 true 时，<b>Allowed to return values 设置被禁用</b>。因为返回的不再是"一个值"，而是每行各自的动作。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>和 18 的衔接</b>
+    <a href="18.Cascading-approvals.html">18. Cascading approvals</a> 讲的级联审批里 "Authority matrix" 那种模式，审批人列表就是这样一张 Evaluate all rows 的决策表算出来的。本页 3.3 还会说：这个场景<b>只支持决策表</b>，不能用决策树。
+  </div>
+
+  <h3 id="t1-4">1.4 Results 标签的其他选项</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">区域</th><th>作用</th></tr>
+    <tr><td><b>Result values / Allowed to return values</b></td><td>定义决策表<b>可以返回的值的集合</b>。限定了范围，填表时就不会写错。</td></tr>
+    <tr><td><b>Additional Allowed Results</b></td><td>展开后往允许的结果集合里<b>再加条目</b>。</td></tr>
+    <tr><td><b>Preset properties</b></td><td>指定一组属性，<b>在运行决策表之前先计算</b>。例如先算出"含税总额"再拿它查表。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-5">1.5 驱动流程：Decision shape</h3>
+  <p>Case 需要的步骤顺序有时取决于 Case 自身的细节。用决策表<b>在 Process 里自动做决定、调整步骤顺序</b>，两种用法：决定<b>下一步走哪</b>，和<b>路由 Assignment</b>（1.6）。</p>
+  <p><b>Automated next Steps</b>：在流程里放一个 <b>Decision shape</b>（<a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4</a> 的橙色菱形），让它基于多个可测条件返回一个结果。这让业务流程灵活、响应快，给 Case 提供多条可走的路径。</p>
+  <div class="box">
+    <b>原页面的 Note：Dev Studio 里怎么加</b>
+    Dev Studio 里点 <span class="kbd">Flow shapes</span>，选 <b>Decision</b>。给 Decision shape 指定一张决策表后，<b>平台自动为决策表的每个结果加一条连接线（connector）</b>。所以 30 补充二说"每个结果必须有出线"，在这里是自动生成的，你只需把每条线连到目标形状。
+  </div>
+  <div class="box tip">
+    <b>和 30 / 31 的衔接</b>
+    30 里 Decision shape 的条件写成"字段 > 100"是 When 级别；本节把条件换成一张决策表，就能一次分出三条、五条路。31 的 1.1 分界线在这里再用一次：分叉是 二选一 用 When，是 多选一 用决策表。
+  </div>
+
+  <h3 id="t1-6">1.6 驱动路由：Decision table router</h3>
+  <p><b>Assignment routing</b>：选一个 <b>Decision table router</b>，由决策表逻辑决定 Assignment 该给哪个 Operator 或 Work Queue。原页面例子：按申请人地址把"投资组合咨询"分给对应的<b>分行</b>。</p>
+  <div class="box">
+    <b>原页面的 Note</b>
+    把 Assignment 路由到 Work Queue 时，Dev Studio 里更新的是 <b>Assign-Workbasket</b> class 的 Rule。Workbasket 是 Work Queue 在 Dev Studio 里的旧称，两个词指同一个东西。
+  </div>
+  <div class="box tip">
+    <b>和 16 / 25 的衔接</b>
+    <a href="16.Routing-Assignments-to-users.html#t1-6">16 的 1.6</a> Business logic 路由在 App Studio 里写几条 if 条件；条件多了（按地址分 30 个分行），Dev Studio 里改用 Decision table router 一张表搞定。<a href="25.Streamlining-Case-Workflows.html#t1-3">25 的 1.3</a> 你把 Validate request 路由到 GoGoRoad:Managers 队列，后台改的就是 Assign-Workbasket 相关的 Rule。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. Dev Studio 里决策表比 App Studio 多出哪三类能力？</summary>
+    <div class="ans">① 把决策逻辑维护<b>委托</b>给 Process owner；② <b>扩展返回结果</b>（Evaluate all rows、设置其他属性）；③ <b>驱动流程</b>（Decision shape 决定下一步、Decision table router 路由）。</div></details>
+  <details class="quiz"><summary>Q2. 物流经理想把加急门槛从 500 改到 400，不想等开发发补丁。用什么机制？在 Rule 表单的哪里限制他能改的范围？</summary>
+    <div class="ans"><b>委托（delegation）</b>给 Process owner，他直接在生产改。限制在 <b>Results 标签的 Delegation options</b>，例如允许加列不允许加行。</div></details>
+  <details class="quiz"><summary>Q3. Evaluate all rows 勾上后系统行为怎么变？哪个设置会被禁用？</summary>
+    <div class="ans">检查<b>所有行</b>，每个条件满足的行都执行其动作和返回，而不是第一行命中即停。<b>Allowed to return values</b> 被禁用。</div></details>
+  <details class="quiz"><summary>Q4. 审批人矩阵为什么需要 Evaluate all rows？</summary>
+    <div class="ans">一个 Case 可能需要<b>多级</b>审批，要把所有满足条件的审批人都加进矩阵。默认第一行即停只能返回一个人。</div></details>
+  <details class="quiz"><summary>Q5. 给 Decision shape 指定决策表后，连接线要自己画吗？路由到 Work Queue 时 Dev Studio 更新哪个 class 的 Rule？</summary>
+    <div class="ans">不用，平台<b>自动为每个结果加一条连接线</b>，你只需连到目标。路由到 Work Queue 更新的是 <b>Assign-Workbasket</b> class 的 Rule。</div></details>
+</section>
+
+<!-- ================= 2. Decision trees ================= -->
+<section class="topic" id="t2">
+  <h2>2. Decision trees <span class="en">决策树</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Decision trees（含 15 秒视频）/ Condition branches / Nested branches · 原页面形式：正文 + 视频文字稿 + 三张截图
+    <a href="https://academy.pega.com/topic/decision-trees/v4/in/96211/73581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 决策树是什么：面试评分例子</h3>
+  <p><b>Decision tree（决策树）</b>处理"从一组测试条件返回一个结果"的逻辑。它和决策表的差别在一句话：<b>决策树可以针对不同的测试条件和属性求值，一次为真的比较可以引出更多比较。</b></p>
+  <p>原页面例子：HR 应用评估求职者。候选人在几轮面试中得到一组评分，用这些评分决定是否发 offer。决策树把评分作为测试条件，<b>从树顶开始向下</b>，每个 yes 推进一步，最后结果是 <b>Not qualified</b> 或 <b>Eligible for job offer</b>。</p>
+  <p style="font-family:monospace;font-size:13px;line-height:1.8;background:#f8f9fa;padding:12px 16px;border-radius:8px">if Technical rating ≥ 3<br>&nbsp;&nbsp;if Communication rating ≥ 3<br>&nbsp;&nbsp;&nbsp;&nbsp;if Culture-fit rating ≥ 4 → <b>Eligible for job offer</b><br>&nbsp;&nbsp;&nbsp;&nbsp;otherwise → Not qualified<br>&nbsp;&nbsp;otherwise → Not qualified<br>otherwise → <b>Not qualified</b></p>
+  <p style="font-size:14px;color:var(--muted)">具体评分维度和阈值是本页为说明结构补的，原页面截图抓不到；结构（逐级 yes 往下、两种结果）是原文。</p>
+  <p>原页面 15 秒视频：和决策表一样，决策树也是<b>一组要评估的条件 + 要返回的结果</b>；不同的是，决策树由<b>一系列分支</b>组成，分支里的条件<b>越来越具体</b>，最终导向一个返回值。</p>
+
+  <h3 id="t2-2">2.2 Condition branch 的三个部分</h3>
+  <p>决策树由 <b>Condition branch（条件分支）</b>组成，每个分支有三样东西：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">部分</th><th>含义</th><th style="width:30%">例子</th></tr>
+    <tr><td><b>比较值</b>（comparison value）</td><td>拿什么属性的什么值来比</td><td>Amount、100</td></tr>
+    <tr><td><b>比较运算符</b>（comparison operator）</td><td>怎么比</td><td>>、=、<</td></tr>
+    <tr><td><b>动作</b>（Action）</td><td>为真时做什么，三选一：<b>返回结果</b>（return a result）、<b>继续求值</b>（continue evaluation，进入嵌套分支）、<b>停止求值</b>（stop evaluation）</td><td>→ Approval needed / → 看下一层 / → 停</td></tr>
+  </table>
+  </div>
+  <p>分支按<b>层次树结构</b>组织。通常把<b>共同的条件和结果放在树干（trunk）</b>，再向外延伸到<b>更具体的条件</b>和它们的动作。调用时系统<b>从最上面一行开始</b>，一直到某个结果为真就返回。<b>全部分支走完没有返回结果，就返回最后的 otherwise 值。</b></p>
+  <div class="box">
+    <b>和决策表的求值差别</b>
+    决策表是"一行里所有条件都真才命中"，横向 AND；决策树是"这一枝真了，再看它下面的枝"，纵向逐级。表里一行不命中就看下一行；树里一枝不命中就看同级的下一枝，命中了才进它的子枝。
+  </div>
+
+  <h3 id="t2-3">2.3 嵌套分支：采购审批例子</h3>
+  <p>决策树的分支可以<b>嵌套（nested）</b>。原页面例子，采购申请提交后三种结果：</p>
+  <ol>
+    <li>金额 <b>> USD 100</b>，必须送审。审批有两种去向：<b>咨询部（Consulting）</b>提的送 <b>合规部（Compliance）</b>；其他部门提的送 <b>工作经理（work manager）</b>。</li>
+    <li>金额 <b>< USD 100</b>，<b>不需要</b>审批。</li>
+  </ol>
+  <p style="font-family:monospace;font-size:13px;line-height:1.8;background:#f8f9fa;padding:12px 16px;border-radius:8px">if Amount > 100 → continue<br>&nbsp;&nbsp;if Department = Consulting → <b>Compliance approval</b><br>&nbsp;&nbsp;otherwise → <b>Work manager approval</b><br>otherwise → <b>Not needed</b></p>
+  <p>要点：<b>部门条件嵌在金额条件之下</b>。金额条件必须先为真，才会评估部门条件。金额 < 100 的申请，树<b>不再往下看</b>，直接返回 Not needed。这就是"依赖关系"：部门只在金额超标时才有意义，决策表表达不了这种"先看这个再决定要不要看那个"。</p>
+  <div class="box tip">
+    <b>和 17 / 18 的衔接</b>
+    "咨询部送合规、其他送经理"是 <a href="16.Routing-Assignments-to-users.html#t1-6">16</a> 条件路由的另一种写法；"超过多少要审批、不超过不用"是 <a href="17.Designing-an-approval-Process.html">17</a> 审批点是否出现的判断。决策树把这两层判断放进一棵树，结果直接给 Decision shape 或 router 用。
+  </div>
+
+  <h3 id="t2-4">2.4 在哪里能引用决策树</h3>
+  <p>原页面列了四个地方：<b>Flow Rule</b>（作为 Decision shape 的逻辑）、<b>Declare Expression</b>（算属性值）、<b>Activity</b>（过程式代码里调用）、<b>Router</b>（路由）。这四个地方决策表也都能用，3.3 会说哪里只能用表。</p>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 决策树和决策表最核心的差别是什么？</summary>
+    <div class="ans">决策树可以针对<b>不同的属性和条件</b>求值，一个为真的比较可以引出<b>更多、更具体</b>的比较（嵌套）；决策表每列测同一个属性。</div></details>
+  <details class="quiz"><summary>Q2. Condition branch 的三个部分？Action 有哪三种？</summary>
+    <div class="ans">比较值、比较运算符、动作。动作：<b>返回结果</b>、<b>继续求值</b>（进嵌套）、<b>停止求值</b>。</div></details>
+  <details class="quiz"><summary>Q3. 树干（trunk）应该放什么？系统从哪开始求值？</summary>
+    <div class="ans">放<b>共同的条件和结果</b>，越往外越具体。从<b>最上面一行</b>开始，到某结果为真就返回；全走完没结果返回 otherwise。</div></details>
+  <details class="quiz"><summary>Q4. 采购审批树里，一笔 USD 80 的咨询部申请会走到部门那一层吗？结果是什么？</summary>
+    <div class="ans">不会。金额 > 100 为假，树不再往下评估嵌套的部门条件，直接返回 <b>Not needed</b>。</div></details>
+  <details class="quiz"><summary>Q5. 决策树能在哪四种地方引用？</summary>
+    <div class="ans">Flow Rule、Declare Expression、Activity、Router。</div></details>
+</section>
+
+<!-- ================= 3. Decision tree or Decision table ================= -->
+<section class="topic" id="t3">
+  <h2>3. Decision tree or Decision table <span class="en">选树还是选表</span></h2>
+  <div class="meta">对应 Topic 3 · 约 5 分钟 · 原页面小节：Decision tree or Decision table / Considerations for use and configuration · 原页面形式：正文 + 两张拖动竖线对比图
+    <a href="https://academy.pega.com/topic/decision-tree-or-decision-table/v6/in/96211/73581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 一条判断标准：同一组属性还是不同属性</h3>
+  <p>两者都是"评估属性或条件，比较为真时返回结果"。差别：<b>决策表针对同一组属性或条件求值；决策树针对不同的属性或条件求值。</b></p>
+  <div class="two">
+    <div class="card">
+      <h4>决策表</h4>
+      <p>一列里的所有值都和<b>同一个 属性/运算符 对</b>比较，例如整列都是 <code>Account type =</code>。适合<b>同一组属性的很多种组合</b>，返回一个值。</p>
+    </div>
+    <div class="card">
+      <h4>决策树</h4>
+      <p>每个分支拿 属性/运算符 对和<b>一个值</b>比，为真就执行动作（返回值或评估嵌套条件）。适合<b>不同属性上的条件，且条件之间可能互相依赖</b>。每个分支都评估，为真的分支执行它后面的动作。</p>
+    </div>
+  </div>
+
+  <h3 id="t3-2">3.2 两个例子</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">选</th><th style="width:44%">原页面例子</th><th>为什么</th></tr>
+    <tr><td><b>表</b></td><td>公司按<b>在职年限</b>和<b>五项绩效指标评分</b>决定奖金资格</td><td>六个属性，每个员工都要看这六个，只是组合不同。六列 N 行，整齐。</td></tr>
+    <tr><td><b>树</b></td><td>语言学习 App 做 A/B 测试，一部分用户攒<b>红心</b>，另一部分攒<b>星星</b>，分别存在<b>不同属性</b>里。按红心数或星星数决定奖励</td><td>红心用户只看红心属性，星星用户只看星星属性，两边属性不同。先分组再看各自的数，天然是树。</td></tr>
+  </table>
+  </div>
+  <p>原页面第一张对比图是两种 Rule 的<b>编辑界面</b>：表是网格编辑器，树是带缩进的行编辑器（每行 if / otherwise，可以缩进成子级）。</p>
+
+  <h3 id="t3-3">3.3 不能互换的情况与选错的后果</h3>
+  <p>两者功能相似，但<b>不能总是互换</b>。选哪个，看两点：<b>要评估什么条件</b>，以及<b>要在哪里用</b>。</p>
+  <div class="box">
+    <b>只支持决策表的场景</b>
+    两者都能挂在 Flow Rule、Declare Expression、Activity、Router 上。但<b>有些配置只支持决策表</b>，原页面点名：<b>带审批人矩阵的级联审批（cascading approvals with an authority matrix）</b>。原因见 1.3：审批人矩阵要 Evaluate all rows 返回多个结果，决策树没有这个能力。所以 <a href="18.Cascading-approvals.html">18</a> 的 authority matrix 模式必须用表。
+  </div>
+  <h4>选错的症状</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:40%">错法</th><th>症状</th></tr>
+    <tr><td>条件针对<b>不同属性</b>，却用了<b>决策表</b></td><td>表里出现<b>空格子</b>：某些行根本不看某些列，那一格没法填。</td></tr>
+    <tr><td>条件针对<b>同一组属性</b>，却用了<b>决策树</b></td><td>树里出现<b>重复条件</b>：同一个属性的判断在很多分支里反复写。</td></tr>
+  </table>
+  </div>
+  <p>原页面第二张对比图：同一个"账户类型"决策，用表和用树各画一遍。用表两列几行干净整齐；用树要为每种账户类型开一枝，再在每枝下重复客户类型的判断，明显臃肿。这个例子该选表。</p>
+  <div class="box tip">
+    <b>记法</b>
+    先问"每个 Case 是不是都要看<b>同样那几个</b>字段"：是 → 表；有的 Case 看这个、有的看那个、看什么取决于前一个答案 → 树。再问"要不要返回<b>多个</b>结果"：要 → 只能表。
+  </div>
+
+  <h3 id="t3-q">3.4 自测</h3>
+  <details class="quiz"><summary>Q1. 选表还是选树的核心判断标准是什么？</summary>
+    <div class="ans">条件是否针对<b>同一组属性</b>：同一组 → 表；不同属性、条件间有依赖 → 树。</div></details>
+  <details class="quiz"><summary>Q2. 奖金资格（年限 + 五项评分）和 A/B 测试奖励（红心 or 星星）各该用什么？</summary>
+    <div class="ans">奖金资格用<b>表</b>（六个属性每人都看）；A/B 奖励用<b>树</b>（不同用户看不同属性）。</div></details>
+  <details class="quiz"><summary>Q3. 哪种配置只支持决策表？为什么？</summary>
+    <div class="ans"><b>带审批人矩阵的级联审批</b>。它需要 Evaluate all rows 返回多个审批人，决策树只能返回一个结果。</div></details>
+  <details class="quiz"><summary>Q4. 用错的两种症状分别是什么？</summary>
+    <div class="ans">不同属性硬用表 → <b>空格子</b>；同一组属性硬用树 → <b>重复条件</b>。</div></details>
+  <details class="quiz"><summary>Q5. 决策表和决策树共同能引用的四个位置？</summary>
+    <div class="ans">Flow Rule、Declare Expression、Activity、Router。</div></details>
+</section>
+
+<!-- ================= 4. Decision Rule conflicts ================= -->
+<section class="topic" id="t4">
+  <h2>4. Decision Rule conflicts <span class="en">决策 Rule 的冲突与完整性</span></h2>
+  <div class="meta">对应 Topic 4 · 约 5 分钟 · 原页面小节：Conflict tests / Completeness tests · 原页面形式：正文 + 四张截图（正文给了截图里的具体数值）
+    <a href="https://academy.pega.com/topic/decision-rule-conflicts/v4/in/96211/73581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 两种内置测试</h3>
+  <p>决策表和决策树可以像其他 Rule 类型一样做<b>单元测试</b>。此外它们的 Rule 表单自带两个专属检查：<b>Show conflicts（冲突）</b>和 <b>Show completeness（完整性）</b>。它们帮你找出决策逻辑里的空洞：<b>漏掉的条件</b>，或<b>执行时永远测不到的条件</b>。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">测试</th><th style="width:38%">找什么</th><th>结果叫什么</th></tr>
+    <tr><td><b>Show conflicts</b></td><td>有没有<b>永远到不了</b>的行 / 分支（被上面更宽的条件挡住）</td><td>没冲突的 Rule 叫 <b>consistent（一致）</b></td></tr>
+    <tr><td><b>Show completeness</b></td><td>有没有<b>漏掉</b>的条件组合 / 分支</td><td>系统<b>加行</b>提示缺的组合</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-2">4.2 Show conflicts：哪一行永远到不了</h3>
+  <p>检查冲突 = 看你的决策 Rule 是否让某些行或分支<b>永远不会被用到</b>。Show conflicts 找出不正确的条件，在引发冲突的行上显示<b>警告</b>，指出哪个条件不会被求值。</p>
+  <p>原页面例子：决策表第一行测"采购金额 > 300"，下一行测"> 500"。<b>第二行永远不会被求值</b>，因为 > 500 的申请已经被 > 300 那行接走了。</p>
+  <div class="two">
+    <div class="card">
+      <h4>截图一：决策表</h4>
+      <p>条件 <b>Credit Score > 1000</b> 无法被求值，因为它比先求值的 <b>> 900</b> 那行更大，被包含了。</p>
+    </div>
+    <div class="card">
+      <h4>截图二：决策树</h4>
+      <p>分支 <b>UnitPrice < USD 25</b> 到不了，因为 <b>UnitPrice < USD 50</b> 先求值并且包含了它。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>两条 Note / Tip</b>
+    <ul>
+      <li>决策表勾了 <b>Evaluate all rows</b>，冲突测试<b>不会报任何冲突</b>，因为所有行都会被求值，不存在"到不了"。</li>
+      <li>冲突在<b>保存表单时作为警告</b>报出，并显示在 <b>Guardrails 着陆页</b>上。所以 28 说"标 relevant record 前先确认 guardrail 合规"，包括先把这类冲突清掉。</li>
+    </ul>
+  </div>
+  <div class="box tip">
+    <b>和 31 的衔接</b>
+    <a href="31.Calculating-fields-using-Decision-tables.html#t1-3">31 的 1.3</a> 说"严格条件放上面"，31 综合测验 Q4 那张响应时限表（≤200 在 ≤50 之上）就是典型冲突。修法：把行序调换，或把第一行改成范围 "> 50 且 ≤ 200"。
+  </div>
+
+  <h3 id="t4-3">4.3 Show completeness：漏了哪些组合</h3>
+  <p>Show completeness 找出决策表<b>缺的条件</b>或决策树<b>缺的分支</b>。系统会<b>自动加行</b>，标出原 Rule 里没测到的情形。如果需要更细的求值，你可以给这些新行填上返回值保留下来。</p>
+  <p>原页面例子：一张表和一棵树都测两个属性：<b>客户等级</b>（本地列表，三个值 bronze / silver / gold）和<b>客户营收</b>。两者都只配了 <b>bronze</b> 等级下三个营收门槛的折扣率。点 Show completeness，系统加行提示缺了：</p>
+  <ul>
+    <li>营收 <b>≤ 10000</b> 的情形（原来只写了 > 10000 起的几档）</li>
+    <li><b>silver</b> 和 <b>gold</b> 两个等级（完全没写）</li>
+  </ul>
+  <p><b>由你判断这些建议的条件是否需要。</b>不是每个组合都要有一行，有些组合业务上不存在，删掉建议行即可。</p>
+  <div class="box">
+    <b>原页面的 Note</b>
+    当要测的值组合很多时，Show completeness 可能<b>生成大量的行</b>。三个等级 × 五个营收档就是 15 行，六个属性就是几百行。用之前想清楚。
+  </div>
+
+  <h3 id="t4-q">4.4 自测</h3>
+  <details class="quiz"><summary>Q1. 决策表 / 决策树表单自带的两个测试是什么？各找什么？</summary>
+    <div class="ans"><b>Show conflicts</b>：找永远到不了的行 / 分支。<b>Show completeness</b>：找漏掉的条件组合 / 分支。</div></details>
+  <details class="quiz"><summary>Q2. 第一行"> 300"，第二行"> 500"，问题是什么？没有这种问题的 Rule 叫什么？</summary>
+    <div class="ans">第二行<b>永远不会被求值</b>，> 500 的都被 > 300 接走了。没冲突的 Rule 叫 <b>consistent</b>。</div></details>
+  <details class="quiz"><summary>Q3. 什么情况下决策表的冲突测试不会报任何冲突？为什么？</summary>
+    <div class="ans">勾了 <b>Evaluate all rows</b>。所有行都求值，不存在"到不了"的行。</div></details>
+  <details class="quiz"><summary>Q4. 冲突会在哪里被看到？</summary>
+    <div class="ans">保存表单时的<b>警告</b>，以及 <b>Guardrails 着陆页</b>。</div></details>
+  <details class="quiz"><summary>Q5. Show completeness 加出来的行一定要保留吗？用它要注意什么？</summary>
+    <div class="ans">不一定，<b>由用户判断</b>是否需要，业务上不存在的组合可删。注意值组合多时会<b>生成大量的行</b>。</div></details>
+</section>
+
+<!-- ================= 5. 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>5. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:20%">中文</th><th>一句话</th></tr>
+    <tr><td><b>Decision table</b></td><td>决策表</td><td>同一组属性的组合查表；Dev Studio 里建在 Work- class</td></tr>
+    <tr><td><b>Decision tree</b></td><td>决策树</td><td>不同属性、可嵌套的分支判断</td></tr>
+    <tr><td><b>Process owner</b></td><td>流程负责人</td><td>被委托维护决策逻辑的业务干系人</td></tr>
+    <tr><td><b>Delegation options</b></td><td>委托选项</td><td>Results 标签里限制 Process owner 能改什么</td></tr>
+    <tr><td><b>Evaluate all rows</b></td><td>求值所有行</td><td>返回全部命中行；禁用 Allowed to return values</td></tr>
+    <tr><td><b>Authority matrix</b></td><td>审批人矩阵</td><td>多级审批人列表；只能用决策表</td></tr>
+    <tr><td><b>Allowed to return values</b></td><td>允许返回值</td><td>限定结果集合</td></tr>
+    <tr><td><b>Preset properties</b></td><td>预设属性</td><td>运行决策表前先算的属性</td></tr>
+    <tr><td><b>Decision shape</b></td><td>决策形状</td><td>Flow 里引用表/树自动分叉；每个结果自动一条线</td></tr>
+    <tr><td><b>Decision table router</b></td><td>决策表路由器</td><td>用决策表决定 Assignment 给谁</td></tr>
+    <tr><td><b>Assign-Workbasket</b></td><td>工作队列分派类</td><td>路由到 Work Queue 时更新的 class；Workbasket = Work Queue</td></tr>
+    <tr><td><b>Condition branch</b></td><td>条件分支</td><td>比较值 + 运算符 + 动作</td></tr>
+    <tr><td><b>Return / Continue / Stop</b></td><td>返回 / 继续 / 停止</td><td>分支动作的三种</td></tr>
+    <tr><td><b>Trunk</b></td><td>树干</td><td>放共同条件的顶层</td></tr>
+    <tr><td><b>Nested branch</b></td><td>嵌套分支</td><td>父条件为真才评估的子条件</td></tr>
+    <tr><td><b>Show conflicts</b></td><td>显示冲突</td><td>找永远到不了的行/枝；无冲突 = consistent</td></tr>
+    <tr><td><b>Show completeness</b></td><td>显示完整性</td><td>加行提示漏掉的组合</td></tr>
+    <tr><td><b>Consistent</b></td><td>一致</td><td>没有冲突的决策 Rule</td></tr>
+  </table>
+  </div>
+
+  <h3>易混点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>表 vs 树</h4>
+      <p>表：<b>同一组属性</b>，网格，横向 AND。树：<b>不同属性</b>，缩进，纵向嵌套。选错：表有空格、树有重复。</p>
+    </div>
+    <div class="card">
+      <h4>默认求值 vs Evaluate all rows</h4>
+      <p>默认<b>第一行命中即停</b>，返回一个值，可做冲突检查。Evaluate all rows <b>所有行都看</b>，返回多个，Allowed to return values 禁用，冲突检查报不出东西。</p>
+    </div>
+    <div class="card">
+      <h4>Conflict vs Completeness</h4>
+      <p>Conflict 是<b>多了到不了的</b>（行被上面挡住）；Completeness 是<b>少了该有的</b>（组合没写）。一个查冗余，一个查遗漏。</p>
+    </div>
+    <div class="card">
+      <h4>委托 vs relevant record</h4>
+      <p>委托是让<b>业务人员改 Rule 内容</b>（改门槛值）；relevant record 是让<b>业务开发者在 App Studio 引用</b>这条 Rule。一个关于修改权，一个关于可见性。</p>
+    </div>
+    <div class="card">
+      <h4>Decision shape 用 When vs 用决策表</h4>
+      <p>When：二选一，一条 true 线一条 false 线。决策表：多选一，<b>每个结果自动一条线</b>。</p>
+    </div>
+    <div class="card">
+      <h4>Business logic 路由 vs Decision table router</h4>
+      <p>前者 App Studio 里写几条 if；后者 Dev Studio 里挂一张表，适合分支很多的路由（按地址分几十个分行）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 6. 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>6. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样知识点自拟练习题，场景是 <b>GoGoRoad</b> 要把几处决策逻辑搬进 Dev Studio。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>Q1. 救援费用超过 USD 300 要客服主管批，超过 USD 1,000 还要区域经理批，超过 USD 5,000 还要总监批。用表还是树？要勾什么？</summary>
+    <div class="ans"><b>决策表</b>，勾 <b>Evaluate all rows</b>，每个审批人一行。USD 6,000 命中三行，三个人都进审批人矩阵。这是 18 级联审批的 authority matrix，只能用表。</div></details>
+  <details class="quiz"><summary>Q2. 运营主管想自己调"超过多少公里算长途"的数字，但团队不放心他加新行。怎么配？</summary>
+    <div class="ans"><b>委托</b>给他（Process owner），在 Results 标签的 <b>Delegation options</b> 里不勾"允许加行"，只允许改返回值 / 门槛值。</div></details>
+  <details class="quiz"><summary>Q3. 路由逻辑："如果是拖车，看车重：3 吨以上给重型队列，否则给普通队列；如果是换胎或送油，看会员等级：黄金给 VIP 队列，否则普通队列"。表还是树？</summary>
+    <div class="ans"><b>决策树</b>。拖车看车重、其他看会员等级，<b>不同属性且依赖服务类型</b>。用表会出现大量空格（拖车行的会员列没意义）。</div></details>
+  <details class="quiz"><summary>Q4. 接上题，这棵树在 Dev Studio 里挂在哪里才能决定 Assignment 给哪个队列？后台会动哪个 class？</summary>
+    <div class="ans">挂在 Assignment 的 <b>Router</b> 上（决策树可引用于 Router）。路由到 Work Queue 会更新 <b>Assign-Workbasket</b> class 的 Rule。</div></details>
+  <details class="quiz"><summary>Q5. 一张响应时限表：行 1 "距离 ≤ 200 → 60 分"，行 2 "距离 ≤ 50 → 30 分"。点 Show conflicts 会怎样？怎么修？</summary>
+    <div class="ans">行 2 被标<b>警告</b>：≤ 50 被 ≤ 200 包含，永远到不了。修法：<b>调换行序</b>（≤ 50 放上面），或把行 1 改成范围 "> 50 且 ≤ 200"。</div></details>
+  <details class="quiz"><summary>Q6. 服务类型有换胎 / 拖车 / 送油三个值，会员等级有普通 / 白银 / 黄金三个值，团队只写了拖车的三行。点 Show completeness 会加出多少行？都要保留吗？</summary>
+    <div class="ans">大约加 <b>6 行</b>（换胎 × 3 等级 + 送油 × 3 等级），具体看已有行怎么写。<b>不一定都保留</b>，由你判断哪些组合业务上需要。</div></details>
+  <details class="quiz"><summary>Q7. 一张表勾了 Evaluate all rows，团队点 Show conflicts 发现"没有冲突"，就认为表没问题。这个推断可靠吗？</summary>
+    <div class="ans">不可靠。Evaluate all rows 下<b>冲突测试报不出任何冲突</b>，因为所有行都会求值。要检查逻辑得靠单元测试和 Show completeness。</div></details>
+  <details class="quiz"><summary>Q8. Decision shape 引用了一张返回 Low / Medium / High / Critical 四种结果的决策表。开发者需要手动画几条连接线？</summary>
+    <div class="ans">零条。指定决策表后<b>平台自动为每个结果加一条连接线</b>（四条），开发者只需把每条线连到目标形状。</div></details>
+  <details class="quiz"><summary>Q9. 业务分析师在 App Studio 里给 Delivery charge 字段建了一张决策表。资深开发者想在 Dev Studio 里给它加委托。去哪找这条 Rule？</summary>
+    <div class="ans">Dev Studio 的 Records › Decision › <b>Decision Table</b>，它建在 Assistance Request 的 <b>Work- class</b> 上。打开后在 Results 标签配 Delegation options。</div></details>
+  <details class="quiz"><summary>Q10. 以下哪句话正确？A. 决策树也能通过 Evaluate all rows 返回多个结果；B. 决策表里出现空格子说明应该改用决策树；C. 冲突警告只在运行时报出；D. Show completeness 生成的行必须全部保留。</summary>
+    <div class="ans"><b>B</b>。A 错：Evaluate all rows 是决策表专有，树只返回一个结果。C 错：保存表单时就报警告，并显示在 Guardrails 页。D 错：由用户判断保留哪些。</div></details>
+</section>
+
+<!-- ================= 7. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>7. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>模块页推荐的 Challenge 名字和路线表不一样</b>
+    Academy 模块页说"用以下 Challenge 练习：<i>Automating Decisions with Decision trees v8</i>"，而 CSA v8 路线表里第 33 项叫 <b>Challenge "Using Decision tables and Decision trees"</b>（1 Task，45 min）。同一个 Challenge 被多条路线复用时名字会变，<b>以路线页链接为准</b>，编号按路线表。
+  </div>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="33.Using-Decision-tables-and-Decision-trees.html">33. Challenge "Using Decision tables and Decision trees"</a>（1 Task，45 min）。31 的表和本页的树一起动手：用树算拖车费、用表算准时折扣，还要在 Dev Studio 建一条 Declare Expression 把树接到字段上。</li>
+    <li><b>路线上的上一项</b>：<a href="31.Calculating-fields-using-Decision-tables.html">31. Module "Calculating fields using Decision tables"</a>。31 只讲给字段算一个值，本页 1.1 到 1.6 是同一张表进 Dev Studio 后的四种新用法。</li>
+    <li><b>本页展开的旧笔记</b>：
+      <a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4 "Decision shape"</a>（本页 1.5 说指定决策表后每个结果自动一条线）、
+      <a href="16.Routing-Assignments-to-users.html#t1-6">16 的 1.6 "Business logic 条件路由"</a>（本页 1.6 是它的 Dev Studio 版本 Decision table router）、
+      <a href="18.Cascading-approvals.html">18. Cascading approvals</a>（authority matrix 靠本页 1.3 的 Evaluate all rows 算出，且 3.3 说这个场景只能用表）、
+      <a href="27.Creating-a-Rule.html#t1-4">27 的 1.4 "模块化的三大收益"</a>（Delegation 的实操在本页 1.2）、
+      <a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-4">28 的 1.4</a>（Decision tables 和 Decision trees 都在 18 类可标记 Rule 里，Dev Studio 建好要标记才能回 App Studio 用）。</li>
+    <li><b>后面会接着讲的模块</b>：<a href="34.Skipping-a-Process-or-a-Stage.html">34. Skipping a Process or a Stage</a>、<a href="35.Adding-optional-Actions-to-a-workflow.html">35. Adding optional Actions to a workflow</a>、<a href="36.Using-Conditions-and-optional-Actions.html">36. Challenge "Using Conditions and optional Actions"</a>（条件逻辑的另一组用法：跳过与可选动作；那页 2.4 提到 Decision 的 Type 可换成本页的决策表或决策树）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Decision tables and trees」模块 (v5) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating and setting application variables</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating and setting application variables</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="41.Creating-and-setting-application-variables.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Configuration Sets</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ Configuration settings が必要か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 3 つの典型的な使い方</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 どこで管理するか：Configurations landing page</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 開発の細部：だれが作り、何が生成され、だれが見られるか</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 権限：既定の RBAC</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 デプロイ：名前とパッケージ</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 参照：Condition Builder で使う</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating and setting application variables</h1>
+  <div class="cn">アプリケーションの変数を作って設定する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 20 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>このモジュールが答える問いは：<b>「変わる数字やスイッチ」をフローに書き込んでしまうと、顧客が一度変えたいと言うたびにコードを一度リリースしなければならない。どうすればよいか？</b>
+  Pega の答えは <b>Configuration settings（構成設定）</b>です。設計時の環境（例えば App Studio の外）に切り替えなくても実行時に読まれ、実行時に変えることさえできるパラメーターで、<b>Configuration Set（構成セット）</b>ごとにまとめて管理します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>カスタマイズできる Application Settings（アプリケーションの設定）を作って設定できる。</li>
+    <li>共通の要素 1 つで、Configuration settings を Configuration Sets にまとめられる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/creating-and-setting-application-variables/v5/in/96211" target="_blank">Module: Creating and setting application variables (v5)</a></td><td>—</td></tr>
+    <tr><td>1. Configuration Sets</td><td><a href="https://academy.pega.com/topic/configuration-sets/v4/in/96211/67666" target="_blank">Topic: Configuration Sets (v4)</a></td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>Topic は 1 つだけですが、4 つの概念は包み込む関係にあります：<b>設定のグループ → 具体的な設定 → パッケージにしてデプロイ → 参照される</b>。</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Configuration Set（構成セット）</div>
+      <div class="d">共通の要素 1 つでまとめた入れ物。例：あるケースタイプの構成、ある機能のまとまりの構成。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Configuration setting（構成設定）</div>
+      <div class="d">調整できる具体的なパラメーター 1 つ。データのクラスは <b>Data-Configuration-Setting</b> で、中身はデータのインスタンス 1 件であり、ハードコードされた値ではない。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">パッケージにしてデプロイ</div>
+      <div class="d">製品ファイルを作るときに <b>Include associated data</b> に印を入れると、構成の値がデプロイのファイルと一緒に運ばれる。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Condition Builder で参照する</div>
+      <div class="d">「この機能をオンにするか」「このフローはどの道を通るか」を判断する必要がある場所で、定数を書き込むのではなく、条件でこの Configuration setting を選ぶ。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>ひとことで覚える</b>
+    まずグループにまとめ（Set）、次にパラメーターを決め（setting）、最後に Condition Builder でそれを<b>参照</b>します——値を Rule に書き込むのではありません。構成を変えるのに新しいコードをリリースする必要がないことこそ、これが Dynamic System Settings（DSS）に取って代わる理由です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」の枠の内容は、原ページがインタラクティブな画像（+ のアイコンをクリックすると開く）で示し、本文の文章では 1 つずつ書いていない知識を、Pega Platform の標準的な動きに沿って補って説明したもので、自習のときに空白が残らないようにしています。RBAC の権限の表、デプロイの決まりなど、原文にはっきりしたデータの裏付けがある内容には補足を付けていません。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configuration Sets <span class="en">構成セット</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Development / Referencing Configuration settings
+    <a href="https://academy.pega.com/topic/configuration-sets/v4/in/96211/67666" target="_blank">原ページ ↗</a></div>
+
+  <p>これはこのモジュールのただ 1 つの Topic です。内容は多くありませんが、「なぜそれがあるのか」「どう管理するのか」「だれが変えられるのか」「どう使うのか」の 4 本の筋にかかわり、このページはこの順番で分けて説明します。</p>
+
+  <h3 id="t1-1">1.1 なぜ Configuration settings が必要か</h3>
+  <p>アプリケーションを別々の顧客に渡したり、別々の環境にデプロイしたりするとき、その場所に合わせなければならないパラメーターがかならずあります：ある機能を、この顧客はオンにしたいが、あの顧客はオフにしたい。ある金額の基準が、この環境では 5000、あの環境では 8000。こうした違いを Rule に書いておくと、調整のたびに<b>Rule のオーバーライド（override）</b>かコードの変更が必要になり、アップグレードとデプロイの時間のコストはどんどんふくらみます。</p>
+  <p><b>Configuration settings（構成設定）</b>は、こうした「顧客や環境によって違うかもしれない」アプリケーションの設定を外に出し、書き込むのではなく実行時に設定させるための、まとまった一貫した枠組みを開発者に与えます。</p>
+
+  <div class="box extra">
+    <b>補足：DSS との関係</b>
+    原文は Note で次のことに触れています：以前のバージョンでは、<b>Dynamic System Settings（DSS、動的システム設定）</b>がまさにこの「実行時に調整できるパラメーター」の役を担っていました。<b>Configuration settings は DSS に取って代わるべきもの</b>で、強化された機能とよりかんたんな保守の仕方を与えます。古いプロジェクトで DSS を見かけたら、Configuration settings の前身だと考えればよいでしょう。
+  </div>
+
+  <h3 id="t1-2">1.2 3 つの典型的な使い方</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">使い方</th><th>例</th></tr>
+    <tr><td><b>機能をオンにするかどうかを切り替える</b></td><td>メールの送信は、多くの Process にあるアクションです。メールの連携がまだ設定し終わっていなかったり、ある環境ではメールを送るべきでなかったりするとき、Configuration setting 1 つでこの機能をオフにでき、コードを変える必要はありません。</td></tr>
+    <tr><td><b>Process がどの道を通るかを決める</b></td><td>ある承認で「金額が基準を超えたときだけマネージャーの承認が要る」とき、その基準の金額を Configuration setting として持っておけば、後で基準を調整するときは構成の値を変えるだけで、Rule に触る必要はありません。</td></tr>
+    <tr><td><b>UI の見せ方を切り替える</b></td><td>アジャイル開発では、イテレーションのたびにある Process に変化が持ち込まれます。Configuration setting で「変化の説明」を表示するかどうかを切り替え、ユーザーが新しいフローに慣れたら構成を変えればこの案内を隠せて、ビューを設計し直す必要はありません。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-3">1.3 どこで管理するか：Configurations landing page</h3>
+  <p>入口は App Studio の <b>Settings タブ → Configurations</b> で、Configurations landing page（構成の一覧のページ）に入ります。</p>
+
+  <div class="box extra">
+    <b>補足：Configurations landing page で何が見えるか</b>
+    原ページはクリック式のインタラクティブな図でこのページを示しています。Pega Platform の標準的な動きでは、ふつう次のものが見えます：
+    <ul>
+      <li>作られた <b>Configuration Set</b> の一覧。Set 1 つがカード 1 枚か 1 行。</li>
+      <li>Set を 1 つ開くと、その下にあるすべての <b>Configuration setting</b> が、名前と今の値とともに見える。</li>
+      <li>Set を新しく作る、setting を新しく作るための入口のボタン。</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <b>注意：新しく作った Set はすぐには現れない</b>
+    Configuration Set は作ったばかりのときは<b>Configuration landing に現れず</b>、<b>少なくとも Configuration setting を 1 つ持ってから</b>はじめて表示されます。空の Set は実行時に意味がないので、一覧にも出さないのです。
+  </div>
+
+  <h3 id="t1-4">1.4 開発の細部：だれが作り、何が生成され、だれが見られるか</h3>
+  <p>Configuration Sets は <b>App Studio</b> で作って保守します。ただし作る途中で、Pega は裏で <b>class、Data Page、property</b> といった Rule を生成し、これらの Rule は <b>Dev Studio</b> ですべて見られます。Configuration Sets に使われる <b>Ruleset</b> は、アプリケーションで今書き込める開いた Ruleset から自動で決まります。</p>
+  <p>Configuration settings そのものは <b>Data-Configuration-Setting</b> クラスの<b>データのインスタンス</b>で、新しい Rule の種類ではありません。</p>
+
+  <div class="box extra">
+    <b>補足：Configuration setting のプロパティの項目</b>
+    原ページはクリック式のインタラクティブな図で、setting を新しく作るときに入れる項目を示しています。標準的な動きでは、ふつう次のものを含みます：名前（Key）、値（Value。テキスト / 数値 / ブール値などいろいろなデータの型にできる）、説明（用途を説明する）、そして所属する Configuration Set。
+  </div>
+
+  <h3 id="t1-5">1.5 権限：既定の RBAC</h3>
+  <p>Configuration settings は<b>ロールベースのアクセス制御（RBAC）</b>を使い、標準の administrator、manager、user の 3 つのロールに既定の権限を割り当てています：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">ロール</th><th>Configuration Sets<br><span style="font-weight:400;font-size:13px">(Pega-Configuration)</span></th><th>Configuration settings<br><span style="font-weight:400;font-size:13px">(Data-Configuration-Setting)</span></th></tr>
+    <tr><td><b>Administrators</b><br><span style="font-size:13px;color:var(--muted)">PegaRULES:SysAdm4</span></td><td>Read / Write / Delete</td><td>Read / Write / Delete</td></tr>
+    <tr><td><b>Users</b><br><span style="font-size:13px;color:var(--muted)">PegaRULES:User4</span></td><td>Read</td><td>Read</td></tr>
+    <tr><td><b>Managers</b><br><span style="font-size:13px;color:var(--muted)">PegaRULES:WorkMgr4</span></td><td>Read / Write / Delete</td><td>Read</td></tr>
+  </table>
+  </div>
+  <p>Manager の行は<b>非対称</b>であることに注意しましょう：<b>Set そのもの</b>は読み書き削除でき（例えばグループを 1 つ新しく作る）、Set の下の<b>具体的な setting は読み取りだけ</b>です——構成の値を本当に変える権限は Administrator の手にあります。管理者は必要に応じてこれらの既定の権限を調整し、user や manager も書き込み・削除できるようにできます。</p>
+
+  <h3 id="t1-6">1.6 デプロイ：名前とパッケージ</h3>
+  <p>Configuration Sets は <b>Pega-Configuration</b> のクラス構造の下に定義され、製品の Rule が生成するデプロイのファイルに含まれます。Set の名前は class の Rule の <b>pyLabel</b> の値として保存され、<b>最大 64 文字</b>です。</p>
+  <p>Configuration settings（データ）も一緒にデプロイするには、製品ファイルを作るときに <b>Include associated data（関連データを含める）</b>のチェックボックスに印を入れる必要があります——入れないと Rule だけがパッケージされ、実行時の環境には実際の構成の値がありません。</p>
+
+  <h3 id="t1-7">1.7 参照：Condition Builder で使う</h3>
+  <p>定義した Configuration settings は、アプリケーションの<b>あちこち</b>で <b>Condition Builder（条件ビルダー）</b>を使って参照できます。Condition Builder にはメニューがあり、Configuration Set とその下の Configuration setting を選べます。</p>
+
+  <div class="box extra">
+    <b>補足：Condition Builder でどう選ぶか</b>
+    原ページはクリック式のインタラクティブな図でこの流れを示しています。標準的な動きでは、おおよそ次のようになります：まずドロップダウンで目的の <b>Configuration Set</b> を選ぶと、2 つめのドロップダウンにはその Set の下の <b>Configuration setting</b> だけが並びます。選んだら、その setting はプロパティのフィールドと同じように、比較演算子やほかの値と組み合わせて 1 つの条件にできます。
+  </div>
+
+  <div class="box tip">
+    <b>34 モジュールとのつながり</b>
+    Condition Builder で組み立てた条件は、<a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-1">34. Skipping a Process or a Stage の 1.1</a> で扱った「<b>フィールド + 比較演算子 + 値</b>」とまったく同じ構造です。違うのは、ここでは「フィールド」の側を Configuration setting に替えられ、ケースのプロパティに限られないことだけです。あちらの 3 段の形を覚えていれば、ここにそのまま当てはめられます。
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Configuration setting はどのクラスに属しますか？それは Rule ですか、データですか？</summary>
+    <div class="ans"><b>Data-Configuration-Setting</b> クラスに属し、このクラスの<b>データのインスタンス</b>で、新しい Rule の種類ではありません。</div></details>
+  <details class="quiz"><summary>Q2. 新しく作った Configuration Set が、Configurations landing page に見えないのはなぜですか？</summary>
+    <div class="ans"><b>まだ Configuration setting を 1 つも持っていない</b>からです。Set は setting を少なくとも 1 つ持ってはじめて landing page に現れます。</div></details>
+  <details class="quiz"><summary>Q3. 既定の RBAC で、Manager の Configuration Set と Configuration setting に対する権限はそれぞれ何ですか？</summary>
+    <div class="ans"><b>Configuration Set</b> には Read/Write/Delete、<b>Configuration setting</b> には <b>Read</b> だけです。構成の値を変える書き込みの権限は、既定では Administrator にだけ与えられています。</div></details>
+  <details class="quiz"><summary>Q4. 構成の値を製品ファイルと一緒に新しい環境にデプロイするには、製品ファイルを作るときに何をしますか？</summary>
+    <div class="ans"><b>Include associated data</b> のチェックボックスに印を入れます。入れないと Rule の構造だけがパッケージされ、実際の構成のデータは運ばれません。</div></details>
+  <details class="quiz"><summary>Q5. Configuration setting を定義した後、どこで、どの道具を使って、それに機能のスイッチやフローの進み方へ本当に影響させますか？</summary>
+    <div class="ans">アプリケーションのあちこちで <b>Condition Builder</b> を使ってそれを参照します：まず Configuration Set を選び、次にその下の setting を選んで、条件の一方として比べさせます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Configuration Set</td><td>構成セット</td><td>共通の要素 1 つでまとめた Configuration settings の入れ物。</td></tr>
+    <tr><td>Configuration setting</td><td>構成設定</td><td>調整できる具体的なパラメーター 1 つ。Data-Configuration-Setting クラスのインスタンス。</td></tr>
+    <tr><td>Application Settings</td><td>アプリケーションの設定</td><td>モジュールの見出しでの言い方で、カスタマイズして実行時に外に出す設定、つまり Configuration settings を広く指す。</td></tr>
+    <tr><td>Dynamic System Settings（DSS）</td><td>動的システム設定</td><td>Configuration settings の前身で、その役目は後者に取って代わられた。</td></tr>
+    <tr><td>Configurations landing page</td><td>構成の一覧のページ</td><td>App Studio → Settings → Configurations。すべての Set と setting を管理する場所。</td></tr>
+    <tr><td>RBAC</td><td>ロールベースのアクセス制御</td><td>administrator / manager / user の 3 つのロールに、既定の読み・書き・削除の権限を割り当てる。</td></tr>
+    <tr><td>pyLabel</td><td>—</td><td>Configuration Set の名前を保存する項目で、最大 64 文字。</td></tr>
+    <tr><td>Include associated data</td><td>関連データを含める</td><td>製品ファイルをパッケージするときのチェックボックス。印を入れると構成の値がデプロイのファイルと一緒に運ばれる。</td></tr>
+    <tr><td>Condition Builder</td><td>条件ビルダー</td><td>メニューで Configuration setting を参照し、判断の条件を組み立てる道具。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 2 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Configuration Set vs Configuration setting</h4>
+      <p>Set は<b>入れ物 / グループ</b>で、setting は入れ物の中の<b>具体的なパラメーター 1 つ</b>です。新しく作った Set はすぐには見えず、その下に setting が少なくとも 1 つできるまで待つ必要があります。</p>
+    </div>
+    <div class="card">
+      <h4>Set と setting の権限は非対称</h4>
+      <p>既定の RBAC では、Manager は <b>Set そのもの</b>（グループの構造）を読み書き削除できますが、<b>setting の値は読むことしかできません</b>。「グループを管理できる」ことと「構成の値を変えられる」ことを混同しないようにしましょう。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、場面を<b>飲食チェーン</b>の注文のアプリケーションに変えています。店舗や地域によって、営業のパラメーターが違う必要があります。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 本部は「デリバリーの配送料」という数字を、各店舗がそれぞれ設定でき、いつでも調整でき、開発がコードを変えて再リリースする必要がないようにしたいと考えています。どの仕組みを使うべきですか？</summary>
+    <div class="ans"><b>Configuration setting</b> を作り（例えば店舗ごとに 1 つの Configuration Set にまとめる）、配送料を構成の値として持ち、フローでは Rule に書き込むのではなく Condition Builder でそれを参照します。</div></details>
+  <details class="quiz"><summary>2. 「華東地区の店舗の構成」という Configuration Set を新しく作り、保存した後に Configurations landing page を見ても見つかりません。構成が壊れたのですか？</summary>
+    <div class="ans">壊れてはいません。これはふつうの動きです：<b>新しく作った Set は、Configuration setting を 1 つも持たないうちは landing page に現れません</b>。まず setting を 1 つ加えれば表示されます。</div></details>
+  <details class="quiz"><summary>3. 店舗のマネージャーから「配送料の構成は見えるが変えられない」という声がありました。これは権限の問題ですか、それとも不具合ですか？</summary>
+    <div class="ans"><b>既定の RBAC のふつうの動き</b>です：Manager は既定では Configuration setting に Read の権限しかなく、値を変えるには既定では Administrator が必要です。マネージャーに本当に変えさせたいなら、管理者がはっきりと権限を調整する必要があります。</div></details>
+  <details class="quiz"><summary>4. アプリケーションを製品ファイルにパッケージして新しい環境に移した後、新しい環境では配送料の構成が空で、フローの判断がすべて効かなくなりました。いちばん考えられる漏れは何ですか？</summary>
+    <div class="ans">製品ファイルを作るときに、おそらく <b>Include associated data に印を入れていなかった</b>ため、Rule の構造だけがパッケージされ、実際の構成のデータが運ばれなかったのです。</div></details>
+  <details class="quiz"><summary>5. 「100 以上で 20 引き」の販促の基準の金額を柔軟に調整でき、しかも地域ごとに基準が違うようにしたいです。どの層で Configuration Set を作るのが妥当ですか？</summary>
+    <div class="ans"><b>地域</b>という共通の要素で Set を作り（例えば「華東地区の販促の構成」「華南地区の販促の構成」）、各 Set の下にその地域の基準の金額の setting を置きます。これがまさに「共通の要素でグループにまとめる」使い方です。</div></details>
+  <details class="quiz"><summary>6. フローで「値引きの基準に届いたか」を判断する必要があります。この Configuration setting を判断のロジックにつなぐには、どの道具を使うべきですか？</summary>
+    <div class="ans"><b>Condition Builder</b> です：対応する Configuration Set と setting を選び、それを条件の一方として注文の金額と比べます。34 モジュールで扱った「フィールド + 比較演算子 + 値」の構造と同じです。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Creating and setting application variables v6"</b> ですが、このルート（System Architect v8）の表ですぐ次に来るのは <b>44. Challenge "Validating data"</b>（42 / 43 の 2 つのモジュールに対応）で、この名前ではありません。ルートのページのリンクを正とし、両方の名前を覚えておけば十分です。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：Data and Integration Essentials v4、System Architect v8。</li>
+    <li><b>ルートの次の項目</b>：<a href="42.Validating-data-against-business-logic.ja.html">42. Module "Validating data against business logic"</a>、<a href="43.Validating-data-in-Dev-Studio.ja.html">43. Module "Validating data in Dev Studio"</a>、続いて <a href="44.Validating-data.ja.html">44. Challenge "Validating data"</a>（あの問題の値は Today で Configuration setting は使いませんが、その 1.4 の最後に、このページの 1.7 を使う変形の要件が 1 つ出てきます）。この 3 つのモジュールは今回まとめて作りました。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="34.Skipping-a-Process-or-a-Stage.ja.html">34. Skipping a Process or a Stage</a>（Condition の「フィールド + 比較演算子 + 値」の構造。Condition Builder で Configuration setting を参照するときも同じ構造を使う）、
+      <a href="27.Creating-a-Rule.ja.html">27. Creating a Rule</a>（Ruleset、class などの背景の概念。Configuration Set の裏で生成される Rule はすべてこの仕組みに属する）。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="51.Application-security.ja.html#t3-3">51 の 3.3</a>（このページの 1.5 の既定の権限の表は RBAC に当たり、51 がそれに名前を付けた）、<a href="52.Managing-application-access.ja.html#t1-4">52 の 1.4</a>（表の PegaRULES:SysAdm4 / User4 / WorkMgr4 は Access Role で、Access Group に掛けられている）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このモジュールの要点は画面の見た目を覚えることではなく、1 つの判断の基準を覚えることです：<b>どんな値を Configuration setting にするべきか</b>——「顧客 / 環境 / 段階によって違う値が必要だが、その値そのもので Rule のオーバーライドを起こすべきではない」場面なら、どれもまずこれを考えましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating and setting application variables」モジュール (v5) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

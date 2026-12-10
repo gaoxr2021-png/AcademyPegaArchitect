@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data against business logic</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data against business logic</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="42.Validating-data-against-business-logic.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data validation</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 コントロールで足りるか：3 種類のデータの要件</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 App Studio で検証の条件を設定する</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 検証は Process に掛け、フィールドには掛けない</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 きっかけ その 1：Validation on a form</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 きっかけ その 2：Validation on a Stage</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Validating data against business logic</h1>
+  <div class="cn">業務ロジックでデータを検証する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>フィールドに正しいコントロールを設定しても、データがかならず<b>筋が通っている</b>とは限りません。カレンダーのコントロールは、ユーザーが入れたものが日付であることは保証できますが、その日付が<b>過去でなければならない</b>ことは保証できません。このモジュールが扱うのは、コントロールでは扱えないその部分です：<b>業務ロジック（business logic）でデータを検証し</b>、筋が通っていなければエラーを出して、ケースを先へ進ませないことです。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>ケースの処理で業務ロジックの検証が果たす役割を見分けられる。</li>
+    <li>App Studio で業務ロジックを使ってデータの検証を設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/validating-data-against-business-logic/v7/in/96211" target="_blank">Module: Validating data against business logic (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Data validation</td><td><a href="https://academy.pega.com/topic/data-validation/v6/in/96211/67096" target="_blank">Topic: Data validation (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>ひとことでいう筋：<b>コントロールは形を受け持ち、業務ロジックは筋道を受け持つ。業務ロジックの検証は Process に掛け、2 つのきっかけからどちらか 1 つを選ぶ。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">まずコントロール / Field Type で受け止める</div>
+      <div class="d">型が正しいこと（数値、日付）、値が限られた選択肢の中にあることを保証する。「この日付は過去でなければならない」といった筋道は扱えない。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">業務ロジックの検証の条件（App Studio）</div>
+      <div class="d">Condition Builder で「どんな値を無効とするか」を定め、ある <b>Process</b> に設定する。フィールドの定義そのものには設定しない。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">きっかけ その 1：Validation on a form</div>
+      <div class="d">ユーザーがフォームを送信したときに動く。「ユーザーがすぐに新しい値に直して問題を解決できる」場面に向く。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">きっかけ その 2：Validation on a Stage</div>
+      <div class="d">ケースがある Stage に入る前に動く。「次の段階に入る前に、データがそろっていて正しくなければならない」ことを見張る。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>ひとことで覚える</b>
+    コントロールが解決するのは「正しい形で入れられるか」、業務ロジックの検証が解決するのは「入れた値が筋が通っているか」です。同じフィールドでも、別々の Process、別々のフォームで違う検証の条件を設定できます。検証は Process に掛けるもので、フィールドの定義に固定されているのではないからです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」の枠で示しているのは、原ページがインタラクティブな画像（+ のアイコンをクリックする、区切り線をドラッグすると開く）で示し、本文では 1 つずつ書いていない内容で、Pega Platform の標準的な動きに沿って補っています。HR App の例、データの要件の表など、原文にはっきりした文章の裏付けがある部分には補足を付けていません。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data validation <span class="en">データの検証</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Business logic data validation / Validation on a form / Validation on a Stage
+    <a href="https://academy.pega.com/topic/data-validation/v6/in/96211/67096" target="_blank">原ページ ↗</a></div>
+
+  <p>ビューを設計するときにフィールドとコントロールを加えたら、次に答えなければならない問いは：ユーザーが入れた値は<b>有効</b>か？ということです。無効なデータは処理のときにシステムのエラーを招くので、データがシステムに入る前に見張る必要があります。</p>
+
+  <h3 id="t1-1">1.1 コントロールで足りるか：3 種類のデータの要件</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">データの要件</th><th>例</th></tr>
+    <tr><td><b>型が正しい</b></td><td>Total purchase units のフィールドには数値を入れなければならない。</td></tr>
+    <tr><td><b>許される値の範囲に限る</b></td><td>ローンの種類は選択肢の一覧から選ぶだけで、自由に入力できない。</td></tr>
+    <tr><td><b>業務ロジックに合う</b></td><td>Date of birth のフィールドは<b>過去</b>の日付でなければならない。</td></tr>
+  </table>
+  </div>
+  <p>Pega Platform ははじめの 2 つの要件を満たすために <b>Field Type とコントロール</b>を用意しています。カレンダーのコントロールは、ユーザーが入れたものが日付であること（形が dd/mm/yyyy でも mm/dd/yyyy でも）は保証できますが、その日付が過去であることは<b>保証できません</b>——コントロールと Field Type で扱えないところは、<b>業務ロジックによるデータの検証</b>に頼ります：条件でフィールドの値を試すのです。</p>
+
+  <div class="box tip">
+    <b>09 モジュールとのつながり</b>
+    <a href="09.Capturing-and-presenting-data.ja.html#t1-2">09. Capturing and presenting data の 1.2</a> では、Field Type がフィールドにどんな値を受け付けるかを決めると説明しました。ここはその 1 つ下の層です：Field Type は「形が正しい」ことを保証し、業務ロジックの検証は「中身が正しい」ことを保証します。
+  </div>
+
+  <h3 id="t1-2">1.2 App Studio で検証の条件を設定する</h3>
+  <p>App Studio では、<b>かんたんな業務ロジックの検証</b>ができます：ユーザーがフォームを送信するときに、あるフィールドの値を<b>定数の値</b>と比べます。あなたが定めるのは「<b>どんな値を無効とするか</b>」の条件です——条件が成り立てば無効な値と判断し、エラーのメッセージを出して、問題が解決するまでユーザーが先へ進むのを止めます。</p>
+
+  <div class="box">
+    <b>2026-09-23 公式ドキュメントにより訂正：検証の条件の入口</b>
+    原ページはクリック式のインタラクティブな図で、<b>Enter digit greater than 100</b> のフィールドに検証を設定する様子を見せており、このページは当時その図から推測して「そのフィールドがあるビューのプロパティのパネルを開き、Validate の設定に入る」と書いていました。44 番の Challenge をしたときに公式ドキュメント <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-field-values-form.html" target="_blank">Validating input values on a form</a> を取得し、本当の入口は次のとおりだとわかりました：Life cycle で <b>Step</b> をクリック → パネルの <span class="kbd">Configure view</span>（ドキュメントでは Configure User Action）→ ダイアログの <b>Conditions</b> タブ（従来の UI のアプリケーションでは Validations）→ <span class="kbd">Add Condition</span> → <b>Message</b> を入れる → 条件の 3 つの欄「フィールド / 比較演算子 / 値」。つまり、検証の条件は <b>Step のビューの上</b>に設定し、フィールドそのもののプロパティのパネルにはなく、しかも条件にはかならず Message を 1 文付けなければなりません。この例の条件は「フィールド <b>is less than or equal to</b> 100」（無効の条件）と書くべきです。手順の全体は <a href="44.Validating-data.ja.html#t1-4">44 の 1.4</a> を参照してください。
+  </div>
+
+  <h3 id="t1-3">1.3 検証は Process に掛け、フィールドには掛けない</h3>
+  <p>業務ロジックの検証は、ふつうケースのライフサイクルの <b>Process</b> に結び付けられます。そのため、同じフィールドが<b>出てくるたびに</b>、違う業務ロジックの検証を設定できます。「何が正しい値か」を定める検証の条件は、データを持つフィールドそのものとは<b>別</b>になっています——例えば Date of birth のフィールドは、ユーザーがそれを埋める<b>そのフォーム</b>で検証され、ケースのその後の処理でこのフィールドをまた使うとき、検証はもう一度は動きません。</p>
+
+  <div class="box">
+    <b>例：HR App の同じフィールドの 2 つの検証</b>
+    HR の担当者は <b>Job History のフォーム</b>と <b>New Hire のフォーム</b>のどちらでも「開始日」のフィールドを使いますが、業務ロジックはまったく逆です：
+    <ul style="margin:6px 0 0">
+      <li>Job History のフォーム：<b>すでに在籍している</b>社員を登録するので、開始日は<b>今より前</b>の日付でなければならない。</li>
+      <li>New Hire のフォーム：<b>まだ入社していない</b>新入社員を登録するので、開始日は<b>今より後</b>の日付でなければならない。</li>
+    </ul>
+    2 つの業務ロジックの検証（それぞれのフォーム / Process に設定）を使えば、2 つの場面でそれぞれ正しい日付を求められます。
+  </div>
+
+  <p>App Studio では、<b>フォームを送信するとき</b>にフィールドの値を検証することも、<b>ケースがある Stage に入るとき</b>に検証することもできます。</p>
+
+  <h3 id="t1-4">1.4 きっかけ その 1：Validation on a form</h3>
+  <p>ユーザーがどんな値を入れるかを<b>予測も制御もできない</b>ときは、フォームに業務ロジックの検証を設定します：ユーザーが<b>フォームを送信した</b>ときに検証が動きます。送信された値が「無効」の条件を満たすと、フォームはエラーを表示し、ユーザーは検証を通る値に直さなければケースを続けられません。<b>ユーザーがすぐに行動して問題を解決できる</b>場面、例えば値を入れ直す場面に向いています。</p>
+
+  <div class="box extra">
+    <b>補足：Date of birth の検証の Step の設定とエラー</b>
+    原ページはドラッグできる左右の比較の図を使っています：左が Date of birth のフィールドを検証する Step の設定、右がフォームに出るエラーのメッセージです。コントロールそのもの（カレンダー）はユーザーが未来の日付を選ぶのを止められませんが、業務ロジックの検証は送信のときに「日付が未来」を無効と判断し、送信を止めてエラーを出し、ユーザーが過去の日付に直すまで続けさせません。
+  </div>
+
+  <h3 id="t1-5">1.5 きっかけ その 2：Validation on a Stage</h3>
+  <p>業務ロジックの検証を <b>Stage</b> に設定することもできます：ケースタイプの <b>Data Model</b> で設定し、動くのは<b>ケースが指定した Stage に入る前</b>です。ねらいは、アプリケーションがすでに正しいデータを作り、ユーザーが正しい情報を入れ終えるか、するべき動作を済ませてから、ケースがこの Stage に入れるようにすることです。データの値が「無効」の条件を満たすと、ケースはその Stage に<b>入れず</b>、エラーのメッセージを表示します。</p>
+
+  <div class="box">
+    <b>注意：エラーの後でユーザーに出口が要る</b>
+    Stage の検証でエラーが出た後、エンドユーザーには<b>データを直すか、何かの動作をする</b>方法が必要です。例えば前の Stage に戻る、このケースを閉じる、などです。<b>ユーザーがこのエラーをどう解決できるようにするかは、開発者が設定する責任があり</b>、システムが自動で用意するものではありません。
+  </div>
+
+  <p>例：住宅ローンの申し込みで、ケースが <b>underwriting（審査）Stage</b> に入る前に、有効な信用スコアがなければなりません。信用スコアが無効なら、アプリケーションはユーザーに知らせ、保存されている信用の記録を確かめるか、手続きを取り消すかをユーザーにさせます。</p>
+
+  <div class="box extra">
+    <b>補足：ケースタイプの Data Model で Stage の検証をどう設定するか</b>
+    原ページはクリック式のインタラクティブな図で広げて説明しています。標準的な動きでは、おおよそケースタイプの Data Model のビューで目的の Stage を選び、その入る条件（entry criteria）の設定の区に入って、Condition Builder でデータを「無効」にする条件を定め、対応するエラーのメッセージを設定します。
+  </div>
+
+  <div class="box tip">
+    <b>34 モジュールとのつながり</b>
+    ここで Condition Builder が組み立てる条件は、<a href="34.Skipping-a-Process-or-a-Stage.ja.html#t1-1">34. Skipping a Process or a Stage の 1.1</a> と同じ「フィールド + 比較演算子 + 値」の形です。違うのは用途です：34 で扱った条件はある Process / Stage を<b>飛ばすかどうか</b>を決めるもので、ここの条件は<b>データが無効かどうか</b>を判断し、そこから<b>続けられるか / 入れるか</b>を決めるものです。
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. カレンダーのコントロールは、ユーザーが入れた日付が過去であることを保証できますか？なぜですか？</summary>
+    <div class="ans"><b>できません</b>。コントロールと Field Type が保証できるのは入力の<b>型が正しい</b>こと（確かに日付である）だけで、その値が<b>業務ロジックに合う</b>か（例えば過去でなければならない）は保証できず、この部分は業務ロジックの検証でする必要があります。</div></details>
+  <details class="quiz"><summary>Q2. HR App の同じ「開始日」のフィールドで、Job History と New Hire の 2 つのフォームの検証の向きがまったく逆です。これはどうやって実現しているのですか？</summary>
+    <div class="ans">業務ロジックの検証は<b>Process / フォームに掛けるもので、フィールドの定義に固定されていない</b>からです。同じフィールドが出てくるたびに違う検証の条件を設定できます：1 つは日付が過去であることを、もう 1 つは日付が未来であることを求めます。</div></details>
+  <details class="quiz"><summary>Q3. Validation on a form と Validation on a Stage は、それぞれどの時点で動きますか？</summary>
+    <div class="ans">Validation on a form は<b>ユーザーがフォームを送信した</b>ときに動きます。Validation on a Stage は<b>ケースが指定した Stage に入る前</b>に動きます。</div></details>
+  <details class="quiz"><summary>Q4. どんなときに、Validation on a Stage ではなく Validation on a form を選ぶべきですか？</summary>
+    <div class="ans"><b>ユーザーがすぐに行動して問題を解決できる</b>とき（例えば有効な値を入れ直す）は、Validation on a form が向いています。Stage の検証は「次の段階に入る前にそろっていて正しくなければならない」といった見張りの場面により向いています。</div></details>
+  <details class="quiz"><summary>Q5. Stage の検証でエラーが出た後、システムは自動でユーザーを前の Stage に戻したり、ケースを閉じたりしてくれますか？</summary>
+    <div class="ans"><b>しません</b>。エラーの後で<b>ユーザーがデータを直したり行動したり（戻る、閉じるなど）できるようにするのは、開発者が自分で設定する必要があり</b>、システムは自動では用意しません。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Data validation</td><td>データの検証</td><td>ユーザーが入れた値が有効であることを確かめ、システムが処理のときにエラーを起こさないようにする。</td></tr>
+    <tr><td>Field Type / Control</td><td>フィールドの型 / コントロール</td><td>データの型が正しいこと、値が許される範囲にあることを保証するが、業務の筋道は扱えない。</td></tr>
+    <tr><td>Business logic validation</td><td>業務ロジックの検証</td><td>条件でフィールドの値が業務の筋道に合うかを試す。App Studio で設定できる。</td></tr>
+    <tr><td>Condition Builder</td><td>条件ビルダー</td><td>メニューで「どんな値を無効とするか」の判断の条件を組み立てる。</td></tr>
+    <tr><td>Validation on a form</td><td>フォーム送信時の検証</td><td>ユーザーがフォームを送信したときに動く。ユーザーがすぐに値を直して解決できる場面に向く。</td></tr>
+    <tr><td>Validation on a Stage</td><td>Stage の入口の検証</td><td>ケースが指定した Stage に入る前に動き、段階に入る条件を見張る。</td></tr>
+    <tr><td>Case Type Data Model</td><td>ケースタイプのデータモデル</td><td>Stage の検証を設定する場所。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 2 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>コントロールの検証 vs 業務ロジックの検証</h4>
+      <p>コントロール（カレンダーなど）は<b>形と範囲</b>を受け持ち、業務ロジックの検証は<b>筋道が成り立つか</b>（例えば日付が過去でなければならない）を受け持ちます。コントロールで足りれば業務ロジックの検証は要らず、コントロールで扱えないときにはじめて必要になります。</p>
+    </div>
+    <div class="card">
+      <h4>Validation on a form vs Validation on a Stage</h4>
+      <p>フォームの検証は<b>1 回の送信の動作</b>を見張り、ユーザーはすぐに直せます。Stage の検証は<b>段階に入ること</b>を見張り、エラーの後は開発者が解決の道（戻る、閉じる）を用意しなければならず、値を直すだけでは通れないこともあります。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、場面を<b>ホテルの予約システム</b>に変えています。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 「チェックイン日」のフィールドにカレンダーのコントロールを使っていますが、ユーザーは昨日の日付を選んで予約を送信できてしまいます。問題はどこにあり、どう補うべきですか？</summary>
+    <div class="ans">カレンダーのコントロールが保証するのは入力が<b>日付の型</b>であることだけで、<b>業務上筋が通っている</b>こと（チェックイン日が過去であってはならない）は保証しません。<b>業務ロジックの検証</b>をもう 1 つ設定し、条件を「チェックイン日が今日より前なら無効」とする必要があります。</div></details>
+  <details class="quiz"><summary>2. 「チェックアウト日」のフィールドは、「予約」のフォームと「チェックイン後の旅程の変更」のフォームで、求める筋の通った範囲が違います。それぞれ検証するには、どう設計すべきですか？</summary>
+    <div class="ans">フォーム / Process ごとに<b>独立した業務ロジックの検証</b>を 1 つずつ設定します。検証はフィールドの定義そのものではなく Process に掛けるので、同じフィールドが出てくるところごとに違う検証の条件を持てます。</div></details>
+  <details class="quiz"><summary>3. ユーザーが「宿泊人数」を間違えて入れた（部屋の上限を超えた）とき、送信したときにすぐエラーを見て入れ直せるようにしたいです。どのきっかけを使うべきですか？</summary>
+    <div class="ans"><b>Validation on a form</b> です：ユーザーがフォームを送信したときに動き、ユーザーがすぐに値を直して問題を解決できる場面に向いています。</div></details>
+  <details class="quiz"><summary>4. ケースが「チェックイン」Stage に入る前に、支払いが済んでいて身分証明の情報がそろっていなければならず、そうでなければ入らせません。どのきっかけを使い、どこに設定すべきですか？</summary>
+    <div class="ans"><b>Validation on a Stage</b> で、そのケースタイプの <b>Data Model</b> で「チェックイン」Stage に入る条件を設定します。</div></details>
+  <details class="quiz"><summary>5. Stage の検証でエラーが出て「身分証明の情報が足りない」と知らせますが、ユーザーには直すために押せるボタンが 1 つもありません。これで設定はそろっていますか？</summary>
+    <div class="ans"><b>そろっていません</b>。Stage の検証でエラーが出た後は、ユーザーが<b>データを直すか動作をする</b>（例えば前の Stage に戻って情報を入れる、ケースを閉じる）ことができるよう開発者が設定しなければならず、システムはこの道を自動では用意しません。</div></details>
+  <details class="quiz"><summary>6. 「会員の割引コード」のフィールドは、ドロップダウンの一覧から正しいコードを選ぶだけに限られています。この要件はコントロールで解決すべきですか、業務ロジックの検証で解決すべきですか？</summary>
+    <div class="ans"><b>コントロール（ドロップダウンの一覧）</b>で解決すれば十分です。これは「許される値の範囲に限る」に当たり、コントロールで満たせるので、業務ロジックの検証をさらに加える必要はありません。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Validating data against business logic v8"</b> ですが、このルート（System Architect v8）の表で対応するのは <b>44. Challenge "Validating data"</b>（42、43 の 2 つのモジュールをまとめて試す）です。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder Extended v7、System Architect v8。</li>
+    <li><b>ルートの次の項目</b>：<a href="43.Validating-data-in-Dev-Studio.ja.html">43. Module "Validating data in Dev Studio"</a>（1 Topic、20 min、今回まとめて作成）、続いて <a href="44.Validating-data.ja.html">44. Challenge "Validating data"</a>（1 Task、15 min）：このページの 1.1 / 1.2 / 1.4 の 3 つの節が、あの問題のそれぞれ 1 つの操作に当たり、その 1.1 では「必須」と「検証の条件」の 2 つの層を分けて説明しています。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="09.Capturing-and-presenting-data.ja.html#t1-2">09. Capturing and presenting data の 1.2</a>（Field Type は、このモジュールの「コントロールで足りるか」の土台）、
+      <a href="34.Skipping-a-Process-or-a-Stage.ja.html">34. Skipping a Process or a Stage</a>（Condition Builder の「フィールド + 比較演算子 + 値」の形。このモジュールの検証の条件も同じものを使う）、
+      <a href="41.Creating-and-setting-application-variables.ja.html">41. Creating and setting application variables</a>（同じく Condition Builder を使い、比べる相手が Configuration setting に変わる）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このページを読み終えたら、次のモジュール <a href="43.Validating-data-in-Dev-Studio.ja.html">43. Validating data in Dev Studio</a> を見ましょう：App Studio で設定できる業務ロジックの検証は「フィールドを定数 1 つと比べる」といったかんたんな判断しかできず、より複雑な場面（形の一致、条件による検証のルールの切り替えなど）では Dev Studio に行って Validate Rule を使う必要があります。それがこの 2 つのモジュールの自然な役割分担です。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Validating data against business logic」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

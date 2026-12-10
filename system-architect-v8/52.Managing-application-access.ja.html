@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Managing application access</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Managing application access</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="52.Managing-application-access.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Application access</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ペルソナと Role：業務の像 vs タスクの権限</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Role ごとに既定の画面がある</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 RBAC と 2 つの前提</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 アクセスロールとアクセスグループ</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 複数の Role がぶつかるとき：いちばんゆるいものを取る</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Access control</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 2 つの入口：Persona access の画面 vs Access Manager</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 裏にある 2 種類のレコード：ARO と Access Deny</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 Persona access の画面</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Access Manager</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 Production level：0 から 5</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Managing application access</h1>
+  <div class="cn">アプリケーションへのアクセスを管理する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">約 25 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Security</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="51.Application-security.ja.html">51 モジュール</a>は認可を RBAC、ABAC、CBAC の 3 種類に分けました。このモジュールは <b>RBAC（ロールにもとづくアクセス制御）</b>を Pega でどう実現するかだけを扱います：ユーザーは <b>Operator ID</b> で入り、<b>Access Group</b> で一組の <b>Access Role</b> を受け取り、各 Role はケースの種類ごとに「開ける、変えられる、レポートを実行できる……」というスイッチの組を持っています。スイッチを切りかえる場所は、App Studio の <b>Persona access の画面</b>と Dev Studio の <b>Access Manager</b> の 2 つの入口です。<a href="53.Managing-application-access-through-Personas.ja.html">53 番の Challenge</a> では、前者の入口で 4 つのスイッチを切りかえます。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>アプリケーションへのユーザーのアクセスを管理するうえで、アクセスグループがどんな役割をはたすかを説明できる。</li>
+    <li>Persona access の画面と Access Manager を使って、Pega アプリケーションのロールにもとづくセキュリティを管理できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/managing-application-access/v7/in/96211" target="_blank">Module: Managing application access (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Application access</td><td><a href="https://academy.pega.com/topic/application-access/v6/in/96211/73731" target="_blank">Topic: Application access (v6)</a></td><td>10 min</td></tr>
+    <tr><td>2. Access control</td><td><a href="https://academy.pega.com/topic/access-control/v5/in/96211/73731" target="_blank">Topic: Access control (v5)</a></td><td>10 min</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>ひとことでいうと：<b>Operator ID は認証を受け持つ。アクセスグループがアクセスロールをぶら下げて認可を受け持つ。各 Role はクラスごとに 1 つの ARO にスイッチを記録する。Access Deny はもう 1 つの鍵。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Operator ID（ユーザー、1.3）</div>
+      <div class="d">ログインの資格情報で、<b>認証</b>を受け持ちます。各オペレーターは 1 つ以上のアクセスグループに属します。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">アクセスグループ（1.4）＝ App Studio のペルソナ / ロール</div>
+      <div class="d">権限のまとまりで、あるアプリケーションを指し、1 つ以上のアクセスロールを参照します。複数の Role がぶつかるときは<b>いちばんゆるい</b>ものを取ります（1.5）。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">アクセスロール（1.4）</div>
+      <div class="d">職務でユーザーを分けます（User、Manager……）。クラス（ケースタイプ）ごとに権限の組を持ちます。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Access of Role to Object（ARO）· Access Deny（2.2）</div>
+      <div class="d">ARO：この Role がこのクラスに Open / Modify / Delete / Run reports……できるか。値は 0 から 5 か、Access When の条件（2.5）。Access Deny：明示的な拒否で、ARO より優先されます。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>03 モジュールとのつながり</b>
+    <a href="03.Inviting-users-to-an-application.ja.html#t1-7">03 の 1.7</a> は「ペルソナは外側、Role は中身」と言い、補足の枠には「ペルソナは Dev Studio ではアクセスグループに、Role はアクセスロールにあたる」とも書きました。このモジュールは、その補足の枠を本文として広げたものです：原文ははっきり、<b>Dev Studio のアクセスグループは App Studio でユーザーに割り当てるロールにあたる</b>と言っています。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    2 つの Topic にはそれぞれ 2、3 枚のインタラクティブな図（+ アイコンをクリック、縦線をドラッグ）があって取得できないので、Pega Platform の一般的な動きから紫の枠を 3 か所補いました：<b>補足 1</b>（1.2）healthcare の例のいくつかのロールとそれぞれの既定の画面。<b>補足 2</b>（1.3）Operator ID のレコードで認証にかかわる項目。<b>補足 3</b>（2.3 / 2.4）Persona access の画面と Access Manager の画面の構成。2.3 の入口とチェックボックスは、53 番の Challenge で取得した公式ドキュメント Configuring access options for a Persona で確かめて本文に書きました。画面のレイアウトはまだ<b>スクリーンショットで確かめる予定</b>です。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Application access <span class="en">アプリケーションへのアクセス</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Application access / The role-based access control model / Access Roles and Access Groups
+    <a href="https://academy.pega.com/topic/application-access/v6/in/96211/73731" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ペルソナと Role：業務の像 vs タスクの権限</h3>
+  <div class="two">
+    <div class="card"><h4>ペルソナ</h4><p><b>業務の成果</b>の面から、ユーザーとアプリケーションの関係を定めます：「この種類の人は何を達成するためにアプリケーションに来るのか」。</p></div>
+    <div class="card"><h4>Role ロール</h4><p><b>具体的なタスク</b>の面から、ユーザーがアプリケーションとどうやり取りするかを定めます。Role は、ユーザーがアプリケーションで<b>何ができ、何ができないか</b>を決めます。ユーザーをある Role に割り当ててはじめて、その人はケースの処理で自分の仕事ができます。</p></div>
+  </div>
+  <p>原ページの例：医療のアプリケーションでは、<b>患者と医師</b>はまったく違うことをします。2 者に違う Role を定めることで、ユーザーごとに正しい画面が見え、使うべき機能が使えます。</p>
+
+  <h3 id="t1-2">1.2 Role ごとに既定の画面がある</h3>
+  <p>各 Role には<b>既定の Channel interface</b> があり、ユーザーがログインした後にどの画面を見るかを決めます。Channel interface は<b>ユーザーインターフェース</b>とも呼ばれます。Role に結びつけられる Channel は 2 種類です：</p>
+  <ul>
+    <li><b>Studio Channel</b>：App Studio、Admin Studio、Dev Studio（開発や管理の人向け）。</li>
+    <li><b>Channel interface</b>：Work Portal、または Doctor Portal のようなアプリケーション専用の Channel（業務のユーザー向け）。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：healthcare の例のロール（原ページは + アイコンをクリックするインタラクティブな図）</b>
+    Pega Platform の一般的なやり方では、この種類のアプリケーションにはふつう少なくとも 3 種類のロールがあります：<b>患者</b>（既定でセルフサービスのポータルに入り、自分の依頼を見る・出すことだけができる）、<b>医師</b>（既定で Doctor Portal に入り、自分に割り当てられたケースを処理する）、<b>管理者 / 開発者</b>（既定で App Studio か Dev Studio に入る）。同じ人がログインした後にどの画面に着くかは、その人の Role が既定でどの Channel に結びついているかで決まります。具体的な例は Academy の原図を正としてください。
+  </div>
+  <div class="box tip">
+    <b>03 モジュールとのつながり</b>
+    <a href="03.Inviting-users-to-an-application.ja.html#t1-2">03 の 1.2</a> では、ペルソナが「ユーザーにどの Channel が見えるか」を決めると扱いました。ここで言っているのは、同じことの下の層です：画面は実は Role にぶら下がっていて、ペルソナは後ろにある Role を通して既定の画面を受け取ります。
+  </div>
+
+  <h3 id="t1-3">1.3 RBAC と 2 つの前提</h3>
+  <p>アプリケーションとデータのセキュリティは、顧客の離反、データの漏えい、法的・金銭的な罰則にかかわります。ユーザーがどの機能を使えるかを制御するのが、よくあるセキュリティの要件を満たす方法で、これが <b>RBAC</b> です：それにふさわしい認可と権限を持つロールを定めることで、アクセスを設定します。原文の注意：アクセス制御を設定するのはセキュリティの一面にすぎず、セキュリティのやり方の全体は <a href="51.Application-security.ja.html#t1-4">51 の Security Checklist</a> を見てください。</p>
+  <p>アクセス制御は 2 つのことにもとづき、Pega ではそれぞれ違うレコードが受け持ちます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:34%">何をするか</th><th>どのレコードが受け持つか</th></tr>
+    <tr><td><b>認証</b></td><td>ユーザーの身元を確かめ、アプリケーションへのアクセスが許されているかを確かめる</td><td><b>Operator ID</b> のレコード</td></tr>
+    <tr><td><b>認可</b></td><td>ユーザーがどのデータを見られ、どの動作を実行できるかを決める</td><td><b>Access Group</b> のレコードと<b>アプリケーション</b>のレコード</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 2：Operator ID のレコードで認証にかかわる項目（原ページは + アイコンをクリックするインタラクティブな図）</b>
+    一般的な動きでは、Operator ID のレコードでアクセスにかかわるのはおもに次のものです：ユーザーの識別子（ふつうはメールアドレス）とパスワード（認証に使う）。属する 1 つ以上の <b>Access Group</b> で、そのうち 1 つが既定（ログインした後にまずどのアプリケーションに入り、どの権限の組を使うか）。組織、部門、ユニットなどの組織の情報。1 つめが認証を受け持ち、2 つめがユーザーを認可につなぎます。Academy の原図を正としてください。
+  </div>
+
+  <h3 id="t1-4">1.4 アクセスロールとアクセスグループ</h3>
+  <div class="two">
+    <div class="card">
+      <h4>アクセスロール</h4>
+      <p><b>職務</b>でユーザーを分けます。各アクセスロールは、あるユーザーのまとまりがケースを作成・処理するためにアプリケーションとどうやり取りするかを表します。例：購買申請のアプリケーションでは、<b>どのユーザーも</b>申請を出せますが、承認できるのは<b>マネージャーだけ</b>です。アクセスロールごとに、あるクラスのインスタンスに対してどの動作ができるか、たとえばどの種類のケースを作成・変更できるかを設定します。</p>
+    </div>
+    <div class="card">
+      <h4>アクセスグループ</h4>
+      <p>システムの中の<b>権限のまとまり</b>です。各アクセスグループは<b>1 つ以上の</b>アクセスロールを参照します。1 つのグループが複数の Role を参照できるのは、<b>モジュール化</b>したセキュリティの設計をすすめるためです：細かい Role を組み合わせて複雑な要件を作ります。同じアプリケーションを指すアクセスグループを複数作って、違う段階のアクセス制御を実現できます。</p>
+    </div>
+  </div>
+  <p><b>対応関係</b>：原文によると、Dev Studio のアクセスグループは、開発者が App Studio でユーザーに割り当てるロールにあたります。だから App Studio でユーザーにペルソナを選ぶのは、本質的にはその人を 1 つのアクセスグループに入れることです。</p>
+  <p style="color:var(--muted);font-size:14px">原ページの最後の図は、管理者のアクセスグループと、ユーザーのアクセスグループのレコードの違い（参照する Role、使える Studio / Portal が違う）を比べていますが、図の中身は取得できません。</p>
+
+  <h3 id="t1-5">1.5 複数の Role がぶつかるとき：いちばんゆるいものを取る</h3>
+  <p>あるアクセスグループが参照するいくつかの Role の設定がぶつかるとき、Pega Platform はぶつかっているすべての Role の中から<b>いちばんゆるい（most permissive）</b>設定を取ります。</p>
+  <div class="flow">
+    <div class="st alt"><div class="name">User アクセスロール</div><div class="who">休暇の申請</div><ul><li>approve を禁止</li><li>submit を禁止</li></ul></div>
+    <div class="arrow">＋</div>
+    <div class="st process"><div class="name">Manager アクセスロール</div><div class="who">休暇の申請</div><ul><li>approve を許可</li><li>submit を許可</li></ul></div>
+    <div class="arrow">＝</div>
+    <div class="st res"><div class="name">Manager アクセスグループのメンバー</div><div class="who">2 つの Role の両方を参照</div><ul><li><b>approve も submit もできる</b></li></ul></div>
+  </div>
+  <div class="box">
+    <b>注意：権限を「しぼりたい」とき、この決まりのせいでむだ骨になる</b>
+    いちばんゆるいものを取るので、ある Role である動作をオフにしても、同じアクセスグループに<b>それを許すもう 1 つの Role</b> があれば、ユーザーはやはりそれができます。53 番の Challenge で Users ペルソナの New Vendor への権限をオフにした後、user@gogoroad で実際にログインして確かめるのは、ほかの Role がそれを開けていないことを確かめるためです。本当に「どうあっても許さない」なら、2.2 の Access Deny を使います。
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ペルソナと Role は、それぞれどの面からユーザーを定めますか？</summary>
+    <div class="ans">ペルソナは<b>業務の成果</b>からユーザーとアプリケーションの関係を定めます。Role は<b>具体的なタスク</b>からユーザーがどうやり取りするかを定め、何ができ何ができないかを決めます。</div></details>
+  <details class="quiz"><summary>Q2. ユーザーがログインした後に Work Portal を見るか App Studio を見るかは、何で決まりますか？</summary>
+    <div class="ans">その人の <b>Role が既定で結びついている Channel interface</b> で決まります。Role には Studio Channel（App / Admin / Dev Studio）か業務の Channel（Work Portal、Doctor Portal など）を結びつけられます。</div></details>
+  <details class="quiz"><summary>Q3. 認証と認可は、それぞれどのレコードが受け持ちますか？</summary>
+    <div class="ans">認証は <b>Operator ID</b> のレコード、認可は <b>Access Group</b> のレコードと<b>アプリケーション</b>のレコードです。</div></details>
+  <details class="quiz"><summary>Q4. Pega が 1 つのアクセスグループに複数のアクセスロールを参照させているのはなぜですか？</summary>
+    <div class="ans"><b>モジュール化</b>したセキュリティの設計のためです：組み合わせごとに大きな Role を別々に作るのではなく、細かい Role を組み合わせて複雑な要件を作ります。</div></details>
+  <details class="quiz"><summary>Q5. あるアクセスグループが User と Manager の 2 つの Role を参照していて、前者は承認を禁止し、後者は許可しています。このグループのメンバーは承認できますか？</summary>
+    <div class="ans"><b>できます</b>。ぶつかるときは、ぶつかっているすべての Role の中で<b>いちばんゆるい</b>設定を取ります。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Access control <span class="en">アクセス制御</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Access control for a Case Type / Persona access landing page / Access Manager / Access control and system type
+    <a href="https://academy.pega.com/topic/access-control/v5/in/96211/73731" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 2 つの入口：Persona access の画面 vs Access Manager</h3>
+  <p>Pega はセキュリティのレコードの設定を簡単にする画面を 2 つ用意していて、どちらもあるアクセスグループに結びついたアクセスロールに権限を設定するものです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">App Studio：User management / Persona access の画面</th><th>Dev Studio：Access Manager</th></tr>
+    <tr><td><b>入口</b></td><td>App Studio のナビゲーションのバー <b>Users › User management</b> で、ペルソナを 1 つ選ぶ</td><td>Dev Studio の上の <b>Configure › Org &amp; Security › Access Manager</b></td></tr>
+    <tr><td><b>いつ使うか</b></td><td><b>使えるならこちらを優先する</b>（原文のすすめ）</td><td>App Studio では渡せない権限、たとえば <b>ケースのインスタンスの削除</b></td></tr>
+    <tr><td><b>操作の対象</b></td><td>ペルソナ（後ろにあるのはアクセスグループ）</td><td>アクセスグループ / アクセスロール</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページはここで、左右にドラッグする比較の図で 2 つの画面を見せていますが、図の中身は取得できません。2.3 / 2.4 の補足の枠を参照してください。</p>
+
+  <h3 id="t2-2">2.2 裏にある 2 種類のレコード：ARO と Access Deny</h3>
+  <p>ケースタイプのアクセス制御は 2 種類のレコードで管理し、どちらも Persona access の画面か Access Manager から編集できます：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Access of Role to Object（ARO）</h4>
+      <p>あるアクセスグループのメンバーに、<b>あるクラスのインスタンス</b>への権限を指定します。ARO を <b>No Access</b> にすれば拒否です。53 番で取得した公式ドキュメントは、そのスイッチを並べています：<b>Open / Modify / Delete instances</b>、<b>Run reports</b>、<b>Execute activities</b>、そして開発者向けの <b>Open / Modify / Delete rules</b>。各スイッチには production level（2.5）か Access When のルールの名前を入れます。</p>
+    </div>
+    <div class="card">
+      <h4>Access Deny</h4>
+      <p><b>ARO より優先して</b>、アクセスを明示的に拒否するのに使い、法規制やポリシーが<b>はっきり拒否を求める</b>場面で使います。ARO がすでに No Access でも、Access Deny はもう 1 層の安全をくわえます。</p>
+    </div>
+  </div>
+  <ul>
+    <li><b>システムのレベルでも拒否できる。</b>原文の Tip：あるクラスへの拒否は、各 Pega のインスタンスがシステムのレベルで定めた権限によることもあります。ARO と Access Deny のくわしいことは上級の話題です。</li>
+    <li><b>ベストプラクティス。</b>Persona access の画面か Access Manager が使えるなら、ARO / Access Deny のルールのフォームを直接変えないようにします。App Studio で設定すれば、アプリケーションを最新に保ちやすくなります。</li>
+  </ul>
+  <div class="box tip">
+    <b>1.5 の「いちばんゆるい」とここの Access Deny はどう組み合わさるか</b>
+    ARO どうしはいちばんゆるいものを取るので、ある ARO を No Access にするだけでは、同じグループのもう 1 つの Role の ARO に開けられてしまうことがあります。Access Deny は ARO より優先されるので、ちょうどこの穴をふさぎます：それが「許さない」と言えば許されません。
+  </div>
+
+  <h3 id="t2-3">2.3 Persona access の画面</h3>
+  <p>入口（原文）：App Studio のナビゲーションのバーで <b>Users › User management</b> をクリックし、編集したいペルソナを選びます。53 番の Challenge で取得した公式ドキュメント <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-access-options-persona.html" target="_blank">Configuring access options for a Persona</a> が、その後の手順を全部書いています：</p>
+  <ol>
+    <li><b>Personas</b> タブでペルソナを 1 つ選びます。</li>
+    <li><b>Access</b> タブで、設定する対象を選びます：<b>Case types</b>、<b>Data objects</b>、<b>Configuration sets</b>。</li>
+    <li>対象の行で <b>Configure access</b> をクリックし、出てきたウィンドウで渡したい動作に印を入れて、Save します。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">チェックボックス</th><th>何を許すか</th><th style="width:28%">注意</th></tr>
+    <tr><td><b>Open</b></td><td>ケースを開いて見る</td><td>ケースタイプにだけある</td></tr>
+    <tr><td><b>Run reports</b></td><td>実行時にまとめの一覧を作る。たとえばこのケースタイプの未完了のケースの一覧</td><td>—</td></tr>
+    <tr><td><b>Modify</b></td><td>実行時に変える。たとえばケースの情報を更新する、data object のプロパティの値を変える</td><td>ケースを変えるには Open にも印が必要</td></tr>
+    <tr><td><b>View audit history</b></td><td>ケースの処理のあいだの値の変化を見る</td><td><b>今の workpool のすべてのケースタイプに影響する</b></td></tr>
+    <tr><td><b>Delete</b></td><td>data object を削除する</td><td>Data object にだけある</td></tr>
+  </table>
+  </div>
+  <p>Access Control Policy を設定していると、それが Access タブの選択より<b>優先されます</b>。ドキュメントにはもう 1 つ前提があります：先にペルソナにケースタイプへのアクセスを開けておく（Granting Personas access to Channels and pages）必要があり、そうしてはじめて Access タブにそのケースタイプが並びます。</p>
+  <div class="box extra">
+    <b>補足 3：Persona access の画面と Access Manager はどんな見た目か（原ページは + アイコンをクリックするインタラクティブな図、スクリーンショットで確かめる予定）</b>
+    一般的な動きでは：Persona access の画面の Access タブは表で、1 行に 1 つのケースタイプがあり、このペルソナが今許されている動作を示し、行の最後が Configure access のリンクです。Access Manager には <b>Work &amp; Process</b>（ケースタイプごとに実行時の権限を設定する）などいくつかのタブがあり、上でアクセスグループを選び、表にはケースタイプごとに 1 行あって、広げると動作ごとに見られ、セルはアイコンで Full Access / No Access / Conditional を表します。53 番で取得したドキュメント Viewing authorizations for Case Type items in all Access Groups で、Work &amp; Process タブ、アクセスグループのドロップダウンに All Access Groups の選択肢があること、Export authorizations で PDF に書き出せることが確かめられました。ケースタイプを管理するには、ログインしている人のアクセスグループが SecurityAdministrator のようなロールを持っている必要があります。
+  </div>
+
+  <h3 id="t2-4">2.4 Access Manager</h3>
+  <p>入口（原文）：Dev Studio の上の <b>Configure › Org &amp; Security › Access Manager</b>。Persona access の画面と同じ ARO / Access Deny のレコードを編集しますが、できることがもっと多いです：</p>
+  <ul>
+    <li><b>ケースのインスタンスを削除する</b>権限はここでしか渡せません（2.1）。</li>
+    <li>アクセスグループごとに見ることも、All Access Groups を選んで、あるケースタイプへのすべてのグループの権限を横に並べて比べること（見るだけで変えられない）もできます。</li>
+    <li>すべての認可の PDF を書き出せ、セキュリティチームに審査してもらうのに便利です（<a href="51.Application-security.ja.html#t1-1">51 の 1.1</a> の「本番の前に IT のセキュリティチームが審査する」にあたる）。</li>
+  </ul>
+
+  <h3 id="t2-5">2.5 Production level：0 から 5</h3>
+  <p>オンプレミス（on-premises）のシステムでは、管理者が環境ごとにユーザーのアクセス権を決められます。<b>Production level</b> はその環境の用途を示し、どの種類の変更を許すかを制御します。開発のときはデバッグしやすいように権限をゆるめにし、本番環境は厳しくします。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">値</th><th>意味</th></tr>
+    <tr><td><b>5</b></td><td>Production system 本番</td></tr>
+    <tr><td><b>4</b></td><td>Staging system ステージング</td></tr>
+    <tr><td><b>3</b></td><td>Quality assurance system テスト</td></tr>
+    <tr><td><b>2</b></td><td>Development system 開発</td></tr>
+    <tr><td><b>1</b></td><td>Sandbox system サンドボックス</td></tr>
+    <tr><td><b>0</b></td><td>Deny the action 拒否</td></tr>
+  </table>
+  </div>
+  <p><b>決まり</b>：No Access 以外では、ARO の<b>アクセス制御の値 ≥ システムの production level</b> のときだけ許されます。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Authors の「削除」を 2 にする</div><div class="who">ARO のレコードを直接変える</div><ul><li>意味：開発とそれ以下の環境で許す</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">開発のシステム（level 2）で</div><div class="who">2 ≥ 2</div><ul><li>Access Manager は <b>Full Access</b> と表示</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">本番のシステム（level 5）に移す</div><div class="who">2 &lt; 5</div><ul><li>Access Manager は <b>No Access</b> と表示</li></ul></div>
+  </div>
+  <p>よいところは：アプリケーションを開発、テスト、本番のあいだで移すときに、<b>権限を設定し直さなくてよい</b>ことです。同じ ARO が環境ごとに自動で違うふるまいをします。</p>
+  <div class="box">
+    <b>注意：Access Manager は 0 か 5 しか書かない</b>
+    Access Manager でアクセス制御を変えると、Pega は ARO / Access Deny に <b>0</b>（拒否）か <b>5</b>（すべての環境で許す）しか書きません。1 から 4 のような「ある環境でだけ許す」値にしたいなら、<b>レコードを直接開いて</b>変える必要があります。Access Manager に表示されるのは、今のシステムでの実際の効果です。
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Persona access の画面と Access Manager はそれぞれどこにありますか？ 原文はどちらを優先するようすすめていますか？</summary>
+    <div class="ans">Persona access の画面：App Studio › Users › User management でペルソナを選ぶ。Access Manager：Dev Studio › Configure › Org &amp; Security › Access Manager。使えるなら <b>Persona access の画面を優先</b>します。</div></details>
+  <details class="quiz"><summary>Q2. Access Manager でしか渡せない権限は何ですか？</summary>
+    <div class="ans"><b>ケースのインスタンスの削除</b>です。Persona access の画面の Delete のチェックボックスは data object にしかありません。</div></details>
+  <details class="quiz"><summary>Q3. ARO を No Access にすればもう拒否なのに、なぜ Access Deny も必要なのですか？</summary>
+    <div class="ans">Access Deny は <b>ARO より優先して</b>明示的に拒否し、法規制やポリシーが求めるはっきりした拒否を満たし、もう 1 層の安全をくわえます。複数の Role の ARO はいちばんゆるいものを取るので、No Access 1 つだけでは別の Role に開けられることがありますが、Access Deny はそうなりません。</div></details>
+  <details class="quiz"><summary>Q4. ARO のある動作の値が 3 です。この動作は QA のシステムと本番のシステムでそれぞれ許されますか？</summary>
+    <div class="ans">QA のシステムは level 3：3 ≥ 3 で<b>許されます</b>。本番のシステムは level 5：3 &lt; 5 で<b>許されません</b>。</div></details>
+  <details class="quiz"><summary>Q5. Access Manager で、ある権限を「開発環境でだけ許す」にできますか？</summary>
+    <div class="ans"><b>できません</b>。Access Manager は 0 か 5 しか書きません。1 から 4 にするには、ARO（か Access Deny）のレコードを直接開いて値を変えます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Persona</td><td>ペルソナ</td><td>業務の成果からユーザーを定める。App Studio の概念で、後ろにあるのはアクセスグループ。</td></tr>
+    <tr><td>Role / Access Role</td><td>ロール / アクセスロール</td><td>具体的なタスクからユーザーが何ができるかを定める。職務で分け、クラスごとに権限の組を持つ。</td></tr>
+    <tr><td>Access Group</td><td>アクセスグループ</td><td>権限のまとまりで、アプリケーションを指し、1 つ以上のアクセスロールを参照する。App Studio でユーザーに割り当てるロールにあたる。</td></tr>
+    <tr><td>Operator ID</td><td>オペレーター ID</td><td>ユーザーのレコードで、認証を受け持つ。</td></tr>
+    <tr><td>Channel interface</td><td>チャネルのインターフェース / ユーザーインターフェース</td><td>Role の既定のログイン後の画面：Studio かポータル。</td></tr>
+    <tr><td>RBAC</td><td>ロールにもとづくアクセス制御</td><td>このモジュールの内容のすべて。Access Group / Role / ARO で実現する。</td></tr>
+    <tr><td>Most permissive</td><td>いちばんゆるいものを取る決まり</td><td>複数の Role がぶつかるとき、いちばんゆるい設定を取る。</td></tr>
+    <tr><td>User management · Persona access landing page</td><td>ユーザー管理 · ペルソナのアクセスの画面</td><td>App Studio › Users › User management でペルソナを選んで権限を設定する。こちらを優先する。</td></tr>
+    <tr><td>Access Manager</td><td>アクセスマネージャー</td><td>Dev Studio › Configure › Org &amp; Security。ケースを削除する権限を渡せる。</td></tr>
+    <tr><td>Access of Role to Object（ARO）</td><td>オブジェクトへのロールのアクセス</td><td>ある Role があるクラスに持つ Open / Modify / Delete / Run reports などのスイッチ。</td></tr>
+    <tr><td>Access Deny</td><td>アクセスの拒否</td><td>ARO より優先される明示的な拒否で、もう 1 層の安全。</td></tr>
+    <tr><td>Open · Modify · Run reports · View audit history</td><td>開く · 変える · レポートを実行する · 監査の履歴を見る</td><td>Persona access の画面の Configure access のウィンドウにあるケースタイプの 4 つのチェックボックス（53 番はこれ）。</td></tr>
+    <tr><td>Production level</td><td>本番のレベル</td><td>1 サンドボックス … 5 本番、0 拒否。ARO の値 ≥ システムのレベルのときだけ許す。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>アクセスグループ vs アクセスロール</h4><p>Group は「ひとまとめ」で、アプリケーションを指し、いくつかの Role を入れています。Role は「1 つの職務」で、クラスごとに権限のスイッチを持ちます。ユーザーに渡すのは Group で、権限が書かれているのは Role です。</p></div>
+    <div class="card"><h4>Persona access の画面 vs Access Manager</h4><p>同じレコードへの 2 つの入口。前者は App Studio にあり優先して使うが、ケースを削除する権限は渡せない。後者は Dev Studio にありもっと広いが、0 か 5 しか書かない。</p></div>
+    <div class="card"><h4>ARO の No Access vs Access Deny</h4><p>どちらも「許さない」。前者は同じグループのもう 1 つの Role のゆるい ARO に上書きされる（いちばんゆるいものを取る決まり）。後者は ARO より優先され、許さないと言えば許されない。</p></div>
+    <div class="card"><h4>値 5 vs 値 2</h4><p>5 = すべての環境で許す（Access Manager でスイッチをオンにすると書かれるのが 5）。2 = 開発とサンドボックスでだけ許し、テスト、ステージング、本番に移すと自動で許されなくなる。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は場面を<b>保険会社の保険金請求のシステム</b>に変えて作った問題です。まず自分で答えてから答えを開いてください。</p>
+  <details class="quiz"><summary>1. 査定の担当者はログインしたら請求のポータルにそのまま入り、IT の同僚はログインしたら Dev Studio に入るべきです。これは何で決まりますか？</summary>
+    <div class="ans">それぞれの <b>Role が既定で結びついている Channel interface</b> で決まります：査定の担当者の Role は請求のポータルに、IT の Role は Dev Studio に結びついています。</div></details>
+  <details class="quiz"><summary>2. 査定の主任は、査定の担当者のすべての仕事をしながら、高額の支払いも承認できる必要があります。いちばんモジュール化した設定のしかたは何ですか？</summary>
+    <div class="ans">主任のためにアクセスグループを 1 つ作り、「査定の担当者」の Role と「承認」の Role を<b>両方とも参照させ</b>ます。2 つをまとめた大きな Role を作るのではありません。</div></details>
+  <details class="quiz"><summary>3. 前の問題の主任のグループで、「査定の担当者」の Role は支払いの承認を禁止し、「承認」の Role は許可しています。主任は承認できますか？</summary>
+    <div class="ans"><b>できます</b>。ぶつかるときは<b>いちばんゆるい</b>設定を取ります。</div></details>
+  <details class="quiz"><summary>4. 業務の要件は「外部委託の査定の担当者には、どの請求の監査の履歴も見せない」です。App Studio でどう設定しますか？ 何に注意しますか？</summary>
+    <div class="ans">Users › User management › 外部委託のペルソナを選ぶ › Access タブ › Case types › 請求のケースタイプの行で Configure access をクリック › <b>View audit history</b> の印を外す › Save。注意：この選択は<b>今の workpool のすべてのケースタイプに影響</b>し、請求の 1 つだけではありません。</div></details>
+  <details class="quiz"><summary>5. 監督官庁の決まりは「誰も、完了した請求を削除してはならない」で、将来誰かがうっかりある Role に削除の権限を開けても防ぐ必要があります。何を使いますか？</summary>
+    <div class="ans"><b>Access Deny</b> です：明示的に拒否し、ARO より優先され、いちばんゆるいものを取る決まりの影響を受けません。</div></details>
+  <details class="quiz"><summary>6. 開発者がデバッグしやすいように開発環境では請求のケースを削除でき、本番では自動で削除できないようにしたいが、移すたびに権限を変えたくありません。どう設定しますか？</summary>
+    <div class="ans">対応する <b>ARO のレコード</b>を直接開き、削除を <b>2</b>（開発のシステム）にします。開発環境は 2 ≥ 2 で許され、本番は 2 &lt; 5 で許されません。Access Manager は 0 か 5 しか書けないので、これはできません。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されるおすすめの Challenge は <b>"Managing application access v7"</b> ですが、このルート（System Architect v8）の表で対応するのは <b><a href="53.Managing-application-access-through-Personas.ja.html">53. "Managing application access through Personas"</a></b> です。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>ルートの前の項目</b>：<a href="51.Application-security.ja.html">51. Module "Application security"</a>（今回一緒に作成）。このページはその 3.3 の RBAC を広げたものです。</li>
+    <li><b>ルートの次の項目</b>：<a href="53.Managing-application-access-through-Personas.ja.html">53. Challenge "Managing application access through Personas"</a>（今回一緒に作成）：このページの 2.3 の Persona access の画面で、Users ペルソナの New Vendor への 4 つのチェックボックスをすべて外します。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="03.Inviting-users-to-an-application.ja.html#t1-7">03 の 1.6 / 1.7</a>（ユーザーの招待、ペルソナと Role。このページの 1.1 / 1.4 の出発点）、
+      <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-5">36 の 2.5</a>（ステージからペルソナを外す：それは「このステージを誰が処理するか」で、このページの「開けるかどうか」ではないので、2 つを混ぜないように）、
+      <a href="41.Creating-and-setting-application-variables.ja.html#t1-5">41 の 1.5</a>（Configuration settings の既定の RBAC：Administrators / Users / Managers の 3 つのアクセスグループ）。</li>
+      <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="55.Configuring-Portal-content.ja.html#t3-4">55 の 3.4</a>（Dashboard をアクセスグループに共有する = ペルソナに共有する。1.4 のもう 1 つの使いどころ）、<a href="56.Creating-a-Constellation-Portal.ja.html#t1-2">56 の 1.2</a>（2.3 の 4 つのチェックボックスのもう 1 つの組み合わせ：Run reports と View audit history だけを開ける）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    53 をやる前に、頭の中でこのつながりをたどってみましょう：<b>user@gogoroad → Access Group（= Users ペルソナ）→ Access Role → New Vendor のクラスの ARO → Open / Modify / Run reports / View audit history</b>。App Studio で印を外すと、変わるのはつながりの最後にあるその ARO です。さらに落とし穴を 2 つ覚えておきます：いちばんゆるいものを取る決まりで変更がむだになることがある、View audit history は workpool 全体に影響する。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Managing application access」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

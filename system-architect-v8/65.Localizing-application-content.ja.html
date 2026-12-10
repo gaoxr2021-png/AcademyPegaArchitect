@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Localizing application content</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Localizing application content</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="65.Localizing-application-content.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Localization</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ローカライズがする 3 つのこと</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 翻訳だけではない：TGB の例</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Locale はどう決まるか</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Language pack（翻訳パック）</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Localization のページと流れ</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 確かめる：オペレーターの既定の locale を変える</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ ローカライズできないもの</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li><a href="#t2">2. Design considerations for localization</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 翻訳パックが取りこぼすもの</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 複数の値を持つ属性</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 動的な値</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Paragraph ルール</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ データページを元にしたコントロール</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Localizing application content</h1>
+  <div class="cn">アプリケーションの内容をローカライズする —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>同じアプリケーションをいろいろな国の人に使ってもらうには、画面の文字を翻訳し、通貨、日付、時刻の書き方もそれに合わせて変える必要があります。Pega のやり方は：App Studio の <b>Localization</b> のページで<b>翻訳パック（language pack）</b>を作り、アプリケーションの画面の文字をすべて 1 つの Excel か JSON にまとめ、翻訳者に渡して埋めてもらってから取りこみなおすと、システムがその言語のルールセットを作ります。ユーザーがログインすると、その人の <b>locale</b> にそって対応する言語が自動で使われます。2 つめの Topic は、翻訳パックが<b>自動では拾えない</b>いくつかの種類の文字（ドロップダウンの選択肢、動的な値、長い段落、データページの中の値）を扱い、それらは手で補います。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>翻訳パックの役割と、App Studio の Localization のページでアプリケーションをローカライズする流れを説明する。</li>
+    <li>複数の値を持つ属性、動的な値、paragraph Rule、データページを元にしたコントロールを手でローカライズする方法を理解する。</li>
+    <li>ローカライズが完全で正しいかを確かめる意味と方法を説明する。</li>
+    <li>翻訳パックを作り、編集し、取りこむ。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/localizing-application-content/v7/in/96211" target="_blank">Module: Localizing application content (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Localization</td><td><a href="https://academy.pega.com/topic/localization/v7/in/96211/73691" target="_blank">Topic: Localization (v7)</a>（動画が 1 本あり、文字起こしをもとに整理）</td><td>15 min</td></tr>
+    <tr><td>1.4 / 1.5 の補足の根拠</td><td>66 番のコレクションにある <a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-translation-package.html" target="_blank">Creating a language package in Constellation</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/importing-translation-package-constellation.html" target="_blank">Importing a language package in Constellation</a></td><td>—</td></tr>
+    <tr><td>2. Design considerations for localization</td><td><a href="https://academy.pega.com/topic/design-considerations-localization/v5/in/96211/73691" target="_blank">Topic: Design considerations for localization (v5)</a></td><td>10 min</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy でオンライン受験が必要）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <div class="flow">
+    <div class="st"><div class="name">① 翻訳パックを作る</div><div class="who">App Studio › Settings › Localization</div><ul><li>言語を選び、GenAI の事前翻訳も選べる</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② ダウンロード、翻訳</div><div class="who">Excel か JSON</div><ul><li>翻訳者が Translated string の列を埋める</li><li>取りこぼしを手で補う（Topic 2）</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">③ まとめて取りこむ</div><div class="who">.zip</div><ul><li>システムがその言語のルールセットを作る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 確かめる</div><div class="who">Dev Studio</div><ul><li>オペレーターの既定の locale を変える</li><li>ログインしなおして画面を見る</li></ul></div>
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページの Topic 1 の動画には完全な文字起こしがあり、このページはそれをもとに整理しました（1.2）。プラットフォームの標準の動きから補ったのは 1 か所だけで、紫の枠で示しています：2.4 の、原ページの「縦線をドラッグして英語とスペイン語の説明文を比べる」インタラクティブな図です。1.4 / 1.5 の Localization のページのボタン名は 66 番のコレクションの公式ドキュメントによるもので、原文の根拠に数えます。各 Topic の最後の "Check your knowledge" のインタラクティブな問題は取得できないため、このページでは各節 5 問の確認テストで代えています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+  <div class="box">
+    <b>注意：モジュールのページがすすめる Challenge とルートの表がちがう</b>
+    モジュールのページに書かれたセットの練習は "Localizing a UI form v7" ですが、SA v8 のルートの次の項目で、しかもルート全体の<b>最後の項目</b>は <a href="66.Localizing-application-content-Challenge.ja.html">66 Challenge "Localizing application content"</a>（このモジュールと同じ名前で、ファイル名には -Challenge が付く）です。ルートのページのリンクを正とします。66 番では New Vendor の Create のフォームの 4 つのフィールドをスペイン語に翻訳します。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Localization <span class="en">ローカライズ</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Locale / Language packs / Localization Process / Verifying your localization / Localization limitations · 原ページの形式：本文 + 動画 1 本（文字起こしあり）
+    <a href="https://academy.pega.com/topic/localization/v7/in/96211/73691" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ローカライズがする 3 つのこと</h3>
+  <p>ローカライズによって、ユーザーは自分の慣れた言語で仕事ができ、使い心地がよくなり、製品を理解しやすくなります。業務も言葉の壁をこえて新しい市場に入れます。ローカライズはアプリケーションを特定の言語や地域に合わせるもので、次の 3 つのことをします：</p>
+  <ol>
+    <li><b>文字を翻訳する</b>。</li>
+    <li>通貨の記号やカレンダーの設定など、<b>地域に関係する部品を変換する</b>。</li>
+    <li>必要なら、画面を<b>右から左（RTL）</b>の文字の向きに合わせる。</li>
+  </ol>
+
+  <h3 id="t1-2">1.2 翻訳だけではない：TGB の例</h3>
+  <p>原ページの動画は多国籍企業の TGB を例にしています：ボストン（アメリカ）、エドモントン（カナダ）、アカプルコ（メキシコ）、フィレンツェ（イタリア）、イスタンブール（トルコ）、東京（日本）にオフィスがあり、会社のポータルは少なくとも 6 つの言語（英語、フランス語、スペイン語、イタリア語、トルコ語、日本語）に対応する必要があります。でも言語はちがいの最初の層にすぎません：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">ちがい</th><th>例</th></tr>
+    <tr><td><b>通貨の書き方</b></td><td>6 ドル 50 セント：アメリカでは USD6.50、イタリアでは USD6,50（小数点がカンマ）、ユーロにすると EUR5,98。</td></tr>
+    <tr><td><b>日付の形式</b></td><td>アメリカは「月/日/年」（5/13/2017、ミドルエンディアン）。世界の多くの地域は「日/月/年」（13/5/2017、リトルエンディアン）。中国、日本、韓国などは「年/月/日」（2017/5/14、ビッグエンディアン）。</td></tr>
+    <tr><td><b>時刻</b></td><td>時差がいくつもある。アメリカ、メキシコ、カナダは 12 時間制で、ほかの地域は多くが 24 時間制。</td></tr>
+  </table>
+  </div>
+  <p>ローカライズとは、地域ごとにアプリケーションの見た目をカスタマイズすることで、Pega はそのための機能とウィザードを用意しています。</p>
+
+  <h3 id="t1-3">1.3 ★ Locale はどう決まるか</h3>
+  <p>ユーザーの <b>locale</b> は、そのアプリケーションがどの言語の設定を使うかを決めます。Pega の判断の順番：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① ブラウザーの locale</div><div class="who">出発点</div><ul><li>まず今のブラウザーで選ばれた locale を見る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② オペレーターのプロファイルの locale</div><div class="who">優先</div><ul><li>オペレーターのプロファイルが別の locale を指定していれば、それを使う</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ さらに上書きできる</div><div class="who">—</div><ul><li>locale の設定はさらに上書きできる</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">最後のよりどころ</div><div class="who">対応するルールセットがない</div><ul><li>アプリケーションにこの locale のルールセットがない → 既定の言語の<b>英語</b>で示す</li></ul></div>
+  </div>
+  <p>ほかのポイント：</p>
+  <ul>
+    <li>日付と時刻の形式は <b>Unicode</b> の標準を使います。夏時間への対応はシステムの Java 仮想マシンのバージョンによります。</li>
+    <li>Pega と PegaRULES のデータベースは <b>UTF-8</b> か <b>UTF-16</b> に対応します。<b>UTF-8 でインストールしたら、あとから UTF-16 を有効にはできません</b>。</li>
+    <li>Microsoft Windows の <b>IME（インプットメソッドエディター）</b>に対応していて、ふつうのキーボードで簡体字中国語、繁体字中国語、日本語、韓国語を入力できます。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Language pack（翻訳パック）</h3>
+  <p><b>Language pack</b>（<b>translation pack</b>、翻訳パックとも言う）には 2 つの意味があり、まぎらわしいです：</p>
+  <div class="two">
+    <div class="card"><h4>Pega が用意する language pack</h4><p>特定の言語のルールセットのまとまりで、field value Rule によってポータルの<b>ボタン、ヒント、ラベル</b>（どのアプリケーションにもある共通の文字）を翻訳済みで提供する。Localization のページで取りこむ。</p></div>
+    <div class="card"><h4>あなたが作る翻訳パック</h4><p><b>あなたのアプリケーションのすべての文字</b>を 1 つの <b>JSON</b> か <b>Microsoft Excel</b> のファイルにまとめ、翻訳者が扱いやすくする。翻訳が終わったら取りこみ、あなたのアプリケーションのその言語の版を作る。66 番でするのはこちら。</p></div>
+  </div>
+  <ul>
+    <li>アプリケーションに生成 AI の機能があるときは、機械翻訳で<b>事前翻訳</b>でき（66 番のコレクションのドキュメントにあるチェックボックスの名前は <b>Localize with GenAI</b>）、設計の早い段階で製品が別の言語でどう見えるかを確かめられます。</li>
+    <li><b>バージョンを合わせる</b>：翻訳パックはアプリケーションの<b>バージョン</b>と <b>UI アーキテクチャ</b>に合っている必要があります。例：8.8 の Constellation のアプリケーションは、8.6 の翻訳パックにも、8.8 の Section-based（従来の UI）のアプリケーションの翻訳パックにも対応しません。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 Localization のページと流れ</h3>
+  <p>ローカライズの流れ：翻訳パックを作る → アプリケーションに取りこむ → 画面に翻訳されていない要素が 1 つもないことを確かめる。</p>
+  <ul>
+    <li>App Studio の <b>Settings</b> メニューに <b>Localization</b> のページがあり、アプリケーションの各言語の版を管理します。66 番のドキュメント：Language packs タブで <b>Create</b> をクリックして翻訳パックを作ります。ある言語の行の Status の列の <b>More</b> のアイコンに <b>Import language pack</b> があります。</li>
+    <li><b>App Studio と、あなたが作ったユーザーのポータルはどちらもローカライズに対応します</b>。<b>Dev Studio は完全には対応しておらず</b>、翻訳されていない内容を示すことがあります。だから確かめるときはポータルで見て、Dev Studio では見ないようにします。</li>
+  </ul>
+
+  <h3 id="t1-6">1.6 ★ 確かめる：オペレーターの既定の locale を変える</h3>
+  <ol>
+    <li><b>Dev Studio</b> で、今のオペレーターのレコードの<b>既定の locale</b> を目的の言語に変えます。</li>
+    <li>locale を効かせるには、<b>ログアウトしてログインしなおす</b>必要があるかもしれません（原ページの Tip）。</li>
+    <li>アプリケーションを実行し、すべての<b>ラベル、メモ、説明、メッセージ、メール</b>が翻訳されているか確かめます。</li>
+    <li>漏れがあれば：翻訳パックに戻って補い、取りこみなおして、もう 1 度確かめます。</li>
+  </ol>
+  <p>すべての言語のルールセットを取りこんでテストし終えたら、<b>Pega がユーザーの locale にそって対応するルールセットを自動で選びます</b>。ほかに何かする必要はありません。</p>
+
+  <h3 id="t1-7">1.7 ★ ローカライズできないもの</h3>
+  <p>ローカライズできる文字：ビューやポータルなどのユーザーの画面の部品に出てくる<b>ラベル、見出し、ヒント（tooltip）、説明</b>です。Constellation のアプリケーションでは、次のいくつかの種類はローカライズ<b>できません</b>：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:40%">ローカライズできない</th><th>覚え方</th></tr>
+    <tr><td><b>Decision table と decision tree</b></td><td>これらは業務のロジックで、画面の文字ではない（<a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33</a> で作った）</td></tr>
+    <tr><td><b>Case Status</b></td><td>ステータスの値はデータ（Work Status、<a href="64.Using-Insights.ja.html">64</a> ではこれでグループ分けした）で、ラベルではない</td></tr>
+    <tr><td><b>表の中のラジオボタンとドロップダウンのコントロール</b></td><td>「表の中の」に注意。フォームのドロップダウンはできるが、データページを元にしたものは手で加える必要がある（2.5）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. ローカライズがする 3 つのことは何ですか？</summary>
+    <div class="ans"><b>文字を翻訳する</b>。<b>地域に関係する部品を変換する</b>（通貨の記号、カレンダー）。必要なら<b>右から左</b>の文字の向きに合わせる。</div></details>
+  <details class="quiz"><summary>Q2. ブラウザーは英語、オペレーターのプロファイルでは日本語が設定されています。ユーザーにはどの言語が見えますか？ アプリケーションに日本語のルールセットがなかったら？</summary>
+    <div class="ans">オペレーターのプロファイルの locale が優先され、<b>日本語</b>が見えます。日本語のルールセットがなければ、既定の言語の<b>英語</b>が示されます。</div></details>
+  <details class="quiz"><summary>Q3. '25 の Constellation のアプリケーションに '24.2 の language pack を取りこめますか？</summary>
+    <div class="ans">取りこめません。翻訳パックはアプリケーションの<b>バージョン</b>と <b>UI アーキテクチャ</b>に合っている必要があります。</div></details>
+  <details class="quiz"><summary>Q4. Dev Studio で翻訳の結果を見たら、多くのところがまだ英語でした。翻訳が効いていないと言い切れますか？</summary>
+    <div class="ans">言い切れません。<b>Dev Studio はローカライズに完全には対応していません</b>。オペレーターの既定の locale を変え、ログアウトしてログインしなおしてから、<b>App Studio かポータル</b> で見るべきです。</div></details>
+  <details class="quiz"><summary>Q5. Constellation のアプリケーションでローカライズできない 3 種類のものは何ですか？</summary>
+    <div class="ans"><b>Decision table / tree</b>、<b>Case Status</b>、<b>表の中のラジオボタンとドロップダウンのコントロール</b>です。</div></details>
+</section>
+
+<section class="topic" id="t2">
+  <h2>2. Design considerations for localization <span class="en">ローカライズの設計で考えること</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Properties with more than one value / Dynamic values / Paragraph Rules for text / Controls sourced from Data Pages
+    <a href="https://academy.pega.com/topic/design-considerations-localization/v5/in/96211/73691" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 翻訳パックが取りこぼすもの</h3>
+  <p>よく設計された Pega のアプリケーションは、ちがう言語を話すユーザーに対応でき、アメリカ英語の習慣ではなくその言語の習慣で並べかえる文字（たとえば顧客の名前）にも対応できます。翻訳パックを作るとき、Pega は UI のルールで使われている文字列を見つけます。けれども 4 種類の文字は<b>自動ではパックに入らないか、入っても別に扱う必要があります</b>：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">種類</th><th style="width:36%">問題</th><th>どう補うか</th></tr>
+    <tr><td>複数の値を持つ属性（picklist など）</td><td>翻訳パックを作るときに<b>省かれる</b></td><td>Dev Studio でローカライズのファイルを手で編集する（2.2）</td></tr>
+    <tr><td>動的な値</td><td>文の中にプレースホルダーがある</td><td><b>pyMessages</b> ルールの中の文をローカライズする（2.3）</td></tr>
+    <tr><td>Paragraph ルール</td><td>ステップの説明などの長い段落は手で翻訳する必要がある</td><td>paragraph\translated フォルダーの中のファイルを変える（2.4）</td></tr>
+    <tr><td>データページを元にしたラジオボタン / ドロップダウン</td><td>パックを作るときデータページが空</td><td>Localization のページの <b>Additional text</b> タブで手で入れる（2.5）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-2">2.2 複数の値を持つ属性</h3>
+  <p>ローカライズのチームがすべての属性にふれられるようにし、画面に漏れがないようにします。翻訳パックを作るとき、システムは picklist に関連づけられた属性のような、<b>複数の値を持つローカルな属性を省きます</b>。<b>Dev Studio</b> でそれらのローカライズのファイルを編集すれば、手で翻訳パックに加えられます。</p>
+
+  <h3 id="t2-3">2.3 動的な値</h3>
+  <p>アプリケーションは、顧客がログインしたあとにその人の名前を示すなど、<b>動的な値</b>で文の中のプレースホルダーを置きかえることがあります。例：ようこそのページの <code>Good morning, {@P .userName}!</code> で、<code>{@P .userName}</code> が動的な値です。こうした文をローカライズするとは、それらの文を管理する <b>pyMessages</b> ルールの中身をローカライズすることです。</p>
+  <p style="color:var(--muted);font-size:14px">ポイント：翻訳者は文全体を翻訳し（たとえば「おはようございます、{@P .userName} さん！」）、プレースホルダーはそのまま残して、実行時に名前が入ります。言語によって名前の位置がちがうことがあるので、「Good morning」だけを訳すのではなく、文全体を訳します。</p>
+
+  <h3 id="t2-4">2.4 Paragraph ルール</h3>
+  <p><b>Paragraph Rule</b> は内容をくり返し使えるようにします：フォームの説明、著作権の表示、プライバシーの案内がその例です。<b>64 文字をこえる</b>段落は、ひな形の内容としてまるごと保ち、アプリケーションの中で何度も使えます。</p>
+  <ul>
+    <li><b>ステップの説明</b>を入れた Paragraph ルールは<b>手で翻訳する必要があり</b>、訳文は対応する翻訳のルールセットに保存されます。</li>
+    <li>翻訳の ZIP パックには <b>paragraph\base</b> のファイルがあり、paragraph Rule の原文の出どころです。<b>paragraph\translated</b> フォルダーの中のファイルで訳文を変えます。プレーンテキストのエディターで開き、<code>&lt;p&gt;</code> タグの中の文字を置きかえられます。</li>
+    <li>翻訳済みの段落を入れた圧縮フォルダーをアップロードし、locale を変えて、アプリケーションを実行して結果を見ます。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足：原ページの比較の図</b>
+    原ページは「縦線をドラッグする」比較の図です：同じフォームの上にある説明文が、左は英語、右はスペイン語になっていますが、画像は取得できません。本文の説明によると、この説明文が 1 つの Paragraph ルールで、翻訳したあとアプリケーションのいろいろなところでくり返し使えます。
+  </div>
+  <div class="box tip">
+    <b>15 とのつながり</b>
+    ステップの説明は <a href="15.User-guidance.ja.html">15 User guidance</a>（13 の 3.4 の Instructions のドロップダウン）から来ています。説明を書くとき、ビューに直接書くのではなく Paragraph ルールを使えば、ローカライズのときに翻訳の入口が 1 つにまとまります。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ データページを元にしたコントロール</h3>
+  <p>Constellation では、データページで中身を入れるラジオボタンとドロップダウンのコントロールの文字は、翻訳パックに<b>自動では入りません</b>：<b>翻訳パックを作るときデータページは空</b>で、システムにはその中にどんな値があるかが見えないからです。そこで手で加えます：</p>
+  <ol>
+    <li>App Studio › Settings › Localization › <b>Additional text</b> タブ。</li>
+    <li>コントロールに対応するデータページを見つけてそのレコードを編集し、ローカライズする値を<b>1 行に 1 つずつ</b>入れます。</li>
+    <li>翻訳パックを作りなおして取りこみます。</li>
+  </ol>
+  <p>原ページの例：自動車ローンのアプリケーションの Vehicle type のドロップダウンには car、van、truck、motorcycle の 4 つの値があり、<code>D_AutoLoanList</code> のデータページから来ています。Additional text タブでそのレコードを編集し、4 つの値を 1 行ずつ入れます。このデータページがどのビューからも参照されていなければ、そのローカライズのルールを手で作る必要があります（ドキュメント Creating localization Rules manually）。</p>
+  <div class="box tip">
+    <b>48 とのつながり</b>
+    「パックを作るときデータページが空」は、<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t1-2">48 の 1.2</a> で説明した<b>必要になったときに読みこむ</b>しくみの直接の結果です：データページは使われたときにだけデータを取りに行くので、パックを作るときにだれも使っていなければ空のままです。
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 翻訳パックを作ったあと、Priority という picklist の選択肢がパックに入っていません。なぜですか？ どう補いますか？</summary>
+    <div class="ans">システムは picklist のような<b>複数の値を持つ属性を省く</b>からです。<b>Dev Studio</b> でそのローカライズのファイルを編集し、手で翻訳パックに加えます。</div></details>
+  <details class="quiz"><summary>Q2. ようこその言葉 "Good morning, {@P .userName}!" を日本語に訳すには、どのルールを変えますか？</summary>
+    <div class="ans"><b>pyMessages</b> ルールです。文全体を訳し、プレースホルダー {@P .userName} は残します。</div></details>
+  <details class="quiz"><summary>Q3. 翻訳の ZIP パックで、paragraph Rule の原文と訳文はそれぞれどこにありますか？</summary>
+    <div class="ans">原文は <b>paragraph\base</b> にあり、訳文は <b>paragraph\translated</b> フォルダーの中のファイルを変えます（&lt;p&gt; タグの中の文字を置きかえる）。</div></details>
+  <details class="quiz"><summary>Q4. データページを元にしたドロップダウンの選択肢は、なぜ自動で翻訳パックに入らないのですか？</summary>
+    <div class="ans">翻訳パックを作るとき <b>データページが空</b>で（必要になったときに読みこむので、だれも使っていない）、システムにはどんな値があるかが見えないからです。</div></details>
+  <details class="quiz"><summary>Q5. データページを元にしたコントロールの値は、どこで手で補いますか？</summary>
+    <div class="ans">App Studio › Settings › Localization › <b>Additional text</b> タブで、対応するデータページのレコードを編集し、1 行に 1 つずつ値を入れ、翻訳パックを作りなおして取りこみます。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Localization</td><td>ローカライズ</td><td>文字を翻訳し、地域の部品を変換し、RTL に合わせる。</td></tr>
+    <tr><td>Locale</td><td>ロケール</td><td>ユーザーの言語の設定を決める。ブラウザー → オペレーターのプロファイル → 上書き。</td></tr>
+    <tr><td>Language pack / translation pack</td><td>翻訳パック</td><td>Pega が用意する共通の文字のルールセット、またはあなたのアプリケーションの文字の Excel / JSON のパック。</td></tr>
+    <tr><td>Localization landing page</td><td>Localization のページ</td><td>App Studio › Settings › Localization。Language packs / Additional text タブ。</td></tr>
+    <tr><td>Localize with GenAI</td><td>GenAI でローカライズ</td><td>翻訳パックを作るときに選べる機械の事前翻訳。</td></tr>
+    <tr><td>RTL (right-to-left)</td><td>右から左</td><td>アラビア語などの文字の向き。</td></tr>
+    <tr><td>UTF-8 / UTF-16</td><td>—</td><td>対応する文字セット。UTF-8 でインストールしたら UTF-16 には変えられない。</td></tr>
+    <tr><td>IME</td><td>インプットメソッドエディター</td><td>ふつうのキーボードで中国語、日本語、韓国語の文字を入力する。</td></tr>
+    <tr><td>Default locale (operator)</td><td>既定のロケール</td><td>ローカライズを確かめるとき、Dev Studio のオペレーターのレコードで変える。</td></tr>
+    <tr><td>Dynamic value / pyMessages</td><td>動的な値</td><td>文の中のプレースホルダー。pyMessages の中の文全体をローカライズする。</td></tr>
+    <tr><td>Paragraph Rule</td><td>段落のルール</td><td>くり返し使える長い文字。paragraph\base が原文、paragraph\translated が訳文。</td></tr>
+    <tr><td>Additional text</td><td>追加の文字のタブ</td><td>データページを元にしたコントロールの値を手で補う。</td></tr>
+  </table>
+  </div>
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Pega の language pack vs あなたの翻訳パック</h4><p>Pega のもの：<b>共通の文字</b>（ボタン、ヒント）で、できあがったルールセットを取りこむだけ。あなたのもの：<b>あなたのアプリケーションの文字</b>で、Excel / JSON を作り、翻訳してから取りこむ。</p></div>
+    <div class="card"><h4>ブラウザーの locale vs オペレーターの locale</h4><p>ブラウザーのものは出発点。オペレーターのプロファイルで別のものが設定されていれば、<b>オペレーターのほうが優先</b>。だから確かめるときはオペレーターの既定の locale を変える。</p></div>
+    <div class="card"><h4>Dev Studio vs ポータルで翻訳を見る</h4><p>Dev Studio はローカライズに<b>完全には対応しておらず</b>、英語が出る。確かめるときは App Studio か <b>Portal</b> で見る。</p></div>
+    <div class="card"><h4>フォームのドロップダウン vs 表の中のドロップダウン</h4><p>フォームのドロップダウンはローカライズ<b>できる</b>（データページを元にしたものは手で補う）。<b>表の中</b>のラジオボタンとドロップダウンは Constellation ではローカライズ<b>できない</b>。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy でオンライン受験が必要です。ここでは「フランスに広げる経費精算のアプリケーション」で全部の知識をつなぎます。</p>
+  <details class="quiz"><summary>1. 経費精算のアプリケーションをフランスの社員に使ってもらうとき、翻訳のほかに何に気をつけますか？</summary>
+    <div class="ans">通貨の書き方（小数点がカンマ）、日付の形式（日/月/年）、時刻（24 時間制）、時差です。ローカライズには<b>文字の翻訳</b>と<b>地域の部品の変換</b>がふくまれます。</div></details>
+  <details class="quiz"><summary>2. フランス語の翻訳パックはどこで作りますか？ 翻訳者にどんな形式で渡せますか？</summary>
+    <div class="ans">App Studio › <b>Settings › Localization</b> › Language packs タブ › Create で、フランス語を選びます。<b>Excel</b> か <b>JSON</b> でダウンロードします。</div></details>
+  <details class="quiz"><summary>3. アプリケーションで GenAI が有効で、設計の早い段階でフランス語の画面の見た目を確かめたい。どうしますか？</summary>
+    <div class="ans">翻訳パックを作るとき <b>Localize with GenAI</b> にチェックを入れ、機械翻訳で事前翻訳します。</div></details>
+  <details class="quiz"><summary>4. 取りこんだあとも、経費の種類のドロップダウン（D_ExpenseTypes のデータページから来る）が英語のままです。なぜですか？ どうしますか？</summary>
+    <div class="ans">パックを作るときデータページが空で、選択肢がパックに入らなかったからです。Localization › <b>Additional text</b> タブで D_ExpenseTypes のレコードを編集し、1 行に 1 つずつ値を入れ、作りなおして取りこみます。</div></details>
+  <details class="quiz"><summary>5. 経費の承認の決定表の中のルールの説明や、ケースのステータス「Pending-Approval」はフランス語に訳せますか？</summary>
+    <div class="ans">Constellation では<b>どちらもできません</b>：Decision table と Case Status はローカライズできません。</div></details>
+  <details class="quiz"><summary>6. フランス語の翻訳が完全かどうかは、どう確かめますか？</summary>
+    <div class="ans"><b>Dev Studio</b> でオペレーターの<b>既定の locale</b> をフランス語に変え、<b>ログアウトしてログインしなおし</b>、ポータルでラベル、メモ、説明、メッセージ、メールを確かめます。漏れがあれば翻訳パックに補い、取りこみなおして、もう 1 度確かめます。</div></details>
+  <details class="quiz"><summary>7. 経費精算のフォームの上に 200 字の記入の説明があり、いくつものフォームで使っています。翻訳しやすくするにはどう整理しますか？</summary>
+    <div class="ans"><b>Paragraph Rule</b>（64 文字をこえるくり返し使える段落）にして、翻訳パックの <b>paragraph\translated</b> のファイルで 1 度だけ訳し、各所でくり返し使います。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge をやる：<a href="66.Localizing-application-content-Challenge.ja.html">66. Localizing application content</a></b>（1 Task、30 min、ルートの最後の項目）。スペイン語の翻訳パックを作り（1.4 / 1.5）、Excel で 4 つのフィールドを埋め、まとめて取りこみ、オペレーターの既定の locale を es_US に変えます（1.6）。</li>
+    <li><b>モジュールのページがすすめる Challenge</b>："Localizing a UI form v7"。ルートのページのリンクを正とします（概要の黄色の枠を参照）。</li>
+    <li><b>ルートの前の項目</b>：<a href="64.Using-Insights.ja.html">64. Challenge "Using Insights"</a>。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="15.User-guidance.ja.html">15</a>（ステップの説明、2.4 の Paragraph ルール）、
+      <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t1-2">48 の 1.2</a>（必要になったときに読みこむ、2.5 の理由）、
+      <a href="13.Application-user-interface-design.ja.html#t5-2">13 の 5.2</a>（Picklist、2.2 の複数の値を持つ属性）、
+      <a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6</a>（オペレーターとユーザーの管理、1.6 で変えるのはオペレーターのレコード）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて locale の判断の順番を描き、翻訳パックの 2 つの形式とバージョンを合わせる条件を言い、さらに「翻訳パックが取りこぼす 4 種類」と「Constellation でローカライズできない 3 種類」を挙げましょう。それから 66 に進みましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Localizing application content」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

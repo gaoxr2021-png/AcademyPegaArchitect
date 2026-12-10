@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Decision tables and Decision trees</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Decision tables and Decision trees</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="33.Using-Decision-tables-and-Decision-trees.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Task</li>
+    <li><a href="#t1">1. Use Decision tables and Decision trees</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 登录并看清 Service Case Type 现状</a></li>
+    <li class="lvl2"><a href="#t1-2">★ 1.2 读懂两张验收表：平表翻译成树</a></li>
+    <li class="lvl2"><a href="#t1-3">★ 1.3 Dev Studio：建决策树</a></li>
+    <li class="lvl2"><a href="#t1-4">★ 1.4 Dev Studio：用 Declare Expression 把树接到 Tow cost</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 App Studio：On-time performance 下拉字段</a></li>
+    <li class="lvl2"><a href="#t1-6">★ 1.6 App Studio：Service credit 的自定义决策表</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 App Studio：Invoice total 表达式</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 App Studio：更新 View 与 Field Group 可见性</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.10 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Using Decision tables and Decision trees</h1>
+  <div class="cn">用决策树算拖车费、用决策表算准时折扣 —— 中文学习页（Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 45 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 26 到 32 这一段的<b>唯一动手题</b>，也是整条路线里<b>第一次要求你在 Dev Studio 里建 Rule</b>。六个步骤里前两步在 Dev Studio（建决策树、建 Declare Expression），后四步在 App Studio（建三个字段、改一个 View）。做完之后 GoGoRoad 的 Service Case Type 会有一条自动运转的计算链：<b>里程 + 车型 → 拖车费 → 准时折扣 → 发票总额</b>，用户改任何一个输入，三个金额同时重算。</p>
+
+  <div class="box tip">
+    <b>本页的写法：为走马观花看过 26 到 32 的读者准备</b>
+    每个操作小节的"涉及的概念"会把做这一步<b>必须懂的那一个概念</b>讲透，不只给链接。带 ★ 的四节是判分和理解上最关键的：<b>1.2（验收表把树写成了平表，要自己翻译成嵌套结构，行序还不能错）、1.3（决策树表单三列怎么填）、1.4（为什么这一步必须在 Dev Studio、Declare Expression 是什么）、1.6（决策表的 Return 格子里可以写表达式）</b>。其余步骤是 12 / 14 号做过的字段和 View 操作，照着点就行。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>GoGoRoad 的干系人要改进<b>拖车服务的定价</b>。服务商的拖车成本在涨，为了既照顾服务商又照顾客户，GoGoRoad 引入两样东西：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 分档拖车费</div><div class="who">按里程 + 车型定价</div><ul><li>里程三档（> 20 / > 10 / > 0 miles）</li><li>车型三种（Sedan / Crossover / Truck）</li><li>九种组合九个价，用<b>决策树</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">② 准时折扣</div><div class="who">服务商迟到就减免</div><ul><li>按迟到分钟数分三档</li><li>折扣 = 拖车费 × 5% / 10% / 25%</li><li>用<b>决策表</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ 发票总额</div><div class="who">一条算式收口</div><ul><li>服务费 + 拖车费 − 折扣</li><li>用<b>表达式</b></li></ul></div>
+  </div>
+  <p>你的任务：在 <b>Service Case Type</b> 的 <b>Identify services performed</b> 这一步把拖车费的计算自动化，然后把折扣和总额一起算出来，显示在 <b>Calculate invoice total</b> 那一步的 View 上。</p>
+
+  <h3>哪一步在哪个 Studio</h3>
+  <p>这是本 Challenge 和之前所有 Challenge 最大的不同：<b>要切换 Studio</b>。先看清楚，免得在 App Studio 里找决策树找半天。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:44%">要做的事</th><th style="width:18%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>建决策树 <code>Towing cost calculation tree</code></td><td><b>Dev Studio</b></td><td>App Studio 建不了决策树</td></tr>
+    <tr><td>2</td><td>建 Declare Expression，让 <code>Tow cost</code> = 树的结果</td><td><b>Dev Studio</b></td><td>App Studio 的计算字段只能引用决策表、表达式、函数，接不上决策树</td></tr>
+    <tr><td>3</td><td>建 Picklist 字段 <code>On-time performance</code></td><td>App Studio</td><td>12 号做过</td></tr>
+    <tr><td>4</td><td>建 Currency 计算字段 <code>Service credit</code>，用自定义决策表</td><td>App Studio</td><td>31 讲的 App Studio 自建决策表</td></tr>
+    <tr><td>5</td><td>建 Currency 计算字段 <code>Invoice total</code>，用表达式</td><td>App Studio</td><td>12 号做过</td></tr>
+    <tr><td>6</td><td>改 <code>Calculate invoice total</code> 的 View，加三个字段，设 Field Group 可见条件</td><td>App Studio</td><td>14 号做过</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动实例，初始化最多 5 分钟。实例里 GoGoRoad 的 <b>Service Case Type</b> 已经存在，带 Identify services performed 和 Calculate invoice total 两个 Step，<b>Miles、Vehicle type、Tow vehicle、Tow cost、Services total 这些字段也已经在</b>，你只建验收表点名的三个新字段。登录后默认进 App Studio，切 Dev Studio 用右上角的 Studio 切换菜单（<a href="01.Low-code-defined.html#t4-5">01 的 4.5</a>）。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>用决策表和决策树实现复杂决策逻辑。</li>
+    <li>设计 Declare Expression，把决策树的结果接到计算属性上。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th></tr>
+    <tr><td>0. 概览与验收标准</td><td><a href="https://academy.pega.com/challenge/using-decision-tables-and-decision-trees/v2/in/96211" target="_blank">Challenge: Using Decision tables and Decision trees (v2)</a> 的 Scenario、Acceptance criteria、Directions</td></tr>
+    <tr><td>1. 全部操作</td><td>Journey map 链接的 <a href="https://docs.pega.com/category/using-decision-tables-and-decision-trees" target="_blank">官方文档合集「Using decision tables and decision trees」</a>（10 篇）</td></tr>
+    <tr><td>1.3 决策树</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-decision-trees.html" target="_blank">Creating decision trees</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/decision-tree-decision-tab-basic.html" target="_blank">Completing the Decision tab (Basic format)</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/decision-tree-configuration-tab.html" target="_blank">Controlling output and actions for decision trees</a></td></tr>
+    <tr><td>1.4 Declare Expression</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-declare-expression-rules.html" target="_blank">Creating Declare Expression Rules</a></td></tr>
+    <tr><td>1.6 App Studio 决策表</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/calculating-values-decision-tables.html" target="_blank">Calculating values with decision tables in App Studio</a></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">合集里另外五篇（Using Declare Expressions、Authoring decision tables in App Studio、Creating decision tables、Configuring additional options for a decision table、Completing the Table tab）是 Dev Studio 建决策表的内容，本 Challenge 的决策表在 App Studio 建，没有抓。</p>
+
+  <h3>验收标准：先记住这两张表和四条字段要求</h3>
+  <p>Academy 按<b>Rule 名称、字段名、字段类型、表里的值、表达式文本</b>判分。英文一律原样保留。</p>
+
+  <h4>表一：决策树 <code>Towing cost calculation tree</code>（关联 Service Case Type）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Miles &gt;</th><th style="width:30%">Vehicle type =</th><th>Return</th></tr>
+    <tr><td rowspan="3"><code>20</code></td><td><code>Sedan</code></td><td><code>200</code></td></tr>
+    <tr><td><code>Crossover</code></td><td><code>225</code></td></tr>
+    <tr><td><code>Truck</code></td><td><code>250</code></td></tr>
+    <tr><td rowspan="3"><code>10</code></td><td><code>Sedan</code></td><td><code>150</code></td></tr>
+    <tr><td><code>Crossover</code></td><td><code>160</code></td></tr>
+    <tr><td><code>Truck</code></td><td><code>170</code></td></tr>
+    <tr><td rowspan="3"><code>0</code></td><td><code>Sedan</code></td><td><code>120</code></td></tr>
+    <tr><td><code>Crossover</code></td><td><code>130</code></td></tr>
+    <tr><td><code>Truck</code></td><td><code>140</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面是九行平表，本页用 rowspan 把里程合并了，好看出"三档里程各含三种车型"的嵌套结构。表头的 <b>&gt;</b> 和 <b>=</b> 是运算符，1.2 详解。</p>
+
+  <h4>表二：<code>Service credit</code> 字段的自定义决策表</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:44%">On-time performance</th><th>Return</th></tr>
+    <tr><td><code>Up to 15 minutes late</code></td><td><code>.TowCost * .05</code></td></tr>
+    <tr><td><code>Up to 30 minutes late</code></td><td><code>.TowCost * .1</code></td></tr>
+    <tr><td><code>More than 30 minutes late</code></td><td><code>.TowCost * .25</code></td></tr>
+    <tr><td style="color:var(--muted)">Otherwise</td><td><code>0</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Return 列是<b>表达式</b>不是常量，<code>.TowCost</code> 是 Tow cost 字段的属性标识。Picklist 的第四个选项 On time 没有单独一行，落进 Otherwise。</p>
+
+  <h4>四条字段与 View 要求</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">对象</th><th style="width:22%">类型</th><th>要求</th></tr>
+    <tr><td>字段 <code>Tow cost</code>（已存在）</td><td>Currency</td><td>是一条 <b>Declare Expression 的 Target property</b>，值来自 <code>Towing cost calculation tree</code> 的结果</td></tr>
+    <tr><td>字段 <code>On-time performance</code></td><td><b>Picklist</b></td><td>四个选项：<code>On time</code>、<code>Up to 15 minutes late</code>、<code>Up to 30 minutes late</code>、<code>More than 30 minutes late</code></td></tr>
+    <tr><td>字段 <code>Service credit</code></td><td><b>Currency</b>，计算字段</td><td>用<b>自定义决策表</b>（表二）算对 Tow cost 的折扣</td></tr>
+    <tr><td>字段 <code>Invoice total</code></td><td><b>Currency</b>，计算字段</td><td>表达式 <code>.ServicesTotal + .TowCost - .ServiceCredit</code></td></tr>
+    <tr><td>Step <code>Calculate invoice total</code> 的 View</td><td>—</td><td>加入 On-time performance、Service credit、Invoice total 三个字段；<b><code>Cost of towing</code> Field Group 只在 <code>Tow vehicle</code> 为 true 时可见</b></td></tr>
+  </table>
+  </div>
+
+  <h3>做完之后的计算链</h3>
+  <div class="flow">
+    <div class="st"><div class="name">Miles · Vehicle type</div><div class="who">用户在 Identify services performed 填</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">决策树</div><div class="who">Towing cost calculation tree</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Tow cost</div><div class="who">Declare Expression 的 Target</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">决策表</div><div class="who">On-time performance 查档 × TowCost</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Service credit</div><div class="who">计算字段</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">Invoice total</div><div class="who">ServicesTotal + TowCost − ServiceCredit</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">橙色是决策 Rule，蓝色是被它们驱动的字段。链条上任何一个输入变化，下游全部自动重算，这就是 1.4 要讲的<b>声明式</b>。</p>
+
+  <div class="box tip">
+    <b>和 31 / 32 的衔接</b>
+    表一是 <a href="32.Decision-tables-and-trees.html#t3-1">32 的 3.1</a> 说的"不同属性、有依赖"：先看里程再看车型，所以用树。表二是 <a href="31.Calculating-fields-using-Decision-tables.html#t1-1">31 的 1.1</a> 说的"同一个属性、多种取值"：只看 On-time performance 一列，所以用表。这道题把两个模块的选择标准各用了一次，做的时候想一下"为什么这个用树那个用表"，比照着填更有收获。
+  </div>
+
+  <div class="box">
+    <b>关于本页标注</b>
+    操作步骤以上面五篇官方文档为依据。文档没写、按 Pega Platform '25 标准行为补的内容进紫色补充框：1.1 实例里已有字段的属性名（要以你实例的 Data Model 为准）、1.3 Apply to 该选哪个 class、1.4 Declare Expression 表单里"Result of decision tree"选项的位置、1.8 Field Group 可见性条件的设置入口（官方合集里没有这篇文档，按 <a href="13.Application-user-interface-design.html#t4-3">13 的 4.3</a> 和 App Studio 实际行为写）。1.2 "把平表翻译成树"是本页整理，原页面没有讲。
+  </div>
+</header>
+
+<!-- ================= 1. Task ================= -->
+<section class="topic" id="t1">
+  <h2>1. Use Decision tables and Decision trees <span class="en">用决策表和决策树</span></h2>
+  <div class="meta">对应 Task 1 · 约 45 分钟 · 原页面小节：Acceptance criteria / Directions（六条）· 涉及模块 27 / 28 / 31 / 32，字段与 View 操作见 12 / 14
+    <a href="https://academy.pega.com/challenge/using-decision-tables-and-decision-trees/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 六条，本页拆成九节：先看现状（1.1），先读懂表（1.2），再按 Directions 顺序做六步（1.3 到 1.8），最后排错（1.9）。<b>建议严格按顺序做</b>：1.4 依赖 1.3 建好的树，1.6 依赖 1.5 建好的下拉，1.7 依赖 1.6 建好的字段，1.8 依赖前面三个字段都在。</p>
+
+  <h3 id="t1-1">1.1 登录并看清 Service Case Type 现状</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Challenge 页点 <span class="kbd">Log In</span>，等实例初始化。用 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进入 App Studio。</li>
+    <li>左侧 <span class="kbd">Case Types</span> › <b>Service</b>，看 Lifecycle：找到 <b>Identify services performed</b> 和 <b>Calculate invoice total</b> 两个 Step 在哪个 Stage。</li>
+    <li>切到 <span class="kbd">Data model</span> 标签，把已有字段记下来：至少有 <b>Miles</b>、<b>Vehicle type</b>、<b>Tow vehicle</b>（Boolean）、<b>Tow cost</b>（Currency）、<b>Services total</b>（Currency）。<b>Tow cost 已经存在</b>，你不是新建它，是给它接一条 Declare Expression。</li>
+    <li>点开 <b>Vehicle type</b> 字段，确认它的选项值就是 <code>Sedan</code> / <code>Crossover</code> / <code>Truck</code>，拼写要和表一一致。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>字段名 vs 属性标识</b>：Data Model 里显示的是带空格的字段名（Tow cost），Rule 和表达式里用的是去空格、首字母大写的属性标识（<code>.TowCost</code>），前面带一个点。验收表的表达式 <code>.ServicesTotal + .TowCost - .ServiceCredit</code> 三个都是属性标识。<a href="12.Designing-the-Data-Model.html#t1-3">12 的 1.3</a> 第一次碰到这件事。</li>
+    <li><b>Service 是子 Case Type</b>：GoGoRoad 里 Assistance Request 是父 Case，Service 是它派生出的子 Case（<a href="02.Defining-a-Case-Lifecycle.html#t1-3">02</a> 的 Create Case Step）。本题所有东西都建在 Service 上，别建到 Assistance Request 上。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充一：实例里已有字段的属性名</b>
+    按 GoGoRoad 练习实例的惯例，Miles 的属性标识是 <code>.Miles</code>，Vehicle type 是 <code>.VehicleType</code>，Tow vehicle 是 <code>.TowVehicle</code>，Services total 是 <code>.ServicesTotal</code>（验收表已确认这个）。<b>以你实例的 Data Model 为准</b>：在 Dev Studio 填条件时用下拉选属性而不要手打，选出来的就是对的。
+  </div>
+
+  <h3 id="t1-2">★ 1.2 读懂两张验收表：平表翻译成树</h3>
+  <p>这一节不动手，但决定了 1.3 能不能一次做对。</p>
+  <h4>表一为什么是"树"，明明画的是"表"</h4>
+  <p>原页面把决策树的内容写成了一张<b>九行三列的平表</b>，表头 <code>Miles &gt;</code>、<code>Vehicle type =</code> 里的 <b>&gt;</b> 和 <b>=</b> 是<b>运算符</b>，不是标题的一部分。读法是：每一行 = "如果 Miles &gt; 某值 <b>且</b> Vehicle type = 某值，返回某价"。九行是 3 × 3 的全部组合。</p>
+  <p>但你要建的是<b>决策树</b>，树不是九行平铺，而是<b>嵌套</b>：先按里程分三枝，每枝下面再按车型分三叶。翻译过来是：</p>
+  <p style="font-family:monospace;font-size:13px;line-height:1.8;background:#f8f9fa;padding:12px 16px;border-radius:8px">if .Miles &gt; 20 → <b>continue</b><br>&nbsp;&nbsp;if .VehicleType = "Sedan" → return 200<br>&nbsp;&nbsp;if .VehicleType = "Crossover" → return 225<br>&nbsp;&nbsp;if .VehicleType = "Truck" → return 250<br>if .Miles &gt; 10 → <b>continue</b><br>&nbsp;&nbsp;if .VehicleType = "Sedan" → return 150<br>&nbsp;&nbsp;if .VehicleType = "Crossover" → return 160<br>&nbsp;&nbsp;if .VehicleType = "Truck" → return 170<br>if .Miles &gt; 0 → <b>continue</b><br>&nbsp;&nbsp;if .VehicleType = "Sedan" → return 120<br>&nbsp;&nbsp;if .VehicleType = "Crossover" → return 130<br>&nbsp;&nbsp;if .VehicleType = "Truck" → return 140<br>otherwise → return 0</p>
+  <h4>行序为什么必须是 20 → 10 → 0</h4>
+  <p>验收表从 20 开始往下写，<b>不是随意的</b>。决策树从上往下求值，第一个为真的枝就进去。如果你把 <code>.Miles &gt; 0</code> 放在最上面，<b>所有正里程都会命中它</b>，25 miles 的 Sedan 会返回 120 而不是 200，下面两枝永远到不了。这正是 <a href="32.Decision-tables-and-trees.html#t4-2">32 的 4.2</a> 讲的冲突：宽条件把严条件"吃掉"。所以<b>严的（&gt; 20）在上，宽的（&gt; 0）在下</b>，照验收表的顺序抄就对。</p>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    验收表一行 = 树的一条路径；表头的运算符要搬进每个条件；行的顺序就是树枝的顺序，从严到宽。
+  </div>
+  <h4>表二怎么读</h4>
+  <p>表二只看<b>一个属性</b> On-time performance，三个值三档折扣，所以用决策表（31 的分界线）。两个细节：</p>
+  <ul>
+    <li><b>Return 是表达式</b>：<code>.TowCost * .05</code> 意思是"拖车费的 5%"。App Studio 的决策表 Return 格子接受表达式，不只接受常量（1.6 会确认）。</li>
+    <li><b>On time 没有行</b>：Picklist 四个值，表里只有三个迟到档。准时的落进 <b>Otherwise → 0</b>，不给折扣。别自己加一行 "On time → 0"，虽然不影响结果，但验收表没有。</li>
+  </ul>
+  <div class="box">
+    <b>为什么表一不能也用决策表</b>
+    表一其实可以写成两列九行的决策表，功能上等价。但题目<b>明确要求</b>用 Decision tree，判分按 Rule 类型查。理解上的理由见 <a href="32.Decision-tables-and-trees.html#t3-1">32 的 3.1</a>：车型判断<b>依赖</b>里程判断先成立，这种"先看这个再看那个"的结构，树表达得更自然。反过来，表二只有一个属性，用树会出现 32 说的"重复条件"。
+  </div>
+
+  <h3 id="t1-3">★ 1.3 Dev Studio：建决策树</h3>
+  <h4>操作步骤（官方文档 Creating decision trees + Completing the Decision tab）</h4>
+  <ol>
+    <li>右上角 Studio 切换菜单选 <b>Dev Studio</b>。</li>
+    <li>顶栏 <span class="kbd">Create</span> › <span class="kbd">Decision</span> › <span class="kbd">Decision Tree</span>。</li>
+    <li><b>Label</b> 填 <code>Towing cost calculation tree</code>（照验收表，含空格）。Identifier 会自动生成 <code>TowingCostCalculationTree</code>，不用改。</li>
+    <li><b>Apply to</b> 选 Service Case Type 的 class（见补充二）。Add to ruleset 保持默认。</li>
+    <li>点 <span class="kbd">Create and open</span>，进入 Rule 表单的 <b>Decision</b> 标签。</li>
+    <li>点默认那一行开始填。第一行：左格选属性 <code>.Miles</code>，运算符 <code>&gt;</code>，右格填 <code>20</code>；<b>then</b> 下拉选 <b>continue</b>。</li>
+    <li>下一行会自动<b>缩进</b>成第一行的子行。填 <code>.VehicleType</code> <code>=</code> <code>Sedan</code>，then 选 <b>return</b>，最后一格填 <code>200</code>。</li>
+    <li>在同一缩进层级<b>加行</b>（选中行后点 Add 图标），填 Crossover → 225、Truck → 250。</li>
+    <li>回到<b>顶层</b>加行（Add 图标加出来的行在哪一层，看它的缩进；不对就用行首的箭头调），填 <code>.Miles &gt; 10</code> → continue，下面三行车型 150 / 160 / 170。</li>
+    <li>再顶层一枝 <code>.Miles &gt; 0</code> → continue，下面 120 / 130 / 140。</li>
+    <li><b>otherwise</b> 行选 <b>Return</b>，Default return value 填 <code>0</code>。</li>
+    <li>工具栏点 <span class="kbd">Show conflicts</span> 确认没有警告图标，再点 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Decision 标签的三列</b>：官方文档叫它们<b>比较（comparison）、动作（action）、下一个值（next value）</b>。比较列写 "属性 运算符 值"，六种运算符 <code>&lt; &gt; = != &gt;= &lt;=</code>；动作列选 <b>Return</b>（这枝到头，右格的值就是结果）、<b>Continue</b>（下一行嵌进这枝，表单上体现为缩进，箭头变成朝下）、或 Call Decision Tree / Table / Map Value（调另一条 Rule，本题不用）；下一个值列在 Return 时填结果，Continue 时不显示。</li>
+    <li><b>Return 一到就停</b>：文档原话 "When a decision tree reaches the return value, the tree stops processing"。所以 25 miles 的 Sedan 在第一枝的第一叶就返回 200，后面全不看。</li>
+    <li><b>Otherwise 必填</b>：所有枝都为假时返回它。文档提醒：Otherwise 留空且没有其他返回值时，系统返回 <b>null</b>，下游 Declare Expression 会拿到空值。本题填 0。</li>
+    <li><b>Show conflicts 不阻止保存</b>：文档说不可达的行不妨碍保存，只是警告图标 + Guardrails 页记录。所以别以为保存成功就等于逻辑对，要主动点一下检查。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充二：Apply to 选哪个 class</b>
+    官方文档只说"选你要建决策树的 class"。GoGoRoad 实例里 Service Case Type 的 class 名形如 <code>GoGoRoad-…-Work-Service</code>（中间一段是应用名缩写，各实例可能不同）。在 Apply to 下拉里输入 <code>Service</code> 搜索，选<b>以 <code>-Work-Service</code> 结尾</b>的那一个，不要选 <code>-Work-AssistanceRequest</code>。这就是 <a href="27.Creating-a-Rule.html#t4-3">27 的 4.3</a> 讲的"类名就是位置"：Work 下面每个 Case Type 一个子类。验收表说"树关联到 Service Case Type"，判的就是这个 Apply to。
+  </div>
+  <div class="box extra">
+    <b>补充三：Vehicle type 的值格要不要加引号</b>
+    Dev Studio 决策树里比较文本值时，常量一般<b>直接填 Sedan 不加引号</b>，表单会按属性类型处理；如果属性是文本且你手打的值带空格，才需要引号。官方文档的例子 "return Reporting Manager" 也是不带引号。填完保存无报错就对；如果 Show conflicts 提示某行"空"，多半是值格没填或属性没选上。
+  </div>
+  <div class="box tip">
+    <b>和 27 的衔接</b>
+    这是你第一次亲手填 <a href="27.Creating-a-Rule.html#t3-2">27 的 3.2</a> 那个 New Record 表单：Rule Type 由 Create › Decision › Decision Tree 决定，Label 你填，Apply to 你选，Ruleset 默认。建好后这条 Rule 的 instance key 大致是 <code>RULE-DECLARE-DECISIONTREE GOGOROAD-…-WORK-SERVICE TOWINGCOSTCALCULATIONTREE #时间戳</code>。
+  </div>
+
+  <h3 id="t1-4">★ 1.4 Dev Studio：用 Declare Expression 把树接到 Tow cost</h3>
+  <h4>操作步骤（官方文档 Creating Declare Expression Rules）</h4>
+  <ol>
+    <li>仍在 Dev Studio。顶栏 <span class="kbd">Create</span> › <span class="kbd">Decision</span> › <span class="kbd">Declare Expression</span>。</li>
+    <li><b>Apply to</b> 先选 Service 的 class（同 1.3 补充二）。文档的 Note：先选 class，Target Property 下拉就只列这个 class 的属性，好找。</li>
+    <li><b>Target Property</b> 填 <code>.TowCost</code>（带点，这是已存在的 Tow cost 字段）。Page Context 留空。</li>
+    <li>Add to ruleset 默认，点 <span class="kbd">Create and open</span>。</li>
+    <li>进入 Expressions 标签。<b>Set .TowCost =</b> 后面的下拉，从默认的 "Value of" 改成 <b>Result of decision tree</b>。</li>
+    <li>旁边的输入框选（或输入）<code>TowingCostCalculationTree</code>，按向下键能列出可用的树。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Declare Expression 是什么</b>：一条<b>声明式（declarative）</b>Rule，声明"<b>目标属性</b>（Target Property）的值永远等于某个计算结果"。官方文档的例子：税额 = 商品价 × 税率，客户每改一次订单，税额自动重算。你不用在流程里放一个"计算"步骤，平台监视输入属性，一变就重算目标。这叫<b>前向链（forward chaining）</b>。</li>
+    <li><b>为什么这一步必须在 Dev Studio</b>：App Studio 的"计算字段"其实就是在后台建 Declare Expression（<a href="27.Creating-a-Rule.html#t3-1">27 的 3.1</a> 的对照表逻辑），但 App Studio 的计算方式只有三种：Functions、Expressions、<b>Decision table</b>（<a href="09.Capturing-and-presenting-data.html#t2-2">09 的 2.2</a>）。<b>没有 Decision tree 这个选项</b>。所以树的结果要接到字段上，只能在 Dev Studio 手建 Declare Expression 并选 "Result of decision tree"。这是本题学习目标第二条"设计 Declare Expression 把决策树结果接到计算属性"的全部意义。</li>
+    <li><b>Target Property 和 Apply to 的关系</b>：Declare Expression 建在<b>持有目标属性的 class</b> 上。Tow cost 是 Service 的字段，所以 Apply to 是 Service 的 class。</li>
+    <li><b>运行时会看到什么</b>：在 Identify services performed 填了 Miles 和 Vehicle type 后，Tow cost 字段<b>立刻</b>显示对应金额，不需要点任何按钮。改 Miles 从 15 到 25，Sedan 的 Tow cost 从 150 跳到 200。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充四：Expressions 标签长什么样</b>
+    官方文档只讲到 Create and open，后续指向另一篇 Defining Expressions（合集里没有）。按 Dev Studio '25 实际表单：Expressions 标签顶部一行 <b>Set .TowCost =</b>，后面一个下拉，选项包括 <b>Value of</b>（写表达式）、<b>Result of decision table</b>、<b>Result of decision tree</b>、<b>Result of map value</b>、<b>Sum of</b> / <b>Count of</b> / <b>Max of</b> 等聚合，以及 <b>Value returned by</b>（调函数）。选了 Result of decision tree 后右侧出现 Rule 名输入框。下方还有 Change tracking 区域，保持默认的 "Whenever inputs change"（这就是前向链）。这段是界面推断，选项名以你的实例为准。
+  </div>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    App Studio 的计算字段 = 后台自动建的 Declare Expression；能选表、选表达式、选函数，就是<b>不能选树</b>。要用树，就得自己进 Dev Studio 建那条 Declare Expression。
+  </div>
+  <div class="box tip">
+    <b>和 28 的衔接</b>
+    你建的这棵树和这条 Declare Expression 都在 Dev Studio，<b>不需要</b>标 relevant record，因为没有人要在 App Studio 里"选"它们，它们是被 Declare Expression 直接引用的。<a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-4">28 的 1.4</a> 清单里 Decision trees 可以标，但那是为了让别人在 App Studio 的下拉里看到，本题用不上。
+
+  </div>
+
+  <h3 id="t1-5">1.5 App Studio：On-time performance 下拉字段</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>切回 <b>App Studio</b>。Case Types › Service › <span class="kbd">Data model</span> 标签。</li>
+    <li><span class="kbd">+ Add field</span>。Name 填 <code>On-time performance</code>，Type 选 <b>Picklist</b>。</li>
+    <li>Picklist 的选项来源选本地列表（Constellation 里叫 <b>Local list</b>），依次添加四个值，<b>照验收表原文</b>：<code>On time</code>、<code>Up to 15 minutes late</code>、<code>Up to 30 minutes late</code>、<code>More than 30 minutes late</code>。</li>
+    <li>Display as 保持默认（Dropdown）。<span class="kbd">Submit</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Picklist 的值就是 1.6 决策表的条件值</b>：决策表的 On-time performance 列比较的是这个字段的<b>值文本</b>，所以四个值的拼写、大小写、空格必须和表二完全一致。建议先建这个字段再建表，1.6 里就能从下拉选值而不是手打。</li>
+    <li>Picklist 的三种显示和数据来源在 <a href="13.Application-user-interface-design.html#t5-2">13 的 5.2</a>、<a href="12.Designing-the-Data-Model.html#t1-8">12 的 1.8</a>。</li>
+  </ul>
+
+  <h3 id="t1-6">★ 1.6 App Studio：Service credit 的自定义决策表</h3>
+  <h4>操作步骤（官方文档 Calculating values with decision tables in App Studio）</h4>
+  <ol>
+    <li>Data model 标签 <span class="kbd">+ Add field</span>。Name <code>Service credit</code>，Type <b>Currency</b>。</li>
+    <li>展开高级设置，把字段设为<b>计算字段</b>（Calculated），计算方式选 <b>Decision table</b>，再选 <b>新建 / 自定义</b>（不是从库里选已有的）。</li>
+    <li>弹出的 <b>Evaluate</b> 对话框里点 <span class="kbd">Add column</span>：Column 选 <b>On-time performance</b>，Comparator 选 <b>=</b>（文本字段默认就是等于）。<span class="kbd">Submit</span>。</li>
+    <li>表格出现一列条件 + 一列 Return。第一行条件格选 <code>Up to 15 minutes late</code>，Return 格填 <code>.TowCost * .05</code>。</li>
+    <li>点 Add 图标加第二行：<code>Up to 30 minutes late</code> → <code>.TowCost * .1</code>；第三行：<code>More than 30 minutes late</code> → <code>.TowCost * .25</code>。</li>
+    <li><b>Otherwise</b> 行的 Return 填 <code>0</code>。</li>
+    <li>对话框 <span class="kbd">Submit</span>，字段 <span class="kbd">Submit</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Return 格接受表达式</b>：官方文档的例子 Return 填的是常量 4.25%，但格子本质是表达式输入，<code>.TowCost * .05</code> 这种"属性乘常数"是合法写法。这一点是本题和 31 号 YPlus 例子最大的差别：<b>返回值本身依赖另一个字段</b>。</li>
+    <li><b>计算链的第二环</b>：Service credit 依赖 Tow cost，Tow cost 依赖树。用户改 Vehicle type，Tow cost 变，Service credit 跟着变。平台自动管理这个依赖顺序，你不用指定谁先算。</li>
+    <li><b>App Studio 决策表 = Dev Studio 里一条 Decision Table Rule on Work-</b>（<a href="32.Decision-tables-and-trees.html#t1-1">32 的 1.1</a>）。默认名字是 "Evaluate Service credit"，文档说可以通过 More options › Add to library for reuse 改名并存进库，本题不要求。</li>
+    <li><b>Otherwise 接住 On time</b>：四个 Picklist 值只写三行，第四个值走 Otherwise 返回 0。这是 <a href="31.Calculating-fields-using-Decision-tables.html#t1-3">31 的 1.3</a> "otherwise 保证一定有返回值"的实际用法。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    决策表的 Return 不一定是死数，可以是拿别的字段算出来的式子；条件列只比一个字段的值，就是决策表而不是树的场合。
+  </div>
+  <div class="box">
+    <b>常见错法</b>
+    在 Return 格里填 <code>0.05</code> 或 <code>5%</code>。那返回的是 0.05 元，不是拖车费的 5%。验收表要的是 <code>.TowCost * .05</code>。
+  </div>
+
+  <h3 id="t1-7">1.7 App Studio：Invoice total 表达式</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Data model 标签 <span class="kbd">+ Add field</span>。Name <code>Invoice total</code>，Type <b>Currency</b>。</li>
+    <li>设为计算字段，计算方式选 <b>Expression</b>。</li>
+    <li>表达式框填 <code>.ServicesTotal + .TowCost - .ServiceCredit</code>。编辑器有属性提示，输入 <code>.</code> 后会列出可选属性，选出来最保险。</li>
+    <li><span class="kbd">Submit</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>三个属性标识</b>：<code>.ServicesTotal</code>（已有字段 Services total）、<code>.TowCost</code>（1.4 接了树的）、<code>.ServiceCredit</code>（1.6 刚建的，字段名 Service credit 去空格）。验收表给的是<b>去空格的标识</b>，直接照抄，不要写成 <code>.Service credit</code>。</li>
+    <li><b>计算链的第三环</b>：这是链条的收口，三个输入里两个本身是计算出来的。<a href="09.Capturing-and-presenting-data.html#t2-6">09 的 2.6</a> 叫这种多级依赖 Calculation network。</li>
+  </ul>
+
+  <h3 id="t1-8">1.8 App Studio：更新 View 与 Field Group 可见性</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Case Types › Service › <span class="kbd">Workflow</span> 标签，在 Lifecycle 里点 <b>Calculate invoice total</b> Step。</li>
+    <li>右侧面板点 <span class="kbd">Configure view</span>（或 View 那一栏的编辑入口），打开这一步的 View。</li>
+    <li>找到已有的 <b>Cost of towing</b> Field Group（里面应该已经有 Tow cost 等字段）。</li>
+    <li>在 View 里点 <span class="kbd">+ Add</span> › <b>Fields</b>，依次加入 <b>On-time performance</b>、<b>Service credit</b>、<b>Invoice total</b>。On-time performance 和 Service credit 放进 Cost of towing 组里比较合理（它们只在拖车时有意义）；Invoice total 放组外的表单末尾。验收表只要求"View 包含这三个字段"，位置不判分。</li>
+    <li>选中 <b>Cost of towing</b> Field Group，打开它的设置，把 <b>Visibility</b> 从 Always 改成 <b>Condition</b>（自定义条件），条件写 <b>Tow vehicle</b> <b>is true</b>。</li>
+    <li><span class="kbd">Submit</span> 关闭 View，<span class="kbd">Save</span> Case Type。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Field Group 的可见性条件</b>：<a href="13.Application-user-interface-design.html#t4-3">13 的 4.3</a> 说 Field Group 是 View 内的视觉分组；<a href="13.Application-user-interface-design.html#t5-4">13 的 5.4</a> 提到字段和分组的<b>可见、必填、只读</b>都能设成"按条件"，条件背后是一条 When Rule。这里的业务含义：没叫拖车的服务，整块拖车费用区域<b>不出现</b>，用户不会被无关字段干扰。</li>
+    <li><b>计算字段在 View 上是只读的</b>：Service credit 和 Invoice total 是算出来的，加到 View 上后用户看得见改不了。只有 On-time performance 是要用户选的。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充五：可见性条件的设置入口</b>
+    官方合集里没有 Field Group 可见性的文档，按 App Studio '25 的 View 编辑器写：选中 Field Group 后右侧属性面板有 <b>Visibility</b>（或 Show when）一栏，下拉有 <b>Always</b> / <b>Condition (when rule)</b> / <b>Condition (expression)</b> 之类选项。选自定义条件后会出现条件编辑器：左边选字段 <b>Tow vehicle</b>，中间选比较 <b>is true</b>（Boolean 字段常用 is true / is false）。写成表达式则是 <code>.TowVehicle = true</code>。如果找不到 Visibility，检查是不是选中了组内的某个字段而不是组本身，两者的面板不同。这段是界面推断。
+  </div>
+
+  <h3 id="t1-9">1.9 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Case Type 页右上 <span class="kbd">Save and run</span>，走到 Service Case 的 Identify services performed。</li>
+    <li>把 Tow vehicle 勾上，Miles 填 <code>25</code>，Vehicle type 选 <code>Sedan</code>。Tow cost 应立刻显示 <b>200</b>。改 Miles 为 <code>15</code>，应变 <b>150</b>；改为 <code>5</code>，应变 <b>120</b>；改 Vehicle type 为 Truck，应变 <b>140</b>。</li>
+    <li>走到 Calculate invoice total。Cost of towing 组应可见。On-time performance 选 <code>Up to 30 minutes late</code>，Service credit 应显示 Tow cost 的 10%（140 → 14）。Invoice total 应等于 Services total + 140 − 14。</li>
+    <li>再开一个 Service Case，Tow vehicle <b>不勾</b>，走到 Calculate invoice total：Cost of towing 组应<b>不出现</b>。</li>
+    <li>回 Challenge 页点提交判分。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充六：常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>Tow cost 一直是 0 或空</td><td>Declare Expression 没建成、Target Property 选错、或 Apply to 不是 Service 的 class。回 Dev Studio Records › Decision › Declare Expression 找 <code>.TowCost</code> 那条，检查 Apply to 和 Result of decision tree 的树名。</td></tr>
+      <tr><td>不管多少 miles，Sedan 都是 120</td><td>树的枝序错了，<code>&gt; 0</code> 放在了最上面。按 1.2 调成 20 → 10 → 0。Show conflicts 会标出下面两枝不可达。</td></tr>
+      <tr><td>Show conflicts 有警告，或某叶显示"空"</td><td>值格没填或属性没从下拉选中。逐行检查三列都有内容。</td></tr>
+      <tr><td>决策树在 App Studio 里找不到</td><td>正常。App Studio 不显示决策树，它只被 Declare Expression 引用。判分看 Dev Studio 里的 Rule。</td></tr>
+      <tr><td>Service credit 是 0.05 或 0.1</td><td>Return 填了常量。改成 <code>.TowCost * .05</code> 等表达式。</td></tr>
+      <tr><td>选 On time 时 Service credit 报错或空</td><td>Otherwise 没填 0。回决策表填上。</td></tr>
+      <tr><td>决策表条件格选不到四个选项</td><td>先建了表再建 Picklist，或 Picklist 值拼写和表二不一致。先确认 1.5，再回表里重选。</td></tr>
+      <tr><td>Invoice total 报"属性不存在"</td><td>表达式里写了带空格的字段名，或 Service credit 还没建。用 <code>.ServicesTotal + .TowCost - .ServiceCredit</code>。</td></tr>
+      <tr><td>Cost of towing 一直显示 / 一直不显示</td><td>可见性条件设在了组内某字段上而不是组上，或条件写反。选中组本身，条件 Tow vehicle is true。</td></tr>
+      <tr><td>树的 Label 拼错（如 Towing Cost Calculation Tree 大写）</td><td>判分按名称。Label 照验收表 <code>Towing cost calculation tree</code>，只有首字母大写。改 Label 可以直接在表单头部改。</td></tr>
+    </table>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>和 32 的衔接：顺手做一次 Show completeness</b>
+    在决策树表单点 Show completeness，系统会建议加"Miles ≤ 0"和各枝下"Vehicle type 是其他值"的行。本题这些都由 Otherwise 兜住，建议行不用保留，删掉即可。但这一下你就亲眼看到了 <a href="32.Decision-tables-and-trees.html#t4-3">32 的 4.3</a> 说的"系统加行、由你判断"。
+  </div>
+
+  <h3 id="t1-q">1.10 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么拖车费用决策树、准时折扣用决策表？各对应哪个模块的判断标准？</summary>
+    <div class="ans">拖车费看<b>两个属性且有依赖</b>（先里程再车型），用树（32 的 3.1）。折扣只看<b>一个属性</b>的三种值，用表（31 的 1.1）。反过来用会出现空格子或重复条件。</div></details>
+  <details class="quiz"><summary>Q2. 验收表一是九行平表，你建的树为什么只有三个顶层枝？"Miles > 0" 那枝为什么必须放最后？</summary>
+    <div class="ans">树按里程分三枝，每枝下嵌三个车型叶，3 × 3 = 9 条路径。<code>&gt; 0</code> 是最宽的条件，放前面会接走所有正里程，下面两枝永远到不了（32 的冲突）。严在上宽在下。</div></details>
+  <details class="quiz"><summary>Q3. Tow cost 已经是字段了，为什么还要去 Dev Studio 建 Declare Expression，而不是在 App Studio 把它改成计算字段？</summary>
+    <div class="ans">App Studio 的计算字段只能选 Functions、Expressions、<b>Decision table</b>，<b>没有 Decision tree</b> 选项。要让字段值 = 树的结果，只能在 Dev Studio 手建 Declare Expression 并选 Result of decision tree。</div></details>
+  <details class="quiz"><summary>Q4. 表二的 Return 格填 <code>.TowCost * .05</code> 和填 <code>0.05</code> 有什么区别？On time 为什么没有单独一行？</summary>
+    <div class="ans">前者返回拖车费的 5%（随 Tow cost 变），后者返回固定 0.05 元。On time 落进 <b>Otherwise → 0</b>，不给折扣，验收表就是这样写的。</div></details>
+  <details class="quiz"><summary>Q5. 决策树建好后在 App Studio 的 Data model 或 Library 里找不到它，是不是建失败了？判分会不会不通过？</summary>
+    <div class="ans">不是。App Studio 不显示决策树，它只被 Declare Expression 引用。判分查的是 Dev Studio 里那条 Rule 的名称和 Apply to。只有想让别人在 App Studio 下拉里选到它时才需要标 relevant record（28），本题不需要。</div></details>
+</section>
+
+<!-- ================= 2. 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:22%">中文</th><th>一句话</th></tr>
+    <tr><td><b>Decision tree</b></td><td>决策树</td><td>嵌套分支判断；本题算拖车费；只能在 Dev Studio 建</td></tr>
+    <tr><td><b>Decision table</b></td><td>决策表</td><td>单属性多值查档；本题算折扣；App Studio 可建</td></tr>
+    <tr><td><b>Declare Expression</b></td><td>声明表达式</td><td>声明"目标属性 = 某计算"，输入变就重算</td></tr>
+    <tr><td><b>Target Property</b></td><td>目标属性</td><td>Declare Expression 要设值的属性，本题 .TowCost</td></tr>
+    <tr><td><b>Result of decision tree</b></td><td>决策树的结果</td><td>Declare Expression 里接树的选项，App Studio 没有</td></tr>
+    <tr><td><b>Forward chaining</b></td><td>前向链</td><td>输入变化自动触发目标重算</td></tr>
+    <tr><td><b>Calculated field</b></td><td>计算字段</td><td>App Studio 里的 Declare Expression 简化入口</td></tr>
+    <tr><td><b>Comparison / Action / Next value</b></td><td>比较 / 动作 / 下一个值</td><td>决策树 Decision 标签的三列</td></tr>
+    <tr><td><b>Return / Continue / Otherwise</b></td><td>返回 / 继续 / 否则</td><td>动作列三个常用关键字</td></tr>
+    <tr><td><b>Show conflicts / Show completeness</b></td><td>显示冲突 / 完整性</td><td>决策 Rule 工具栏的两个检查</td></tr>
+    <tr><td><b>Picklist · Local list</b></td><td>下拉 · 本地列表</td><td>On-time performance 的类型和值来源</td></tr>
+    <tr><td><b>Field Group · Visibility condition</b></td><td>字段组 · 可见性条件</td><td>Cost of towing 只在 Tow vehicle 为真时显示</td></tr>
+    <tr><td><b>Property identifier</b></td><td>属性标识</td><td>.TowCost 这种去空格带点的写法</td></tr>
+  </table>
+  </div>
+
+  <h3>易混点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>验收表的"表"vs 要建的"树"</h4>
+      <p>验收表为了排版把树写成九行平表。建的时候<b>按里程分三枝、每枝三叶</b>，不是九个顶层行。表头运算符要搬进每个条件。</p>
+    </div>
+    <div class="card">
+      <h4>App Studio 计算字段 vs Dev Studio Declare Expression</h4>
+      <p>本质同一种 Rule。App Studio 只暴露<b>表、表达式、函数</b>三种来源；<b>树</b>只能在 Dev Studio 选。Service credit / Invoice total 用前者，Tow cost 用后者。</p>
+    </div>
+    <div class="card">
+      <h4>Return 常量 vs Return 表达式</h4>
+      <p>31 的例子返回死数（50、100）；本题表二返回 <code>.TowCost * .05</code>。格子都一样，区别在写的内容。折扣类需求几乎都是表达式。</p>
+    </div>
+    <div class="card">
+      <h4>Otherwise 兜底 vs 显式一行</h4>
+      <p>On time 不写行，走 Otherwise 返 0；Miles ≤ 0 不写枝，走 Otherwise 返 0。验收表怎么写就怎么建，多加"显式一行"不影响运行，但不是验收表的样子。</p>
+    </div>
+    <div class="card">
+      <h4>组的可见性 vs 字段的可见性</h4>
+      <p>条件要设在 <b>Cost of towing 这个 Field Group 本身</b>，整块一起隐藏。设在组内某个字段上，其他字段还会露出来。</p>
+    </div>
+    <div class="card">
+      <h4>需要 relevant record vs 不需要</h4>
+      <p>本题的树被 Declare Expression <b>直接引用</b>，不需要标记。只有想让业务开发者在 App Studio 下拉里选到某条 Dev Studio Rule 时才标（28）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+
+  <h3>Dev Studio 核对</h3>
+  <ul style="list-style:none;padding-left:0">
+    <li>☐ 决策树 Label 是 <b><code>Towing cost calculation tree</code></b>，Apply to 是 Service 的 class（以 -Work-Service 结尾）</li>
+    <li>☐ 三个顶层枝顺序 <b>&gt; 20 → &gt; 10 → &gt; 0</b>，动作都是 continue</li>
+    <li>☐ 每枝下三叶 Sedan / Crossover / Truck，返回值和表一逐格一致（200/225/250、150/160/170、120/130/140）</li>
+    <li>☐ Otherwise 返回 <b>0</b>；Show conflicts 无警告</li>
+    <li>☐ Declare Expression 的 Target Property 是 <b><code>.TowCost</code></b>，Apply to 是 Service 的 class，来源是 <b>Result of decision tree</b> 且树名正确</li>
+  </ul>
+
+  <h3>App Studio 字段核对</h3>
+  <ul style="list-style:none;padding-left:0">
+    <li>☐ <b><code>On-time performance</code></b> 是 Picklist，四个值拼写与验收表一致（含 On time）</li>
+    <li>☐ <b><code>Service credit</code></b> 是 Currency 计算字段，用自定义决策表，三行 Return 是 <code>.TowCost * .05</code> / <code>* .1</code> / <code>* .25</code>，Otherwise 0</li>
+    <li>☐ <b><code>Invoice total</code></b> 是 Currency 计算字段，表达式 <code>.ServicesTotal + .TowCost - .ServiceCredit</code></li>
+  </ul>
+
+  <h3>View 与运行核对</h3>
+  <ul style="list-style:none;padding-left:0">
+    <li>☐ Calculate invoice total 的 View 包含 On-time performance、Service credit、Invoice total</li>
+    <li>☐ <b>Cost of towing</b> Field Group 的可见性条件是 Tow vehicle is true（设在组上）</li>
+    <li>☐ 预览：25 / Sedan → 200；15 / Truck → 170；5 / Crossover → 130</li>
+    <li>☐ 预览：Up to 30 minutes late 时 Service credit = Tow cost × 0.1；On time 时 = 0</li>
+    <li>☐ 预览：不勾 Tow vehicle 时 Cost of towing 整组不显示</li>
+    <li>☐ Case Type 已 Save</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    <code>Towing cost calculation tree</code> 只有首字母大写；<code>On-time performance</code> 中间是连字符；四个 Picklist 值里 <code>Up to 15 minutes late</code> 的 minutes 是复数、late 小写；表达式里是 <code>.ServiceCredit</code> 不是 <code>.Servicecredit</code>；<code>.1</code> 和 <code>0.1</code> 等价，但 <code>10%</code> 不行。
+  </div>
+</section>
+
+<!-- ================= 4. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="32.Decision-tables-and-trees.html">32. Module "Decision tables and trees"</a>。本题的树对应 32 的 Topic 2，选树还是选表对应 Topic 3，Show conflicts 对应 Topic 4。32 的 1.5 / 1.6 讲的"树和表驱动 Decision shape 和路由"本题没用到，是下一组 Challenge 的内容。</li>
+    <li><b>路线上的下一项</b>：<a href="34.Skipping-a-Process-or-a-Stage.html">34. Module "Skipping a Process or a Stage"</a>（1 Topic，10 min）。接着 <a href="35.Adding-optional-Actions-to-a-workflow.html">35. Adding optional Actions to a workflow</a>、<a href="36.Using-Conditions-and-optional-Actions.html">36. Challenge "Using Conditions and optional Actions"</a>（2 Tasks，1 h）。这一组讲条件逻辑的另一面：不是算值，而是决定流程要不要走某一段。</li>
+    <li><b>本页用到的旧笔记</b>：
+      <a href="31.Calculating-fields-using-Decision-tables.html#t1-6">31 的 1.6 "YPlus 快递运费"</a>（App Studio 建决策表的步骤，本题 1.6 多了"Return 是表达式"）、
+      <a href="27.Creating-a-Rule.html#t3-2">27 的 3.2 "New Record 表单四要素"</a>（本题 1.3 / 1.4 第一次亲手填）、
+      <a href="27.Creating-a-Rule.html#t4-3">27 的 4.3</a>（Apply to 选 -Work-Service 的依据）、
+      <a href="12.Designing-the-Data-Model.html#t1-3">12 的 1.3 "计算字段 Full name"</a> 与 <a href="12.Designing-the-Data-Model.html#t1-8">1.8 "Picklist"</a>（字段操作）、
+      <a href="14.Creating-Views.html#t1-4">14 的 1.4</a>（往 View 里加字段）、
+      <a href="13.Application-user-interface-design.html#t4-3">13 的 4.3 "Field Groups"</a>（可见性条件设在组上）、
+      <a href="09.Capturing-and-presenting-data.html#t2-6">09 的 2.6 "Calculation networks"</a>（本题三级计算链就是一个 calculation network）。</li>
+    <li><b>没用到但相关</b>：<a href="28.Promoting-rule-reuse-with-relevant-records.html">28</a>（本题不需要标 relevant record，但如果想让业务同事在别的 Case Type 里复用这棵树，就要标）。</li>
+    <li><b>本 Challenge 所属 Mission</b>：System Architect v8。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="59.DevOps-in-Pega-Platform.html#t1-4">59 的 1.4</a>（Decision result 断言：给决策树写单元测试）、<a href="61.Debugging-application-errors.html#t1-1">61 的 1.1</a>（Declare Expression 算错值时用 Tracer 查）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Using Decision tables and Decision trees」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

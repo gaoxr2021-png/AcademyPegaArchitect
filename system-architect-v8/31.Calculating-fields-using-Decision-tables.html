@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculating fields using Decision tables</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Calculating fields using Decision tables</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="31.Calculating-fields-using-Decision-tables.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Decision tables</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 When Rule 够用吗：一个问题还是多个变量</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 拆一张折扣表</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 结构与求值顺序</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 比较运算符与范围</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 App Studio 里：三种计算方式各管什么</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 YPlus 快递运费：从零配一张表</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Calculating fields using Decision tables</h1>
+  <div class="cn">用决策表计算字段 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">约 25 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="09.Capturing-and-presenting-data.html#t2-5">09 的 2.5</a> 用两段话介绍过决策表是三种计算方式之一，<a href="12.Designing-the-Data-Model.html#t1-3">12 号 Challenge</a> 里你用表达式算过 Full name。本模块把决策表单独拿出来讲透：<b>它和 When 条件的分界线在哪、一张表怎么读、系统怎么逐行求值、什么时候该从表达式升级到决策表、在 App Studio 里怎么从一个计算字段建出一张表</b>。这是 31 / 32 / 33 三项"决策"小单元的第一项，只讲 App Studio 里的用法；Dev Studio 里更多能力在 32。</p>
+
+  <div class="box tip">
+    <b>和已有笔记的衔接</b>
+    <a href="09.Capturing-and-presenting-data.html#t2-2">09 的 2.2</a> "三种计算方式总览"是本页 1.5 的前置；<a href="09.Capturing-and-presenting-data.html#t2-4">09 的 2.4</a> 讲的 Expressions 是本页 1.5 要和决策表对比的对象。<a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4</a> Decision shape 的"条件"复杂起来也用决策表，但那是 32 的内容，本页的决策表只<b>返回一个值给字段</b>。<a href="28.Promoting-rule-reuse-with-relevant-records.html">28</a> 的 relevant record 在本页 1.5 再出现一次：Dev Studio 预配的复杂决策表要标记才能在 App Studio 引用。
+  </div>
+
+  <h3 style="margin-top:18px">学完本模块你应该能够</h3>
+  <ol>
+    <li>区分决策表和简单的 When 条件。</li>
+    <li>说明决策表怎么返回结果。</li>
+    <li>从一个计算字段创建一张决策表。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/calculating-fields-using-decision-tables/v6/in/96211" target="_blank">Module: Calculating fields using Decision tables (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Decision tables</td><td><a href="https://academy.pega.com/topic/decision-tables/v5/in/96211/67251" target="_blank">Topic: Decision tables (v5)</a>（小节：Decision tables（含 54 秒视频）/ Decision table logic / Decision tables in App Studio）</td><td>15 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>先记住这一张图：决策表的骨架</h3>
+  <p>一张决策表 = <b>若干条件列 + 一个结果列 + 若干行 + 最后一行 otherwise</b>。系统从第一行开始往下，找到第一行全部条件为真就返回那行的结果；全都不匹配返回 otherwise。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">行</th><th style="width:26%">条件列 1<br><span style="font-weight:400">Account type =</span></th><th style="width:26%">条件列 2<br><span style="font-weight:400">Customer type =</span></th><th>结果列<br><span style="font-weight:400">Monthly fee</span></th></tr>
+    <tr><td>1</td><td>Checking</td><td>Basic</td><td><b>USD 10</b></td></tr>
+    <tr><td>2</td><td>Checking</td><td>Premium</td><td><b>USD 0</b></td></tr>
+    <tr><td>3</td><td>Savings</td><td>Basic</td><td><b>USD 5</b></td></tr>
+    <tr><td>4</td><td>Savings</td><td>Premium</td><td><b>USD 0</b></td></tr>
+    <tr><td colspan="3" style="text-align:right;color:var(--muted)">otherwise</td><td><b>USD 15</b></td></tr>
+  </table>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">表头写的是"属性 + 运算符"，格子里只写值。这是原页面银行月费例子的展开，1.4 详说。</p>
+
+  <div class="box">
+    <b>关于本页标注</b>
+    原页面正文完整，含一段 54 秒视频（文字稿已抓到，1.3 据此写）。抓不到的有：折扣决策表截图（1.2 按文字描述还原成表）、银行月费的求值示意图（1.4 按正文还原）、YPlus 快递运费的加号配置图（1.6 按正文和 App Studio 实际操作补写，标为补充一）。模块页说配套 Challenge 是 "Calculating fields using Decision tables v7"，它<b>不在 CSA 路线里</b>，见"下一步"。
+  </div>
+</header>
+
+<!-- ================= 1. Decision tables ================= -->
+<section class="topic" id="t1">
+  <h2>1. Decision tables <span class="en">决策表</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Decision tables / Decision table logic / Decision tables in App Studio · 原页面形式：正文 + 视频文字稿 + 两张图 + 一张加号交互图
+    <a href="https://academy.pega.com/topic/decision-tables/v5/in/96211/67251" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 When Rule 够用吗：一个问题还是多个变量</h3>
+  <p>原页面开头给了判断标准，考试第一题往往就是它：</p>
+  <div class="two">
+    <div class="card">
+      <h4>问的是 是 / 否</h4>
+      <p>"这张采购单需要额外审批吗？"只有一个是非答案。用 <b>When Rule</b>（When 条件）就够了。</p>
+    </div>
+    <div class="card">
+      <h4>要看多个属性的值才能回答</h4>
+      <p>"公司该给这位客户哪种促销？"答案有很多种，取决于消费额、客户年限等好几个属性的<b>组合</b>。用 <b>Decision table</b>。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>一句话分界</b>
+    When 回答"<b>要不要</b>"，决策表回答"<b>是哪一个</b>"。When 的输出是 true / false，决策表的输出是一个具体值（金额、等级、文字、代码）。
+  </div>
+  <div class="box tip">
+    <b>和 16 / 30 的衔接</b>
+    <a href="16.Routing-Assignments-to-users.html#t1-6">16 的 1.6</a> Business logic 路由和 <a href="30.Automating-workflow-decisions.html#t1-4">30 的 1.4</a> Decision shape 里写的"字段 > 100"这类条件，就是 When 级别的逻辑。当条件组合多到写不清时，就该换成一张决策表，32 会讲怎么把决策表挂到 Decision shape 上。
+  </div>
+
+  <h3 id="t1-2">1.2 拆一张折扣表</h3>
+  <p>原页面的第一个例子是按消费门槛给折扣，文字描述有三句，还原成表更清楚：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">行</th><th style="width:24%">去年消费 ></th><th style="width:22%">客户年限 ≥</th><th style="width:22%">单笔金额 ></th><th>折扣</th></tr>
+    <tr><td>1</td><td>USD 1,000</td><td>5 年</td><td>USD 50</td><td><b>20%</b></td></tr>
+    <tr><td>2</td><td>USD 1,000</td><td>（不满 5 年）</td><td>USD 100</td><td><b>15%</b></td></tr>
+    <tr><td colspan="4" style="text-align:right;color:var(--muted)">otherwise（两行都不满足）</td><td><b>无折扣</b></td></tr>
+  </table>
+  </div>
+  <p>三点读法：① 每一列是<b>一个要测的属性</b>；② 每一行是<b>一种条件组合</b>，全部满足才命中；③ 第 2 行"不满 5 年"其实不用写，因为第 1 行已经把"满 5 年"的接走了，落到第 2 行的必然不满 5 年，这就是<b>行顺序有意义</b>的原因，1.3 详说。</p>
+
+  <h3 id="t1-3">1.3 结构与求值顺序</h3>
+  <p>原页面 54 秒视频的内容，是本模块最核心的机制：</p>
+  <h4>结构</h4>
+  <ul>
+    <li>决策表由<b>条件（Conditions）和结果（results）</b>组成。</li>
+    <li><b>列</b>：每个要测的条件一列，可以是<b>属性引用</b>，也可以是<b>表达式</b>。例如"属性值必须落在某个区间"。</li>
+    <li><b>行</b>：每种要测的<b>条件组合</b>一行，每行对应一个结果。</li>
+  </ul>
+  <h4>求值</h4>
+  <div class="flow">
+    <div class="st"><div class="name">① 从第一行开始</div><div class="who">逐个检查这一行的每个条件</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">② 全部为真？</div><div class="who">是 → 返回这一行的结果，<b>结束</b></div><ul><li>否 → 到下一行重复 ①</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">③ 一行都没命中</div><div class="who">返回表底的 <b>otherwise</b> 结果</div></div>
+  </div>
+  <div class="box">
+    <b>两个推论</b>
+    <b>行顺序决定优先级</b>：上面的行先匹配，命中就不再往下看。所以更具体、更严格的条件要放上面（1.2 的 20% 折扣行在 15% 之上）。<b>otherwise 保证一定有返回值</b>：决策表永远不会"没有结果"，这对计算字段很重要，否则字段会是空的。
+  </div>
+  <div class="box tip">
+    <b>预告 32</b>
+    "命中第一行就停"是默认行为。<a href="32.Decision-tables-and-trees.html#t1-3">32 的 1.3</a> 会讲 Dev Studio 里的 <b>Evaluate all rows</b> 选项：检查所有行，把所有命中的结果都返回，用于"审批人矩阵"这类需要多个结果的场景。App Studio 里给字段算值的决策表用不到它，因为字段只能装一个值。
+  </div>
+
+  <h3 id="t1-4">1.4 比较运算符与范围</h3>
+  <p>原页面第二个例子是银行月费（概览图那张表）：按<b>账户类型</b>和<b>客户类型</b>两个属性查费用。账户 Checking 且客户 Basic，返回 USD 10。系统拿输入值和表里的值逐格比对，找到全匹配的行。</p>
+  <p>关于比较方式：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">写法</th><th>含义</th><th style="width:34%">原页面例子</th></tr>
+    <tr><td><b>默认：等于（=）</b></td><td>不写运算符就是相等比较</td><td>Account type = Checking</td></tr>
+    <tr><td><b>数值：大于 / 小于</b></td><td>数值型条件可以指定 > 或 <</td><td>储蓄账户余额 <b>> USD 1,000</b> → 免费用</td></tr>
+    <tr><td><b>范围</b></td><td>用两个边界定义区间</td><td>余额 <b>> USD 500 且 < USD 1,000</b> → 只收支票账户费</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>范围在表里怎么写</b>
+    有两种做法：给同一个属性开<b>两列</b>（一列 >，一列 <），或者在一列里选"范围"运算符填上下界。App Studio 的决策表编辑器里，点列头可以选运算符；1.6 的运费例子就是用范围。
+  </div>
+
+  <h3 id="t1-5">1.5 App Studio 里：三种计算方式各管什么</h3>
+  <p>原页面复习了 App Studio 里配计算字段的几种手段，和 <a href="09.Capturing-and-presenting-data.html#t2-2">09 的 2.2</a> 对应：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">方式</th><th style="width:40%">适合</th><th>原页面例子</th></tr>
+    <tr><td><b>开箱 Functions</b></td><td>求和、计数、平均之类的标准运算</td><td>（09 的四个函数）</td></tr>
+    <tr><td><b>自定义 Expressions</b></td><td>简单算式</td><td>网上买菜应用：<b>数量 × 单价 = 单项总价</b></td></tr>
+    <tr><td><b>Decision table</b></td><td><b>多个条件、结果随条件变化</b>的复杂计算</td><td>1.6 的运费按距离分档</td></tr>
+  </table>
+  </div>
+  <p>用决策表时，你配置的是<b>一个计算字段，引用一张已有的或自定义的决策表</b>。字段的值 = 决策表的返回值。</p>
+  <div class="box">
+    <b>原页面的 Note：Dev Studio 预配 + relevant record</b>
+    在 Dev Studio 里<b>预先配好</b>并<b>标记为 relevant record</b> 的复杂决策表，公民开发者可以直接在 App Studio 里引用。这是 <a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-1">28 模块</a>的又一个实例：资深开发者造表，业务开发者引用。
+  </div>
+  <div class="box tip">
+    <b>怎么选：从表达式升级到决策表的信号</b>
+    表达式里出现第二个 if，或者你开始写"如果 A 且 B 则 X，否则如果 A 且非 B 则 Y……"，就该换决策表了。决策表把 if 的嵌套摊平成行，业务人员能直接读，改门槛只改格子里的数。
+  </div>
+
+  <h3 id="t1-6">1.6 YPlus 快递运费：从零配一张表</h3>
+  <p>原页面的完整例子：YPlus 快递公司原来统一收 USD 500 运费，现在要<b>按距离分档</b>：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">行</th><th style="width:44%">距离（miles）</th><th>运费</th></tr>
+    <tr><td>1</td><td>≤ 100</td><td><b>USD 50</b></td></tr>
+    <tr><td>2</td><td>> 100 且 ≤ 500</td><td><b>USD 100</b></td></tr>
+    <tr><td>3</td><td>> 500 且 ≤ 1000</td><td><b>USD 250</b></td></tr>
+    <tr><td colspan="2" style="text-align:right;color:var(--muted)">otherwise（> 1000）</td><td><b>USD 500</b></td></tr>
+  </table>
+  </div>
+  <p>原文说"within 100 miles → 50，within 500 → 100，within 1000 → 250，farther than 1000 → 500"。注意<b>写成表时上一档的上界就是下一档的下界</b>，而且因为行顺序求值，第 2 行其实只写 "≤ 500" 也对（落到第 2 行的必然 > 100），但为了可读性和 32 要讲的冲突检查，写全更好。</p>
+  <div class="box extra">
+    <b>补充一：在 App Studio 里配这张表的步骤</b>
+    原页面是加号交互图，按正文和 App Studio '25 实际操作补写：
+    <ol>
+      <li>在 Case Type 的 <b>Data model</b> 标签里，找到（或新建）<b>Delivery charge</b> 字段，类型 Currency。</li>
+      <li>字段的配置里把值来源改成 <b>Calculated</b>（计算），计算方式选 <b>Decision table</b>。</li>
+      <li>选 <b>Create new</b>（自定义）或从下拉里选一张已标记 relevant record 的现有表。这里选新建。</li>
+      <li>编辑器打开一张空表：点 <b>Add condition</b> 加一列，选字段 <b>Distance</b>，运算符选范围或 ≤。</li>
+      <li>按上表加 3 行，每行填距离边界和 <b>Return</b> 列的运费值。</li>
+      <li>填底部的 <b>Otherwise</b> 为 500。</li>
+      <li>Submit，保存 Case Type。运行时 Distance 一变，Delivery charge 立即重算。</li>
+    </ol>
+    12 号 Challenge 里 Full name 用的是同一个"Calculated"入口，只是那里选的是 Expression。原页面 09 的 Note 也提过：<b>只有 Constellation 应用</b>支持在 App Studio 里新建自定义决策表。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 什么时候用 When Rule，什么时候用决策表？</summary>
+    <div class="ans">问题是<b>是 / 否</b>（"需要额外审批吗？"）用 When；要<b>看多个属性的值</b>才能回答、答案是具体的某一个（"给哪种促销？"）用决策表。</div></details>
+  <details class="quiz"><summary>Q2. 决策表的列和行分别是什么？</summary>
+    <div class="ans">列：每个要测的<b>条件</b>（属性引用或表达式）一列，加一个结果列。行：每种<b>条件组合</b>一行，对应一个结果。</div></details>
+  <details class="quiz"><summary>Q3. 系统怎么求值一张决策表？为什么一定有返回值？</summary>
+    <div class="ans">从第一行开始逐行检查，某行全部条件为真就返回该行结果并停止；都不命中返回 <b>otherwise</b>。otherwise 保证总有结果。</div></details>
+  <details class="quiz"><summary>Q4. 条件默认用什么比较？数值条件还能怎么比？</summary>
+    <div class="ans">默认<b>等于</b>。数值可以用<b>大于、小于</b>，也可以用<b>范围</b>（上下界）。</div></details>
+  <details class="quiz"><summary>Q5. YPlus 例子里，距离 700 miles 运费多少？系统检查到第几行停下？</summary>
+    <div class="ans">USD 250。第 1 行（≤100）不满足，第 2 行（≤500）不满足，第 3 行（≤1000）满足，<b>第 3 行</b>停下返回。</div></details>
+</section>
+
+<!-- ================= 2. 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:22%">中文</th><th>一句话</th></tr>
+    <tr><td><b>Decision table</b></td><td>决策表</td><td>条件列 × 组合行，返回一个值</td></tr>
+    <tr><td><b>When Rule / When Condition</b></td><td>When 条件</td><td>返回 true / false 的单个判断</td></tr>
+    <tr><td><b>Condition</b></td><td>条件</td><td>表里的一列：属性或表达式 + 运算符</td></tr>
+    <tr><td><b>Result / Return</b></td><td>结果 / 返回值</td><td>每行命中后返回的值</td></tr>
+    <tr><td><b>Otherwise</b></td><td>否则</td><td>表底默认结果，保证总有返回</td></tr>
+    <tr><td><b>Comparison operator</b></td><td>比较运算符</td><td>默认 =，数值可 > < 或范围</td></tr>
+    <tr><td><b>Calculated field</b></td><td>计算字段</td><td>值由 Function / Expression / Decision table 算出的字段</td></tr>
+    <tr><td><b>Citizen developer</b></td><td>公民开发者</td><td>在 App Studio 引用 Dev Studio 预配决策表的业务开发者</td></tr>
+  </table>
+  </div>
+
+  <h3>易混点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>When vs Decision table</h4>
+      <p>When：一个是非问题，输出布尔。决策表：多属性组合，输出具体值。When 是决策表的"一行一列"特例。</p>
+    </div>
+    <div class="card">
+      <h4>Expression vs Decision table</h4>
+      <p>Expression 是<b>算式</b>（数量 × 单价），输入连续变化输出连续变化。决策表是<b>查表</b>（距离落在哪一档），输入变化输出跳变。有分档、有门槛就用表。</p>
+    </div>
+    <div class="card">
+      <h4>行顺序</h4>
+      <p>决策表<b>不是</b>无序集合。上面的行先匹配、命中即停。严格条件放上面，宽松条件放下面，否则宽松行会把严格行"吃掉"（32 的冲突检查专门抓这个）。</p>
+    </div>
+    <div class="card">
+      <h4>Otherwise vs 空值</h4>
+      <p>Otherwise 是<b>显式的默认结果</b>，不是"没匹配就空着"。给计算字段用的决策表一定要填 otherwise，否则字段可能为空导致后续计算出错。</p>
+    </div>
+    <div class="card">
+      <h4>App Studio 自建 vs Dev Studio 预配</h4>
+      <p>App Studio 自建：公民开发者自己在字段配置里 Create new，只有 Constellation 支持。Dev Studio 预配：资深开发者建好、标 relevant record，App Studio 里从下拉选。前者简单场景，后者复杂或需复用的场景。</p>
+    </div>
+    <div class="card">
+      <h4>31 的决策表 vs 32 的决策表</h4>
+      <p>同一个 Rule 类型。31 只讲<b>返回一个值给字段</b>；32 讲 Dev Studio 里的更多用法：委托、返回全部命中行、驱动 Decision shape、路由。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样知识点自拟练习题，场景是 <b>GoGoRoad</b> 要给 Assistance Request 加几个自动计算的字段。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>Q1. 需求一："如果拖车距离超过 50 公里就要经理审批"。用 When 还是决策表？</summary>
+    <div class="ans"><b>When</b>。是 / 否问题，一个条件。</div></details>
+  <details class="quiz"><summary>Q2. 需求二："服务费按会员等级（普通 / 白银 / 黄金）和服务类型（换胎 / 拖车 / 送油）定价，九种组合九个价"。用什么？表有几列几行？</summary>
+    <div class="ans"><b>决策表</b>。两个条件列（会员等级、服务类型）+ 一个结果列（服务费），<b>9 行</b> + otherwise。</div></details>
+  <details class="quiz"><summary>Q3. 需求三："预估费用 = 基础服务费 + 每公里费 × 距离"。用什么？</summary>
+    <div class="ans"><b>Expression</b>。这是算式，输入连续输出连续，没有分档。</div></details>
+  <details class="quiz"><summary>Q4. 一张响应时限表：第 1 行"距离 ≤ 200 → 60 分钟"，第 2 行"距离 ≤ 50 → 30 分钟"，otherwise 120 分钟。距离 30 公里的请求会得到多少分钟？问题在哪？</summary>
+    <div class="ans"><b>60 分钟</b>，因为第 1 行 ≤ 200 先命中就停了，第 2 行永远到不了。问题是<b>行顺序错了</b>：严格条件（≤ 50）应放上面。32 模块的 Show conflicts 会标出第 2 行不可达。</div></details>
+  <details class="quiz"><summary>Q5. 决策表配好后忘了填 otherwise，一个距离 3000 公里的请求会怎样？</summary>
+    <div class="ans">如果编辑器允许空 otherwise，字段会是<b>空值</b>，后续依赖它的计算会出错。所以 otherwise 要填，例如最高档运费或一个"需人工报价"的标记值。</div></details>
+  <details class="quiz"><summary>Q6. 资深开发者在 Dev Studio 建了一张 40 行的复杂定价表，业务分析师在 App Studio 配计算字段时下拉里选不到。缺了哪一步？</summary>
+    <div class="ans">没把决策表标为 <b>relevant record</b>（28 模块）。原页面 Note：Dev Studio 预配的决策表要标记后才对 App Studio 可见。</div></details>
+  <details class="quiz"><summary>Q7. 同一张表里想表达"距离在 100 到 500 之间"，有哪两种写法？</summary>
+    <div class="ans">① 给 Distance 开<b>两列</b>：一列 > 100，一列 ≤ 500；② 一列选<b>范围</b>运算符填上下界 100 和 500。</div></details>
+  <details class="quiz"><summary>Q8. 以下哪句话正确？A. 决策表求值会检查所有行并返回最后一个命中的结果；B. 条件列只能是属性引用不能是表达式；C. 决策表的默认比较运算符是等于；D. Traditional UI 应用也能在 App Studio 里新建自定义决策表。</summary>
+    <div class="ans"><b>C</b>。A 错：默认第一行命中即停（Evaluate all rows 是 Dev Studio 选项，且不是"最后一个"）。B 错：条件列可以是表达式。D 错：只有 Constellation 应用支持。</div></details>
+</section>
+
+<!-- ================= 4. 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>模块页推荐的 Challenge 不在本路线里</b>
+    Academy 模块页说"用以下 Challenge 练习：<i>Calculating fields using Decision tables v7</i>"，但 CSA v8 路线的 66 项里没有它（它属于 Low-Code App Builder Extended v7 路线）。CSA 里对应的动手题是 <a href="33.Using-Decision-tables-and-Decision-trees.html"><b>33. Challenge "Using Decision tables and Decision trees"</b></a>（1 Task，45 min），在 32 之后，会同时用到本页的决策表和 32 的决策树；那里的决策表 Return 格填的是表达式 <code>.TowCost * .05</code>，是本页 1.6 常量返回值的进阶。以路线页为准。
+  </div>
+  <ul>
+    <li><b>路线上的下一项</b>：<a href="32.Decision-tables-and-trees.html">32. Module "Decision tables and trees"</a>（4 Topics，35 min）。本页的决策表进 Dev Studio 后多出委托、Evaluate all rows、驱动 Decision shape、路由四种能力；再加决策树，以及两者的选择标准和冲突 / 完整性测试。</li>
+    <li><b>路线上的上一项</b>：<a href="30.Automating-workflow-decisions.html">30. Module "Automating workflow decisions"</a>。30 的 Decision shape 写条件，条件复杂时就是本页的决策表。</li>
+    <li><b>本页展开的旧笔记</b>：
+      <a href="09.Capturing-and-presenting-data.html#t2-5">09 的 2.5 "Decision tables 决策表"</a>（那里两段话，本页一个模块；09 补充框里"Dev Studio 配置 vs App Studio 引用"的对比表在本页 1.5 得到原文确认）、
+      <a href="09.Capturing-and-presenting-data.html#t2-4">09 的 2.4 "Expressions"</a>（本页 1.5 和易混点讲了什么时候从表达式升级到决策表）、
+      <a href="12.Designing-the-Data-Model.html#t1-3">12 的 1.3 "计算字段 Full name"</a>（同一个 Calculated 入口，那里选 Expression，本页 1.6 选 Decision table）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8（同时也在 Low-Code App Builder Extended v7 路线里）。</li>
+  </ul>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Calculating fields using Decision tables」模块 (v6) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a Constellation Portal</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a Constellation Portal</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="56.Creating-a-Constellation-Portal.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create a Constellation Portal</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂验收表：四条验收、四个配置面</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Auditor Persona：只留 Run reports 和 View audit history</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 新建 Channel：Auditor Portal</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Configuration 标签：只给 Auditor、配页眉</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Landing page 一：Assistance Request</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Landing page 二：Work Metrics</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ Main navigation：两页进菜单、Create menu 清空</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a Constellation Portal</h1>
+  <div class="cn">创建一个 Constellation Portal —— Challenge 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 45 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 System Architect v8 路线的第 56 项，<a href="55.Configuring-Portal-content.html">55 Configuring Portal content</a> 的配套 Challenge，同时用上了 <a href="53.Managing-application-access-through-Personas.html">53</a> 刚练过的 Persona access 页。你要给 <b>Auditor（审计员）</b> 搭一个专用的门户：审计员能<b>看</b> Assistance Request 的列表和工作指标，但<b>打不开、改不了</b>任何 Case，也<b>建不了</b> Case。四条验收分别落在四个地方：Persona 的权限、Portal 的设置、两张 landing page。</p>
+
+  <div class="box tip">
+    <b>本页的阅读方式</b>
+    带 ★ 的小节最关键：<b>1.1</b>（四条验收各自落在哪个配置面，哪些是"能看"、哪些是"不能动"）、<b>1.2</b>（为什么只留 Run reports 和 View audit history 恰好就是"能看列表、打不开 Case"）、<b>1.4</b>（真正限制谁能进 Portal 的地方，和 55 讲的"草稿关联不等于权限"）、<b>1.5 / 1.6</b>（两种模板、List View 的列在哪里配）、<b>1.7</b>（Create menu 清空就是"不能建 Case"）。1.3、1.8 照着点就行。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>GoGoRoad 想提高道路救援服务的客户满意度、保证各供应商的服务质量一致。Project Manager 希望 GoGoRoad 的<b>审计员</b>能看到 Assistance Request Case 的信息，但<b>不要</b>拥有客服（CSR）和经理那样的 Case 数据访问和功能。LSA 让你为 <b>Auditor Persona</b> 配一个新的 Constellation Portal：审计员在里面看最近的 Assistance Request，确认服务质量达标；为了数据完整，审计员<b>不能打开或编辑</b> Assistance Request、New Vendor、Service 三个 Case Type；为了快速评估，再配一个 <b>Work Metrics</b> Dashboard 页，显示每天新建的工作项数量和各 Stage 的平均耗时。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Auditor Persona</div><div class="who">谁（55 的 3.4）</div><ul><li>三个 Case Type：只能 Run reports + View audit history</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Auditor Portal</div><div class="who">从哪进（55 的 2.2）</div><ul><li>Work Portal 类型</li><li>只有 Auditor 能进</li><li>页眉：应用名 + 渠道名</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ Assistance Request 页</div><div class="who">看列表（55 的 2.7）</div><ul><li>Default page · One column</li><li>Assistance Request List View，表格五列</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ Work Metrics 页</div><div class="who">看指标（55 的 3.2）</div><ul><li>Dashboard page</li><li>两个现成 Insight</li></ul></div>
+  </div>
+
+  <h3>哪一步在哪里配</h3>
+  <p>全部在 App Studio，但分布在三个入口。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">要做的事</th><th style="width:34%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>确认 / 新建 Auditor Persona，配三个 Case Type 的权限</td><td><b>Users</b> › User management › <b>Personas</b> 标签 › Auditor › <b>Access</b> 标签 › Case types</td><td>和 <a href="53.Managing-application-access-through-Personas.html#t1-3">53 的 1.3</a> 同一个页面。权限是 Persona 的属性，不是 Portal 的属性。</td></tr>
+    <tr><td>2</td><td>新建 Auditor Portal，指定 Persona、页眉</td><td><b>Channels</b> › Portal（新建）；进 Portal 后 <b>Configuration</b> 标签</td><td>Portal 是一个 Channel（<a href="55.Configuring-Portal-content.html#t2-1">55 的 2.1</a>）。"谁能进"是 Portal 的属性，在它自己的 Configuration 标签里。</td></tr>
+    <tr><td>3</td><td>建两张 landing page、配内容、放进菜单、清空 Create menu</td><td>同一个 Portal 的 <b>Content</b> 标签 › Landing pages / Main navigation</td><td>landing page 是 Portal 的组成部分（<a href="55.Configuring-Portal-content.html#t2-5">55 的 2.5</a>），在 Portal 里面建。</td></tr>
+    <tr><td>4</td><td>（如需要）调整 Assistance Request List View 的列</td><td><b>Case Types</b> › Assistance Request › <b>UX</b> 标签 › 右侧面板的 <b>Other Views</b> 标签 › 列表类 View（默认打开的 Full Page View 标签里没有）</td><td>列是 List View 自己的设置，不是 landing page 的；landing page 只是"引用"这个 View。</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多等 5 分钟。本题只给了开发者账号，没有 Auditor 账号，所以验证靠 Portal 页面右侧的<b>预览</b>和 Persona access 页的表格（1.8）。GoGoRoad 实例里已经能看到 <b>Auditor</b> Persona（<a href="53.Managing-application-access-through-Personas.html">53</a> 号概览记过：Personas 共 4 个，含 Auditor、users），三个 Case Type 是 <b>Assistance Request</b>、<b>New Vendor</b>、<b>Service</b>。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>给 Persona 配置特定的访问权限。</li>
+    <li>用 Work Portal 框架设计一个 Constellation Portal，渠道配置满足业务需要。</li>
+    <li>为 Constellation Portal 新建自定义 landing page。</li>
+    <li>用预配置的 Insight 配置 Dashboard 页。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、验收标准</td><td><a href="https://academy.pega.com/challenge/creating-constellation-portal/v2/in/96211" target="_blank">Challenge: Creating a Constellation Portal (v2)</a>（Scenario、登录、Acceptance criteria、Directions）</td><td>45 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/creating-a-constellation-portal" target="_blank">docs.pega.com 合集：15. Creating a Constellation Portal</a>（Journey map 的 technical documentation，9 篇；本页抓了下面 7 篇，Tabbed landing page 和 Previewing a Portal 两篇本题用不上）</td><td>—</td></tr>
+    <tr><td>1.2 Persona</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-personas.html" target="_blank">Creating Personas</a>；权限步骤沿用 53 号抓过的 <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-access-options-persona.html" target="_blank">Configuring access options for a Persona</a>（53 号抓过）</td><td>—</td></tr>
+    <tr><td>1.3 新建 Portal</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-constellation-portal.html" target="_blank">Creating a Constellation Portal</a></td><td>—</td></tr>
+    <tr><td>1.4 Configuration 标签</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-constellation-portal.html" target="_blank">Configuring a Constellation Portal</a>（Personas 区、Logo / Display application header / Channel header、Theme）</td><td>—</td></tr>
+    <tr><td>1.5 / 1.6 建页</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-landing-page.html" target="_blank">Creating a landing page for an application</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-default-landing-page.html" target="_blank">Configuring a default landing page</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-dashboard-page.html" target="_blank">Configuring a dashboard</a></td><td>—</td></tr>
+    <tr><td>1.5 List View 的列</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-list-views.html" target="_blank">Configuring list Views</a>（Display as：Table、Columns 区 Add）——<b>合集里没有，搜索补抓</b></td><td>—</td></tr>
+    <tr><td>1.7 菜单</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/defining-menu-constellation-portal.html" target="_blank">Defining a menu for a Constellation Portal</a>（Main navigation、Create menu、Features）</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:20%">对象</th><th>验收条（英文原样）</th></tr>
+    <tr><td>1</td><td><code>Auditor</code> Persona</td><td>The GoGoRoad application has an <b>Auditor</b> Persona. The Auditor Persona can <b>only Run reports and View the audit history</b> of the <b>Assistance Request, New Vendor, and Service</b> Case Types.</td></tr>
+    <tr><td>2</td><td><code>Auditor Portal</code> Channel</td><td>The GoGoRoad application has a Channel called <b>Auditor Portal</b> that is built using the <b>Work Portal</b>. The Auditor Portal is configured to <b>only be accessible by the Auditor Persona</b>. The Channel header should be the <b>Application name and the Channel name</b>.</td></tr>
+    <tr><td>3</td><td>Landing page <code>Assistance Request</code></td><td>The Auditor Portal has a Landing page called <b>Assistance Request</b> built from the <b>Default Page</b> template. The Assistance Request Landing page uses the <b>Assistance Request List View</b> in a <b>One column</b> layout and displays columns such as the <b>Case ID, Create datetime, Create operator name, Work Status, and Service Type</b> in <b>table</b> format. The Auditor should <b>not be able to create any Case Types from the Create menu</b>.</td></tr>
+    <tr><td>4</td><td>Landing page <code>Work Metrics</code></td><td>The Auditor Portal includes Landing page called <b>Work Metrics</b> built from a <b>Dashboard page</b> template. The Work Metrics page displays two pre-configured Insights: <b>Number of work items created daily</b> and <b>Average performance time by Stage</b>.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">加粗的名字是判分依据，原样照输：Persona <b>Auditor</b>、Channel <b>Auditor Portal</b>、两页 <b>Assistance Request</b> 和 <b>Work Metrics</b>（注意大小写和空格）。第三条的 "such as" 说明五列是最低要求，多出 Primary Fields 带来的列不算错。</p>
+
+  <h3>四条验收 → 其实是四件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">其实是一件什么事</th><th style="width:34%">在哪配</th><th>背后的模块概念</th></tr>
+    <tr><td>1</td><td>Auditor 对三个 Case Type：Open ☐ Modify ☐ Run reports ☑ View audit history ☑</td><td>Persona access 页 › Configure access，三行各配一次。见 1.2。</td><td><a href="52.Managing-application-access.html#t2-3">52 的 2.3</a> 四个勾选框；<a href="53.Managing-application-access-through-Personas.html#t1-3">53 的 1.3</a> 同一窗口的实操。</td></tr>
+    <tr><td>2</td><td>新建 Standard work 类型的 Portal，Personas 区只有 Auditor，页眉显示"应用名 + 渠道名"</td><td>Channels › Portal › Work Portal；Configuration 标签。见 1.3、1.4。</td><td><a href="55.Configuring-Portal-content.html#t2-2">55 的 2.2</a> 两种 Portal；<a href="55.Configuring-Portal-content.html#t1-5">55 的 1.5</a> 草稿关联不等于权限。</td></tr>
+    <tr><td>3</td><td>建一张 Default page，One column，放 List View（表格）；Create menu 一个 Case Type 都不留</td><td>Content › Landing pages；Case Type UX 标签里的 List View；Content › Main navigation › Create menu。见 1.5、1.7。</td><td><a href="55.Configuring-Portal-content.html#t2-7">55 的 2.7</a> Default page 布局；<a href="55.Configuring-Portal-content.html#t2-6">55 的 2.6</a> Create menu；<a href="13.Application-user-interface-design.html#t1-2">13 的 1.2</a> 列表类 View。</td></tr>
+    <tr><td>4</td><td>建一张 Dashboard page，加两个现成 Insight</td><td>Content › Landing pages › Add › Insight。见 1.6。</td><td><a href="55.Configuring-Portal-content.html#t3-2">55 的 3.2</a> 模板、区域、Widget。</td></tr>
+  </table>
+  </div>
+
+  <h3>配完之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">应用 GoGoRoad</div>
+      <div class="d">Case Types：Assistance Request · New Vendor · Service　｜　Channels：Web Portal（默认）· <b>Auditor Portal</b>（新）</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Persona <b>Auditor</b></div>
+      <div class="d">三个 Case Type 各一行：Open ☐ · Modify ☐ · Run reports ☑ · View audit history ☑</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Channel <b>Auditor Portal</b>（Work Portal 类型）</div>
+      <div class="d">Configuration：Personas = Auditor　·　Channel header = 应用名 + 渠道名　｜　Content：Main navigation 含两页　·　Create menu 为空</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Landing pages</div>
+      <div class="d"><b>Assistance Request</b>（Default page · One column · Assistance Request List View · Table）　·　<b>Work Metrics</b>（Dashboard page · Number of work items created daily · Average performance time by Stage）</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 53、55 的衔接</b>
+    第一条验收用的是 <a href="53.Managing-application-access-through-Personas.html#t1-3">53 的 1.3</a> 同一个 Configure access 窗口，只是 53 四个框全关，本题<b>关两个、开两个</b>，而且三个 Case Type 各配一次。第二条考的是 <a href="55.Configuring-Portal-content.html#t1-5">55 的 1.5</a> 那条 Tip：Persona 默认能进所有页面，要靠 Portal 的 Personas 区才真正挡住别人。第三、四条是 <a href="55.Configuring-Portal-content.html#t2-5">55 的 2.5</a> 四种模板里的两种。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以上表列出的官方文档为依据：新建 Portal、Configuration 标签的 Personas 区和页眉、Content 标签的 Landing pages / Main navigation / Create menu、Default page 的 Layout 选项、Dashboard 的 Add、List View 的 Display as 和 Columns，都来自文档原文。紫色"补充"框是文档没写、按 Pega Platform '25 标准行为推断的部分，共四处，<b>都待截图核实</b>：<b>补充一</b>（1.4）新 Portal 的 Personas 区默认是空的还是带了别的 Persona，以及 Channel header 下拉里的选项名；<b>补充二</b>（1.5）"Assistance Request List View"在 UX 标签里的确切名字、五列对应的属性；<b>补充三</b>（1.6）两个 Insight 在 Add 菜单里的位置；<b>补充四</b>（1.7）新建的 landing page 会不会自动出现在 Main navigation 里。<b>2026-10-20 按实例截图核实</b>：Case Type 的 UX 标签右侧分 Full Page View / Other Views 两个标签，默认打开的是 Full Page View，列表 View 要切到 Other Views 找（1.5 黄框）。同日第二张截图核实了补充二的大半：验收的 "Assistance Request List View" 就是 Other Views › List（Data page 和 Display name 都是 Assistance Request List），Columns 里默认只有一行 Primary fields，要再 Add 四列；补充二只剩"Add 列表里四列的确切显示名"待核实。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a Constellation Portal <span class="en">为 Auditor 搭一个门户</span></h2>
+  <div class="meta">对应 Task 1 · 约 45 分钟 · Directions：登录 → 配 Auditor Persona → 配 Auditor Portal Channel → 配 Assistance Request 页 → 配 Work Metrics 页
+    <a href="https://academy.pega.com/challenge/creating-constellation-portal/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 只有四句"按验收配置"，顺序就是验收表的顺序。下面按这个顺序走，唯一的调整是把"放进菜单"和"清空 Create menu"挪到两页建好之后一起做（1.7）。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂验收表：四条验收、四个配置面</h3>
+  <p>四条验收里藏着两种要求："<b>能看</b>什么"和"<b>不能动</b>什么"。把它们分开列，就知道每个开关为什么这样设：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">审计员要做的事</th><th style="width:16%">能 / 不能</th><th style="width:30%">靠哪个设置实现</th><th>出处</th></tr>
+    <tr><td>看最近的 Assistance Request 列表</td><td>✅ 能</td><td>Persona 的 <b>Run reports</b> ☑ + 一张放 List View 的 landing page</td><td>验收 1、3</td></tr>
+    <tr><td>查 Case 的审计历史</td><td>✅ 能</td><td>Persona 的 <b>View audit history</b> ☑</td><td>验收 1</td></tr>
+    <tr><td>看工作指标</td><td>✅ 能</td><td>一张放两个 Insight 的 Dashboard page</td><td>验收 4</td></tr>
+    <tr><td>打开 / 编辑 Case</td><td>❌ 不能</td><td>Persona 的 <b>Open</b> ☐、<b>Modify</b> ☐</td><td>验收 1（场景："do not have the ability to open or edit"）</td></tr>
+    <tr><td>新建 Case</td><td>❌ 不能</td><td>Portal 的 <b>Create menu</b> 清空</td><td>验收 3 最后一句</td></tr>
+    <tr><td>进 CSR / 经理用的 Portal</td><td>（本题不管）</td><td>那些 Portal 自己的 Personas 区</td><td>—</td></tr>
+    <tr><td>别人进 Auditor Portal</td><td>❌ 不能</td><td>Auditor Portal 的 <b>Personas</b> 区只留 Auditor</td><td>验收 2</td></tr>
+  </table>
+  </div>
+  <p><b>涉及的概念：两层"不能"。</b>"不能新建 Case"在本题是靠<b>界面</b>挡的（Create menu 里没有入口），而"不能打开 / 编辑"是靠<b>权限</b>挡的（ARO 上的 Open、Modify 为 0）。前者只是不给按钮，后者是服务器层面拒绝。所以 <a href="53.Managing-application-access-through-Personas.html#t1-1">53 的 1.1</a> 里讲过的"Create 归 Modify 管"在这里也成立：即使有人绕过菜单，Modify ☐ 也让他存不了新 Case。两层加起来才是"审计员碰不到 Case 数据"。</p>
+
+  <h3 id="t1-2">1.2 ★ Auditor Persona：只留 Run reports 和 View audit history</h3>
+  <p><b>操作步骤</b></p>
+  <ol>
+    <li>以 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进 App Studio。</li>
+    <li>左侧导航 <b>Users</b> › <b>User management</b> › <b>Personas</b> 标签。</li>
+    <li>确认列表里有 <b>Auditor</b>。实例里通常已有（53 号概览记过）；<b>如果没有</b>，按文档 <i>Creating Personas</i>：点 <b>Add</b>，在 New Persona 窗口的 <b>Persona name</b> 填 <code>Auditor</code>，选一个头像，Description 可选，点 <b>Submit</b>。</li>
+    <li>点 <b>Auditor</b> 打开，切到 <b>Access</b> 标签，选 <b>Case types</b>。</li>
+    <li>在 <b>Assistance Request</b> 那一行点 <b>Configure access</b>，在窗口里：<b>Open ☐</b>、<b>Modify ☐</b>、<b>Run reports ☑</b>、<b>View audit history ☑</b>，保存窗口。</li>
+    <li>对 <b>New Vendor</b>、<b>Service</b> 两行各重复第 5 步。</li>
+    <li>点页面的 <b>Save</b>。</li>
+  </ol>
+  <p><b>涉及的概念：为什么"Run reports ☑ + Open ☐"恰好就是"能看列表、打不开 Case"。</b></p>
+  <ul>
+    <li><b>Run reports</b> 管的是"对这个类的实例跑汇总查询"（<a href="52.Managing-application-access.html#t2-3">52 的 2.3</a>：运行时生成汇总列表）。landing page 上的 List View 背后就是对 Assistance Request 类的一次列表查询，所以<b>没有 Run reports，1.5 那张列表会是空的或报无权限</b>。<a href="53.Managing-application-access-through-Personas.html#t1-1">53 的 1.1</a> 正是从反面讲的：Run reports 开着就能在列表里看到所有 Case 的汇总，所以 53 要把它关掉；本题要的恰好是这个效果，所以开着。</li>
+    <li><b>Open</b> 管的是"打开单个 Case"。关掉后，审计员在列表里点 Case ID 链接也打不开那个 Case。这正是场景说的"For data integrity… do not have the ability to open"。</li>
+    <li><b>Modify 离不开 Open</b>（53 的 1.3 里文档原话）：两者都不勾，就是"连打开都不行，更谈不上改"。</li>
+    <li><b>View audit history 按 workpool 生效</b>（53 的 1.3 黄框）：三个 Case Type 多半在同一个 workpool 里，在一行勾上可能三行都跟着变。本题三行都要勾，方向一致，不会互相打架；但看到其他行的框"自己变了"不要奇怪。</li>
+  </ul>
+  <div class="box">
+    <b>注意：最宽松原则</b>
+    <a href="52.Managing-application-access.html#t1-5">52 的 1.5</a>：一个 Access Group 有多个 Role 时，权限取最宽松的。如果 Auditor 背后的 Access Group 还挂着别的 Role（比如通用 User 角色），Open 可能被另一个 Role 放开。练习实例的 Auditor 一般只有自己的 Role，判分看的也是 Persona access 页上的勾选，照验收勾即可；真实项目里要像 <a href="53.Managing-application-access-through-Personas.html#t1-4">53 的 1.4</a> 那样核对。
+  </div>
+
+  <h3 id="t1-3">1.3 新建 Channel：Auditor Portal</h3>
+  <p><b>操作步骤</b>（文档 <i>Creating a Constellation Portal</i>）</p>
+  <ol>
+    <li>App Studio 左侧导航点 <b>Channels</b>，再点 <b>Portal</b>（新建 Channel 区里的 Portal 图标）。</li>
+    <li>在 <b>New Portal</b> 窗口里填名称 <code>Auditor Portal</code>，描述可写"Portal for auditors to review Assistance Requests"。</li>
+    <li>选 Portal 类型：点 <b>Work Portal</b>（给经常使用的用户；另一个是 Self-service Portal）。</li>
+    <li>点 <b>Submit</b>，再在新 Portal 的界面页上点 <b>Save</b>。文档说到这一步 Portal 就<b>激活</b>了。</li>
+  </ol>
+  <p><b>涉及的概念：为什么是 Work Portal。</b>验收原文 "built using the Work Portal"。<a href="55.Configuring-Portal-content.html#t2-2">55 的 2.2</a>：Work Portal 就是 Standard work 类型，给专业用户做反复、需要数据分析的工作。审计员天天查 Case、看指标，属于这一类。另一个原因更实际：<b>只有 Standard work Portal 有 Create menu 和完整页眉</b>（Self-service 只支持 logo 和应用名），验收 2 的页眉和验收 3 的 Create menu 都得在 Work Portal 里才配得出来。</p>
+
+  <h3 id="t1-4">1.4 ★ Configuration 标签：只给 Auditor、配页眉</h3>
+  <p><b>操作步骤</b>（文档 <i>Configuring a Constellation Portal</i>）</p>
+  <ol>
+    <li>Channels 页面的 <b>Current Channel interfaces</b> 区，点 <b>Auditor Portal</b> 的图标打开它。</li>
+    <li>切到 <b>Configuration</b> 标签。</li>
+    <li><b>Personas</b> 区：点 <b>Add</b>，选 <b>Auditor</b>。（如果 Auditor 还不存在，也可以在这里点 Add › <b>New persona</b> 直接新建，填名称、图标、描述后 Submit。）</li>
+    <li>如果 Personas 区里还有<b>别的 Persona</b>，点它们的 <b>Delete</b> 图标移除，只留 Auditor。</li>
+    <li>页眉：<b>Logo</b> 下拉保持 <b>Use application logo</b>；勾选 <b>Display application header</b>（用应用页眉，而不是导航菜单里的横幅）；在 <b>Channel header</b> 下拉里选"应用名 + 渠道名"那一项。</li>
+    <li>Theme 不用改（新 Portal 默认 Aries，验收没要求）。点 <b>Save</b>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：Personas 区的默认内容、Channel header 的选项名（待截图核实）</b>
+    文档没写新 Portal 的 Personas 区一开始是不是空的。按平台一般行为可能是空的（空着时通常意味着"不限制"，所有 Persona 都能进），也可能预填了建 Portal 的人所在的 Persona；不管哪种，结果要是"只有 Auditor 一行"。文档对 Channel header 只说"选要在页眉显示的名字"，没列选项；按验收原文推断，下拉里大致有"应用名""渠道名""应用名和渠道名"这类选项，选同时包含两者的那个，预览区页眉应显示 <b>GoGoRoad</b> 和 <b>Auditor Portal</b>。以实例为准。
+  </div>
+  <p><b>涉及的概念：真正挡人的地方在这里。</b><a href="55.Configuring-Portal-content.html#t1-5">55 的 1.5</a> 那条 Tip：在 Case 生命周期里把 Persona 和 Channel 连起来只是<b>草稿</b>，Persona <b>默认能访问所有页面</b>。验收 2 说 "only be accessible by the Auditor Persona"，唯一能做到这一点的是 Portal 自己的 Personas 区。顺带一提，反方向（不让 Auditor 进 Web Portal）要在 Web Portal 的 Personas 区配，本题不要求。</p>
+
+  <h3 id="t1-5">1.5 ★ Landing page 一：Assistance Request</h3>
+  <p><b>操作步骤：建页</b>（文档 <i>Creating a landing page for an application</i>）</p>
+  <ol>
+    <li>在 Auditor Portal 里切到 <b>Content</b> 标签，点 <b>Landing pages</b>。</li>
+    <li>左侧 Landing pages 面板点 <b>Add</b>。</li>
+    <li>在 <b>Add a page</b> 对话框：<b>Name</b> 填 <code>Assistance Request</code>，<b>Template</b> 选 <b>Default page</b>。</li>
+    <li>点 <b>Submit</b>，再点 <b>Save</b>。</li>
+  </ol>
+  <p><b>操作步骤：配内容</b>（文档 <i>Configuring a default landing page</i>）</p>
+  <ol>
+    <li>在 Landing pages 面板里点刚建的 <b>Assistance Request</b>，右侧出现 <b>Edit landing page</b> 面板。</li>
+    <li><b>Heading</b> 保持 <code>Assistance Request</code>；可点 Choose icon 选一个图标。</li>
+    <li><b>Layout</b> 下拉选 <b>One column</b>（其他选项：Two column、Narrow-wide、Wide-narrow、Dynamic）。</li>
+    <li>在页面区域里点 <b>Add</b>，选 View，再选 Assistance Request 的列表 View。实例里这个 View 的 Name 是 <b>List</b>，它的 Default View 显示名是 <b>Assistance Request List</b>（下面黄框），菜单里看到哪个名字就选哪个。不勾 Include banner。</li>
+    <li>点 <b>Save</b>。</li>
+  </ol>
+  <p><b>操作步骤：确认列</b>（文档 <i>Configuring list Views</i>，搜索补抓）。列不是在 landing page 上配的，而是 List View 自己的设置。如果预览里的表格缺了验收要的列，去改 View：</p>
+  <ol>
+    <li>App Studio › <b>Case Types</b> › <b>Assistance Request</b> › <b>UX</b> 标签。</li>
+    <li>右侧面板顶部有两个标签：<b>Full Page View</b>（默认选中）和 <b>Other Views</b>。点 <b>Other Views</b>。</li>
+    <li>Other Views 分四组：<b>Full</b>（Preview）、<b>List</b>（List）、<b>Partial</b>（Details、Request review）、<b>Form</b>（Cancel request、Collect enrollment information、Create、Enter customer information、Enter payment information……）。点 <b>List</b> 组里的 <b>List</b>，面板变成 <b>Edit View: List</b>。</li>
+    <li>核对上半部分（实例里已经是对的，不用改）：Template <b>Table</b>、Name <b>List</b>、Heading <b>List</b>、Data page <b>Assistance Request List</b>；下面 <b>Default View</b> 标签的 Display name <b>Assistance Request List</b>、<b>Display as</b> <b>Table</b>（另两个选项是 Gallery、Timeline）。</li>
+    <li><b>Columns</b> 区现在只有一行 <b>Primary fields</b>。在它下面点 <b>Add</b>，加 <b>Case ID</b>、<b>Create date/time</b>（验收写作 Create datetime）、<b>Create operator</b>（验收写作 Create operator name）、<b>Work status</b> 四列；Service Type 已在 Primary fields 里，预览里如果没有单独显示成一列，再单独 Add 一次。</li>
+    <li>右上角 <b>Save</b> 保存 Case Type，看左侧预览的表头，再回到 Portal 预览确认。</li>
+  </ol>
+  <div class="box">
+    <b>2026-10-20 按实例截图核实：UX 标签打开时看到的是 Full Page View，不是列表</b>
+    GoGoRoad '25.1.3 实例里，Case Types › Assistance Request › <b>UX</b> 标签的布局是：左边 <b>Preview as: Constellation</b> 的预览（Stage A / B / C、Details 区里有 Label、Service type、Customer ID、Service address、Vehicle information），右边是配置面板，顶部两个标签 <b>Full Page View</b>（默认选中，蓝框）和 <b>Other Views</b>。Full Page View 标签从上到下是：<b>Channel</b> 下拉（显示 Work portal）、<b>Heading</b>（Label）、<b>Subheading</b>（Case ID）、<b>Highlighted fields</b>（Urgency · Decimal、Work Status · Text (single line)）、<b>Summary</b>（Create operator、Update operator 两个 Widget）、<b>Tabs</b>（Details）。这一整套是单个 Case 打开后的页面（<a href="13.Application-user-interface-design.html#t1-3">13 的 1.3</a> 三栏），<b>不是</b> landing page 要用的列表，<b>本题不要改这里</b>。列表类 View 按官方文档 Configuring list Views 的说法放在 UX 标签的 Other Views 里，所以要先切到 <b>Other Views</b>，第二张截图证实了这一点（见下一个黄框）。
+    <br>顺带一提：Full Page View 顶部的 <b>Channel</b> 下拉说明单个 Case 的页面可以按 Portal 分别配置；新建 Auditor Portal 之后这里大概会多出一个选项。审计员本来就打不开 Case（1.2 的 Open ☐），所以本题不用为它配。
+  </div>
+  <div class="box">
+    <b>2026-10-20 按实例截图核实：验收说的 "Assistance Request List View" 就是 Other Views 里那个 List</b>
+    原来的补充二推断"Case Type 自动建一个列表 View、背后有自动生成的列表 Data Page"，截图证实了，名字对上了：View 的 <b>Name 是 List</b>（Template Table），它用的 <b>Data page 叫 Assistance Request List</b>，Default View 的 <b>Display name 也是 Assistance Request List</b>。验收写的 "Assistance Request List View" 指的就是它，<b>不用新建</b>，Other Views › List 组下面的 <b>+ Create</b> 不要点。
+    <br><b>Columns 区现在只有一行 Primary fields</b>：这是一个字段组，展开就是 <a href="14.Creating-Views.html#t1-3">14 的 1.3</a> 给 Case Type 配的 Primary Fields：Label、Service Type、Customer ID、Service address、Vehicle information（截图左侧 Full Page View 预览的 Details 区正是这五项，对得上）。这印证了文档原话"Case 对象的 List View 默认包含 Primary Fields"。所以验收五列里只有 <b>Service Type</b> 已经在了，<b>Case ID、Create datetime、Create operator name、Work Status</b> 四列要自己 Add。验收用 "such as"，Primary fields 带来的多余列不扣分，这一行保留即可。
+  </div>
+  <div class="box extra">
+    <b>补充二（剩下的部分）：Add 列表里四列的确切名字（待截图核实）</b>
+    验收的写法是 Create datetime、Create operator name，Add 列表里的显示名可能略有不同（如 Create date/time、Create operator、Work status）；它们背后是平台自带的 Case 属性，按一般命名依次是 pyID、pxCreateDateTime、pxCreateOpName、pyStatusWork，搜索时用 Case ID / Create / Status 这几个词就能找到。另外，Primary fields 里的 Service address、Vehicle information 是嵌入数据，表格里可能不单独成列，这不影响判分。Service Type 是 GoGoRoad 自己的字段（Picklist：Flat tire / Dead battery / Locked out / Out of gas）。
+  </div>
+  <p><b>涉及的概念：landing page 引用 View，不拥有 View。</b>Default page 只是一个"架子"，决定<b>放几列、放什么</b>；放进去的 List View 是 Case Type 上的一个独立 View，决定<b>表格显示哪些列</b>。这就是 <a href="13.Application-user-interface-design.html#t2-1">13 的 2.1"关注点分离"</a>在 Portal 层的样子。同一个 List View 也可以被别的 Portal 的页面引用，改一次列，处处生效。</p>
+
+  <h3 id="t1-6">1.6 ★ Landing page 二：Work Metrics</h3>
+  <p><b>操作步骤：建页</b>（同 1.5 前四步）</p>
+  <ol>
+    <li><b>Content</b> 标签 › <b>Landing pages</b> › <b>Add</b>。</li>
+    <li><b>Name</b> 填 <code>Work Metrics</code>，<b>Template</b> 选 <b>Dashboard page</b>（不是 Inline Dashboard page）。</li>
+    <li><b>Submit</b>，<b>Save</b>。</li>
+  </ol>
+  <p><b>操作步骤：加两个 Insight</b>（文档 <i>Configuring a dashboard</i>）</p>
+  <ol>
+    <li>在 Landing pages 面板里点 <b>Work Metrics</b>。</li>
+    <li>点 <b>Add</b>，选 Insight，选 <b>Number of work items created daily</b>。</li>
+    <li>再点 <b>Add</b>，选 Insight，选 <b>Average performance time by Stage</b>。</li>
+    <li>Filters、Pega Coach 不用配。点 <b>Save</b>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：两个 Insight 在 Add 菜单里的位置（待截图核实）</b>
+    文档只说"click Add, and then select the UI component"。按平台一般界面，Add 菜单分 Insight / View / Widget 几组，Insight 组里列的是应用里已有的 Insight，包括平台预配置的工作指标类 Insight。验收说这两个是 "pre-configured"，所以不需要你去 Explore Data 新建，直接在列表里找名字。Dashboard page 有三个区域（上两列、下一整行，<a href="55.Configuring-Portal-content.html#t3-2">55 的 3.2</a>），两个 Insight 放在哪个区域验收没要求。
+  </div>
+  <p><b>涉及的概念：为什么是 Dashboard page 而不是 Default page。</b>Default page 也能放 Insight（1.5 的 Add 菜单里有），但 Dashboard page 是专门为"看指标"设计的：自带三区布局，支持 <b>Filters</b> 同时作用于页面上所有 Insight，还有 <b>Enable get next work</b>。验收写明 "built from a Dashboard page template"，判分看模板。这两个 Insight 也正是 <a href="55.Configuring-Portal-content.html#t3-1">55 的 3.1</a> 说的 Dashboard 用途：把汇总信息和 KPI 呈现给某个 Persona。</p>
+
+  <h3 id="t1-7">1.7 ★ Main navigation：两页进菜单、Create menu 清空</h3>
+  <p><b>操作步骤</b>（文档 <i>Defining a menu for a Constellation Portal</i>，Standard work Portal 一节）</p>
+  <ol>
+    <li>Auditor Portal 的 <b>Content</b> 标签，点 <b>Main navigation</b>。中间的 Main navigation 区显示当前菜单。</li>
+    <li>确认 <b>Assistance Request</b> 和 <b>Work Metrics</b> 都在菜单里；不在的点 <b>Add item</b> 选进来。可拖动调顺序。</li>
+    <li><b>Create menu</b> 区：把列出的每一个 Case Type 都点 <b>Remove</b> 图标删掉，直到一个都不剩。</li>
+    <li>Features 区三个勾选框（Disable notifications / recents / global search）验收没要求，不动。</li>
+    <li>点 <b>Save</b>。右侧预览会同步显示菜单和"新建"按钮的变化。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充四：新建的页会不会自动进菜单（待截图核实）</b>
+    文档没说在 Landing pages 里 Add 的新页是否自动出现在 Main navigation 里。<a href="55.Configuring-Portal-content.html#t2-6">55 的 2.6</a> 原页面说"加进菜单的 landing page 才进入 Portal"，所以这一步一定要看一眼。新 Portal 的菜单里可能还预置了 Home、My Work 之类的页，验收没要求删，留着不影响判分；如果想让审计员界面更干净，可以 Remove。
+  </div>
+  <p><b>涉及的概念：Create menu 是"界面上的新建入口"。</b>文档原话："In the Create menu section, define which Cases the user can create"，而且只能加父 Case。清空之后，这个 Portal 里就没有"新建"入口，验收 3 的最后一句就满足了。它和 1.2 的权限是两层：Create menu 管"给不给按钮"，Modify ☐ 管"就算有路径也存不进去"（1.1 的"两层不能"）。</p>
+
+  <h3 id="t1-8">1.8 保存、预览、排错</h3>
+  <p>Portal 页面右侧有<b>预览区</b>，文档说菜单、页眉的改动会实时反映在里面。逐项核对：</p>
+  <ol>
+    <li>页眉显示 <b>GoGoRoad</b> 和 <b>Auditor Portal</b>。</li>
+    <li>左侧菜单有 Assistance Request、Work Metrics 两页；顶部没有可选 Case Type 的"新建"按钮（或点开是空的）。</li>
+    <li>点 Assistance Request：一列，一张表，五列都在。</li>
+    <li>点 Work Metrics：两个图表。</li>
+    <li>回 Users › Personas › Auditor › Access，三个 Case Type 每行显示只有 Run reports 和 View audit history。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">现象</th><th style="width:33%">可能原因</th><th>处理</th></tr>
+    <tr><td>Channels 新建时只有 Self-service 能选，或建出来没有 Create menu</td><td>选成了 Self-service Portal</td><td>删掉重建，选 <b>Work Portal</b>（1.3）。Self-service 没有 Create menu，也只支持 logo + 应用名页眉。</td></tr>
+    <tr><td>Configuration 标签里找不到 Channel header</td><td>没勾 Display application header，或不是 Standard work Portal</td><td>先勾 <b>Display application header</b>（1.4 第 5 步）。</td></tr>
+    <tr><td>Add a page 的 Template 里看不到 Dashboard page</td><td>名字不同版本略有出入</td><td>选 <b>Dashboard</b> 而不是 Inline dashboard；以实例为准。</td></tr>
+    <tr><td>Assistance Request 页的表格少了 Service Type</td><td>列表 View 的 Columns 里没有这个字段</td><td>Case Types › Assistance Request › UX › <b>Other Views</b> › List › Columns › Add（1.5）。默认 Columns 只有一行 Primary fields，Case ID 等四列本来就没有。</td></tr>
+    <tr><td>两页建好了但菜单里没有</td><td>没加进 Main navigation</td><td>Content › Main navigation › <b>Add item</b>（1.7）。</td></tr>
+    <tr><td>预览里还能看到"新建 Service"</td><td>Create menu 没清干净，或忘了 Save</td><td>逐个 Remove 后 <b>Save</b>（1.7）。</td></tr>
+    <tr><td>Persona 页上 View audit history 在别的 Case Type 行"自己"变了</td><td>这个选项按 workpool 生效</td><td>正常现象（1.2），本题三行都要勾。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.9 自测</h3>
+  <details class="quiz"><summary>Q1. Auditor 对三个 Case Type 的四个勾选框分别怎么设？为什么这样就能"看列表但打不开 Case"？</summary>
+    <div class="ans">Open ☐、Modify ☐、<b>Run reports ☑</b>、<b>View audit history ☑</b>。List View 背后是对该类的列表查询，靠 <b>Run reports</b>；打开单个 Case 靠 <b>Open</b>，关掉后点 Case ID 也打不开。</div></details>
+  <details class="quiz"><summary>Q2. 为什么要选 Work Portal 而不是 Self-service Portal？给两个理由。</summary>
+    <div class="ans">① 验收原文 "built using the Work Portal"，审计员是做反复工作的专业用户（Standard work）；② 只有 Standard work Portal 有 <b>Create menu</b> 和完整的<b>页眉</b>设置，验收 2、3 要配的东西在 Self-service 里配不出来。</div></details>
+  <details class="quiz"><summary>Q3. 架构师已经在 Assistance Request 的生命周期里把 Auditor 关联到了 Auditor Portal，还需要配 Portal 的 Personas 区吗？</summary>
+    <div class="ans">需要。生命周期里的关联<b>只是草稿，不配置访问权限</b>，Persona 默认能访问所有页面。只有 Portal 的 <b>Configuration › Personas</b> 区才能让它"only be accessible by the Auditor Persona"。</div></details>
+  <details class="quiz"><summary>Q4. Assistance Request 页的表格少了 Service Type 一列，应该在 landing page 上加，还是在别处加？</summary>
+    <div class="ans">在 <b>List View</b> 上加：Case Types › Assistance Request › UX 标签 › 列表 View › <b>Columns › Add</b>。landing page 只引用 View，列是 View 自己的设置。</div></details>
+  <details class="quiz"><summary>Q5. "审计员不能建任何 Case"由哪两层保证？各自在哪配？</summary>
+    <div class="ans">界面层：Portal 的 <b>Content › Main navigation › Create menu</b> 清空，没有新建入口。权限层：Persona 的 <b>Modify ☐</b>（Create 归 Modify 管），就算绕过菜单也存不进去。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Auditor Persona</td><td>审计员 Persona</td><td>本题的用户画像；实例里通常已存在。</td></tr>
+    <tr><td>Configure access</td><td>配置访问</td><td>Persona access 页上每个 Case Type 行的链接，打开四个勾选框。</td></tr>
+    <tr><td>Run reports / View audit history</td><td>跑报表 / 看审计历史</td><td>本题唯二勾上的两个框；后者按 workpool 生效。</td></tr>
+    <tr><td>Work Portal</td><td>工作门户</td><td>新建 Portal 时 Standard work 类型的按钮名。</td></tr>
+    <tr><td>Current Channel interfaces</td><td>当前渠道界面</td><td>Channels 页面上已有渠道的列表，点图标进入编辑。</td></tr>
+    <tr><td>Configuration tab</td><td>配置标签</td><td>Portal 的 Personas、Logo、页眉、Theme、隐私提示。</td></tr>
+    <tr><td>Display application header / Channel header</td><td>显示应用页眉 / 渠道页眉</td><td>先勾前者，再在后者的下拉里选页眉显示的名字。</td></tr>
+    <tr><td>Content tab</td><td>内容标签</td><td>Portal 的 Landing pages 和 Main navigation。</td></tr>
+    <tr><td>Add a page</td><td>添加页面对话框</td><td>Name + Template 两项。</td></tr>
+    <tr><td>Default page / Dashboard page</td><td>默认页 / 仪表板页</td><td>本题两张页的模板。</td></tr>
+    <tr><td>Layout: One column</td><td>单列布局</td><td>Default page 的 Layout 下拉的第一项。</td></tr>
+    <tr><td>List View · Display as: Table</td><td>列表视图 · 表格</td><td>Case Type UX 标签里的列表类 View；列在 Columns 区。</td></tr>
+    <tr><td>Insight</td><td>洞察（图表）</td><td>数据可视化组件；本题用两个预配置的。</td></tr>
+    <tr><td>Create menu</td><td>新建菜单</td><td>Portal 里能新建哪些 Case Type；本题清空。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Persona 的权限 vs Portal 的 Personas 区</h4><p>前者管"<b>进来以后能对 Case 做什么</b>"（Open / Modify / Run reports / audit），配在 Users › Personas。后者管"<b>谁能进这个门</b>"，配在 Portal 的 Configuration 标签。本题两边都要配。</p></div>
+    <div class="card"><h4>Create menu 清空 vs Modify ☐</h4><p>Create menu 是<b>界面入口</b>，清空后没有"新建"按钮。Modify ☐ 是<b>服务器权限</b>，就算有入口也存不进去。</p></div>
+    <div class="card"><h4>landing page 的设置 vs List View 的设置</h4><p>landing page 管<b>布局和放哪些组件</b>（One column、放哪个 View）。List View 管<b>表格本身</b>（Table / Gallery、哪几列、排序筛选）。改列去 Case Type 的 UX 标签。</p></div>
+    <div class="card"><h4>Dashboard page vs Default page 放 Insight</h4><p>两者都能放 Insight。Dashboard page 专为指标设计：三区布局、Filters 作用于所有 Insight。验收按模板判分，Work Metrics 必须是 Dashboard page。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Users › Personas 里有 <b>Auditor</b>（名字大小写一致）。</li>
+    <li>☐ Auditor × <b>Assistance Request / New Vendor / Service</b> 三行：Open ☐、Modify ☐、Run reports ☑、View audit history ☑，页面已 Save。</li>
+    <li>☐ Channels 里有 <b>Auditor Portal</b>，类型是 <b>Work Portal</b>。</li>
+    <li>☐ Auditor Portal › Configuration › Personas 只有 <b>Auditor</b> 一行。</li>
+    <li>☐ 勾了 Display application header，Channel header 选的是"应用名 + 渠道名"，预览页眉显示 GoGoRoad 和 Auditor Portal。</li>
+    <li>☐ Landing page <b>Assistance Request</b>：Template = Default page，Layout = One column，放的是 Assistance Request 的列表 View。</li>
+    <li>☐ Other Views › <b>List</b>（Data page：Assistance Request List）的 Display as = Table，Columns 在 Primary fields 之外 Add 过四列，至少有 Case ID、Create datetime、Create operator name、Work Status、Service Type 五列。</li>
+    <li>☐ Landing page <b>Work Metrics</b>：Template = Dashboard page，有 Number of work items created daily 和 Average performance time by Stage 两个 Insight。</li>
+    <li>☐ 两页都在 Main navigation 里。</li>
+    <li>☐ Create menu 一个 Case Type 都没有。</li>
+    <li>☐ Portal 页面最后点过 <b>Save</b>。</li>
+  </ul>
+  <div class="box">
+    <b>容易丢分的地方</b>
+    名字打错（Auditor portal / WorkMetrics / Assistance Requests）、选成 Self-service Portal、Personas 区里留着别的 Persona、页忘了放进菜单、Create menu 只删了一部分、三个 Case Type 只配了 Assistance Request 一行。最后一条最常见：验收 1 写的是<b>三个</b> Case Type。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="55.Configuring-Portal-content.html">55. Module "Configuring Portal content"</a>。本题的全部概念来源：1.5 草稿关联不等于权限、2.2 两种 Portal、2.5 四种模板、2.6 Main navigation 和 Create menu、2.7 Default page 布局、3.2 Dashboard 模板和区域。</li>
+    <li><b>再往前</b>：<a href="54.Configuring-UI-elements.html">54. Module "Configuring UI elements"</a>（字段级的外观和行为）、<a href="53.Managing-application-access-through-Personas.html">53. Challenge "Managing application access through Personas"</a>（1.2 用的同一个 Configure access 窗口）。</li>
+    <li><b>路线上的下一项</b>：<a href="57.Application-development-management.html">57. Module "Application development management"</a>，接着 <a href="58.Tracking-application-development.html">58. Challenge "Tracking application development"</a>。从"给用户搭界面"转到"管理开发过程"。</li>
+    <li><b>本 Challenge 练习的 Module</b>：Configuring Portal content v8 / v9；所属 Mission：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="52.Managing-application-access.html#t2-3">52 的 2.3</a>（四个勾选框的定义、workpool 注意）、
+      <a href="14.Creating-Views.html#t1-3">14 的 1.3</a>（Assistance Request 的 Primary Fields，列表 View 默认带它们）、
+      <a href="13.Application-user-interface-design.html#t2-1">13 的 2.1 / 2.2</a>（关注点分离；View、Template、Widget）、
+      <a href="03.Inviting-users-to-an-application.html#t1-3">03 的 1.3</a>（Persona 关联 Channel interface 的最初说法）。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="63.Exploring-application-data-with-Insights.html#t2-3">63 的 2.3 / 2.4</a>（Insight 放进 landing page 和 Dashboard 的规则）、<a href="64.Using-Insights.html#t1-3">64 的 1.3</a>（在 Explore Data 里给 Insight 加同样几列，和本题 1.5 的 List View 对照）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述这条链：<b>Users › Personas › Auditor › Access：三行只留 Run reports 和 View audit history → Channels › Portal › Work Portal "Auditor Portal" → Configuration：Personas 只留 Auditor、页眉应用名 + 渠道名 → Content › Landing pages：Assistance Request（Default · One column · 列表 View）、Work Metrics（Dashboard · 两个 Insight）→ Main navigation：两页在、Create menu 空 → Save</b>。再说出"能看"和"不能动"各靠哪个设置。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating a Constellation Portal」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

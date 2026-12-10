@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decision tables and trees</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Decision tables and trees</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="32.Decision-tables-and-trees.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Decision tables in Dev Studio</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 App Studio の表は Dev Studio では何か</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Process owner に委任する</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Evaluate all rows：当たったすべての行を返す</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Results タブのそのほかの選択肢</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 フローを動かす：Decision shape</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ルーティングを動かす：Decision table router</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. Decision trees</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 デシジョンツリーとは：面接の評価の例</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Condition branch の 3 つの部分</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 入れ子の分岐：購入の承認の例</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 デシジョンツリーをどこで参照できるか</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Decision tree or Decision table</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 判断の基準は 1 つ：同じプロパティの組か、違うプロパティか</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 2 つの例</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 入れ替えられない場合と、選び間違えた結果</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 確認テスト</a></li>
+    <li><a href="#t4">4. Decision Rule conflicts</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 2 つの組み込みのテスト</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Show conflicts：どの行にいつまでもたどり着けないか</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 Show completeness：どの組み合わせが抜けているか</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">5. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">6. モジュール総合問題</a></li>
+    <li><a href="#next">7. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Decision tables and trees</h1>
+  <div class="cn">デシジョンテーブルとデシジョンツリー —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">4 Topics</span>
+    <span class="tag">約 35 分</span>
+    <span class="tag">Intermediate</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="31.Calculating-fields-using-Decision-tables.ja.html">31</a> では、App Studio でデシジョンテーブルを使ってフィールドの値を計算することを扱いました。このモジュールでは Dev Studio に入り、デシジョンテーブルに 4 つの力（委任、当たったすべての行を返す、Decision shape を動かす、ルーティングを動かす）が加わります。さらにその兄弟の <b>Decision tree（デシジョンツリー）</b>を紹介し、2 つの選び方の基準を示し、最後に 2 つの Rule に付いている<b>矛盾のテスト</b>と<b>網羅性のテスト</b>を扱います。これは 31 / 32 / 33 のデシジョンの小さな単元の中心で、33 の Challenge では表とツリーを両方使います。モジュールのページで Intermediate とされているのは、すべての操作が Dev Studio だからです。</p>
+
+  <div class="box tip">
+    <b>これまでのノートとのつながり</b>
+    <a href="31.Calculating-fields-using-Decision-tables.ja.html#t1-3">31 の 1.3</a> の「最初に当たった行で止まる」は、このページの 1.3 の Evaluate all rows と対になるものです。<a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4</a> の Decision shape の「条件」は、このページの 1.5 で 1 つのデシジョンテーブルになります。<a href="16.Routing-Assignments-to-users.ja.html#t1-6">16 の 1.6</a> の Business logic のルーティングには、このページの 1.6 で Dev Studio 版があります：Decision table router。<a href="27.Creating-a-Rule.ja.html#t1-4">27 の 1.4</a> でモジュール化の 3 つの利点の 1 つが Delegation だと言いましたが、このページの 1.2 がそのいちばん典型的な実際の操作です。<a href="18.Cascading-approvals.ja.html">18</a> の authority matrix（承認者のマトリックス）は、このページの 1.3 と 3.3 にそれぞれ一度出てきます：Evaluate all rows の典型的な使いどころであり、<b>デシジョンテーブルしか使えず、デシジョンツリーは使えない</b>場面でもあります。
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>デシジョンテーブル、デシジョンツリー、簡単な When の条件を区別できる。</li>
+    <li>デシジョンテーブルとデシジョンツリーがどう結果を返すかを説明できる。</li>
+    <li>デシジョンテーブルを 1 つ設定できる。</li>
+    <li>デシジョンツリーを 1 つ設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/decision-tables-and-trees/v5/in/96211" target="_blank">Module: Decision tables and trees (v5)</a></td><td>—</td></tr>
+    <tr><td>1. Decision tables in Dev Studio</td><td><a href="https://academy.pega.com/topic/decision-tables-dev-studio/v5/in/96211/73581" target="_blank">Topic: Decision tables in Dev Studio (v5)</a></td><td>10 min</td></tr>
+    <tr><td>2. Decision trees</td><td><a href="https://academy.pega.com/topic/decision-trees/v4/in/96211/73581" target="_blank">Topic: Decision trees (v4)</a></td><td>10 min</td></tr>
+    <tr><td>3. Decision tree or Decision table</td><td><a href="https://academy.pega.com/topic/decision-tree-or-decision-table/v6/in/96211/73581" target="_blank">Topic: Decision tree or Decision table (v6)</a></td><td>5 min</td></tr>
+    <tr><td>4. Decision Rule conflicts</td><td><a href="https://academy.pega.com/topic/decision-rule-conflicts/v4/in/96211/73581" target="_blank">Topic: Decision Rule conflicts (v4)</a></td><td>5 min</td></tr>
+    <tr><td>6. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える：表 vs ツリーを一目で見分ける</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Decision table デシジョンテーブル</h4>
+      <p><b>どの列も同じプロパティを調べ</b>、どの行も 1 つの組み合わせ。形は<b>そろった格子</b>。「組み合わせはたくさんあるが、どれも同じいくつかのプロパティを見ている」場面に向いている。</p>
+      <div class="table-wrap">
+      <table>
+        <tr><th>Account =</th><th>Customer =</th><th>Fee</th></tr>
+        <tr><td>Checking</td><td>Basic</td><td>10</td></tr>
+        <tr><td>Checking</td><td>Premium</td><td>0</td></tr>
+        <tr><td>Savings</td><td>Basic</td><td>5</td></tr>
+      </table>
+      </div>
+    </div>
+    <div class="card">
+      <h4>Decision tree デシジョンツリー</h4>
+      <p><b>枝ごとに違うプロパティを調べられ</b>、真になったときだけその下のもっと細かい枝を見る。形は<b>字下げした枝</b>。「条件どうしに依存関係があり、まずこれを見てからあれを見る」場面に向いている。</p>
+      <p style="font-family:monospace;font-size:13px;line-height:1.7">if Amount > 100<br>&nbsp;&nbsp;if Dept = Consulting → Compliance<br>&nbsp;&nbsp;otherwise → Work manager<br>otherwise → Not needed</p>
+    </div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">どちらも「条件 + 結果 + otherwise」で、どちらも Flow、Declare Expression、Activity、Router に付けられます。選び間違えたときの症状：表に空のマスが出る → ツリーを使うべき。ツリーに同じ条件が繰り返し出る → 表を使うべき。</p>
+
+  <div class="box">
+    <b>このページの表記について</b>
+    4 つの Topic の本文はそろっていて、取得できないのはスクリーンショットです：Delegation options の区画、Results の区画（1.2 / 1.4 は本文に沿って項目名を書き、画面の配置は補足 1）。面接の評価のデシジョンツリーの図、条件の設定の図、入れ子の分岐の図（2.1 / 2.3 は本文から字下げしたテキストに戻した）。表 vs ツリーの画面の比較の図と口座の種類の比較の図（3.2 / 3.3 は本文の記述に沿って書いた）。矛盾のテストと網羅性のテストのスクリーンショット 4 枚（4.2 / 4.3 は本文にある具体的な数値から戻した）。Topic 1 の + アイコンの図「デシジョンテーブルでプロセスの判断をどう自動化するか」は、本文の 2 つの小見出しに沿って 1.5 / 1.6 として書きました。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1. Decision tables in Dev Studio ================= -->
+<section class="topic" id="t1">
+  <h2>1. Decision tables in Dev Studio <span class="en">Dev Studio のデシジョンテーブル</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Decision tables in Dev Studio / Decision logic maintenance / Options for returning a result / Direct flow processing · 原ページの形式：本文 + スクリーンショット 2 枚 + + アイコンのインタラクティブな図 1 枚
+    <a href="https://academy.pega.com/topic/decision-tables-dev-studio/v5/in/96211/73581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 App Studio の表は Dev Studio では何か</h3>
+  <p>デシジョンテーブルは、一組の条件でプロパティの値を調べ、それに合う結果を返します。App Studio ではそれでフィールドの値を計算します（31）。Dev Studio ではデシジョンテーブルに<b>もっと多くの力</b>があります：デシジョンのロジックの保守を<b>委任する</b>、<b>結果の返し方</b>の選択肢を広げる、<b>フローの進み方を動かす</b>。</p>
+  <div class="box">
+    <b>原ページの Note</b>
+    App Studio で計算フィールドのために作ったデシジョンテーブルは、Dev Studio では <b>Decision Table Rule</b> で、<b>Work- class</b> の上に作られています。そのため、31 の YPlus の送料の表は、Dev Studio を開けば Records › Decision › Decision Table で見つかり、Apply to はそのケースタイプの Work クラスです。
+  </div>
+  <div class="box tip">
+    <b>27 とのつながり</b>
+    これはちょうど <a href="27.Creating-a-Rule.ja.html#t3-1">27 の 3.1</a> の「App Studio でやること → Dev Studio の Rule」の対照表に、行がもう 1 つ増えたものです：App Studio でデシジョンテーブルを作る → Dev Studio では Work- の上の Decision Table Rule。
+  </div>
+
+  <h3 id="t1-2">1.2 Process owner に委任する</h3>
+  <p>組織は、ある Rule の保守を、ケースライフサイクルのあるプロセスを管理する関係者に<b>委任（delegate）</b>できます。原ページは彼らを <b>Process owner（プロセスの責任者）</b>と呼んでいます。彼らは業務の状況をよく知っていて、結果に響く変化にすぐ気づけます。Dev Studio でデシジョンテーブルを Process owner に委任すれば、彼は必要に応じてデシジョンのロジックを更新できます。<b>このやり方は小さな変更にいちばん向いています。</b></p>
+  <p>原ページの例：物流のマネージャーは最初の版で「急ぎの発送」の注文の基準を USD 500 にしました。競合に合わせるために、USD 400 に下げたいと考えています。開発者に要望を出してアプリケーションを変えてもらい、パッチを本番に出すのでは<b>なく</b>、Process owner が委任によって<b>本番の環境で直接基準を変えます</b>。</p>
+  <h4>Delegation options：何を変えられるかを制御する</h4>
+  <p>委任するときは、Rule のフォームの <b>Results タブ</b>にある <b>Delegation options</b> の区画で、Process owner が使える設定の項目を制御します。原ページの例：<b>列は加えられるが、行は加えられない</b>。</p>
+  <div class="box">
+    <b>なぜ制限するのか</b>
+    マスの数字を変える（400 → 500）のは安全です。行を 1 つ加えることは新しい場合を 1 つ加えることで、既存の行と矛盾するかもしれません（4.2）。列を 1 つ加えることは新しいプロパティを持ち込むことで、ないフィールドを参照するかもしれません。委任の考え方は「業務にパラメーターは変えさせても、構造は変えさせない」で、Delegation options がその関門です。
+  </div>
+  <div class="box tip">
+    <b>27 とのつながり</b>
+    <a href="27.Creating-a-Rule.ja.html#t1-4">27 の 1.4</a> の Delegation の例は「経費は 25 ドルなら自動で承認、経理部が自分で 50 に変える」で、その Rule が委任されたデシジョンテーブル（または When）です。この節はその Dev Studio での設定の画面です。
+  </div>
+  <div class="box extra">
+    <b>補足 1：Results タブのおおよその配置</b>
+    原ページのスクリーンショット 2 枚は取得できません。Dev Studio のデシジョンテーブルの Rule のフォームに沿うと：上のタブに <b>Table</b>（条件と行を編集する）、<b>Results</b>、Pages &amp; Classes、History などがあります。Results タブは上から順に：<b>Evaluate all rows</b> のチェックボックス、<b>Allowed to return values</b> の区画（Evaluate all rows に印を入れるとグレーになる）、<b>Additional Allowed Results</b> の展開できる一覧、<b>Preset properties</b>（実行の前に計算するプロパティ）。さらにその下が <b>Delegation options</b> で、中には Allow adding rows、Allow adding columns、Allow editing return values などのチェックボックスがいくつか並びます。具体的な項目名はあなたのインスタンスで確かめてください。この段落は配置の推測です。
+  </div>
+
+  <h3 id="t1-3">1.3 Evaluate all rows：当たったすべての行を返す</h3>
+  <p>フィールドの値を計算するデシジョンテーブルは<b>結果を 1 つしか返しません</b>。Dev Studio では、デシジョンテーブルに<b>当たったすべての結果を返させる</b>ことも、ついでに<b>ほかのプロパティの値を設定させる</b>こともできます。</p>
+  <p>Results タブで <b>Evaluate all rows</b> に印を入れると、システムは<b>表のすべての行を確かめ</b>、条件を満たす行ごとに、その行で定めた動作と返す値の計算を行います。<b>印を入れない</b>と、最初に真になった行で止まります（31 で扱った既定の動き）。</p>
+  <div class="two">
+    <div class="card">
+      <h4>原ページの例：承認者のマトリックス</h4>
+      <p>経費が USD 500 を超えたら<b>マネージャー</b>の承認が必要で、USD 5,000 を超えたら<b>さらに</b>ディレクターの承認が必要です。1 つのケースで何段階もの承認が要ることがあるので、デシジョンテーブルで <b>authority matrix（承認者のマトリックス）</b>を作ります：考えられる承認者ごとに 1 行です。Evaluate all rows に印を入れると、どの行も確かめられ、条件を満たした行の承認者が<b>マトリックスに加わります</b>。USD 6,000 の経費は 2 行に当たり、マトリックスにはマネージャーとディレクターの 2 人が入ります。</p>
+    </div>
+    <div class="card">
+      <h4>原ページの Note</h4>
+      <p>Evaluate all rows を true にすると、<b>Allowed to return values の設定は使えなくなります</b>。返すものがもう「1 つの値」ではなく、行ごとの動作だからです。</p>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>18 とのつながり</b>
+    <a href="18.Cascading-approvals.ja.html">18. Cascading approvals</a> で扱った段階的な承認の「Authority matrix」の型では、承認者の一覧がこのような Evaluate all rows のデシジョンテーブルで計算されます。このページの 3.3 でも、この場面は<b>デシジョンテーブルしか対応しておらず</b>、デシジョンツリーは使えないと述べます。
+  </div>
+
+  <h3 id="t1-4">1.4 Results タブのそのほかの選択肢</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">区画</th><th>働き</th></tr>
+    <tr><td><b>Result values / Allowed to return values</b></td><td>デシジョンテーブルが<b>返せる値の集まり</b>を定める。範囲を決めておけば、表を埋めるときに書き間違えない。</td></tr>
+    <tr><td><b>Additional Allowed Results</b></td><td>展開して、許される結果の集まりに<b>項目をさらに加える</b>。</td></tr>
+    <tr><td><b>Preset properties</b></td><td>一組のプロパティを指定し、<b>デシジョンテーブルを実行する前に計算する</b>。例えば先に「税込みの合計」を計算してから、それで表を引く。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-5">1.5 フローを動かす：Decision shape</h3>
+  <p>ケースに必要なステップの順番は、ケースそのものの細部で決まることがあります。デシジョンテーブルで<b>プロセスの中で自動で判断し、ステップの順番を変える</b>使い方は 2 つあります：<b>次にどこへ進むか</b>を決めることと、<b>アサインメントをルーティングする</b>こと（1.6）です。</p>
+  <p><b>Automated next Steps</b>：フローの中に <b>Decision shape</b>（<a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4</a> のオレンジのひし形）を置き、調べられるいくつもの条件をもとに結果を 1 つ返させます。これで業務プロセスが柔軟になり、すばやく応えられ、ケースに進める道筋がいくつもできます。</p>
+  <div class="box">
+    <b>原ページの Note：Dev Studio でどう加えるか</b>
+    Dev Studio で <span class="kbd">Flow shapes</span> をクリックし、<b>Decision</b> を選びます。Decision shape にデシジョンテーブルを指定すると、<b>プラットフォームがデシジョンテーブルの結果ごとに接続線（connector）を自動で 1 本ずつ加えます</b>。そのため、30 の補足 2 で「すべての結果に出ていく線が必要」と書いたものは、ここでは自動でできるので、それぞれの線を行き先のシェイプにつなぐだけです。
+  </div>
+  <div class="box tip">
+    <b>30 / 31 とのつながり</b>
+    30 では Decision shape の条件を「フィールド > 100」と書き、それは When のレベルでした。この節では条件を 1 つのデシジョンテーブルに置き換えるので、一度に 3 本、5 本と道を分けられます。31 の 1.1 の境目をここでもう一度使います：分岐が 二択 なら When、多くの中から 1 つ なら デシジョンテーブル。
+  </div>
+
+  <h3 id="t1-6">1.6 ルーティングを動かす：Decision table router</h3>
+  <p><b>Assignment routing</b>：<b>Decision table router</b> を選び、デシジョンテーブルのロジックでアサインメントをどのオペレーターやワークキューに渡すかを決めます。原ページの例：申請者の住所に応じて「投資ポートフォリオの相談」を担当の<b>支店</b>に振り分ける。</p>
+  <div class="box">
+    <b>原ページの Note</b>
+    アサインメントをワークキューにルーティングするとき、Dev Studio で更新されるのは <b>Assign-Workbasket</b> クラスの Rule です。Workbasket はワークキューの Dev Studio での古い呼び方で、2 つの言葉は同じものを指します。
+  </div>
+  <div class="box tip">
+    <b>16 / 25 とのつながり</b>
+    <a href="16.Routing-Assignments-to-users.ja.html#t1-6">16 の 1.6</a> の Business logic のルーティングは、App Studio でいくつか if の条件を書くものでした。条件が多くなったら（住所で 30 の支店に振り分ける）、Dev Studio で Decision table router に切り替え、1 つの表で片付けます。<a href="25.Streamlining-Case-Workflows.ja.html#t1-3">25 の 1.3</a> で Validate request を GoGoRoad:Managers のキューにルーティングしましたが、裏で変わったのは Assign-Workbasket に関係する Rule です。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Dev Studio のデシジョンテーブルには、App Studio より多いどんな 3 種類の力がありますか？</summary>
+    <div class="ans">① デシジョンのロジックの保守を Process owner に<b>委任する</b>。② <b>結果の返し方を広げる</b>（Evaluate all rows、ほかのプロパティを設定する）。③ <b>フローを動かす</b>（Decision shape で次のステップを決める、Decision table router でルーティングする）。</div></details>
+  <details class="quiz"><summary>Q2. 物流のマネージャーは急ぎの基準を 500 から 400 に変えたいのですが、開発者のパッチは待ちたくありません。どの仕組みを使いますか？Rule のフォームのどこで、変えられる範囲を制限しますか？</summary>
+    <div class="ans">Process owner への<b>委任（delegation）</b>で、彼が本番で直接変えます。制限は <b>Results タブの Delegation options</b> で、例えば列は加えられるが行は加えられないようにします。</div></details>
+  <details class="quiz"><summary>Q3. Evaluate all rows に印を入れると、システムの動きはどう変わりますか？どの設定が使えなくなりますか？</summary>
+    <div class="ans">最初に当たった行で止まるのではなく、<b>すべての行</b>を確かめ、条件を満たすどの行もその動作と返す値を実行します。<b>Allowed to return values</b> が使えなくなります。</div></details>
+  <details class="quiz"><summary>Q4. 承認者のマトリックスに Evaluate all rows が必要なのはなぜですか？</summary>
+    <div class="ans">1 つのケースで<b>何段階もの</b>承認が必要なことがあり、条件を満たすすべての承認者をマトリックスに加える必要があるからです。既定の最初の行で止まる動きでは 1 人しか返せません。</div></details>
+  <details class="quiz"><summary>Q5. Decision shape にデシジョンテーブルを指定した後、接続線は自分で描く必要がありますか？ワークキューにルーティングするとき、Dev Studio はどのクラスの Rule を更新しますか？</summary>
+    <div class="ans">要りません。プラットフォームが<b>結果ごとに接続線を自動で 1 本ずつ加える</b>ので、行き先につなぐだけです。ワークキューへのルーティングで更新されるのは <b>Assign-Workbasket</b> クラスの Rule です。</div></details>
+</section>
+
+<!-- ================= 2. Decision trees ================= -->
+<section class="topic" id="t2">
+  <h2>2. Decision trees <span class="en">デシジョンツリー</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Decision trees（15 秒の動画あり）/ Condition branches / Nested branches · 原ページの形式：本文 + 動画の書き起こし + スクリーンショット 3 枚
+    <a href="https://academy.pega.com/topic/decision-trees/v4/in/96211/73581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 デシジョンツリーとは：面接の評価の例</h3>
+  <p><b>Decision tree（デシジョンツリー）</b>は、「一組の調べる条件から結果を 1 つ返す」ロジックを扱います。デシジョンテーブルとの違いは一文で言えます：<b>デシジョンツリーは違う調べる条件やプロパティについて評価でき、真になった比較からさらに比較を続けられます。</b></p>
+  <p>原ページの例：人事のアプリケーションで応募者を評価します。候補者は何回かの面接で一組の評価を受け、その評価で採用の内定を出すかを決めます。デシジョンツリーは評価を調べる条件として使い、<b>ツリーのいちばん上から下へ</b>進み、yes になるたびに 1 段進み、最後の結果は <b>Not qualified</b> か <b>Eligible for job offer</b> です。</p>
+  <p style="font-family:monospace;font-size:13px;line-height:1.8;background:#f8f9fa;padding:12px 16px;border-radius:8px">if Technical rating ≥ 3<br>&nbsp;&nbsp;if Communication rating ≥ 3<br>&nbsp;&nbsp;&nbsp;&nbsp;if Culture-fit rating ≥ 4 → <b>Eligible for job offer</b><br>&nbsp;&nbsp;&nbsp;&nbsp;otherwise → Not qualified<br>&nbsp;&nbsp;otherwise → Not qualified<br>otherwise → <b>Not qualified</b></p>
+  <p style="font-size:14px;color:var(--muted)">具体的な評価の項目としきい値は、構造を説明するためにこのページで補ったもので、原ページのスクリーンショットは取得できません。構造（1 段ずつ yes で下へ進む、2 種類の結果）は原文です。</p>
+  <p>原ページの 15 秒の動画：デシジョンテーブルと同じく、デシジョンツリーも<b>評価する一組の条件 + 返す結果</b>です。違うのは、デシジョンツリーが<b>一連の枝</b>でできていて、枝の中の条件が<b>だんだん具体的になり</b>、最後に返す値に行き着くことです。</p>
+
+  <h3 id="t2-2">2.2 Condition branch の 3 つの部分</h3>
+  <p>デシジョンツリーは <b>Condition branch（条件の枝）</b>でできていて、どの枝にも 3 つのものがあります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">部分</th><th>意味</th><th style="width:30%">例</th></tr>
+    <tr><td><b>比較する値</b>（comparison value）</td><td>どのプロパティのどの値で比べるか</td><td>Amount、100</td></tr>
+    <tr><td><b>比較演算子</b>（comparison operator）</td><td>どう比べるか</td><td>>、=、<</td></tr>
+    <tr><td><b>動作</b>（Action）</td><td>真のときに何をするか。3 つから選ぶ：<b>結果を返す</b>（return a result）、<b>評価を続ける</b>（continue evaluation。入れ子の枝に入る）、<b>評価を止める</b>（stop evaluation）</td><td>→ Approval needed / → 次の段を見る / → 止める</td></tr>
+  </table>
+  </div>
+  <p>枝は<b>階層のツリー構造</b>にまとめられます。ふつうは<b>共通の条件と結果を幹（trunk）に置き</b>、そこから外へ向かって<b>もっと具体的な条件</b>とその動作へと伸ばします。呼び出されると、システムは<b>いちばん上の行から始め</b>、ある結果が真になるまで進んで返します。<b>すべての枝を通っても結果が返らなければ、最後の otherwise の値を返します。</b></p>
+  <div class="box">
+    <b>デシジョンテーブルとの評価の違い</b>
+    デシジョンテーブルは「1 行の条件がすべて真なら当たる」で、横の AND です。デシジョンツリーは「この枝が真になったら、その下の枝を見る」で、縦に 1 段ずつです。表では 1 行が当たらなければ次の行を見ます。ツリーでは 1 つの枝が当たらなければ同じ段の次の枝を見て、当たったときだけその子の枝に入ります。
+  </div>
+
+  <h3 id="t2-3">2.3 入れ子の分岐：購入の承認の例</h3>
+  <p>デシジョンツリーの枝は<b>入れ子（nested）</b>にできます。原ページの例で、購入の申請が出された後の結果は 3 つです：</p>
+  <ol>
+    <li>金額が <b>USD 100 を超える</b>なら、承認に回す必要がある。承認の行き先は 2 つ：<b>コンサルティング部（Consulting）</b>からの申請は<b>コンプライアンス部（Compliance）</b>へ、ほかの部署からの申請は<b>ワークマネージャー（work manager）</b>へ。</li>
+    <li>金額が <b>USD 100 未満</b>なら、承認は<b>要らない</b>。</li>
+  </ol>
+  <p style="font-family:monospace;font-size:13px;line-height:1.8;background:#f8f9fa;padding:12px 16px;border-radius:8px">if Amount > 100 → continue<br>&nbsp;&nbsp;if Department = Consulting → <b>Compliance approval</b><br>&nbsp;&nbsp;otherwise → <b>Work manager approval</b><br>otherwise → <b>Not needed</b></p>
+  <p>要点：<b>部署の条件は金額の条件の下に入れ子になっています</b>。金額の条件がまず真にならないと、部署の条件は評価されません。金額が 100 未満の申請では、ツリーは<b>それより下を見ず</b>、そのまま Not needed を返します。これが「依存関係」です：部署は金額が基準を超えたときにだけ意味を持ち、デシジョンテーブルではこの「まずこれを見て、あれを見るかどうかを決める」を表せません。</p>
+  <div class="box tip">
+    <b>17 / 18 とのつながり</b>
+    「コンサルティング部はコンプライアンスへ、ほかはマネージャーへ」は <a href="16.Routing-Assignments-to-users.ja.html#t1-6">16</a> の条件によるルーティングの別の書き方で、「いくらを超えたら承認が要り、超えなければ要らない」は <a href="17.Designing-an-approval-Process.ja.html">17</a> の承認の場所を出すかどうかの判断です。デシジョンツリーはこの 2 段の判断を 1 つのツリーに入れ、結果をそのまま Decision shape や router に渡します。
+  </div>
+
+  <h3 id="t2-4">2.4 デシジョンツリーをどこで参照できるか</h3>
+  <p>原ページは 4 つの場所を挙げています：<b>Flow Rule</b>（Decision shape のロジックとして）、<b>Declare Expression</b>（プロパティの値を計算する）、<b>Activity</b>（手続き型のコードの中で呼び出す）、<b>Router</b>（ルーティング）。この 4 つの場所ではデシジョンテーブルも使えます。どこが表でしか使えないかは 3.3 で述べます。</p>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. デシジョンツリーとデシジョンテーブルのいちばん中心の違いは何ですか？</summary>
+    <div class="ans">デシジョンツリーは<b>違うプロパティや条件</b>について評価でき、真になった比較から<b>もっと多くの、もっと具体的な</b>比較を続けられます（入れ子）。デシジョンテーブルはどの列も同じプロパティを調べます。</div></details>
+  <details class="quiz"><summary>Q2. Condition branch の 3 つの部分は何ですか？Action にはどの 3 種類がありますか？</summary>
+    <div class="ans">比較する値、比較演算子、動作。動作は<b>結果を返す</b>、<b>評価を続ける</b>（入れ子に入る）、<b>評価を止める</b>です。</div></details>
+  <details class="quiz"><summary>Q3. 幹（trunk）には何を置くべきですか？システムはどこから評価を始めますか？</summary>
+    <div class="ans"><b>共通の条件と結果</b>を置き、外へ行くほど具体的にします。<b>いちばん上の行</b>から始め、ある結果が真になったら返し、すべて通っても結果がなければ otherwise を返します。</div></details>
+  <details class="quiz"><summary>Q4. 購入の承認のツリーで、コンサルティング部からの USD 80 の申請は部署の段まで進みますか？結果は何ですか？</summary>
+    <div class="ans">進みません。金額 > 100 が偽なので、ツリーは入れ子の部署の条件を評価せず、そのまま <b>Not needed</b> を返します。</div></details>
+  <details class="quiz"><summary>Q5. デシジョンツリーはどの 4 種類の場所で参照できますか？</summary>
+    <div class="ans">Flow Rule、Declare Expression、Activity、Router。</div></details>
+</section>
+
+<!-- ================= 3. Decision tree or Decision table ================= -->
+<section class="topic" id="t3">
+  <h2>3. Decision tree or Decision table <span class="en">ツリーか表か</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 5 分 · 原ページの小見出し：Decision tree or Decision table / Considerations for use and configuration · 原ページの形式：本文 + 縦線をドラッグして比べる図 2 枚
+    <a href="https://academy.pega.com/topic/decision-tree-or-decision-table/v6/in/96211/73581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 判断の基準は 1 つ：同じプロパティの組か、違うプロパティか</h3>
+  <p>どちらも「プロパティや条件を評価し、比較が真のときに結果を返す」ものです。違い：<b>デシジョンテーブルは同じ組のプロパティや条件について評価し、デシジョンツリーは違うプロパティや条件について評価します。</b></p>
+  <div class="two">
+    <div class="card">
+      <h4>デシジョンテーブル</h4>
+      <p>1 つの列のすべての値は<b>同じ プロパティ / 演算子 の組</b>と比べられる。例えば列全体が <code>Account type =</code>。<b>同じ組のプロパティのたくさんの組み合わせ</b>で値を 1 つ返すのに向いている。</p>
+    </div>
+    <div class="card">
+      <h4>デシジョンツリー</h4>
+      <p>どの枝も プロパティ / 演算子 の組を<b>1 つの値</b>と比べ、真なら動作を行う（値を返すか、入れ子の条件を評価する）。<b>違うプロパティの条件で、しかも条件どうしが依存し合うかもしれない</b>場面に向いている。どの枝も評価され、真になった枝はその後ろの動作を行う。</p>
+    </div>
+  </div>
+
+  <h3 id="t3-2">3.2 2 つの例</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">選ぶもの</th><th style="width:44%">原ページの例</th><th>なぜか</th></tr>
+    <tr><td><b>表</b></td><td>会社が<b>勤続年数</b>と<b>5 つの業績の評価</b>でボーナスの資格を決める</td><td>プロパティは 6 つで、どの従業員でもこの 6 つを見て、違うのは組み合わせだけ。6 列 N 行で、そろっている。</td></tr>
+    <tr><td><b>ツリー</b></td><td>語学学習のアプリケーションが A/B テストを行い、一部のユーザーは<b>ハート</b>を、別の一部は<b>星</b>をためる。それぞれ<b>違うプロパティ</b>に保存されている。ハートの数か星の数でごほうびを決める</td><td>ハートのユーザーはハートのプロパティだけを、星のユーザーは星のプロパティだけを見るので、両者のプロパティは違う。まずグループに分けてからそれぞれの数を見るので、もともとツリーの形。</td></tr>
+  </table>
+  </div>
+  <p>原ページの 1 枚目の比べる図は、2 種類の Rule の<b>編集の画面</b>です：表は格子の編集画面で、ツリーは字下げのある行の編集画面です（各行が if / otherwise で、字下げして子の段にできる）。</p>
+
+  <h3 id="t3-3">3.3 入れ替えられない場合と、選び間違えた結果</h3>
+  <p>2 つの働きは似ていますが、<b>いつも入れ替えられるわけではありません</b>。どちらを選ぶかは 2 つの点で決まります：<b>どんな条件を評価するか</b>と、<b>どこで使うか</b>です。</p>
+  <div class="box">
+    <b>デシジョンテーブルしか対応していない場面</b>
+    どちらも Flow Rule、Declare Expression、Activity、Router に付けられます。しかし<b>デシジョンテーブルしか対応していない設定もあり</b>、原ページが名前を挙げているのは<b>承認者のマトリックスを使った段階的な承認（cascading approvals with an authority matrix）</b>です。理由は 1.3 のとおりで、承認者のマトリックスは Evaluate all rows で結果をいくつも返す必要があり、デシジョンツリーにはその力がありません。そのため、<a href="18.Cascading-approvals.ja.html">18</a> の authority matrix の型では表を使わなければなりません。
+  </div>
+  <h4>選び間違えたときの症状</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:40%">間違え方</th><th>症状</th></tr>
+    <tr><td>条件が<b>違うプロパティ</b>についてなのに、<b>デシジョンテーブル</b>を使った</td><td>表に<b>空のマス</b>が出る：ある行はある列をまったく見ないので、そのマスを埋められない。</td></tr>
+    <tr><td>条件が<b>同じ組のプロパティ</b>についてなのに、<b>デシジョンツリー</b>を使った</td><td>ツリーに<b>繰り返しの条件</b>が出る：同じプロパティの判断を、たくさんの枝で何度も書く。</td></tr>
+  </table>
+  </div>
+  <p>原ページの 2 枚目の比べる図：同じ「口座の種類」の判断を、表とツリーでそれぞれ描いたものです。表なら 2 列数行ですっきりそろいますが、ツリーでは口座の種類ごとに枝を開き、その下でまた顧客の種類の判断を繰り返すので、明らかにふくらみます。この例では表を選ぶべきです。</p>
+  <div class="box tip">
+    <b>覚え方</b>
+    まず「どのケースでも<b>同じいくつかの</b>フィールドを見るか」を問います：はい → 表。あるケースはこれを、別のケースはあれを見て、何を見るかが前の答えで決まる → ツリー。次に「結果を<b>いくつも</b>返す必要があるか」を問います：ある → 表しかない。
+  </div>
+
+  <h3 id="t3-q">3.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 表を選ぶかツリーを選ぶかの中心となる判断の基準は何ですか？</summary>
+    <div class="ans">条件が<b>同じ組のプロパティ</b>についてかどうかです：同じ組 → 表。違うプロパティで、条件どうしに依存がある → ツリー。</div></details>
+  <details class="quiz"><summary>Q2. ボーナスの資格（年数 + 5 つの評価）と A/B テストのごほうび（ハート or 星）は、それぞれ何を使うべきですか？</summary>
+    <div class="ans">ボーナスの資格は<b>表</b>（6 つのプロパティを誰でも見る）。A/B のごほうびは<b>ツリー</b>（ユーザーによって見るプロパティが違う）。</div></details>
+  <details class="quiz"><summary>Q3. デシジョンテーブルしか対応していない設定はどれですか？なぜですか？</summary>
+    <div class="ans"><b>承認者のマトリックスを使った段階的な承認</b>です。Evaluate all rows で何人もの承認者を返す必要があり、デシジョンツリーは結果を 1 つしか返せないからです。</div></details>
+  <details class="quiz"><summary>Q4. 間違えて使ったときの 2 つの症状はそれぞれ何ですか？</summary>
+    <div class="ans">違うプロパティなのに無理に表を使う → <b>空のマス</b>。同じ組のプロパティなのに無理にツリーを使う → <b>繰り返しの条件</b>。</div></details>
+  <details class="quiz"><summary>Q5. デシジョンテーブルとデシジョンツリーがどちらも参照できる 4 つの場所はどこですか？</summary>
+    <div class="ans">Flow Rule、Declare Expression、Activity、Router。</div></details>
+</section>
+
+<!-- ================= 4. Decision Rule conflicts ================= -->
+<section class="topic" id="t4">
+  <h2>4. Decision Rule conflicts <span class="en">デシジョンの Rule の矛盾と網羅性</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 5 分 · 原ページの小見出し：Conflict tests / Completeness tests · 原ページの形式：本文 + スクリーンショット 4 枚（本文にスクリーンショットの具体的な数値あり）
+    <a href="https://academy.pega.com/topic/decision-rule-conflicts/v4/in/96211/73581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 2 つの組み込みのテスト</h3>
+  <p>デシジョンテーブルとデシジョンツリーは、ほかの Rule の種類と同じく<b>ユニットテスト</b>ができます。それに加えて、これらの Rule のフォームには専用のチェックが 2 つ付いています：<b>Show conflicts（矛盾）</b>と <b>Show completeness（網羅性）</b>。これらは、デシジョンのロジックの穴、つまり<b>抜けている条件</b>や<b>実行のときにいつまでも調べられない条件</b>を見つける手助けをします。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">テスト</th><th style="width:38%">何を探すか</th><th>結果は何と呼ばれるか</th></tr>
+    <tr><td><b>Show conflicts</b></td><td><b>いつまでもたどり着けない</b>行 / 枝があるか（上のもっと広い条件にふさがれている）</td><td>矛盾のない Rule は <b>consistent（一貫している）</b>と呼ばれる</td></tr>
+    <tr><td><b>Show completeness</b></td><td><b>抜けている</b>条件の組み合わせ / 枝があるか</td><td>システムが<b>行を加えて</b>、足りない組み合わせを示す</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t4-2">4.2 Show conflicts：どの行にいつまでもたどり着けないか</h3>
+  <p>矛盾を調べる = デシジョンの Rule に、<b>いつまでも使われない</b>行や枝ができていないかを見ること。Show conflicts は正しくない条件を見つけ、矛盾を起こしている行に<b>警告</b>を出して、どの条件が評価されないかを示します。</p>
+  <p>原ページの例：デシジョンテーブルの 1 行目が「購入額 > 300」を調べ、次の行が「> 500」を調べます。<b>2 行目はいつまでも評価されません</b>。> 500 の申請は、> 300 の行がすでに受け取ってしまうからです。</p>
+  <div class="two">
+    <div class="card">
+      <h4>スクリーンショット 1：デシジョンテーブル</h4>
+      <p>条件 <b>Credit Score > 1000</b> は評価できません。先に評価される <b>> 900</b> の行より大きく、それに含まれてしまうからです。</p>
+    </div>
+    <div class="card">
+      <h4>スクリーンショット 2：デシジョンツリー</h4>
+      <p>枝 <b>UnitPrice < USD 25</b> にはたどり着けません。<b>UnitPrice < USD 50</b> が先に評価され、それを含んでしまうからです。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>2 つの Note / Tip</b>
+    <ul>
+      <li>デシジョンテーブルで <b>Evaluate all rows</b> に印を入れていると、矛盾のテストは<b>何の矛盾も報告しません</b>。すべての行が評価されるので、「たどり着けない」ことがないからです。</li>
+      <li>矛盾は<b>フォームを保存するときに警告として</b>報告され、<b>Guardrails のランディングページ</b>にも表示されます。そのため、28 で「relevant record の印を付ける前にガードレールに沿っていることを確かめる」と言ったのは、こうした矛盾を先に片付けることも含みます。</li>
+    </ul>
+  </div>
+  <div class="box tip">
+    <b>31 とのつながり</b>
+    <a href="31.Calculating-fields-using-Decision-tables.ja.html#t1-3">31 の 1.3</a> で「厳しい条件を上に置く」と言いましたが、31 の総合問題 Q4 の対応の時間の表（≤200 が ≤50 の上）がまさに典型的な矛盾です。直し方：行の順番を入れ替えるか、1 行目を範囲「> 50 かつ ≤ 200」に変えます。
+  </div>
+
+  <h3 id="t4-3">4.3 Show completeness：どの組み合わせが抜けているか</h3>
+  <p>Show completeness は、デシジョンテーブルに<b>足りない条件</b>や、デシジョンツリーに<b>足りない枝</b>を見つけます。システムは<b>自動で行を加え</b>、もとの Rule で調べていなかった場合を示します。もっと細かく評価する必要があれば、これらの新しい行に返す値を入れて残しておけます。</p>
+  <p>原ページの例：1 つの表と 1 つのツリーがどちらも 2 つのプロパティを調べます：<b>顧客のランク</b>（ローカルの一覧で、bronze / silver / gold の 3 つの値）と<b>顧客の売上</b>です。どちらも <b>bronze</b> のランクの 3 つの売上の基準の割引率しか設定していません。Show completeness をクリックすると、システムは行を加えて、次のものが足りないことを示します：</p>
+  <ul>
+    <li>売上が <b>≤ 10000</b> の場合（もとは > 10000 からのいくつかの段階しか書いていなかった）</li>
+    <li><b>silver</b> と <b>gold</b> の 2 つのランク（まったく書いていなかった）</li>
+  </ul>
+  <p><b>これらの提案された条件が必要かどうかは、あなたが判断します。</b>どの組み合わせにも行が要るわけではなく、業務上ありえない組み合わせもあるので、そうした提案の行は消せば済みます。</p>
+  <div class="box">
+    <b>原ページの Note</b>
+    調べる値の組み合わせが多いと、Show completeness は<b>大量の行を作る</b>ことがあります。3 つのランク × 5 つの売上の段階で 15 行、6 つのプロパティなら数百行です。使う前によく考えましょう。
+  </div>
+
+  <h3 id="t4-q">4.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. デシジョンテーブル / デシジョンツリーのフォームに付いている 2 つのテストは何ですか？それぞれ何を探しますか？</summary>
+    <div class="ans"><b>Show conflicts</b>：いつまでもたどり着けない行 / 枝を探す。<b>Show completeness</b>：抜けている条件の組み合わせ / 枝を探す。</div></details>
+  <details class="quiz"><summary>Q2. 1 行目が「> 300」、2 行目が「> 500」です。何が問題ですか？この問題のない Rule は何と呼ばれますか？</summary>
+    <div class="ans">2 行目は<b>いつまでも評価されません</b>。> 500 のものはすべて > 300 に受け取られてしまうからです。矛盾のない Rule は <b>consistent</b> と呼ばれます。</div></details>
+  <details class="quiz"><summary>Q3. どんな場合に、デシジョンテーブルの矛盾のテストは何の矛盾も報告しませんか？なぜですか？</summary>
+    <div class="ans"><b>Evaluate all rows</b> に印を入れている場合です。すべての行が評価されるので、「たどり着けない」行がないからです。</div></details>
+  <details class="quiz"><summary>Q4. 矛盾はどこで見えますか？</summary>
+    <div class="ans">フォームを保存するときの<b>警告</b>と、<b>Guardrails のランディングページ</b>です。</div></details>
+  <details class="quiz"><summary>Q5. Show completeness が加えた行は必ず残す必要がありますか？使うときに何に注意しますか？</summary>
+    <div class="ans">必ずではありません。必要かどうかは<b>ユーザーが判断し</b>、業務上ありえない組み合わせは消せます。値の組み合わせが多いと<b>大量の行ができる</b>ことに注意します。</div></details>
+</section>
+
+<!-- ================= 5. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>5. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td><b>Decision table</b></td><td>デシジョンテーブル</td><td>同じ組のプロパティの組み合わせで表を引く。Dev Studio では Work- class の上に作られる</td></tr>
+    <tr><td><b>Decision tree</b></td><td>デシジョンツリー</td><td>違うプロパティで、入れ子にできる枝の判断</td></tr>
+    <tr><td><b>Process owner</b></td><td>プロセスの責任者</td><td>デシジョンのロジックの保守を委任される業務の関係者</td></tr>
+    <tr><td><b>Delegation options</b></td><td>委任の選択肢</td><td>Results タブで、Process owner が何を変えられるかを制限する</td></tr>
+    <tr><td><b>Evaluate all rows</b></td><td>すべての行を評価する</td><td>当たったすべての行を返す。Allowed to return values は使えなくなる</td></tr>
+    <tr><td><b>Authority matrix</b></td><td>承認者のマトリックス</td><td>何段階もの承認者の一覧。デシジョンテーブルしか使えない</td></tr>
+    <tr><td><b>Allowed to return values</b></td><td>返してよい値</td><td>結果の集まりを限る</td></tr>
+    <tr><td><b>Preset properties</b></td><td>事前に設定するプロパティ</td><td>デシジョンテーブルを実行する前に計算するプロパティ</td></tr>
+    <tr><td><b>Decision shape</b></td><td>デシジョンシェイプ</td><td>Flow の中で表 / ツリーを参照して自動で分岐する。結果ごとに線が自動で 1 本できる</td></tr>
+    <tr><td><b>Decision table router</b></td><td>デシジョンテーブルのルーター</td><td>デシジョンテーブルでアサインメントを誰に渡すかを決める</td></tr>
+    <tr><td><b>Assign-Workbasket</b></td><td>ワークキューへの割り当てのクラス</td><td>ワークキューにルーティングするときに更新されるクラス。Workbasket = Work Queue</td></tr>
+    <tr><td><b>Condition branch</b></td><td>条件の枝</td><td>比較する値 + 演算子 + 動作</td></tr>
+    <tr><td><b>Return / Continue / Stop</b></td><td>返す / 続ける / 止める</td><td>枝の動作の 3 種類</td></tr>
+    <tr><td><b>Trunk</b></td><td>幹</td><td>共通の条件を置くいちばん上の段</td></tr>
+    <tr><td><b>Nested branch</b></td><td>入れ子の枝</td><td>親の条件が真のときにだけ評価される子の条件</td></tr>
+    <tr><td><b>Show conflicts</b></td><td>矛盾を表示する</td><td>いつまでもたどり着けない行 / 枝を探す。矛盾なし = consistent</td></tr>
+    <tr><td><b>Show completeness</b></td><td>網羅性を表示する</td><td>行を加えて、抜けている組み合わせを示す</td></tr>
+    <tr><td><b>Consistent</b></td><td>一貫している</td><td>矛盾のないデシジョンの Rule</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>表 vs ツリー</h4>
+      <p>表：<b>同じ組のプロパティ</b>で、格子、横の AND。ツリー：<b>違うプロパティ</b>で、字下げ、縦の入れ子。選び間違えると、表には空のマスが、ツリーには繰り返しが出ます。</p>
+    </div>
+    <div class="card">
+      <h4>既定の評価 vs Evaluate all rows</h4>
+      <p>既定は<b>最初に当たった行で止まり</b>、値を 1 つ返し、矛盾のチェックができます。Evaluate all rows は<b>すべての行を見て</b>、いくつも返し、Allowed to return values は使えず、矛盾のチェックでは何も報告されません。</p>
+    </div>
+    <div class="card">
+      <h4>Conflict vs Completeness</h4>
+      <p>Conflict は<b>たどり着けないものが余分にある</b>（行が上にふさがれている）。Completeness は<b>あるべきものが足りない</b>（組み合わせを書いていない）。一方は無駄を、もう一方は漏れを調べます。</p>
+    </div>
+    <div class="card">
+      <h4>委任 vs relevant record</h4>
+      <p>委任は<b>業務の担当者に Rule の中身を変えさせる</b>（基準の値を変える）。relevant record は<b>業務の開発者が App Studio でその Rule を参照できる</b>ようにする。一方は変更の権限、もう一方は見えるかどうかの話です。</p>
+    </div>
+    <div class="card">
+      <h4>Decision shape で When を使う vs デシジョンテーブルを使う</h4>
+      <p>When：二択で、true の線と false の線が 1 本ずつ。デシジョンテーブル：多くの中から 1 つで、<b>結果ごとに線が自動で 1 本ずつ</b>できる。</p>
+    </div>
+    <div class="card">
+      <h4>Business logic のルーティング vs Decision table router</h4>
+      <p>前者は App Studio でいくつか if を書く。後者は Dev Studio で表を 1 つ付けるもので、分岐がとても多いルーティング（住所で何十もの支店に振り分ける）に向いています。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 6. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>6. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で自作した練習問題で、場面は <b>GoGoRoad</b> がいくつかのデシジョンのロジックを Dev Studio に移す、というものです。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>Q1. 救援の費用が USD 300 を超えたら窓口の主任の承認が、USD 1,000 を超えたらさらに地域のマネージャーの承認が、USD 5,000 を超えたらさらにディレクターの承認が必要です。表とツリーのどちらを使いますか？何に印を入れますか？</summary>
+    <div class="ans"><b>デシジョンテーブル</b>で、<b>Evaluate all rows</b> に印を入れ、承認者ごとに 1 行にします。USD 6,000 なら 3 行に当たり、3 人とも承認者のマトリックスに入ります。これは 18 の段階的な承認の authority matrix で、表しか使えません。</div></details>
+  <details class="quiz"><summary>Q2. 運営の主任は「何 km を超えたら長距離とするか」の数字を自分で調整したいのですが、チームは彼が新しい行を加えるのを心配しています。どう設定しますか？</summary>
+    <div class="ans">彼（Process owner）に<b>委任し</b>、Results タブの <b>Delegation options</b> で「行を加えてよい」に印を入れず、返す値 / 基準の値を変えることだけを許します。</div></details>
+  <details class="quiz"><summary>Q3. ルーティングのロジック：「レッカーなら車の重さを見る：3 トン以上は大型のキューへ、そうでなければふつうのキューへ。タイヤ交換か燃料の配達なら会員のランクを見る：ゴールドは VIP のキューへ、そうでなければふつうのキューへ」。表とツリーのどちらですか？</summary>
+    <div class="ans"><b>デシジョンツリー</b>です。レッカーは車の重さを、ほかは会員のランクを見るので、<b>違うプロパティで、しかもサービスの種類に依存しています</b>。表を使うと空のマスがたくさん出ます（レッカーの行の会員の列には意味がない）。</div></details>
+  <details class="quiz"><summary>Q4. 前の問題の続きです。このツリーは Dev Studio のどこに付ければ、アサインメントをどのキューに渡すかを決められますか？裏ではどのクラスが変わりますか？</summary>
+    <div class="ans">アサインメントの <b>Router</b> に付けます（デシジョンツリーは Router で参照できる）。ワークキューへのルーティングでは <b>Assign-Workbasket</b> クラスの Rule が更新されます。</div></details>
+  <details class="quiz"><summary>Q5. 対応の時間の表：1 行目「距離 ≤ 200 → 60 分」、2 行目「距離 ≤ 50 → 30 分」。Show conflicts をクリックするとどうなりますか？どう直しますか？</summary>
+    <div class="ans">2 行目に<b>警告</b>が付きます：≤ 50 は ≤ 200 に含まれ、いつまでもたどり着けません。直し方：<b>行の順番を入れ替える</b>（≤ 50 を上に）か、1 行目を範囲「> 50 かつ ≤ 200」に変えます。</div></details>
+  <details class="quiz"><summary>Q6. サービスの種類にはタイヤ交換 / レッカー / 燃料の配達の 3 つの値が、会員のランクには一般 / シルバー / ゴールドの 3 つの値があり、チームはレッカーの 3 行しか書いていません。Show completeness をクリックすると何行加わりますか？すべて残す必要がありますか？</summary>
+    <div class="ans">おおよそ <b>6 行</b>加わります（タイヤ交換 × 3 ランク + 燃料の配達 × 3 ランク）。具体的には既存の行の書き方によります。<b>すべて残す必要はなく</b>、業務上どの組み合わせが必要かはあなたが判断します。</div></details>
+  <details class="quiz"><summary>Q7. ある表は Evaluate all rows に印が入っています。チームは Show conflicts をクリックして「矛盾なし」と出たので、表に問題はないと考えました。この推論は信頼できますか？</summary>
+    <div class="ans">信頼できません。Evaluate all rows では<b>矛盾のテストは何の矛盾も報告しません</b>。すべての行が評価されるからです。ロジックを確かめるには、ユニットテストと Show completeness に頼る必要があります。</div></details>
+  <details class="quiz"><summary>Q8. Decision shape が、Low / Medium / High / Critical の 4 種類の結果を返すデシジョンテーブルを参照しています。開発者は接続線を何本手で描く必要がありますか？</summary>
+    <div class="ans">0 本です。デシジョンテーブルを指定すると、<b>プラットフォームが結果ごとに接続線を自動で 1 本ずつ加え</b>（4 本）、開発者はそれぞれの線を行き先のシェイプにつなぐだけです。</div></details>
+  <details class="quiz"><summary>Q9. 業務アナリストが App Studio で Delivery charge のフィールドのためにデシジョンテーブルを作りました。ベテランの開発者が Dev Studio でそれに委任を加えたいと考えています。この Rule はどこで見つけますか？</summary>
+    <div class="ans">Dev Studio の Records › Decision › <b>Decision Table</b> で、Assistance Request の <b>Work- class</b> の上に作られています。開いたら Results タブで Delegation options を設定します。</div></details>
+  <details class="quiz"><summary>Q10. 次のうち正しいのはどれですか？A. デシジョンツリーも Evaluate all rows で結果をいくつも返せる。B. デシジョンテーブルに空のマスが出たら、デシジョンツリーに変えるべきだという合図である。C. 矛盾の警告は実行時にしか報告されない。D. Show completeness が作った行はすべて残さなければならない。</summary>
+    <div class="ans"><b>B</b> です。A は誤り：Evaluate all rows はデシジョンテーブル専用で、ツリーは結果を 1 つしか返しません。C は誤り：フォームを保存するときに警告が出て、Guardrails のページにも表示されます。D は誤り：どれを残すかはユーザーが判断します。</div></details>
+</section>
+
+<!-- ================= 7. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>7. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>このモジュールのページでおすすめされている Challenge の名前は、ルート表と違う</b>
+    Academy のモジュールのページは「次の Challenge で練習しましょう：<i>Automating Decisions with Decision trees v8</i>」と書いていますが、CSA v8 のルート表の 33 番目の項目は <b>Challenge "Using Decision tables and Decision trees"</b>（1 Task、45 min）という名前です。同じ Challenge がいくつものルートで使い回されると名前が変わることがあるので、<b>ルートのページのリンクを基準にし</b>、番号はルート表に従います。
+  </div>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33. Challenge "Using Decision tables and Decision trees"</a>（1 Task、45 min）。31 の表とこのページのツリーを一緒に手を動かして使います：ツリーでレッカーの料金を、表で時間どおりの割引を計算し、さらに Dev Studio で Declare Expression を 1 つ作ってツリーをフィールドにつなぎます。</li>
+    <li><b>ルートの前の項目</b>：<a href="31.Calculating-fields-using-Decision-tables.ja.html">31. Module "Calculating fields using Decision tables"</a>。31 はフィールドに値を 1 つ計算することだけを扱い、このページの 1.1 から 1.6 は同じ表が Dev Studio に入った後の 4 つの新しい使い方です。</li>
+    <li><b>このページで展開したこれまでのノート</b>：
+      <a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4「Decision shape」</a>（このページの 1.5 で、デシジョンテーブルを指定すると結果ごとに線が自動で 1 本ずつできると書いた）、
+      <a href="16.Routing-Assignments-to-users.ja.html#t1-6">16 の 1.6「Business logic の条件によるルーティング」</a>（このページの 1.6 はその Dev Studio 版の Decision table router）、
+      <a href="18.Cascading-approvals.ja.html">18. Cascading approvals</a>（authority matrix はこのページの 1.3 の Evaluate all rows で計算され、3.3 でこの場面は表しか使えないと書いた）、
+      <a href="27.Creating-a-Rule.ja.html#t1-4">27 の 1.4「モジュール化の 3 つの利点」</a>（Delegation の実際の操作はこのページの 1.2）、
+      <a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-4">28 の 1.4</a>（Decision tables と Decision trees はどちらも印を付けられる 18 種類の Rule に入っていて、Dev Studio で作ったら印を付けないと App Studio に戻して使えない）。</li>
+    <li><b>続けて扱うモジュール</b>：<a href="34.Skipping-a-Process-or-a-Stage.ja.html">34. Skipping a Process or a Stage</a>、<a href="35.Adding-optional-Actions-to-a-workflow.ja.html">35. Adding optional Actions to a workflow</a>、<a href="36.Using-Conditions-and-optional-Actions.ja.html">36. Challenge "Using Conditions and optional Actions"</a>（条件のロジックの別の使い方：飛ばすことと任意の操作。そのページの 2.4 で、Decision の Type をこのページのデシジョンテーブルやデシジョンツリーに変えられると触れている）。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Decision tables and trees」モジュール (v5) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

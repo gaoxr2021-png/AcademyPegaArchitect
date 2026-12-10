@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuring and automating child Cases</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Configuring and automating child Cases</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="40.Configuring-and-automating-child-Cases.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Configure and automate a Case</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂验收表：四条验收、三个模块</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并新建 Search duplicate Cases Process</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Basic conditions：车辆四个字段</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Weighted conditions：地址三个字段各 25，阈值 50</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Create Case Step：建 Service 子 Case 并传五个字段</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Wait Step：等 Service 结案</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 Send email Step：给客户发账单</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 自测</a></li>
+    <li><a href="#t2">2. Create Views</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 读懂验收表：三个 View、两个 Case Type</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ Select service provider：Boolean + 条件显示的 Identify location</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Confirm request details：嵌入 Assistance Request Info</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Full Case View：加 History 标签</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#checklist">4. 完成后自查清单</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Configuring and automating child Cases</h1>
+  <div class="cn">查重、建子 Case、等它结案、发账单，再把 View 配齐 —— 中文学习页（Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">2 Tasks</span>
+    <span class="tag">约 45 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 <a href="37.Identifying-duplicate-Cases.html">37</a>、<a href="38.Creating-a-child-Case.html">38</a>、<a href="39.Pausing-and-resuming-Case-processing.html">39</a> 三个模块共用的配套练习，外加一个 Send email Step（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-4">29 的 1.4</a>）和一组 View 配置（<a href="13.Application-user-interface-design.html">13</a> / <a href="14.Creating-Views.html">14</a>）。Task 1 让 Assistance Request 第一次"长出"另一个 Case：Create Stage 先查重，Service Stage 建一个 <b>Service</b> 子 Case 并把五组数据传过去，然后父 Case 停下来等子 Case 结案，最后在 Resolution Stage 自动给客户发账单邮件。Task 2 是 UI 收尾：父 Case 的一个表单加"可选修改地址"，子 Case 的一个表单嵌入父 Case 传来的信息，子 Case 的 Full Case View 加一个 History 标签。</p>
+  <div class="box tip">
+    <b>本页的写法：为跳着学、直接来做题的读者准备</b>
+    每个操作小节的"涉及的概念"不只给链接，而是把<b>做这一步必须懂的那一个概念</b>讲透。带 ★ 的小节是判分和理解上最关键的：<b>1.1（四条验收是四件事、分别来自哪个模块）、1.3 / 1.4（Basic 与 Weighted 两个对话框各填什么、25 × 3 与 50 的关系）、1.5（Transfer information 窗口和 Assistance Request Info View 从哪来）、1.6（Wait Step 为什么必须在 Create Case 之后，All / Any 与 To be resolved 怎么选）、2.2（Visibility 的 Custom condition）、2.3（嵌入 View、双列、去标题、覆盖 Instructions 四件事在同一个面板）</b>。其余步骤照着点就行。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>GoGoRoad 的 Project Manager 要提高 Assistance Request 和 Service 两条工作流的效率，LSA 给出四条流程需求（Task 1）和三条 View 需求（Task 2）：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Create Stage 自动查重</div><div class="who">Task 1 · 37 模块</div><ul><li>同一辆车、相近地址的重复请求，在创建阶段就拦下</li><li>Basic：车的 Make / Model / Model Year / Color</li><li>Weighted：地址 Street / City / State 各 25，≥ 50 算疑似重复</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Service Stage 建子 Case</div><div class="who">Task 1 · 38 模块</div><ul><li>新 Process <b>Create Service Case</b></li><li>Create Case Step 建一个 <b>Service</b> 子 Case</li><li>把 Customer ID、Service address、Service provider、Service type、Vehicle information 传过去</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 父 Case 等子 Case 结案</div><div class="who">Task 1 · 39 模块</div><ul><li>同一 Process 里加 <b>Wait</b> Step</li><li>Case Dependency：等 Service 到 Resolved</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 自动发账单邮件</div><div class="who">Task 1 · 29 模块 1.4</div><ul><li>Resolution Stage，Review service summary 之后</li><li>收件人 = Customer ID 的 Email address</li><li>正文含 Card type 与 Invoice total</li></ul></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st"><div class="name">⑤ 可选修改服务地址</div><div class="who">Task 2 · Assistance Request</div><ul><li>Select service provider View 加 Boolean <b>Modify service address</b></li><li>勾上才显示 <b>Identify location</b> View</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">⑥ 子 Case 确认请求详情</div><div class="who">Task 2 · Service</div><ul><li>Confirm request details View 嵌入 <b>Assistance Request Info</b></li><li>双列、无标题、覆盖 Step 说明</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">⑦ 子 Case 的 History 标签</div><div class="who">Task 2 · Service</div><ul><li>Full Case View 的 Tabs 区加 <b>History</b></li><li>放 Case ID、Create datetime、Create operator name、Urgency、Work status</li></ul></div>
+  </div>
+  <p>① 到 ④ 是 Task 1，全部在 Assistance Request 的 Life cycle 里做；⑤ 在 Assistance Request，⑥ ⑦ 在 Service 子 Case Type 里做。七件事全在 <b>App Studio</b>，不用切 Dev Studio，也不用打开 Process Modeler。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多等 5 分钟。实例里的 GoGoRoad 是<b>预先搭好</b>的：Assistance Request 的四个 Primary Stage、<a href="12.Designing-the-Data-Model.html">12</a> 建的数据模型（Customer、Vehicle information、Service address、Payment information、Service type）、以及一个已经带 <b>Confirm request details</b> Step 的 <b>Service</b> Case Type 都已经在里面。你只做"加 Step、配面板、改 View"。做错了重开实例即可。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>用 Basic 和 Weighted 两类条件配置 Search duplicate Cases Step，识别疑似重复 Case。</li>
+    <li>配置父子 Case 之间的数据传输映射。</li>
+    <li>用 Wait Step 暂停 Case 处理。</li>
+    <li>用 Boolean 字段和 Custom condition 配置 View 的条件显示。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">本页章节</th><th>Pega Academy 原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 挑战概览与验收标准</td><td><a href="https://academy.pega.com/challenge/configuring-and-automating-child-cases/v2/in/96211" target="_blank">Challenge: Configuring and automating child Cases (v2)</a> 的 Scenario 与两个 Task 的 Acceptance criteria</td><td>—</td></tr>
+    <tr><td>1. Configure and automate a Case</td><td>Task 1 的 Journey map 链接 <a href="https://docs.pega.com/category/configuring-and-automating-cases" target="_blank">官方文档合集「8. Configuring and automating Cases」</a>（加 Process / 加 Step 两篇 + 查重、子 Case、父子数据、Wait、Send email 各一篇）</td><td>30 min</td></tr>
+    <tr><td>1.2 新建 Process、加 Step</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-sequential-process-stage.html" target="_blank">Adding a sequential Process to a Stage</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-single-steps-processes.html" target="_blank">Adding Steps to Processes</a></td><td>—</td></tr>
+    <tr><td>1.3 / 1.4 查重条件</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/finding-duplicate-cases.html" target="_blank">Finding duplicate Cases</a>（含 Searching duplicate Cases / Defining basic Conditions / Defining a threshold with weighted Conditions / Defining Views for duplicate Cases search results 四段）</td><td>—</td></tr>
+    <tr><td>1.5 Create Case 与数据传输</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-child-case-type.html" target="_blank">Creating a child Case Type in Case Designer</a>（App Studio 写法，本题以它为准）；<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/sharing-data-between-parent-child-cases.html" target="_blank">Sharing data between parent and child Cases</a>（Dev Studio 写法，只作背景）</td><td>—</td></tr>
+    <tr><td>1.6 Wait Step</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/pausing-resuming-processes-case.html" target="_blank">Pausing and resuming Processes in Cases</a></td><td>—</td></tr>
+    <tr><td>1.7 Send email</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/sending-automatic-emails-cases.html" target="_blank">Sending automatic emails from Cases</a></td><td>—</td></tr>
+    <tr><td>2. Create Views</td><td>Task 2 的 Journey map 链接 <a href="https://docs.pega.com/category/creating-views" target="_blank">官方文档合集「4. Creating Views」</a>（Creating Views、Configuring forms、Configuring a Full Page View 等七篇，都是总览级）</td><td>15 min</td></tr>
+    <tr><td>2.2 / 2.3 表单配置</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-views.html" target="_blank">Creating Views</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-forms.html" target="_blank">Configuring forms</a>（Layout、Instructions、Advanced 里的"嵌入 View 继承列布局"）</td><td>—</td></tr>
+    <tr><td>2.2 Visibility 的 Custom condition</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/common-field-settings-const.html" target="_blank">Configuring common field settings</a>（Configuring field behavior 一段）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/using-conditional-logic.html" target="_blank">Using custom conditions</a>（Condition builder 的填法）——<b>合集里没有，搜索补抓</b></td><td>—</td></tr>
+    <tr><td>2.4 History 标签</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-full-view.html" target="_blank">Configuring a Full Page View</a>（Tabs 一段）、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-tabs.html" target="_blank">Configuring tabs</a>（<b>合集里没有，搜索补抓</b>：标签里怎么加内容）</td><td>—</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>合集里"看着像"却不够用的两篇</b>
+    Task 2 合集的 <b>Creating Views</b> 和 <b>Configuring forms</b> 只讲到"点 Configure 图标可以设置 labels and visibility"，没写 Visibility 下拉框里有什么、Condition builder 怎么填；<b>Configuring a Full Page View</b> 只讲到 Tabs 区 <span class="kbd">Add</span> 起名字，没写怎么往标签里放字段。这两处是验收的判分点，本页按搜索补抓的 <b>Configuring common field settings</b>、<b>Using custom conditions</b>、<b>Configuring tabs</b> 三篇写。Task 1 合集里的 <b>Sharing data between parent and child Cases</b> 是 Dev Studio 的 Data propagation 页面，本题在 App Studio 的 Create Case Step 里配 Transfer information 就够了，别照它去 Dev Studio。
+  </div>
+
+  <h3>验收标准：先记住这两张表</h3>
+  <p>Academy 按<b>名称、配置位置、条件内容</b>自动判分。验收表里的英文一律原样保留，中文只做解释。</p>
+
+  <h4>表一（Task 1）：Assistance Request 生命周期里的四件事</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:26%">对象</th><th style="width:36%">要求</th><th>解释</th></tr>
+    <tr><td>1</td><td>Create Stage 里的新 Process <code>Search duplicate Cases</code>，含 Step <code>Search duplicate Cases</code>（Automation）</td><td>Process 位于 <b>Create request</b> 与 <b>Enter payment information</b> 之间。Basic conditions：Vehicle information 的 <b>Make、Model、Model Year、Color</b>。Weighted conditions：Service address 的 <b>Street、City、State</b>，各 <b>25</b>；阈值 <b>50</b></td><td>四个 Basic 必须全部相同才进入加权；三个 Weighted 命中任意两个就到 50。见 1.2 到 1.4。</td></tr>
+    <tr><td>2</td><td>Service Stage 里的新 Process <code>Create Service Case</code>，含 Step <b>Create Case</b>（Automation）</td><td>创建 <b>Service</b> 子 Case；传输 <b>Customer ID、Service address、Service provider、Service type、Vehicle information</b>；映射到 <b>Assistance Request Info</b> View</td><td>Transfer information 窗口五行映射，加勾 "Add mapped fields to Assistance Request Info View"。见 1.5。</td></tr>
+    <tr><td>3</td><td>同一 Process 里的 <b>Wait</b> Step</td><td>暂停 Assistance Request，直到 Service Case <b>resolved</b></td><td>Wait type = Case Dependency，等 Service 到 To be resolved。必须放在 Create Case 之后。见 1.6。</td></tr>
+    <tr><td>4</td><td>Resolution Stage 里的 <b>Send email</b> Step</td><td>发给 <b>Customer ID 的 Email address</b>；正文含 <b>Payment information 的 Card type</b> 与 <b>Invoice total</b></td><td>Send to = Field，选两级路径；正文用 Insert property 插两个字段。见 1.7。</td></tr>
+  </table>
+  </div>
+
+  <h4>表二（Task 2）：三个 View</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:26%">对象</th><th style="width:36%">要求</th><th>解释</th></tr>
+    <tr><td>1</td><td>Assistance Request · <code>Select service provider</code> View</td><td>加 Boolean 字段 <b>Modify service address</b></td><td>新建字段，类型 Boolean。见 2.2。</td></tr>
+    <tr><td>2</td><td>同一 View</td><td>在它下方加 <b>Identify location</b> View；Visibility 用 <b>Custom condition</b>：Modify service address 为 <b>true</b> 时显示</td><td>嵌入已有的 Partial View，再在它的 Configure 里配可见条件。见 2.2。</td></tr>
+    <tr><td>3</td><td>Service · <code>Confirm request details</code> View</td><td>显示 <b>Assistance Request Info</b> View，<b>两列</b>布局，<b>无标题</b>；Step 说明被<b>覆盖</b>（Override），说明文字写在 View 里</td><td>Layout、Instructions、嵌入 View、去标题，四件事在一个 Edit View 面板。见 2.3。</td></tr>
+    <tr><td>4</td><td>Service · <b>Full Case Page</b> 的 Tabs 区</td><td>新增标签 <b>History</b>，显示 <b>Case ID、Create datetime、Create operator name、Urgency、Work status</b></td><td>UX 标签 → Full Page View → Tabs → Add，再进标签放五个系统字段。见 2.4。</td></tr>
+  </table>
+  </div>
+
+  <h4>八条验收其实是七件事，每件事背后一个模块概念</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">验收条</th><th style="width:30%">其实是一件什么事</th><th style="width:28%">在哪配</th><th>背后的模块概念</th></tr>
+    <tr><td>表一 1</td><td>给创建阶段加一道"查重闸门"</td><td>Create Stage → 新 Process → Search duplicate Cases Step 的属性面板</td><td><a href="37.Identifying-duplicate-Cases.html#t1-2">37 的 1.2</a> Basic 是必要条件、Weighted 是打分；<a href="37.Identifying-duplicate-Cases.html#t1-4">1.4</a> 的加权算例</td></tr>
+    <tr><td>表一 2</td><td>让父 Case 生一个子 Case，并给它一份数据快照</td><td>Service Stage → 新 Process → Create Case Step 的属性面板 → Transfer information 窗口</td><td><a href="38.Creating-a-child-Case.html#t1-1">38 的 1.1</a> 层级模型、<a href="38.Creating-a-child-Case.html#t1-3">1.3</a> Create Case Step、<a href="38.Creating-a-child-Case.html#t1-4">1.4</a> 传播 = 快照</td></tr>
+    <tr><td>表一 3</td><td>父 Case 停在这里等子 Case</td><td>同一 Process，Create Case 后面的 Wait Step 属性面板</td><td><a href="39.Pausing-and-resuming-Case-processing.html#t1-3">39 的 1.3</a> Case Dependency、<a href="39.Pausing-and-resuming-Case-processing.html#t1-5">1.5</a> Wait 不是 Assignment</td></tr>
+    <tr><td>表一 4</td><td>结案前自动发一封带字段的邮件</td><td>Resolution Stage → Review service summary 之后的 Send email Step</td><td><a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-4">29 的 1.4</a> Send email 用例；<a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6</a> Customer ID 这条 Data reference 路径</td></tr>
+    <tr><td>表二 1、2</td><td>用一个开关字段控制一块 View 显示不显示</td><td>Select service provider Step → Configure view → Edit View 面板 → 嵌入 View 行的 Configure → Visibility</td><td><a href="14.Creating-Views.html#t1-7">14 的 1.7</a> 把一个 View 嵌进另一个；<a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2</a> Custom Condition 的写法（对象换成 View）</td></tr>
+    <tr><td>表二 3</td><td>子 Case 的表单里展示父 Case 传来的信息</td><td>Service Case Type → Confirm request details Step → Configure view</td><td><a href="13.Application-user-interface-design.html#t3-3">13 的 3.3</a> 几列、<a href="13.Application-user-interface-design.html#t3-4">3.4</a> Instructions；1.5 勾出来的 Assistance Request Info View</td></tr>
+    <tr><td>表二 4</td><td>给子 Case 的整页加一个只读标签</td><td>Service Case Type → UX 标签 → Full Page View → Tabs</td><td><a href="13.Application-user-interface-design.html#t1-3">13 的 1.3</a> Full Page View 三栏、<a href="13.Application-user-interface-design.html#t2-4">2.4</a> Summary panel 与 Details / Pulse 标签</td></tr>
+  </table>
+  </div>
+
+  <h4>验收里的所有格 's：五条数据路径从哪来</h4>
+  <p>验收表反复写 "Vehicle information's Make"、"Service address's Street"、"Customer ID's Email address"、"Payment information's Card type"。所有格就是在提示：<b>这些不是 Assistance Request 上直接的字段，要先选一个容器字段再展开</b>。初学者最常见的卡点是在字段列表里直接找 Make、Street、Email address，找不到。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">路径</th><th style="width:32%">容器字段是什么</th><th>本题在哪用</th></tr>
+    <tr><td><code>Vehicle information › Make / Model / Model Year / Color</code></td><td>Assistance Request 上的 <b>Embedded data</b> 字段，指向 Vehicle information 对象（<a href="14.Creating-Views.html#t1-2">14 的 1.2</a> 配过它的 Primary Fields）</td><td>1.3 四条 Basic conditions</td></tr>
+    <tr><td><code>Service address › Street / City / State</code></td><td>同上，Embedded data，指向 Service address 对象</td><td>1.4 三条 Weighted conditions</td></tr>
+    <tr><td><code>Customer ID › Email address</code></td><td><b>Data reference</b> 字段，指向一条 Customer 记录（<a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6</a>）；36 里的 Coverage level、Enrollment 走的同一条路</td><td>1.7 Send to = Field 的收件人</td></tr>
+    <tr><td><code>Payment information › Card type</code></td><td>Embedded data，Single record，指向 Payment information 对象（<a href="12.Designing-the-Data-Model.html#t1-7">12 的 1.7</a>）</td><td>1.7 邮件正文</td></tr>
+    <tr><td><code>Invoice total</code></td><td>Assistance Request 自己的字段（实例预置），没有所有格，直接选</td><td>1.7 邮件正文</td></tr>
+  </table>
+  </div>
+
+  <h3>做完之后的样子：先记住这一张图</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Case Type：Assistance Request（父）</div>
+      <div class="d">四个 Primary Stage 不变，往里加两个新 Process、三个自动化 Step，改一个 View。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Create　· Create request（不动）　→　<b>Search duplicate Cases</b>（新 Process）：Step Search duplicate Cases　→　Enter payment information（36 配的启动条件不动）</div>
+      <div class="d">Basic：Vehicle information › Make / Model / Model Year / Color 各 is same，When = and。Weighted：Service address › Street / City / State 各 25。And weighted Conditions sum at least <b>50</b>。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Validation（36 的 Decision，不动）</div>
+      <div class="d">本题不碰。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Service　· Assign service provider：Step Select service provider（<b>View 改</b>：+ Boolean Modify service address，+ Identify location View，Visibility = Custom condition）　→　<b>Create Service Case</b>（新 Process）：Step <b>Create Case</b>（Service，Transfer 5 项 → Assistance Request Info View）→ Step <b>Wait</b>（Case Dependency · All · Service · To be resolved）</div>
+      <div class="d">先选服务商，再建子 Case 把服务商一起传过去，然后停下来等。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Stage：Resolution　· Invoice customer：Step Review service summary　→　Step <b>Send email</b>（Send to = Field · Customer ID › Email address；正文含 Payment information › Card type、Invoice total）</div>
+      <div class="d">子 Case 结案后父 Case 恢复，CSR 复核服务摘要，系统发账单。</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Case Type：<b>Service</b>（子，实例预置）　· Step Confirm request details 的 View：Layout Two column · Instructions Override · 嵌入 <b>Assistance Request Info</b>（无标题）　· Full Page View → Tabs：Details、Pulse、<b>History</b>（Case ID、Create datetime、Create operator name、Urgency、Work status）</div>
+      <div class="d">子 Case 的 Assistance Request Info View 是 1.5 勾选后自动生成的，里面正是父 Case 传来的五个字段。</div>
+    </div>
+  </div>
+
+  <h4>哪一步在哪里配</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:28%">要做的事</th><th style="width:40%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>新建 Process、加自动化 Step（×2 Process、×4 Step）</td><td>Assistance Request → <b>Workflow</b> 标签 → Life cycle → Stage 底部 <span class="kbd">+ Process</span>；Process 下 <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b></td><td>四个 Step 全是 Automation shape（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a> 的 18 个之一），都藏在 More › Automations 里，Step 菜单第一层只有 Collect information 等人工 Step。</td></tr>
+    <tr><td>2</td><td>查重条件、传输映射、等待条件、邮件内容</td><td>点中对应 Step → 右侧 <b>Step 属性面板</b>（各自的按钮：Add basic Condition / Add weighted Condition、Transfer information to new Case、Wait type、Send to / Compose）</td><td>Automation 的参数都在属性面板，不用进 Process Modeler。</td></tr>
+    <tr><td>3</td><td>Select service provider、Confirm request details 两个表单</td><td>Life cycle 里点 Step → 面板 <span class="kbd">Configure view</span> → Configure User Action 对话框 → <b>View</b> 标签 → 右侧 Edit View 面板</td><td>Step 的表单 View 从 Workflow 标签进（<a href="13.Application-user-interface-design.html#t3-1">13 的 3.1</a>）；UX 标签的 Forms 列表也能进，但初次要在这里初始化。</td></tr>
+    <tr><td>4</td><td>History 标签</td><td>Service Case Type → <b>UX</b> 标签 → <b>Full Page View</b> → Tabs 区</td><td>Full Page View 不属于任何 Step，只在 UX 标签里（<a href="13.Application-user-interface-design.html#t1-4">13 的 1.4</a>）。</td></tr>
+  </table>
+  </div>
+  <p>全程在 <b>App Studio</b>。Task 1 合集里那篇 Sharing data between parent and child Cases 讲的是 Dev Studio 的 Settings → Data propagation，那是另一条路，本题不用。</p>
+
+  <div class="box tip">
+    <b>和 37 / 38 / 39 / 29 / 13 / 14 模块的衔接：本题把六个模块各用了一次</b>
+    表一第 1 条整条对应 <a href="37.Identifying-duplicate-Cases.html#t1-2">37 的 1.2</a>（Basic 必须全中、Weighted 打分过阈值）和 <a href="37.Identifying-duplicate-Cases.html#t1-3">1.3</a>（找到才停，找不到悄悄过）。第 2 条对应 <a href="38.Creating-a-child-Case.html#t1-3">38 的 1.3</a>（Create Case Step）和 <a href="38.Creating-a-child-Case.html#t1-4">1.4</a>（传播 = 快照；本题五个字段在服务执行期间都不会再变，所以快照合适）。第 3 条对应 <a href="39.Pausing-and-resuming-Case-processing.html#t1-3">39 的 1.3</a>，那页黄框"先 Create Case 后 Wait"在本题就是同一个 Process 里的先后两个 Step。第 4 条是 <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-4">29 的 1.4</a> 用例的实操，也是 <a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 的 1.6</a> 那封邮件的升级版：当时只发，现在收件人和正文都来自字段。表二三条对应 <a href="13.Application-user-interface-design.html#t3-3">13 的 3.3 / 3.4</a>（列数、Instructions）、<a href="14.Creating-Views.html#t1-7">14 的 1.7</a>（把 Request review 嵌进审批表单，本题嵌的是 Identify location 和 Assistance Request Info）、<a href="13.Application-user-interface-design.html#t2-4">13 的 2.4</a>（Full Page View 左栏的 Details / Pulse 标签，本题加第三个）。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Challenge 原页面只有验收表和几行 Directions。本页操作步骤以两个 Journey map 合集里的九篇文档，加上搜索补抓的三篇（Configuring common field settings、Using custom conditions、Configuring tabs）为依据；文档没写、按 Pega Platform '25 App Studio 标准行为补写的放在紫色"补充"框里，共 7 处：
+    补充一（1.2）新 Process 加在 Stage 末尾后怎么拖到两个 Process 之间；补充二（1.3）Basic condition 对话框里 Embedded data 字段怎么展开、Current Case 一栏的默认值；补充三（1.5）'To' field 里子 Case 没有同名字段时怎么新建；补充四（1.7）实例里预置的那个 Send email 为什么不是本题要配的，以及 Insert property 里两级字段的选法；补充五（2.2）Boolean 字段在 Condition builder 里的比较符长什么样；补充六（2.3）嵌入 View 去标题的开关名；补充七（2.4）History 标签里五个系统字段在字段列表里的显示名。
+    另外按官方文档<b>更正了两页旧笔记的紫色推断</b>：<a href="38.Creating-a-child-Case.html#t1-3">38 页补充一、补充二</a>原来写"App Studio 一次只能建一个子 Case"和"映射面板是源 → 目标行 + Add field"，文档里 App Studio 的 Create Case Step 有 <b>Create multiple Cases using a list</b> 选项，映射窗口叫 <b>Transfer information</b>，列名是 <b>'From' field / 'To' field</b>，下面还有 <b>Add mapped fields to … View</b> 勾选框；<a href="39.Pausing-and-resuming-Case-processing.html#t1-3">39 页补充一、补充二</a>的配置项名称也按文档补全（Wait for all child Cases to be resolved、To be resolved / To reach status、Consider status after wait begins、Users can choose to continue Process、Set date/time interval）。两页都已改成黄色更正框。
+    <b>2026-09-23 按实例截图核实了 1.5</b>：Create Case 的 Step 面板是 Create 单选组（Case / Child case / Remote case）+ Case type 下拉，不是文档写的 Create the following Case 下拉，1.5 的步骤和黄框已按截图改写；截图同时证实 Resolution Stage 里没有预置邮件 Step、Search duplicate Cases Process 的位置在 Create request 与 Enter payment information 之间。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Configure and automate a Case <span class="en">查重、建子 Case、等它、发邮件</span></h2>
+  <div class="meta">对应 Task 1 · 约 30 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：37 Identifying duplicate Cases、38 Creating a child Case、39 Pausing and resuming Case processing、29 Automation shapes
+    <a href="https://academy.pega.com/challenge/configuring-and-automating-child-cases/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 四句话，每句对应一个自动化 Step。四个 Step 的加法一模一样（<span class="kbd">+ Step</span> → More → Automations → 选一个 → Select），差别全在<b>属性面板</b>里填什么。本 Task 值得学的是四张面板各自的字段含义，以及两个顺序：查重 Process 要夹在 Create request 和 Enter payment information 之间，Wait 要在 Create Case 之后。</p>
+
+  <!-- 1.1 -->
+  <h3 id="t1-1">1.1 ★ 读懂验收表：四条验收、三个模块</h3>
+  <p>表一四条各自独立，可以任意顺序做，但建议按 Stage 从左到右：Create → Service → Resolution。做之前先把每条的"判分点"圈出来：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:22%">判分看什么</th><th style="width:38%">最容易错的地方</th><th>正确写法</th></tr>
+    <tr><td>1</td><td>Process 的<b>位置</b>和<b>名字</b>；四个 Basic、三个 Weighted 的<b>字段</b>和<b>权重</b>；<b>阈值</b></td><td>把 Step 直接塞进 Create request Process；权重写 50 / 阈值写 75；Model Year 漏掉</td><td>新 Process 叫 <code>Search duplicate Cases</code>，夹在中间；4 Basic 全 is same；3 Weighted 各 25；sum at least 50</td></tr>
+    <tr><td>2</td><td>Process 名 <code>Create Service Case</code>；子 Case Type 是 <b>Service</b>；<b>五组</b>字段都传；勾了 Assistance Request Info View</td><td>Create 单选选成了 Case（顶层）；又新建一个 "Service"；漏传 Service provider；忘勾 View</td><td>Create = <b>Child case</b>，Case type 选<b>已有的</b> Service；Transfer information 五行；勾 Add mapped fields</td></tr>
+    <tr><td>3</td><td>Wait 在 Create Case <b>之后</b>；Wait type 是 <b>Case Dependency</b>；等的是 Service <b>To be resolved</b></td><td>Wait 放在 Create Case 前面；选了 Timer；选了 To reach status 却挑了个具体状态</td><td>同一 Process 里 Create Case → Wait；Case Dependency · All · Service · To be resolved</td></tr>
+    <tr><td>4</td><td>Send email 在 <b>Resolution</b> Stage；Send to 是 <b>Customer ID › Email address</b>；正文含 <b>Card type</b> 和 <b>Invoice total</b></td><td>Send to 选了 Email address 类型然后手填一个固定邮箱；正文只写文字没插字段</td><td>Send to = <b>Field</b>；Compose 里用 <b>Insert property</b> 插两个字段</td></tr>
+  </table>
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>四个 Step 都是 Automation，都不会产生 Assignment。</b>Search duplicate Cases 例外地"可能"停下来等人（找到疑似重复才停，见 <a href="37.Identifying-duplicate-Cases.html#t1-3">37 的 1.3</a>），Wait 也会停，但两者停的都不是"等人填表"，而是"等一个判断"或"等另一个 Case"。Create Case 和 Send email 则是瞬时完成。</li>
+    <li><b>Process 是自动化 Step 的容器。</b>验收要求两个<b>新</b> Process，而不是把 Step 加进已有 Process，原因是把自动化和人工表单分开放，Lifecycle 图上一眼能看出哪段是系统做的。<a href="25.Streamlining-Case-Workflows.html">25</a> 讲过 Multi-step Form 把多个人工 Step 装进一个 Process，是同一个"分组"思路。</li>
+  </ul>
+
+  <!-- 1.2 -->
+  <h3 id="t1-2">1.2 登录并新建 Search duplicate Cases Process</h3>
+  <h4>操作步骤（官方文档 Adding a sequential Process to a Stage、Searching duplicate Cases）</h4>
+  <ol>
+    <li>在 Challenge 页面点 <span class="kbd">Log In</span>，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进入 App Studio。</li>
+    <li>左侧导航点 <b>Case Types</b>，打开 <b>Assistance Request</b>。停在 <b>Workflow</b> 标签的 Life cycle 视图。</li>
+    <li>在 <b>Create</b> Stage 的 Process 列表末尾点 <span class="kbd">+ Process</span>，命名 <code>Search duplicate Cases</code>。</li>
+    <li>把这个新 Process 拖到 <b>Create request</b> 与 <b>Enter payment information</b> 之间（见补充一）。</li>
+    <li>在新 Process 下点 <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Search duplicate Cases</b> → <span class="kbd">Select</span>。Step 名保持默认 <code>Search duplicate Cases</code>。</li>
+    <li>先不点 Save，直接进 1.3 配条件。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：新 Process 怎么挪到中间</b>
+    官方文档只写"在 Stage 里添加 Process"，没写排序。按 App Studio '25 的行为：<span class="kbd">+ Process</span> 加出来的 Process 总是排在该 Stage 最下面；把鼠标放到 Process 名字左侧出现拖动手柄，按住上下拖即可换位。Stage 内 Process 从上到下就是运行顺序，所以查重 Process 必须在 Create request 之下、Enter payment information 之上。若拖不动，也可以点 Process 名字打开属性面板，看有没有上下移动的图标。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>为什么放在 Create request 之后。</b>查重要比较的车辆信息和地址是在 Create request 这个 Multi-step Form 的 Identify vehicle、Identify location 两屏里录入的（<a href="14.Creating-Views.html#t1-4">14 的 1.4</a>）。放在前面，字段还是空的，Basic conditions 比的是空对空，永远"相同"。</li>
+    <li><b>为什么放在 Enter payment information 之前。</b>如果这是重复请求，就不该再让 CSR 录一遍信用卡。查重的价值正是"越早拦越省事"，这是 <a href="37.Identifying-duplicate-Cases.html#t1-1">37 的 1.1</a> 讲的重复 Case 成本。</li>
+    <li><b>Search duplicate Cases 是 18 个 Automation shape 之一</b>，在 <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a> 的"动 Case"一组里，和 Create Case 同组。</li>
+  </ul>
+
+  <!-- 1.3 -->
+  <h3 id="t1-3">1.3 ★ Basic conditions：车辆四个字段</h3>
+  <h4>操作步骤（官方文档 Defining basic Conditions for Case Types）</h4>
+  <ol>
+    <li>点中刚加的 <b>Search duplicate Cases</b> Step，右侧属性面板点 <span class="kbd">Add basic Condition</span>。</li>
+    <li>弹出对话框，每行三格：<b>Potential duplicate</b>（已有 Case 上的字段）、<b>Comparator</b>（比较符）、<b>Current Case</b>（当前 Case 上的字段）。第一行：Potential duplicate 选 <b>Vehicle information › Make</b>，Comparator 选 <b>is same</b>（见补充二）。</li>
+    <li>点 <span class="kbd">Add a row</span>，依次再加 <b>Vehicle information › Model</b>、<b>Vehicle information › Model Year</b>、<b>Vehicle information › Color</b>，比较符都是 is same。</li>
+    <li>对话框上方 <b>When</b> 下面的连接词保持 <b>and</b>（四条必须全部满足）。</li>
+    <li>点 <span class="kbd">OK</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：Embedded data 字段怎么展开、Current Case 一栏填什么</b>
+    文档的例子是顶层字段 "Email is same"。本题四个字段都在 Vehicle information 这个 Embedded data 字段下面，按 App Studio 的字段选择器行为：Potential duplicate 一栏先选 <b>Vehicle information</b>，右侧出现展开箭头，再选 <b>Make</b>；路径显示成 Vehicle information › Make 或 <code>.VehicleInformation.Make</code>。选 is same 之后，<b>Current Case</b> 一栏通常会自动填成同一个字段（比的就是"新 Case 的 Make 和旧 Case 的 Make 一样"），若没自动填就手选同一条路径。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Basic conditions 是"必要条件"，也是"性能过滤器"。</b><a href="37.Identifying-duplicate-Cases.html#t1-2">37 的 1.2</a> 讲 Basic 不满足就根本不进入加权。官方文档补了一句工程理由：Basic conditions 先把候选 Case 缩到很小的集合，再算加权，所以 Basic 越严、越能索引，查重越快。文档还提醒 Basic 条件引用的字段要在数据库里<b>暴露为列</b>（exposed as columns），练习实例里已经处理好，生产项目里这是 LSA 要做的事。</li>
+    <li><b>四条用 and。</b>Make、Model、Model Year、Color 四个都相同才算"同一辆车"。若选 or，同样是 Toyota 的所有请求都会被当成候选，加权阶段要算的东西暴增，还会给 CSR 报一堆假疑似。</li>
+    <li><b>is same 与 is equal to 的区别。</b>Basic 条件比的是"两个 Case 的同一字段"，所以比较符是 <b>is same</b>（左右都是字段）。Weighted 条件的例子里出现 "Room number is equal to 1006"，那是拿字段和一个<b>常量</b>比。本题两类条件全是字段对字段，一律 is same。</li>
+  </ul>
+
+  <!-- 1.4 -->
+  <h3 id="t1-4">1.4 ★ Weighted conditions：地址三个字段各 25，阈值 50</h3>
+  <h4>操作步骤（官方文档 Defining a threshold with weighted Conditions for a Case Type）</h4>
+  <ol>
+    <li>还在同一个 Step 属性面板，点 <span class="kbd">Add weighted Condition</span>。</li>
+    <li>对话框里 <b>Weight</b> 填 <code>25</code>（取值 1 到 100）。下面三格同 1.3：Potential duplicate 选 <b>Service address › Street</b>，Comparator <b>is same</b>，Current Case 同字段。点 <span class="kbd">OK</span>。</li>
+    <li>再点两次 <span class="kbd">Add weighted Condition</span>，分别加 <b>Service address › City</b>、<b>Service address › State</b>，Weight 都是 25。</li>
+    <li>面板下方 <b>And weighted Conditions sum at least</b> 填 <code>50</code>。</li>
+    <li>右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>25 × 3 = 75，阈值 50，意思是"三个地址字段里中两个就算疑似重复"。</b>只有 State 相同（25）不够；Street 和 City 相同（50）到线；三个全同（75）也到线。这是 <a href="37.Identifying-duplicate-Cases.html#t1-4">37 的 1.4</a> 保险验伤算例的 GoGoRoad 版：同一辛苦的判断"地址差不多就算同一处"，交给权重和阈值来量化。</li>
+    <li><b>官方文档的一条 TIP：阈值应低于所有权重之和。</b>写成 75 就退化成"三个必须全同"，那和把它们放进 Basic 没区别，加权的意义（允许部分不同）就没了。写成 25 又等于"任一相同就算"，太松。50 是"过半"的选择。</li>
+    <li><b>运行时 CSR 看到什么。</b>Basic 全中且加权 ≥ 50 时，Case 停下，显示一张疑似重复 Case 的表，每行有 <b>Why is this shown here?</b> 链接，点开列出各条件的匹配值和得分贡献。CSR 二选一：把当前 Case 当重复<b>结案</b>（状态 Resolved-Duplicate），或 <b>Ignore and continue</b> 继续往下走。这就是 <a href="37.Identifying-duplicate-Cases.html#t1-3">37 的 1.3</a> 六步图里的 ③b → ④a / ④b。</li>
+    <li><b>不判分但值得知道：Configure view。</b>属性面板还有个 <span class="kbd">Configure view</span> 按钮，可以改结果表显示哪几列、Instructions 写什么。本题验收没提，保持默认即可。</li>
+  </ul>
+
+  <!-- 1.5 -->
+  <h3 id="t1-5">1.5 ★ Create Case Step：建 Service 子 Case 并传五个字段</h3>
+  <h4>操作步骤（官方文档 Creating a child Case Type in Case Designer；面板各项按 2026-09-23 实例截图核实）</h4>
+  <ol>
+    <li>滚到 <b>Service</b> Stage。在 Process 列表末尾点 <span class="kbd">+ Process</span>，命名 <code>Create Service Case</code>。它排在 <b>Assign service provider</b> 之后，正好是我们要的顺序（先选服务商，再把服务商传给子 Case）。</li>
+    <li>在新 Process 下点 <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Create Case</b> → <span class="kbd">Select</span>。Step 名直接在形状上改，写成 <code>Create Service Case</code>（橙色信封图标的那个格子；属性面板上没有名字栏）。</li>
+    <li>点中它，右侧属性面板标题是 <b>Step</b>，从上到下四块：
+      <ul>
+        <li><b>Create</b> 单选组，三项 <b>Case</b> / <b>Child case</b> / <b>Remote case</b>。选 <b>Child case</b>（默认就是它；选 Case 会建成独立的顶层 Case，1.6 的 Wait 就等不到它）。</li>
+        <li><b>Case type</b> 下拉（带红星必填），选<b>已有的</b> <b>Service</b>。<b>不要</b>在这里新建（会多出一个空的同名 Case Type，Task 2 要改的 Confirm request details View 就不在里面了）。</li>
+        <li>两个勾选框：<b>Create multiple cases using a list</b>（本题不勾）、<b>Transfer information to new case</b>（下一步勾）。</li>
+        <li><b>Audit note</b> 文本框：可选，写一句会记进 Case 历史，本题留空。</li>
+      </ul>
+    </li>
+    <li>勾选 <b>Transfer information to new case</b>，弹出 <b>Transfer information</b> 窗口。两列：<b>'From' field</b>（父 Case 字段）、<b>'To' field</b>（子 Case 字段）。逐行填五组，每行 'To' 一栏按<b>向下箭头键</b>选同名字段（见补充三）：
+      <div class="table-wrap" style="margin-top:6px">
+      <table>
+        <tr><th style="width:40%">'From' field（Assistance Request）</th><th style="width:40%">'To' field（Service）</th><th>字段类型</th></tr>
+        <tr><td>Customer ID</td><td>Customer ID</td><td>Data reference</td></tr>
+        <tr><td>Service address</td><td>Service address</td><td>Embedded data</td></tr>
+        <tr><td>Service provider</td><td>Service provider</td><td>实例预置</td></tr>
+        <tr><td>Service type</td><td>Service type</td><td>Picklist</td></tr>
+        <tr><td>Vehicle information</td><td>Vehicle information</td><td>Embedded data</td></tr>
+      </table>
+      </div>
+    </li>
+    <li>窗口下方 <b>View</b> 区勾选 <b>Add mapped fields to Assistance Request Info View</b>。这就是验收说的"映射到 Assistance Request Info View"。</li>
+    <li>点 <span class="kbd">OK</span>，右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box">
+    <b>实际界面与官方文档的一处不同（2026-09-23 按实例截图核实）</b>
+    文档 Creating a child Case Type in Case Designer 写的是一个 <b>Create Case</b> 名字栏加一个 <b>Create the following Case</b> 下拉（里面有 Create new Case Type 选项）。'25 实例里的 Step 面板不是这样：没有名字栏（名字在形状上改），取而代之的是 <b>Create</b> 单选组（Case / Child case / Remote case）加一个必填的 <b>Case type</b> 下拉；两个勾选框的写法是小写的 <b>Create multiple cases using a list</b>、<b>Transfer information to new case</b>；底部多一个 <b>Audit note</b>。Transfer information 窗口本身截图里没打开，仍按文档写。这个 Create 单选组也推翻了 <a href="38.Creating-a-child-Case.html#t1-3">38 页补充一</a>"App Studio 不暴露顶层还是子的选择"的推断，那页已再次更正。
+  </div>
+  <div class="box extra">
+    <b>补充三：'To' field 里子 Case 没有同名字段怎么办</b>
+    文档只写"按向下箭头键选目标字段"。按 App Studio '25 的行为：下拉列出的是 <b>Service</b> Case Type 上已有的字段；练习实例的 Service 大概率已经预置了这五个同名字段（Task 2 要在它的 View 里用）。如果某一项列表里没有，直接在 'To' 栏输入相同名字，系统会提示<b>新建</b>一个同名同类型字段。Embedded data 字段（Service address、Vehicle information）整体映射即可，不必逐个子字段配。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Create Case Step 就是 <a href="38.Creating-a-child-Case.html#t1-3">38 的 1.3</a>。</b>它建出来的 Case 挂在当前 Case 下面，是 <a href="38.Creating-a-child-Case.html#t1-1">38 的 1.1</a> 层级模型里的子 Case。子 Case 有自己的 Case ID、自己的生命周期、可能是另一个人（服务商）在处理，父 Case 只负责发起和等待。</li>
+    <li><b>Transfer information 就是 <a href="38.Creating-a-child-Case.html#t1-4">38 的 1.4</a> 讲的传播（快照）。</b>子 Case 创建那一刻，父 Case 五个字段的值被<b>拷贝</b>过去；之后父 Case 改了，子 Case 不跟。为什么本题快照合适：服务商已经选定、车辆信息不会变、地址在派单后也不该变。38 举的"行程单会改"是需要引用的反例，这里不适用。</li>
+    <li><b>Customer ID 是个例外，它"拷贝的是指针"。</b>Data reference 字段存的是指向 Customer 记录的键值，拷贝这个键值到子 Case 后，子 Case 读到的仍然是 Customer 表里<b>当前</b>的姓名、邮箱。所以传 Customer ID 既是快照（键不变）又保持同步（客户资料变了子 Case 也看到新值）。这是 <a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6</a> 建 Data reference 时埋下的好处。</li>
+    <li><b>Assistance Request Info View 是"顺手送的"。</b>勾上 Add mapped fields 之后，系统在 <b>Service</b> Case Type 上自动生成一个只读的 Partial View，名字按父 Case Type 起，里面正好放这五个字段。Task 2 的 2.3 就是把它嵌进 Confirm request details 表单。不勾这个框，2.3 就没东西可嵌，要自己建一个 View 再逐个加字段。</li>
+    <li><b>面板上另外两个本题不用的选项。</b>Create multiple cases using a list（按一个列表字段一次建多个同类型子 Case，比如给每件行李各建一个 Case）；Create 单选组里的 <b>Case</b>（建成独立顶层 Case，不挂在当前 Case 下，Wait 的 Case Dependency 等不到它）和 <b>Remote case</b>（在另一个系统里建 Case）。知道它们在，考试可能考"顶层 vs 子"的区别。</li>
+  </ul>
+
+  <!-- 1.6 -->
+  <h3 id="t1-6">1.6 ★ Wait Step：等 Service 结案</h3>
+  <h4>操作步骤（官方文档 Pausing and resuming Processes in Cases）</h4>
+  <ol>
+    <li>还在 <b>Create Service Case</b> Process，在 Create Case Step <b>下方</b>点 <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Wait</b> → <span class="kbd">Select</span>。确认它排在 Create Case 之后。</li>
+    <li>属性面板 <b>Wait type</b> 选 <b>Case Dependency</b>。</li>
+    <li>两种写法二选一：
+      <ul>
+        <li><b>写法 A（推荐，和验收原文最贴）</b>：<b>Wait for</b> 第一个下拉选 <b>All</b>，第二个下拉选 <b>Service</b>；下面单选 <b>To be resolved</b>。</li>
+        <li><b>写法 B</b>：直接勾 <b>Wait for all child Cases to be resolved</b>。当前 Service Stage 之前只会建一种子 Case，结果一样。</li>
+      </ul>
+    </li>
+    <li><b>Consider status after wait begins</b> 可勾可不勾（本题子 Case 刚建出来不可能已经 Resolved，两者无差别）。<b>Users can choose to continue Process</b> 默认勾着，保留。</li>
+    <li>右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box">
+    <b>官方文档的两条硬规则</b>
+    ① <b>Wait Step 之前必须已经有 Create Case Step</b>（Before you begin 第一条）。② 运行时若走到 Wait 时一个子 Case 都没建出来，<b>默认直接跳过 Wait 继续往下</b>；要改这个行为，得进 Process Modeler 在 Wait 形状的属性里勾 <b>Evaluate wait conditions, even if no child Cases are created</b>。本题 Create Case 就在前一步，不用管这个勾选。这两条正是 <a href="39.Pausing-and-resuming-Case-processing.html#t1-3">39 的 1.3</a> 那个黄框"顺序不能错"的出处。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Case Dependency 是"等另一个 Case"，Timer 是"等时间"。</b><a href="39.Pausing-and-resuming-Case-processing.html#t1-2">39 的 1.2</a> 两种 Wait type，本题业务是"服务做完才能复核、开票"，依赖的是 Service Case 的状态，不是时间，所以选 Case Dependency。选 Timer 判分不过。</li>
+    <li><b>To be resolved 的定义：状态以 "Resolved-" 开头。</b>Resolved-Completed、Resolved-Cancelled、Resolved-Duplicate 都算。这比 <b>To reach status</b> 再挑一个具体状态更稳：服务商取消了服务，Service 走 Resolved-Cancelled，父 Case 也该恢复去处理，而不是永远等一个不会来的 Resolved-Completed。</li>
+    <li><b>All 与 Any。</b>本题一个父 Case 只建一个 Service 子 Case，All 和 Any 结果相同。但概念要分清：入职 Case 建了 IT、HR、Facilities 三个子 Case，要"三个都完成"选 All；"任意一家服务商接单就继续"选 Any。</li>
+    <li><b>Users can choose to continue Process 是给 CSR 的后门。</b>勾着时，等待中的父 Case 上会出现一个"继续"的动作，CSR 可以人工跳过等待。留着符合 GoGoRoad 的实际（服务商电话确认完成但系统没结案）。要严格禁止就取消勾选。</li>
+    <li><b>Wait 不是 Assignment。</b><a href="39.Pausing-and-resuming-Case-processing.html#t1-5">39 的 1.5</a>：Wait 期间父 Case 不在任何人的 Worklist 里，没有人"欠"一个任务，只是系统在等事件。这也是为什么它归在 Automations 里。</li>
+  </ul>
+
+  <!-- 1.7 -->
+  <h3 id="t1-7">1.7 Send email Step：给客户发账单</h3>
+  <h4>操作步骤（官方文档 Sending automatic emails from Cases）</h4>
+  <ol>
+    <li>滚到 <b>Resolution</b> Stage，找到 <b>Review service summary</b> Step（在 Invoice customer Process 里，实例截图里它是这个 Process 唯一的 Step）。在它<b>下方</b>点 <span class="kbd">+ Step</span> → <b>More</b> → <b>Automations</b> → <b>Send email</b> → <span class="kbd">Select</span>。Step 名可写 <code>Send invoice</code>（见补充四）。</li>
+    <li>属性面板 <b>Send to</b> 下拉选 <b>Field</b>，然后在字段选择器里先选 <b>Customer ID</b>，展开，选 <b>Email address</b>。路径显示 Customer ID › Email address。</li>
+    <li><b>Subject</b> 填一段字符串表达式，例如 <code>"Your GoGoRoad invoice for " + .pyID</code>，或者简单写 <code>"GoGoRoad service invoice"</code>。</li>
+    <li><b>Message content</b> 区点 <span class="kbd">Compose</span>，在富文本编辑器里写正文。写到要放字段的位置，点工具栏的 <b>Insert property</b> 图标：
+      <ul>
+        <li>第一次选 <b>Payment information › Card type</b>；</li>
+        <li>第二次选 <b>Invoice total</b>。</li>
+      </ul>
+      字段前后各留一个空格（文档 TIP，防止和文字粘成一团）。可选：点 <b>Link</b> 图标勾 Link to current Case，给客户一个查看 Case 的链接。</li>
+    <li>点 <span class="kbd">Done</span>，右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充四：实例里已有的那个邮件 Step 不是这个；两级字段怎么插</b>
+    2026-09-23 的实例截图显示：Resolution Stage 的 Invoice customer Process 里<b>只有</b> Review service summary，没有邮件 Step，所以要新加。实例里确实有一个预置的 Send email，叫 <b>Notify customer of assignment</b>，但它在 <b>Service</b> Stage 的 Assign service provider Process 里（选完服务商通知客户），不是账单邮件，别去改它。<a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 的 1.6</a> 那封邮件是你自己搭的实例里的，和本练习实例无关。Insert property 的选择器按 App Studio '25 的行为和 Send to 的一样是分层的：先点 Payment information，再点 Card type。Invoice total 是 Assistance Request 自己的字段，一层就到。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Send to 的四个选项，选哪个取决于"收件人从哪来"。</b><b>Email address</b>：手填固定地址，适合发给运营邮箱；<b>Field</b>：从 Case 某个字段读，适合发给客户，文档说明支持<b>最多四层</b>嵌套引用，本题两层；<b>User reference</b>：字段里存的是一个应用用户；<b>Participant</b>：发给 Case 的一类参与方（如 Owner）。验收要求"Customer ID's Email address"，只有 Field 能满足。</li>
+    <li><b>正文里的字段是运行时替换的。</b>Compose 里插的是属性引用，不是值；发信那一刻才读当前 Case 的 Card type 和 Invoice total。这也是 <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-4">29 的 1.4</a> 用例说"Automation 有自己独有的参数"的例子。</li>
+    <li><b>它和 36 的 Invoice customer 启动条件叠在一起。</b><a href="36.Using-Conditions-and-optional-Actions.html#t2-3">36 的 2.3</a> 给 Invoice customer Process 配了 "Coverage level is not equal to Gold" 才启动。本题的 Send email 放在这个 Process 里，意味着<b>金卡客户不会收到账单邮件</b>，这符合业务（他们不付费）。若实例里 Review service summary 在另一个 Process，就跟着它放。</li>
+    <li><b>前提：出站邮件账户。</b>文档 Before you begin 提醒系统要配好 outbound email account。练习实例已经配好，生产环境这是管理员的事，SSA 路线会讲。</li>
+  </ul>
+
+  <!-- 1.8 -->
+  <h3 id="t1-8">1.8 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>右上角 <span class="kbd">Save</span>。文档反复强调<b>别用 Save and run</b>，它会频繁保存 Case Type，多人开发时会覆盖别人的改动；用 <span class="kbd">Preview</span> 跑 Case。</li>
+    <li>预览一遍：建第一个 Assistance Request，随便填车和地址，走到 Service Stage 选服务商，看 Lifecycle 里 Create Service Case 亮起、父 Case 状态变成等待；左侧或 Utilities 里能看到新建的 <b>Service</b> 子 Case。</li>
+    <li>打开那个 Service 子 Case，一路提交到 Resolved，回到父 Case，它应该已经从 Wait 恢复，停在 Review service summary。</li>
+    <li>再建第二个 Assistance Request，车的 Make / Model / Model Year / Color <b>和第一个完全一样</b>，地址里 Street 和 City 也一样（State 随便）。Create request 提交后应出现疑似重复表，点 Why is this shown here? 看到 50 分。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">现象</th><th>原因与处理</th></tr>
+    <tr><td>提交 Create request 后没有查重弹窗</td><td>Basic 有一条没中（第二个 Case 的 Color 拼写不同就不中）；或加权不到 50（只有 State 相同）；或 Process 位置在 Create request 之前。</td></tr>
+    <tr><td>Step 菜单里找不到 Search duplicate Cases / Create Case / Wait / Send email</td><td>它们在 <b>More › Automations</b> 里，第一层只有人工 Step。</td></tr>
+    <tr><td>Case type 下拉里没有 Service</td><td>确认没在别的 Case Type 里操作；若实例确实没有 Service，才新建一个叫 <code>Service</code> 的 Case Type，并在 Task 2 前给它加 Confirm request details Step。（这一行原来写的是文档旧界面的 Create the following Case 下拉，2026-12-08 按 1.5 的实例截图改成 Case type 下拉。）</td></tr>
+    <tr><td>父 Case 没停，直接到了 Resolution</td><td>Wait 排在 Create Case 前面了；或 Wait type 选了 Timer；或子 Case 没建出来（Create Case 没保存）。</td></tr>
+    <tr><td>Send to 找不到 Email address</td><td>先选 Customer ID 再展开；Send to 类型要是 <b>Field</b>，不是 Email address。</td></tr>
+    <tr><td>Transfer information 窗口 'To' 一栏是空的</td><td>按<b>向下箭头键</b>才弹出列表；或 Service Case Type 上没有同名字段，输入名字新建（补充三）。</td></tr>
+  </table>
+  </div>
+
+  <!-- 1.9 -->
+  <h3 id="t1-q">1.9 自测</h3>
+  <details class="quiz"><summary>Q1. 查重 Process 为什么要夹在 Create request 和 Enter payment information 之间，放在 Create Stage 最后不行吗？</summary>
+    <div class="ans">放最后也能查，但已经让 CSR 录完信用卡了，重复请求白白多录一屏。放 Create request 之前则更糟：车和地址还没录，Basic conditions 比的是空值，要么全"相同"要么全不相同，查重失效。夹在中间是"信息刚够比、还没做多余工作"的位置。</div></details>
+  <details class="quiz"><summary>Q2. 三个 Weighted 各 25，阈值 50。只有 Street 和 State 相同、City 不同，算疑似重复吗？把阈值改成 75 会怎样？</summary>
+    <div class="ans">算。25 + 25 = 50 ≥ 50。改成 75 就要三个全同，等价于把它们放进 Basic conditions，加权允许"部分不同"的意义就没了；文档 TIP 也说阈值应低于权重总和。</div></details>
+  <details class="quiz"><summary>Q3. Create Case Step 面板上 Create 单选选 Case 还是 Child case？Case type 为什么要选已有的 Service，而不是新建一个叫 Service 的？</summary>
+    <div class="ans">选 <b>Child case</b>：选 Case 建出来的是独立顶层 Case，不挂在 Assistance Request 下面，1.6 的 Wait（Case Dependency）等不到它。Case type 选已有的，因为实例里已经预置了带 Confirm request details Step 的 Service Case Type，Task 2 要改它的 View 和 Full Page View。新建一个同名的会得到一个空壳，子 Case 建的是空壳，Task 2 的三条验收全落空，而且两个同名 Case Type 让判分和你自己都混乱。</div></details>
+  <details class="quiz"><summary>Q4. 传 Customer ID 到子 Case 是"快照"还是"引用"？客户事后改了邮箱，子 Case 看到的是新的还是旧的？</summary>
+    <div class="ans">传输机制是快照（拷贝字段值），但 Customer ID 是 Data reference，值本身是指向 Customer 记录的键，拷贝的是键不是资料。子 Case 通过这个键读 Customer 表当前的值，所以看到的是<b>新</b>邮箱。相比之下 Vehicle information 是 Embedded data，拷过去的是资料本身，父 Case 改了车色子 Case 不跟。</div></details>
+  <details class="quiz"><summary>Q5. Wait Step 配成 Case Dependency · Any · Service · To reach status = Resolved-Completed。服务商取消了服务，Service 变成 Resolved-Cancelled，父 Case 会恢复吗？该怎么配？</summary>
+    <div class="ans">不会，它只等 Resolved-Completed 这一个精确状态，父 Case 会一直挂着（除非 CSR 用"继续"后门）。应选 <b>To be resolved</b>：任何以 Resolved- 开头的状态都算，取消也能让父 Case 恢复去处理。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create Views <span class="en">父 Case 一个表单，子 Case 一个表单加一个标签</span></h2>
+  <div class="meta">对应 Task 2 · 约 15 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：13 Application user interface design、14 Creating Views
+    <a href="https://academy.pega.com/challenge/configuring-and-automating-child-cases/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Task 2 三句 Directions，三个 View，分属两个 Case Type。前两个是 Step 的<b>表单 View</b>（从 Life cycle 进），第三个是 <b>Full Page View</b>（从 UX 标签进）。操作量不大，但 2.2 的 Visibility 条件和 2.3 的四合一面板是初学者常翻车的地方。</p>
+
+  <!-- 2.1 -->
+  <h3 id="t2-1">2.1 读懂验收表：三个 View、两个 Case Type</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:18%">Case Type</th><th style="width:26%">View</th><th style="width:22%">View 的种类</th><th>要改什么</th></tr>
+    <tr><td>1</td><td>Assistance Request</td><td>Select service provider</td><td>Step 的表单 View（Default form）</td><td>+ Boolean 字段；+ 嵌入 Identify location View；给嵌入 View 配 Visibility</td></tr>
+    <tr><td>2</td><td>Service</td><td>Confirm request details</td><td>Step 的表单 View（Default form）</td><td>Layout 两列；Instructions 覆盖；+ 嵌入 Assistance Request Info View；嵌入 View 无标题</td></tr>
+    <tr><td>3</td><td>Service</td><td>Full Page View</td><td>Case 的整页 View（UX 标签）</td><td>Tabs 区 + History 标签，放五个系统字段</td></tr>
+  </table>
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>表单 View 和 Full Page View 是 <a href="13.Application-user-interface-design.html#t1-2">13 的 1.2</a> 四种 View 里的两种。</b>前者"属于一个 Step"，CSR 在那一步填；后者"属于整个 Case"，任何时候打开 Case 都是它。入口不同：前者在 Workflow 标签点 Step，后者在 UX 标签。</li>
+    <li><b>嵌入（embed）一个 View 就是复用。</b><a href="14.Creating-Views.html#t1-7">14 的 1.7</a> 把 Request review 嵌进审批表单，本题嵌两次：Identify location 嵌进 Select service provider（复用 Create Stage 已有的地址表单），Assistance Request Info 嵌进 Confirm request details（复用 1.5 自动生成的 View）。<a href="13.Application-user-interface-design.html#t1-5">13 的 1.5</a> 的最佳实践"能复用就别重画"，在这里落地。</li>
+  </ul>
+
+  <!-- 2.2 -->
+  <h3 id="t2-2">2.2 ★ Select service provider：Boolean + 条件显示的 Identify location</h3>
+  <h4>操作步骤（官方文档 Configuring forms、Configuring common field settings、Using custom conditions；对话框命名按 14 页核实的实例截图）</h4>
+  <ol>
+    <li>Assistance Request → Workflow → Life cycle → Service Stage → 点中 <b>Select service provider</b> Step → 属性面板点 <span class="kbd">Configure view</span>。</li>
+    <li>弹出 <b>Configure User Action</b> 对话框，停在 <b>View</b> 标签，右侧是 <b>Edit View: Select service provider</b> 面板。</li>
+    <li>Fields 区点 <span class="kbd">+ Add</span> → <b>Create new field</b>：Name <code>Modify service address</code>，Type <b>Boolean</b>，Display as 保持 Checkbox → <span class="kbd">Submit</span>。它出现在字段列表末尾。</li>
+    <li>再点 <span class="kbd">+ Add</span>，在选择菜单里切到 <b>Views</b> 一栏，选 <b>Identify location</b>。它出现在 Modify service address 下方；若不在，拖到下方。</li>
+    <li>点 <b>Identify location</b> 那一行右侧的 <b>Configure</b>（齿轮）图标。在 <b>Conditions</b> 区，<b>Visibility</b> 下拉选 <b>Custom condition</b>，旁边出现设置图标，点它。</li>
+    <li><b>Condition builder</b> 对话框：<b>Select field</b> 选 <b>Modify service address</b>；中间比较符选 <b>is equal to</b>；右侧值选 <b>true</b>（见补充五）。<span class="kbd">Submit</span>。</li>
+    <li>回到 Configure 对话框点 <span class="kbd">Save</span>；Edit View 面板 <span class="kbd">Save</span>；Configure User Action 对话框 <span class="kbd">Submit</span>；Case Type 右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充五：Boolean 字段在 Condition builder 里的比较符</b>
+    文档 Using custom conditions 的例子是 Text 字段（Marital status is equal to Single，值用 Enter text 输入）。Boolean 字段按 App Studio '25 的行为，中间下拉会给出 <b>is equal to</b> / <b>is not equal to</b>，右侧值不是自由文本而是 <b>true / false</b> 二选一；有的版本直接把比较符显示成 <b>is true</b> / <b>is false</b>。两种写法判分都认，含义都是"勾了才显示"。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Visibility 的三档。</b>官方文档 Configuring field behavior 一段列了 Conditions 区三个下拉：<b>Required</b>（必填）、<b>Disable</b>（可见但不可编辑）、<b>Visibility</b>（显示不显示）。每个下拉大致是 Always / Custom condition / When Rule 三档。本题用 Visibility 的 Custom condition。这和 <a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2</a> Process 启动条件的 Custom Condition 是同一个 Condition builder，只是挂的对象从 Process 换成了 View 里的一行。</li>
+    <li><b>Condition builder 的三格。</b>字段、比较符、值。值可以是 <b>Enter text</b>（常量）或 <b>Another field</b>（和另一个字段比）。多行用 and / or 连接，或进 Advanced mode 写 (1 OR 2) AND 3。本题一行就够。</li>
+    <li><b>为什么用 Boolean 当开关。</b>Boolean 只有真假，做"要不要展开这块"最干净；Picklist 做开关要多选一个值来比。<a href="13.Application-user-interface-design.html#t5-4">13 的 5.4</a>：Boolean 默认控件是 Checkbox，正好是"勾一下"。</li>
+    <li><b>Identify location 是 Create Stage 的表单，被复用到 Service Stage。</b>它里面的 Service address 字段和 1.4 加权条件、1.5 传输映射里的是<b>同一个字段</b>。CSR 在这里改了地址，随后 Create Case 传给子 Case 的就是改后的地址——这正是 Scenario 说的"选服务商之前能改服务地址"。但注意 1.2 的查重已经在 Create Stage 用旧地址算过了，改地址不会重新查重。</li>
+    <li><b>Visibility 配在嵌入 View 那一行，不是配在 Identify location View 内部。</b>View 内部的配置对所有嵌入它的地方生效；这一行的配置只对"嵌在 Select service provider 里的这一份"生效。Create Stage 里那份 Identify location 不受影响，仍然总是显示。</li>
+  </ul>
+
+  <!-- 2.3 -->
+  <h3 id="t2-3">2.3 ★ Confirm request details：嵌入 Assistance Request Info</h3>
+  <h4>操作步骤（官方文档 Configuring default forms）</h4>
+  <ol>
+    <li>左侧导航 Case Types → 打开 <b>Service</b> → Workflow → Life cycle，找到 <b>Confirm request details</b> Step，点中 → <span class="kbd">Configure view</span>。</li>
+    <li>Edit View 面板顶部：<b>Layout</b> 下拉选 <b>Two column</b>（两列）。</li>
+    <li><b>Instructions</b> 下拉选 <b>Override Case Step instructions</b>，在出现的 <b>Instruction text</b> 里写说明，例如 <code>Confirm the assistance request details below before the service provider performs any work.</code></li>
+    <li>Fields 区点 <span class="kbd">+ Add</span> → 切到 <b>Views</b> 一栏 → 选 <b>Assistance Request Info</b>。</li>
+    <li>点该行的 <b>Configure</b> 图标，把标题关掉（见补充六），<span class="kbd">Save</span>。</li>
+    <li>若右侧预览里嵌入的 View 仍是单列，展开面板底部 <b>Advanced</b>，勾 <b>Embedded Views inherit parent's View's column layout</b>，让它跟随两列。</li>
+    <li>Edit View <span class="kbd">Save</span> → 对话框 <span class="kbd">Submit</span> → Case Type <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充六：嵌入 View 去标题的开关</b>
+    文档只写"点 Configure 图标可以定义 labels and visibility"。按 App Studio '25 的行为，嵌入 View 那一行的 Configure 对话框里有 <b>Show heading</b>（或 Heading / Label）一项，默认显示 View 名字 "Assistance Request Info" 作为分组标题；把它取消勾选（或 Label 选 None）就是验收要的"configured without a heading"。若对话框里是 <b>Field label</b> 下拉，选 <b>Custom</b> 后把文字清空也能达到同样效果。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>四件事一个面板。</b>Layout（<a href="13.Application-user-interface-design.html#t3-3">13 的 3.3</a>）、Instructions（<a href="13.Application-user-interface-design.html#t3-4">13 的 3.4</a>）、Fields 区加 View、嵌入行的 Configure，全在 Edit View 面板里，从上到下正好是操作顺序。</li>
+    <li><b>Override Case Step instructions 与 Case Step instructions 的区别。</b>Case Step instructions 用的是 Step 属性面板里写的说明（对 Step 生效）；Override 是<b>这个 View 自己的说明</b>，覆盖 Step 那一份。验收说"Case Step Instructions are overridden. User instructions related to the Step are provided in the View"，两句合起来就是选 Override 并填文字。选 None 是第三档：什么也不显示。</li>
+    <li><b>Assistance Request Info 在 Service Case Type 上，不在 Assistance Request 上。</b>1.5 勾 Add mapped fields 时，系统是在<b>子</b> Case Type 上生成 View（字段也在子 Case 上），所以在 Service 的 Views 列表里能找到它，在 Assistance Request 里找不到。</li>
+    <li><b>嵌入 View 是只读还是可编辑，跟着父表单。</b>Confirm request details 是表单 View，嵌进来的 Assistance Request Info 里字段可编辑。业务上 CSR 在这一步只需"确认"，若想禁止修改，可以在嵌入行的 Configure 里把 Edit mode 设成 Read-only（Configuring common field settings 的 Managing editing options 一段）。验收没要求，不做也行。</li>
+  </ul>
+
+  <!-- 2.4 -->
+  <h3 id="t2-4">2.4 Full Case View：加 History 标签</h3>
+  <h4>操作步骤（官方文档 Configuring a Full Page View、Configuring tabs）</h4>
+  <ol>
+    <li>还在 <b>Service</b> Case Type，切到 <b>UX</b> 标签，右侧选 <b>Full Page View</b>。</li>
+    <li>面板里找到 <b>Tabs</b> 区（默认已有 Details、Pulse），点 <span class="kbd">Add</span>，New tab 对话框里 Name 填 <code>History</code> → <span class="kbd">Submit</span>。</li>
+    <li>点 Tabs 区里 <b>History</b> 这个名字的链接，进入 <b>Edit tab</b> 面板。点 <span class="kbd">Add</span>，依次选五个字段（见补充七）：<b>Case ID</b>、<b>Create date/time</b>、<b>Create operator name</b>、<b>Urgency</b>、<b>Work status</b>。</li>
+    <li>面板顶部点 <span class="kbd">Back</span> 回到 Full Page View 主面板。</li>
+    <li>右上角 <span class="kbd">Save</span>。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充七：五个系统字段在列表里叫什么</b>
+    验收表写的是 Case ID、Create datetime、Create operator name、Urgency、Work status。这些是每个 Case 都自带的系统字段，对应的内部名是 <code>pyID</code>、<code>pxCreateDateTime</code>、<code>pxCreateOpName</code>、<code>pxUrgencyWork</code>、<code>pyStatusWork</code>。按 App Studio '25 的行为，字段选择器里显示的是标签名，大致为 <b>Case ID</b>、<b>Create date/time</b>（或 Create datetime）、<b>Create operator name</b>（或 Created by）、<b>Urgency</b>、<b>Work status</b>，在列表靠下的系统字段分组里，输入前几个字母过滤最快。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Full Page View 的结构。</b><a href="13.Application-user-interface-design.html#t1-3">13 的 1.3</a> 三栏：左侧 Summary panel（含 Tabs）、中间表单区、右侧 Utilities。官方文档把这一页的配置项列成一串：Heading / Subheading、Highlighted fields、Summary、<b>Tabs</b>、Utilities、Options。本题只碰 Tabs。</li>
+    <li><b>Tab 不是独立的 View。</b>Configuring tabs 文档明说：tabs are not separate Views，不能在别处引用某个 tab。所以 History 标签里放的字段直接属于这个 Full Page View，想在别处复用就得单独建 View。对比 2.3 嵌入的 Assistance Request Info，那是真 View，能复用。</li>
+    <li><b>标签也能配 Visibility 和 count。</b>Configure 图标里有 Show tab count（显示计数，比如列表条数）和 Visibility（比如只在桌面显示）。本题不用，知道即可。</li>
+    <li><b>为什么叫 History 却放这五个字段。</b>Scenario 说 District Manager 要"方便看到 Case ID、Work Status 之类"。它不是审计日志（那是 Utilities 里的 Case history widget），只是把几个关键状态字段集中在一个标签里。命名是业务方给的，照抄就行。</li>
+  </ul>
+
+  <!-- 2.5 -->
+  <h3 id="t2-5">2.5 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>两个 Case Type 都 <span class="kbd">Save</span>。</li>
+    <li>Preview 一个 Assistance Request 到 Select service provider：默认<b>看不到</b>地址表单；勾 Modify service address，Identify location 的 Street / City / State 三个字段应立即出现。</li>
+    <li>继续到 Service 子 Case 建出来后打开它，Confirm request details 表单应两列显示父 Case 传来的五个字段，上方没有 "Assistance Request Info" 分组标题，Step 说明是你写的那句。</li>
+    <li>子 Case 的整页左侧应有 Details、Pulse、<b>History</b> 三个标签，History 里五个值都有。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">现象</th><th>原因与处理</th></tr>
+    <tr><td>勾了 Boolean，Identify location 还是不出来</td><td>Visibility 配在了别的行；或条件写成 is equal to false；或忘了点 Configure 对话框的 Save。</td></tr>
+    <tr><td>Views 一栏里没有 Assistance Request Info</td><td>1.5 没勾 Add mapped fields to … View；或你在 Assistance Request 里找，它在 <b>Service</b> 上。</td></tr>
+    <tr><td>嵌入的 View 还是单列</td><td>勾 Advanced → Embedded Views inherit parent's View's column layout。</td></tr>
+    <tr><td>History 标签是空的</td><td>加了标签没进去加字段；要点标签<b>名字</b>进入 Edit tab 再 Add。</td></tr>
+    <tr><td>UX 标签的 Forms 列表里找不到 Select service provider</td><td>文档 NOTE：Forms 列表只列<b>在 Workflow 标签初始化过</b>的 Step View。先从 Life cycle 点 Step → Configure view 进一次并 Save。</td></tr>
+  </table>
+  </div>
+
+  <!-- 2.6 -->
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. Identify location 的 Visibility 配在哪一层：View 内部、嵌入行的 Configure、还是 Step 的 Conditions 标签？各自影响范围有什么不同？</summary>
+    <div class="ans">配在<b>嵌入行的 Configure</b>。只影响 Select service provider 里嵌的这一份；Create Stage 那份 Identify location 照常显示。配在 View 内部会影响所有用到它的地方；Step 的 Conditions 标签管的是整个 Step 的校验条件，不管某一行显示不显示。</div></details>
+  <details class="quiz"><summary>Q2. Instructions 的三个选项 None / Case Step instructions / Override Case Step instructions 分别显示什么？验收要哪个？</summary>
+    <div class="ans">None：不显示说明；Case Step instructions：显示 Step 属性面板里写的说明；Override：显示这个 View 自己写的 Instruction text，覆盖 Step 那份。验收写 "overridden … provided in the View"，选 <b>Override</b> 并填文字。</div></details>
+  <details class="quiz"><summary>Q3. Assistance Request Info View 为什么在 Service 的 Views 列表里，而不在 Assistance Request 里？</summary>
+    <div class="ans">它是 1.5 勾 Add mapped fields to … View 时，系统在<b>子</b> Case Type（Service）上生成的，用来展示传过来的字段；字段和 View 都属于子 Case。父 Case 上本来就有这些字段，不需要这个 View。</div></details>
+  <details class="quiz"><summary>Q4. History 标签里的五个字段，能不能在别的 View 里"引用 History 标签"复用？</summary>
+    <div class="ans">不能。官方文档：tabs are not separate Views。标签的内容属于这个 Full Page View。要复用，得建一个真正的 Partial View（比如 Details 模板）放这五个字段，再把它加到标签里和别处。</div></details>
+  <details class="quiz"><summary>Q5. 嵌入的 Assistance Request Info 在双列布局下仍显示单列，可能的原因和修法？</summary>
+    <div class="ans">嵌入 View 默认保留自己的模板布局。修法：在父表单 Edit View 面板的 <b>Advanced</b> 里勾 <b>Embedded Views inherit parent's View's column layout</b>，让它继承父表单的两列。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Search duplicate Cases（Step）</td><td>查重步骤</td><td>Automation shape；Basic 全中且加权 ≥ 阈值才停下来给人看。</td></tr>
+    <tr><td>Basic condition</td><td>基本条件</td><td>必须全部满足的过滤条件；对话框三格 Potential duplicate / Comparator / Current Case，行间 and / or。</td></tr>
+    <tr><td>Weighted condition · Weight</td><td>加权条件 · 权重</td><td>满足就加分（1 到 100）；本题三条各 25。</td></tr>
+    <tr><td>And weighted Conditions sum at least</td><td>加权和阈值</td><td>面板上填阈值的那一行；本题 50。应低于权重总和。</td></tr>
+    <tr><td>is same</td><td>相同</td><td>字段对字段的比较符；本题七条条件全用它。</td></tr>
+    <tr><td>Why is this shown here?</td><td>为什么显示它</td><td>疑似重复结果表里的链接，列出每条条件的匹配值和得分。</td></tr>
+    <tr><td>Create Case（Step）</td><td>创建 Case 步骤</td><td>Automation shape；在当前 Case 下建子 Case。</td></tr>
+    <tr><td>Create：Case / Child case / Remote case</td><td>建哪一种</td><td>Create Case 面板顶部的单选组（实例截图核实）；本题 Child case。文档里写成 Create the following Case 下拉，是旧版界面。</td></tr>
+    <tr><td>Case type</td><td>Case 类型</td><td>Create Case 面板的必填下拉，选已有的 Service。</td></tr>
+    <tr><td>Transfer information to new case</td><td>向新 Case 传输信息</td><td>勾选后打开 Transfer information 窗口，'From' field / 'To' field 两列逐行映射。</td></tr>
+    <tr><td>Add mapped fields to … View</td><td>把映射字段加进 View</td><td>Transfer information 窗口 View 区的勾选框；生成 Assistance Request Info View。</td></tr>
+    <tr><td>Create multiple cases using a list</td><td>按列表批量建</td><td>Create Case 面板的勾选项，按一个 List 字段一次建多个同类型子 Case。本题不用。</td></tr>
+    <tr><td>Audit note</td><td>审计备注</td><td>Create Case 面板底部的文本框，写一句会记进 Case 历史。本题留空。</td></tr>
+    <tr><td>Wait（Step）· Wait type</td><td>等待步骤 · 等待类型</td><td>Automation shape；Wait type 二选一：Timer / Case Dependency。</td></tr>
+    <tr><td>Wait for (All / Any) (Case Type)</td><td>等全部 / 任一</td><td>Case Dependency 的两个下拉；本题 All · Service。</td></tr>
+    <tr><td>To be resolved / To reach status</td><td>到 Resolved / 到某状态</td><td>前者：状态以 Resolved- 开头即可；后者：指定一个具体状态。</td></tr>
+    <tr><td>Consider status after wait begins</td><td>只算开始等待之后的状态</td><td>勾选项；子 Case 在 Wait 之前就已到目标状态是否算数。</td></tr>
+    <tr><td>Users can choose to continue Process</td><td>允许用户继续</td><td>勾选项，默认勾；给 CSR 人工跳过等待的后门。</td></tr>
+    <tr><td>Evaluate wait conditions, even if no child Cases are created</td><td>没子 Case 也评估</td><td>Process Modeler 里 Wait 形状的勾选项；不勾时无子 Case 直接跳过 Wait。</td></tr>
+    <tr><td>Send email（Step）· Send to</td><td>发邮件步骤 · 收件人来源</td><td>Send to 四选一：Email address / Field / User reference / Participant；本题 Field。</td></tr>
+    <tr><td>Compose · Insert property</td><td>撰写 · 插入属性</td><td>富文本编辑器和它工具栏上插字段的图标；运行时替换成值。</td></tr>
+    <tr><td>Configure view · Configure User Action</td><td>配置视图</td><td>Step 面板的按钮和它打开的对话框（View / Conditions / Pre-Post Processing 三标签）。</td></tr>
+    <tr><td>Visibility · Custom condition</td><td>可见性 · 自定义条件</td><td>字段或嵌入 View 的 Configure 里 Conditions 区的下拉；Custom condition 打开 Condition builder。</td></tr>
+    <tr><td>Condition builder</td><td>条件构建器</td><td>字段 / 比较符 / 值三格；值可 Enter text 或 Another field；多行 and / or 或 Advanced mode。</td></tr>
+    <tr><td>Layout · Two column</td><td>布局 · 两列</td><td>Default form 面板顶部的列数下拉。</td></tr>
+    <tr><td>Instructions · Override Case Step instructions</td><td>说明 · 覆盖 Step 说明</td><td>三选一：None / Case Step instructions / Override；Override 时在 Instruction text 写自己的。</td></tr>
+    <tr><td>Embedded Views inherit parent's View's column layout</td><td>嵌入 View 继承父列布局</td><td>Edit View 面板 Advanced 里的勾选项。</td></tr>
+    <tr><td>Full Page View · Tabs</td><td>整页视图 · 标签区</td><td>UX 标签里的 Case 整页；Tabs 区默认 Details、Pulse，可 Add。</td></tr>
+    <tr><td>Edit tab · Back</td><td>编辑标签 · 返回</td><td>点标签名进入的面板和回主面板的按钮。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的五组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Basic condition vs Weighted condition</h4>
+      <p>Basic 是门：不全中就不看下一步，也不计分。Weighted 是秤：门过了才上秤，每条命中加它的权重，总分 ≥ 阈值才算疑似。本题"同一辆车"是门（四个字段 and），"地址差不多"是秤（三条各 25，过 50）。把地址也放进 Basic，就变成必须完全一样的地址才拦，一个门牌号打错就漏掉。</p>
+    </div>
+    <div class="card">
+      <h4>Transfer information（App Studio）vs Data propagation（Dev Studio）</h4>
+      <p>同一件事的两个入口。App Studio 在 Create Case Step 面板里勾 Transfer information 逐行映射，还顺手生成 View；Dev Studio 在 Case Type 的 Settings → Data propagation 里配，还能挂 Data Transform。合集里那篇 Sharing data 讲的是后者，本题只需要前者。两处配的传播都是"创建时拷贝一次"。</p>
+    </div>
+    <div class="card">
+      <h4>To be resolved vs To reach status</h4>
+      <p>前者是"任何 Resolved- 开头的状态"，取消、完成、重复都算；后者是"恰好这一个状态"。业务上要的是"子 Case 不再需要处理"时父 Case 恢复，选前者。后者适合"子 Case 到 Pending-Approval 时父 Case 就该动一下"这种中途同步。</p>
+    </div>
+    <div class="card">
+      <h4>Visibility 的 Custom condition vs Process 的 Start Process 条件</h4>
+      <p>同一个 Condition builder，挂的对象不同。36 挂在 Process 上，管这段流程跑不跑；本题挂在 View 里的一行上，管这块 UI 显示不显示。前者影响 Case 走向，后者只影响屏幕。写法都是字段 · 比较符 · 值。</p>
+    </div>
+    <div class="card">
+      <h4>Case Step instructions vs Override Case Step instructions</h4>
+      <p>说明文字有两个存放处：Step 属性面板上一份，View 面板上一份。选 Case Step instructions，View 借用 Step 的；选 Override，View 用自己的并盖掉 Step 的。同一个 View 若被两个 Step 复用，Override 让两处显示相同文字，Case Step instructions 让两处各显示各自 Step 的文字。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>4. 完成后自查清单 <span class="en">Self-check</span></h2>
+  <p>Challenge 是自动判分的，提交前对着这张清单过一遍。</p>
+
+  <h3>Task 1 · 查重</h3>
+  <ul>
+    <li>☐ Create Stage 里有 Process <b>Search duplicate Cases</b>，位置在 Create request 之后、Enter payment information 之前。</li>
+    <li>☐ 里面有一个 <b>Search duplicate Cases</b> 自动化 Step（不是加进了 Create request Process）。</li>
+    <li>☐ Basic conditions 四条：Vehicle information › <b>Make、Model、Model Year、Color</b>，比较符 is same，When = <b>and</b>。</li>
+    <li>☐ Weighted conditions 三条：Service address › <b>Street、City、State</b>，Weight 各 <b>25</b>。</li>
+    <li>☐ And weighted Conditions sum at least = <b>50</b>。</li>
+  </ul>
+
+  <h3>Task 1 · 子 Case 与等待</h3>
+  <ul>
+    <li>☐ Service Stage 里有 Process <b>Create Service Case</b>。</li>
+    <li>☐ 里面第一个 Step 是 <b>Create Case</b>（形状上命名 Create Service Case），面板 Create = <b>Child case</b>，Case type = 已有的 <b>Service</b>（应用里没有多出第二个叫 Service 的 Case Type）。</li>
+    <li>☐ Transfer information 五行：<b>Customer ID、Service address、Service provider、Service type、Vehicle information</b>，'To' 都已选中。</li>
+    <li>☐ 勾了 <b>Add mapped fields to Assistance Request Info View</b>；Service Case Type 的 Views 里能看到 Assistance Request Info。</li>
+    <li>☐ 第二个 Step 是 <b>Wait</b>，排在 Create Case <b>之后</b>。</li>
+    <li>☐ Wait type = <b>Case Dependency</b>；Wait for <b>All</b> · <b>Service</b> · <b>To be resolved</b>（或勾 Wait for all child Cases to be resolved）。</li>
+  </ul>
+
+  <h3>Task 1 · 邮件</h3>
+  <ul>
+    <li>☐ Resolution Stage 里 Review service summary 之后有<b>一个</b> Send email Step（没有多出空的第二个）。</li>
+    <li>☐ Send to = <b>Field</b>，字段 <b>Customer ID › Email address</b>。</li>
+    <li>☐ Subject 非空。</li>
+    <li>☐ 正文里插了 <b>Payment information › Card type</b> 和 <b>Invoice total</b> 两个属性（Compose 里能看到属性标记，不是手打的文字）。</li>
+  </ul>
+
+  <h3>Task 2 · 三个 View</h3>
+  <ul>
+    <li>☐ Assistance Request 的 Select service provider View 里有 Boolean 字段 <b>Modify service address</b>（拼写、大小写一致）。</li>
+    <li>☐ 它下方嵌入了 <b>Identify location</b> View。</li>
+    <li>☐ Identify location 行的 Visibility = <b>Custom condition</b>：Modify service address is equal to <b>true</b>。</li>
+    <li>☐ Service 的 Confirm request details View：Layout = <b>Two column</b>。</li>
+    <li>☐ Instructions = <b>Override Case Step instructions</b>，Instruction text 非空。</li>
+    <li>☐ 嵌入了 <b>Assistance Request Info</b> View，且标题已关闭。</li>
+    <li>☐ Service 的 Full Page View → Tabs 里有 <b>History</b>，内含 <b>Case ID、Create date/time、Create operator name、Urgency、Work status</b> 五个字段。</li>
+  </ul>
+
+  <h3>保存</h3>
+  <ul>
+    <li>☐ Assistance Request 和 Service 两个 Case Type 都已 Save，右上角没有未保存提示。</li>
+    <li>☐ 用 Preview 跑过：勾 Boolean 出地址表单；子 Case 建出、父 Case 等待、子 Case 结案后父 Case 恢复；两个同车同址的请求触发查重。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>拼写与选择陷阱</b>
+    要新起的名字有四个：<b>Search duplicate Cases</b>（Process）、<b>Create Service Case</b>（Process）、<b>Modify service address</b>（字段）、<b>History</b>（标签），照验收表原样写，注意 Cases 是复数、Case 是单数。要选对的：<b>Child case 不是 Case</b>、<b>已有的 Service 不是新建</b>、<b>Case Dependency 不是 Timer</b>、<b>To be resolved 不是 To reach status</b>、<b>Field 不是 Email address</b>、<b>25 不是 50</b>、<b>50 不是 75</b>、<b>true 不是 false</b>、<b>Override 不是 Case Step instructions</b>。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="39.Pausing-and-resuming-Case-processing.html">39. Module "Pausing and resuming Case processing"</a>。本页 1.6 是它的 1.3（Case Dependency）和那个"先 Create 后 Wait"黄框的实操。</li>
+    <li><b>路线上的下一项</b>：<a href="41.Creating-and-setting-application-variables.html">41. Module "Creating and setting application variables"</a>。从这里开始转向数据校验与数据操作：41 应用变量、<a href="42.Validating-data-against-business-logic.html">42</a> / <a href="43.Validating-data-in-Dev-Studio.html">43</a> 校验、<a href="44.Validating-data.html">44 Challenge "Validating data"</a>（它的 Required 和本页 2.2 的 Visibility 在同一个 Conditions 区）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本页用到的旧笔记</b>：
+      <a href="37.Identifying-duplicate-Cases.html#t1-2">37 的 1.2 / 1.3 / 1.4</a>（Basic 与 Weighted、六步判定、加权算例，本页 1.3 / 1.4）、
+      <a href="38.Creating-a-child-Case.html#t1-3">38 的 1.3 / 1.4</a>（Create Case Step、传播 = 快照，本页 1.5）、
+      <a href="39.Pausing-and-resuming-Case-processing.html#t1-3">39 的 1.3 / 1.5</a>（Case Dependency、Wait 不是 Assignment，本页 1.6）、
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3 / 1.4</a>（18 个 Automation shape 的分组、Send email 用例，本页四个 Step 全是其中的）、
+      <a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2 / 2.3</a>（Custom Condition 的 Condition builder、Invoice customer 的启动条件，本页 1.7 / 2.2）、
+      <a href="14.Creating-Views.html#t1-4">14 的 1.4 / 1.7</a>（Identify location 表单的来历、把一个 View 嵌进另一个，本页 2.2 / 2.3）、
+      <a href="13.Application-user-interface-design.html#t1-3">13 的 1.3 / 2.4 / 3.3 / 3.4</a>（Full Page View 三栏、Tabs、Layout、Instructions，本页 2.3 / 2.4）、
+      <a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6 / 1.7</a>（Customer ID 这条 Data reference、Payment information 这个 Embedded data，本页所有 's 路径的来源）、
+      <a href="05.Building-a-Case-Life-Cycle.html#t1-6">05 的 1.6</a>（Resolution Stage 那封邮件的第一版）。</li>
+    <li><b>本页更正的旧笔记</b>：<a href="38.Creating-a-child-Case.html#t1-3">38 的补充一、补充二</a>、<a href="39.Pausing-and-resuming-Case-processing.html#t1-3">39 的补充一、补充二</a>，都已按本页抓到的官方文档加了黄色更正框。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="54.Configuring-UI-elements.html#t2-3">54. Configuring UI elements 的 2.3 / 2.6</a>（Visibility 的五个选项；2.2 的条件显示属于 Custom Condition，以及何时改用 When Rule）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述四句话：<b>查重 → 新 Process 夹中间，Basic 四条 and，Weighted 三条各 25 过 50；建子 → Create Case 选已有 Service，Transfer 五行并勾 Add mapped fields；等待 → 紧跟其后的 Wait，Case Dependency · All · Service · To be resolved；发信 → Send to = Field 选 Customer ID › Email address，正文 Insert property 两个字段</b>。Task 2 记一句：<b>Visibility 配在嵌入行上，四合一面板从上到下 Layout → Instructions → Add View → Configure 去标题</b>。
+    <br>动手延伸：判分过了之后，试着把 1.6 的 Users can choose to continue Process 取消勾选，再 Preview 看父 Case 等待时 Actions 菜单少了什么；再把 1.4 的阈值改成 75，用同车不同 State 的两个请求验证"三个全同才拦"。两步都不判分，但能把权重和后门这两个概念坐实。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Configuring and automating child Cases」Challenge (v2) 与 docs.pega.com 两个文档合集及三篇补抓文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

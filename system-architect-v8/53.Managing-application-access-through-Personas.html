@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Managing application access through Personas</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Managing application access through Personas</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="53.Managing-application-access-through-Personas.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Persona-based Access Control</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂验收：四个勾选框对上四个动词</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 先核对：user@gogoroad 在不在、是什么 Persona</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 取消 Users Persona 对 New Vendor 的四项权限</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 你拨的开关落在哪条记录上</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 用 user@gogoroad 登录验证、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Managing application access through Personas</h1>
+  <div class="cn">用 Persona 管理应用访问 —— Challenge 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Security</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 System Architect v8 路线的第 53 项，<a href="51.Application-security.html">51</a> / <a href="52.Managing-application-access.html">52</a> 两个安全模块的配套 Challenge。操作只有一处：在 App Studio 的 Persona access 页面上，把 <b>Users</b> Persona 对 <b>New Vendor</b> Case Type 的四个勾选框全部取消。再用第二个账号 <code>user@gogoroad</code> 登录，确认他进得来（认证）、却碰不到 New Vendor（授权）。30 分钟的时长大半留给"为什么这四个框就够了""改完为什么可能不生效"这两个问题。</p>
+
+  <div class="box tip">
+    <b>本页的阅读方式</b>
+    每个操作小节的"涉及的概念"把做这一步必须懂的那一个概念讲透。带 ★ 的三个小节最关键：<b>1.1（场景里的"创建 / 更新 / 编辑 / 删除"和验收里的"open / modify / run reports / audit history"怎么对上，为什么没有 Create 和 Delete 框）、1.3（Configure access 窗口怎么点，Modify 离不开 Open，View audit history 会波及整个 workpool）、1.4（取消勾选改的是哪条 ARO，最宽松原则为什么可能让你白改）</b>。1.2 和 1.5 照着点就行。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>GoGoRoad 的 Product Manager 要收紧 <b>New Vendor</b> Case Type：只有批准过的角色才能对 New Vendor Case 做任何事。你的任务是配置 New Vendor 的权限，让 <b>User Persona</b> 的人<b>不能创建、更新、编辑或删除</b> New Vendor Case。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① user@gogoroad 登录</div><div class="who">认证（51 的 3.2）</div><ul><li>Operator ID + 密码，照常进得来</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② 属于 Users Persona</div><div class="who">= 一个 Access Group（52 的 1.4）</div><ul><li>验收第二条：要确认这件事</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 对 New Vendor 四项全关</div><div class="who">授权（52 的 2.3）</div><ul><li>Open · Modify · Run reports · View audit history</li><li>验收第一条：本题唯一要动手的地方</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 结果</div><div class="who">认证过、授权挡</div><ul><li>建不了、打不开、改不了、列表里看不到 New Vendor</li><li>Assistance Request 等其他 Case Type 照常</li></ul></div>
+  </div>
+
+  <h3>哪一步在哪里配</h3>
+  <p>全部在 App Studio。列这张表是为了回答"52 讲了 Access Manager，为什么这里不用"。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">要做的事</th><th style="width:34%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>确认 user@gogoroad 在应用里、Persona 是 User</td><td><b>App Studio</b> › Users › User management › <b>People</b> 标签</td><td><a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6</a> 邀请用户就在这里。验收第二条可能实例已经满足，只需核对。</td></tr>
+    <tr><td>2</td><td>取消 Users Persona 对 New Vendor 的四项权限</td><td><b>App Studio</b> › Users › User management › <b>Personas</b> 标签 › Users › <b>Access</b> 标签 › Case types › New Vendor 行 › <b>Configure access</b></td><td><a href="52.Managing-application-access.html#t2-1">52 的 2.1</a>：能用 Persona access 页就优先用它。四个动作它都能配，不需要 Access Manager 才有的"删除 Case"。Directions 也明写 "In App Studio"。</td></tr>
+    <tr><td>3</td><td>验证</td><td>注销，用 <code>user@gogoroad</code> 重新登录</td><td>1.4 的最宽松原则：只有实际登录才能确认没有别的 Role 把权限放开。</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+    <tr><td>Application User</td><td><code>user@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多等 5 分钟。本题第一次给了<b>两个账号</b>：<code>author@gogoroad</code> 用来配置，<code>user@gogoroad</code> 用来验证。实例里预置了 <b>New Vendor</b> Case Type（Create、Approval 两个 Stage）和几个 Persona（50 号的截图里能看到 Auditor、users 等共 4 个）。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>用 Access Group 控制 Pega 应用里 Operator 的权限。</li>
+    <li>用基于角色的访问控制（RBAC）授权模型阻止用户访问受限内容。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、验收标准</td><td><a href="https://academy.pega.com/challenge/managing-application-access-through-personas/v2/in/96211" target="_blank">Challenge: Managing application access through Personas (v2)</a>（Scenario、两个账号、Acceptance Criteria、Directions）</td><td>30 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/using-role-based-access-control" target="_blank">docs.pega.com 合集：18. Using Role-based Access Control</a>（Journey map 的 technical documentation，20 篇，几乎都是 Dev Studio 层：Operator、Access Group、ARO、Access Role、Access Deny）</td><td>—</td></tr>
+    <tr><td>1.3 操作步骤（核心）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-access-options-persona.html" target="_blank">Configuring access options for a Persona</a>：Users › User management › Personas 标签 › Access 标签 › Case types › Configure access › 四个勾选框——<b>合集里没有，搜索补抓</b></td><td>—</td></tr>
+    <tr><td>1.4 背后的记录</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/define-permissions-using-access-of-role-to-object-rules.html" target="_blank">Defining permissions by using Access of Role to Object rules</a>：Open / Modify / Delete instances、Run reports、Execute activities 等开关的定义</td><td>—</td></tr>
+    <tr><td>1.5 核对（可选）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/view-authorizations-case-type-items-all-access-groups.html" target="_blank">Viewing authorizations for Case Type items in all Access Groups</a>：Access Manager › Work &amp; Process › All Access Groups；<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/viewing-access-groups-operators.html" target="_blank">Viewing Access Groups and operators</a>：看某个组里有哪些 Operator</td><td>—</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意：合集里"看着像"的那几篇为什么不是</b>
+    合集 18 的标题都在讲 RBAC，最像的是 Creating an Access of Role to Object rule 和 Defining permissions by using ARO rules。它们讲的是在 <b>Dev Studio</b> 直接建、改 ARO 记录，而 Directions 明写 "In App Studio, configure the Users Persona"，<a href="52.Managing-application-access.html#t2-2">52 的 2.2</a> 也说能用 Persona access 页就别直接改 ARO 表单。真正对应的是 App Studio 那篇 Configuring access options for a Persona，合集里没收，是用 docs 搜索补抓的。ARO 那篇留作 1.4 讲原理。
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">对象</th><th>验收条（英文原样）</th></tr>
+    <tr><td>1</td><td><code>Users</code> Persona × <code>New Vendor</code> Case Type</td><td>In the GoGoRoad application, the Users Persona is configured to <b>not</b> have access to <b>open</b>, <b>modify</b>, <b>run reports</b>, or <b>view the audit history</b> for the New Vendor Case Type.</td></tr>
+    <tr><td>2</td><td><code>user@gogoroad</code></td><td>The "user" (i.e. user@gogoroad) is <b>included in the GoGoRoad application</b>, and they are assigned the <b>Persona of User</b>.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">验收表上方有一句 "Note that based on the scenario you develop, not all of these tasks need to be done"：两条里可能有一条实例已经满足。Directions 只让你做第一条，第二条多半只需核对（1.2）。另外同一个 Persona，第一条叫 Users，第二条叫 User，实例里显示的可能是小写的 users，指的是同一个。</p>
+
+  <h3>两条验收 → 其实是两件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">其实是一件什么事</th><th style="width:34%">在哪配</th><th>背后的模块概念</th></tr>
+    <tr><td>1</td><td>把 Users Persona 背后那个 Role 对 New Vendor 类的 ARO 四个开关关掉</td><td>Persona access 页 › Access › Case types › New Vendor › Configure access，四个框全不勾。见 1.3。</td><td><a href="52.Managing-application-access.html#t2-3">52 的 2.3</a> 四个勾选框；<a href="52.Managing-application-access.html#t2-2">2.2</a> ARO；<a href="52.Managing-application-access.html#t1-5">1.5</a> 最宽松原则。</td></tr>
+    <tr><td>2</td><td>确认 user@gogoroad 这个 Operator 在 Users 这个 Access Group 里</td><td>User management › People 标签。见 1.2。</td><td><a href="52.Managing-application-access.html#t1-3">52 的 1.3 / 1.4</a>：Operator ID 管认证，Access Group 管授权；<a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6</a> 邀请用户。</td></tr>
+  </table>
+  </div>
+
+  <h3>配完之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">应用 GoGoRoad</div>
+      <div class="d">Case Types：Assistance Request · <b>New Vendor</b> · Service　｜　Personas：Auditor · <b>users</b> · …（共 4 个）</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Operator <code>user@gogoroad</code> → Persona <b>Users</b>（Dev Studio 里是一个 Access Group）</div>
+      <div class="d">认证照常通过</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Users × New Vendor：Open ☐　Modify ☐　Run reports ☐　View audit history ☐</div>
+      <div class="d">背后：Users 的 Access Role 对 New Vendor 类的 ARO 写成 0（No Access）</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Users × Assistance Request / Service：不动</div>
+      <div class="d">注意 View audit history 是按 workpool 生效的（1.3 黄框）</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 51 / 52 / 03 模块的衔接</b>
+    整道题对应 <a href="51.Application-security.html#t2-1">51 的 2.1</a> 的 feature security（管内人）和 <a href="51.Application-security.html#t3-3">3.3</a> 的 RBAC。第一条验收对应 <a href="52.Managing-application-access.html#t2-3">52 的 2.3</a>（Persona access 页的四个框）、<a href="52.Managing-application-access.html#t2-2">2.2</a>（它们落成 ARO）、<a href="52.Managing-application-access.html#t1-5">1.5</a>（最宽松原则）。第二条对应 <a href="52.Managing-application-access.html#t1-3">52 的 1.3</a> 和 <a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6</a>。用第二个账号登录验证，就是 <a href="51.Application-security.html#t3-1">51 的 3.1</a> "认证过了、授权被挡"的现场演示。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以上表列出的官方文档为依据，Persona access 页的入口、标签名和四个勾选框都来自 Configuring access options for a Persona 原文。紫色"补充"框是文档没写、按 Pega Platform '25 标准行为推断的部分，共三处，都涉及界面现状，<b>待截图核实</b>：<b>补充一</b>（1.2）People 标签里用户列表长什么样、Persona 显示名是 Users 还是 users；<b>补充二</b>（1.3）Access 标签的表格和 Configure access 窗口的样子，以及 New Vendor 不在列表里时怎么办；<b>补充三</b>（1.5）user@gogoroad 登录后被挡住的具体表现。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Persona-based Access Control <span class="en">基于 Persona 的访问控制</span></h2>
+  <div class="meta">对应 Task 1 · 约 30 分钟 · 原页面小节：Acceptance Criteria / Directions · 涉及模块：52（主）、51、03
+    <a href="https://academy.pega.com/challenge/managing-application-access-through-personas/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 只有一句"在 App Studio 配置 Users Persona，让他们不能对 New Vendor 执行相关动作"。本页拆成五步：先把场景和验收的措辞对上（1.1），核对用户（1.2），拨开关（1.3），弄懂开关落在哪（1.4），登录验证（1.5）。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂验收：四个勾选框对上四个动词</h3>
+  <p>场景说的是"不能 <b>creating, updating, editing, or deleting</b>"，验收说的是"不能 <b>open, modify, run reports, view audit history</b>"。两组词不一样，但 Configure access 窗口里 Case Type 恰好只有四个框（<a href="52.Managing-application-access.html#t2-3">52 的 2.3</a>），验收就是照着这四个框写的。对照一下：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">场景里的动词</th><th style="width:22%">落在哪个勾选框</th><th>为什么</th></tr>
+    <tr><td><b>creating</b> 创建</td><td><b>Modify</b></td><td>ARO 文档对 Modify instances 的定义是"<b>保存新的或修改过的</b>实例"。新建一个 Case 也是保存一个新实例，所以没有单独的 Create 框，关 Modify 就建不了。</td></tr>
+    <tr><td><b>updating / editing</b> 更新 / 编辑</td><td><b>Modify</b>（连带 <b>Open</b>）</td><td>改 Case 要先能打开，文档注明"要修改 Case 也要勾 Open"。两个都关，连看都看不到。</td></tr>
+    <tr><td><b>deleting</b> 删除</td><td>（这里没有）</td><td>Persona access 页的 Delete 框只有 data object 才有；<b>删除 Case 实例的权限只能在 Access Manager 给</b>（<a href="52.Managing-application-access.html#t2-1">52 的 2.1</a>）。普通用户默认就没有，本题不用管。</td></tr>
+    <tr><td>（场景没说，验收加的）</td><td><b>Run reports</b></td><td>能跑报表就能在列表里看到所有 New Vendor Case 的汇总，等于绕开了"不能打开"。所以一并关掉。</td></tr>
+    <tr><td>（场景没说，验收加的）</td><td><b>View audit history</b></td><td>能看审计历史就能看到 Case 的值怎么变过，同样泄露信息。一并关掉，但有副作用，见 1.3 黄框。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    场景说"不能增删改"，验收说"四个框全不勾"。<b>四个框全不勾 ＝ 看不见、建不了、改不了、列不出、查不到历史</b>；删除本来就只有 Access Manager 能给，普通 Persona 默认没有。
+  </div>
+
+  <h3 id="t1-2">1.2 先核对：user@gogoroad 在不在、是什么 Persona</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>在 Challenge 页面点 <span class="kbd">Log In</span>，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进入 App Studio。</li>
+    <li>左侧导航栏点 <b>Users</b>，再点 <b>User management</b>。</li>
+    <li>切到 <b>People</b> 标签，找到 <code>user@gogoroad</code>，看他的 Persona 是不是 <b>User / Users</b>。</li>
+    <li>是 → 验收第二条已满足，什么都不用改。不是或者不在列表里 → 按 <a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6</a> 添加用户，邮箱填 <code>user@gogoroad</code>，Persona 选 Users。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：People 标签和 Persona 的显示名（待截图核实）</b>
+    按一般行为，People 标签是一张用户表，每行有姓名、邮箱（Operator ID）、Persona 或开发者角色。验收一处叫 "Users Persona"、一处叫 "Persona of User"，50 号的实例截图里 Overview 页显示的是小写的 <b>users</b>。三个写法指的是同一个 Persona，按你实例里显示的选。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>"在应用里"和"是某个 Persona"是一回事的两面。</b><a href="52.Managing-application-access.html#t1-3">52 的 1.3</a>：Operator ID 负责认证，Access Group 负责授权；<a href="52.Managing-application-access.html#t1-4">1.4</a>：App Studio 里的 Persona 就是 Dev Studio 里的 Access Group，而 Access Group 指向某个应用。所以把 user@gogoroad 分到 Users Persona，就同时让他"进了 GoGoRoad 应用"并"拿到 Users 的那套权限"。</li>
+    <li><b>为什么要一个单独的测试账号。</b>author@gogoroad 是开发者，它的 Access Group 权限很宽（按 52 的 1.5 最宽松原则，它有什么都能做的 Role）。拿它验证看不出任何限制，所以题目专门给了一个普通用户账号。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 取消 Users Persona 对 New Vendor 的四项权限</h3>
+  <h4>操作步骤（官方文档 Configuring access options for a Persona）</h4>
+  <ol>
+    <li>还在 <b>Users › User management</b>，切到 <b>Personas</b> 标签，点 <b>Users</b>。</li>
+    <li>切到 <b>Access</b> 标签，左侧选 <b>Case types</b>。</li>
+    <li>在 <b>New Vendor</b> 那一行点 <b>Configure access</b>。</li>
+    <li>在 <b>Configure access to</b>（New Vendor）窗口里，<b>取消</b>全部四个勾选框：<b>Open</b>、<b>Run reports</b>、<b>Modify</b>、<b>View audit history</b>。</li>
+    <li>点 <span class="kbd">Save</span>。回到 Access 标签，New Vendor 那一行应显示没有任何可用动作。</li>
+  </ol>
+  <div class="box">
+    <b>注意：View audit history 会波及整个 workpool</b>
+    官方文档在这个勾选框下特别注明：选或不选它，<b>影响当前 workpool 里所有 Case Type</b>。GoGoRoad 的几个 Case Type 很可能在同一个 workpool 里，所以在 New Vendor 这一行取消它，Users 可能连 Assistance Request 的审计历史也看不到了。验收要求取消，照做；但要知道这是一个"按 workpool 而不是按 Case Type"的开关，真实项目里改之前要和业务确认。
+  </div>
+  <div class="box extra">
+    <b>补充二：Access 标签和 Configure access 窗口的样子（待截图核实）</b>
+    按一般行为，Access 标签左边是对象类别（Case types / Data objects / Configuration sets），右边是一张表，每行一个 Case Type，列出这个 Persona 当前被允许的动作（比如 Open, Modify），行末是 Configure access 链接。Configure access 窗口是一列勾选框加 Save。如果 <b>New Vendor 不在列表里</b>，按文档的 Before you begin，要先给 Persona 开放对这个 Case Type 的访问（文档 Granting Personas access to Channels and pages），不过练习实例里它应该已经在列表中。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Modify 离不开 Open。</b>文档原话：要修改 Case，也要勾 Open，保证能打开它。反过来，本题两个都不勾，Users 对 New Vendor 连看都看不到。只取消 Modify、保留 Open，就是"只读"，这是真实项目里很常见的配法，但不符合本题的验收。</li>
+    <li><b>Access Control Policy 会覆盖这里。</b>文档说如果定义了 Access Control Policy（ABAC 的一种实现，<a href="51.Application-security.html#t3-3">51 的 3.3</a>），它会覆盖 Access 标签上的选项。练习实例里没有，知道有这层就行。</li>
+    <li><b>这是按 Persona 配，不是按人配。</b>文档开头就说：按 Persona 配访问，一次就给一整组用户定好了，所以加快开发。将来再有十个普通用户分到 Users，他们自动继承这套限制。</li>
+    <li><b>别和 36 号的"从 Stage 移除 Persona"混。</b><a href="36.Using-Conditions-and-optional-Actions.html#t2-5">36 的 2.5</a> 删的是 Stage 上的 Persona 标注，表示"这个 Stage 由谁处理"，是设计意图；本题关的是 ARO，决定"能不能打开这类 Case"，是真正的权限。前者不挡人，后者挡。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 你拨的开关落在哪条记录上</h3>
+  <p>App Studio 的四个勾选框只是一个友好的入口。<a href="52.Managing-application-access.html#t2-2">52 的 2.2</a> 说过，Case Type 的访问控制背后是 <b>Access of Role to Object（ARO）</b>记录。把链条从头到尾走一遍：</p>
+  <div class="flow">
+    <div class="st"><div class="name">Operator user@gogoroad</div><div class="who">认证</div><ul><li>属于 Access Group</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Access Group（= Users Persona）</div><div class="who">引用一个或多个 Role</div><ul><li>52 的 1.4</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Access Role</div><div class="who">对每个类有一条 ARO</div><ul><li>52 的 1.4</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">ARO：Role × New Vendor 类</div><div class="who">你改的就是这里</div><ul><li>Open / Modify instances、Run reports… 写成 0</li></ul></div>
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>ARO 的开关有哪些。</b>官方文档 Defining permissions by using ARO rules 列了：<b>Open instances</b>（能否打开这个类的实例）、<b>Modify instances</b>（能否保存新的或修改过的实例）、<b>Delete instances</b>、<b>Run reports</b>（能否对这个类的实例跑报表）、<b>Execute activities</b>，以及开发者用的 Open / Modify / Delete rules。App Studio 的 Open、Modify、Run reports 三个框就对应前面同名的三个开关。</li>
+    <li><b>值是 0 到 5 或一个 Access When。</b><a href="52.Managing-application-access.html#t2-5">52 的 2.5</a>：值 ≥ 系统 production level 才允许，0 表示拒绝。App Studio 和 Access Manager 取消勾选时写的是 <b>0</b>，所以在任何环境都拒绝。</li>
+    <li><b>最宽松原则可能让你白改。</b><a href="52.Managing-application-access.html#t1-5">52 的 1.5</a>：一个 Access Group 引用的多个 Role 冲突时取最宽松的。如果 Users 的 Access Group 除了你改的这个 Role 之外，还引用了另一个对 New Vendor 允许 Open 的 Role，user@gogoroad 照样能打开。这就是 1.5 必须实际登录验证的原因。</li>
+    <li><b>要"无论如何都不许"，用 Access Deny。</b><a href="52.Managing-application-access.html#t2-2">52 的 2.2</a>：Access Deny 覆盖 ARO、不受最宽松原则影响。本题的验收只要求关 Persona 的四个框，不要求 Access Deny；知道在真实项目里遇到"监管要求明确拒绝"时该用它。</li>
+    <li><b>想在 Dev Studio 看结果。</b>文档 Viewing authorizations for Case Type items in all Access Groups：Dev Studio › Configure › Org &amp; Security › Access Manager › <b>Work &amp; Process</b>，Access Group 选 <b>All Access Groups</b>，展开 New Vendor，就能横向看到每个组对每个动作是 Full / No / Conditional。这里只能看、不能改；要管 Case Type，登录者的 Access Group 要带 SecurityAdministrator 类角色。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 用 user@gogoroad 登录验证、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>author@gogoroad 右上角（或左下角头像）<b>注销</b>。</li>
+    <li>用 <code>user@gogoroad</code> / <code>pega123!</code> 登录。应该能正常进入，说明认证没问题。</li>
+    <li>试着新建一个 Case：新建菜单里<b>不应出现 New Vendor</b>，或者点了会被拒绝。Assistance Request 应该照常能建。</li>
+    <li>如果记得某个已有的 New Vendor Case 的 ID，试着搜索或打开：应该打不开。</li>
+    <li>验证完注销，回到 author@gogoroad。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：被挡住时看到什么（待截图核实）</b>
+    按 Pega Platform 的一般行为：Open 关掉后，Portal 的新建菜单和 Case 列表里通常直接不显示这个 Case Type；通过链接或搜索硬打开时，会出现一条"没有权限打开此项"一类的提示。具体界面以实例为准。
+  </div>
+  <div class="box extra">
+    <b>补充：常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>改完后 user@gogoroad 仍能打开 New Vendor</td><td>① 没点 Save；② 改的是别的 Persona；③ 最宽松原则：Users 的 Access Group 还引用了另一个允许 Open 的 Role（1.4）。先确认前两条，第三条去 Access Manager › Work &amp; Process 看。</td></tr>
+      <tr><td>只取消了 Modify，user 还能打开看</td><td>正常，那是"只读"。验收要求 Open 也取消。</td></tr>
+      <tr><td>找不到 Create / Delete 勾选框</td><td>正常。Create 由 Modify 管；Case 的 Delete 只能在 Access Manager 给，普通 Persona 默认没有（1.1）。</td></tr>
+      <tr><td>Access 标签里没有 New Vendor 这一行</td><td>Persona 还没被开放对这个 Case Type 的访问，按文档先做 Granting Personas access to Channels and pages（补充二）。</td></tr>
+      <tr><td>改完后 Users 连 Assistance Request 的审计历史也看不到了</td><td>View audit history 按 workpool 生效（1.3 黄框）。这是验收要求带来的副作用，不影响判分。</td></tr>
+      <tr><td>用 author@gogoroad 测，什么限制都看不出来</td><td>author 是开发者，权限最宽。要用 user@gogoroad 测。</td></tr>
+      <tr><td>People 标签里 user@gogoroad 的 Persona 不是 Users</td><td>改成 Users（验收第二条）。注意显示名可能是小写 users。</td></tr>
+      <tr><td>在 Dev Studio 直接改 ARO 记录，判分没过</td><td>Directions 要求在 App Studio 配 Persona。两者改的是同一类记录，但按题意走 Persona access 页。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 场景要求"不能创建"，但 Configure access 窗口里没有 Create 框。靠哪个框挡住创建？为什么？</summary>
+    <div class="ans"><b>Modify</b>。ARO 对 Modify instances 的定义是"保存<b>新的</b>或修改过的实例"，新建 Case 就是保存一个新实例，关掉 Modify 就建不了。</div></details>
+  <details class="quiz"><summary>Q2. 为什么本题不用管"删除"？</summary>
+    <div class="ans">Persona access 页的 Delete 框只对 data object 有；<b>删除 Case 实例的权限只能在 Access Manager 给</b>，普通 Persona 默认就没有。</div></details>
+  <details class="quiz"><summary>Q3. 取消 View audit history 有什么需要特别注意的副作用？</summary>
+    <div class="ans">官方文档注明它<b>影响当前 workpool 里所有 Case Type</b>。在 New Vendor 这一行取消，Users 可能连同一 workpool 里 Assistance Request 等的审计历史也看不到了。</div></details>
+  <details class="quiz"><summary>Q4. 你把四个框都取消并保存了，user@gogoroad 却还能打开 New Vendor。最可能的原因是什么？怎么查？</summary>
+    <div class="ans"><b>最宽松原则</b>：Users 的 Access Group 除了你改的 Role，还引用了另一个对 New Vendor 允许 Open 的 Role，冲突时取最宽松。去 Dev Studio › Access Manager › Work &amp; Process，选 All Access Groups 展开 New Vendor 看。真要强制拒绝用 Access Deny。</div></details>
+  <details class="quiz"><summary>Q5. 36 号从 Validation Stage 移除 Persona，和本题关掉 Persona 的四个框，有什么本质区别？</summary>
+    <div class="ans">36 号删的是 Stage 上的 Persona 标注，表达"这个 Stage 由谁处理"的<b>设计意图</b>，不挡人；本题关的是 Persona 背后 Role 对 New Vendor 类的 <b>ARO</b>，是真正的<b>权限</b>，决定能不能打开、修改、跑报表、看历史。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>User management · People / Personas</td><td>用户管理 · 人员 / Persona 标签</td><td>App Studio › Users 下的页面；People 看谁是什么 Persona，Personas 配每个 Persona 的权限。</td></tr>
+    <tr><td>Access tab · Case types · Configure access</td><td>访问标签 · Case 类型 · 配置访问</td><td>选 Persona 后配权限的地方；本题的唯一操作点。</td></tr>
+    <tr><td>Open</td><td>打开</td><td>能否查看 Case；Modify 离不开它。</td></tr>
+    <tr><td>Modify</td><td>修改</td><td>能否保存新的或修改过的实例；管创建、更新、编辑。</td></tr>
+    <tr><td>Run reports</td><td>运行报表</td><td>能否生成这类 Case 的汇总列表。</td></tr>
+    <tr><td>View audit history</td><td>查看审计历史</td><td>能否看 Case 值的变化；按 workpool 生效。</td></tr>
+    <tr><td>Workpool</td><td>工作池</td><td>一组 Case Type 的集合；View audit history 的作用范围。</td></tr>
+    <tr><td>Access Control Policy</td><td>访问控制策略</td><td>会覆盖 Persona Access 标签上的选项。</td></tr>
+    <tr><td>Access of Role to Object（ARO）</td><td>角色对对象的访问</td><td>四个框背后真正被改写的记录，取消勾选写成 0。</td></tr>
+    <tr><td>Most permissive</td><td>最宽松原则</td><td>同组多个 Role 冲突时取最宽松，可能让关闭无效。</td></tr>
+    <tr><td>Access Deny</td><td>访问拒绝</td><td>覆盖 ARO 的显式拒绝；本题不要求。</td></tr>
+    <tr><td>Access Manager › Work &amp; Process</td><td>访问管理器 · 工作与流程标签</td><td>Dev Studio 横向查看所有 Access Group 对某 Case Type 的授权。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>场景的四个动词 vs 验收的四个框</h4><p>creating / updating / editing 都落在 Modify（改要连带 Open）；deleting 在 App Studio 没有框、默认就没权限；Run reports 和 View audit history 是验收额外加的，防止绕过"不能打开"。</p></div>
+    <div class="card"><h4>关 Modify vs 关 Open</h4><p>只关 Modify 是只读，还能看；Open 也关才是看不见。本题两个都关。</p></div>
+    <div class="card"><h4>ARO 的 0 vs Access Deny</h4><p>四个框写的是 ARO 的 0，可能被同组另一个 Role 的宽松 ARO 盖过；Access Deny 覆盖 ARO、不受影响。本题只要前者。</p></div>
+    <div class="card"><h4>Stage 上的 Persona vs Persona 的 Access</h4><p>36 号在 Stage 上加删 Persona 是标注"谁来处理这一段"，不挡人；本题 Persona 的 Access 标签是真权限，挡人。</p></div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>用户与 Persona（验收第二条）</h3>
+  <ul>
+    <li>☐ User management › <b>People</b> 里有 <code>user@gogoroad</code>，Persona 是 <b>Users</b>（可能显示为 users）。</li>
+  </ul>
+  <h3>权限（验收第一条）</h3>
+  <ul>
+    <li>☐ 改的是 <b>Personas</b> 标签里的 <b>Users</b>，不是 Auditor 或其他 Persona。</li>
+    <li>☐ Access 标签 › <b>Case types</b> › <b>New Vendor</b> 行 › Configure access。</li>
+    <li>☐ <b>Open</b>、<b>Modify</b>、<b>Run reports</b>、<b>View audit history</b> 四个框<b>全部未勾</b>。</li>
+    <li>☐ 点了 Save，New Vendor 行显示没有可用动作。</li>
+    <li>☐ Assistance Request、Service 两行没有被误改。</li>
+  </ul>
+  <h3>验证</h3>
+  <ul>
+    <li>☐ 用 <code>user@gogoroad</code> / <code>pega123!</code> 能登录（认证通过）。</li>
+    <li>☐ 登录后新建菜单里没有 New Vendor，或点了被拒绝；Assistance Request 能照常新建。</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    本题不需要输入任何被判分的名称，全是勾选框。容易错的是<b>选错对象</b>：Persona 选成 Auditor、Case Type 选成 Assistance Request、或者用 author 账号验证以为没生效。Persona 名在验收里有 Users / User 两种写法，实例里可能是 users，都是同一个。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="52.Managing-application-access.html">52. Module "Managing application access"</a>。本题的全部概念来源：1.3 / 1.4 Operator、Access Group、Access Role，1.5 最宽松原则，2.2 ARO 与 Access Deny，2.3 Persona access 页的四个框。</li>
+    <li><b>路线上的下一项</b>：<a href="54.Configuring-UI-elements.html">54. Module "Configuring UI elements"</a>，接着 <a href="55.Configuring-Portal-content.html">55. Module "Configuring Portal content"</a>、<a href="56.Creating-a-Constellation-Portal.html">56. Challenge "Creating a Constellation Portal"</a>（1.2 又用到本题的 Configure access 窗口：Auditor 关 Open / Modify、开 Run reports / View audit history）。从"谁能看"转到"看到的界面长什么样"。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="51.Application-security.html#t3-1">51 的 3.1 / 3.3</a>（认证 vs 授权、RBAC，本题的理论框架）、
+      <a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6 / 1.7</a>（邀请用户、Persona 与 Role，1.2 的操作依据）、
+      <a href="36.Using-Conditions-and-optional-Actions.html#t2-5">36 的 2.5</a>（从 Stage 移除 Persona，和本题的真权限对比）、
+      <a href="41.Creating-and-setting-application-variables.html#t1-5">41 的 1.5</a>（另一个现成的 RBAC 权限表）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述两句话：<b>Users › User management › Personas › Users › Access › Case types › New Vendor › Configure access，四个框全不勾，Save；再用 user@gogoroad 登录确认建不了、打不开</b>。再补两句为什么：Create 归 Modify 管、Delete 只有 Access Manager 能给；四个框背后是 ARO 的 0，会被最宽松原则盖过，真要强制用 Access Deny。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Managing application access through Personas」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

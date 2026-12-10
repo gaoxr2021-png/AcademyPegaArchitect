@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculating fields using Decision tables</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Calculating fields using Decision tables</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="31.Calculating-fields-using-Decision-tables.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要</a></li>
+    <li class="group">Topic</li>
+    <li><a href="#t1">1. Decision tables</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 When Rule で足りるか：問いが 1 つか、変数がいくつもあるか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 割引の表を分解する</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 構造と評価の順番</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 比較演算子と範囲</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 App Studio では：3 つの計算のしかたの受け持ち</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 YPlus 宅配の送料：表を一から設定する</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Calculating fields using Decision tables</h1>
+  <div class="cn">デシジョンテーブルでフィールドを計算する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic</span>
+    <span class="tag">約 25 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="09.Capturing-and-presenting-data.ja.html#t2-5">09 の 2.5</a> では、デシジョンテーブルを 3 つの計算のしかたの 1 つとして 2 つの段落で紹介し、<a href="12.Designing-the-Data-Model.ja.html#t1-3">12 の Challenge</a> では式で Full name を計算しました。このモジュールではデシジョンテーブルだけを取り出して説明しきります：<b>When の条件との境目はどこか、1 つの表をどう読むか、システムが 1 行ずつどう評価するか、いつ式からデシジョンテーブルに切り替えるべきか、App Studio で計算フィールドからどう表を作るか</b>。これは 31 / 32 / 33 の 3 項目の「デシジョン」の小さな単元の 1 つ目で、App Studio での使い方だけを扱います。Dev Studio でのもっと多くの力は 32 で扱います。</p>
+
+  <div class="box tip">
+    <b>これまでのノートとのつながり</b>
+    <a href="09.Capturing-and-presenting-data.ja.html#t2-2">09 の 2.2</a>「3 つの計算のしかたの全体像」は、このページの 1.5 の前提です。<a href="09.Capturing-and-presenting-data.ja.html#t2-4">09 の 2.4</a> で扱った Expressions は、このページの 1.5 でデシジョンテーブルと比べる相手です。<a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4</a> の Decision shape の「条件」も、複雑になればデシジョンテーブルを使いますが、それは 32 の内容で、このページのデシジョンテーブルは<b>フィールドに値を 1 つ返すだけ</b>です。<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html">28</a> の relevant record は、このページの 1.5 でもう一度出てきます：Dev Studio であらかじめ設定した複雑なデシジョンテーブルは、印を付けないと App Studio で参照できません。
+  </div>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>デシジョンテーブルと簡単な When の条件を区別できる。</li>
+    <li>デシジョンテーブルがどう結果を返すかを説明できる。</li>
+    <li>計算フィールドからデシジョンテーブルを 1 つ作れる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/calculating-fields-using-decision-tables/v6/in/96211" target="_blank">Module: Calculating fields using Decision tables (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Decision tables</td><td><a href="https://academy.pega.com/topic/decision-tables/v5/in/96211/67251" target="_blank">Topic: Decision tables (v5)</a>（小見出し：Decision tables（54 秒の動画あり）/ Decision table logic / Decision tables in App Studio）</td><td>15 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>10 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える：デシジョンテーブルの骨組み</h3>
+  <p>1 つのデシジョンテーブル = <b>いくつかの条件の列 + 1 つの結果の列 + いくつかの行 + 最後の 1 行の otherwise</b>。システムは 1 行目から下へ進み、すべての条件が真になる最初の行を見つけたらその行の結果を返します。どれにも合わなければ otherwise を返します。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">行</th><th style="width:26%">条件の列 1<br><span style="font-weight:400">Account type =</span></th><th style="width:26%">条件の列 2<br><span style="font-weight:400">Customer type =</span></th><th>結果の列<br><span style="font-weight:400">Monthly fee</span></th></tr>
+    <tr><td>1</td><td>Checking</td><td>Basic</td><td><b>USD 10</b></td></tr>
+    <tr><td>2</td><td>Checking</td><td>Premium</td><td><b>USD 0</b></td></tr>
+    <tr><td>3</td><td>Savings</td><td>Basic</td><td><b>USD 5</b></td></tr>
+    <tr><td>4</td><td>Savings</td><td>Premium</td><td><b>USD 0</b></td></tr>
+    <tr><td colspan="3" style="text-align:right;color:var(--muted)">otherwise</td><td><b>USD 15</b></td></tr>
+  </table>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">表の見出しには「プロパティ + 演算子」を書き、マスには値だけを書きます。これは原ページの銀行の月額手数料の例を展開したもので、1.4 で詳しく扱います。</p>
+
+  <div class="box">
+    <b>このページの表記について</b>
+    原ページの本文はそろっていて、54 秒の動画があります（書き起こしは取得済みで、1.3 はそれをもとに書いています）。取得できないものは次のとおりです：割引のデシジョンテーブルのスクリーンショット（1.2 で文章の記述から表に戻した）、銀行の月額手数料の評価の図（1.4 で本文から戻した）、YPlus 宅配の送料の + アイコンの設定の図（1.6 で本文と App Studio の実際の操作から補い、補足 1 として示した）。モジュールのページでは組になる Challenge が「Calculating fields using Decision tables v7」とされていますが、これは <b>CSA のルートには入っていません</b>。「次のステップ」を参照してください。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1. Decision tables ================= -->
+<section class="topic" id="t1">
+  <h2>1. Decision tables <span class="en">デシジョンテーブル</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 15 分 · 原ページの小見出し：Decision tables / Decision table logic / Decision tables in App Studio · 原ページの形式：本文 + 動画の書き起こし + 図 2 枚 + + アイコンのインタラクティブな図 1 枚
+    <a href="https://academy.pega.com/topic/decision-tables/v5/in/96211/67251" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 When Rule で足りるか：問いが 1 つか、変数がいくつもあるか</h3>
+  <p>原ページは冒頭で判断の基準を示していて、試験の 1 問目はたいていこれです：</p>
+  <div class="two">
+    <div class="card">
+      <h4>問いが はい / いいえ</h4>
+      <p>「この購入の申請には追加の承認が必要か？」答えは はい か いいえ の 1 つだけ。<b>When Rule</b>（When の条件）で足ります。</p>
+    </div>
+    <div class="card">
+      <h4>いくつものプロパティの値を見ないと答えられない</h4>
+      <p>「会社はこの顧客にどの販促を出すべきか？」答えはいろいろあり、購入額や取引の年数など、いくつものプロパティの<b>組み合わせ</b>で決まります。<b>Decision table</b> を使います。</p>
+    </div>
+  </div>
+  <div class="box">
+    <b>境目を一文で</b>
+    When は「<b>必要かどうか</b>」に答え、デシジョンテーブルは「<b>どれか</b>」に答えます。When の出力は true / false で、デシジョンテーブルの出力は具体的な値（金額、ランク、文字、コード）です。
+  </div>
+  <div class="box tip">
+    <b>16 / 30 とのつながり</b>
+    <a href="16.Routing-Assignments-to-users.ja.html#t1-6">16 の 1.6</a> の Business logic のルーティングと <a href="30.Automating-workflow-decisions.ja.html#t1-4">30 の 1.4</a> の Decision shape に書いた「フィールド > 100」のような条件は、When のレベルのロジックです。条件の組み合わせが多くなって書ききれなくなったら、デシジョンテーブルに切り替えるべきです。32 でデシジョンテーブルを Decision shape につなぐやり方を扱います。
+  </div>
+
+  <h3 id="t1-2">1.2 割引の表を分解する</h3>
+  <p>原ページの最初の例は、購入額の基準ごとに割引を出すものです。文章では 3 つの文で書かれていますが、表に戻すとわかりやすくなります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">行</th><th style="width:24%">昨年の購入額 ></th><th style="width:22%">取引の年数 ≥</th><th style="width:22%">1 回の金額 ></th><th>割引</th></tr>
+    <tr><td>1</td><td>USD 1,000</td><td>5 年</td><td>USD 50</td><td><b>20%</b></td></tr>
+    <tr><td>2</td><td>USD 1,000</td><td>（5 年未満）</td><td>USD 100</td><td><b>15%</b></td></tr>
+    <tr><td colspan="4" style="text-align:right;color:var(--muted)">otherwise（どちらの行も満たさない）</td><td><b>割引なし</b></td></tr>
+  </table>
+  </div>
+  <p>読み方の 3 つのポイント：① どの列も<b>調べるプロパティ 1 つ</b>。② どの行も<b>条件の組み合わせ 1 つ</b>で、すべて満たしたときだけ当たる。③ 2 行目の「5 年未満」は実は書かなくてよい。1 行目で「5 年以上」がすでに受け取られているので、2 行目に落ちてくるものは必ず 5 年未満だからです。これが<b>行の順番に意味がある</b>理由で、1.3 で詳しく扱います。</p>
+
+  <h3 id="t1-3">1.3 構造と評価の順番</h3>
+  <p>原ページの 54 秒の動画の内容で、このモジュールでいちばん中心となる仕組みです：</p>
+  <h4>構造</h4>
+  <ul>
+    <li>デシジョンテーブルは<b>条件（Conditions）と結果（results）</b>でできている。</li>
+    <li><b>列</b>：調べる条件ごとに 1 列で、<b>プロパティの参照</b>でも<b>式</b>でもよい。例えば「プロパティの値がある範囲に入っていなければならない」。</li>
+    <li><b>行</b>：調べる<b>条件の組み合わせ</b>ごとに 1 行で、各行に結果が 1 つある。</li>
+  </ul>
+  <h4>評価</h4>
+  <div class="flow">
+    <div class="st"><div class="name">① 1 行目から始める</div><div class="who">その行の条件を 1 つずつ確かめる</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">② すべて真か？</div><div class="who">はい → その行の結果を返して<b>終わる</b></div><ul><li>いいえ → 次の行で ① を繰り返す</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">③ どの行にも当たらない</div><div class="who">表の下の <b>otherwise</b> の結果を返す</div></div>
+  </div>
+  <div class="box">
+    <b>2 つの帰結</b>
+    <b>行の順番が優先度を決める</b>：上の行が先に照合され、当たればそれより下は見ない。だから、より具体的で厳しい条件を上に置く（1.2 の 20% の割引の行は 15% の上）。<b>otherwise で必ず値が返る</b>：デシジョンテーブルが「結果なし」になることはない。これは計算フィールドにとって大事で、そうでないとフィールドが空になる。
+  </div>
+  <div class="box tip">
+    <b>32 の予告</b>
+    「最初に当たった行で止まる」は既定の動きです。<a href="32.Decision-tables-and-trees.ja.html#t1-3">32 の 1.3</a> で Dev Studio の <b>Evaluate all rows</b> の選択肢を扱います：すべての行を確かめ、当たったすべての結果を返すもので、「承認者のマトリックス」のように結果がいくつも必要な場面で使います。App Studio でフィールドの値を計算するデシジョンテーブルではこれを使いません。フィールドには値が 1 つしか入らないからです。
+  </div>
+
+  <h3 id="t1-4">1.4 比較演算子と範囲</h3>
+  <p>原ページの 2 つ目の例は銀行の月額手数料（概要の図の表）です：<b>口座の種類</b>と<b>顧客の種類</b>の 2 つのプロパティで手数料を引きます。口座が Checking で顧客が Basic なら USD 10 を返します。システムは入力の値と表の値を 1 マスずつ照らし合わせ、すべて合う行を見つけます。</p>
+  <p>比べ方について：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">書き方</th><th>意味</th><th style="width:34%">原ページの例</th></tr>
+    <tr><td><b>既定：等しい（=）</b></td><td>演算子を書かなければ等しいかの比較</td><td>Account type = Checking</td></tr>
+    <tr><td><b>数値：より大きい / より小さい</b></td><td>数値の条件には > や < を指定できる</td><td>普通預金口座の残高 <b>> USD 1,000</b> → 手数料なし</td></tr>
+    <tr><td><b>範囲</b></td><td>2 つの境界で区間を定める</td><td>残高 <b>> USD 500 かつ < USD 1,000</b> → 当座預金口座の手数料だけを取る</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>範囲を表にどう書くか</b>
+    やり方は 2 つあります：同じプロパティに<b>2 つの列</b>を用意する（一方は >、もう一方は <）か、1 つの列で「範囲」の演算子を選んで上下の境界を入れるかです。App Studio のデシジョンテーブルの編集画面では、列の見出しをクリックすると演算子を選べます。1.6 の送料の例は範囲を使っています。
+  </div>
+
+  <h3 id="t1-5">1.5 App Studio では：3 つの計算のしかたの受け持ち</h3>
+  <p>原ページは App Studio で計算フィールドを設定するいくつかの手段を振り返っていて、<a href="09.Capturing-and-presenting-data.ja.html#t2-2">09 の 2.2</a> にあたります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">しかた</th><th style="width:40%">向いているもの</th><th>原ページの例</th></tr>
+    <tr><td><b>標準の Functions</b></td><td>合計、件数、平均のような標準的な演算</td><td>（09 の 4 つの関数）</td></tr>
+    <tr><td><b>カスタムの Expressions</b></td><td>簡単な計算式</td><td>ネットスーパーのアプリケーション：<b>数量 × 単価 = 品目ごとの合計</b></td></tr>
+    <tr><td><b>Decision table</b></td><td><b>条件がいくつもあり、結果が条件によって変わる</b>複雑な計算</td><td>1.6 の距離ごとの送料の段階</td></tr>
+  </table>
+  </div>
+  <p>デシジョンテーブルを使うとき、あなたが設定するのは<b>既存またはカスタムのデシジョンテーブルを参照する 1 つの計算フィールド</b>です。フィールドの値 = デシジョンテーブルが返す値。</p>
+  <div class="box">
+    <b>原ページの Note：Dev Studio であらかじめ設定 + relevant record</b>
+    Dev Studio で<b>あらかじめ設定し</b>、<b>relevant record の印を付けた</b>複雑なデシジョンテーブルは、市民開発者が App Studio でそのまま参照できます。これは <a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-1">28 のモジュール</a>のもう 1 つの実例です：ベテランの開発者が表を作り、業務の開発者が参照します。
+  </div>
+  <div class="box tip">
+    <b>選び方：式からデシジョンテーブルに切り替える合図</b>
+    式の中に 2 つ目の if が出てきたり、「A かつ B なら X、そうでなく A かつ B でないなら Y……」と書き始めたりしたら、デシジョンテーブルに切り替えるときです。デシジョンテーブルは if の入れ子を平らな行に広げるので、業務の担当者がそのまま読め、基準を変えるときもマスの数字を変えるだけです。
+  </div>
+
+  <h3 id="t1-6">1.6 YPlus 宅配の送料：表を一から設定する</h3>
+  <p>原ページの完全な例：YPlus 宅配会社はこれまで一律に USD 500 の送料を取っていましたが、これからは<b>距離ごとに段階を分けます</b>：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">行</th><th style="width:44%">距離（miles）</th><th>送料</th></tr>
+    <tr><td>1</td><td>≤ 100</td><td><b>USD 50</b></td></tr>
+    <tr><td>2</td><td>> 100 かつ ≤ 500</td><td><b>USD 100</b></td></tr>
+    <tr><td>3</td><td>> 500 かつ ≤ 1000</td><td><b>USD 250</b></td></tr>
+    <tr><td colspan="2" style="text-align:right;color:var(--muted)">otherwise（> 1000）</td><td><b>USD 500</b></td></tr>
+  </table>
+  </div>
+  <p>原文は「within 100 miles → 50、within 500 → 100、within 1000 → 250、farther than 1000 → 500」と書いています。<b>表にするときは、1 つ前の段階の上限が次の段階の下限になる</b>ことに注意してください。また、行の順番で評価するので、2 行目は実は「≤ 500」とだけ書いても正しく動きます（2 行目に落ちてくるものは必ず > 100）。それでも、読みやすさと 32 で扱う矛盾のチェックのために、すべて書くほうがよいでしょう。</p>
+  <div class="box extra">
+    <b>補足 1：App Studio でこの表を設定する手順</b>
+    原ページは + アイコンのインタラクティブな図なので、本文と App Studio '25 の実際の操作から補います：
+    <ol>
+      <li>ケースタイプの <b>Data model</b> タブで、<b>Delivery charge</b> のフィールドを見つける（または新しく作る）。種類は Currency。</li>
+      <li>フィールドの設定で値の出どころを <b>Calculated</b>（計算）に変え、計算のしかたに <b>Decision table</b> を選ぶ。</li>
+      <li><b>Create new</b>（カスタム）を選ぶか、ドロップダウンから relevant record の印が付いた既存の表を選ぶ。ここでは新しく作る。</li>
+      <li>編集画面で空の表が開く：<b>Add condition</b> をクリックして列を 1 つ加え、フィールドに <b>Distance</b>、演算子に範囲か ≤ を選ぶ。</li>
+      <li>上の表のとおりに 3 行加え、各行に距離の境界と <b>Return</b> の列の送料の値を入れる。</li>
+      <li>下の <b>Otherwise</b> に 500 を入れる。</li>
+      <li>Submit して、ケースタイプを保存する。実行時に Distance が変わると、Delivery charge がすぐに計算し直される。</li>
+    </ol>
+    12 の Challenge の Full name も同じ「Calculated」の入口を使っていて、そこでは Expression を選んでいました。原ページの 09 の Note でも触れていたとおり、App Studio でカスタムのデシジョンテーブルを新しく作れるのは <b>Constellation のアプリケーションだけ</b>です。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. When Rule を使うのはどんなときで、デシジョンテーブルを使うのはどんなときですか？</summary>
+    <div class="ans">問いが<b>はい / いいえ</b>（「追加の承認が必要か？」）なら When。<b>いくつものプロパティの値を見ない</b>と答えられず、答えが具体的なある 1 つ（「どの販促を出すか？」）ならデシジョンテーブル。</div></details>
+  <details class="quiz"><summary>Q2. デシジョンテーブルの列と行はそれぞれ何ですか？</summary>
+    <div class="ans">列：調べる<b>条件</b>（プロパティの参照または式）ごとに 1 列と、結果の列が 1 つ。行：<b>条件の組み合わせ</b>ごとに 1 行で、結果が 1 つ対応する。</div></details>
+  <details class="quiz"><summary>Q3. システムはデシジョンテーブルをどう評価しますか？なぜ必ず値が返るのですか？</summary>
+    <div class="ans">1 行目から 1 行ずつ確かめ、ある行の条件がすべて真ならその行の結果を返して止まります。どれにも当たらなければ <b>otherwise</b> を返します。otherwise があるので、必ず結果があります。</div></details>
+  <details class="quiz"><summary>Q4. 条件は既定でどう比べますか？数値の条件はほかにどう比べられますか？</summary>
+    <div class="ans">既定は<b>等しい</b>です。数値なら<b>より大きい、より小さい</b>も使え、<b>範囲</b>（上下の境界）も使えます。</div></details>
+  <details class="quiz"><summary>Q5. YPlus の例で、距離 700 miles の送料はいくらですか？システムは何行目で止まりますか？</summary>
+    <div class="ans">USD 250 です。1 行目（≤100）は満たさず、2 行目（≤500）も満たさず、3 行目（≤1000）を満たすので、<b>3 行目</b>で止まって返します。</div></details>
+</section>
+
+<!-- ================= 2. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:22%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td><b>Decision table</b></td><td>デシジョンテーブル</td><td>条件の列 × 組み合わせの行で、値を 1 つ返す</td></tr>
+    <tr><td><b>When Rule / When Condition</b></td><td>When の条件</td><td>true / false を返す 1 つの判断</td></tr>
+    <tr><td><b>Condition</b></td><td>条件</td><td>表の 1 つの列：プロパティまたは式 + 演算子</td></tr>
+    <tr><td><b>Result / Return</b></td><td>結果 / 返す値</td><td>各行が当たったときに返す値</td></tr>
+    <tr><td><b>Otherwise</b></td><td>それ以外</td><td>表の下の既定の結果で、必ず値が返るようにする</td></tr>
+    <tr><td><b>Comparison operator</b></td><td>比較演算子</td><td>既定は =。数値は > < や範囲も使える</td></tr>
+    <tr><td><b>Calculated field</b></td><td>計算フィールド</td><td>Function / Expression / Decision table で値が計算されるフィールド</td></tr>
+    <tr><td><b>Citizen developer</b></td><td>市民開発者</td><td>App Studio で、Dev Studio があらかじめ設定したデシジョンテーブルを参照する業務の開発者</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>When vs Decision table</h4>
+      <p>When：はい / いいえの問い 1 つで、出力は真偽値。デシジョンテーブル：いくつものプロパティの組み合わせで、出力は具体的な値。When はデシジョンテーブルの「1 行 1 列」の特別な場合です。</p>
+    </div>
+    <div class="card">
+      <h4>Expression vs Decision table</h4>
+      <p>Expression は<b>計算式</b>（数量 × 単価）で、入力がなめらかに変われば出力もなめらかに変わります。デシジョンテーブルは<b>表を引く</b>もの（距離がどの段階に入るか）で、入力が変わると出力は段階的に跳びます。段階や基準があるなら表を使います。</p>
+    </div>
+    <div class="card">
+      <h4>行の順番</h4>
+      <p>デシジョンテーブルは順番のない集まり<b>ではありません</b>。上の行が先に照合され、当たれば止まります。厳しい条件を上に、ゆるい条件を下に置かないと、ゆるい行が厳しい行を「飲み込んで」しまいます（32 の矛盾のチェックはまさにこれを見つけます）。</p>
+    </div>
+    <div class="card">
+      <h4>Otherwise vs 空の値</h4>
+      <p>Otherwise は<b>明示した既定の結果</b>で、「当たらなければ空のまま」ではありません。計算フィールドに使うデシジョンテーブルには必ず otherwise を入れないと、フィールドが空になって後の計算が失敗することがあります。</p>
+    </div>
+    <div class="card">
+      <h4>App Studio で自分で作る vs Dev Studio であらかじめ設定する</h4>
+      <p>App Studio で自分で作る：市民開発者がフィールドの設定で自分で Create new し、Constellation だけで使える。Dev Studio であらかじめ設定する：ベテランの開発者が作って relevant record の印を付け、App Studio ではドロップダウンから選ぶ。前者は簡単な場面、後者は複雑な場面や再利用が必要な場面に向いています。</p>
+    </div>
+    <div class="card">
+      <h4>31 のデシジョンテーブル vs 32 のデシジョンテーブル</h4>
+      <p>同じ Rule の種類です。31 は<b>フィールドに値を 1 つ返す</b>ことだけを扱い、32 は Dev Studio でのもっと多くの使い方を扱います：委任、当たったすべての行を返す、Decision shape を動かす、ルーティング。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲で自作した練習問題で、場面は <b>GoGoRoad</b> が Assistance Request に自動で計算するフィールドをいくつか加える、というものです。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>Q1. 要件 1：「レッカーの距離が 50 km を超えたらマネージャーの承認が必要」。When とデシジョンテーブルのどちらを使いますか？</summary>
+    <div class="ans"><b>When</b> です。はい / いいえの問いで、条件は 1 つです。</div></details>
+  <details class="quiz"><summary>Q2. 要件 2：「サービス料金は会員のランク（一般 / シルバー / ゴールド）とサービスの種類（タイヤ交換 / レッカー / 燃料の配達）で決まり、9 通りの組み合わせに 9 つの値段がある」。何を使いますか？表は何列何行ですか？</summary>
+    <div class="ans"><b>デシジョンテーブル</b>です。条件の列が 2 つ（会員のランク、サービスの種類）+ 結果の列が 1 つ（サービス料金）で、<b>9 行</b> + otherwise です。</div></details>
+  <details class="quiz"><summary>Q3. 要件 3：「見積もりの費用 = 基本のサービス料金 + 1 km あたりの料金 × 距離」。何を使いますか？</summary>
+    <div class="ans"><b>Expression</b> です。これは計算式で、入力がなめらかに変われば出力もなめらかに変わり、段階はありません。</div></details>
+  <details class="quiz"><summary>Q4. 対応の時間の表があります：1 行目「距離 ≤ 200 → 60 分」、2 行目「距離 ≤ 50 → 30 分」、otherwise は 120 分。距離 30 km の依頼には何分が返りますか？どこが問題ですか？</summary>
+    <div class="ans"><b>60 分</b>です。1 行目の ≤ 200 が先に当たって止まるので、2 行目にはいつまでもたどり着きません。問題は<b>行の順番が間違っている</b>ことで、厳しい条件（≤ 50）を上に置くべきです。32 のモジュールの Show conflicts は、2 行目に届かないことを示します。</div></details>
+  <details class="quiz"><summary>Q5. デシジョンテーブルを設定したのに otherwise を入れ忘れました。距離 3000 km の依頼はどうなりますか？</summary>
+    <div class="ans">編集画面が空の otherwise を許すなら、フィールドは<b>空の値</b>になり、それを使う後の計算が失敗します。だから otherwise は入れるべきで、例えばいちばん上の段階の料金や「人が見積もる必要あり」を示す値を入れます。</div></details>
+  <details class="quiz"><summary>Q6. ベテランの開発者が Dev Studio で 40 行の複雑な料金の表を作りましたが、業務アナリストが App Studio で計算フィールドを設定するとき、ドロップダウンで選べません。どの手順が抜けていますか？</summary>
+    <div class="ans">デシジョンテーブルに <b>relevant record</b> の印を付けていません（28 のモジュール）。原ページの Note：Dev Studio であらかじめ設定したデシジョンテーブルは、印を付けて初めて App Studio から見えます。</div></details>
+  <details class="quiz"><summary>Q7. 同じ表で「距離が 100 から 500 の間」を表したいとき、書き方は 2 つあります。何ですか？</summary>
+    <div class="ans">① Distance に<b>2 つの列</b>を用意する：一方は > 100、もう一方は ≤ 500。② 1 つの列で<b>範囲</b>の演算子を選び、上下の境界 100 と 500 を入れる。</div></details>
+  <details class="quiz"><summary>Q8. 次のうち正しいのはどれですか？A. デシジョンテーブルの評価はすべての行を確かめ、最後に当たった結果を返す。B. 条件の列はプロパティの参照だけで、式は使えない。C. デシジョンテーブルの既定の比較演算子は等しいである。D. Traditional UI のアプリケーションでも、App Studio でカスタムのデシジョンテーブルを新しく作れる。</summary>
+    <div class="ans"><b>C</b> です。A は誤り：既定では最初に当たった行で止まります（Evaluate all rows は Dev Studio の選択肢で、しかも「最後の 1 つ」ではありません）。B は誤り：条件の列には式も使えます。D は誤り：Constellation のアプリケーションだけです。</div></details>
+</section>
+
+<!-- ================= 4. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>ルート表にこの Challenge はない</b>
+    Academy のモジュールのページは「次の Challenge で練習しましょう：<i>Calculating fields using Decision tables v7</i>」と書いていますが、CSA v8 のルートの 66 項目にはありません（Low-Code App Builder Extended v7 のルートに属しています）。CSA でこれにあたる手を動かす問題は <a href="33.Using-Decision-tables-and-Decision-trees.ja.html"><b>33. Challenge "Using Decision tables and Decision trees"</b></a>（1 Task、45 min）で、32 の後にあり、このページのデシジョンテーブルと 32 のデシジョンツリーを両方使います。そこのデシジョンテーブルの Return のマスに入れるのは式 <code>.TowCost * .05</code> で、このページの 1.6 の定数を返すやり方の一歩先です。ルートのページを基準にしています。
+  </div>
+  <ul>
+    <li><b>ルートの次の項目</b>：<a href="32.Decision-tables-and-trees.ja.html">32. Module "Decision tables and trees"</a>（4 Topics、35 min）。このページのデシジョンテーブルは、Dev Studio に入ると委任、Evaluate all rows、Decision shape を動かす、ルーティングの 4 つの力が加わります。さらにデシジョンツリーと、2 つの選び方の基準、矛盾 / 網羅性のテストも扱います。</li>
+    <li><b>ルートの前の項目</b>：<a href="30.Automating-workflow-decisions.ja.html">30. Module "Automating workflow decisions"</a>。30 の Decision shape には条件を書きますが、条件が複雑になったら、それがこのページのデシジョンテーブルです。</li>
+    <li><b>このページで展開したこれまでのノート</b>：
+      <a href="09.Capturing-and-presenting-data.ja.html#t2-5">09 の 2.5「Decision tables デシジョンテーブル」</a>（そこでは 2 つの段落、このページでは 1 つのモジュール。09 の補足枠の「Dev Studio で設定 vs App Studio で参照」の対照表は、このページの 1.5 で原文によって確かめられた）、
+      <a href="09.Capturing-and-presenting-data.ja.html#t2-4">09 の 2.4「Expressions」</a>（このページの 1.5 と紛らわしい点で、いつ式からデシジョンテーブルに切り替えるかを扱った）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-3">12 の 1.3「計算フィールド Full name」</a>（同じ Calculated の入口で、そこでは Expression を、このページの 1.6 では Decision table を選ぶ）。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8（Low-Code App Builder Extended v7 のルートにも入っている）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Calculating fields using Decision tables」モジュール (v6) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

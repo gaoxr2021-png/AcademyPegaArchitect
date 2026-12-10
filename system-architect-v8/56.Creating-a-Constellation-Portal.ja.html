@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a Constellation Portal</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a Constellation Portal</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="56.Creating-a-Constellation-Portal.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create a Constellation Portal</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れ表を読む：4 つの受け入れ、4 つの設定の場所</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Auditor ペルソナ：Run reports と View audit history だけを残す</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Channel を新しく作る：Auditor Portal</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Configuration タブ：Auditor だけに渡し、ヘッダーを設定する</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Landing page その 1：Assistance Request</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Landing page その 2：Work Metrics</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ Main navigation：2 ページをメニューに入れ、Create menu を空にする</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 保存・プレビュー・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a Constellation Portal</h1>
+  <div class="cn">Constellation のポータルを作る —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 45 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 56 番めの項目で、<a href="55.Configuring-Portal-content.ja.html">55 Configuring Portal content</a> に対応する Challenge です。<a href="53.Managing-application-access-through-Personas.ja.html">53</a> で練習したばかりの Persona access の画面も使います。<b>Auditor（監査の担当者）</b>専用のポータルを組み立てます：監査の担当者は Assistance Request の一覧と仕事の指標を<b>見られ</b>ますが、どのケースも<b>開けず、変えられず</b>、ケースを<b>作ることもできません</b>。4 つの受け入れは、それぞれ 4 つの場所にあてはまります：ペルソナの権限、ポータルの設定、2 つの landing page。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    ★ の付いた節がいちばん大事です：<b>1.1</b>（4 つの受け入れがそれぞれどの設定の場所にあたるか、どれが「見られる」でどれが「触れない」か）、<b>1.2</b>（なぜ Run reports と View audit history だけを残すと、ちょうど「一覧は見られるがケースは開けない」になるのか）、<b>1.4</b>（誰がポータルに入れるかを本当に制限する場所と、55 で扱った「下書きの結びつきは権限ではない」）、<b>1.5 / 1.6</b>（2 つのテンプレート、List View の列をどこで設定するか）、<b>1.7</b>（Create menu を空にすることが「ケースを作れない」ということ）。1.3、1.8 はそのとおりにクリックすれば大丈夫です。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad はロードサービスのお客さまの満足度を上げ、各ベンダーのサービスの質をそろえたいと考えています。Project Manager は、GoGoRoad の<b>監査の担当者</b>が Assistance Request のケースの情報を見られるようにしたいが、カスタマーサービスの担当者（CSR）やマネージャーのようなケースのデータへのアクセスや機能は<b>持たせたくない</b>と考えています。LSA はあなたに、<b>Auditor Persona</b> 向けの新しい Constellation のポータルを設定するよう言っています：監査の担当者はそこで最近の Assistance Request を見て、サービスの質が基準を満たしているかを確かめます。データの完全性のために、監査の担当者は Assistance Request、New Vendor、Service の 3 つのケースタイプを<b>開くことも編集することもできません</b>。すばやく評価できるように、1 日に新しく作られた作業項目の数とステージごとの平均の所要時間を示す <b>Work Metrics</b> の Dashboard のページも設定します。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Auditor ペルソナ</div><div class="who">誰か（55 の 3.4）</div><ul><li>3 つのケースタイプ：Run reports + View audit history だけ</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Auditor Portal</div><div class="who">どこから入るか（55 の 2.2）</div><ul><li>Work Portal の種類</li><li>Auditor だけが入れる</li><li>ヘッダー：アプリケーション名 + チャネル名</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ Assistance Request のページ</div><div class="who">一覧を見る（55 の 2.7）</div><ul><li>Default page · One column</li><li>Assistance Request List View、表の 5 つの列</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ Work Metrics のページ</div><div class="who">指標を見る（55 の 3.2）</div><ul><li>Dashboard page</li><li>2 つの既成の Insight</li></ul></div>
+  </div>
+
+  <h3>どの手順をどの Studio でするか</h3>
+  <p>すべて App Studio ですが、3 つの入口に分かれています。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">やること</th><th style="width:34%">どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>Auditor ペルソナを確かめる / 新しく作り、3 つのケースタイプの権限を設定する</td><td><b>Users</b> › User management › <b>Personas</b> タブ › Auditor › <b>Access</b> タブ › Case types</td><td><a href="53.Managing-application-access-through-Personas.ja.html#t1-3">53 の 1.3</a> と同じ画面です。権限はペルソナの属性で、ポータルの属性ではありません。</td></tr>
+    <tr><td>2</td><td>Auditor Portal を新しく作り、ペルソナとヘッダーを指定する</td><td><b>Channels</b> › Portal（新規作成）。ポータルに入った後は <b>Configuration</b> タブ</td><td>ポータルは 1 つの Channel です（<a href="55.Configuring-Portal-content.ja.html#t2-1">55 の 2.1</a>）。「誰が入れるか」はポータルの属性で、ポータル自身の Configuration タブにあります。</td></tr>
+    <tr><td>3</td><td>2 つの landing page を作り、内容を設定し、メニューに入れ、Create menu を空にする</td><td>同じポータルの <b>Content</b> タブ › Landing pages / Main navigation</td><td>landing page はポータルの一部なので（<a href="55.Configuring-Portal-content.ja.html#t2-5">55 の 2.5</a>）、ポータルの中で作ります。</td></tr>
+    <tr><td>4</td><td>（必要なら）Assistance Request List View の列を調整する</td><td><b>Case Types</b> › Assistance Request › <b>UX</b> タブ › 右のパネルの <b>Other Views</b> タブ › 一覧の種類のビュー（既定で開く Full Page View タブにはない）</td><td>列は List View 自身の設定で、landing page の設定ではありません。landing page はこのビューを「参照する」だけです。</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。この問題では開発者のアカウントだけが渡され、Auditor のアカウントはないので、確かめるのはポータルの画面の右の<b>プレビュー</b>と Persona access の画面の表です（1.8）。GoGoRoad のインスタンスにはもう <b>Auditor</b> ペルソナが見えます（<a href="53.Managing-application-access-through-Personas.ja.html">53</a> 番の概要で記録：Personas は全部で 4 つで、Auditor、users を含む）。3 つのケースタイプは <b>Assistance Request</b>、<b>New Vendor</b>、<b>Service</b> です。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>ペルソナに特定のアクセス権を設定できる。</li>
+    <li>Work Portal の枠組みで Constellation のポータルを設計し、チャネルの設定を業務の必要に合わせられる。</li>
+    <li>Constellation のポータルにカスタムの landing page を新しく作れる。</li>
+    <li>あらかじめ設定された Insight で Dashboard のページを設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/creating-constellation-portal/v2/in/96211" target="_blank">Challenge: Creating a Constellation Portal (v2)</a>（Scenario、ログイン、Acceptance criteria、Directions）</td><td>45 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/creating-a-constellation-portal" target="_blank">docs.pega.com の合集：15. Creating a Constellation Portal</a>（Journey map の technical documentation、9 編。このページは下の 7 編を取得し、Tabbed landing page と Previewing a Portal の 2 編はこの問題では使わない）</td><td>—</td></tr>
+    <tr><td>1.2 ペルソナ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-personas.html" target="_blank">Creating Personas</a>。権限の手順は 53 番で取得した <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-access-options-persona.html" target="_blank">Configuring access options for a Persona</a>（53 番で取得）をそのまま使う</td><td>—</td></tr>
+    <tr><td>1.3 ポータルを新しく作る</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-constellation-portal.html" target="_blank">Creating a Constellation Portal</a></td><td>—</td></tr>
+    <tr><td>1.4 Configuration タブ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-constellation-portal.html" target="_blank">Configuring a Constellation Portal</a>（Personas の区、Logo / Display application header / Channel header、Theme）</td><td>—</td></tr>
+    <tr><td>1.5 / 1.6 ページを作る</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-landing-page.html" target="_blank">Creating a landing page for an application</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-default-landing-page.html" target="_blank">Configuring a default landing page</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-dashboard-page.html" target="_blank">Configuring a dashboard</a></td><td>—</td></tr>
+    <tr><td>1.5 List View の列</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/configuring-list-views.html" target="_blank">Configuring list Views</a>（Display as：Table、Columns の区の Add）——<b>合集になく、検索で補って取得</b></td><td>—</td></tr>
+    <tr><td>1.7 メニュー</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/defining-menu-constellation-portal.html" target="_blank">Defining a menu for a Constellation Portal</a>（Main navigation、Create menu、Features）</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:20%">対象</th><th>受け入れの条件（英語の原文のまま）</th></tr>
+    <tr><td>1</td><td><code>Auditor</code> ペルソナ</td><td>The GoGoRoad application has an <b>Auditor</b> Persona. The Auditor Persona can <b>only Run reports and View the audit history</b> of the <b>Assistance Request, New Vendor, and Service</b> Case Types.</td></tr>
+    <tr><td>2</td><td><code>Auditor Portal</code> Channel</td><td>The GoGoRoad application has a Channel called <b>Auditor Portal</b> that is built using the <b>Work Portal</b>. The Auditor Portal is configured to <b>only be accessible by the Auditor Persona</b>. The Channel header should be the <b>Application name and the Channel name</b>.</td></tr>
+    <tr><td>3</td><td>Landing page <code>Assistance Request</code></td><td>The Auditor Portal has a Landing page called <b>Assistance Request</b> built from the <b>Default Page</b> template. The Assistance Request Landing page uses the <b>Assistance Request List View</b> in a <b>One column</b> layout and displays columns such as the <b>Case ID, Create datetime, Create operator name, Work Status, and Service Type</b> in <b>table</b> format. The Auditor should <b>not be able to create any Case Types from the Create menu</b>.</td></tr>
+    <tr><td>4</td><td>Landing page <code>Work Metrics</code></td><td>The Auditor Portal includes Landing page called <b>Work Metrics</b> built from a <b>Dashboard page</b> template. The Work Metrics page displays two pre-configured Insights: <b>Number of work items created daily</b> and <b>Average performance time by Stage</b>.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">太字の名前が採点のよりどころなので、そのまま入力します：ペルソナ <b>Auditor</b>、Channel <b>Auditor Portal</b>、2 つのページ <b>Assistance Request</b> と <b>Work Metrics</b>（大文字・小文字と空白に注意）。3 つめの "such as" は 5 つの列が最低限の要件だということで、Primary Fields から来る余分な列はまちがいになりません。</p>
+
+  <h3>4 つの基準 → 実は 4 つの別のこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">実は何をすることか</th><th style="width:34%">どこで設定するか</th><th>裏にあるモジュールの概念</th></tr>
+    <tr><td>1</td><td>Auditor の 3 つのケースタイプに対して：Open ☐ Modify ☐ Run reports ☑ View audit history ☑</td><td>Persona access の画面 › Configure access で、3 行それぞれ 1 回ずつ設定する。1.2 を参照。</td><td><a href="52.Managing-application-access.ja.html#t2-3">52 の 2.3</a> の 4 つのチェックボックス。<a href="53.Managing-application-access-through-Personas.ja.html#t1-3">53 の 1.3</a> の同じウィンドウでの実践。</td></tr>
+    <tr><td>2</td><td>Standard work の種類のポータルを新しく作り、Personas の区には Auditor だけを置き、ヘッダーに「アプリケーション名 + チャネル名」を示す</td><td>Channels › Portal › Work Portal。Configuration タブ。1.3、1.4 を参照。</td><td><a href="55.Configuring-Portal-content.ja.html#t2-2">55 の 2.2</a> の 2 種類のポータル。<a href="55.Configuring-Portal-content.ja.html#t1-5">55 の 1.5</a> の下書きの結びつきは権限ではない。</td></tr>
+    <tr><td>3</td><td>Default page を 1 つ作り、One column で List View（表）を置く。Create menu にはケースタイプを 1 つも残さない</td><td>Content › Landing pages。ケースタイプの UX タブの List View。Content › Main navigation › Create menu。1.5、1.7 を参照。</td><td><a href="55.Configuring-Portal-content.ja.html#t2-7">55 の 2.7</a> の Default page のレイアウト。<a href="55.Configuring-Portal-content.ja.html#t2-6">55 の 2.6</a> の Create menu。<a href="13.Application-user-interface-design.ja.html#t1-2">13 の 1.2</a> の一覧の種類のビュー。</td></tr>
+    <tr><td>4</td><td>Dashboard page を 1 つ作り、2 つの既成の Insight を加える</td><td>Content › Landing pages › Add › Insight。1.6 を参照。</td><td><a href="55.Configuring-Portal-content.ja.html#t3-2">55 の 3.2</a> のテンプレート、領域、Widget。</td></tr>
+  </table>
+  </div>
+
+  <h3>設定し終えた後の姿</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">アプリケーション GoGoRoad</div>
+      <div class="d">Case Types：Assistance Request · New Vendor · Service　｜　Channels：Web Portal（既定）· <b>Auditor Portal</b>（新規）</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">ペルソナ <b>Auditor</b></div>
+      <div class="d">3 つのケースタイプに 1 行ずつ：Open ☐ · Modify ☐ · Run reports ☑ · View audit history ☑</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Channel <b>Auditor Portal</b>（Work Portal の種類）</div>
+      <div class="d">Configuration：Personas = Auditor　·　Channel header = アプリケーション名 + チャネル名　｜　Content：Main navigation に 2 ページ　·　Create menu は空</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Landing pages</div>
+      <div class="d"><b>Assistance Request</b>（Default page · One column · Assistance Request List View · Table）　·　<b>Work Metrics</b>（Dashboard page · Number of work items created daily · Average performance time by Stage）</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>53、55 とのつながり</b>
+    1 つめの受け入れで使うのは <a href="53.Managing-application-access-through-Personas.ja.html#t1-3">53 の 1.3</a> と同じ Configure access のウィンドウですが、53 では 4 つともオフにしたのに対し、この問題では<b>2 つをオフにし、2 つをオンに</b>し、しかも 3 つのケースタイプでそれぞれ 1 回ずつ設定します。2 つめが試すのは <a href="55.Configuring-Portal-content.ja.html#t1-5">55 の 1.5</a> の Tip：ペルソナは既定ですべてのページに入れ、ポータルの Personas の区によってはじめてほかの人を本当に止められます。3 つめ、4 つめは <a href="55.Configuring-Portal-content.ja.html#t2-5">55 の 2.5</a> の 4 種類のテンプレートのうちの 2 つです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は上の表に挙げた公式ドキュメントにもとづきます：ポータルを新しく作る、Configuration タブの Personas の区とヘッダー、Content タブの Landing pages / Main navigation / Create menu、Default page の Layout の選択肢、Dashboard の Add、List View の Display as と Columns は、どれもドキュメントの原文から来ています。紫の「補足」の枠は、ドキュメントに書かれておらず Pega Platform '25 の標準の動きから推測した部分で、全部で 4 か所あり、<b>どれもスクリーンショットで確かめる予定</b>です：<b>補足 1</b>（1.4）新しいポータルの Personas の区が既定で空か、ほかのペルソナが入っているか、Channel header のドロップダウンの選択肢の名前。<b>補足 2</b>（1.5）「Assistance Request List View」の UX タブでの正確な名前、5 つの列にあたるプロパティ。<b>補足 3</b>（1.6）2 つの Insight が Add のメニューのどこにあるか。<b>補足 4</b>（1.7）新しく作った landing page が自動で Main navigation に出てくるか。<b>2026-10-20 インスタンスのスクリーンショットで確認</b>：ケースタイプの UX タブの右は Full Page View / Other Views の 2 つのタブに分かれ、既定で開くのは Full Page View で、一覧のビューは Other Views に切りかえて探します（1.5 の黄色の枠）。同じ日の 2 枚めのスクリーンショットで補足 2 の大半を確かめました：受け入れの "Assistance Request List View" は Other Views › List のことで（Data page も Display name も Assistance Request List）、Columns には既定で Primary fields の 1 行しかなく、さらに 4 列を Add する必要があります。補足 2 で確かめる予定として残るのは「Add の一覧での 4 列の正確な表示名」だけです。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a Constellation Portal <span class="en">Auditor のためのポータルを組み立てる</span></h2>
+  <div class="meta">Task 1 に対応 · 約 45 分 · Directions：ログイン → Auditor ペルソナを設定 → Auditor Portal の Channel を設定 → Assistance Request のページを設定 → Work Metrics のページを設定
+    <a href="https://academy.pega.com/challenge/creating-constellation-portal/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は「受け入れのとおりに設定する」という 4 つの文だけで、順番は受け入れ表の順番です。以下はこの順番で進めますが、1 つだけ変えて、「メニューに入れる」と「Create menu を空にする」は 2 つのページを作り終えた後にまとめてします（1.7）。</p>
+
+  <h3 id="t1-1">1.1 ★ 受け入れ表を読む：4 つの受け入れ、4 つの設定の場所</h3>
+  <p>4 つの受け入れには 2 種類の要件がかくれています：「何を<b>見られる</b>か」と「何に<b>触れない</b>か」。分けて並べれば、各スイッチがなぜそう設定されるのかがわかります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">監査の担当者がすること</th><th style="width:16%">できる / できない</th><th style="width:30%">どの設定で実現するか</th><th>出どころ</th></tr>
+    <tr><td>最近の Assistance Request の一覧を見る</td><td>✅ できる</td><td>ペルソナの <b>Run reports</b> ☑ + List View を置いた landing page</td><td>受け入れ 1、3</td></tr>
+    <tr><td>ケースの監査の履歴を調べる</td><td>✅ できる</td><td>ペルソナの <b>View audit history</b> ☑</td><td>受け入れ 1</td></tr>
+    <tr><td>仕事の指標を見る</td><td>✅ できる</td><td>2 つの Insight を置いた Dashboard page</td><td>受け入れ 4</td></tr>
+    <tr><td>ケースを開く / 編集する</td><td>❌ できない</td><td>ペルソナの <b>Open</b> ☐、<b>Modify</b> ☐</td><td>受け入れ 1（場面："do not have the ability to open or edit"）</td></tr>
+    <tr><td>ケースを新しく作る</td><td>❌ できない</td><td>ポータルの <b>Create menu</b> を空にする</td><td>受け入れ 3 の最後の文</td></tr>
+    <tr><td>CSR / マネージャー用のポータルに入る</td><td>（この問題では扱わない）</td><td>それらのポータル自身の Personas の区</td><td>—</td></tr>
+    <tr><td>ほかの人が Auditor Portal に入る</td><td>❌ できない</td><td>Auditor Portal の <b>Personas</b> の区に Auditor だけを残す</td><td>受け入れ 2</td></tr>
+  </table>
+  </div>
+  <p><b>関連する概念：2 層の「できない」。</b>「ケースを新しく作れない」はこの問題では<b>画面</b>で止めていて（Create menu に入口がない）、「開けない / 編集できない」は<b>権限</b>で止めています（ARO の Open、Modify が 0）。前者はボタンを出さないだけで、後者はサーバーの層で拒否します。だから <a href="53.Managing-application-access-through-Personas.ja.html#t1-1">53 の 1.1</a> で扱った「Create は Modify が受け持つ」がここでも成り立ちます：誰かがメニューを迂回しても、Modify ☐ で新しいケースは保存できません。2 層合わせてはじめて「監査の担当者はケースのデータに触れられない」になります。</p>
+
+  <h3 id="t1-2">1.2 ★ Auditor ペルソナ：Run reports と View audit history だけを残す</h3>
+  <p><b>操作手順</b></p>
+  <ol>
+    <li><code>author@gogoroad</code> / <code>pega123!</code> でログインし、App Studio に入ります。</li>
+    <li>左のナビゲーション <b>Users</b> › <b>User management</b> › <b>Personas</b> タブ。</li>
+    <li>一覧に <b>Auditor</b> があることを確かめます。インスタンスにはふつうすでにあります（53 番の概要で記録）。<b>もしなければ</b>、ドキュメント <i>Creating Personas</i> のとおり：<b>Add</b> をクリックし、New Persona のウィンドウの <b>Persona name</b> に <code>Auditor</code> を入れ、アバターを 1 つ選び、Description は任意で、<b>Submit</b> をクリックします。</li>
+    <li><b>Auditor</b> をクリックして開き、<b>Access</b> タブに切りかえ、<b>Case types</b> を選びます。</li>
+    <li><b>Assistance Request</b> の行で <b>Configure access</b> をクリックし、ウィンドウで：<b>Open ☐</b>、<b>Modify ☐</b>、<b>Run reports ☑</b>、<b>View audit history ☑</b> にしてウィンドウを保存します。</li>
+    <li><b>New Vendor</b>、<b>Service</b> の 2 行でも、それぞれ手順 5 をくり返します。</li>
+    <li>画面の <b>Save</b> をクリックします。</li>
+  </ol>
+  <p><b>関連する概念：なぜ「Run reports ☑ + Open ☐」がちょうど「一覧は見られるがケースは開けない」になるのか。</b></p>
+  <ul>
+    <li><b>Run reports</b> が受け持つのは「このクラスのインスタンスにまとめの問い合わせを実行する」ことです（<a href="52.Managing-application-access.ja.html#t2-3">52 の 2.3</a>：実行時にまとめの一覧を作る）。landing page の List View の裏にあるのは Assistance Request のクラスへの一覧の問い合わせなので、<b>Run reports がないと、1.5 の一覧は空になるか、権限がないと表示されます</b>。<a href="53.Managing-application-access-through-Personas.ja.html#t1-1">53 の 1.1</a> はまさに逆の面から説明していました：Run reports がオンなら一覧ですべてのケースのまとめが見えるので、53 ではそれをオフにします。この問題で求めるのはちょうどその効果なので、オンにします。</li>
+    <li><b>Open</b> が受け持つのは「1 つのケースを開く」ことです。オフにすると、監査の担当者は一覧で Case ID のリンクをクリックしてもそのケースを開けません。これが場面の "For data integrity… do not have the ability to open" です。</li>
+    <li><b>Modify は Open なしでは成り立たない</b>（53 の 1.3 のドキュメントの言葉）：両方とも入れなければ「開くことさえできず、変えるどころではない」です。</li>
+    <li><b>View audit history は workpool 単位で効く</b>（53 の 1.3 の黄色の枠）：3 つのケースタイプはおそらく同じ workpool にあるので、1 行で印を入れると 3 行とも一緒に変わるかもしれません。この問題では 3 行とも印を入れるので、方向が同じで食いちがいませんが、ほかの行のチェックボックスが「勝手に変わった」のを見ても驚かないでください。</li>
+  </ul>
+  <div class="box">
+    <b>注意：いちばんゆるいものを取る決まり</b>
+    <a href="52.Managing-application-access.ja.html#t1-5">52 の 1.5</a>：1 つのアクセスグループに複数の Role があると、権限はいちばんゆるいものを取ります。Auditor の後ろのアクセスグループがほかの Role（たとえば一般の User のロール）もぶら下げていたら、Open が別の Role で開けられているかもしれません。練習のインスタンスの Auditor はふつう自分の Role しか持っておらず、採点が見るのも Persona access の画面の印なので、受け入れのとおりに印を入れれば大丈夫です。実際のプロジェクトでは <a href="53.Managing-application-access-through-Personas.ja.html#t1-4">53 の 1.4</a> のように確かめましょう。
+  </div>
+
+  <h3 id="t1-3">1.3 Channel を新しく作る：Auditor Portal</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Creating a Constellation Portal</i>）</p>
+  <ol>
+    <li>App Studio の左のナビゲーションで <b>Channels</b> をクリックし、続いて <b>Portal</b>（新しい Channel を作る区のポータルのアイコン）をクリックします。</li>
+    <li><b>New Portal</b> のウィンドウで名前に <code>Auditor Portal</code> を入れます。説明には "Portal for auditors to review Assistance Requests" などと書けます。</li>
+    <li>ポータルの種類を選びます：<b>Work Portal</b> をクリックします（よく使うユーザー向け。もう 1 つは Self-service Portal）。</li>
+    <li><b>Submit</b> をクリックし、新しいポータルの画面のページで <b>Save</b> をクリックします。ドキュメントによると、この時点でポータルは<b>有効</b>になります。</li>
+  </ol>
+  <p><b>関連する概念：なぜ Work Portal なのか。</b>受け入れの原文は "built using the Work Portal" です。<a href="55.Configuring-Portal-content.ja.html#t2-2">55 の 2.2</a>：Work Portal は Standard work の種類そのもので、専門のユーザーがくり返しの、データの分析が必要な仕事をするためのものです。監査の担当者は毎日ケースを調べ、指標を見るので、この種類に入ります。もう 1 つの理由はもっと実際的です：<b>Create menu と完全なヘッダーがあるのは Standard work Portal だけ</b>で（Self-service はロゴとアプリケーション名にしか対応しない）、受け入れ 2 のヘッダーも受け入れ 3 の Create menu も、Work Portal でなければ設定できません。</p>
+
+  <h3 id="t1-4">1.4 ★ Configuration タブ：Auditor だけに渡し、ヘッダーを設定する</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Configuring a Constellation Portal</i>）</p>
+  <ol>
+    <li>Channels の画面の <b>Current Channel interfaces</b> の区で、<b>Auditor Portal</b> のアイコンをクリックして開きます。</li>
+    <li><b>Configuration</b> タブに切りかえます。</li>
+    <li><b>Personas</b> の区：<b>Add</b> をクリックし、<b>Auditor</b> を選びます。（Auditor がまだなければ、ここで Add › <b>New persona</b> をクリックして直接新しく作ることもでき、名前、アイコン、説明を入れて Submit します。）</li>
+    <li>Personas の区に<b>ほかのペルソナ</b> もあれば、その <b>Delete</b> のアイコンをクリックして外し、Auditor だけを残します。</li>
+    <li>ヘッダー：<b>Logo</b> のドロップダウンは <b>Use application logo</b> のまま。<b>Display application header</b> に印を入れます（ナビゲーションのメニューのバナーではなく、アプリケーションのヘッダーを使う）。<b>Channel header</b> のドロップダウンで「アプリケーション名 + チャネル名」の項目を選びます。</li>
+    <li>Theme は変えません（新しいポータルの既定は Aries で、受け入れは求めていない）。<b>Save</b> をクリックします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：Personas の区の既定の中身、Channel header の選択肢の名前（スクリーンショットで確かめる予定）</b>
+    ドキュメントは、新しいポータルの Personas の区が最初は空かどうかを書いていません。プラットフォームの一般的な動きでは、空かもしれません（空のときはふつう「制限しない」、つまりすべてのペルソナが入れるという意味）。ポータルを作った人のいるペルソナがあらかじめ入っているかもしれません。どちらの場合も、結果は「Auditor の 1 行だけ」でなければなりません。ドキュメントは Channel header について「ヘッダーに示す名前を選ぶ」とだけ言い、選択肢を並べていません。受け入れの原文から推測すると、ドロップダウンにはおおよそ「アプリケーション名」「チャネル名」「アプリケーション名とチャネル名」のような選択肢があり、両方を含むものを選べば、プレビューの区のヘッダーに <b>GoGoRoad</b> と <b>Auditor Portal</b> が表示されるはずです。インスタンスで確かめてください。
+  </div>
+  <p><b>関連する概念：本当に人を止める場所はここ。</b><a href="55.Configuring-Portal-content.ja.html#t1-5">55 の 1.5</a> の Tip：ケースのライフサイクルでペルソナと Channel をつなぐのは<b>下書き</b>にすぎず、ペルソナは<b>既定ですべてのページにアクセスできます</b>。受け入れ 2 は "only be accessible by the Auditor Persona" と言っていて、これを実現できる唯一の場所がポータル自身の Personas の区です。ついでにいうと、逆の方向（Auditor を Web Portal に入れない）は Web Portal の Personas の区で設定しますが、この問題では求められていません。</p>
+
+  <h3 id="t1-5">1.5 ★ Landing page その 1：Assistance Request</h3>
+  <p><b>操作手順：ページを作る</b>（ドキュメント <i>Creating a landing page for an application</i>）</p>
+  <ol>
+    <li>Auditor Portal で <b>Content</b> タブに切りかえ、<b>Landing pages</b> をクリックします。</li>
+    <li>左の Landing pages のパネルで <b>Add</b> をクリックします。</li>
+    <li><b>Add a page</b> のダイアログで：<b>Name</b> に <code>Assistance Request</code> を入れ、<b>Template</b> に <b>Default page</b> を選びます。</li>
+    <li><b>Submit</b> をクリックし、続いて <b>Save</b> をクリックします。</li>
+  </ol>
+  <p><b>操作手順：内容を設定する</b>（ドキュメント <i>Configuring a default landing page</i>）</p>
+  <ol>
+    <li>Landing pages のパネルで、作ったばかりの <b>Assistance Request</b> をクリックすると、右に <b>Edit landing page</b> のパネルが出ます。</li>
+    <li><b>Heading</b> は <code>Assistance Request</code> のまま。Choose icon をクリックしてアイコンを選べます。</li>
+    <li><b>Layout</b> のドロップダウンで <b>One column</b> を選びます（ほかの選択肢：Two column、Narrow-wide、Wide-narrow、Dynamic）。</li>
+    <li>ページの領域で <b>Add</b> をクリックし、ビューを選び、続いて Assistance Request の一覧のビューを選びます。インスタンスではこのビューの Name は <b>List</b> で、その Default View の表示名は <b>Assistance Request List</b> なので（下の黄色の枠）、メニューで見える名前のほうを選びます。Include banner には印を入れません。</li>
+    <li><b>Save</b> をクリックします。</li>
+  </ol>
+  <p><b>操作手順：列を確かめる</b>（ドキュメント <i>Configuring list Views</i>、検索で補って取得）。列は landing page で設定するのではなく、List View 自身の設定です。プレビューの表に受け入れが求める列が足りなければ、ビューを変えに行きます：</p>
+  <ol>
+    <li>App Studio › <b>Case Types</b> › <b>Assistance Request</b> › <b>UX</b> タブ。</li>
+    <li>右のパネルの上に 2 つのタブがあります：<b>Full Page View</b>（既定で選ばれている）と <b>Other Views</b>。<b>Other Views</b> をクリックします。</li>
+    <li>Other Views は 4 つのまとまりに分かれています：<b>Full</b>（Preview）、<b>List</b>（List）、<b>Partial</b>（Details、Request review）、<b>Form</b>（Cancel request、Collect enrollment information、Create、Enter customer information、Enter payment information……）。<b>List</b> のまとまりの <b>List</b> をクリックすると、パネルが <b>Edit View: List</b> になります。</li>
+    <li>上半分を確かめます（インスタンスではもう正しく、変える必要はない）：Template <b>Table</b>、Name <b>List</b>、Heading <b>List</b>、Data page <b>Assistance Request List</b>。下の <b>Default View</b> タブの Display name <b>Assistance Request List</b>、<b>Display as</b> <b>Table</b>（ほかの 2 つの選択肢は Gallery、Timeline）。</li>
+    <li><b>Columns</b> の区には今 <b>Primary fields</b> の 1 行しかありません。その下で <b>Add</b> をクリックし、<b>Case ID</b>、<b>Create date/time</b>（受け入れでは Create datetime）、<b>Create operator</b>（受け入れでは Create operator name）、<b>Work status</b> の 4 列を加えます。Service Type はもう Primary fields に入っていますが、プレビューで別の 1 列として表示されていなければ、別に 1 回 Add します。</li>
+    <li>右上の <b>Save</b> でケースタイプを保存し、左のプレビューの表の見出しを見て、ポータルのプレビューに戻って確かめます。</li>
+  </ol>
+  <div class="box">
+    <b>2026-10-20 インスタンスのスクリーンショットで確認：UX タブを開くと見えるのは Full Page View で、一覧ではない</b>
+    GoGoRoad '25.1.3 のインスタンスでは、Case Types › Assistance Request › <b>UX</b> タブのレイアウトはこうでした：左は <b>Preview as: Constellation</b> のプレビュー（ステージ A / B / C、Details の区に Label、Service type、Customer ID、Service address、Vehicle information）、右は設定のパネルで、上に <b>Full Page View</b>（既定で選ばれていて青い枠）と <b>Other Views</b> の 2 つのタブ。Full Page View タブは上から：<b>Channel</b> のドロップダウン（Work portal と表示）、<b>Heading</b>（Label）、<b>Subheading</b>（Case ID）、<b>Highlighted fields</b>（Urgency · Decimal、Work Status · Text (single line)）、<b>Summary</b>（Create operator、Update operator の 2 つの Widget）、<b>Tabs</b>（Details）。この一式は 1 つのケースを開いた後のページで（<a href="13.Application-user-interface-design.ja.html#t1-3">13 の 1.3</a> の 3 つの列）、landing page で使う一覧では<b>ありません</b>。<b>この問題ではここを変えないでください</b>。一覧の種類のビューは、公式ドキュメント Configuring list Views のいうとおり UX タブの Other Views にあるので、先に <b>Other Views</b> に切りかえる必要があり、2 枚めのスクリーンショットがそれを証明しました（次の黄色の枠を参照）。
+    <br>ついでにいうと：Full Page View の上の <b>Channel</b> のドロップダウンは、1 つのケースのページをポータルごとに別々に設定できることを示しています。Auditor Portal を新しく作った後、ここにはおそらく選択肢が 1 つ増えます。監査の担当者はもともとケースを開けないので（1.2 の Open ☐）、この問題ではそのための設定は必要ありません。
+  </div>
+  <div class="box">
+    <b>2026-10-20 インスタンスのスクリーンショットで確認：受け入れの "Assistance Request List View" は Other Views の List のこと</b>
+    もとの補足 2 は「ケースタイプが一覧のビューを自動で作り、裏に自動で生成された一覧のデータページがある」と推測していましたが、スクリーンショットでそれが確かめられ、名前も合いました：ビューの <b>Name は List</b>（Template Table）で、使う <b>Data page の名前は Assistance Request List</b>、Default View の <b>Display name も Assistance Request List</b> です。受け入れが書く "Assistance Request List View" はこれを指していて、<b>新しく作る必要はありません</b>。Other Views › List のまとまりの下の <b>+ Create</b> はクリックしないでください。
+    <br><b>Columns の区には今 Primary fields の 1 行しかありません</b>：これはフィールドのまとまりで、広げると <a href="14.Creating-Views.ja.html#t1-3">14 の 1.3</a> でケースタイプに設定した Primary Fields になります：Label、Service Type、Customer ID、Service address、Vehicle information（スクリーンショットの左の Full Page View のプレビューの Details の区がまさにこの 5 項目で、合っています）。これでドキュメントの言葉「ケースのオブジェクトの List View には既定で Primary Fields が入っている」が裏づけられました。だから受け入れの 5 列のうちすでにあるのは <b>Service Type</b> だけで、<b>Case ID、Create datetime、Create operator name、Work Status</b> の 4 列は自分で Add する必要があります。受け入れは "such as" を使っているので、Primary fields から来る余分な列は減点されず、この行は残しておけば大丈夫です。
+  </div>
+  <div class="box extra">
+    <b>補足 2（残りの部分）：Add の一覧での 4 列の正確な名前（スクリーンショットで確かめる予定）</b>
+    受け入れの書き方は Create datetime、Create operator name ですが、Add の一覧の表示名は少しちがうかもしれません（Create date/time、Create operator、Work status など）。裏にあるのはプラットフォームに付いているケースのプロパティで、一般的な名前でいえば順に pyID、pxCreateDateTime、pxCreateOpName、pyStatusWork です。検索するときは Case ID / Create / Status といった言葉で見つかります。また、Primary fields の Service address、Vehicle information は埋めこまれたデータなので、表では別の列にならないかもしれませんが、採点には影響しません。Service Type は GoGoRoad 自身のフィールドです（Picklist：Flat tire / Dead battery / Locked out / Out of gas）。
+  </div>
+  <p><b>関連する概念：landing page はビューを参照するが、ビューを持つわけではない。</b>Default page は「棚」にすぎず、<b>何列にして何を置くか</b>を決めます。そこに置く List View はケースタイプにある独立したビューで、<b>表にどの列を示すか</b>を決めます。これが <a href="13.Application-user-interface-design.ja.html#t2-1">13 の 2.1「関心の分離」</a>のポータルの層での姿です。同じ List View をほかのポータルのページから参照することもでき、列を 1 回変えればどこでも効きます。</p>
+
+  <h3 id="t1-6">1.6 ★ Landing page その 2：Work Metrics</h3>
+  <p><b>操作手順：ページを作る</b>（1.5 の最初の 4 つの手順と同じ）</p>
+  <ol>
+    <li><b>Content</b> タブ › <b>Landing pages</b> › <b>Add</b>。</li>
+    <li><b>Name</b> に <code>Work Metrics</code> を入れ、<b>Template</b> に <b>Dashboard page</b> を選びます（Inline Dashboard page ではない）。</li>
+    <li><b>Submit</b>、<b>Save</b>。</li>
+  </ol>
+  <p><b>操作手順：2 つの Insight を加える</b>（ドキュメント <i>Configuring a dashboard</i>）</p>
+  <ol>
+    <li>Landing pages のパネルで <b>Work Metrics</b> をクリックします。</li>
+    <li><b>Add</b> をクリックし、Insight を選び、<b>Number of work items created daily</b> を選びます。</li>
+    <li>もう一度 <b>Add</b> をクリックし、Insight を選び、<b>Average performance time by Stage</b> を選びます。</li>
+    <li>Filters、Pega Coach は設定しません。<b>Save</b> をクリックします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：2 つの Insight が Add のメニューのどこにあるか（スクリーンショットで確かめる予定）</b>
+    ドキュメントは "click Add, and then select the UI component" とだけ言っています。プラットフォームの一般的な画面では、Add のメニューは Insight / View / Widget のいくつかのまとまりに分かれ、Insight のまとまりにはアプリケーションにすでにある Insight が並び、プラットフォームがあらかじめ設定した仕事の指標の種類の Insight も含まれます。受け入れはこの 2 つが "pre-configured" だと言っているので、Explore Data で新しく作る必要はなく、一覧で名前を探せば済みます。Dashboard page には 3 つの領域があり（上が 2 列、下が 1 行全体、<a href="55.Configuring-Portal-content.ja.html#t3-2">55 の 3.2</a>）、2 つの Insight をどの領域に置くかは受け入れで求められていません。
+  </div>
+  <p><b>関連する概念：なぜ Default page ではなく Dashboard page なのか。</b>Default page にも Insight を置けますが（1.5 の Add のメニューにある）、Dashboard page は「指標を見る」ために専用に設計されています：3 つの領域のレイアウトが付いていて、ページのすべての Insight に同時に効く <b>Filters</b> に対応し、<b>Enable get next work</b> もあります。受け入れは "built from a Dashboard page template" と明記していて、採点はテンプレートを見ます。この 2 つの Insight は、まさに <a href="55.Configuring-Portal-content.ja.html#t3-1">55 の 3.1</a> がいう Dashboard の用途です：まとめの情報と KPI をあるペルソナに示すこと。</p>
+
+  <h3 id="t1-7">1.7 ★ Main navigation：2 ページをメニューに入れ、Create menu を空にする</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Defining a menu for a Constellation Portal</i> の Standard work Portal の節）</p>
+  <ol>
+    <li>Auditor Portal の <b>Content</b> タブで、<b>Main navigation</b> をクリックします。真ん中の Main navigation の区に今のメニューが表示されます。</li>
+    <li><b>Assistance Request</b> と <b>Work Metrics</b> の両方がメニューにあることを確かめます。ないものは <b>Add item</b> をクリックして選び入れます。ドラッグで順番を変えられます。</li>
+    <li><b>Create menu</b> の区：並んでいるケースタイプをどれも <b>Remove</b> のアイコンをクリックして消し、1 つも残らないようにします。</li>
+    <li>Features の区の 3 つのチェックボックス（Disable notifications / recents / global search）は受け入れで求められていないので、変えません。</li>
+    <li><b>Save</b> をクリックします。右のプレビューにメニューと「新規作成」のボタンの変化が同時に表示されます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 4：新しく作ったページは自動でメニューに入るか（スクリーンショットで確かめる予定）</b>
+    ドキュメントは、Landing pages で Add した新しいページが自動で Main navigation に出てくるかを書いていません。<a href="55.Configuring-Portal-content.ja.html#t2-6">55 の 2.6</a> の原ページは「メニューに加えた landing page だけがポータルに入る」と言っているので、この手順ではかならず一度見てください。新しいポータルのメニューには Home、My Work のようなページがあらかじめ入っているかもしれませんが、受け入れは消すことを求めておらず、残しても採点には影響しません。監査の担当者の画面をもっとすっきりさせたいなら Remove できます。
+  </div>
+  <p><b>関連する概念：Create menu は「画面の新規作成の入口」。</b>ドキュメントの言葉："In the Create menu section, define which Cases the user can create"。しかも加えられるのは親のケースだけです。空にすると、このポータルには「新規作成」の入口がなくなり、受け入れ 3 の最後の文が満たされます。これは 1.2 の権限とは 2 つの層です：Create menu は「ボタンを出すかどうか」を、Modify ☐ は「たとえ経路があっても保存できない」を受け持ちます（1.1 の「2 層のできない」）。</p>
+
+  <h3 id="t1-8">1.8 保存・プレビュー・トラブルシューティング</h3>
+  <p>ポータルの画面の右には<b>プレビューの区</b>があり、ドキュメントによるとメニューやヘッダーの変更はそこにすぐ反映されます。1 つずつ確かめます：</p>
+  <ol>
+    <li>ヘッダーに <b>GoGoRoad</b> と <b>Auditor Portal</b> が表示されている。</li>
+    <li>左のメニューに Assistance Request、Work Metrics の 2 ページがある。上にケースタイプを選べる「新規作成」のボタンがない（またはクリックすると空）。</li>
+    <li>Assistance Request をクリック：1 列で、表が 1 つあり、5 つの列がそろっている。</li>
+    <li>Work Metrics をクリック：グラフが 2 つ。</li>
+    <li>Users › Personas › Auditor › Access に戻ると、3 つのケースタイプの各行に Run reports と View audit history だけが表示されている。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">現象</th><th style="width:33%">考えられる原因</th><th>対処</th></tr>
+    <tr><td>Channels で新しく作るときに Self-service しか選べない、または作ったものに Create menu がない</td><td>Self-service Portal を選んでしまった</td><td>消して作り直し、<b>Work Portal</b> を選びます（1.3）。Self-service には Create menu がなく、ヘッダーもロゴ + アプリケーション名にしか対応しません。</td></tr>
+    <tr><td>Configuration タブで Channel header が見つからない</td><td>Display application header に印を入れていない、または Standard work Portal ではない</td><td>先に <b>Display application header</b> に印を入れます（1.4 の手順 5）。</td></tr>
+    <tr><td>Add a page の Template に Dashboard page が見えない</td><td>版によって名前が少しちがう</td><td>Inline dashboard ではなく <b>Dashboard</b> を選びます。インスタンスで確かめてください。</td></tr>
+    <tr><td>Assistance Request のページの表に Service Type が足りない</td><td>一覧のビューの Columns にこのフィールドがない</td><td>Case Types › Assistance Request › UX › <b>Other Views</b> › List › Columns › Add（1.5）。既定の Columns は Primary fields の 1 行だけで、Case ID などの 4 列はもともとありません。</td></tr>
+    <tr><td>2 ページ作ったのにメニューにない</td><td>Main navigation に加えていない</td><td>Content › Main navigation › <b>Add item</b>（1.7）。</td></tr>
+    <tr><td>プレビューでまだ「新規作成 Service」が見える</td><td>Create menu を消しきっていない、または Save を忘れた</td><td>1 つずつ Remove した後に <b>Save</b>（1.7）。</td></tr>
+    <tr><td>ペルソナの画面で、View audit history がほかのケースタイプの行で「勝手に」変わった</td><td>この選択は workpool 単位で効く</td><td>正常な現象です（1.2）。この問題では 3 行とも印を入れます。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Auditor の 3 つのケースタイプへの 4 つのチェックボックスは、それぞれどう設定しますか？ なぜそれで「一覧は見られるがケースは開けない」になるのですか？</summary>
+    <div class="ans">Open ☐、Modify ☐、<b>Run reports ☑</b>、<b>View audit history ☑</b> です。List View の裏はそのクラスへの一覧の問い合わせで、<b>Run reports</b> にもとづきます。1 つのケースを開くのは <b>Open</b> にもとづき、オフにすると Case ID をクリックしても開けません。</div></details>
+  <details class="quiz"><summary>Q2. なぜ Self-service Portal ではなく Work Portal を選ぶのですか？ 理由を 2 つ挙げてください。</summary>
+    <div class="ans">① 受け入れの原文が "built using the Work Portal" で、監査の担当者はくり返しの仕事をする専門のユーザー（Standard work）だから。② <b>Create menu</b> と完全な<b>ヘッダー</b>の設定があるのは Standard work Portal だけで、受け入れ 2、3 で設定するものは Self-service では設定できないから。</div></details>
+  <details class="quiz"><summary>Q3. アーキテクトが Assistance Request のライフサイクルで Auditor を Auditor Portal にもう結びつけています。それでもポータルの Personas の区を設定する必要がありますか？</summary>
+    <div class="ans">必要です。ライフサイクルでの結びつきは<b>下書きにすぎず、アクセス権を設定しない</b>ので、ペルソナは既定ですべてのページにアクセスできます。ポータルの <b>Configuration › Personas</b> の区だけが、"only be accessible by the Auditor Persona" を実現できます。</div></details>
+  <details class="quiz"><summary>Q4. Assistance Request のページの表に Service Type の列が足りません。landing page で加えるべきですか、それとも別の場所ですか？</summary>
+    <div class="ans"><b>List View</b> で加えます：Case Types › Assistance Request › UX タブ › 一覧のビュー › <b>Columns › Add</b>。landing page はビューを参照するだけで、列はビュー自身の設定です。</div></details>
+  <details class="quiz"><summary>Q5. 「監査の担当者はどのケースも作れない」は、どの 2 つの層で保証されますか？ それぞれどこで設定しますか？</summary>
+    <div class="ans">画面の層：ポータルの <b>Content › Main navigation › Create menu</b> を空にし、新規作成の入口をなくす。権限の層：ペルソナの <b>Modify ☐</b>（Create は Modify が受け持つ）で、メニューを迂回しても保存できない。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Auditor Persona</td><td>監査の担当者のペルソナ</td><td>この問題のユーザーの像。インスタンスにはふつうすでにある。</td></tr>
+    <tr><td>Configure access</td><td>アクセスの設定</td><td>Persona access の画面の各ケースタイプの行にあるリンクで、4 つのチェックボックスを開く。</td></tr>
+    <tr><td>Run reports / View audit history</td><td>レポートを実行する / 監査の履歴を見る</td><td>この問題で印を入れるただ 2 つのチェックボックス。後者は workpool 単位で効く。</td></tr>
+    <tr><td>Work Portal</td><td>作業のポータル</td><td>ポータルを新しく作るときの Standard work の種類のボタンの名前。</td></tr>
+    <tr><td>Current Channel interfaces</td><td>今のチャネルのインターフェース</td><td>Channels の画面の、すでにあるチャネルの一覧。アイコンをクリックして編集に入る。</td></tr>
+    <tr><td>Configuration tab</td><td>Configuration タブ</td><td>ポータルの Personas、Logo、ヘッダー、Theme、プライバシーの案内。</td></tr>
+    <tr><td>Display application header / Channel header</td><td>アプリケーションのヘッダーを示す / チャネルのヘッダー</td><td>先に前者に印を入れ、後者のドロップダウンでヘッダーに示す名前を選ぶ。</td></tr>
+    <tr><td>Content tab</td><td>Content タブ</td><td>ポータルの Landing pages と Main navigation。</td></tr>
+    <tr><td>Add a page</td><td>ページを加えるダイアログ</td><td>Name + Template の 2 項目。</td></tr>
+    <tr><td>Default page / Dashboard page</td><td>既定のページ / ダッシュボードのページ</td><td>この問題の 2 つのページのテンプレート。</td></tr>
+    <tr><td>Layout: One column</td><td>1 列のレイアウト</td><td>Default page の Layout のドロップダウンの最初の項目。</td></tr>
+    <tr><td>List View · Display as: Table</td><td>一覧のビュー · 表</td><td>ケースタイプの UX タブにある一覧の種類のビュー。列は Columns の区にある。</td></tr>
+    <tr><td>Insight</td><td>インサイト（グラフ）</td><td>データを見える化する部品。この問題ではあらかじめ設定された 2 つを使う。</td></tr>
+    <tr><td>Create menu</td><td>新規作成のメニュー</td><td>ポータルでどのケースタイプを新しく作れるか。この問題では空にする。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>ペルソナの権限 vs ポータルの Personas の区</h4><p>前者は「<b>入った後にケースに何ができるか</b>」（Open / Modify / Run reports / audit）を受け持ち、Users › Personas で設定する。後者は「<b>誰がこの門に入れるか</b>」を受け持ち、ポータルの Configuration タブで設定する。この問題では両方とも設定する。</p></div>
+    <div class="card"><h4>Create menu を空にする vs Modify ☐</h4><p>Create menu は<b>画面の入口</b>で、空にすると「新規作成」のボタンがなくなる。Modify ☐ は<b>サーバーの権限</b>で、入口があっても保存できない。</p></div>
+    <div class="card"><h4>landing page の設定 vs List View の設定</h4><p>landing page は<b>レイアウトとどの部品を置くか</b>（One column、どのビューを置くか）を受け持つ。List View は<b>表そのもの</b>（Table / Gallery、どの列か、並べかえ・絞りこみ）を受け持つ。列を変えるならケースタイプの UX タブへ。</p></div>
+    <div class="card"><h4>Dashboard page vs Default page に Insight を置く</h4><p>どちらにも Insight を置ける。Dashboard page は指標のために専用に設計され、3 つの領域のレイアウトで、Filters がすべての Insight に効く。受け入れはテンプレートで採点するので、Work Metrics はかならず Dashboard page。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Users › Personas に <b>Auditor</b> がある（名前の大文字・小文字が一致）。</li>
+    <li>☐ Auditor × <b>Assistance Request / New Vendor / Service</b> の 3 行：Open ☐、Modify ☐、Run reports ☑、View audit history ☑ で、画面を Save した。</li>
+    <li>☐ Channels に <b>Auditor Portal</b> があり、種類は <b>Work Portal</b>。</li>
+    <li>☐ Auditor Portal › Configuration › Personas には <b>Auditor</b> の 1 行だけ。</li>
+    <li>☐ Display application header に印を入れ、Channel header は「アプリケーション名 + チャネル名」を選び、プレビューのヘッダーに GoGoRoad と Auditor Portal が表示される。</li>
+    <li>☐ Landing page <b>Assistance Request</b>：Template = Default page、Layout = One column で、置いたのは Assistance Request の一覧のビュー。</li>
+    <li>☐ Other Views › <b>List</b>（Data page：Assistance Request List）の Display as = Table で、Columns には Primary fields のほかに 4 列を Add し、少なくとも Case ID、Create datetime、Create operator name、Work Status、Service Type の 5 列がある。</li>
+    <li>☐ Landing page <b>Work Metrics</b>：Template = Dashboard page で、Number of work items created daily と Average performance time by Stage の 2 つの Insight がある。</li>
+    <li>☐ 2 ページとも Main navigation にある。</li>
+    <li>☐ Create menu にはケースタイプが 1 つもない。</li>
+    <li>☐ 最後にポータルの画面で <b>Save</b> をクリックした。</li>
+  </ul>
+  <div class="box">
+    <b>点を落としやすいところ</b>
+    名前の打ちまちがい（Auditor portal / WorkMetrics / Assistance Requests）、Self-service Portal を選んでしまう、Personas の区にほかのペルソナを残している、ページをメニューに入れ忘れる、Create menu を一部しか消していない、3 つのケースタイプのうち Assistance Request の 1 行しか設定していない。最後がいちばん多いまちがいです：受け入れ 1 が書いているのは<b>3 つ</b>のケースタイプです。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="55.Configuring-Portal-content.ja.html">55. Module "Configuring Portal content"</a>。この問題の概念のすべての出どころ：1.5 の下書きの結びつきは権限ではない、2.2 の 2 種類のポータル、2.5 の 4 種類のテンプレート、2.6 の Main navigation と Create menu、2.7 の Default page のレイアウト、3.2 の Dashboard のテンプレートと領域。</li>
+    <li><b>さらに前</b>：<a href="54.Configuring-UI-elements.ja.html">54. Module "Configuring UI elements"</a>（フィールドのレベルの見た目とふるまい）、<a href="53.Managing-application-access-through-Personas.ja.html">53. Challenge "Managing application access through Personas"</a>（1.2 で使う同じ Configure access のウィンドウ）。</li>
+    <li><b>ルートの次の項目</b>：<a href="57.Application-development-management.ja.html">57. Module "Application development management"</a>、続いて <a href="58.Tracking-application-development.ja.html">58. Challenge "Tracking application development"</a>。「ユーザーのために画面を組み立てる」から「開発のプロセスを管理する」に移ります。</li>
+    <li><b>この Challenge が練習する Module</b>：Configuring Portal content v8 / v9。属する Mission：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="52.Managing-application-access.ja.html#t2-3">52 の 2.3</a>（4 つのチェックボックスの定義、workpool の注意）、
+      <a href="14.Creating-Views.ja.html#t1-3">14 の 1.3</a>（Assistance Request の Primary Fields。一覧のビューは既定でこれを持つ）、
+      <a href="13.Application-user-interface-design.ja.html#t2-1">13 の 2.1 / 2.2</a>（関心の分離。ビュー、Template、Widget）、
+      <a href="03.Inviting-users-to-an-application.ja.html#t1-3">03 の 1.3</a>（ペルソナが Channel interface に結びつくという最初の言い方）。</li>
+      <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="63.Exploring-application-data-with-Insights.ja.html#t2-3">63 の 2.3 / 2.4</a>（Insight を landing page と Dashboard に置く決まり）、<a href="64.Using-Insights.ja.html#t1-3">64 の 1.3</a>（Explore Data で Insight に同じいくつかの列を加える。この問題の 1.5 の List View との対照）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じてこのつながりを言ってみましょう：<b>Users › Personas › Auditor › Access：3 行に Run reports と View audit history だけを残す → Channels › Portal › Work Portal "Auditor Portal" → Configuration：Personas は Auditor だけ、ヘッダーはアプリケーション名 + チャネル名 → Content › Landing pages：Assistance Request（Default · One column · 一覧のビュー）、Work Metrics（Dashboard · 2 つの Insight）→ Main navigation：2 ページあり、Create menu は空 → Save</b>。さらに「見られる」と「触れない」がそれぞれどの設定にもとづくかを言いましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating a Constellation Portal」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

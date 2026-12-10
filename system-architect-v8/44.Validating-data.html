@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="44.Validating-data.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Validate data</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂验收表：两条验收是两件事</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录并打开 Collect payment information View</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 三个字段设为 Required = Always</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Expiration date 的校验条件</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 保存、预览、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Validating data</h1>
+  <div class="cn">校验数据 —— Challenge 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 System Architect v8 路线的第 44 项，<a href="42.Validating-data-against-business-logic.html">42</a> / <a href="43.Validating-data-in-Dev-Studio.html">43</a> 两个校验模块的配套 Challenge。题目很小：在 Assistance Request 的 <b>Collect payment information</b> 表单上做两件事，<b>三个信用卡字段必填</b>，<b>有效期不能早于今天</b>。15 分钟能做完，但它把 42 模块讲的"控件管格式、业务逻辑管道理"两层各考了一层，是把两个模块的概念落到屏幕上的最好机会。</p>
+
+  <div class="box tip">
+    <b>本页的阅读方式</b>
+    你说 41 / 42 / 43 只是走马观花，所以本页不只给链接，每个操作小节的"涉及的概念"把<b>做这一步必须懂的那一个概念</b>讲透。带 ★ 的三个小节是判分和理解上最关键的：<b>1.1（两条验收是两件事、分别属于哪一层校验、条件为什么写"无效"而不是"有效"）、1.3（Required 在哪个对话框的哪个区、它为什么只管 UI 层）、1.4（校验条件三格怎么填、Today 怎么选、挂在哪一层）</b>。1.2 和 1.5 照着点就行。41 模块的 Configuration settings 本题没用到，但 1.4 里会顺带说一句它和 Condition builder 的关系。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>GoGoRoad 的 Project Manager 要给 Assistance Request Case Type 加数据校验。Coverage level 为 <b>Standard</b> 的客户要用信用卡付服务费，卡的有效期必须在未来；过期卡要在界面上报错，<b>Collect payment information</b> 这个 Process 在用户改成有效日期之前不能继续。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Standard 客户要刷卡</div><div class="who">36 号配的 Start Process 条件</div><ul><li>Coverage level 不是 Gold 才会出现付款表单</li><li>Gold 客户根本看不到这一屏</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Collect payment information 表单</div><div class="who">Create Stage 里的 Process 与 Step</div><ul><li>View 里是 Payment information 的三个字段</li><li>Card type、Card number、Expiration date</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 三个字段必填</div><div class="who">验收第一条 · 字段行为</div><ul><li>Required = <b>Always</b></li><li>空着提交就报"不能为空"</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 过期卡报错、卡住</div><div class="who">验收第二条 · 业务逻辑校验</div><ul><li>Expiration date <b>早于今天</b> 视为无效</li><li>显示错误信息，改对了才能提交</li></ul></div>
+  </div>
+  <p>③ 和 ④ 都配在同一个 View 上，都在 <b>App Studio</b> 里做，不用切 Dev Studio，不用建 Validate Rule。</p>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多等 5 分钟。实例里的 GoGoRoad 是<b>预先搭好</b>的：<a href="12.Designing-the-Data-Model.html#t1-5">12 的 1.5 / 1.7</a> 建的 Payment information 对象（Card type、Card number、Expiration date）和 Case Type 上那个 Embedded data 字段都已经在里面，付款表单也已经摆好了字段。你只改这个 View 的两处设置。<b>Process 和 View 的名字在 '25 实例里叫 Collect payment information</b>；<a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2</a> 和 <a href="14.Creating-Views.html">14</a> 里它还叫 Enter payment information，是同一个东西，以你实例里看到的为准。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>在 App Studio 里用开箱即用的 UI 控件设置保证用户数据的有效性（本题：Required）。</li>
+    <li>用业务逻辑校验表单上用户输入的数据（本题：日期不能早于今天）。</li>
+  </ol>
+
+  <h3>哪一步在哪里配</h3>
+  <p>本题全在 App Studio，而且全在<b>同一个对话框</b>里。列这张表是为了回答"43 讲了那么多 Dev Studio 的 Validate Rule，为什么这里一个都不用"。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">要做的事</th><th style="width:34%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>Card type、Card number、Expiration date 必填</td><td>App Studio → Step 的 <span class="kbd">Configure view</span> → Edit View 面板 → 每个字段行的 Configure（齿轮）→ <b>Conditions</b> 区 → <b>Required</b></td><td>"必填"是<b>字段行为</b>（field behavior），和 Visibility、Disable 一样是 View 里那一行的显示设置，不是业务逻辑。<a href="42.Validating-data-against-business-logic.html#t1-1">42 的 1.1</a> 把它归在"控件 / Field Type 先兜底"那一层。</td></tr>
+    <tr><td>2</td><td>Expiration date 早于今天则报错</td><td>同一个 Configure User Action 对话框 → <b>Conditions</b> 标签 → <span class="kbd">Add Condition</span></td><td>"字段和一个常量（今天）比大小"正是 <a href="42.Validating-data-against-business-logic.html#t1-2">42 的 1.2</a> 说的 App Studio 能做的简单业务逻辑校验。<a href="43.Validating-data-in-Dev-Studio.html#t1-1">43 的 1.1</a> 列的三种"App Studio 不够用"的情形（格式校验、按条件切换校验集、复杂函数比较）本题一个都不沾。</td></tr>
+  </table>
+  </div>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、验收标准</td><td><a href="https://academy.pega.com/challenge/validating-data/v2/in/96211" target="_blank">Challenge: Validating data (v2)</a>（Scenario、登录表、Acceptance criteria、Directions）</td><td>15 min</td></tr>
+    <tr><td>1. 全部操作步骤的依据</td><td><a href="https://docs.pega.com/category/validating-data" target="_blank">docs.pega.com 合集：12. Validating data</a>（Journey map 里的 technical documentation，5 篇）</td><td>—</td></tr>
+    <tr><td>1.4 校验条件（核心）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-field-values-form.html" target="_blank">Validating input values on a form</a>：Configure User Action → Conditions 标签 → Add Condition → Message → 字段 / 比较符 / 值；例子就是"生日 is after Today"</td><td>—</td></tr>
+    <tr><td>1.3 Required 所在的对话框</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/common-field-settings-const.html" target="_blank">Configuring common field settings</a>（Configuring field behavior 一段：Conditions 区的 Required / Disable / Visibility 三个下拉）——<b>合集里没有，按 40 号的经验直接补抓</b></td><td>—</td></tr>
+    <tr><td>1.3 Required 的四个选项</td><td><a href="https://docs.pega.com/bundle/customer-service/page/customer-service/constellation-implementation/interactions/configure-required-input-fields.html" target="_blank">Configuring required input fields</a>——注意这篇是 <b>Pega Customer Service</b> 产品的文档，合集把它混进来了；对话框名和菜单路径和平台不同，只借用它列出的 Never / Always / Custom Condition / When Rule 四档</td><td>—</td></tr>
+    <tr><td>1.3 涉及的概念（UI 校验的局限）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-case-data.html" target="_blank">Configuring Case-wide validation for correct data entry in fields</a>：Case Type → Settings → Validation，以及"只在 UI 层校验，API 通道绕得过"的最佳实践。本题不用</td><td>—</td></tr>
+    <tr><td>背景（43 模块的内容）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-field-input-complex-scenarios.html" target="_blank">Validating field input in complex scenarios</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-validation-rule-flow-action.html" target="_blank">Adding a Validate Rule to a Flow Action</a>。本题不用，1.1 解释为什么</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:22%">对象</th><th>验收条（英文原样）</th></tr>
+    <tr><td>1</td><td>Assistance Request → <code>Collect payment information</code> View</td><td>All fields in the Collect payment information View are configured to be <b>always required</b>.</td></tr>
+    <tr><td>2</td><td>同一 View 的 <code>Expiration date</code> 字段</td><td>Validated to ensure the date entered is <b>in the future</b>. When the expiration date entered is <b>before the time period of the current day</b>, the validation fails and the system displays a message indicating the error.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">第一条说 "all fields"，Directions 点名了三个：Card type、Card number、Expiration date。第二条前半句说"在未来"，后半句的判分口径是"早于今天才算失败"，所以<b>今天这个日期是通过的</b>，1.1 会展开。</p>
+
+  <h3>两条验收 → 其实是两件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:22%">其实是一件什么事</th><th style="width:36%">在哪配</th><th>背后的模块概念</th></tr>
+    <tr><td>1</td><td>给三个字段行改<b>字段行为</b></td><td>Edit View 面板 → 字段行 Configure（齿轮）→ Conditions 区 → Required = <b>Always</b>。做三遍。见 1.3。</td><td><a href="42.Validating-data-against-business-logic.html#t1-1">42 的 1.1</a>：控件 / 字段设置负责"形状对、不能空"；<a href="40.Configuring-and-automating-child-Cases.html#t2-2">40 的 2.2</a>：同一个 Conditions 区里的 Visibility 上周刚配过。</td></tr>
+    <tr><td>2</td><td>给这个表单加一条<b>业务逻辑校验</b>（Validation on a form）</td><td>Configure User Action 对话框 → Conditions 标签 → Add Condition：Message + "Payment information › Expiration date <b>is before</b> Today"。见 1.4。</td><td><a href="42.Validating-data-against-business-logic.html#t1-2">42 的 1.2</a>：条件写的是"什么值算无效"；<a href="42.Validating-data-against-business-logic.html#t1-4">42 的 1.4</a>：表单提交时触发，用户能立刻改一个值解决。</td></tr>
+  </table>
+  </div>
+
+  <h3>验收表里的 's：这条数据路径从哪来</h3>
+  <p>Directions 写的是 "the <b>Payment information's</b> Expiration date field"。所有格在提示：Expiration date 不是 Assistance Request 上直接的字段，要<b>先选容器字段再展开</b>。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:32%">路径</th><th>在哪个对象上</th><th style="width:22%">本题怎么用</th></tr>
+    <tr><td><code>Payment information › Card type / Card number / Expiration date</code></td><td>Case Type 字段 Payment information 是 <b>Embedded data · Single record</b>，指向应用级 data object Payment information（<a href="12.Designing-the-Data-Model.html#t1-7">12 的 1.7</a>）。三个字段的定义在对象上，Expiration date 的 Field Type 是 <b>Date only</b>（<a href="12.Designing-the-Data-Model.html#t1-5">12 的 1.5</a> 表三）。</td><td>1.3 在 Edit View 面板里找这三行；1.4 在条件的字段下拉里先点 Payment information 再点 Expiration date。</td></tr>
+  </table>
+  </div>
+
+  <h3>配完之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Case Type：Assistance Request</div>
+      <div class="d">字段 Payment information（Embedded data）→ 对象 Payment information（Card type · Card number · Expiration date）</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Create</div>
+      <div class="d">Process <b>Collect payment information</b>，Start Process 条件：Customer ID › Coverage level is not equal to Gold（36 号配的，本题不动）</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Step：Collect payment information（Collect information）→ View：Collect payment information</div>
+      <div class="d">三个字段行：Required = <b>Always</b>　｜　View 级 Conditions：<b>Expiration date is before Today → "Expiration date must be in the future."</b></div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 42 / 43 / 14 / 36 模块的衔接</b>
+    第一条验收对应 <a href="42.Validating-data-against-business-logic.html#t1-1">42 的 1.1</a>（三种数据要求里的前两种由控件和字段设置解决）和 <a href="14.Creating-Views.html#t1-5">14 的 1.5</a>（字段行的 Configure 对话框）；第二条对应 <a href="42.Validating-data-against-business-logic.html#t1-2">42 的 1.2</a>（App Studio 里"字段 vs 常量"的简单校验）、<a href="42.Validating-data-against-business-logic.html#t1-3">1.3</a>（校验挂在这个表单上，字段定义不变）和 <a href="42.Validating-data-against-business-logic.html#t1-4">1.4</a>（Validation on a form）。<a href="43.Validating-data-in-Dev-Studio.html">43</a> 整页都是"本题不需要"的背景，1.1 末尾解释为什么。付款表单只对 Standard 客户出现，是 <a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2</a> 配的 Start Process 条件，1.5 预览时要挑对客户。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以上表列出的官方文档为依据，紫色"补充"框是文档没写、按 Pega Platform '25 App Studio 的标准行为推断的部分，共三处：<b>补充一</b>（1.2）Edit View 面板里 Embedded data 字段的三个子字段怎么显示、齿轮在哪一行；<b>补充二</b>（1.4）Configure User Action 对话框里 Conditions 标签的位置，以及日期字段的比较符和 Today 值的选法；<b>补充三</b>（1.5）预览时哪个客户能走到付款表单。其中补充一、补充二涉及面板项名称，<b>待截图核实</b>：你做题时若发现标签名不同，发我截图，我按 40 号的做法更正。另：42 页 1.2 那个紫色框当时写成"打开该字段所在 View 的属性面板，进入 Validate 配置"，抓到 Validating input values on a form 后确认真实入口是 <b>Step 的 Configure view → Conditions 标签 → Add Condition</b>，且每条条件必须带 Message；42 页那处已改成黄色更正框。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Validate data <span class="en">校验数据</span></h2>
+  <div class="meta">对应 Task 1 · 约 15 分钟 · 原页面小节：Acceptance criteria / Directions · 涉及模块：42（主）、43（背景）、14、12、36
+    <a href="https://academy.pega.com/challenge/validating-data/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 只有两句话（三个字段必填；Expiration date 加校验），本页拆成五步：先读懂两条验收各属于哪一层（1.1），再打开那个 View（1.2），改三行 Required（1.3），加一条校验（1.4），保存预览（1.5）。真正动手的只有 1.3 和 1.4，而且在同一个对话框里。</p>
+
+  <h3 id="t1-1">1.1 ★ 读懂验收表：两条验收是两件事</h3>
+  <p>两条验收看起来都是"不让用户填错"，但在 Pega 里属于<b>两层不同的机制</b>，配在两个不同的地方，报错的样子也不同。先把这张表看懂，后面两节就不会在错的面板里找设置。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%"></th><th style="width:43%">验收第一条：三个字段必填</th><th>验收第二条：有效期不能早于今天</th></tr>
+    <tr><td><b>机制</b></td><td><b>字段行为（field behavior）</b>：Required 是 View 里那一行的显示设置，和 Visibility、Disable 并列。</td><td><b>业务逻辑校验（validation condition）</b>：一条"什么值算无效"的条件 + 一句错误信息，配在整个 View 上。</td></tr>
+    <tr><td><b>回答的问题</b></td><td>"填了没有？"</td><td>"填的值<b>合不合理</b>？"</td></tr>
+    <tr><td><b>42 模块的哪一层</b></td><td><a href="42.Validating-data-against-business-logic.html#t1-1">1.1</a> 的"控件 / Field Type 先兜底"：日历控件保证是个日期，Required 保证不为空。</td><td><a href="42.Validating-data-against-business-logic.html#t1-2">1.2</a>：控件管不到"这个日期必须在未来"，要靠业务逻辑。</td></tr>
+    <tr><td><b>配在哪</b></td><td>字段行的 Configure（齿轮）→ Conditions 区 → Required 下拉。<b>三个字段各做一次</b>。</td><td>Configure User Action 对话框 → Conditions 标签 → Add Condition。<b>一条条件管一个字段</b>。</td></tr>
+    <tr><td><b>运行时</b></td><td>空着点提交，字段下方出现"不能为空"类的系统消息。</td><td>填了 2024-01-01 点提交，字段下方出现<b>你写的</b>那句 Message。</td></tr>
+    <tr><td><b>触发时机</b></td><td>提交表单时。</td><td>提交表单时（<a href="42.Validating-data-against-business-logic.html#t1-4">42 的 1.4</a> Validation on a form）。</td></tr>
+  </table>
+  </div>
+
+  <h4>条件写的是"无效"，不是"有效"</h4>
+  <p><a href="42.Validating-data-against-business-logic.html#t1-2">42 的 1.2</a> 有一句最容易忽略的话：你定义的是"<b>什么值算无效</b>"的条件，条件成立就报错。官方文档 Validating input values on a form 的例子是"生日不能在未来"，配法是 <b>birth date <u>is after</u> Today</b>：条件成立（生日在未来）→ 报错。本题方向相反，"有效期必须在未来"，所以条件要写成：</p>
+  <div class="box">
+    <b>Payment information › Expiration date　<u>is before</u>　Today　→　报错</b><br>
+    读法：当用户填的有效期<b>早于今天</b>时，这个值无效，显示错误信息。写成 is after Today 就反了：所有合法的日期都会报错，过期的反而放行。这是本题最常见的错法，1.5 的对照表第一行就是它。
+  </div>
+
+  <h4>"在未来"和"早于今天"的边界</h4>
+  <p>验收第二条前半句说 date entered is <b>in the future</b>，后半句说 <b>before the time period of the current day</b> 才算失败。两句合起来，判分口径是：<b>早于今天 → 失败；今天或以后 → 通过</b>。所以比较符选 <b>is before</b>（严格早于），不要选 "is on or before" 之类把今天也算进去的档，否则今天到期的卡会被拒。真实世界信用卡按<b>月</b>过期，但 12 建的 Expiration date 是 Date only 类型，本题就按"天"比较，不要自己引申。</p>
+
+  <h4>为什么 43 讲的 Validate Rule 一个都不用</h4>
+  <ul>
+    <li><b>不是格式问题。</b><a href="43.Validating-data-in-Dev-Studio.html#t1-3">43 的 1.3</a> 的 Edit Validate Rule 管"ZIP 必须五位数字"这类<b>格式</b>；Expiration date 是 Date only 字段，日历控件已经保证它是个日期。</li>
+    <li><b>不按条件切换校验集。</b><a href="43.Validating-data-in-Dev-Studio.html#t1-5">43 的 1.5</a> 的 Input 限定是"高风险客户用一套、低风险用另一套"；本题只有一条规则，对谁都一样。</li>
+    <li><b>比较对象是一个常量。</b>"字段 vs Today"就是 42 的 1.2 说 App Studio 能做的"和一个常量值比较"；<a href="43.Validating-data-in-Dev-Studio.html#t1-6">43 的 1.6</a> 的 Validation Function 是给 App Studio 比不了的复杂比较用的。</li>
+    <li><b>判分只看 App Studio 的这条条件。</b>就算你在 Dev Studio 建了一个 Validate Rule 挂到 Flow Action 上，实现了同样的效果，验收第二条写的是 "In the Collect payment information View … the Expiration date field is validated"，判分点在 View 的 Conditions 里。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>★ 一句话</b>
+    第一条是<b>字段行的 Required 下拉</b>，第二条是<b>View 的 Conditions 标签里一条"is before Today"的无效条件加一句 Message</b>。两件事，一个对话框，都在 App Studio。
+  </div>
+
+  <h3 id="t1-2">1.2 登录并打开 Collect payment information View</h3>
+  <h4>操作步骤（官方文档 Validating input values on a form 步骤 1 到 3）</h4>
+  <ol>
+    <li>在 Challenge 页面点 <span class="kbd">Log In</span>，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进入 App Studio。</li>
+    <li>左侧导航 <b>Case Types</b> → <b>Assistance Request</b>。</li>
+    <li><b>Workflow</b> 标签的 Life cycle 视图里，在 <b>Create</b> Stage 找到 Process <b>Collect payment information</b>（老笔记里叫 Enter payment information），点它下面的 Step <b>Collect payment information</b>。<b>点 Step，不是点 Process 名</b>：36 号配 Start Process 条件时点的是 Process，本题两处设置都在 Step 的 View 里。</li>
+    <li>右侧 Step 属性面板 <b>General</b> 标签，点 <span class="kbd">Configure view</span>（文档里叫 Configure User Action，是同一个按钮）。弹出 <b>Configure User Action</b> 对话框，默认停在 <b>View</b> 标签，右侧 <b>Edit View</b> 面板列出这个表单上的字段。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：Edit View 面板里三个字段长什么样</b>
+    <a href="14.Creating-Views.html">14</a> 搭表单时放进去的是 Case Type 字段 <b>Payment information</b>（Embedded data），不是三个独立字段。按 '25 App Studio 的行为，Edit View 面板里它显示为一个可展开的分组，标题是 Payment information，展开后是 Card type、Card number、Expiration date 三行，<b>每一行右侧各有自己的 Configure（齿轮）图标</b>。Required 要配在这三行上，不是配在 Payment information 那个分组行上。如果实例里三个字段是直接平铺在 View 里的，那就更简单，直接找那三行。待截图核实。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>View 属于 Step。</b><a href="13.Application-user-interface-design.html#t3-1">13 的 3.1</a>：Collect information Step 的表单 View 从 Life cycle 里的 Step 进。UX 标签的 Forms 列表也能进同一个 View，但本题两处设置里的"校验条件"只在 Step 的 Configure User Action 对话框里有，从 Life cycle 进最稳。</li>
+    <li><b>这个表单不是每个 Case 都出现。</b><a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2</a> 给这个 Process 配了 Start Process 条件：Coverage level 不是 Gold 才启动。本题不改它，但 1.5 预览时要用 Standard 客户，否则走不到这一屏。</li>
+    <li><b>Process 名和 Step 名相同。</b>两层不同的东西，允许同名（<a href="05.Building-a-Case-Life-Cycle.html#t1-3">05 的 1.3</a> 建的时候就是这样），别以为建重了。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 三个字段设为 Required = Always</h3>
+  <h4>操作步骤（官方文档 Configuring common field settings 的 Configuring field behavior 一段）</h4>
+  <ol>
+    <li>在 Edit View 面板里找到 <b>Card type</b> 那一行，点右侧的 <b>Configure</b>（齿轮）图标，打开 <b>Configure field</b> 对话框。</li>
+    <li>找到 <b>Conditions</b> 区，三个下拉从上到下是 <b>Required</b>、<b>Disable</b>、<b>Visibility</b>。把 <b>Required</b> 从默认值改为 <b>Always</b>。另外两个不动。</li>
+    <li>点对话框的 <span class="kbd">Save</span>（有的版本叫 Submit）。字段行上通常会多出一个"必填"标记。</li>
+    <li>对 <b>Card number</b>、<b>Expiration date</b> 各重复一遍。三行都改完再进 1.4，不要关对话框。</li>
+  </ol>
+  <div class="box">
+    <b>注意：同一字段行有两个入口，别点错</b>
+    <a href="14.Creating-Views.html#t1-5">14 的 1.5</a> 踩过的坑：Constellation 的字段行上，<b>齿轮图标</b>打开的是通用设置（Field label、Edit mode、Helper text、Conditions 里的 Required / Disable / Visibility），<b>字段名链接</b>打开的是类型专属设置（Picklist 的 Display as、Data reference 的 Data page 之类）。Required 在<b>齿轮</b>里。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Required 的四档。</b>平台文档只说"在 Required 列表里指定"，合集里那篇 Customer Service 文档把选项列全了：<b>Never</b>（默认，不必填）、<b>Always</b>（总是必填）、<b>Custom Condition</b>（满足条件才必填，打开 Condition builder）、<b>When Rule</b>（用已有的 When 条件）。验收写 "always required"，选 <b>Always</b>，不要用 Custom Condition 写一个恒真条件。</li>
+    <li><b>它和 Visibility 是同一个区里的兄弟。</b><a href="40.Configuring-and-automating-child-Cases.html#t2-2">40 的 2.2</a> 给嵌入 View 那一行配 Visibility = Custom condition，用的就是这个 Conditions 区的第三个下拉。三个下拉的档位结构一样，只是管的事不同：Required 管"能不能空着"，Disable 管"能不能编辑"，Visibility 管"显示不显示"。</li>
+    <li><b>Required 配在这个 View 的这一行上，字段定义不变。</b><a href="42.Validating-data-against-business-logic.html#t1-3">42 的 1.3</a> 讲校验和字段是分开的，Required 也一样：12 建的 Expiration date 字段本身没有"必填"属性，是"Collect payment information 这个 View 里的 Expiration date 这一行"必填。同一个字段如果还出现在别的 View（比如某个只读的摘要页），那里不受影响。</li>
+    <li><b>Required 只在 UI 层生效。</b>官方文档 Configuring Case-wide validation 说得很直白：把字段标成必填这类 View 配置只约束 UI，如果 Case 是通过 API 或别的通道创建的，绕过了这个表单，这些校验就不执行。这正是 <a href="43.Validating-data-in-Dev-Studio.html#t1-1">43 的 1.1</a>"什么时候 App Studio 不够用"的另一个答案：要跨通道都生效，得在 Case Type → Settings → Validation 里配 Case 级的 Validate Rule。本题不要求，知道有这层就行。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Expiration date 的校验条件</h3>
+  <h4>操作步骤（官方文档 Validating input values on a form 步骤 5 到 10）</h4>
+  <ol>
+    <li>还在 <b>Configure User Action</b> 对话框里，切到 <b>Conditions</b> 标签（传统 UI 的应用里这个标签叫 Validations，'25 的 GoGoRoad 是 Constellation，叫 Conditions）。</li>
+    <li>点 <span class="kbd">Add Condition</span>，出现一条新的校验条件。</li>
+    <li><b>Message</b> 栏填校验失败时显示的文字，例如 <code>Expiration date must be in the future.</code>。文字内容自定，验收只要求"显示一条指出错误的消息"，但<b>不能空着</b>。</li>
+    <li>条件行三格：
+      <ul>
+        <li>第一格：列表里选 <b>Fields</b>，先点 <b>Payment information</b>（Embedded data 字段右侧有展开箭头），再选 <b>Expiration date</b>。</li>
+        <li>第二格（比较符）：选 <b>is before</b>。</li>
+        <li>第三格（值）：日期字段的值选择器是一个日历控件，在里面选 <b>Today</b>，不要选某个具体日期。</li>
+      </ul>
+    </li>
+    <li>点 <span class="kbd">Submit</span> 关闭对话框。</li>
+    <li>Case Type 右上角 <span class="kbd">Save</span>。<b>这一步最容易忘</b>：对话框的 Submit 只是收起对话框，Case Type 不 Save 什么都没存。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：Conditions 标签、日期比较符和 Today 的选法</b>
+    文档只写"Constellation 应用点 Conditions 标签"，没说它在对话框的哪个位置。按 '25 App Studio 的行为，Configure User Action 对话框顶部是一排标签，View 之后就是 Conditions。日期字段的比较符列表按标准行为大致有 is equal to、is not equal to、<b>is before</b>、<b>is after</b>、is on or before、is on or after、is null、is not null；值那一格对 Date 字段弹日历，日历里有 <b>Today</b> 快捷项，文档的生日例子就是"select Today from the calendar control"。如果你的实例里比较符叫 "is less than" 之类，含义相同，按"早于"选。这两处待截图核实。
+  </div>
+  <div class="box">
+    <b>常见错法：把"有效"写成了条件</b>
+    条件是"满足就报错"。写成 <b>is after Today</b>，效果是：填明年到期 → 报错，填去年到期 → 放行，和验收完全相反。填完先默念一遍："当 Expiration date 早于今天时，显示这条 Message"，读得通再 Submit。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>一条校验 = 一句 Message + 一个无效条件。</b>Message 不是可选项，是校验条件的组成部分：条件成立时用户看到的就是它。多条校验各自带自己的 Message，运行时系统评估全部条件，哪条成立显示哪条的消息。</li>
+    <li><b>校验挂在这个 View 上，不是挂在字段上。</b><a href="42.Validating-data-against-business-logic.html#t1-3">42 的 1.3</a> 的 HR App 例子（同一个起始日期字段在两个表单上校验方向相反）在这里就能体会：你配的是"Collect payment information 这个 View 提交时检查 Expiration date"，Expiration date 字段定义本身没变，别的表单再用到它不会自动带上这条校验。</li>
+    <li><b>Today 是运行时求值的相对值。</b>你不是在存一个日期常量，而是在存"当时的今天"。明年再跑这个 Case，Today 就是明年那天。这也是 <a href="42.Validating-data-against-business-logic.html#t1-2">42 的 1.2</a> 说的"和一个常量比较"里最常用的一种常量。</li>
+    <li><b>三格结构和 34 / 36 / 40 是同一个 Condition builder。</b>字段、比较符、值。36 号用它写 Process 启动条件，40 号用它写 View 的 Visibility，本题用它写"什么值无效"。挂的对象不同，用途不同，写法一样。多条件时 Add a row，行之间 and / or（文档的例子是 From 日期和 To 日期用 and 连起来）。本题一行就够。</li>
+    <li><b>41 模块在这里的位置。</b><a href="41.Creating-and-setting-application-variables.html#t1-7">41 的 1.7</a> 讲 Configuration setting 可以在 Condition builder 里当值引用。本题的值是 Today，用不上；但如果哪天需求变成"有效期至少还剩 N 个月，N 由运维配置"，值那一格引用一个 Configuration setting 就是 41 的用法。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 保存、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>确认 Case Type 右上角已经 <span class="kbd">Save</span>。</li>
+    <li>点 <span class="kbd">Preview</span> 跑一个 Case。官方文档特别提醒<b>不要用 Save and run</b>：它会反复保存 Case Type，可能覆盖别人的改动，练习实例里虽然没有别人，养成习惯。</li>
+    <li>Create Stage 里 Customer ID 选一个 <b>Standard</b> 客户，一路 Next 到 <b>Collect payment information</b> 表单。</li>
+    <li>三个字段全空，点 Submit：三个字段下都应出现必填提示，表单不放行。这是验收第一条。</li>
+    <li>随便填 Card type、Card number，Expiration date 填一个<b>过去</b>的日期（如去年任意一天），Submit：Expiration date 下出现你写的 Message，表单不放行。这是验收第二条。</li>
+    <li>把 Expiration date 改成<b>今天</b>或以后，Submit：通过，进入下一步。今天能通过说明比较符选对了 is before。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：预览时选哪个客户</b>
+    按 <a href="12.Designing-the-Data-Model.html">12</a> 录入、<a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2</a> 验证过的数据：Jane Mitchell 是 Gold，选她付款表单直接被跳过，你会以为自己配坏了；Francis James、Howard Thomas 是 Standard，选他们才会看到 Collect payment information。练习实例的客户数据和你自己搭的实例可能不同，看不到付款表单时先去 Customer 数据里核对 Coverage level，别急着改 View。
+  </div>
+  <div class="box extra">
+    <b>补充：常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+      <tr><td>填未来日期反而报错，填过去日期放行</td><td>条件写成了 is after Today。条件是"无效条件"，改成 <b>is before</b> Today。</td></tr>
+      <tr><td>填今天的日期报错</td><td>比较符选成了 is on or before 一类。判分口径是"早于今天才失败"，改成 <b>is before</b>。</td></tr>
+      <tr><td>Add Condition 后 Submit 按钮灰的 / 报缺项</td><td>Message 空着。每条校验必须带一句消息。</td></tr>
+      <tr><td>字段下拉里找不到 Expiration date</td><td>它在 <b>Payment information</b> 下面，先点容器再展开（概览"'s 数据路径"）。</td></tr>
+      <tr><td>Required 配了，预览时空着也能提交</td><td>配在了 Payment information 分组行上而不是三个子字段行上；或对话框 Save 了但 Case Type 没 <b>Save</b>；或改的是别的 View（UX 标签里同名的另一个 Form）。</td></tr>
+      <tr><td>预览时根本看不到付款表单</td><td>选的客户 Coverage level 是 Gold，36 号的 Start Process 条件把 Process 跳过了。换 Standard 客户。</td></tr>
+      <tr><td>在 Life cycle 里找不到 Enter payment information</td><td>'25 实例叫 <b>Collect payment information</b>，老笔记里的名字不同，是同一个 Process。</td></tr>
+      <tr><td>想在 Dev Studio 里找这条校验对应的 Validate Rule</td><td>App Studio 的 View 级校验条件不是独立的 Validate Rule 记录，判分看 View 配置。别去 Dev Studio 重建一遍。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 验收第一条（三个字段必填）和第二条（有效期不早于今天）分别属于 Pega 的哪种机制？各配在对话框的什么位置？</summary>
+    <div class="ans">第一条是<b>字段行为</b>（field behavior），配在字段行 Configure（齿轮）对话框的 <b>Conditions 区 → Required = Always</b>，三个字段各配一次；第二条是<b>业务逻辑校验</b>（validation condition），配在 Configure User Action 对话框的 <b>Conditions 标签 → Add Condition</b>，一条 Message + 一条无效条件。</div></details>
+  <details class="quiz"><summary>Q2. 校验条件应该写 "Expiration date is before Today" 还是 "is after Today"？为什么？</summary>
+    <div class="ans"><b>is before Today</b>。App Studio 的校验条件定义的是"<b>什么值算无效</b>"，条件成立就报错。有效期早于今天是无效的情形，所以条件写 is before。写成 is after 会把所有合法日期都判为无效。</div></details>
+  <details class="quiz"><summary>Q3. 今天到期的卡应该通过还是被拒？这决定比较符怎么选？</summary>
+    <div class="ans">应该<b>通过</b>。验收原文是 "before the time period of the current day" 才失败，所以用严格的 <b>is before</b>，不要用 is on or before 把今天也算进去。</div></details>
+  <details class="quiz"><summary>Q4. 这个 Challenge 为什么完全不需要 43 模块讲的 Validate Rule？</summary>
+    <div class="ans">因为要做的是"<b>字段和一个常量（Today）比较</b>"，这是 42 的 1.2 说的 App Studio 就能配的简单业务逻辑校验。43 的 Validate Rule 用在三种 App Studio 做不了的场景：格式校验（Edit Validate）、按条件切换校验集（Input 限定）、复杂函数比较（Validation Function）。本题一个都不沾，而且验收点明确在 View 的配置里。</div></details>
+  <details class="quiz"><summary>Q5. 把 Expiration date 设成 Required 之后，如果同一个字段还出现在别的 View 里，那里也会变成必填吗？</summary>
+    <div class="ans"><b>不会</b>。Required 和校验条件一样，都配在"这个 View 里的这一行"上，字段定义本身没变（42 的 1.3：校验和字段是分开的）。而且 Required 只在 UI 层生效，通过 API 创建的 Case 不受它约束；要跨通道生效得用 Case Type → Settings → Validation 的 Case 级 Validate Rule。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Required · Always / Never / Custom Condition / When Rule</td><td>必填 · 四档</td><td>字段行 Configure 对话框 Conditions 区的第一个下拉。本题选 Always。</td></tr>
+    <tr><td>Field behavior（Required / Disable / Visibility）</td><td>字段行为</td><td>View 里一行字段的三个显示设置，和业务逻辑校验不是一层。</td></tr>
+    <tr><td>Validation condition</td><td>校验条件</td><td>Configure User Action 对话框 Conditions 标签里的一条：Message + 无效条件。</td></tr>
+    <tr><td>Message</td><td>错误信息</td><td>校验条件成立时字段下显示的文字，每条条件必带。</td></tr>
+    <tr><td>Validation on a form</td><td>表单提交时校验</td><td>本题用的触发时机；另一种是 Stage 入口校验（42 的 1.5）。</td></tr>
+    <tr><td>is before / is after · Today</td><td>早于 / 晚于 · 今天</td><td>日期字段的比较符；Today 是运行时求值的相对值，从日历控件里选。</td></tr>
+    <tr><td>Configure view → Configure User Action</td><td>配置视图 → 用户操作配置对话框</td><td>Step 面板上的按钮和它打开的对话框；View 标签放字段，Conditions 标签放校验。</td></tr>
+    <tr><td>Configure（齿轮）vs 字段名链接</td><td>通用设置 vs 类型专属设置</td><td>同一字段行的两个入口，Required 在齿轮里。</td></tr>
+    <tr><td>Embedded data · Payment information</td><td>内嵌数据</td><td>三个信用卡字段的容器，选字段时先点它再展开。</td></tr>
+    <tr><td>Validate Rule / Case-wide validation</td><td>校验规则 / Case 级校验</td><td>43 的 Dev Studio 内容，以及 Case Type → Settings → Validation。本题不用，但跨通道校验要靠它。</td></tr>
+    <tr><td>Constellation vs traditional UI</td><td>新 UI 架构 vs 传统 UI</td><td>官方文档两个分支：校验标签在 Constellation 叫 Conditions，传统 UI 叫 Validations。'25 GoGoRoad 是 Constellation。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Required vs 校验条件</h4>
+      <p>Required 回答"填了没有"，是字段行的显示设置，系统消息；校验条件回答"填的值合不合理"，是 View 级的业务逻辑，消息由你写。本题两条验收一人一个，配在同一个对话框的不同位置。</p>
+    </div>
+    <div class="card">
+      <h4>无效条件 vs 有效条件</h4>
+      <p>App Studio 的校验条件写的是<b>成立就报错</b>的那一边。"有效期必须在未来"要写成 is before Today，不是 is after Today。文档的生日例子恰好方向相反，别照抄。</p>
+    </div>
+    <div class="card">
+      <h4>View 级校验 vs Stage 校验 vs Case 级校验</h4>
+      <p>View 级（本题）：提交表单时触发，配在 Step 的 Configure User Action 里。Stage 校验（42 的 1.5）：进 Stage 前触发。Case 级（Settings → Validation）：Case 创建 / 保存时触发，跨通道生效，要进 Dev Studio 写 Validate Rule。</p>
+    </div>
+    <div class="card">
+      <h4>Today 常量 vs 具体日期</h4>
+      <p>值那一格选 Today，存的是"运行时的今天"；手填 2026-09-23 存的是一个死日期，明天就错了。凡是"不能早于今天 / 不能晚于今天"的需求，值都选 Today。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>Required 核对</h3>
+  <ul>
+    <li>☐ 打开的是 Create Stage → Process <b>Collect payment information</b> → Step <b>Collect payment information</b> 的 View，从 Life cycle 进。</li>
+    <li>☐ <b>Card type</b> 行：Configure（齿轮）→ Conditions → Required = <b>Always</b>。</li>
+    <li>☐ <b>Card number</b> 行：同上。</li>
+    <li>☐ <b>Expiration date</b> 行：同上。</li>
+    <li>☐ 三处都点了对话框的 Save，且没有把 Required 配在 Payment information 分组行上。</li>
+  </ul>
+  <h3>校验条件核对</h3>
+  <ul>
+    <li>☐ Configure User Action 对话框 → <b>Conditions</b> 标签里有一条条件。</li>
+    <li>☐ <b>Message</b> 非空，内容能让用户看懂是有效期的问题。</li>
+    <li>☐ 字段是 <b>Payment information › Expiration date</b>，不是别的日期字段。</li>
+    <li>☐ 比较符是 <b>is before</b>，值是 <b>Today</b>。</li>
+  </ul>
+  <h3>保存与预览</h3>
+  <ul>
+    <li>☐ Case Type 右上角 <b>Save</b> 过。</li>
+    <li>☐ Preview 用 Standard 客户跑到付款表单：三空提交被拦；过去日期被拦并显示你的 Message；今天或以后放行。</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    本题不需要你输入任何被判分的名称，字段、View、Process 都是现成的。唯一自己写的是 Message，内容自由。真正的"陷阱"是方向：<b>is before</b>，不是 is after；<b>Today</b>，不是某个具体日期。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="43.Validating-data-in-Dev-Studio.html">43. Module "Validating data in Dev Studio"</a>。本页 1.1 末尾那四条"为什么不用 Validate Rule"就是对着它的 1.3 / 1.5 / 1.6 逐条排除的。</li>
+    <li><b>路线上的下一项</b>：<a href="45.Application-data-manipulation.html">45. Module "Application data manipulation"</a>，接着 <a href="46.Application-data-manipulation-in-Dev-Studio.html">46. Module "Application data manipulation in Dev Studio"</a>、<a href="47.Using-Data-Transforms.html">47. Challenge "Using Data Transforms"</a>。从校验转向数据操作（Data Transform）。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="42.Validating-data-against-business-logic.html">42. Validating data against business logic</a>（本题的全部概念来源：1.1 两层、1.2 无效条件、1.3 挂在表单上、1.4 Validation on a form；它的 1.2 紫色框已按本次抓到的文档改成黄色更正框），
+      <a href="43.Validating-data-in-Dev-Studio.html">43. Validating data in Dev Studio</a>（本题不用的那一层，但"UI 校验 API 绕得过"这一点把 43 的存在理由说透了），
+      <a href="41.Creating-and-setting-application-variables.html#t1-7">41 的 1.7</a>（Condition builder 里引用 Configuration setting，本题值是 Today 用不上，1.4 末尾给了一个会用上的变体需求），
+      <a href="14.Creating-Views.html#t1-5">14 的 1.5</a>（字段行的齿轮 vs 字段名链接两个入口）、
+      <a href="12.Designing-the-Data-Model.html#t1-5">12 的 1.5 / 1.7</a>（Payment information 对象和 Embedded data 字段，本页 's 路径的来源）、
+      <a href="36.Using-Conditions-and-optional-Actions.html#t2-2">36 的 2.2</a>（这个 Process 的 Start Process 条件，预览时选客户的依据）、
+      <a href="40.Configuring-and-automating-child-Cases.html#t2-2">40 的 2.2</a>（同一个 Conditions 区里的 Visibility，和本题的 Required 是兄弟）。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="54.Configuring-UI-elements.html#t2-5">54. Configuring UI elements 的 2.5 / 2.6</a>（Required 的四个选项和三个属性的默认值对照，本题 1.3 的 Required = Always 是其中一行）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述两句话：<b>必填 → 三个字段行各自的齿轮，Conditions 区 Required = Always；有效期 → 同一对话框的 Conditions 标签 Add Condition，Message 一句，Payment information › Expiration date is before Today</b>。再补一句为什么不去 Dev Studio：字段和常量比大小，App Studio 够用；要格式、要按条件切换、要跨通道，才轮到 43。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Validating data」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

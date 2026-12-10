@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adding optional Actions to a workflow</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Adding optional Actions to a workflow</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="35.Adding-optional-Actions-to-a-workflow.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Optional Actions</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 什么是 Optional Action</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 两种形式：Action 还是 Process</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Case-wide 还是 Stage-only</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 运行时：Actions 菜单与 Promoted Action</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Adding optional Actions to a workflow</h1>
+  <div class="cn">给工作流添加可选动作 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="30.Automating-workflow-decisions.html#t1-7">30 模块 1.7</a>把 Flow Action 分成两种：Connector Action（用完 Case 前进）和 Local Action（用完 Case 原地不动）。本模块讲的<b>Optional Action（可选动作）</b>，正是 Local Action 在 App Studio 里的说法：给用户一个"随时可以用、用了也不影响主流程"的按钮，比如改联系方式、取消订单、转派给同事。它不是必须发生的一步，用户想用才用。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说出 Optional Action 在 Case 工作流里的作用。</li>
+    <li>给工作流添加一个 Optional Action。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/adding-optional-actions-workflow/v8/in/96211" target="_blank">Module: Adding optional Actions to a workflow (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Optional Actions</td><td><a href="https://academy.pega.com/topic/optional-actions/v6/in/96211/66966" target="_blank">Topic: Optional Actions (v6)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Optional Actions / Case-wide and Stage-only Actions / Optional Actions at runtime</span></td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>原页面用网购 Case 举例：<b>Cancel Order</b> 是一个多步的 Optional <b>Process</b>，只在 Confirm Billing Details 这个 Stage 里才能用（Stage-only）；一旦下单发货，取消入口就消失。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">Shopping</div><div class="who">Stage · 没有取消入口</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Confirm Billing Details</div><div class="who">Stage · Cancel Order 可用</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Complete Order</div><div class="who">Stage · 已发货，取消入口消失</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#c2255c">红：Optional Action/Process 在这个 Stage 里可用</span>
+    <span style="--c:#868e96">灰：这个 Stage 里没有配这个 Optional Action</span>
+  </div>
+
+  <div class="box tip">
+    <b>接上 30 模块的预告</b>
+    <a href="30.Automating-workflow-decisions.html#t1-7">30 模块 1.7</a>说过 Local Action 配在 Assignment 形状的属性面板里，"用完 Case 不前进"。本模块的 Optional Action 就是同一个机制在 App Studio 里的呈现方式，只是配置入口换成了 Case Life Cycle 右上角的 <b>Optional Actions</b> 按钮，覆盖范围也从"某一个 Assignment"扩大到"整个 Case 或某个 Stage"。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    原页面用"点击 + 图标"的交互图讲解 Update customer info 和 Cancel Order 两个示例的具体配置，文字部分只给了场景描述。本页最初有 1 处紫色补充（1.1 Optional Actions 面板的布局），2026-09-22 生成 <a href="36.Using-Conditions-and-optional-Actions.html">36 Challenge</a> 时按两篇官方文档核实并改成黄色框。现在本页没有紫色补充框。一处在线小测（Check your knowledge）已用本页自测题替代。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Optional Actions <span class="en">可选动作</span></h2>
+  <p class="meta">对应 Topic: Optional Actions（10 min）</p>
+
+  <h3 id="t1-1">1.1 什么是 Optional Action</h3>
+  <p>Case 沿着 Life Cycle 往前走的过程中，具体要做哪些 Task 往往取决于当下的情况。<b>Optional Action（可选动作）</b>就是让用户在 Case 处理过程中<b>自主选择要不要做</b>的动作——它不在主流程的必经路径上，做不做都不影响 Case 继续往前走。</p>
+  <p>原页面的例子：客户打电话报车险出险，顺口提到自己换了新手机号，客服代表用一个 Optional Action 顺手更新客户联系方式——这一步和"报出险"这条主线完全无关，是不是要做取决于客户有没有提。</p>
+  <p>Pega Platform 自带一些通用的 Optional Action，例如可以在 Case 处理的任何时候调用的 <b>Change Stage</b>，用来手动把 Case 转到 Life Cycle 里的另一个 Stage。</p>
+  <div class="box">
+    <b>2026-09-22 按官方文档核实：Optional Actions 面板的布局</b>
+    本框原为紫色补充，写成"按内置 / 自定义分组"，不准确。官方文档 <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-optional-actions-cases.html" target="_blank">Adding optional Actions to Cases</a> 与 <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-optional-actions-stages.html" target="_blank">Adding optional Actions to Stages</a> 的写法：Case Type 的 <b>Workflow</b> 标签上点 <b>Optional Actions</b>，面板分 <b>Case-wide Actions</b> 和 <b>Stage-only Actions</b> 两区（后者按 Stage 分组），每区有一个 <b>Action</b> 按钮。菜单四项：<b>Collect information</b>（新建一个 Assignment）、<b>Process</b>（新建 Process 再加 Step）、<b>Multi-step Form</b>（新建多步表单）、<b>More</b>（从应用里已有的 User Action 等里挑一条）。挂上去后属性面板的 <b>Visible</b> 决定它何时显示。运行时它们出现在 Case 页头的 Actions 菜单里。实操见 <a href="36.Using-Conditions-and-optional-Actions.html#t1-2">36 Challenge 的 1.2</a>。
+  </div>
+
+  <h3 id="t1-2">1.2 两种形式：Action 还是 Process</h3>
+  <p>配置 Optional Action 时要先判断：这件事一步能做完，还是要走几步？</p>
+  <ul>
+    <li><b>Optional Action</b>：只需要<b>一个 Step</b> 就能完成，例如在单张表单上改一下客户联系方式。</li>
+    <li><b>Optional Process</b>：需要<b>一系列 Step</b> 才能完成，例如取消订单要先确认、再退款、再更新库存，这种多步流程要配成 Optional Process。</li>
+  </ul>
+  <p>原页面两个例子分别对应这两种形式：贷款申请里的 <b>Update customer info</b>（改一下号码，一步搞定）配成 Optional Action；网购 Case 里的 <b>Cancel Order</b>（涉及多个 Step）配成 Optional Process。</p>
+  <div class="box tip">
+    <b>和 27 模块的衔接</b>
+    Optional Action 底层也是 <a href="27.Creating-a-Rule.html#t1-4">27 模块 1.4</a> 提到的 User Action (Flow action) 这条 Rule；Optional Process 底层则是一条独立的 Flow Rule（<a href="27.Creating-a-Rule.html#t1-3">27 的 1.3</a>）。区别只是"挂在哪、什么时候能被用户主动调用"。
+  </div>
+
+  <h3 id="t1-3">1.3 Case-wide 还是 Stage-only</h3>
+  <p>添加 Optional Action 时还要决定它的<b>作用范围</b>：</p>
+  <ul>
+    <li><b>Case-wide Action</b>：在 Case 处理期间<b>任何时候</b>都能用，不限定哪个 Stage。Pega Platform 内置的 Edit details、Change Stage 就是 Case-wide。</li>
+    <li><b>Stage-only Action</b>：只在<b>某一个特定 Stage</b> 里才能用，出了那个 Stage 就看不到这个入口了。</li>
+  </ul>
+  <p><b>Stage-only 例子</b>：网购 Case 的 <b>Cancel Order</b> 只能从 <b>Confirm Billing Details</b> Stage 发起。Shopping Stage 里还没有订单可取消，所以不适用；Complete Order Stage 里订单已经发货，线上也不能再取消，所以也不适用——只有 Confirm Billing Details 这一段窗口期合适。</p>
+  <p><b>Case-wide 例子</b>：贷款申请 Case 的 <b>Update Contact</b> 配成从 Life Cycle 任何位置都能发起，方便客服代表随时帮客户改联系方式。</p>
+
+  <h3 id="t1-4">1.4 运行时：Actions 菜单与 Promoted Action</h3>
+  <p>运行时，用户从 Case 页面的<b>Actions 菜单</b>里找到并调用这些 Optional Action。</p>
+  <p>系统还会把<b>某一个</b>可选动作<b>提升（Promote）</b>为 Case 摘要面板上的一个按钮，让它更显眼，不用打开菜单就能点到。规则是：</p>
+  <ul>
+    <li>优先选<b>当前 Stage 里第一个 Stage-wide Action</b>（除了 Edit details 之外的第一个）。</li>
+    <li>如果这个 Stage 没有 Stage-wide Action，就选<b>第一个 Case-wide Action</b>。</li>
+    <li>只有<b>user Action</b> 能被提升；<b>Optional Process 不能</b>被提升为按钮。</li>
+  </ul>
+  <div class="box">
+    <b>理解重点</b>
+    Promoted Action 只是"把菜单里已有的某一项复制一份显眼的按钮"，不是新增功能。判断哪一个会被提升，先看当前 Stage 有没有 Stage-wide 的、非 Edit details 的 Action；有就提升它，没有才轮到 Case-wide 的第一个。多步的 Optional Process 无论排第几都不会被选中。
+  </div>
+  <div class="box tip">
+    <b>和 13 / 15 模块的衔接</b>
+    <a href="13.Application-user-interface-design.html#t1-7">13 模块</a>提到过 Promoted Action 提升的就是 Case-wide Action——现在知道了完整规则：先找 Stage-wide，没有才轮到 Case-wide。<a href="15.User-guidance.html">15 模块</a>提到的"用户手动改状态的入口"，也是通过一个 Optional Action（如 Change Stage）触发的。
+  </div>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. Optional Action 和主流程里必须完成的 Step 有什么区别？</summary>
+    <div class="ans">Optional Action 是否发生由用户自主决定，做不做都不影响 Case 沿主流程继续前进；主流程里的 Step 是必经路径，必须完成才能推进 Case。</div></details>
+  <details class="quiz"><summary>Q2. 一件事需要好几个 Step 才能做完，应该配成 Optional Action 还是 Optional Process？</summary>
+    <div class="ans">Optional <b>Process</b>。Optional Action 只适合一步就能完成的事；多步的要配成 Optional Process。</div></details>
+  <details class="quiz"><summary>Q3. Cancel Order 只能从 Confirm Billing Details Stage 发起，这属于 Case-wide 还是 Stage-only？为什么 Shopping Stage 不适用？</summary>
+    <div class="ans"><b>Stage-only</b>。Shopping Stage 里客户还没下单，没有订单可以取消，所以这个 Stage 不配这个 Optional Action。</div></details>
+  <details class="quiz"><summary>Q4. 运行时，用户从哪里找到并调用一个 Optional Action？</summary>
+    <div class="ans">Case 页面的 <b>Actions 菜单</b>。系统还会把符合规则的某一个提升为 Case 摘要面板上的按钮。</div></details>
+  <details class="quiz"><summary>Q5. 某个 Stage 里没有 Stage-wide Action，系统会把哪个提升为 Case 摘要面板的按钮？Optional Process 有可能被提升吗？</summary>
+    <div class="ans">没有 Stage-wide Action 时，系统选<b>第一个 Case-wide Action</b>提升。<b>Optional Process 不会</b>被提升，系统只支持提升 user Action。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Optional Action</td><td>可选动作</td><td>用户可自主选择要不要做的一步，不影响主流程；Local Action 在 App Studio 里的说法。</td></tr>
+    <tr><td>Optional Process</td><td>可选流程</td><td>需要多个 Step 才能完成的可选动作。</td></tr>
+    <tr><td>Case-wide Action</td><td>整案可用动作</td><td>Case 处理期间任何时候都能用，不限 Stage。</td></tr>
+    <tr><td>Stage-only Action</td><td>限定 Stage 的动作</td><td>只在配置的那一个 Stage 里能用。</td></tr>
+    <tr><td>Edit details / Change Stage</td><td>编辑详情 / 更改阶段</td><td>Pega Platform 内置的两个 Case-wide Action。</td></tr>
+    <tr><td>Actions 菜单</td><td>动作菜单</td><td>运行时调用 Optional Action 的入口。</td></tr>
+    <tr><td>Promoted Action</td><td>被提升的动作</td><td>系统按规则选出的一个 Optional Action，显示为 Case 摘要面板上的按钮。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的三组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Optional Action vs Optional Process</h4>
+      <p>都是"用户自愿做的事"，区别只在步数：一步用 Optional Action，多步用 Optional Process。Promoted Action 规则里只有前者能被提升为按钮。</p>
+    </div>
+    <div class="card">
+      <h4>Case-wide vs Stage-only</h4>
+      <p>决定的是<b>作用范围</b>，不是步数。Case-wide 从头到尾都能用；Stage-only 只在配置的那一个 Stage 窗口期内可见。同一件事（如取消订单）该选哪个取决于业务上"这件事在哪些阶段还有意义"。</p>
+    </div>
+    <div class="card">
+      <h4>本模块的 Optional Action vs <a href="30.Automating-workflow-decisions.html#t1-7">30 模块</a>的 Local Action</h4>
+      <p>是同一个底层机制的两种叫法：<b>Local Action</b> 是 Process Modeler / Dev Studio 视角下 Flow Action 的一种（配在 Assignment 形状上，用完不前进）；<b>Optional Action</b> 是 App Studio 视角下的说法，覆盖范围扩大到整个 Case 或某个 Stage，配置入口也换成 Case Life Cycle 右上角的按钮。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>酒店预订 Case</b>，Life Cycle 分 Booking、Check-in Pending、Stay Complete 三个 Stage。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 客人可以在 Booking 和 Check-in Pending 两个 Stage 里随时"修改入住人数"，一步填表就能改完。应该配成什么？</summary>
+    <div class="ans"><b>Optional Action</b>（一步完成）。作用范围不是全 Case，也不是单一 Stage，而是两个特定 Stage——这种情况实务上通常配成两个 Stage-only Action，分别挂在 Booking 和 Check-in Pending 上，因为标准的 Stage-only 只能选一个 Stage。</div></details>
+  <details class="quiz"><summary>2. "取消预订"需要先核实退款政策、再计算退款金额、再发起退款，一共三步，且只能在 Check-in Pending 之前发起。应该配成什么？</summary>
+    <div class="ans"><b>Optional Process</b>（多步）+ <b>Stage-only</b>（限定在 Booking 这个窗口期内可用）。</div></details>
+  <details class="quiz"><summary>3. "查看常见问题"这个入口客人在预订全程任何阶段都可能想用，一步跳转到帮助页面即可。应该配成什么？</summary>
+    <div class="ans"><b>Optional Action</b> + <b>Case-wide</b>（一步完成，且不限定某个 Stage）。</div></details>
+  <details class="quiz"><summary>4. Check-in Pending Stage 里配了一个 Stage-wide Action "确认到店时间"，且没有配 Edit details 之外的其他 Stage-wide Action。这个 Stage 的摘要面板按钮会提升哪一个？</summary>
+    <div class="ans">提升<b>"确认到店时间"</b>——它是当前 Stage 里除 Edit details 外的第一个 Stage-wide Action，规则上优先于任何 Case-wide Action。</div></details>
+  <details class="quiz"><summary>5. Stay Complete Stage 里没有配置任何 Stage-wide Action。这个 Stage 的摘要面板按钮会提升哪一个？</summary>
+    <div class="ans">提升<b>第一个 Case-wide Action</b>（例如 Edit details 之外最先配置的那个 Case-wide Action；如果只有 Edit details，则退回显示 Edit details）。</div></details>
+  <details class="quiz"><summary>6. 判断题：多步的"取消预订"Optional Process 只要配得足够靠前，也可能被提升为摘要面板上的按钮。</summary>
+    <div class="ans"><b>错</b>。Promoted Action 规则只支持提升 <b>user Action</b>，Optional Process 无论排在第几位都不会被提升。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="34.Skipping-a-Process-or-a-Stage.html">34. Module "Skipping a Process or a Stage"</a>。34 讲"要不要执行"的条件跳过，本模块讲"要不要额外做"的可选动作，都是不改变主流程画法、只在配置面板上加逻辑的技巧。</li>
+    <li><b>路线上的下一项</b>：<a href="36.Using-Conditions-and-optional-Actions.html">36. Challenge "Using Conditions and optional Actions"</a>（2 Tasks，1 h），把本模块和 34 模块放到同一个练习场景里综合考；那页 Task 1 是本页 1.2 / 1.3 / 1.4 的实操（预配置的 Cancel request 挂成 Case-wide Optional Process）。</li>
+    <li><b>本模块页面推荐的 Challenge</b>：Adding optional Actions to a workflow v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>推荐 Challenge 名字和路线表不一致</b>
+        路线页上本模块标注的配套 Challenge 是"Adding optional Actions to a workflow"，但 System Architect v8 路线表第 36 项是"Using Conditions and optional Actions"（合并了本模块与 34 模块的知识点）。以路线表链接为准。
+      </div>
+    </li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="30.Automating-workflow-decisions.html#t1-7">30 模块 1.7</a>（Connector Action vs Local Action，本模块的底层机制）、
+      <a href="13.Application-user-interface-design.html#t1-7">13 模块</a>与<a href="14.Creating-Views.html">14. Creating Views</a>（Promoted Action 提升 Case-wide Action 的实例截图）、
+      <a href="15.User-guidance.html">15. User guidance</a>（Change Stage 这个内置 Optional Action 的另一处出场）、
+      <a href="27.Creating-a-Rule.html#t1-4">27 模块 1.4</a>（User Action (Flow action) 这条 Rule 类型）。</li>
+    <li><b>后续会深入的模块</b>：<a href="34.Skipping-a-Process-or-a-Stage.html">34. Skipping a Process or a Stage</a>（同批条件逻辑，见上一项）、<a href="37.Identifying-duplicate-Cases.html">37. Identifying duplicate Cases</a>（路线上紧接着的下一组，转向 Case 与 Case 之间的关系）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    记住判断顺序：先看<b>一步还是多步</b>（Action / Process），再看<b>整案还是限定 Stage</b>（Case-wide / Stage-only）。Promoted Action 的规则背下来："先找当前 Stage 的 Stage-wide，没有才轮到 Case-wide，Process 永远不会被提升"。
+    <br>动手：接着 <a href="05.Building-a-Case-Life-Cycle.html">05 模块</a>搭的 Case Life Cycle，打开 Workflow 标签右上角的 Optional Actions 面板，加一个一步完成的 Case-wide Action（比如"添加备注"），保存后在 Actions 菜单里找到它，体会一下"用了但 Case 没往前走"的感觉。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Adding optional Actions to a workflow」模块 (v8) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

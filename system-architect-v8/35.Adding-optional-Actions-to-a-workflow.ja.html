@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adding optional Actions to a workflow</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Adding optional Actions to a workflow</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="35.Adding-optional-Actions-to-a-workflow.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Optional Actions</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Optional Action とは</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 2 つの形：Action か Process か</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Case-wide か Stage-only か</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 実行時：Actions メニューと Promoted Action</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Adding optional Actions to a workflow</h1>
+  <div class="cn">ワークフローに任意のアクションを加える —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="30.Automating-workflow-decisions.ja.html#t1-7">30 モジュールの 1.7</a> では Flow Action を 2 種類に分けました：Connector Action（使い終わるとケースが進む）と Local Action（使い終わってもケースはその場にとどまる）。このモジュールで扱う <b>Optional Action（任意のアクション）</b>は、まさに Local Action の App Studio での呼び方です：ユーザーに「いつでも使えて、使っても主なフローに影響しない」ボタンを 1 つ渡すもので、例えば連絡先の変更、注文の取り消し、同僚への担当替えなどです。必ず起きる 1 ステップではなく、ユーザーが使いたいときだけ使います。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>ケースのワークフローでの Optional Action の働きを説明できる。</li>
+    <li>ワークフローに Optional Action を 1 つ加えられる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/adding-optional-actions-workflow/v8/in/96211" target="_blank">Module: Adding optional Actions to a workflow (v8)</a></td><td>—</td></tr>
+    <tr><td>1. Optional Actions</td><td><a href="https://academy.pega.com/topic/optional-actions/v6/in/96211/66966" target="_blank">Topic: Optional Actions (v6)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Optional Actions / Case-wide and Stage-only Actions / Optional Actions at runtime</span></td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える</h3>
+  <p>原ページはネット通販のケースを例にしています：<b>Cancel Order</b> は何ステップもある Optional <b>Process</b> で、Confirm Billing Details のステージの中でだけ使えます（Stage-only）。注文して発送されると、取り消しの入口は消えます。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">Shopping</div><div class="who">Stage · 取り消しの入口はない</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Confirm Billing Details</div><div class="who">Stage · Cancel Order が使える</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Complete Order</div><div class="who">Stage · 発送済みで、取り消しの入口は消える</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#c2255c">赤：Optional Action/Process がこのステージで使える</span>
+    <span style="--c:#868e96">灰：このステージにはこの Optional Action が設定されていない</span>
+  </div>
+
+  <div class="box tip">
+    <b>30 モジュールの予告の続き</b>
+    <a href="30.Automating-workflow-decisions.ja.html#t1-7">30 モジュールの 1.7</a> では、Local Action はアサインメントのシェイプのプロパティのパネルで設定し、「使い終わってもケースは進まない」と述べました。このモジュールの Optional Action は同じ仕組みの App Studio での見せ方で、設定の入口がケースライフサイクルの右上の <b>Optional Actions</b> ボタンに変わり、及ぶ範囲も「ある 1 つのアサインメント」から「ケース全体、またはあるステージ」に広がっただけです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページは「+ アイコンをクリックする」インタラクティブな図で Update customer info と Cancel Order の 2 つの例の具体的な設定を説明しており、文章の部分は場面の説明だけです。このページには最初 1 か所の紫の補足（1.1 Optional Actions のパネルの配置）がありましたが、2026-09-22 に <a href="36.Using-Conditions-and-optional-Actions.ja.html">36 Challenge</a> を作ったときに 2 本の公式ドキュメントで確かめ、黄色の枠に改めました。今このページに紫の補足の枠はありません。1 つのオンラインの小テスト（Check your knowledge）は、このページの確認テストで置き換えています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Optional Actions <span class="en">任意のアクション</span></h2>
+  <p class="meta">Topic: Optional Actions に対応（10 min）</p>
+
+  <h3 id="t1-1">1.1 Optional Action とは</h3>
+  <p>ケースがライフサイクルに沿って進む間、具体的にどのタスクを行うかは、そのときの状況しだいであることがよくあります。<b>Optional Action（任意のアクション）</b>は、ユーザーがケースの処理の途中で<b>やるかどうかを自分で選べる</b>アクションです。主なフローの必ず通る道筋にはなく、やってもやらなくてもケースが先へ進むことには影響しません。</p>
+  <p>原ページの例：顧客が電話で自動車保険の事故を届け出たとき、ついでに新しい携帯番号に変えたと話したので、カスタマーサービスの担当者が Optional Action で顧客の連絡先をついでに更新する。この一手は「事故の届け出」という主な流れとはまったく関係がなく、やるかどうかは顧客がその話をしたかどうかで決まります。</p>
+  <p>Pega Platform にはいくつかの汎用の Optional Action が組み込まれています。例えば、ケースの処理のいつでも呼び出せる <b>Change Stage</b> は、ケースをライフサイクルの別のステージへ手で移すために使います。</p>
+  <div class="box">
+    <b>2026-09-22 公式ドキュメントにより確認：Optional Actions のパネルの配置</b>
+    この枠はもとは紫の補足で、「組み込み / カスタムでグループ分け」と書いていましたが、正確ではありませんでした。公式ドキュメント <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-optional-actions-cases.html" target="_blank">Adding optional Actions to Cases</a> と <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-optional-actions-stages.html" target="_blank">Adding optional Actions to Stages</a> の書き方：ケースタイプの <b>Workflow</b> タブで <b>Optional Actions</b> をクリックすると、パネルは <b>Case-wide Actions</b> と <b>Stage-only Actions</b> の 2 つの区画に分かれ（後者はステージごとにグループ分け）、どちらの区画にも <b>Action</b> ボタンが 1 つあります。メニューは 4 項目です：<b>Collect information</b>（アサインメントを 1 つ新しく作る）、<b>Process</b>（プロセスを新しく作ってステップを加える）、<b>Multi-step Form</b>（複数ステップのフォームを新しく作る）、<b>More</b>（アプリケーションにすでにある User Action などから選ぶ）。付けた後は、プロパティのパネルの <b>Visible</b> がいつ表示するかを決めます。実行時には、ケースのページの見出しの Actions メニューに出ます。実際の操作は <a href="36.Using-Conditions-and-optional-Actions.ja.html#t1-2">36 Challenge の 1.2</a> を参照してください。
+  </div>
+
+  <h3 id="t1-2">1.2 2 つの形：Action か Process か</h3>
+  <p>Optional Action を設定するときは、まず判断します：その仕事は 1 ステップで終わるのか、何ステップも必要なのか？</p>
+  <ul>
+    <li><b>Optional Action</b>：<b>1 つのステップ</b>で終えられるもの。例えば 1 枚のフォームで顧客の連絡先を少し変える。</li>
+    <li><b>Optional Process</b>：<b>一連のステップ</b>が必要なもの。例えば注文の取り消しは、まず確認し、次に返金し、さらに在庫を更新する必要があり、こうした何ステップものフローは Optional Process として設定します。</li>
+  </ul>
+  <p>原ページの 2 つの例はこの 2 つの形にそれぞれ当たります：ローンの申し込みの <b>Update customer info</b>（番号を少し変える、1 ステップで済む）は Optional Action に、ネット通販のケースの <b>Cancel Order</b>（いくつものステップがある）は Optional Process に設定します。</p>
+  <div class="box tip">
+    <b>27 モジュールとのつながり</b>
+    Optional Action の裏も、<a href="27.Creating-a-Rule.ja.html#t1-4">27 モジュールの 1.4</a> で触れた User Action (Flow action) という Rule です。Optional Process の裏は、独立した Flow Rule（<a href="27.Creating-a-Rule.ja.html#t1-3">27 の 1.3</a>）です。違いは「どこに付けるか、いつユーザーが自分から呼び出せるか」だけです。
+  </div>
+
+  <h3 id="t1-3">1.3 Case-wide か Stage-only か</h3>
+  <p>Optional Action を加えるときは、その<b>及ぶ範囲</b>も決める必要があります：</p>
+  <ul>
+    <li><b>Case-wide Action</b>：ケースの処理の間<b>いつでも</b>使え、どのステージかに限られない。Pega Platform に組み込まれた Edit details、Change Stage は Case-wide です。</li>
+    <li><b>Stage-only Action</b>：<b>ある特定のステージ</b>の中でだけ使え、そのステージを出るとこの入口は見えなくなる。</li>
+  </ul>
+  <p><b>Stage-only の例</b>：ネット通販のケースの <b>Cancel Order</b> は、<b>Confirm Billing Details</b> のステージからしか始められません。Shopping のステージにはまだ取り消す注文がないので当てはまらず、Complete Order のステージでは注文がすでに発送されていてオンラインではもう取り消せないので、こちらも当てはまりません。Confirm Billing Details というこの期間だけがちょうどよいのです。</p>
+  <p><b>Case-wide の例</b>：ローンの申し込みのケースの <b>Update Contact</b> は、ライフサイクルのどの位置からでも始められるように設定され、カスタマーサービスの担当者がいつでも顧客の連絡先を変えられるようにしています。</p>
+
+  <h3 id="t1-4">1.4 実行時：Actions メニューと Promoted Action</h3>
+  <p>実行時、ユーザーはケースのページの <b>Actions メニュー</b>からこれらの Optional Action を見つけて呼び出します。</p>
+  <p>システムはさらに、任意のアクションの<b>どれか 1 つ</b>をケースの概要のパネルのボタンに<b>昇格（Promote）</b>させ、メニューを開かなくてもクリックできるよう目立たせます。決まりは次のとおりです：</p>
+  <ul>
+    <li><b>今のステージの最初の Stage-wide Action</b>（Edit details を除いた最初のもの）を優先して選ぶ。</li>
+    <li>そのステージに Stage-wide Action がなければ、<b>最初の Case-wide Action</b> を選ぶ。</li>
+    <li>昇格できるのは <b>user Action</b> だけで、<b>Optional Process は</b>ボタンに昇格<b>できない</b>。</li>
+  </ul>
+  <div class="box">
+    <b>理解のポイント</b>
+    Promoted Action は「メニューにすでにあるある 1 項目を、目立つボタンとしてもう 1 つ写す」だけで、新しい機能が増えるわけではありません。どれが昇格するかを判断するには、まず今のステージに Stage-wide で Edit details 以外の Action があるかを見ます。あればそれを昇格させ、なければ Case-wide の最初のものの番になります。何ステップもある Optional Process は、何番目にあっても選ばれません。
+  </div>
+  <div class="box tip">
+    <b>13 / 15 モジュールとのつながり</b>
+    <a href="13.Application-user-interface-design.ja.html#t1-7">13 モジュール</a>では、Promoted Action が昇格させるのは Case-wide Action だと触れました。今は決まりの全体がわかりました：まず Stage-wide を探し、なければ Case-wide の番になります。<a href="15.User-guidance.ja.html">15 モジュール</a>で触れた「ユーザーが手で状態を変える入口」も、Optional Action（例えば Change Stage）で動かすものです。
+  </div>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Optional Action と、主なフローで必ず終えるべきステップとは何が違いますか？</summary>
+    <div class="ans">Optional Action が起きるかどうかはユーザーが自分で決め、やってもやらなくてもケースが主なフローに沿って進むことには影響しません。主なフローのステップは必ず通る道筋で、終えなければケースを進められません。</div></details>
+  <details class="quiz"><summary>Q2. 何ステップもかかる仕事は、Optional Action と Optional Process のどちらに設定すべきですか？</summary>
+    <div class="ans">Optional <b>Process</b> です。Optional Action が向いているのは 1 ステップで終わる仕事だけで、何ステップもあるものは Optional Process に設定します。</div></details>
+  <details class="quiz"><summary>Q3. Cancel Order は Confirm Billing Details のステージからしか始められません。これは Case-wide と Stage-only のどちらですか？なぜ Shopping のステージには当てはまらないのですか？</summary>
+    <div class="ans"><b>Stage-only</b> です。Shopping のステージではまだ顧客が注文しておらず、取り消せる注文がないので、このステージにはこの Optional Action を設定しません。</div></details>
+  <details class="quiz"><summary>Q4. 実行時、ユーザーは Optional Action をどこで見つけて呼び出しますか？</summary>
+    <div class="ans">ケースのページの <b>Actions メニュー</b>です。システムは決まりに合うどれか 1 つを、ケースの概要のパネルのボタンにも昇格させます。</div></details>
+  <details class="quiz"><summary>Q5. あるステージに Stage-wide Action がありません。システムはどれをケースの概要のパネルのボタンに昇格させますか？Optional Process が昇格することはありますか？</summary>
+    <div class="ans">Stage-wide Action がないときは、システムは<b>最初の Case-wide Action</b> を選んで昇格させます。<b>Optional Process は</b>昇格<b>しません</b>。システムが昇格させられるのは user Action だけです。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Optional Action</td><td>任意のアクション</td><td>ユーザーがやるかどうかを自分で選べる 1 ステップで、主なフローに影響しない。Local Action の App Studio での呼び方。</td></tr>
+    <tr><td>Optional Process</td><td>任意のプロセス</td><td>いくつものステップで終える任意のアクション。</td></tr>
+    <tr><td>Case-wide Action</td><td>ケース全体で使えるアクション</td><td>ケースの処理の間いつでも使え、ステージに限られない。</td></tr>
+    <tr><td>Stage-only Action</td><td>ステージに限ったアクション</td><td>設定したその 1 つのステージの中でだけ使える。</td></tr>
+    <tr><td>Edit details / Change Stage</td><td>詳細の編集 / ステージの変更</td><td>Pega Platform に組み込まれた 2 つの Case-wide Action。</td></tr>
+    <tr><td>Actions メニュー</td><td>アクションのメニュー</td><td>実行時に Optional Action を呼び出す入口。</td></tr>
+    <tr><td>Promoted Action</td><td>昇格されたアクション</td><td>システムが決まりで選んだ 1 つの Optional Action で、ケースの概要のパネルのボタンとして表示される。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 3 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Optional Action vs Optional Process</h4>
+      <p>どちらも「ユーザーが自分から行う仕事」で、違いはステップの数だけです：1 ステップなら Optional Action、何ステップもあるなら Optional Process。Promoted Action の決まりでは、ボタンに昇格できるのは前者だけです。</p>
+    </div>
+    <div class="card">
+      <h4>Case-wide vs Stage-only</h4>
+      <p>決めるのは<b>及ぶ範囲</b>で、ステップの数ではありません。Case-wide は最初から最後まで使え、Stage-only は設定したその 1 つのステージの期間の中でだけ見えます。同じ仕事（例えば注文の取り消し）でどちらを選ぶかは、業務の上で「その仕事がどの段階でまだ意味を持つか」で決まります。</p>
+    </div>
+    <div class="card">
+      <h4>このモジュールの Optional Action vs <a href="30.Automating-workflow-decisions.ja.html#t1-7">30 モジュール</a>の Local Action</h4>
+      <p>同じ裏の仕組みの 2 つの呼び方です：<b>Local Action</b> は Process Modeler / Dev Studio から見た Flow Action の一種（アサインメントのシェイプに設定し、使い終わっても進まない）です。<b>Optional Action</b> は App Studio から見た呼び方で、及ぶ範囲がケース全体やあるステージに広がり、設定の入口もケースライフサイクルの右上のボタンに変わっています。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、新しい場面に変えています：<b>ホテルの予約のケース</b>で、ライフサイクルは Booking、Check-in Pending、Stay Complete の 3 つのステージに分かれています。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 客は Booking と Check-in Pending の 2 つのステージで、いつでも「宿泊人数の変更」ができ、1 回フォームを埋めれば変えられます。何に設定すべきですか？</summary>
+    <div class="ans"><b>Optional Action</b>（1 ステップで終わる）です。及ぶ範囲はケース全体でも 1 つのステージでもなく、特定の 2 つのステージです。こうした場合、実務ではふつう 2 つの Stage-only Action に設定し、Booking と Check-in Pending にそれぞれ付けます。標準の Stage-only では 1 つのステージしか選べないからです。</div></details>
+  <details class="quiz"><summary>2. 「予約の取り消し」は、まず返金の方針を確かめ、次に返金の額を計算し、さらに返金を始める、の 3 ステップが必要で、しかも Check-in Pending の前にしか始められません。何に設定すべきですか？</summary>
+    <div class="ans"><b>Optional Process</b>（何ステップもある）+ <b>Stage-only</b>（Booking というこの期間の中でだけ使えるように限る）です。</div></details>
+  <details class="quiz"><summary>3. 「よくある質問を見る」の入口は、客が予約の全体のどの段階でも使いたくなるかもしれず、1 ステップでヘルプのページに移れば済みます。何に設定すべきですか？</summary>
+    <div class="ans"><b>Optional Action</b> + <b>Case-wide</b>（1 ステップで終わり、しかもあるステージに限らない）です。</div></details>
+  <details class="quiz"><summary>4. Check-in Pending のステージに Stage-wide Action「到着時刻の確認」が設定されており、Edit details 以外のほかの Stage-wide Action は設定されていません。このステージの概要のパネルのボタンにはどれが昇格しますか？</summary>
+    <div class="ans"><b>「到着時刻の確認」</b>が昇格します。今のステージで Edit details を除いた最初の Stage-wide Action であり、決まりの上でどの Case-wide Action よりも優先されるからです。</div></details>
+  <details class="quiz"><summary>5. Stay Complete のステージには Stage-wide Action が何も設定されていません。このステージの概要のパネルのボタンにはどれが昇格しますか？</summary>
+    <div class="ans"><b>最初の Case-wide Action</b> が昇格します（例えば Edit details を除いていちばん先に設定した Case-wide Action。Edit details しかなければ、Edit details を表示する）。</div></details>
+  <details class="quiz"><summary>6. ○×問題：何ステップもある「予約の取り消し」の Optional Process も、十分に前の位置に設定すれば、概要のパネルのボタンに昇格することがある。</summary>
+    <div class="ans"><b>×</b>。Promoted Action の決まりで昇格できるのは <b>user Action</b> だけで、Optional Process は何番目にあっても昇格しません。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="34.Skipping-a-Process-or-a-Stage.ja.html">34. Module "Skipping a Process or a Stage"</a>。34 は「実行するかどうか」の条件による飛ばし方を、このモジュールは「追加でやるかどうか」の任意のアクションを扱います。どちらも主なフローの描き方を変えず、設定のパネルでロジックを加えるだけの技です。</li>
+    <li><b>ルートの次の項目</b>：<a href="36.Using-Conditions-and-optional-Actions.ja.html">36. Challenge "Using Conditions and optional Actions"</a>（2 Tasks、1 h）で、このモジュールと 34 モジュールを同じ練習の場面に入れてまとめて問います。そのページの Task 1 はこのページの 1.2 / 1.3 / 1.4 の実際の操作です（あらかじめ設定された Cancel request を Case-wide の Optional Process として付ける）。</li>
+    <li><b>このモジュールのページでおすすめされている Challenge</b>：Adding optional Actions to a workflow v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>おすすめの Challenge の名前がルート表と違う</b>
+        ルートのページでこのモジュールに付いている Challenge は「Adding optional Actions to a workflow」ですが、System Architect v8 のルート表の 36 番目の項目は「Using Conditions and optional Actions」（このモジュールと 34 モジュールの内容をまとめたもの）です。ルート表のリンクを基準にしてください。
+      </div>
+    </li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="30.Automating-workflow-decisions.ja.html#t1-7">30 モジュールの 1.7</a>（Connector Action vs Local Action、このモジュールの裏の仕組み）、
+      <a href="13.Application-user-interface-design.ja.html#t1-7">13 モジュール</a>と<a href="14.Creating-Views.ja.html">14. Creating Views</a>（Promoted Action が Case-wide Action を昇格させる実例の画面）、
+      <a href="15.User-guidance.ja.html">15. User guidance</a>（組み込みの Optional Action である Change Stage が出てくるもう一つの場所）、
+      <a href="27.Creating-a-Rule.ja.html#t1-4">27 モジュールの 1.4</a>（User Action (Flow action) という Rule の種類）。</li>
+    <li><b>後でさらに深く扱うモジュール</b>：<a href="34.Skipping-a-Process-or-a-Stage.ja.html">34. Skipping a Process or a Stage</a>（同じまとまりの条件のロジック。前の項目を参照）、<a href="37.Identifying-duplicate-Cases.ja.html">37. Identifying duplicate Cases</a>（ルートですぐ続く次のまとまり。ケースとケースの関係に話が移る）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    判断の順番を覚えましょう：まず<b>1 ステップか何ステップか</b>（Action / Process）を見て、次に<b>ケース全体かステージに限るか</b>（Case-wide / Stage-only）を見ます。Promoted Action の決まりは暗記しましょう：「まず今のステージの Stage-wide を探し、なければ Case-wide の番。Process は決して昇格しない」。
+    <br>手を動かす：<a href="05.Building-a-Case-Life-Cycle.ja.html">05 モジュール</a>で組んだケースライフサイクルで、Workflow タブの右上の Optional Actions のパネルを開き、1 ステップで終わる Case-wide Action（例えば「メモを加える」）を 1 つ加えます。保存した後で Actions メニューからそれを見つけ、「使ったのにケースは進んでいない」という感覚をつかみましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Adding optional Actions to a workflow」モジュール (v8) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

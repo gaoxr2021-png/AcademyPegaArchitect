@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data in Dev Studio</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data in Dev Studio</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="43.Validating-data-in-Dev-Studio.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data validation in Dev Studio</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 什么时候 App Studio 不够用</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Validate Rule：和 Flow Action 的关系</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Edit Validate Rule：给属性做格式校验</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 用例一：格式校验（ZIP Code）</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 用例二：按条件限定校验（Input 限定）</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 用例三：Validation Function 做复杂比较</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Validating data in Dev Studio</h1>
+  <div class="cn">在 Dev Studio 中扩展数据校验 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 20 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>上一模块讲的业务逻辑校验，在 App Studio 里只能做一件事：<b>把一个字段的值和一个常量或另一个字段做真假比较</b>。遇到"必须符合某种格式""要按用户之前填的另一个值决定校验规则"这类更复杂的场景，App Studio 就不够用了，要切到 <b>Dev Studio</b>，用 <b>Validate Rule</b> 和函数库来实现。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>识别 App Studio 里配不出来的高级校验场景。</li>
+    <li>在 Dev Studio 中创建并配置 Validate Rule。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/validating-data-dev-studio/v7/in/96211" target="_blank">Module: Validating data in Dev Studio (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Data validation in Dev Studio</td><td><a href="https://academy.pega.com/topic/data-validation-dev-studio/v4/in/96211/67561" target="_blank">Topic: Data validation in Dev Studio (v4)</a></td><td>15 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一条主线：<b>Validate Rule 是容器，Edit Validate Rule 管格式，Input 限定管"什么时候用哪条"，Function 管复杂比较。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Validate Rule</div>
+      <div class="d">挂在 Flow Action 上的校验规则，App Studio 自动生成的规则也能在这里被扩展。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Edit Validate Rule（格式）</div>
+      <div class="d">用 Java 代码做模式匹配，客户端实时校验；可以独立用在属性上，也可以被 Validate Rule 调用。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Input 限定（按条件切换校验）</div>
+      <div class="d">按 Input property / Proposed work status / Flow Action / Stage 四种方式，让同一个字段在不同情况下套用不同的校验条件。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Validation Function（复杂比较）</div>
+      <div class="d">App Studio 做不到的比较（如日期范围、附件检查），用 Validate Rule 里的函数库实现。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>一句话记住</b>
+    App Studio 能做<b>两个值的真假比较</b>；Dev Studio 的 Validate Rule 能做<b>格式匹配、按条件切换规则、调用现成函数</b>，是同一件事在能力上的延伸，不是另起炉灶。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框标出的是原页面通过交互图片（点击 + 图标才展开）表达、正文没有逐条写出的界面细节，按 Pega 平台标准行为补充。三个使用场景、Validate Rule 的定义、Input 限定的四种方式等有原文明确文字支持的部分，未做补充说明。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data validation in Dev Studio <span class="en">Dev Studio 中的数据校验</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Validate Rules / Use case ×3
+    <a href="https://academy.pega.com/topic/data-validation-dev-studio/v4/in/96211/67561" target="_blank">原页面 ↗</a></div>
+
+  <p>这是本模块唯一的 Topic，围绕"App Studio 做不到什么、Dev Studio 用什么补上"展开，按三个真实场景逐一拆解。</p>
+
+  <h3 id="t1-1">1.1 什么时候 App Studio 不够用</h3>
+  <p>在 App Studio 中，你能配置的 Validation Condition 只能对<b>一个字段的值</b>和<b>一个常量值或另一个字段的值</b>做<b>真/假比较</b>。更复杂的校验场景需要 Dev Studio 里 <b>Validate Rule</b> 提供的能力。原页面给了三个只能在 Dev Studio 里配置的场景：</p>
+  <ul>
+    <li>加拿大客户填写地址时，<b>邮政编码</b>必须符合加拿大邮编的标准<b>格式</b>。</li>
+    <li>投资者开投资账户时要填一份问卷判断经验等级；只有<b>经验丰富</b>的人才能给账户开通<b>保证金交易（margin trading）</b>——这是"按另一个字段的值决定校验规则"。</li>
+    <li>申请医保计划时，申请人必须上传一份<b>同意书</b>，允许向第三方披露医疗信息——这是"校验一个附件是否存在"。</li>
+  </ul>
+  <p>这三个场景分别对应本节后面的三个用例：<b>格式匹配、按条件切换规则、用函数做复杂检查</b>。</p>
+
+  <h3 id="t1-2">1.2 Validate Rule：和 Flow Action 的关系</h3>
+  <p><b>Validate Rule</b>确保用户提供的数据满足 Case 继续往下走所需要的<b>条件</b>。把 Validate Rule 分配给 <b>Flow Action</b>，就能阻止用户输入应用无法处理的信息，减少处理错误。</p>
+  <p>在 Dev Studio 中，你可以<b>扩展</b>App Studio 自动创建的 Validate Rule，也可以在 <b>Process</b> 分类下<b>新建</b> Validate Rule。</p>
+
+  <div class="box tip">
+    <b>和 27 模块的衔接</b>
+    Validate Rule 本身就是一种 <a href="27.Creating-a-Rule.html#t1-2">27. Creating a Rule 的 1.2</a> 讲过的 <b>Rule Type</b>：一个模板，实例化后成为具体的规则。App Studio 在背后自动生成 Validate Rule，正是 <a href="27.Creating-a-Rule.html#t3-1">27 的 3.1</a> 讲的"App Studio 每一步背后生成 Rule"的又一个例子。
+  </div>
+
+  <h3 id="t1-3">1.3 Edit Validate Rule：给属性做格式校验</h3>
+  <p><b>Edit Validate Rule</b>通常应用在<b>属性（property）</b>上，由一段 <b>Java 代码</b>构成，把属性的值和一个定义好的<b>模式（pattern）</b>做比较。模式匹配成功，输入判定为有效；否则系统给这个输入标记错误。</p>
+  <p>例子：一条 Edit Validate Rule 可以检查一个属性值是否是<b>七位数字，第三位和第四位之间有一个空格</b>。</p>
+
+  <div class="box">
+    <b>注意：这是一个安全风险点</b>
+    因为可能往应用里引入<b>自定义 Java 代码</b>，Edit Validate Rule 对应用来说存在<b>潜在的安全风险</b>。使用时要留意代码来源和内容。
+  </div>
+
+  <p>Edit Validate Rule 用于<b>客户端校验（client-side validation）</b>：用户输入的值<b>不需要请求服务器</b>就能立即被校验，校验发生在用户<b>修改字段值的时候</b>。要把一条 Edit Validate Rule 应用到属性上，在该属性 Rule 表单的 <b>Advanced 标签页</b>的 <b>Use Validate</b> 字段里引用它。</p>
+  <div class="box">
+    <b>2026-12-06 补记：只对预定义的 Edit Validate 成立</b>
+    SSA 路线 <a href="../senior-system-architect-v8/25.Validating-data-against-a-pattern.html#t1-3">25 Validating data against a pattern 的 1.3</a>（Pega '25 / '26 版 Topic）把 Edit Validate 分成两种：平台<b>预定义</b>的（SSN、TIN、Aadhaar ID 等）在客户端、用户离开字段时校验；<b>自定义 Java</b> 写的在服务器端、用户提交表单时校验。上面"客户端校验、修改字段值时"的说法只对前者成立。
+  </div>
+
+  <div class="box tip">
+    <b>提示：也可以从 Validate Rule 里调用</b>
+    你还可以从一条 <b>Validate Rule</b> 里调用 Edit Validate Rule。这样调用时，校验会在系统<b>运行 Validate Rule</b> 的时候发生，也就是<b>用户提交表单</b>的时候——和直接挂在属性上的"实时客户端校验"是两种不同的触发时机。
+  </div>
+
+  <h3 id="t1-4">1.4 用例一：格式校验（ZIP Code）</h3>
+  <p>业务逻辑有时要求用户输入满足特定标准，比如邮政编码、邮箱地址、电话号码，这些格式往往因地区而异。应用要先确认用户填的内容符合该地区的特定格式，才能进一步确认这条联系信息是"准确"的。</p>
+
+  <div class="box extra">
+    <b>补充：从 Validate Rule 调用 Edit Validate Rule 校验 US ZIP Code</b>
+    原页面用一张图片演示：确保用户填写的邮政编码符合<b>美国 ZIP Code</b>格式（要求五位数字）。做法是从一条 <b>Validate Rule</b> 里调用一条做模式匹配的 <b>Edit Validate Rule</b>，由后者的 Java 代码检查值是否为五位数字。
+  </div>
+
+  <h3 id="t1-5">1.5 用例二：按条件限定校验（Input 限定）</h3>
+  <p>业务逻辑有时要求应用<b>按不同条件采用不同的校验方式</b>——条件可以是用户输入、Case 状态或 Stage、或某个用户动作。这可以用 <b>Validate Rule</b> 实现。</p>
+
+  <div class="box">
+    <b>场景：新开投资账户的保证金交易</b>
+    金融公司允许客户通过<b>保证金贷款（margin loan）</b>买卖证券，要求维持贷款余额与账户价值的一定比例（例如 30%）。经验丰富的投资者对追加保证金（margin call）风险低，经验有限的投资者风险高；而某些限制每年缴款的账户（如退休账户）完全禁止保证金交易。要满足这个需求，就要<b>按账户类型和经验等级</b>把校验逻辑条件化。
+  </div>
+
+  <p>Validate Rule 的 <b>Input 标签页</b>让你选择用哪种方式限定校验，即"要按什么来决定这条校验适不适用"：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">限定方式</th><th>说明</th><th>例子</th></tr>
+    <tr><td><b>Input property</b></td><td>按用户提供的数据限定</td><td>新投资账户例子里，经验等级和账户类型两个字段都用来细化校验逻辑。</td></tr>
+    <tr><td><b>Proposed work status</b></td><td>按应用赋给 Case 的 Status 限定</td><td>信用卡申请：Pending-Qualification 时信用分低至 600 即可，Approved 则要求最低 725。</td></tr>
+    <tr><td><b>Flow Action</b></td><td>按用户执行的动作限定</td><td>员工信息表单要求起始日期：新员工 Onboarding 要求日期在未来，年度评估要求日期在过去。</td></tr>
+    <tr><td><b>Stages</b></td><td>按 Case 当前所在 Stage 限定</td><td>房贷/房屋净值贷款申请：Submission Stage 只要求预估收入，Approval Stage 要求换成确认的具体数值。</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>和 42 模块的衔接</b>
+    原文特别指出：<b>按 Stage 限定校验</b>这一种，其实<b>在 App Studio 里就能配</b>，就是 <a href="42.Validating-data-against-business-logic.html#t1-5">42. Validating data against business logic 的 1.5 讲的 Stage-entry Validation</a>。其余三种（Input property、Proposed work status、Flow Action）<b>只能在 Dev Studio 配置</b>，App Studio 没有对应入口。
+  </div>
+
+  <div class="box extra">
+    <b>补充：Experience level 决定是否校验保证金勾选框</b>
+    原页面用一张图演示：表单里 <b>Experience level</b> 下拉选的值，决定提交时应用哪条 Validation Condition——选 Experienced 或 Professional，允许开通保证金交易，"启用保证金交易"复选框不被校验；选 Limited，如果用户勾选了这个复选框，就会报错。这正是用 <b>Input property</b> 方式限定校验的具体效果。
+  </div>
+
+  <h3 id="t1-6">1.6 用例三：Validation Function 做复杂比较</h3>
+  <p>App Studio 支持两个属性值之间、或属性值与常量之间的<b>真假比较</b>。当这种比较配不出你要的效果时，可以在 Dev Studio 的 Validate Rule 表单上访问一个 <b>Validation Functions（校验函数）</b>库。例如：检查一个日期是否落在<b>过去四到八周</b>之内，或检查用户是否已经给 Case 上传了某种类型的<b>附件</b>。每个 Function 会呈现一组专属的字段，用来配置具体的校验行为。</p>
+
+  <div class="box extra">
+    <b>补充：用 Function 检查附件是否已上传</b>
+    原页面演示了一个例子：Validate Rule 使用 <b>"A [attachment category] is [attached/not attached] to the current Case"</b> 这个 Function，确保用户已经上传一份能证明身份的附件，作为流程的一部分。配置时只需要在这个 Function 呈现的字段里，选好附件类别（category）和期望的状态（attached / not attached）。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. App Studio 里的 Validation Condition 能做的比较，能力边界是什么？</summary>
+    <div class="ans">只能对<b>一个字段的值</b>和<b>一个常量或另一个字段的值</b>做<b>真/假比较</b>。超出这个边界（格式匹配、按条件切换、复杂函数）需要 Dev Studio 的 Validate Rule。</div></details>
+  <details class="quiz"><summary>Q2. Edit Validate Rule 是客户端校验还是服务端校验？触发时机是什么？</summary>
+    <div class="ans">预定义的是<b>客户端校验</b>：不需要请求服务器，在用户<b>修改字段值时</b>就立即校验（自定义 Java 写的在服务器端、提交时校验，见 SSA 25 的 1.3）。如果被一条 Validate Rule 调用，触发时机则变成<b>用户提交表单</b>时。</div></details>
+  <details class="quiz"><summary>Q3. Validate Rule 的 Input 标签页提供哪四种限定校验的方式？其中哪一种在 App Studio 也能配？</summary>
+    <div class="ans">四种：<b>Input property、Proposed work status、Flow Action、Stages</b>。其中 <b>Stages</b>（按 Stage 限定）在 App Studio 里也能配，即 Stage-entry Validation；其余三种只能在 Dev Studio 配。</div></details>
+  <details class="quiz"><summary>Q4. 要校验"用户是否已上传身份证明附件"，应该用 Validate Rule 的哪个能力？</summary>
+    <div class="ans">用 <b>Validation Function 库</b>里检查附件的 Function（如 "A [category] is [attached/not attached] to the current Case"），这超出了 App Studio 简单真假比较的能力。</div></details>
+  <details class="quiz"><summary>Q5. 为什么 Edit Validate Rule 被认为存在安全风险？</summary>
+    <div class="ans">因为它由<b>自定义 Java 代码</b>构成，可能给应用引入安全隐患，需要留意代码来源和内容。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Validate Rule</td><td>校验规则</td><td>挂在 Flow Action 上的规则，确保数据满足 Case 继续所需的条件。</td></tr>
+    <tr><td>Edit Validate Rule</td><td>格式校验规则</td><td>用 Java 做模式匹配的属性级校验；平台预定义的在客户端实时生效，自定义 Java 的在服务器端提交时生效。</td></tr>
+    <tr><td>Use Validate</td><td>—</td><td>属性 Rule 表单 Advanced 标签页上引用 Edit Validate Rule 的字段。</td></tr>
+    <tr><td>Input property</td><td>输入属性限定</td><td>按用户填的另一个字段值限定要用哪条校验。</td></tr>
+    <tr><td>Proposed work status</td><td>拟定工作状态限定</td><td>按 Case 的 Status 限定校验。</td></tr>
+    <tr><td>Flow Action 限定</td><td>—</td><td>按用户执行的动作限定校验。</td></tr>
+    <tr><td>Stages 限定</td><td>—</td><td>按 Case 当前 Stage 限定校验；App Studio 里对应 Stage-entry Validation。</td></tr>
+    <tr><td>Validation Function</td><td>校验函数</td><td>Dev Studio 函数库，处理 App Studio 做不到的复杂比较，如日期范围、附件检查。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的两组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Validate Rule vs Edit Validate Rule</h4>
+      <p>Validate Rule 是挂在 Flow Action 上的<b>整体校验规则</b>，可以调用函数、做 Input 限定；Edit Validate Rule 是专门做<b>格式匹配</b>的属性级规则，可以独立用，也可以被 Validate Rule 调用。</p>
+    </div>
+    <div class="card">
+      <h4>Stage 限定：App Studio 还是 Dev Studio</h4>
+      <p>四种 Input 限定方式里，<b>只有 Stage 限定</b>在 App Studio 也能配（Stage-entry Validation）；Input property、Proposed work status、Flow Action 这三种<b>只能在 Dev Studio</b>的 Validate Rule 里配。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，场景延续<b>酒店预订系统</b>，先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 系统要校验"会员卡号"必须是 8 位数字加 1 位校验位的固定格式。这属于 App Studio 能配的真假比较吗？应该用什么？</summary>
+    <div class="ans"><b>不属于</b>简单真假比较，属于<b>格式匹配</b>，需要在 Dev Studio 用 <b>Edit Validate Rule</b>（Java 模式匹配），可以独立挂在属性的 Advanced 标签页，也可以被 Validate Rule 调用。</div></details>
+  <details class="quiz"><summary>2. "取消预订"这个 Flow Action 要求填写取消原因，但"修改预订"这个 Flow Action 不要求。应该用哪种 Input 限定方式？</summary>
+    <div class="ans">用 <b>Flow Action</b> 限定方式：按用户执行的具体动作，让同一个字段在不同 Flow Action 下套用不同的校验条件。</div></details>
+  <details class="quiz"><summary>3. VIP 会员和普通会员在预订"套房"时，套房类型允许的范围不同（根据会员等级这个字段判断）。应该用哪种 Input 限定方式？</summary>
+    <div class="ans">用 <b>Input property</b> 限定：按用户资料里的"会员等级"这个属性值，决定套用哪条校验逻辑，和原文里投资账户按经验等级判断的例子结构一致。</div></details>
+  <details class="quiz"><summary>4. "入住"Stage 要求已支付定金才能进入，这个 Stage 限定的校验能在 App Studio 配吗，还是必须去 Dev Studio？</summary>
+    <div class="ans"><b>可以在 App Studio 配</b>，因为按 Stage 限定的校验，App Studio 里对应的就是 <b>Stage-entry Validation</b>（42 模块讲过），是四种 Input 限定方式里唯一一个 App Studio 也能做的。</div></details>
+  <details class="quiz"><summary>5. 系统要检查用户是否已经在最近两周内上传过身份证扫描件附件。这该用什么能力实现？</summary>
+    <div class="ans">用 Dev Studio Validate Rule 里的 <b>Validation Function</b>（附件检查 + 日期范围类的函数），这超出了 App Studio 简单真假比较的能力范围。</div></details>
+  <details class="quiz"><summary>6. 团队打算写一段自定义 Java 代码做复杂的邮箱格式校验，直接挂在 Email 属性的 Advanced 标签页上。需要注意什么？</summary>
+    <div class="ans">这是在用 <b>Edit Validate Rule</b>，需要注意<b>自定义 Java 代码带来的潜在安全风险</b>。另外，按 <a href="../senior-system-architect-v8/25.Validating-data-against-a-pattern.html#t1-3">SSA 25 的 1.3</a>，自定义 Java 写的 Edit Validate 在<b>服务器端、用户提交表单时</b>校验，不是修改值时的客户端实时校验（那只对平台预定义的几种成立）。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Validating data in Dev Studio v8"</b>，但本路线（System Architect v8）表上对应的是 <b>44. Challenge "Validating data"</b>（把 42、43 两个模块合在一起考）。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：Data and Integration Essentials v4、System Architect v8。</li>
+    <li><b>路线上的下一项</b>：<a href="44.Validating-data.html">44. Challenge "Validating data"</a>（1 Task，15 min）。它的 1.1 末尾逐条解释了为什么那道题一个 Validate Rule 都不用，本页的 1.3 / 1.5 / 1.6 正好是被排除的三种情形。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="42.Validating-data-against-business-logic.html">42. Validating data against business logic</a>（本模块的前置，App Studio 能做到什么，本模块讲它做不到什么），
+      <a href="27.Creating-a-Rule.html">27. Creating a Rule</a>（Rule Type、App Studio 背后自动建 Rule 的机制，Validate Rule 正是一种 Rule Type）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    做 Challenge "Validating data" 之前，先在脑子里过一遍这张表：<b>要校验的东西是格式 → 想到 Edit Validate Rule；要按条件切换校验规则 → 想到 Input 标签页四种限定方式；要做 App Studio 比较不了的复杂判断 → 想到 Validation Function</b>。三选一想清楚，Challenge 里的验收条件通常能直接对号入座。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Validating data in Dev Studio」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

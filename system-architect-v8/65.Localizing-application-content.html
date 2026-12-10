@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Localizing application content</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Localizing application content</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="65.Localizing-application-content.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Localization</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 本地化做哪三件事</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 不只是翻译：TGB 的例子</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Locale 怎么决定</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Language pack（翻译包）</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Localization 页面与流程</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 验证：改 operator 的默认 locale</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ 不能本地化的东西</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li><a href="#t2">2. Design considerations for localization</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 翻译包会漏掉什么</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 多值属性</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 动态值</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Paragraph Rule</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 ★ Data Page 来源的控件</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Localizing application content</h1>
+  <div class="cn">本地化应用内容 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>同一个应用要给不同国家的人用：界面文字要翻译，货币、日期、时间的写法也要跟着变。Pega 的做法是：在 App Studio 的 <b>Localization</b> 页面生成一个<b>翻译包（language pack）</b>，把应用里所有界面文字打包成一个 Excel 或 JSON，交给译者填好再导回来，系统生成该语言的 Ruleset；用户登录时按他的 <b>locale</b> 自动用对应语言。第二个 Topic 讲翻译包<b>自动收不到</b>的几类文字（下拉选项、动态值、长段落、Data Page 里的值），要手动补。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>描述翻译包的作用，以及在 App Studio 的 Localization 页面本地化应用的过程。</li>
+    <li>理解如何手动本地化多值属性、动态值、paragraph Rule、来自 Data Page 的控件。</li>
+    <li>描述验证本地化是否完整、正确的意义和方法。</li>
+    <li>创建、编辑、导入翻译包。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/localizing-application-content/v7/in/96211" target="_blank">Module: Localizing application content (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Localization</td><td><a href="https://academy.pega.com/topic/localization/v7/in/96211/73691" target="_blank">Topic: Localization (v7)</a>（含一段视频，按文字稿整理）</td><td>15 min</td></tr>
+    <tr><td>1.4 / 1.5 补充依据</td><td>66 号合集里的 <a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-translation-package.html" target="_blank">Creating a language package in Constellation</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/importing-translation-package-constellation.html" target="_blank">Importing a language package in Constellation</a></td><td>—</td></tr>
+    <tr><td>2. Design considerations for localization</td><td><a href="https://academy.pega.com/topic/design-considerations-localization/v5/in/96211/73691" target="_blank">Topic: Design considerations for localization (v5)</a></td><td>10 min</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <div class="flow">
+    <div class="st"><div class="name">① 建翻译包</div><div class="who">App Studio › Settings › Localization</div><ul><li>选语言，可选 GenAI 预翻译</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② 下载、翻译</div><div class="who">Excel 或 JSON</div><ul><li>译者填 Translated string 列</li><li>手动补漏掉的（Topic 2）</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">③ 打包导入</div><div class="who">.zip</div><ul><li>系统生成该语言的 Ruleset</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 验证</div><div class="who">Dev Studio</div><ul><li>改 operator 默认 locale</li><li>重新登录看界面</li></ul></div>
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    原页面 Topic 1 的视频有完整文字稿，本页按文字稿整理（1.2）。按平台标准行为补写的只有一处，用紫色框标出：2.4 原页面"拖动竖线对比英文和西班牙文说明文字"的交互图。1.4 / 1.5 里 Localization 页面的按钮名来自 66 号合集的官方文档，算原文依据。每个 Topic 末尾的 "Check your knowledge" 交互题抓不到，本页每节用 5 道自测题代替。
+  </div>
+  <div class="box">
+    <b>注意：模块页推荐的 Challenge 和路线表不一样</b>
+    模块页写的配套练习是 "Localizing a UI form v7"，SA v8 路线的下一项、也是整条路线的<b>最后一项</b>是 <a href="66.Localizing-application-content-Challenge.html">66 Challenge "Localizing application content"</a>（和本模块同名，文件名加 -Challenge 后缀），以路线页链接为准。66 号把 New Vendor 的 Create 表单四个字段翻成西班牙语。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Localization <span class="en">本地化</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Locale / Language packs / Localization Process / Verifying your localization / Localization limitations · 原页面形式：正文 + 一段视频（有文字稿）
+    <a href="https://academy.pega.com/topic/localization/v7/in/96211/73691" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 本地化做哪三件事</h3>
+  <p>本地化让用户用自己习惯的语言工作，体验更好、更容易理解产品，也让业务能突破语言障碍进入新市场。本地化把应用适配到特定语言或地区，做三件事：</p>
+  <ol>
+    <li><b>翻译文字</b>。</li>
+    <li><b>转换地区相关的组件</b>，比如货币符号、日历设置。</li>
+    <li>需要时，让界面适配<b>从右到左（RTL）</b>的文字方向。</li>
+  </ol>
+
+  <h3 id="t1-2">1.2 不只是翻译：TGB 的例子</h3>
+  <p>原页面的视频以跨国公司 TGB 为例：它在波士顿（美国）、埃德蒙顿（加拿大）、阿卡普尔科（墨西哥）、佛罗伦萨（意大利）、伊斯坦布尔（土耳其）、东京（日本）都有办公室，公司 Portal 至少要支持六种语言（英、法、西、意、土、日）。但语言只是第一层差异：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">差异</th><th>例子</th></tr>
+    <tr><td><b>货币写法</b></td><td>六美元五十美分：美国写 USD6.50，意大利写 USD6,50（小数点是逗号），换成欧元是 EUR5,98。</td></tr>
+    <tr><td><b>日期格式</b></td><td>美国"月/日/年"（5/13/2017，中间端序）；世界多数地方"日/月/年"（13/5/2017，小端序）；中、日、韩等"年/月/日"（2017/5/14，大端序）。</td></tr>
+    <tr><td><b>时间</b></td><td>多时区；美国、墨西哥、加拿大用 12 小时制，其他地方多用 24 小时制。</td></tr>
+  </table>
+  </div>
+  <p>本地化就是按不同地区定制应用的外观，Pega 提供了功能和向导来做这件事。</p>
+
+  <h3 id="t1-3">1.3 ★ Locale 怎么决定</h3>
+  <p>用户的 <b>locale</b> 决定他的应用用什么语言设置。Pega 的判断顺序：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 浏览器的 locale</div><div class="who">起点</div><ul><li>先看当前浏览器选的 locale</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② operator 资料里的 locale</div><div class="who">优先</div><ul><li>如果 operator 资料指定了别的 locale，用它</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 可以再覆盖</div><div class="who">—</div><ul><li>locale 设置还能被覆盖</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">兜底</div><div class="who">没有对应 Ruleset</div><ul><li>应用里没有这个 locale 的 Ruleset → 显示默认语言<b>英语</b></li></ul></div>
+  </div>
+  <p>其他要点：</p>
+  <ul>
+    <li>日期时间格式用 <b>Unicode</b> 标准；夏令时的支持取决于系统的 Java 虚拟机版本。</li>
+    <li>Pega 和 PegaRULES 数据库支持 <b>UTF-8</b> 或 <b>UTF-16</b>。<b>装成 UTF-8 后就不能再启用 UTF-16</b>。</li>
+    <li>支持 Microsoft Windows <b>IME（输入法编辑器）</b>，用普通键盘输入简体中文、繁体中文、日文、韩文。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Language pack（翻译包）</h3>
+  <p><b>Language pack</b>（也叫 <b>translation pack</b>，翻译包）有两层意思，容易混：</p>
+  <div class="two">
+    <div class="card"><h4>Pega 提供的 language pack</h4><p>一组特定语言的 Ruleset，提供 field value Rule，把 Portal 的<b>按钮、提示、标签</b>（每个应用都有的通用文字）翻译好。在 Localization 页面导入。</p></div>
+    <div class="card"><h4>你创建的翻译包</h4><p>把<b>你应用里的所有文字</b>打包成一个 <b>JSON</b> 或 <b>Microsoft Excel</b> 文件，交给译者处理更方便。翻译好后再导入，生成你应用的这种语言版本。66 号做的就是这个。</p></div>
+  </div>
+  <ul>
+    <li>应用有生成式 AI 能力时，可以用机器翻译<b>预翻译</b>（66 号合集文档里的勾选框叫 <b>Localize with GenAI</b>），让你在设计早期就看到产品在另一种语言下的样子。</li>
+    <li><b>版本要匹配</b>：翻译包要和应用的<b>版本</b>和 <b>UI 架构</b>一致。例：8.8 的 Constellation 应用不支持 8.6 的翻译包，也不支持 8.8 Section-based（传统 UI）应用的翻译包。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 Localization 页面与流程</h3>
+  <p>本地化的过程：创建翻译包 → 导入应用 → 确认界面上没有任何元素没翻译。</p>
+  <ul>
+    <li>App Studio 的 <b>Settings</b> 菜单里有 <b>Localization</b> 页面，用来管理应用的各语言版本。66 号文档：Language packs 标签上点 <b>Create</b> 建翻译包；某语言那一行 Status 列的 <b>More</b> 图标里有 <b>Import language pack</b>。</li>
+    <li><b>App Studio 和你生成的用户 Portal 都支持本地化</b>；<b>Dev Studio 不完全支持</b>，可能显示没翻译的内容。所以验证要在 Portal 里看，不要在 Dev Studio 里看。</li>
+  </ul>
+
+  <h3 id="t1-6">1.6 ★ 验证：改 operator 的默认 locale</h3>
+  <ol>
+    <li>在 <b>Dev Studio</b> 里，把当前 operator 记录的<b>默认 locale</b>改成目标语言。</li>
+    <li>可能要<b>注销再登录</b>，locale 才生效（原页面 Tip）。</li>
+    <li>运行应用，检查所有<b>标签、备注、说明、消息、邮件</b>都已翻译。</li>
+    <li>有漏的：回翻译包补上，重新导入，再验证。</li>
+  </ol>
+  <p>所有语言的 Ruleset 都导入并测试完后，<b>Pega 自动按用户的 locale 选用对应的 Ruleset</b>，不需要再做别的。</p>
+
+  <h3 id="t1-7">1.7 ★ 不能本地化的东西</h3>
+  <p>能本地化的文字：出现在 View、Portal 等用户界面组件里的<b>标签、标题、提示（tooltip）、说明</b>。在 Constellation 应用里，<b>不能</b>本地化以下几类：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:40%">不能本地化</th><th>记法</th></tr>
+    <tr><td><b>Decision table 和 decision tree</b></td><td>它们是业务逻辑，不是界面文字（<a href="33.Using-Decision-tables-and-Decision-trees.html">33</a> 建过）</td></tr>
+    <tr><td><b>Case Status</b></td><td>状态值是数据（Work Status，<a href="64.Using-Insights.html">64</a> 按它分组），不是标签</td></tr>
+    <tr><td><b>表格里的单选按钮和下拉控件</b></td><td>注意是"表格里的"；表单上的下拉可以，但来自 Data Page 的要手动加（2.5）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. 本地化做哪三件事？</summary>
+    <div class="ans"><b>翻译文字</b>；<b>转换地区相关组件</b>（货币符号、日历）；需要时适配<b>从右到左</b>的文字方向。</div></details>
+  <details class="quiz"><summary>Q2. 浏览器是英语，operator 资料里设的是日语。用户看到什么语言？如果应用里没有日语 Ruleset 呢？</summary>
+    <div class="ans">operator 资料的 locale 优先，看到<b>日语</b>。没有日语 Ruleset 时显示默认语言<b>英语</b>。</div></details>
+  <details class="quiz"><summary>Q3. 一个 '25 Constellation 应用能导入 '24.2 的 language pack 吗？</summary>
+    <div class="ans">不能。翻译包要和应用的<b>版本</b>和 <b>UI 架构</b>一致。</div></details>
+  <details class="quiz"><summary>Q4. 在 Dev Studio 里看翻译效果，发现很多地方还是英文。一定是翻译没生效吗？</summary>
+    <div class="ans">不一定。<b>Dev Studio 不完全支持本地化</b>。应该改 operator 默认 locale、注销重登后在 <b>App Studio 或 Portal</b> 里看。</div></details>
+  <details class="quiz"><summary>Q5. Constellation 应用里哪三类东西不能本地化？</summary>
+    <div class="ans"><b>Decision table / tree</b>、<b>Case Status</b>、<b>表格里的单选按钮和下拉控件</b>。</div></details>
+</section>
+
+<section class="topic" id="t2">
+  <h2>2. Design considerations for localization <span class="en">本地化的设计考量</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Properties with more than one value / Dynamic values / Paragraph Rules for text / Controls sourced from Data Pages
+    <a href="https://academy.pega.com/topic/design-considerations-localization/v5/in/96211/73691" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 翻译包会漏掉什么</h3>
+  <p>设计得当的 Pega 应用能支持说不同语言的用户，也能支持按本语言习惯（而不是美式英语习惯）排序的文字（比如客户名）。建翻译包时，Pega 会识别界面 Rule 里用到的文字串。但有四类文字<b>不会自动进包，或进了也要另外处理</b>：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">类别</th><th style="width:36%">问题</th><th>怎么补</th></tr>
+    <tr><td>多值属性（如 picklist）</td><td>生成翻译包时<b>被省略</b></td><td>Dev Studio 里手动编辑本地化文件（2.2）</td></tr>
+    <tr><td>动态值</td><td>句子里有占位符</td><td>本地化 <b>pyMessages</b> Rule 里的句子（2.3）</td></tr>
+    <tr><td>Paragraph Rule</td><td>Step 说明等长段落要手动翻</td><td>改 paragraph\translated 文件夹里的文件（2.4）</td></tr>
+    <tr><td>来自 Data Page 的单选 / 下拉</td><td>生成包时 Data Page 是空的</td><td>Localization 页面 <b>Additional text</b> 标签手动填（2.5）</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t2-2">2.2 多值属性</h3>
+  <p>要让本地化团队能接触到所有属性，确保界面上没有遗漏。生成翻译包时，系统会<b>省略有多个值的局部属性</b>，比如和 picklist 关联的属性。可以在 <b>Dev Studio</b> 里编辑它们的本地化文件，手动把它们加进翻译包。</p>
+
+  <h3 id="t2-3">2.3 动态值</h3>
+  <p>应用可能用<b>动态值</b>替换句子里的占位符，比如客户登录后显示他的名字。例：欢迎页上的 <code>Good morning, {@P .userName}!</code>，其中 <code>{@P .userName}</code> 是动态值。本地化这类句子，就是本地化管理这些句子的 <b>pyMessages</b> Rule 的内容。</p>
+  <p style="color:var(--muted);font-size:14px">要点：译者翻的是整句（如"早上好，{@P .userName}！"），占位符原样保留，运行时再填入名字。不同语言里名字的位置可能不同，所以要整句翻，不能只翻"Good morning"。</p>
+
+  <h3 id="t2-4">2.4 Paragraph Rule</h3>
+  <p><b>Paragraph Rule</b> 让内容可复用：表单上的说明、版权声明、隐私提示都是例子。<b>超过 64 个字符</b>的段落可以作为样板内容保持完整，在应用里多次使用。</p>
+  <ul>
+    <li>放 <b>Step 说明</b>的 Paragraph Rule <b>要手动翻译</b>，译文存在对应的翻译 Ruleset 里。</li>
+    <li>翻译 ZIP 包里有 <b>paragraph\base</b> 文件，是 paragraph Rule 原文的来源；在 <b>paragraph\translated</b> 文件夹里的文件里改译文。可以用纯文本编辑器打开，替换 <code>&lt;p&gt;</code> 标签里的文字。</li>
+    <li>上传含翻译后段落的压缩文件夹，改 locale，运行应用看效果。</li>
+  </ul>
+  <div class="box extra">
+    <b>补充：原页面的对比图</b>
+    原页面是一张"拖动竖线"的对比图：同一张表单顶部的说明文字，左边英文、右边西班牙文，图片抓不到。按正文描述，这段说明就是一个 Paragraph Rule，翻译后可以在应用多处复用。
+  </div>
+  <div class="box tip">
+    <b>和 15 的衔接</b>
+    Step 说明来自 <a href="15.User-guidance.html">15 User guidance</a>（13 的 3.4 那个 Instructions 下拉框）。写说明时用 Paragraph Rule 而不是直接写在 View 上，本地化时就多一个统一的翻译入口。
+  </div>
+
+  <h3 id="t2-5">2.5 ★ Data Page 来源的控件</h3>
+  <p>在 Constellation 里，翻译包<b>不会自动包含</b>用 Data Page 填充的单选按钮和下拉控件的文字：因为<b>生成翻译包时 Data Page 是空的</b>，系统看不到里面有哪些值。所以要手动加：</p>
+  <ol>
+    <li>App Studio › Settings › Localization › <b>Additional text</b> 标签。</li>
+    <li>找到控件对应的 Data Page，编辑那条记录，<b>每行填一个</b>要本地化的值。</li>
+    <li>重新生成并导入翻译包。</li>
+  </ol>
+  <p>原页面例子：车贷应用的 Vehicle type 下拉有 car、van、truck、motorcycle 四个值，来自 <code>D_AutoLoanList</code> Data Page；在 Additional text 标签编辑它的记录，把四个值逐行填进去。如果这个 Data Page 没被任何 View 引用，要手动创建它的本地化 Rule（文档 Creating localization Rules manually）。</p>
+  <div class="box tip">
+    <b>和 48 的衔接</b>
+    "生成包时 Data Page 是空的"是 <a href="48.Accessing-sourced-data-in-a-Case.html#t1-2">48 的 1.2</a> 讲的<b>按需加载</b>的直接后果：Data Page 只在被用到时才去取数据，打包时没人用它，它就是空的。
+  </div>
+
+  <h3 id="t2-q">2.6 自测</h3>
+  <details class="quiz"><summary>Q1. 生成翻译包后，Priority 这个 picklist 的选项不在包里。为什么？怎么补？</summary>
+    <div class="ans">系统会<b>省略多值属性</b>（如 picklist）。在 <b>Dev Studio</b> 里编辑它的本地化文件，手动加进翻译包。</div></details>
+  <details class="quiz"><summary>Q2. 欢迎语 "Good morning, {@P .userName}!" 要翻成日语，改哪条 Rule？</summary>
+    <div class="ans"><b>pyMessages</b> Rule；整句翻，占位符 {@P .userName} 保留。</div></details>
+  <details class="quiz"><summary>Q3. 翻译 ZIP 包里，paragraph Rule 的原文和译文分别在哪？</summary>
+    <div class="ans">原文在 <b>paragraph\base</b>，译文改 <b>paragraph\translated</b> 文件夹里的文件（替换 &lt;p&gt; 标签里的文字）。</div></details>
+  <details class="quiz"><summary>Q4. 为什么来自 Data Page 的下拉选项不会自动进翻译包？</summary>
+    <div class="ans">生成翻译包时 <b>Data Page 是空的</b>（按需加载，没人用它），系统看不到它有哪些值。</div></details>
+  <details class="quiz"><summary>Q5. 在哪里手动补 Data Page 来源控件的值？</summary>
+    <div class="ans">App Studio › Settings › Localization › <b>Additional text</b> 标签，编辑对应 Data Page 的记录，每行一个值，再重建并导入翻译包。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Localization</td><td>本地化</td><td>翻译文字、转换地区组件、适配 RTL。</td></tr>
+    <tr><td>Locale</td><td>区域设置</td><td>决定用户的语言设置；浏览器 → operator 资料 → 覆盖。</td></tr>
+    <tr><td>Language pack / translation pack</td><td>翻译包</td><td>Pega 提供的通用文字 Ruleset，或你应用文字的 Excel / JSON 包。</td></tr>
+    <tr><td>Localization landing page</td><td>本地化页面</td><td>App Studio › Settings › Localization；Language packs / Additional text 标签。</td></tr>
+    <tr><td>Localize with GenAI</td><td>用 GenAI 本地化</td><td>建翻译包时可选的机器预翻译。</td></tr>
+    <tr><td>RTL (right-to-left)</td><td>从右到左</td><td>阿拉伯语等的文字方向。</td></tr>
+    <tr><td>UTF-8 / UTF-16</td><td>—</td><td>支持的字符集；装成 UTF-8 后不能改 UTF-16。</td></tr>
+    <tr><td>IME</td><td>输入法编辑器</td><td>用普通键盘输入中日韩文字。</td></tr>
+    <tr><td>Default locale (operator)</td><td>默认 locale</td><td>验证本地化时在 Dev Studio 的 operator 记录里改。</td></tr>
+    <tr><td>Dynamic value / pyMessages</td><td>动态值</td><td>句子里的占位符；本地化 pyMessages 里的整句。</td></tr>
+    <tr><td>Paragraph Rule</td><td>段落规则</td><td>可复用的长文字；paragraph\base 原文、paragraph\translated 译文。</td></tr>
+    <tr><td>Additional text</td><td>附加文字标签</td><td>手动补 Data Page 来源控件的值。</td></tr>
+  </table>
+  </div>
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Pega 的 language pack vs 你的翻译包</h4><p>Pega 的：<b>通用文字</b>（按钮、提示），现成的 Ruleset，导入即可。你的：<b>你应用的文字</b>，生成 Excel / JSON，翻译后导入。</p></div>
+    <div class="card"><h4>浏览器 locale vs operator locale</h4><p>浏览器的是起点；operator 资料里设了别的，就<b>以 operator 为准</b>。所以验证时改 operator 的默认 locale。</p></div>
+    <div class="card"><h4>Dev Studio vs Portal 看翻译</h4><p>Dev Studio <b>不完全支持</b>本地化，会显示英文；验证要在 App Studio 或 <b>Portal</b> 里看。</p></div>
+    <div class="card"><h4>表单下拉 vs 表格里的下拉</h4><p>表单上的下拉<b>能</b>本地化（来自 Data Page 的要手动补）；<b>表格里</b>的单选和下拉在 Constellation 里<b>不能</b>本地化。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面用一个"要扩展到法国的报销应用"串起全部知识点。</p>
+  <details class="quiz"><summary>1. 报销应用要给法国员工用，除了翻译还要注意什么？</summary>
+    <div class="ans">货币写法（小数点是逗号）、日期格式（日/月/年）、时间（24 小时制）、时区。本地化包括<b>翻译文字</b>和<b>转换地区组件</b>。</div></details>
+  <details class="quiz"><summary>2. 在哪里生成法语翻译包？能给译者什么格式？</summary>
+    <div class="ans">App Studio › <b>Settings › Localization</b> › Language packs 标签 › Create，选法语。下载成 <b>Excel</b> 或 <b>JSON</b>。</div></details>
+  <details class="quiz"><summary>3. 应用开了 GenAI，想在设计早期就看看法语界面的效果。怎么做？</summary>
+    <div class="ans">建翻译包时勾 <b>Localize with GenAI</b>，用机器翻译预翻译。</div></details>
+  <details class="quiz"><summary>4. 导入后，报销类型下拉（来自 D_ExpenseTypes Data Page）还是英文。为什么？怎么办？</summary>
+    <div class="ans">生成包时 Data Page 是空的，选项没进包。在 Localization › <b>Additional text</b> 标签编辑 D_ExpenseTypes 的记录，每行一个值，重建并导入。</div></details>
+  <details class="quiz"><summary>5. 报销审批的决策表里的规则描述、Case 状态"Pending-Approval"能翻成法语吗？</summary>
+    <div class="ans">在 Constellation 里<b>都不能</b>：Decision table 和 Case Status 不能本地化。</div></details>
+  <details class="quiz"><summary>6. 怎么验证法语翻译完整？</summary>
+    <div class="ans">在 <b>Dev Studio</b> 把 operator 的<b>默认 locale</b> 改成法语，<b>注销重登</b>，在 Portal 里检查标签、备注、说明、消息、邮件；有漏的补进翻译包、重新导入、再验证。</div></details>
+  <details class="quiz"><summary>7. 报销表单顶部有一段 200 字的填写说明，多处表单都用。怎么组织才好翻译？</summary>
+    <div class="ans">做成 <b>Paragraph Rule</b>（超过 64 字符的可复用段落），在翻译包的 <b>paragraph\translated</b> 文件里翻一次，各处复用。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：<a href="66.Localizing-application-content-Challenge.html">66. Localizing application content</a></b>（1 Task，30 min，路线最后一项）。建西班牙语翻译包（1.4 / 1.5）、在 Excel 里填四个字段、打包导入、改 operator 默认 locale 为 es_US（1.6）。</li>
+    <li><b>模块页推荐的 Challenge</b>："Localizing a UI form v7"，以路线页链接为准（见概览黄框）。</li>
+    <li><b>路线上的上一项</b>：<a href="64.Using-Insights.html">64. Challenge "Using Insights"</a>。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="15.User-guidance.html">15</a>（Step 说明，2.4 的 Paragraph Rule）、
+      <a href="48.Accessing-sourced-data-in-a-Case.html#t1-2">48 的 1.2</a>（按需加载，2.5 的原因）、
+      <a href="13.Application-user-interface-design.html#t5-2">13 的 5.2</a>（Picklist，2.2 的多值属性）、
+      <a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6</a>（operator 和用户管理，1.6 改的是 operator 记录）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面画出 locale 的判断顺序，说出翻译包的两种格式和版本匹配要求，再列出"翻译包漏掉的四类"和"Constellation 不能本地化的三类"。然后做 66。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Localizing application content」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

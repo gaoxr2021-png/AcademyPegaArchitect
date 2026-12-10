@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Data Pages and Rules in branches</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Data Pages and Rules in branches</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="50.Using-Data-Pages-and-Rules-in-branches.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create a Branch</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ なぜブランチを作るのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ Branch development をオンにし、CustomerRecord を選ぶ</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Dev Studio でブランチを確かめる</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 確認テスト</a></li>
+    <li><a href="#t2">2. Create and edit a Rule</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 受け入れを読む：5 つの条件は 4 つの動作</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Create のフォーム：名前、ブランチ、クラス、Ruleset</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Definition の 2 行の Set</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 relevant record として印を付ける</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Use Data Pages</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ なぜ Copy に変えなければならないのか</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 CustomerID のプロパティの Data access</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 すでにある Rule を変える：変更をどうブランチに入れるか</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 確認テスト</a></li>
+    <li><a href="#t4">4. Add a Run Data Transform Step</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ LSA のフロー図を読む</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Collect enrollment information の後に Step を加える</a></li>
+    <li class="lvl2"><a href="#t4-q">4.3 確認テスト</a></li>
+    <li><a href="#t5">5. Adding a Save Data Page Step</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 ★ 暗黙的な指定：Use associated property</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 Save data page の Shape を加える</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 図のとおりにフローを仕上げて保存する</a></li>
+    <li class="lvl2"><a href="#t5-q">5.4 確認テスト</a></li>
+    <li><a href="#t6">6. Merge a Branch</a></li>
+    <li class="lvl2"><a href="#t6-1">6.1 ★ マージで結局何をしているのか</a></li>
+    <li class="lvl2"><a href="#t6-2">6.2 CustomerRecord をマージする</a></li>
+    <li class="lvl2"><a href="#t6-3">6.3 ブランチの開発をオフにする・プレビュー・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t6-q">6.4 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">7. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">8. 完了後のセルフチェック</a></li>
+    <li><a href="#next">9. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Using Data Pages and Rules in branches</h1>
+  <div class="cn">ブランチで Data Page と Rule を使う —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">6 Tasks</span>
+    <span class="tag">約 1 時間 20 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">App Studio + Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 50 番めの項目で、データの区切りのしめくくりの問題でもあります。<a href="48.Accessing-sourced-data-in-a-Case.ja.html">48</a>（外部のデータを読む）、<a href="49.Saving-data-to-a-system-of-record.ja.html">49</a>（外部のデータに書き戻す）、<a href="47.Using-Data-Transforms.ja.html">47</a>（Data Transform）の 3 ページの概念を、1 本の本物の業務のフローにつなぎます：顧客が却下された後にその場で会員になり、入会の情報を Customer のレコードに書き戻します。さらに、はじめて<b>ブランチ（Branch）で開発し</b>、終わったら主の Ruleset に<b>マージ（Merge）</b>し戻すことを求めます。この部分は <a href="27.Creating-a-Rule.ja.html#t2-1">27 の Topic 2</a> で Ruleset を扱ったときに張った線です。6 つの Task、4 つのドキュメントの合集で、これまででいちばん長い問題です。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    操作の小節ごとの「関連する概念」では、その手順をするのにかならずわかっていなければならない 1 つの概念を掘り下げているので、リンクをクリックしなくても最後までできます。★ の付いたものが採点と理解のうえでいちばん大事です：<b>1.1 / 1.2（ブランチとは何か。スイッチは上のツールバーにあり、ダイアログの 3 つの部分がそれぞれ何を受け持つか。インスタンスのスクリーンショットで確かめ済み）</b>、<b>2.1 / 2.3（5 つの受け入れの条件は 4 つの動作。2 行の Set が書くのは CustomerID という page の下のプロパティ）</b>、<b>3.1（CustomerID をなぜ Copy に変えなければならないか。そうしないと Save Data Page が保存するのはあなたが変えたデータではない）</b>、<b>4.1（LSA のフロー図には分岐があるので、Step は Process Modeler で加える）</b>、<b>5.1（Data Page を暗黙的に指定する：Use associated property に印を入れて CustomerID を入れる）</b>、<b>6.1（マージとは、ブランチの Ruleset の Rule を GoGoRoad の Ruleset に移すこと）</b>。手を動かす前に、まず概要の区の 2 つの表を読み終えてください：それが 6 つの Task を 3 つのことにまとめています。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>もとの GoGoRoad のフローでは、会員でない顧客が救援を申し込み、マネージャーが Validation の手順で Reject をクリックすると、ケースは <b>Approval Rejection</b> の代わりの Stage（<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-7">05 の 1.7</a>）に入り、却下のメールを 1 通送って終わっていました。関係者は、これではみすみす顧客を失うと考えています：<b>却下するときに、その場で会員になる機会を与えるべきだ</b>。LSA は <b>Approval rejection</b> の Process のフロー図を 1 枚渡しました。おおよそ次のとおりです：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Approval rejection に入る</div><div class="who">マネージャーが Reject した後</div><ul><li>顧客に会員になりたいかを尋ねる</li><li>Decision の分岐が 1 つ</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② なりたい：Collect enrollment information</div><div class="who">インスタンスにあらかじめある人の Step</div><ul><li>顧客が選んだ Coverage level を集める</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">③ Run Data Transform</div><div class="who">Task 2 で作り、Task 4 でつなぐ</div><ul><li><b>UpdateCustomerEnrollment</b></li><li>Enrollment = true、Coverage level = 選んだ値</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">④ Save data page</div><div class="who">Task 3 で道を作り、Task 5 でつなぐ</div><ul><li>Use associated property：<b>CustomerID</b></li><li>Customer のレコードに書き戻す</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">⑤ Change Stage → Service</div><div class="who">本線に戻る</div><ul><li>もう会員なので、いつもどおりサービス業者を割り当てる</li></ul></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st alt"><div class="name">② なりたくない：Send rejection email</div><div class="who">もとからある道</div><ul><li>却下のメールを送る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">③ Resolve the case</div><div class="who">ケースを解決する</div><ul><li>作り変える前と同じ</li></ul></div>
+  </div>
+  <div class="legend"><span style="--c:#1c7ed6">分岐の前</span><span style="--c:#2b8a3e">この問題で加える / つなぐ Step</span><span style="--c:#c2255c">会員にならない側</span><span style="--c:#495057">終わり / 本線に戻る</span></div>
+  <p>LSA はさらにこう求めています：変更の量が多いので、<b>開発のブランチ CustomerRecord で行わなければならず</b>、レビューを経てから GoGoRoad のアプリケーションの主の Ruleset にマージします。だから問題全体の外側は「ブランチを作る → ブランチで変える → ブランチをマージする」で、その中身は「読む → 変える → 書く」です。</p>
+
+  <div class="box extra">
+    <b>補足 1：LSA のフロー図（原ページでは図 1 枚で、スクリーンショットで確かめる予定）</b>
+    Academy の原ページの LSA のフロー図は画像で、本文は 1 文で説明しているだけです：「会員にならなければ却下のメールを送ってケースを解決する。会員になるなら顧客の情報を集め、Data Page を保存し、それから Service Stage に移る」。上の 2 本の流れはこの 1 文に沿って描いたもので、Run Data Transform を Collect enrollment information と Save data page のあいだに置いたのは Task 4 / Task 5 の受け入れの原文が示す順番です。Decision の具体的な尋ね方（Boolean のフィールドなのか、1 つの Flow Action の 2 つのボタンなのか）、「会員にならない」側があらかじめできているかどうかは、あなたのインスタンスの ApprovalRejection_Flow の現状を正としてください。問題を解くときは、まずフロー図のスクリーンショットを 1 枚送ってもらうことをおすすめします。
+  </div>
+
+  <h3>6 つの Task → 実は 3 つのこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">3 つのこと</th><th style="width:10%">Task</th><th style="width:32%">何をするか</th><th>裏にあるモジュールの概念</th></tr>
+    <tr><td rowspan="2"><b>A. ブランチを開閉する</b></td><td>1</td><td>App Studio で Branch development をオンにし、ブランチ <code>CustomerRecord</code> を作る</td><td><a href="27.Creating-a-Rule.ja.html#t2-1">27 の 2.1</a> Ruleset は Rule の入れもの。ブランチは一時的で個人用の Ruleset。</td></tr>
+    <tr><td>6</td><td>CustomerRecord を <code>GoGoRoad</code> の Ruleset にマージし、Branch development をオフにする</td><td><a href="27.Creating-a-Rule.ja.html#t2-2">27 の 2.2</a> Ruleset のバージョン番号。マージのときに目標のバージョンを選ぶ。</td></tr>
+    <tr><td rowspan="2"><b>B. データを準備する</b></td><td>2</td><td>Dev Studio で Data Transform <code>UpdateCustomerEnrollment</code> を作り（ブランチに保存）、2 行の Set を書き、relevant の印を付ける</td><td><a href="47.Using-Data-Transforms.ja.html#t1-6">47 の 1.6</a> Set の行の 4 つの欄。<a href="27.Creating-a-Rule.ja.html#t3-2">27 の 3.2</a> New Record のフォーム。<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-3">28 の 1.3</a> 手で relevant の印を付ける。</td></tr>
+    <tr><td>3</td><td>プロパティ <code>CustomerID</code> を <b>Copy data from a Data Page</b>：<code>D_CustomerSavable</code> に変える</td><td><a href="48.Accessing-sourced-data-in-a-Case.ja.html#t4-3">48 の 4.3</a> Copy。<a href="49.Saving-data-to-a-system-of-record.ja.html#t1-4">49 の 1.4</a> savable で自動で埋めるプロパティにはかならず Copy。</td></tr>
+    <tr><td rowspan="2"><b>C. フローにつなぐ</b></td><td>4</td><td>ApprovalRejection_Flow の Collect enrollment information の後に <b>Run Data Transform</b> を加える</td><td><a href="47.Using-Data-Transforms.ja.html#t1-5">47 の 1.5</a> Run Data Transform の Step。<a href="45.Application-data-manipulation.ja.html#t1-3">45 の 1.3</a>。</td></tr>
+    <tr><td>5</td><td>その後に <b>Save data page</b>（暗黙的：CustomerID）を加え、図のとおりにフローをつなぎ終える</td><td><a href="49.Saving-data-to-a-system-of-record.ja.html#t2-1">49 の 2.1</a> Step が「いつ書くか」を受け持つ。<a href="49.Saving-data-to-a-system-of-record.ja.html#t2-3">2.3</a> 明示的 vs 暗黙的。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">B の 2 つの Task は順番を入れかえてかまいませんが、C はかならず B の後です（ドロップダウンで UpdateCustomerEnrollment が選べ、Save が CustomerID を savable のもとと認識できる必要がある）。A の 2 つの Task は最初と最後で、そのあいだのすべての Rule の変更はブランチに入れなければなりません。</p>
+
+  <h3>どの手順をどの Studio でするか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">すること</th><th style="width:32%">どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>ブランチ CustomerRecord を作る</td><td><b>App Studio</b> の上のツールバーの右にあるブランチのアイコン（Toggle Branch development、DEVELOPMENT の印の左）</td><td>受け入れの原文が "In App Studio" を求めています。このスイッチは、App Studio でのその後の変更をどこに保存するかも同時に決めます。</td></tr>
+    <tr><td>2</td><td>UpdateCustomerEnrollment を作る</td><td><b>Dev Studio</b> の上の <b>Create › Data Model › Data Transform</b></td><td>App Studio では Run Data Transform の Step で Define new するしかなく、そうやって作ると Apply to のクラスと開発のブランチを指定できません（<a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a> で 4 つの欄のウィンドウの限界を扱いました）。受け入れの原文は Dev Studio で作るよう求めています。</td></tr>
+    <tr><td>3</td><td>CustomerID のプロパティを変える</td><td><b>Dev Studio</b> App Explorer → Assistance Request → Data Model › Property → <b>CustomerID</b> → まず <b>Convert to advance configuration</b> をクリック → General タブ → Data access</td><td>App Studio の Data reference のフィールドは Refer / Copy という選択肢を見せません（<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t4-1">48 の 4.1</a> の補足の枠）。</td></tr>
+    <tr><td>4</td><td>Run Data Transform を加える</td><td><b>App Studio</b> Assistance Request → Life cycle → Approval Rejection の中の Process → <b>Configure process</b>（Process Modeler）</td><td>この Process には Decision の分岐があり、「高度な Shape を含む」Process にあたるので、ドキュメントによると Configure process に入って Shape を加え、線をつなぐ必要があります。</td></tr>
+    <tr><td>5</td><td>Save data page を加える</td><td><b>Dev Studio</b>：App Studio のキャンバスの右上の <b>Open process in Dev Studio</b>、または Dev Studio の左の Case Types → Assistance Request → Approval rejection → Configure process</td><td>App Studio のキャンバスの Automations のメニューには Save data page が<b>ありません</b>（2026-09-29 インスタンスのスクリーンショット）。ドキュメントが書いている入口ももともと Dev Studio です。</td></tr>
+    <tr><td>6</td><td>ブランチをマージする</td><td><b>Dev Studio</b> アプリケーション名 → <b>Definition</b>（Application Definition）、または App Explorer の <b>Branches</b> タブ</td><td>マージは Ruleset のレベルの操作で、App Studio には入口がありません。</td></tr>
+    <tr><td>6</td><td>Branch development をオフにする</td><td><b>App Studio</b> の上のツールバーの同じブランチのアイコン</td><td>ブランチの中身はすでに本線に入りました。スイッチがオンのままだと、その後の App Studio での保存は本線ではなく CustomerRecord のブランチに入り続けます。</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。インスタンスには次のものが<b>あらかじめ</b>あります：Assistance Request の <b>CustomerID</b> のフィールド（<a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6</a> で作ったあの Data reference で、Customer のオブジェクトを指す）、Customer のオブジェクトの <b>Enrollment</b>（Boolean）と <b>Coverage level</b>（Picklist：Gold / Standard）のフィールド（<a href="12.Designing-the-Data-Model.ja.html#t1-2">12 の表 1</a>）、savable の Data Page <b>D_CustomerSavable</b>（save plan は設定済み）、Approval Rejection の <b>ApprovalRejection_Flow</b> とその <b>Collect enrollment information</b> の Step。あなたが新しく作るのはブランチと UpdateCustomerEnrollment だけです。6 つの Task の途中でまちがえたときは、インスタンスを開き直して Task 1 からやり直すのがいちばんきれいなやり方です。ブランチの中の作りかけのものは片付けにくいからです。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>開発のブランチを作り、機能の開発を切り離して、チームのメンバーの変更とぶつからないようにできる。</li>
+    <li>プロパティを Data Page からデータをコピーするように設定できる。</li>
+    <li>Data Transform を更新できる。</li>
+    <li>ブランチをアプリケーションにマージできる。</li>
+    <li>Rule に relevant record の印を付けられる。</li>
+    <li>Rule を作って編集できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">このページの節</th><th>原ページ / 公式ドキュメント</th><th style="width:10%">所要時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">Challenge: Using Data Pages and Rules in branches (v2)</a>（Scenario、ログインの表、6 つの Task の Acceptance criteria / Directions）</td><td>1 h 20 min</td></tr>
+    <tr><td>すべての Task のよりどころ</td><td>Journey map は 4 つの合集を示しています：<a href="https://docs.pega.com/category/developing-applications-in-branches" target="_blank">22. Developing applications in Branches</a>（9 編）、<a href="https://docs.pega.com/category/creating-and-editing-rules" target="_blank">7. Creating and editing rules</a>（8 編）、<a href="https://docs.pega.com/category/creating-data-pages" target="_blank">14. Creating Data Pages</a>（16 編）、<a href="https://docs.pega.com/category/using-data-transforms" target="_blank">13. Using Data Transforms</a>（47 番で取得済み）。そのうち 9 編を取得</td><td>—</td></tr>
+    <tr><td>1.2 ブランチを作る</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/setting-branch-development-preferences.html" target="_blank">Setting Branch development preferences</a>：Toggle Branch development のアイコン → スイッチをオン → Create a new Branch。<b>既定では Workspaces がこれの代わりになるので、まず Workspaces をオフにする</b></td><td>—</td></tr>
+    <tr><td>1.3 / 6.2 Application Definition</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/adding-development-branches.html" target="_blank">Adding development Branches to your application</a>：Dev Studio → アプリケーション名 → Definition → Development Branches の区。ブランチ名は文字で始める。Branch Ruleset は自動で作られる</td><td>—</td></tr>
+    <tr><td>2.2 Create のフォーム</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-rules.html" target="_blank">Creating Rules</a>：Create › Data Model › Data Transform。Label / Identifier。Context の区の <b>Development Branch</b> の一覧。Apply to。Add to Ruleset</td><td>—</td></tr>
+    <tr><td>2.2 Data Transform のキー</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-data-transform.html" target="_blank">Creating a Data Transform</a>：2 つのキー Apply to + Name（Java の識別子）。pyDefault は慣例の名前にすぎない</td><td>—</td></tr>
+    <tr><td>2.3 Set の行</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/data-transform-set-action.html" target="_blank">Data Transform form - Set action</a>（47 番で取得済み）</td><td>—</td></tr>
+    <tr><td>2.4 relevant record</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/marking-record-relevant.html" target="_blank">Marking a record as relevant</a>：Rule のフォームの頭の Actions › Mark as relevant record → Submit</td><td>—</td></tr>
+    <tr><td>3.2 プロパティの Data access</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/passing-parameters-data-pages-autogenerated-properties.html" target="_blank">Passing parameters to Data Pages from autopopulated properties</a>：プロパティの General タブ → Data access の区 → Refer / Copy → Data Page → Parameters</td><td>—</td></tr>
+    <tr><td>4.2 Run Data Transform</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-data-transform-case-life-cycle.html" target="_blank">Populating Case data with a Data Transform</a>（47 番で取得済み）：Decision を含む Process は Configure Process を使う</td><td>—</td></tr>
+    <tr><td>5.2 Save data page</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/adding-save-data-page-setup.html" target="_blank">Adding a Save Data Page step</a>：Configure process → Add a flow shape › Automations › Save data page。Data Page Name。Use associated property → Autopopulate Property Name</td><td>—</td></tr>
+    <tr><td>6.2 マージ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/merging-branches-target-rulesets.html" target="_blank">Merging Branches into target Rulesets</a>：App Explorer › Branches タブ → 右クリックで Merge → Target Ruleset のバージョン → Merge</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">Task</th><th style="width:20%">対象</th><th>受け入れの条件（英語の名前は原文のまま）</th></tr>
+    <tr><td>1</td><td>ブランチ <code>CustomerRecord</code></td><td>In App Studio, a branch is created for the GoGoRoad application, used for the updates to the <code>Approval rejection</code> Process.</td></tr>
+    <tr><td>2</td><td>Data Transform <code>UpdateCustomerEnrollment</code></td><td>① Assistance Request のケースタイプにこの Data Transform がある。② 開発のあいだの変更は <code>CustomerRecord</code> のブランチに保存される。③ CustomerID の <b>Enrollment</b> を <code>true</code> にする。④ CustomerID の <b>Coverage Level</b> を入会のときに選んだレベルにする。⑤ <b>relevant record</b> の印を付ける。</td></tr>
+    <tr><td>3</td><td>プロパティ <code>CustomerID</code></td><td>In the Assistance Request Data Model, CustomerID is configured to <b>copy data from</b> the <code>D_CustomerSavable</code> Data Page.</td></tr>
+    <tr><td>4</td><td><code>ApprovalRejection_Flow</code></td><td>A <b>Run Data Transform</b> automation Step <b>after</b> the <code>Collect enrollment information</code> Step, updating the Customer's enrollment status and elected coverage level.</td></tr>
+    <tr><td>5</td><td><code>ApprovalRejection_Flow</code></td><td>A <b>Save Data Page</b> automation Step <b>after</b> the Run data transform Step, saving to the Data Page <b>associated with the CustomerID Property name</b>。フローは LSA の図のとおりに更新する。</td></tr>
+    <tr><td>6</td><td>GoGoRoad のアプリケーション</td><td>CustomerRecord のブランチが <b>GoGoRoad の Ruleset にマージされる</b>。App Studio で <b>Branch development preferences がオフ</b>。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">2 つの名前を区別しましょう：<code>Approval rejection</code> は Process の Case Designer での表示名で、<code>ApprovalRejection_Flow</code> は Dev Studio での Flow Rule の名前です（空白を取って _Flow の接尾辞を付けたもので、<a href="27.Creating-a-Rule.ja.html#t3-1">27 の 3.1</a> の「App Studio の 1 つ 1 つの手順の裏で何が生まれるか」と同じ）。同じものです。</p>
+
+  <h3>受け入れ表の名前：それぞれ何を指すか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">書き方</th><th>何を指すか</th><th style="width:22%">この問題での使い方</th></tr>
+    <tr><td><code>CustomerID</code>（表示名 Customer ID）</td><td>Assistance Request にある <b>page のプロパティ</b>で、class は Customer のオブジェクト。App Studio では Data reference のフィールドと呼び、Dev Studio では<b>自動で埋めるプロパティ</b>（autopopulated property）と呼ぶ。中身が Data Page で埋められるから。</td><td>Task 3 でその Data access を変える。Task 5 で associated property にする。</td></tr>
+    <tr><td><code>.CustomerID.Enrollment</code></td><td>点で始まる = 今のケース（<a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a>）。真ん中の CustomerID がその page で、最後の Enrollment が Customer のオブジェクトの Boolean のフィールド。受け入れでは "the CustomerID's Enrollment status" と書いていて、所有格の 's がこの 1 段の点にあたる。</td><td>Task 2 の 1 行めの Set の Target。</td></tr>
+    <tr><td><code>.CustomerID.CoverageLevel</code></td><td>同上で、Customer のオブジェクトの Coverage level（Picklist）。プロパティの識別子は空白を取ったもの。</td><td>Task 2 の 2 行めの Set の Target。</td></tr>
+    <tr><td>"the coverage level that was elected during the enrollment process"</td><td>Collect enrollment information のフォームの Picklist のフィールド <b>Coverage level elected</b> で、プロパティの識別子は <code>.CoverageLevelElected</code>。これは Assistance Request 自身のフィールドで、CustomerID の下にはない（2026-09-29 インスタンスのスクリーンショットで確かめた）。</td><td>Task 2 の 2 行めの Set の Source（2.3 の黄色の枠を参照）。</td></tr>
+    <tr><td><code>D_CustomerSavable</code></td><td>Customer のオブジェクトの <b>savable</b> の Data Page（<a href="49.Saving-data-to-a-system-of-record.ja.html#t1-1">49 の 1.1</a>）。D_ の接頭辞は Data Page の名付けの慣例で、Savable の接尾辞は save plan を設定してあることを示す。</td><td>Task 3 で CustomerID がそこからコピーする。Task 5 で CustomerID を通じて間接にそれで保存する。</td></tr>
+    <tr><td><code>CustomerRecord</code> / <code>GoGoRoad</code></td><td>前者はブランチの名前、後者はアプリケーションの主の Ruleset。ブランチを作ると、システムが <code>GoGoRoad_Branch_CustomerRecord</code> のような名前のブランチの Ruleset を自動で生む。</td><td>Task 2 / 3 で前者に保存し、Task 6 で後者にマージする。</td></tr>
+  </table>
+  </div>
+
+  <h3>終えた後の姿</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">アプリケーション GoGoRoad · Ruleset GoGoRoad（Task 6 でマージした後、下の 3 つはすべてここにある）</div>
+      <div class="d">開発のあいだはまずブランチの Ruleset GoGoRoad_Branch_CustomerRecord に保存される</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Data Transform <b>UpdateCustomerEnrollment</b>（Apply to：Assistance Request · relevant record）</div>
+      <div class="d">Set .CustomerID.Enrollment equal to true　｜　Set .CustomerID.CoverageLevel equal to .CoverageLevelElected</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">プロパティ <b>CustomerID</b>（Assistance Request）· Data access = <b>Copy data from a Data Page</b> · D_CustomerSavable</div>
+      <div class="d">パラメーター：pyGUID = .CustomerID.pyGUID（顧客のレコードの全体で一意のキー）· GoGoRoad [Branch: CustomerRecord] に保存し、Save の後に Check in</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Stage Approval Rejection · Process Approval rejection（ApprovalRejection_Flow）</div>
+      <div class="d">Decision → 会員になる：Collect enrollment information → <b>Run Data Transform</b>（UpdateCustomerEnrollment）→ <b>Save data page</b>（Use associated property：CustomerID）→ Change Stage：Service　｜　会員にならない：Send rejection email → Resolve</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>27 / 28 / 47 / 48 / 49 のモジュールとのつながり</b>
+    Task 1 / 6 は <a href="27.Creating-a-Rule.ja.html#t2-1">27 の 2.1 から 2.3</a>（Ruleset、バージョン番号、Ruleset stack：ブランチの Ruleset は stack で主の Ruleset の上に並ぶので、あなたの変更が本線の同じ名前の Rule を上書きする）に対応します。Task 2 は <a href="27.Creating-a-Rule.ja.html#t3-2">27 の 3.2 / 3.3</a>（New Record のフォーム、instance key）、<a href="47.Using-Data-Transforms.ja.html#t1-6">47 の 1.6</a>（Set の行）、<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-3">28 の 1.3</a>（Dev Studio で作った Rule には手で relevant の印を付ける）に対応します。Task 3 は <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t4-1">48 の 4.1 / 4.3</a> と <a href="49.Saving-data-to-a-system-of-record.ja.html#t1-4">49 の 1.4</a> に対応します。Task 4 は <a href="47.Using-Data-Transforms.ja.html#t1-5">47 の 1.5</a> に対応します。Task 5 は <a href="49.Saving-data-to-a-system-of-record.ja.html#t2-1">49 の 2.1 / 2.3</a> に対応します。フローの Decision + Change Stage の構造は <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-4">36 の 2.4</a> と同じものです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は上の表に挙げた 11 編の公式ドキュメント（うち 2 編は 47 番で取得したもの）をよりどころにしています。紫の「補足」の枠は、ドキュメントに書いておらず、Pega Platform '25 の標準的な動きから推測した部分で、もとは 6 か所あり、<b>どれもパネルの項目かインスタンスの現状にかかわります</b>。<b>補足 2</b>（1.2 Workspaces のスイッチがどこにあるか）と<b>補足 3</b>（2.3「選んだレベル」というケースのフィールドの名前）は 2026-09-29 にインスタンスのスクリーンショットで確かめ、本文と黄色の枠に変えました：スイッチは上のツールバーにあり、練習のインスタンスでは Workspaces はじゃまをしません。選んだレベルはケースのフィールド Coverage level elected です。残りの 4 か所はまだスクリーンショットで確かめる予定です（補足 7 は同じ日にスクリーンショットで確かめて削除しました）：<b>補足 1</b>（概要）LSA のフロー図のもとの姿。<b>補足 4</b>（3.3）すでにあるプロパティを変えるときに変更をどうブランチに保存するか（ブランチに Save as）。<b>補足 5</b>（5.3）Process Modeler で Decision と Change Stage の Shape をどうつなぐか。<b>補足 6</b>（6.2）Application Definition での Merge のボタンの位置。3.2 の「簡略化されたフォームはまず変換する」と変換後の完全なフォーム（パラメーターは pyGUID）、3.3 の「ブランチに入れた後は Check in が要る」は、2026-09-29 のスクリーンショットで黄色の枠に書き込みました。また：取得した Adding a Save Data Page step のドキュメントには、Save data page の入口は <b>Dev Studio</b> の <b>Configure process › Add a flow shape › Automations</b> だとはっきり書かれていて（2026-09-29 のインスタンスのスクリーンショットで App Studio のキャンバスにこの Shape がないことを確かめ、5.2 に黄色の訂正の枠を加えた）、49 ページの 2.1 のあの「+ Step › More › Automations から入る」という紫の枠には黄色の補正の枠を加えました。48 ページの 4.1 の紫の枠の「Data reference のフィールドの既定は Refer」という推測はこの問題の Task 3 の要求と合っているので、もとの枠に 1 文補記しました。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a Branch <span class="en">開発のブランチを作る</span></h2>
+  <div class="meta">Task 1 に対応 · 原ページの小見出し：Acceptance criteria / Directions · 関係するモジュール：27（Topic 2） · ドキュメントの合集 22
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は「App Studio で CustomerRecord という開発のブランチを作る」の 1 文だけです。この節では、まずブランチとはそもそも何か、なぜ LSA がそうするよう求めるのかを扱い、それから操作を示します。'25 には既定でオンの Workspaces があり、ブランチのスイッチを隠してしまうことがあります。これがこの Task のただ 1 つの落とし穴です。</p>
+
+  <h3 id="t1-1">1.1 ★ なぜブランチを作るのか</h3>
+  <p><a href="27.Creating-a-Rule.ja.html#t2-1">27 の 2.1</a> で扱ったとおり、Rule は <b>Ruleset</b> に保存され、Ruleset は 1 枚のアルバムのようなものです。1 つのアプリケーションでみんなが同じ GoGoRoad の Ruleset に Rule を保存すると、問題ははっきりしています：あなたが半分まで変えた ApprovalRejection_Flow に、ほかの人がケースを動かすとぶつかってしまいます。2 人が同時に同じ Rule を変えると、後から保存した人が前の人のものを上書きします。</p>
+  <p><b>ブランチ（Branch）</b>とは、1 つの機能のために<b>一時的で個人用のアルバム</b>を 1 枚作ることです。公式ドキュメントの言い方では：チームのメンバーは複数の機能を同時に開発でき、同じ Rule を変えることで互いにぶつかることがありません。</p>
+  <div class="flow">
+    <div class="st"><div class="name">ブランチ CustomerRecord を作る</div><div class="who">Task 1</div><ul><li>システムが自動でブランチの Ruleset を 1 つ作る</li><li>GoGoRoad_Branch_CustomerRecord のような形</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">ブランチで Rule を作る / 変える</div><div class="who">Task 2 から 5</div><ul><li>新しい Rule はそのままブランチに保存される</li><li>古い Rule を変えると、ブランチに写しが 1 つ置かれる</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">レビュー（任意）</div><div class="who">Branch review</div><ul><li>LSA が見てから通す</li><li>この問題では求められていない</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">GoGoRoad にマージする</div><div class="who">Task 6</div><ul><li>ブランチの Ruleset の Rule を主の Ruleset に移す</li><li>その後はみんなに見える</li></ul></div>
+  </div>
+  <div class="box tip">
+    <b>日本語版の図解</b>
+    Academy の原ページの Task 1 の Journey map（ブランチを作る → レビュー → マージ → 取り除く、4 段階 9 手順）を日本語版の図にし、9 編の公式ドキュメントに沿って手順ごとの日本語の説明と、日本語・英語・中国語の用語の対照を書きました：<a href="figures/50-branch-journey-ja.html">figures/50-branch-journey-ja.html</a>（単独の SVG はそのまま PowerPoint / Teams に貼れます：<a href="figures/50-branch-journey-ja.svg">50-branch-journey-ja.svg</a>）。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>ブランチの Ruleset は stack のいちばん上にある。</b><a href="27.Creating-a-Rule.ja.html#t2-3">27 の 2.3</a> の Ruleset stack：実行時は上から下へ Rule を探し、見つかったらそれを使います。ブランチの Ruleset は GoGoRoad の上に並ぶので、あなたがブランチに置いた ApprovalRejection_Flow の写しは本線のものより優先されます。<b>ただしそれが効くのは、このブランチをアプリケーションに加え、しかもブランチで作業している人だけです</b>。</li>
+    <li><b>ブランチはアプリケーションに属する。</b>ドキュメント Adding development Branches によると、ブランチは Application Definition の <b>Development Branches</b> の区に加えられ、今のアプリケーションの Ruleset しか含められません。受け入れの "a branch is created for the GoGoRoad application" はこの意味です。</li>
+    <li><b>ブランチの名前の決まり。</b>文字で始めます。名前は用途がわかるものにし、チームのメンバーがどのブランチに保存すればよいかわかるようにします。<code>CustomerRecord</code> は「Customer のレコードを変える機能」です。大文字・小文字はそのとおりに写し、採点は名前で見分けます。</li>
+    <li><b>'25 は Workspaces をすすめているが、この問題が試すのはブランチ。</b>ドキュメントにはこう書かれています：ベストプラクティスとして、個人の編集には Workspaces を使う。既定では Workspaces が Branch development preferences の代わりになる。どちらも「変更を切り離す」ものですが、Workspaces のほうが新しく、より自動的です。Academy のこの問題が試すのは従来のブランチなので、まず Workspaces をオフにする必要があります（1.2）。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 ★ Branch development をオンにし、CustomerRecord を選ぶ</h3>
+  <h4>操作手順（公式ドキュメント Setting Branch development preferences。画面は 2026-09-29 インスタンスのスクリーンショットで確かめた）</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、<code>author@gogoroad</code> / <code>pega123!</code> でログインして App Studio に入ります。</li>
+    <li>App Studio の<b>上のツールバーの右</b>にある<b>ブランチの形のアイコン</b>をクリックします（右上の <b>DEVELOPMENT</b> の印の左にあります。スイッチをオンにするとアイコンの右上に緑の点が付きます）。</li>
+    <li><b>Branch development preferences</b> のダイアログが開きます。上から下へ 3 つの部分があります：
+      <ul>
+        <li><b>スイッチ</b>：オンにすると右に <b>Branch development is on</b> と表示され、次の行に "You can change the branch you are working below." と出ます。</li>
+        <li><b>Application</b>：<b>GoGoRoad</b> と表示され、横に <b>Change</b> のリンクがあります。触る必要はありません。下の灰色の字は、これが「資産をどの範囲に保存できるか」を決めると言っていて、ドキュメントでいう Application Layer のことです。</li>
+        <li><b>Branch</b>：ドロップダウンです。はじめてするときはここでブランチを新しく作り（ドキュメントでは Create a new Branch）、名前は <code>CustomerRecord</code> にします。作った後はドロップダウンで <b>CustomerRecord</b> をそのまま選びます。</li>
+      </ul>
+    </li>
+    <li>ドロップダウンの下に灰色の字で "Changes you make will be moved to this branch, even if they already reside in another branch" とあり、その下に <b>Open application in dev studio</b> のリンクがあります（Task 2 / 3 はここから Dev Studio に入れます）。</li>
+    <li>右下の <span class="kbd">Submit</span> をクリックします。</li>
+  </ol>
+  <div class="box">
+    <b>実際の画面と公式ドキュメントのちがい（2026-09-29 インスタンスのスクリーンショットで確かめた、Pega Infinity '25.1.3）</b>
+    <ul style="margin:6px 0 0">
+      <li><b>アイコンの位置</b>：ドキュメントは "In the navigation pane of App Studio" と書いていますが、インスタンスではそれは<b>上のツールバーの右</b>にあり、左のナビゲーションのバーにはありません（左にあるのは Overview、Case Types、Data、Channels、Explore Data、Library、Users、AI Designer、Settings）。</li>
+      <li><b>Workspaces はじゃまをしない</b>：ドキュメントは '25 では既定で Workspaces がブランチの設定の代わりになり、まず Workspaces をオフにする必要があると言っていますが、練習のインスタンスではこのダイアログをそのまま開けるので、この手順は要りません。もとここにあった「補足 2：Workspaces のスイッチはどこか」は削除しました。</li>
+      <li><b>2026-10-07 補記：なぜじゃまをしないのか</b>：<a href="23.Team-application-development.ja.html#t2-2">23 番</a>で補って取得した公式ドキュメント Developing applications in Workspaces の原文では、Workspaces は<b>既定でオフ</b>で、まず EnableWorkspace の機能のスイッチをオンにしてはじめて有効になります。もう 1 編の Setting Branch development preferences がいう「既定で Workspaces が代わりになる」は、Workspaces をオンにした後の場合のことです。練習のインスタンスではオンにしていないので、ブランチのスイッチがそのまま使えます。</li>
+      <li><b>Application Layer</b>：ドキュメントは「一覧から Application Layer を 1 つ選ぶ」と言っていますが、インスタンスでは読み取り専用の <b>GoGoRoad</b> の 1 行と <b>Change</b> のリンクで、ドロップダウンではありません。</li>
+    </ul>
+    もしあなたのインスタンスで上のツールバーにこのブランチのアイコンがなければ、そのときはじめてドキュメントの言うとおりに Workspaces を探してオフにします。またドキュメントは、ブランチの総数が 10 を超えると片付けの警告が出ると注意していますが、練習のインスタンスではそうなりません。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>このスイッチの働きは「ブランチを作る」だけではない。</b>ドキュメントは冒頭で、これは「App Studio でした変更をどのブランチに保存するかを定義する」ものだと言っています。インスタンスのダイアログの下のあの灰色の字はもっとはっきり言っています：<b>あなたがした変更は、もともとほかのブランチにあったものでも、このブランチに移される</b>。だからオンにして CustomerRecord を選んだ後は、Task 4 / 5 で App Studio で ApprovalRejection_Flow を変えて保存すると、変更は自動で CustomerRecord に入り、別にブランチを選ぶ必要はありません。これが Task 6 の最後にそれをオフにする理由でもあります。</li>
+    <li><b>Dev Studio もそれに合わせて変わる。</b>ドキュメントの最後の 1 文：既定では、Dev Studio は新しく作ったり更新したりする Rule の文脈を、アプリケーションの<b>いちばん上のブランチ</b>にします。だから Task 2 で Dev Studio で Rule を作るときは、Development Branch の一覧で CustomerRecord が前もって選ばれています（2.2）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 Dev Studio でブランチを確かめる</h3>
+  <p>この手順は採点されませんが、ブランチが本当に「アプリケーションにつながっている」ことが見え、Task 6 のマージの入口でもあるので、先に道を覚えておきます。</p>
+  <h4>操作手順（公式ドキュメント Adding development Branches to your application）</h4>
+  <ol>
+    <li><b>Dev Studio に切り替えます</b>（右上の Studio のドロップダウンで Dev Studio を選ぶ）。</li>
+    <li>上のアプリケーション名 <b>GoGoRoad</b> → <b>Definition</b> をクリックし、Application Definition を開きます。</li>
+    <li><b>Development Branches</b> の区を見つけます：そこに <b>CustomerRecord</b> の行が 1 つあるはずです。</li>
+    <li>見るだけで変えません。ここでさらに Add Branch をクリックして同じ名前のものを作っては<b>いけません</b>：それは Dev Studio の側でブランチを作る入口で、Task 1 ではすでに App Studio で作っていて、受け入れが求めるのは App Studio で作ったものです。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>入口は 2 つ、ブランチは同じもの。</b>App Studio の Toggle Branch development での Create a new Branch と、Dev Studio の Application Definition での Add Branch は、どちらも最後には Development Branches の区に 1 行を加えます。ドキュメントによると、Add Branch のときに下矢印キーでシステムにすでにあるブランチを選んで再利用することもできます。</li>
+    <li><b>複数のブランチの順番。</b>ドキュメントによると、ブランチが 1 つより多いときは一覧の順番を変えられ、Rule の解決では上のブランチが先に取られます。この問題では 1 つだけです。</li>
+  </ul>
+
+  <h3 id="t1-q">1.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 「ブランチ」と「Ruleset」の関係を 1 文で言ってください。</summary>
+    <div class="ans">ブランチとは 1 つの機能のために作る<b>一時的で個人用の Ruleset</b> です：ブランチを作るとシステムがブランチの Ruleset（GoGoRoad_Branch_CustomerRecord のような形）を自動で作り、開発のあいだの Rule はそこに保存され、終わったら主の Ruleset GoGoRoad にマージします。</div></details>
+  <details class="quiz"><summary>Q2. '25 のインスタンスで App Studio の左にブランチのアイコンが見つかりません。いちばんありそうな原因は何ですか？</summary>
+    <div class="ans"><b>Workspaces がオンになっている</b>ことです。公式ドキュメントによると、Workspaces は既定で Branch development preferences の代わりになり、ブランチの設定をするにはまず Workspaces をオフにする必要があります。</div></details>
+  <details class="quiz"><summary>Q3. ブランチの Ruleset はなぜ、あなたの変更を本線の同じ名前の Rule より優先させられるのですか？ この優先はだれに効きますか？</summary>
+    <div class="ans">ブランチの Ruleset は Ruleset stack で主の Ruleset の上に並び、Rule の解決は上から下へ探すからです（27 の 2.3）。それはこのブランチで作業している開発者にだけ効き、ほかの人はこのブランチを開いていないので、見えるのは本線の版のままです。マージした後にはじめてみんなに効きます。</div></details>
+  <details class="quiz"><summary>Q4. Branch development のスイッチをオンにして CustomerRecord を選んだ後、App Studio と Dev Studio にはそれぞれどんな変化がありますか？</summary>
+    <div class="ans">App Studio で保存した変更（例えばケースタイプのフローの変更）は自動で CustomerRecord に保存されます。Dev Studio で Rule を新しく作ったり更新したりするときは、文脈が既定でアプリケーションのいちばん上のブランチになり、Create のフォームの Development Branch でそれが前もって選ばれます。</div></details>
+  <details class="quiz"><summary>Q5. Dev Studio の Application Definition でさらに Add Branch をして CustomerRecord を作ると、どんな問題がありますか？</summary>
+    <div class="ans">Task 1 ですでに App Studio で同じ名前のブランチを作っているので、もう一度作ると名前の重複のエラーになるか、「すでにあるブランチを再利用する」として扱われるかで、混乱が増えるだけです。受け入れが求めるのは <b>In App Studio</b> でブランチを作ることで、Definition のところは見るだけで変えません。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create and edit a Rule <span class="en">Rule を 1 つ作って編集する</span></h2>
+  <div class="meta">Task 2 に対応 · 原ページの小見出し：Acceptance criteria（5 つ） / Directions · 関係するモジュール：27（Topic 3）、28、47 · ドキュメントの合集 7、13
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>これは <a href="27.Creating-a-Rule.ja.html">27 のモジュール</a>の後ではじめて、正式に Dev Studio の Create のフォームで Rule を 1 つ作るものです。47 番では Update Invoice total は LSA が代わりに作ってくれましたが、今回は全部自分でします：名前を付け、ブランチを選び、クラスを選び、中身を埋め、relevant の印を付けます。</p>
+
+  <h3 id="t2-1">2.1 ★ 受け入れを読む：5 つの条件は 4 つの動作</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:36%">受け入れの条件</th><th style="width:22%">実はどの動作か</th><th>どこでするか</th></tr>
+    <tr><td>①</td><td>Assistance Request に Data Transform <code>UpdateCustomerEnrollment</code> がある</td><td rowspan="2">Rule を作る（2.2）</td><td>Create のフォーム：Identifier = UpdateCustomerEnrollment、Apply to = Assistance Request のクラス</td></tr>
+    <tr><td>②</td><td>開発のあいだの変更は <code>CustomerRecord</code> のブランチに保存される</td><td>Create のフォームの Context の区：Development Branch = CustomerRecord</td></tr>
+    <tr><td>③</td><td>CustomerID の Enrollment を true にする</td><td rowspan="2">中身を埋める（2.3）</td><td>Definition の 1 行めの Set</td></tr>
+    <tr><td>④</td><td>CustomerID の Coverage Level を選んだレベルにする</td><td>Definition の 2 行めの Set</td></tr>
+    <tr><td>⑤</td><td>relevant record の印を付ける</td><td>印を付ける（2.4）</td><td>Rule のフォームの頭の Actions › Mark as relevant record</td></tr>
+  </table>
+  </div>
+  <p>①② は Create and open をクリックする前に決まってしまいます：Apply to とブランチは作った後に変えにくく、選びまちがえたら削除して作り直すしかありません。だから 2.2 はゆっくりやりましょう。</p>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    Create のフォームが「それがだれで、どこに置くか」（名前 + クラス + ブランチ + Ruleset）を決め、Definition タブが「それが何をするか」（2 行の Set）を決め、Actions のメニューが「App Studio でそれが見えるか」（relevant）を決めます。
+  </div>
+
+  <h3 id="t2-2">2.2 Create のフォーム：名前、ブランチ、クラス、Ruleset</h3>
+  <h4>操作手順（公式ドキュメント Creating Rules、Creating a Data Transform）</h4>
+  <ol>
+    <li><b>Dev Studio</b> にいることを確かめます。上の <b>Create</b> → <b>Data Model</b> → <b>Data Transform</b>。</li>
+    <li><b>Label</b>：<code>Update customer enrollment</code> を入れます（ドキュメントは 30 文字以内の短い説明の 1 文をすすめています）。</li>
+    <li><b>Identifier</b>：システムが Label から自動で生み、空白と特殊文字を無視するので、<code>UpdateCustomerEnrollment</code> と表示されるはずです。確かめて、ちがっていれば Edit をクリックして手でこれに変えます。</li>
+    <li><b>Context</b> の区：
+      <ul>
+        <li><b>Development Branch</b>：<b>CustomerRecord</b> を選びます（1.2 の後はふつう前もって選ばれている）。この一覧はアプリケーションにブランチが定義されているときだけ出てきます。</li>
+        <li><b>Application Layer</b>：GoGoRoad。</li>
+        <li><b>Apply to</b>：Assistance Request のクラスを選びます（Assistance Request と表示され、クラス名は <code>GoGo-GoGoRoad-Work-AssistanceRequest</code>。2026-09-29 のスクリーンショットで確かめた）。Service を選んではいけませんし、もっと上の層の GoGoRoad-Work- を選んでもいけません。</li>
+        <li><b>Add to Ruleset</b>：GoGoRoad。ブランチを選んだときはバージョンを入れる必要がなく、ブランチの Ruleset がなければシステムが自動で作ります。</li>
+      </ul>
+    </li>
+    <li><span class="kbd">Create and open</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Label vs Identifier。</b><a href="27.Creating-a-Rule.ja.html#t3-2">27 の 3.2</a> で扱った New Record のフォームの 4 つの要素がまさにこの表です。Label は人が見るための説明で、Identifier は Rule の名前のキーで、採点は Identifier で見分けます。Label にそのまま UpdateCustomerEnrollment と入れても同じ Identifier になりますが、ドキュメントのベストプラクティスに沿って 1 文で書くほうがきちんとしています。</li>
+    <li><b>Data Transform のキーは Apply to + Name の 2 つだけ。</b>ドキュメント Creating a Data Transform はそう書いています。同じ名前でクラスがちがえば 2 つの Rule です（<a href="46.Application-data-manipulation-in-Dev-Studio.ja.html#t2-2">46 の 2.2</a> の pyDefault がその例）。だから Apply to を選びまちがえると、受け入れ ① の "For the Assistance Request Case Type" が成り立ちません。これは <a href="27.Creating-a-Rule.ja.html#t3-3">27 の 3.3</a> の instance key でもあります。</li>
+    <li><b>「いちばん低いクラスを選ぶ」。</b>ドキュメントの原文は、必要を満たせるクラスの階層のうちいちばん低いものを選ぶ、です。この Data Transform は Assistance Request でしか使わないので、Assistance Request のクラスを選びます。</li>
+    <li><b>ブランチを選んだらバージョンは入れない。</b>ドキュメントによると、Development Branch が [No Branch] のときにはじめて Ruleset にバージョンを指定する必要があります。ブランチの Ruleset にはバージョンという考え方がなく、マージのときにはじめて GoGoRoad のあるバージョンに落ちます（6.1）。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Definition の 2 行の Set</h3>
+  <h4>操作手順（公式ドキュメント Data Transform form - Set action）</h4>
+  <ol>
+    <li>開いた Data Transform のフォームは <b>Definition</b> タブにいます。1 行め：
+      <ul>
+        <li><b>Action</b>：<b>Set</b></li>
+        <li><b>Target</b>：<code>.CustomerID.Enrollment</code></li>
+        <li><b>Relation</b>：equal to（Set では決まっている）</li>
+        <li><b>Source</b>：<code>true</code></li>
+      </ul>
+    </li>
+    <li>行を加えるアイコンをクリックして 2 行めを加えます：
+      <ul>
+        <li><b>Action</b>：<b>Set</b></li>
+        <li><b>Target</b>：<code>.CustomerID.CoverageLevel</code></li>
+        <li><b>Relation</b>：equal to</li>
+        <li><b>Source</b>：<code>.CoverageLevelElected</code>（Collect enrollment information のフォームの Picklist のフィールド <b>Coverage level elected</b>。下の黄色の枠を参照）</li>
+      </ul>
+    </li>
+    <li><span class="kbd">Save</span> をクリックします。フォームの頭に、CustomerRecord のブランチの Ruleset に保存されたと表示されるはずです。</li>
+  </ol>
+  <div class="box">
+    <b>インスタンスのスクリーンショットで確かめた：「選んだレベル」はケースのフィールド Coverage level elected（2026-09-29）</b>
+    もとはここが「補足 3」で、フィールドの名前はインスタンスで見る必要があると推測していました。スクリーンショットでは：ApprovalRejection_Flow で Collect enrollment information → <span class="kbd">Configure view</span> をクリックすると、<b>Configure User Action</b> のダイアログの View タブの右が <b>Edit View: Collect enrollment information</b> で、Template は Default form、Layout は 1 column、Instructions は Override case step instructions（Instruction text は CollectEnrollmentInformation_Instructions）です。<b>Fields</b> の区には 2 行しかありません：
+    <ul style="margin:6px 0 0">
+      <li><b>Coverage level elected</b> で、右に <b>Picklist</b> と示されています。これが受け入れのいう「入会のときに選んだレベル」です。これは Assistance Request 自身のフィールドで、CustomerID › Coverage level では<b>ありません</b>。だから、もと推測した「自分で自分に代入する」ような場合はありません。</li>
+      <li><b>Collect payment information</b> で、右に <b>View</b> と示されています：埋め込まれているのは <a href="44.Validating-data.ja.html">44 番</a>のあの支払いのビューです。プレビューでは Card type、Card number、Expiration date の 3 つのフィールドのどれにも赤い星が付いていて、44 番で設定した Required がビューといっしょに埋め込まれていることがわかります。</li>
+    </ul>
+    だから 2 行めの Set の Source は <code>.CoverageLevelElected</code>（表示名 Coverage level elected から空白を取ったもの）です。Source の欄で下矢印キーを押して SmartPrompt から選び、一覧に表示される識別子を正とします。
+  </div>
+  <div class="box">
+    <b>よくあるまちがい：true に引用符を付ける</b>
+    Enrollment は Boolean（<a href="12.Designing-the-Data-Model.ja.html#t1-2">12 の表 1</a>）なので、Source には <code>true</code> を入れ、<code>"true"</code>（それはテキストの定数）や <code>True</code> と書いてはいけません。47 番の pyDefault のあの行の <code>"Flat tire"</code> に引用符が付いているのは、Service type がテキストだからです。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>2 段の点が受け入れの 's。</b><code>.CustomerID.Enrollment</code> は「今のケースの CustomerID という page にある Enrollment」と読みます。<a href="40.Configuring-and-automating-child-Cases.ja.html">40 番</a>の App Studio での「まず入れものを選んでから展開する」と同じことで、Dev Studio ではそれを点で書くだけです。</li>
+    <li><b>この 2 行が変えるのはケースの中の写しだけ。</b>Data Transform はケースのメモリー（Clipboard）で動き、変えるのはケースにある CustomerID という page の値で、<b>データベースの Customer のレコードは 1 バイトも動いていません</b>。データベースに書き戻すのは Task 5 の Save data page の仕事です。これが <a href="49.Saving-data-to-a-system-of-record.ja.html#t2-1">49 の 2.1</a> でいう分担です：まず保存する値を準備しておき、それから Step がいつ書くかを示します。</li>
+    <li><b>なぜ先に Task 3 をするのか。</b>この 2 行が Task 5 で保存されるかどうかは、CustomerID が Copy かどうかで決まります（3.1）。Task 2 と Task 3 は順番を入れかえてかまいませんが、どちらも Task 4 / 5 の前に終えておく必要があります。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 relevant record として印を付ける</h3>
+  <h4>操作手順（公式ドキュメント Marking a record as relevant）</h4>
+  <ol>
+    <li>まだ UpdateCustomerEnrollment の Rule のフォームにいます（Save 済み）。</li>
+    <li>フォームの頭の <b>Actions</b> → <b>Mark as relevant record</b> をクリックします。</li>
+    <li><span class="kbd">Submit</span> をクリックします。</li>
+    <li>任意：確認のメッセージで <b>View</b> をクリックし、relevant records のページで Assistance Request の下にそれが出ていることを見ます。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>なぜ今回は手で印を付けるのか。</b>ドキュメント：App Studio で作ったレコード（プロパティなど）には<b>自動で</b> relevant の印が付きますが、Dev Studio で作ったものには付きません。<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-3">28 の 1.3</a> で扱ったのがまさにこの境目です。47 番であなたが印を付けなくてよかったのは、LSA が代わりに付けてくれていたからです。</li>
+    <li><b>印を付けないとどうなるか。</b>Task 4 で App Studio で Run Data Transform を加えるとき、ドロップダウンには relevant な Data Transform しか並ばないので、UpdateCustomerEnrollment が見つかりません。これは <a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a> の最後のあの緑の枠の裏返しです。</li>
+    <li><b>relevant は Apply to のクラスごとに記録される。</b>ドキュメントによると、印を付けると、それはこの Rule の Applies To のクラスにとって relevant になります。だから 2.2 で Apply to を選びまちがえると、ここで印を付けても役に立ちません：Assistance Request のドロップダウンにはやはり見えません。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Create のフォームのどの 2 つの項目は、Create and open をクリックした後に変えにくいですか？ なぜとくに気をつける必要があるのですか？</summary>
+    <div class="ans"><b>Apply to（クラス）</b>と <b>Development Branch</b> です。Data Transform のキーは Apply to + Name なので、クラスを選びまちがえると別の Rule になります。ブランチを選びまちがえると Rule は別の場所に保存されます。変えるには正しい場所に Save as してから古いものを削除するしかなく、はじめから正しく選ぶほうがよいのです。</div></details>
+  <details class="quiz"><summary>Q2. <code>.CustomerID.Enrollment</code> という書き方の 3 つの部分はそれぞれ何ですか？</summary>
+    <div class="ans">最初の点 = 今のケース（Assistance Request）。<b>CustomerID</b> = ケースにある、Customer のオブジェクトを指す page のプロパティ。<b>Enrollment</b> = Customer のオブジェクトの Boolean のフィールド。全体で「このケースの顧客の入会の状態」と読みます。</div></details>
+  <details class="quiz"><summary>Q3. この Data Transform が動き終わった後、データベースの Customer のレコードの Enrollment は true になっていますか？</summary>
+    <div class="ans"><b>なっていません</b>。Data Transform はケースのメモリーの CustomerID という page の値を変えるだけです。データベースに書き戻すには Task 5 の Save data page が必要で、それが D_CustomerSavable の save plan に沿って page を書き込みます。</div></details>
+  <details class="quiz"><summary>Q4. なぜ 47 番では Update Invoice total に relevant の印を付けなくてよかったのに、今回は付ける必要があるのですか？</summary>
+    <div class="ans">App Studio で作ったレコードには自動で relevant の印が付き、Dev Studio で作ったものには付かないからです。47 番の Data Transform は LSA が Dev Studio で作り、代わりに印を付けてくれていました。今回は自分で Dev Studio で作るので、自分で Actions のメニューで印を付けなければならず、そうしないと Task 4 のドロップダウンにそれが見えません。</div></details>
+  <details class="quiz"><summary>Q5. Source に <code>"true"</code> と入れるのと <code>true</code> と入れるのは何がちがいますか？</summary>
+    <div class="ans">引用符付きは<b>テキストの定数</b>で、引用符なしではじめて <b>Boolean の値</b>になります。Enrollment は Boolean のフィールドなので、<code>true</code> を入れます。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Use Data Pages <span class="en">CustomerID が Data Page からデータをコピーするようにする</span></h2>
+  <div class="meta">Task 3 に対応 · 原ページの小見出し：Acceptance criteria / Directions · 関係するモジュール：48（Topic 4）、49（1.4） · ドキュメントの合集 14
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>問題全体でいちばん操作が少なく、いちばん理屈が深い Task です：ドロップダウンを 1 つと名前を 1 つ変えるだけですが、なぜ変えるのかがわからないと、Task 5 でなぜ保存できるのかが理解できません。</p>
+
+  <h3 id="t3-1">3.1 ★ なぜ Copy に変えなければならないのか</h3>
+  <p><a href="48.Accessing-sourced-data-in-a-Case.ja.html#t4-1">48 の 4.1</a> で扱ったとおり、自動で埋めるプロパティが Data Page からデータを受け取るやり方は 2 つあります：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Refer to a Data Page（参照）</h4>
+      <p>CustomerID はただのポインターで、Data Page を指しています。ケースには写しを保存せず、使うたびに Data Page を読み、Data Page が更新されると新しい値が見えます。「いつも最新が必要」な読み取り専用の場面に向いています。</p>
+    </div>
+    <div class="card">
+      <h4>Copy data from a Data Page（コピー）</h4>
+      <p>Data Page の中身を CustomerID にコピーし、その後は CustomerID 自身がこのデータを持ち、パラメーターが変わったときだけコピーし直します。ケースでは<b>この写しを変えられ</b>、変えた後に保存し戻せます。</p>
+    </div>
+  </div>
+  <p>この問題でするのは、まさに「変えた後に保存し戻す」ことです：Task 2 の 2 行の Set が CustomerID の中の値を変え、Task 5 が CustomerID をデータベースに保存し戻します。<a href="49.Saving-data-to-a-system-of-record.ja.html#t1-4">49 の 1.4</a> の原文は：savable Data Page で自動で埋めるプロパティにデータを渡すときは Copy を選ぶ。Refer を選ぶと、保存を動かす前にデータが上書きされることがある、です。</p>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    Refer は「見る」、Copy は「持ってきて変える」です。変えた後に書き戻すなら、まず持ってこなければなりません。データソースも <b>D_CustomerSavable</b> に変える必要があります。savable の Data Page だけが「どう書き戻すか」の save plan を持っているからです（<a href="49.Saving-data-to-a-system-of-record.ja.html#t1-2">49 の 1.2</a>）。
+  </div>
+
+  <h3 id="t3-2">3.2 CustomerID のプロパティの Data access</h3>
+  <h4>操作手順（公式ドキュメント Passing parameters to Data Pages from autopopulated properties。フォームの姿は 2026-09-29 インスタンスのスクリーンショットによる）</h4>
+  <ol>
+    <li><b>Dev Studio</b> の左の <b>App</b> → App Explorer の <b>Classes</b> タブで、<b>AssistanceRequest</b> → <b>Data Model</b> → <b>Property</b> を展開し、<b>CustomerID</b> をクリックします（その下には AccountID、CoverageLevel、Enrollment などの Customer のフィールドが展開できます）。</li>
+    <li>開くのは <b>Edit Property: Customer ID [Available]</b> で、表の頭の 1 行は <b>CL</b> <code>GoGo-GoGoRoad-Work-AssistanceRequest</code>、<b>ID</b> <code>CustomerID</code>、<b>RS</b> <code>GoGoRoad:01-01-01</code> です。RS は本線の Ruleset で、この Rule がまだブランチにないことを示しているので、<b>まず 3.3 のとおりにブランチに入れ</b>、それから下の手順をします。</li>
+    <li>ブランチの写しでは、General タブははじめ<b>簡略化されたフォーム</b>です：Type = <b>Data Reference</b>、Data object = <b>Customer</b>、Options = <b>Single record</b> と折りたたまれた <b>Advanced</b> だけで、<b>Data access の区はありません</b>。フォームの上の青いバー <b>Convert to advance configuration</b> をクリックし、完全なプロパティのフォームに切り替えます。</li>
+    <li>変換した後のフォームには <b>General / Advanced / Specifications / History</b> の 4 つのタブがあります。General タブの上半分は <b>Property type</b>：<b>Single Page</b>、Page definition = <code>GoGo-GoGoRoad-Data-Customer</code>（Customer のオブジェクトのクラス）で、触る必要はありません。</li>
+    <li>下半分の <b>Data access</b> の区は 3 つのラジオボタンです：<b>Manual</b> / <b>Refer to a data page</b> / <b>Copy data from a data page</b>。<b>Copy data from a data page</b> を選ぶと、右に説明が出ます：パラメーターの値が変わり、パラメーターでない値を参照しているときは、新しい Data Page を読み込んでこのプロパティにコピーし、その後のプロパティへの操作はすべてコピーしたデータに対して行われる。</li>
+    <li><b>Data Page</b> の欄：下矢印キーを押して <code>D_CustomerSavable</code> を選びます。選ぶと右にそのクラス <code>GoGo-GoGoRoad-Data-Customer</code> が表示され、上の Page definition と一致するので、正しく選べたことがわかります。</li>
+    <li><b>Parameters</b> の区：D_CustomerSavable には必須のパラメーター <b>pyGUID</b> が 1 つだけあり、値は <code>.CustomerID.pyGUID</code> を入れます（インスタンスではすでに自動で入っているので、確かめるだけです）。</li>
+    <li><b>Optional Data Mapping</b>（結果の一部だけをコピーするための Data Transform）：空のままにし、下には "No parameters to set" と表示されます。</li>
+    <li><span class="kbd">Save</span> をクリックし、それから右上の <span class="kbd">Check in</span> をクリックしてチェックインします（3.3 の最後の黄色の枠を参照）。</li>
+  </ol>
+  <div class="box">
+    <b>実際の画面と公式ドキュメントのちがい（2026-09-29 インスタンスのスクリーンショットで確かめた）</b>
+    ドキュメントはそのまま「プロパティの General タブの Data access の区で Refer / Copy を選ぶ」と言っています。しかし App Studio で作った Data reference のフィールドは、Dev Studio で開くと<b>簡略化されたフォーム</b>で、Data access の区が見えず、Type / Data object / Options / Advanced の 4 項目しかなく、上に青い <b>Convert to advance configuration</b> のバーがあります。それをクリックしてはじめて、ドキュメントのいう完全なフォームが出てきます。表の頭の黄色のバーの "1 info warning" はこのプロパティにもともとある注意で、この問題とは関係ありません。
+  </div>
+  <div class="box">
+    <b>変換した後の完全なフォーム（2026-09-29 インスタンスのスクリーンショットで確かめた）</b>
+    上の手順 4 から 7 はどれもスクリーンショットのとおりに書いたもので、もとここにあった「補足 7」は削除しました。覚えておく価値のある点が 2 つあります：
+    <ul style="margin:6px 0 0">
+      <li><b>キーは pyGUID で、AccountID ではない。</b>このページは以前、D_CustomerSavable が顧客の AccountID でデータを取ると推測していましたが、スクリーンショットではそのただ 1 つのパラメーターは <b>pyGUID</b>（Pega が Data のレコードごとに自動で生む全体で一意の識別子）で、値は <code>.CustomerID.pyGUID</code> です：CustomerID というこの顧客自身の pyGUID で同じ顧客を取ります。<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t2-3">48 の 2.3</a> でいう「パラメーターはどの 1 件が欲しいか」が、ここではこの一意のキーです。</li>
+      <li><b>Data access には実は 3 つの選択肢がある。</b>ドキュメントと 48 ページは Refer と Copy しか扱いませんでしたが、完全なフォームには 3 つめの <b>Manual</b> もあり、これはプロパティを Data Page から自動で埋めず、フローか Data Transform が手で代入するという意味です。この問題では Copy を選びます。</li>
+    </ul>
+    Convert to advance configuration が一方通行かどうかはスクリーンショットではわからず、一般的な動きから一方通行だと推測されるので、ブランチの写しでするのが正しいやり方です。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>1 つの page のプロパティには page の構造の Data Page を組み合わせる。</b>ドキュメントの注：single page のプロパティには page の構造の Data Page を選ばなければならない。CustomerID は 1 人の顧客で、D_CustomerSavable も 1 人の顧客なので、合っています（<a href="48.Accessing-sourced-data-in-a-Case.ja.html#t1-3">48 の 1.3</a> の Structure）。</li>
+    <li><b>パラメーターは「どの 1 件が欲しいか」。</b><a href="48.Accessing-sourced-data-in-a-Case.ja.html#t2-3">48 の 2.3</a>：パラメーターの値がちがえば別の Data Page のインスタンスです。ここのパラメーターは顧客のキーで、CSR が Create の画面でどの顧客を選んだかによって、CustomerID はその顧客のインスタンスからコピーします。</li>
+    <li><b>Copy ではいつデータを取り直すか。</b><a href="48.Accessing-sourced-data-in-a-Case.ja.html#t4-3">48 の 4.3</a>：パラメーターが変わったときだけコピーし直して上書きします。そうでなければ CustomerID ははじめにコピーしたデータをずっと持っていて、Task 2 で変えた値が流されることはありません。これこそ Refer にはできないことです。</li>
+    <li><b>App Studio ではこの選択肢が見えない。</b>App Studio の Data reference のフィールドの裏にあるのはこのプロパティですが、Refer / Copy の選択は Dev Studio のプロパティの Rule にしかありません。これが受け入れに "In Dev Studio's App Explorer" と書かれている理由です。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 すでにある Rule を変える：変更をどうブランチに入れるか</h3>
+  <p>Task 2 は Rule を新しく作るもので、作るときにブランチを選べば済みました。Task 3 は<b>すでに GoGoRoad の Ruleset にある</b> Rule を変えるもので、そのまま Save をクリックすると本線を変えてしまい、ブランチを素通りして、Task 1 の「ブランチは今回の変更を入れるのに使う」に反します。</p>
+  <div class="box extra">
+    <b>補足 4：すでにあるプロパティをブランチに保存する（スクリーンショットで確かめる予定）</b>
+    ドキュメントの合集には、この手順だけを扱った記事はありません。Pega Platform の標準的なやり方では：CustomerID を開いた後、フォームの右上の <b>Save</b> ボタンの横のドロップダウンで <b>Save as</b> を選びます。Save as のフォームの Context の区で、<b>Development Branch</b> に <b>CustomerRecord</b> を選び、ほかのキー（Apply to、名前）は変えず、<span class="kbd">Create and open</span> をクリックします。これでブランチの Ruleset に CustomerID の写しが 1 つ増え、あなたはその写しで Data access を変えてから Save します。<br>
+    フォームの右上に表示されているのが <b>Check out</b> ボタンなら、GoGoRoad の Ruleset でチェックアウトがオンになっているということなので、チェックアウトせずに、同じく Save as でブランチに入れます。開いたときにすでにシステムが「この Rule にはブランチに写しがある」と知らせてきたら、ブランチの写しでそのまま変えます。<br><b>2026-09-29 補記：</b>インスタンスの Branch development preferences のダイアログには "Changes you make will be moved to this branch, even if they already reside in another branch" と書かれています。これが言っているのは <b>App Studio</b> での変更が自動でブランチに移されることなので、Task 4 / 5 は気にしなくてかまいません。Task 3 は <b>Dev Studio</b> でプロパティを変えるものです。2026-09-29 のスクリーンショットでは：Branch development がオンの状態で CustomerID を開いても、表の頭の RS は <code>GoGoRoad:01-01-01</code> のままで、つまり<b>開いたときに自動でブランチに入ることはない</b>ので、自分で入れる必要があります。右上の <b>Save</b> はドロップダウンの矢印付きの分割ボタンで、Save as はその矢印の中にあるはずです（スクリーンショットで確かめる予定）。ブランチに入れると表の頭の RS がブランチの Ruleset の名前に変わるので、そのときに Convert to advance configuration をクリックします（3.2）。
+  </div>
+  <div class="box">
+    <b>ブランチに入れた後の姿と、なぜ Check in が要るのか（2026-09-29 インスタンスのスクリーンショットで確かめた）</b>
+    ブランチに入れると、表の頭の RS は <code>GoGoRoad [Branch: CustomerRecord]</code> と表示され、右上のボタンは <b>Check in / Discard / Actions / Save</b> に変わります。Check in が出てくるのは、この Rule が今<b>チェックアウト</b>の状態だということです：Save はあなたのチェックアウトした写しに保存するだけで、<b>Check in をクリックしてはじめて本当にブランチの Ruleset に入ります</b>。公式ドキュメント Merging Branches into target Rulesets の前提には「マージの前にすべての Rule をチェックインする」と明記されているので、Save の後にはかならず Check in をし、そうしないと Task 6 のマージのときにこの変更が入っていないかもしれません。Discard はこのチェックアウトを取りやめて、チェックアウトの前の状態に戻すもので、押しまちがえないでください。Task 2 で作った UpdateCustomerEnrollment にも Check in が表示されていたら、同じくチェックインします。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>ブランチへの Save as は「1 部写してから変える」こと。</b>本線のものはそのままで、ブランチのものがそれより優先されます（Ruleset stack、1.1）。マージのとき（Task 6）にブランチの写しが本線の版と置きかわります。</li>
+    <li><b>採点が見るのはマージした後の結果。</b>Task 3 の受け入れは CustomerID が Copy に設定されていることしか言っておらず、どの Ruleset かは言っていません。しかし Task 1 はブランチを今回の変更に使うことを、Task 6 はマージすることを求めています。決まりどおりにブランチを使えば、マージの後の本線の CustomerID は Copy になり、両方を満たします。</li>
+  </ul>
+
+  <h3 id="t3-q">3.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. CustomerID が Refer のときに Task 2 の Data Transform がその Enrollment を変えると、どんな問題が起きますか？</summary>
+    <div class="ans">Refer では CustomerID は Data Page を指しているだけなので、Data Page が更新されると、変えた値はもとのデータで上書きされ、Save data page が保存し戻すのは古い値かもしれません。49 の 1.4 でいう「保存の前にデータが思いがけず上書きされる」がこれです。</div></details>
+  <details class="quiz"><summary>Q2. なぜ Data Page をふつうの Customer の Data Page から D_CustomerSavable に変える必要があるのですか？</summary>
+    <div class="ans"><b>savable</b> の Data Page だけが save plan を設定していて、データをデータベースにどう書き戻すかを知っているからです。Task 5 の Save data page は CustomerID を通じてその Data Page を見つけて save plan を実行するので、もとが savable でなければ書けません。</div></details>
+  <details class="quiz"><summary>Q3. Refer / Copy の選択肢はどこで設定しますか？ App Studio で設定できますか？</summary>
+    <div class="ans">Dev Studio のプロパティの Rule の <b>General タブ → Data access の区</b>です。App Studio で作った Data reference のフィールドは Dev Studio ではまず簡略化されたフォームとして表示され、<b>Convert to advance configuration</b> をクリックしてはじめてこの区が見えます。App Studio 自体はこの選択肢を見せないので、受け入れは Dev Studio の App Explorer で変えるよう求めています。</div></details>
+  <details class="quiz"><summary>Q4. CustomerID はすでに GoGoRoad の Ruleset にあります。そのまま開いて変え終えて Save をクリックすると、何がまずいのですか？</summary>
+    <div class="ans">変更がそのまま本線に入り、CustomerRecord のブランチを素通りしてしまい、ほかの人がすぐにあなたの作りかけのものを見ることになり、Task 1 の求めに反します。まず CustomerRecord のブランチに Save as し、それからブランチの写しで変えるべきです。</div></details>
+  <details class="quiz"><summary>Q5. Copy のモードで、CustomerID はいつ D_CustomerSavable からデータをコピーし直しますか？</summary>
+    <div class="ans"><b>パラメーターが変わった</b>とき（例えば CSR が別の顧客を選び直した）だけ、新しいインスタンスを作ってコピーし直し、もとの値を上書きします。そうでなければ CustomerID ははじめにコピーしたデータをずっと持っています（48 の 4.3）。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Add a Run Data Transform Step <span class="en">Data Transform をフローにつなぐ</span></h2>
+  <div class="meta">Task 4 に対応 · 原ページの小見出し：Acceptance criteria / Directions · 関係するモジュール：47（1.5）、45（1.3）、36（2.4） · ドキュメントの合集 13
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>操作そのものは <a href="47.Using-Data-Transforms.ja.html#t1-5">47 の 1.5</a> とほとんど同じです。ちがうのは、今回の Process には分岐があり、Life cycle の <span class="kbd">+ Step</span> が使えないかもしれず、Process Modeler に入る必要があることです。</p>
+
+  <h3 id="t4-1">4.1 ★ LSA のフロー図を読む</h3>
+  <p>概要の区のあの 2 本の流れに戻りましょう：Approval rejection という Process には <b>Decision</b>（会員になるかどうか）が 1 つあり、2 つの側がそれぞれの道を進みます。<a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-4">36 の 2.4</a> で Decision + Change Stage で Approve/Reject を置きかえたのが、この形です。</p>
+  <p>公式ドキュメント Populating Case data with a Data Transform（47 番で取得済み）には注意が 1 つあります：Step を加えたい Process に Decision のような高度な Shape が含まれているなら、<b>Configure Process</b> をクリックし、その中で Shape を加えて線をつなぐ。Save data page のドキュメントはもっと直接的で、入口は Configure process とだけ書かれ、しかも最初の 1 文は "In the navigation pane of <b>Dev Studio</b>, click Case Types" です。だから Task 4 と Task 5 はどちらも Process Modeler でします：Task 4 は App Studio のキャンバスで大丈夫ですが、Task 5 は <b>Dev Studio</b> のキャンバスに行く必要があります（5.2）。</p>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Life cycle のビューは直線しか描けない。</b>Case Designer の Life cycle は 1 つの Process を Step の 1 列として描き、「ここで 2 つの道に分かれる」を表せません。Process に Decision があると、Life cycle にはふつう Configure process の入口が 1 つ表示されるだけで、本当の構造は Process Modeler（Flow Rule のキャンバス）にあります。</li>
+    <li><b>ApprovalRejection_Flow がこのキャンバス。</b>Process Modeler で見えるのは Shape と線のある図です：Assignment（人の Step）、Decision、Automation の Shape、Change Stage、End。受け入れの "after the Collect enrollment information Step" は線の上での前後を指しています。</li>
+    <li><b>なぜ順番を入れかえられないのか。</b>Collect enrollment information でまず顧客が選んだレベルを受け取る → Run Data Transform がそれを CustomerID に写せる → Save data page に保存するものがある。どの手順を前に動かしても、保存されるのは空の値か古い値です。</li>
+  </ul>
+
+  <h3 id="t4-2">4.2 Collect enrollment information の後に Step を加える</h3>
+  <h4>操作手順（公式ドキュメント Populating Case data with a Data Transform、Adding a Save Data Page step の入口の部分）</h4>
+  <ol>
+    <li><b>App Studio</b> に戻ります。Branch development がまだオンで、CustomerRecord が選ばれていることを確かめます。</li>
+    <li><b>Case Types</b> → <b>Assistance Request</b> → Workflow タブの Life cycle で、代わりの Stage <b>Approval Rejection</b> の中の Process <b>Approval rejection</b> を見つけます。</li>
+    <li>この Process をクリックし、パネルで <b>Configure process</b> をクリックして、Process Modeler を開きます。</li>
+    <li><b>Collect enrollment information</b> という Shape と、その後がもとはどこにつながっていたかを見つけます。</li>
+    <li><b>Add a flow shape</b> → <b>Automations</b> → <b>Run Data Transform</b> → <span class="kbd">Select</span> をクリックし、新しい Shape を Collect enrollment information の後に置き、線を Collect enrollment information → Run Data Transform に変えます。</li>
+    <li>右の Step のプロパティのパネルで、<b>Run Data Transform</b> のドロップダウンから <b>UpdateCustomerEnrollment</b> を選びます。Define new Data Transform は選ばないでください。</li>
+    <li>任意：Audit note に <code>Customer enrollment updated</code> を入れます。</li>
+    <li>まだ急いで保存せず、続けて Task 5 をし、線をつないでからいっしょに保存します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>ドロップダウンにそれが見えるのは 2.4 のおかげ。</b>ドロップダウンには Assistance Request のクラスの relevant な Data Transform しか並びません。見えないときは、まず Dev Studio に戻って Apply to と relevant の印を確かめ、ここで Define new しないでください。</li>
+    <li><b>Run Data Transform は Automation。</b><a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a> の自動化の Shape の 1 つで、画面がなく、フローがそこまで来ると実行されます。これは <a href="45.Application-data-manipulation.ja.html#t1-3">45 の 1.3</a> の 2 つめのやり方 Post-processing（Collect enrollment information の Flow Action の後につなぐ）と効果が似ていますが、受け入れが求めるのは独立した <b>automation Step</b> です。</li>
+    <li><b>Shape の名前が Step の名前。</b>新しい Shape の名前は既定で Run Data Transform で、受け入れの Task 5 が "after the Run data transform Step" と書いているのはまさにこの既定の名前なので、<b>名前は変えないことをすすめます</b>。</li>
+  </ul>
+
+  <h3 id="t4-q">4.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜ Task 4 は 47 番のように Life cycle でそのまま + Step をクリックできないのですか？</summary>
+    <div class="ans">ApprovalRejection_Flow には <b>Decision</b> の分岐があり、高度な Shape を含む Process にあたるからです。公式ドキュメントによると、こうした Process では Configure Process をクリックし、Process Modeler で Shape を加えて線をつなぐ必要があります。</div></details>
+  <details class="quiz"><summary>Q2. Collect enrollment information → Run Data Transform → Save data page という順番で、どれかの手順を動かすとどうなりますか？</summary>
+    <div class="ans">Run Data Transform を Collect の前に置くと、顧客はまだレベルを選んでいないので、CustomerID に写されるのは空の値です。Save を Run Data Transform の前に置くと、保存されるのは変えていない古い値です。3 つの手順は「集める → 準備する → 書き戻す」で、入れかえられません。</div></details>
+  <details class="quiz"><summary>Q3. Run Data Transform のドロップダウンに UpdateCustomerEnrollment が見つからないとき、まずどの 2 か所を調べるべきですか？</summary>
+    <div class="ans">Dev Studio に戻って、その <b>Apply to</b> が Assistance Request のクラスかどうかと、<b>Mark as relevant record</b> をしたかどうかを調べます。ドロップダウンで同じ名前のものを Define new してはいけません。</div></details>
+  <details class="quiz"><summary>Q4. Collect enrollment information の Flow Action に Post-processing を設定してこの Data Transform を動かすと、効果は同じですか？ 採点は通りますか？</summary>
+    <div class="ans">実行の効果は似ていて、どちらもその手順を送信した後に Data Transform を動かします。しかし受け入れははっきり <b>Run Data Transform の automation Step</b> を求めていて、Post-processing は Step ではないので、採点は通りません。</div></details>
+  <details class="quiz"><summary>Q5. 新しく加えた Run Data Transform の Shape は、なぜ既定の名前のままにすることをすすめるのですか？</summary>
+    <div class="ans">Task 5 の受け入れの原文が "after the <b>Run data transform</b> Step" と書いていて、使っているのがまさに既定の名前だからです。名前を変えてもかならずしも採点に影響しませんが、既定の名前のままにするのがいちばん確実で、受け入れとも合わせやすいです。</div></details>
+</section>
+
+<!-- ================= Task 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Adding a Save Data Page Step <span class="en">変えた顧客をデータベースに書き戻す</span></h2>
+  <div class="meta">Task 5 に対応 · 原ページの小見出し：Acceptance criteria（2 つ） / Directions · 関係するモジュール：49（Topic 2）、36（2.4）、05（1.7） · ドキュメントの合集 14
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>受け入れは 2 つです：1 つは Save data page を加えて CustomerID を指すようにすること。もう 1 つは「フローを LSA の図のとおりに更新する」ことで、つまり会員になる側をつなぎ終え、最後に Service へ Change Stage することです。</p>
+
+  <h3 id="t5-1">5.1 ★ 暗黙的な指定：Use associated property</h3>
+  <p><a href="49.Saving-data-to-a-system-of-record.ja.html#t2-3">49 の 2.3</a> で扱ったとおり、Save data page にどの Data Page を保存するかを伝えるやり方は 2 つあります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">明示的（explicit）</th><th>暗黙的（implicit）· この問題</th></tr>
+    <tr><td><b>どう設定するか</b></td><td>Data Page Name の欄で D_CustomerSavable を選ぶ</td><td><b>Use associated property</b> に印を入れ、Autopopulate Property Name に <b>CustomerID</b> を選ぶ</td></tr>
+    <tr><td><b>パラメーターはどこから来るか</b></td><td>Step のパネルの Parameters の区でその場で入れる</td><td>CustomerID のプロパティにすでに設定したパラメーターから持ってくる（3.2）</td></tr>
+    <tr><td><b>保存するのは何か</b></td><td>Data Page 自身のデータ</td><td><b>CustomerID の中の写し</b>、つまり Task 2 で変えたもの</td></tr>
+  </table>
+  </div>
+  <p>受け入れの原文 "saves the enrollment updates to the Data Page <b>associated with the CustomerID Property name</b>" は、暗黙的なやり方を名指ししています。しかも暗黙的でなければ筋が通りません：Task 2 で変えたのは CustomerID というこの写しで、保存するのもこの写しだからです。</p>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    Task 3 で CustomerID に「変えられる写しを 1 部持ってきて、それが D_CustomerSavable から来たことを覚えておく」ようにさせ、Task 2 でその写しを変え、Task 5 で「CustomerID をそのもとへ保存し戻す」と言います。3 つの Task は 1 本の鎖で、1 つでも欠けると Save は正しく保存できません。
+  </div>
+
+  <h3 id="t5-2">5.2 Save data page の Shape を加える</h3>
+  <h4>操作手順（公式ドキュメント Adding a Save Data Page step）</h4>
+  <ol>
+    <li><b>Dev Studio のフローのキャンバスに切り替えます</b>。道は 2 つあり、どちらでもかまいません：App Studio のキャンバスの右上の <b>Open process in Dev Studio</b> をクリックする。またはドキュメントのとおり、Dev Studio の左の <b>Case Types</b> → Assistance Request → Approval rejection で <b>Configure process</b> をクリックする。</li>
+    <li>まず表の頭の RS が <code>GoGoRoad [Branch: CustomerRecord]</code> かどうかを見ます。Task 4 で App Studio で保存したときに ApprovalRejection_Flow はすでにブランチに移されているので、ふつうはそうなっています。そうでなければ 3.3 のとおりにブランチに入れます。</li>
+    <li><b>Add a flow shape</b> → <b>Automations</b> → <b>Save data page</b> をクリックし、右の <span class="kbd">Select</span> をクリックします。<b>Run data transform</b> と <b>Change to Service stage</b> のあいだに置き、線を Run data transform → Save data page → Change to Service stage に変えます。</li>
+    <li>Step のプロパティのパネル：<b>Use associated property</b> に印を入れます。</li>
+    <li><b>Autopopulate Property Name</b> の欄で <b>CustomerID</b> を選びます。</li>
+    <li>Data Page Name の欄：associated property に印を入れた後は入れる必要がありません（システムが CustomerID の設定から D_CustomerSavable を見つける）。</li>
+    <li>任意：Audit note に <code>Customer record saved</code> を入れておくと、後でケースの履歴で今回の書き戻しを調べやすくなります（<a href="49.Saving-data-to-a-system-of-record.ja.html#t2-4">49 の 2.4</a>）。</li>
+    <li>Save します。右上に <b>Check in</b> が出たら、さらにチェックインします（3.3 の最後の黄色の枠）。</li>
+  </ol>
+  <div class="box">
+    <b>2026-09-29 インスタンスのスクリーンショットにより訂正：App Studio のキャンバスには Save data page がない</b>
+    この節はもともと「まだ ApprovalRejection_Flow の Process Modeler にいる」と書いていて、Task 4 に続けて App Studio のキャンバスで加えるという意味でした。インスタンスのスクリーンショットでは、App Studio のキャンバスの Add a flow shape › <b>Automations</b> のサブメニューは全部で 20 項目です：Attach content、Change to a stage、Change to next stage、Change to previous stage、GenAI Connect、Agent、Create case、Create PDF、Generate document、Persist case、Post to pulse、Push notification、<b>Run data transform</b>、Send email、Send notification、Update a case、Approval、Search duplicate cases、Wait、Questionnaire で、<b>Save data page はありません</b>。ドキュメント Adding a Save Data Page step を見直すと、最初の手順には "In the navigation pane of <b>Dev Studio</b>, click Case Types" と書かれていて、入口はもともと Dev Studio にあり、私がそのとき見落としていました。同じスクリーンショットで Task 4 の結果も確かめられました：Enroll → Collect enrollment information → Run data transform → Change to Service stage がすでにつながっていて、Save data page は後の 2 つのあいだに差し込めばよいのです。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Step が「いつ書くか」を、Data Page が「どう書くか」を受け持つ。</b><a href="49.Saving-data-to-a-system-of-record.ja.html#t2-1">49 の 2.1</a>。この Shape にはデータベースの細かいことは何もなく、書き戻すやり方は D_CustomerSavable の save plan にあります（練習のインスタンスにあらかじめあり、Customer はローカルの Data Record なので、<a href="49.Saving-data-to-a-system-of-record.ja.html#t1-2">49 の 1.2</a> によれば Database save のはず）。</li>
+    <li><b>Autopopulate Property Name に CustomerID が並ばないとき。</b>ドキュメントによると、この欄では「savable のデータタイプを参照する自動で埋めるプロパティ」を選ぶ必要があります。CustomerID を Task 3 のとおりに D_CustomerSavable に変えていなければ、この欄ではそれを選べないので、3.2 に戻って調べます。</li>
+    <li><b>ドキュメントによる 49 ページの補正。</b>49 ページの 2.1 は当時、この Step を App Studio の + Step › More › Automations から加えると推測していました。取得したドキュメントが書いている入口は <b>Dev Studio</b> の Case Types › Configure process › Add a flow shape › Automations で、インスタンスのスクリーンショットでも App Studio の Automations のメニューにそれがないことが確かめられました。名前が Save data page であることは確かになりました。49 ページには黄色の枠を加えました。</li>
+  </ul>
+
+  <h3 id="t5-3">5.3 図のとおりにフローを仕上げて保存する</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Save data page の後に <b>Change Stage</b> の Shape をつなぎ、目標の Stage に <b>Service</b> を選びます。会員になれたら本線に戻ってサービス業者を割り当てます。</li>
+    <li>「会員にならない」側を確かめます：Decision → <b>Send rejection email</b> → 終わり（Resolve）。インスタンスにすでにあれば触りません。</li>
+    <li>Decision の 2 つの出口がそれぞれ Collect enrollment information と Send rejection email につながっていて、宙に浮いた線がないことを確かめます。</li>
+    <li>Process Modeler の右上の <span class="kbd">Save</span> をし、Case Designer に戻ってもう一度 <span class="kbd">Save</span> します。Directions の最後の 1 文 "Save all changes to the Approval rejection Process flow" がこの手順です。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 5：Change Stage と Decision の Shape をどうつなぐか（スクリーンショットで確かめる予定）</b>
+    ドキュメントの合集には、この 2 つの Shape の記事はありません。'25 の Process Modeler の一般的な動きでは：Add a flow shape のメニューで <b>Change Stage</b> は Automations か Flow の分類の下にあり、置いた後にプロパティのパネルで目標の Stage を選びます。Decision の Shape の出口はどれも条件付きの線で、線をクリックしてパネルで条件を設定します（例えば入会のフィールド is true）。<a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-4">36 の 2.4</a> では Life cycle で Decision + Change Stage を設定しました。概念は同じで、ここではキャンバスでするだけです。インスタンスでは Decision がすでにあらかじめできている可能性が高く、会員になる側に 2 つの Automation を差し込んで Change Stage につなげばよいだけでしょう。2026-09-29 の App Explorer のスクリーンショットでは、Assistance Request の下に <b>DoYouWantToEnroll</b> というプロパティがあり、おそらくこれがこの Decision で判断に使うフィールド（会員になる = true）です。スクリーンショットを送ってもらえれば、インスタンスに合わせてこの節を書き直します。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>なぜ会員になった後に Service へ Change Stage するのか。</b>Approval Rejection は代わりの Stage（<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-7">05 の 1.7</a>）で、その既定の結末はケースの解決です。会員になれたということは却下の理由がなくなったということなので、ケースは本線に戻ってサービスの割り当てを続ける必要があります。Change Stage が、代わりの Stage から本線に戻るための扉です。</li>
+    <li><b>保存はブランチに入る。</b>Branch development がオンなので、今回のケースタイプの保存（ApprovalRejection_Flow という Flow Rule）は自動で CustomerRecord に保存されます。Dev Studio の App Explorer › Branches タブで、ブランチの下にこれらの Rule が増えたのが見えます。</li>
+  </ul>
+
+  <h3 id="t5-q">5.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 受け入れのどの言葉が、明示的ではなく暗黙的を使うべきだと教えていますか？</summary>
+    <div class="ans">"the Data Page <b>associated with the CustomerID Property name</b>" です。associated property が暗黙的で、Use associated property に印を入れて CustomerID を入れます。</div></details>
+  <details class="quiz"><summary>Q2. 明示的（Data Page Name で D_CustomerSavable を選ぶ）を使うと、なぜ正しく保存できないかもしれないのですか？</summary>
+    <div class="ans">明示的に保存するのは Data Page 自身のデータで、パラメーターは Step でその場で入れる必要があります。Task 2 で変えたのは <b>CustomerID の中の写し</b>で、Data Page のものは変わっていません。暗黙的こそが「CustomerID というこの写しをそのもとに保存し戻す」ことです。</div></details>
+  <details class="quiz"><summary>Q3. Autopopulate Property Name のドロップダウンに CustomerID がないとき、原因はたいてい何ですか？</summary>
+    <div class="ans">CustomerID の Data access をまだ Copy data from <b>D_CustomerSavable</b> に変えていないことです。この欄には savable のデータタイプを参照する自動で埋めるプロパティしか並ばないので、3.2 のとおりに変え直します。</div></details>
+  <details class="quiz"><summary>Q4. Save data page の Shape 自体には、「どうデータベースに書くか」のどんな情報が設定されていますか？</summary>
+    <div class="ans"><b>何もありません</b>。それは「ここで書く」を示すだけです。どう書くか（Database save など）は D_CustomerSavable の save plan にあり、これが 49 の 2.1 でいう分担です。</div></details>
+  <details class="quiz"><summary>Q5. 会員になる側は、なぜケースの解決ではなく Change Stage → Service で終わるのですか？</summary>
+    <div class="ans">顧客が会員になると却下の理由（会員でない）がなくなるので、ケースは本線の Service Stage に戻ってサービス業者の割り当てを続けるべきだからです。Approval Rejection は代わりの Stage で、Change Stage がケースを代わりの道から本線へ送り戻します。</div></details>
+</section>
+
+<!-- ================= Task 6 ================= -->
+<section class="topic" id="t6">
+  <h2>6. Merge a Branch <span class="en">ブランチをマージする</span></h2>
+  <div class="meta">Task 6 に対応 · 原ページの小見出し：Acceptance criteria（2 つ） / Directions / Tip · 関係するモジュール：27（2.1 から 2.3） · ドキュメントの合集 22
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>最後の手順では、ブランチの中の 4 つのもの（UpdateCustomerEnrollment、CustomerID の写し、ApprovalRejection_Flow の写し、そして App Studio で保存したときに入ってきたほかの Rule）を一度に本線に移し戻し、それからブランチのスイッチをオフにします。</p>
+
+  <h3 id="t6-1">6.1 ★ マージで結局何をしているのか</h3>
+  <p>ドキュメント Merging Branches into target Rulesets の冒頭の 1 文：ブランチでの開発が終わったら、ブランチを開発のアプリケーションの<b>目標の Ruleset</b> にマージし、変更をみんなが使えるようにする。この問題にあてはめると：</p>
+  <div class="flow">
+    <div class="st"><div class="name">ブランチの Ruleset</div><div class="who">GoGoRoad_Branch_CustomerRecord</div><ul><li>UpdateCustomerEnrollment（新規）</li><li>CustomerID（変更）</li><li>ApprovalRejection_Flow（変更）</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Merge Branches のウィザード</div><div class="who">衝突を調べ、目標のバージョンを選ぶ</div><ul><li>衝突があればまず解決する</li><li>GoGoRoad のあるバージョンを選ぶか、新しいバージョンを作る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">目標の Ruleset GoGoRoad</div><div class="who">Task 6 の受け入れ</div><ul><li>新しい Rule が加わる</li><li>変えた Rule が古い版と置きかわる</li></ul></div>
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>目標のバージョン。</b><a href="27.Creating-a-Rule.ja.html#t2-2">27 の 2.2</a> で Ruleset のバージョン番号 01-01-01 を扱いました。マージのときは GoGoRoad のどのバージョンに入れるかを選びます：すでにあるロックされていないバージョンを選ぶか、Create new version です。ドキュメントのベストプラクティスは、管理者が前もって新しいバージョンを作っておき、チームがそこにマージすることです。練習のインスタンスでは、今あるロックされていないバージョンを選べば大丈夫です。</li>
+    <li><b>衝突。</b>あなたがブランチを作った後にほかの人も本線の ApprovalRejection_Flow を変えていると、ウィザードは衝突を並べ、それを先に解決しないとマージできません。練習のインスタンスにはあなた 1 人しかいないので、衝突は起きません。</li>
+    <li><b>先にブランチをロックするのがベストプラクティス。</b>ドキュメントの注意：ウィザードが途中でエラーになると、エラーの前の Rule はすでにマージされ、後のものは飛ばされ、目標の Ruleset は「半分だけマージされた」状態になります。マージの前にブランチをロックすれば、これを避けられます。この問題では求められていませんが、理由は知っておきましょう。</li>
+    <li><b>マージの後もブランチは残るか。</b><b>残ります。</b>マージは Rule を GoGoRoad に移すだけで、ブランチをアプリケーションから外すのは別の動作 Remove from application、完全に消すのは Delete from system です（下の黄色の枠を参照）。Branch development のスイッチをオフにするのは、その後の変更をそのまま本線に入れ、もうマージし終えたこのブランチに入れないようにするためです。</li>
+  </ul>
+  <div class="box">
+    <b>2026-09-29 公式ドキュメントにより訂正：マージしてもブランチは自動で取り除かれない</b>
+    この節はもともと「Rule が移された後、ブランチはふつうアプリケーションから取り除かれる」と書き、スイッチをオフにしないと「もうアプリケーションにないブランチを指す」としていました。合集の <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/removing-branch-from-application.html" target="_blank">Removing a Branch from an application</a> と <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/deleting-branch-from-system.html" target="_blank">Deleting a Branch from the system</a> を補って取得しました：Journey map は「ブランチを取り除く」をマージの後の別の 4 つめの段階として描いています。取り除くのは App › Branches タブで右クリックの <b>Remove from application</b> で、アプリケーションとのつながりを切るだけで、中身はシステムに残ります。削除はブランチを開いた後の <b>Actions › Delete from system</b> で、先に ZIP にまとめてダウンロードできます。だからマージの後もブランチは既定でアプリケーションにつながったままです。スイッチをオフにする理由は「その後の変更がもうこのブランチに入らないように」に改めました。この問題ではどちらの手順も求められていません。4 段階 9 手順の日本語の図解は <a href="figures/50-branch-journey-ja.html">figures/50-branch-journey-ja.html</a> を参照してください。
+  </div>
+
+  <h3 id="t6-2">6.2 CustomerRecord をマージする</h3>
+  <h4>操作手順（公式ドキュメント Merging Branches into target Rulesets。Directions は Application Definition から入るよう求めている）</h4>
+  <ol>
+    <li><b>Dev Studio</b> に切り替えます。</li>
+    <li><b>入口 1（Directions の指定）</b>：上のアプリケーション名 <b>GoGoRoad</b> → <b>Definition</b> → <b>Development Branches</b> の区で CustomerRecord の行を見つけ、ここから review と merge に入ります（補足 6 を参照）。<br>
+      <b>入口 2（ドキュメントに明記）</b>：左の <b>App</b> → App Explorer の <b>Branches</b> タブ → <b>CustomerRecord</b> を右クリック → <b>Merge</b> → Merge Branch のダイアログで <span class="kbd">Proceed</span> をクリック。2 つの入口が開くのは同じ Merge Branches のウィザードです。</li>
+    <li>ウィザードに衝突や警告が表示されたら、まず一通り見ます。練習のインスタンスでは 0 のはずです。</li>
+    <li><b>Target Ruleset</b> の区：Ruleset が <b>GoGoRoad</b> であることを確かめ、バージョンの一覧で今あるロックされていないバージョン（か Create new version）を選びます。</li>
+    <li><span class="kbd">Merge</span> をクリックします。終わるとウィザードが結果を表示します：何件の Rule をマージしたか、どの Ruleset からどの Ruleset へか。数えてみて、少なくとも UpdateCustomerEnrollment、CustomerID、ApprovalRejection_Flow の 3 件があるはずです。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 6：Application Definition で Merge はどこにあるか（スクリーンショットで確かめる予定）</b>
+    取得したマージのドキュメントは App Explorer › Branches タブの道しか書いていません。Directions は "From the GoGoRoad Application Definition record, review and merge" と言っています。'25 の一般的な動きでは、Definition の Development Branches の区のブランチの各行の右に操作のメニューがあり（またはブランチ名をクリックして Branch のレコードを開き）、その中に Review、Merge などの動作があって、Merge をクリックすると同じウィザードに入ります。見つからなければ入口 2 を使えば、結果は同じです。ドキュメントにはもう 1 つ前提があります：マージの前に、ブランチでチェックアウトしている Rule をすべてチェックインしておく必要があります。このページのやり方（ブランチに Save as）では、チェックアウトした Rule はできません。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>「review」とは何か。</b>合集には Creating a Branch review / Reviewing Branches / Closing a Branch review の 3 編があります：正式なプロジェクトでは、マージの前にレビューを始め、LSA が見て、レビューを閉じてからマージします。Scenario の "After your Process has been approved" という 1 文がこれのことです。この問題の受け入れはレビューを求めていないので、Directions の review は「マージの前にウィザードが並べた中身を一度見る」と理解すれば十分です。</li>
+  </ul>
+
+  <h3 id="t6-3">6.3 ブランチの開発をオフにする・プレビュー・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>App Studio</b> に戻り、上のツールバーの右のブランチのアイコンをクリックし、Branch development preferences のダイアログでいちばん上のスイッチをオフにして、<span class="kbd">Submit</span> します。オフにするとアイコンの緑の点が消えます。これが Task 6 の 2 つめの受け入れです。</li>
+    <li>原ページの Tip のとおり：スイッチの状態がおかしいときや変更が効かないときは、一度<b>ログアウトしてからログインし直します</b>。</li>
+    <li>プレビュー：Assistance Request を新しく作り、<b>会員でない</b>顧客（<a href="12.Designing-the-Data-Model.ja.html#t1-3">12 の表 2</a> で Enrollment が false のもの）を選び、そのまま Validation まで進んでマネージャーに Reject させ、Approval Rejection に入ります。</li>
+    <li>会員になることを選び、Collect enrollment information でレベルを 1 つ選んで送信します。ケースは自動で <b>Service</b> Stage に移るはずです。</li>
+    <li>App Studio の <b>Data</b> → Customer → Records（か Dev Studio の Data Type のレコード）でこの顧客を見ます：Enrollment は true、Coverage level はたった今選んだレベルのはずです。この手順で書き戻しが成功したことが確かめられます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足：よくあるまちがいの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">現象</th><th>原因と対処</th></tr>
+      <tr><td>App Studio で Toggle Branch development のアイコンが見つからない</td><td>それは<b>上のツールバーの右</b>、DEVELOPMENT の印の左にあり、左のナビゲーションのバーにはありません（1.2）。ツールバーに本当にないときにはじめて、Workspaces がオンになっている可能性があり、ドキュメントのとおりにまずオフにします。</td></tr>
+      <tr><td>Create のフォームに Development Branch の一覧がない</td><td>ブランチができていないか、アプリケーションに加わっていません。Application Definition の Development Branches の区に戻って確かめます（1.3）。</td></tr>
+      <tr><td>UpdateCustomerEnrollment がブランチではなく GoGoRoad に保存された</td><td>Create のときに Development Branch を [No Branch] にしてしまいました。CustomerRecord に Save as してから本線のものを削除するか、インスタンスを開き直します。</td></tr>
+      <tr><td>Run Data Transform のドロップダウンに UpdateCustomerEnrollment がない</td><td>Apply to が Assistance Request のクラスでないか、Mark as relevant record をしていません（2.2 / 2.4）。</td></tr>
+      <tr><td>Life cycle で Approval rejection に Configure process しかなく、+ Step がない</td><td>正常です。Process に Decision があるので、Process Modeler に入って加えます（4.1）。</td></tr>
+      <tr><td>CustomerID のプロパティに Data access の区が見つからない</td><td>開いているのは簡略化されたフォーム（Type / Data object / Options / Advanced だけ）です。上の青いバー Convert to advance configuration をクリックします（3.2）。</td></tr>
+      <tr><td>App Studio のキャンバスの Automations のメニューに Save data page が見つからない</td><td>正常です。この Shape は Dev Studio のキャンバスにしかありません。Open process in Dev Studio をクリックします（5.2）。</td></tr>
+      <tr><td>Autopopulate Property Name で CustomerID が選べない</td><td>CustomerID がまだ Refer か、もとが D_CustomerSavable ではありません（3.2）。</td></tr>
+      <tr><td>フローは最後まで動いたのに、Customer のレコードが変わっていない</td><td>Save data page で明示的なやり方を使い、パラメーターを入れていない。または Run Data Transform の前に置いた。または CustomerID がまだ Refer で、保存の前に更新で上書きされた（3.1 / 5.1）。</td></tr>
+      <tr><td>Customer のレコードの Enrollment がテキストの "true" になった、または型のエラーが出た</td><td>Source を引用符付きの "true" にしてしまいました（2.3）。</td></tr>
+      <tr><td>会員になった後、ケースが Service に行かずに解決された</td><td>Save data page の後に Change Stage をつないでいないか、Change Stage の目標を選びまちがえています（5.3）。</td></tr>
+      <tr><td>マージの結果に CustomerID か UpdateCustomerEnrollment が足りない</td><td>その Rule がまだチェックアウトの状態で、Save だけして Check in していません。それを開き、右上の Check in をクリックしてからマージします（3.3）。</td></tr>
+      <tr><td>マージの後、ほかの人（かログインし直したあなた）に変更が見えない</td><td>まちがった Ruleset / バージョンにマージしたか、Branch development がオンのままで古いブランチを指しています。スイッチをオフにし、ログアウトしてログインし直します（6.3）。</td></tr>
+      <tr><td>CustomerID の変更がそのまま本線で効いてしまった</td><td>すでにあるプロパティを変えるときにそのまま Save し、ブランチに Save as していません（3.3）。結果としては採点を通りますが、ブランチの開発の本来の目的に反します。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t6-q">6.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. マージの前、ブランチにはどの Rule がありますか？ マージの後、それらはどこに行きますか？</summary>
+    <div class="ans">ブランチの Ruleset（GoGoRoad_Branch_CustomerRecord）には、新しく作った UpdateCustomerEnrollment、Save as で入れた CustomerID の写し、App Studio の保存で入った ApprovalRejection_Flow の写しがあります。マージの後、それらは目標の Ruleset <b>GoGoRoad</b> のあるバージョンに入ります：新しいものは加わり、変えたものは古い版と置きかわります。</div></details>
+  <details class="quiz"><summary>Q2. Merge Branches のウィザードの Target Ruleset のバージョンには、どの 2 つの選び方がありますか？ ドキュメントはどちらのやり方をすすめていますか？</summary>
+    <div class="ans"><b>今あるロックされていないバージョン</b>を選ぶか、<b>Create new version</b> です。ドキュメントのベストプラクティスは、管理者が前もって基本の Ruleset に新しいバージョンを作っておき、各チームがブランチをこのバージョンにマージするやり方で、バージョンを管理しやすくなります。</div></details>
+  <details class="quiz"><summary>Q3. なぜマージの前にブランチをロックしておくほうがよいのですか？</summary>
+    <div class="ans">ウィザードが途中でエラーになると、エラーの前の Rule はすでにマージされ、後のものは飛ばされ、目標の Ruleset は半分だけマージされた状態になるからです。先にブランチをロックすれば、マージのあいだにブランチの中身が変わり続けることを避けられ、これはドキュメントがすすめるベストプラクティスでもあります。</div></details>
+  <details class="quiz"><summary>Q4. マージし終えたのに、なぜさらに App Studio で Branch development をオフにする必要があるのですか？</summary>
+    <div class="ans">マージは Rule を本線に移すだけで、ブランチそのものは<b>まだアプリケーションにつながっている</b>からです（取り除くのは別の動作 Remove from application）。スイッチがオンのままだと、その後の App Studio での保存は本線ではなく CustomerRecord に入り続けます。これは Task 6 の 2 つめの受け入れでもあり、状態がおかしいときは Tip のとおりにログアウトしてログインし直します。</div></details>
+  <details class="quiz"><summary>Q5. 「読む → 変える → 書く」の流れ全体が効いていることを、実行時にどう確かめますか？</summary>
+    <div class="ans">会員でない顧客を選んで Approval Rejection まで進み、会員になることを選んでレベルを選び、ケースが Service に移るかを見ます。さらに Customer のデータのレコードで、この顧客の Enrollment が true か、Coverage level が選んだレベルかを見ます。どちらも正しければ、Copy、Data Transform、Save data page の 3 つの輪がすべてつながっているということです。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>7. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Branch / Development branch</td><td>（開発の）ブランチ</td><td>1 つの機能のために作る一時的で個人用の Ruleset で、終わったら本線にマージし戻す。</td></tr>
+    <tr><td>Branch Ruleset</td><td>ブランチの Ruleset</td><td>ブランチを作ると自動で生まれ、GoGoRoad_Branch_CustomerRecord のような形で、stack で主の Ruleset の上に並ぶ。</td></tr>
+    <tr><td>Branch development preferences</td><td>ブランチの開発の設定</td><td>App Studio のスイッチで、変更をどのブランチに保存するかを決める。Task 6 でオフにする。</td></tr>
+    <tr><td>Workspaces</td><td>ワークスペース</td><td>'25 がすすめる個人の編集のやり方で、既定でブランチの設定の代わりになる。この問題ではまずオフにする。</td></tr>
+    <tr><td>Application Definition · Development Branches</td><td>アプリケーションの定義 · 開発のブランチの区</td><td>Dev Studio でブランチがアプリケーションにつながる場所で、Directions が指定するマージの入口でもある。</td></tr>
+    <tr><td>Merge Branches wizard · Target Ruleset</td><td>マージのウィザード · 目標の Ruleset</td><td>ブランチの Rule を GoGoRoad のあるバージョンに移す。衝突があればまず解決する。</td></tr>
+    <tr><td>Label · Identifier</td><td>ラベル · 識別子</td><td>Create のフォームの、人が見るための説明と Rule の名前のキー。採点は Identifier で見分ける。</td></tr>
+    <tr><td>Development Branch（Create のフォーム）</td><td>開発のブランチ</td><td>Context の区の一覧で、CustomerRecord を選んで新しい Rule をブランチに入れる。</td></tr>
+    <tr><td>Save as</td><td>名前を付けて保存</td><td>すでにある Rule をブランチに 1 部写してから変え、本線のもとのものは動かさない。</td></tr>
+    <tr><td>Mark as relevant record</td><td>関連レコードとして印を付ける</td><td>Rule のフォームの Actions のメニュー。Dev Studio で作った Rule は手で印を付けてはじめて App Studio のドロップダウンに入る。</td></tr>
+    <tr><td>pyGUID</td><td>全体で一意の識別子</td><td>Pega が Data のレコードごとに自動で生む一意のキー。D_CustomerSavable はこれで顧客を取る。</td></tr>
+    <tr><td>Check in / Discard</td><td>チェックイン / チェックアウトの取りやめ</td><td>チェックアウトの状態では Save は個人用の写しに保存するだけで、Check in してはじめて Ruleset に入る。マージの前にかならずチェックインする。</td></tr>
+    <tr><td>Autopopulated property</td><td>自動で埋めるプロパティ</td><td>中身が Data Page で埋められる page のプロパティで、CustomerID がそれ。</td></tr>
+    <tr><td>Data access：Refer / Copy data from a Data Page</td><td>参照 / コピー</td><td>プロパティの General タブの 2 つの選択肢。変えた後に書き戻すなら Copy を選ぶ。</td></tr>
+    <tr><td>Savable Data Page · D_CustomerSavable</td><td>保存できる Data Page</td><td>save plan を持ち、データソースへの書き戻し方を知っている Data Page。</td></tr>
+    <tr><td>Save data page · Use associated property</td><td>Data Page を保存する Step · 関連するプロパティを使う</td><td>Automation の Shape。関連するプロパティに印を入れるのが暗黙的なやり方で、そのプロパティの中の写しを保存する。</td></tr>
+    <tr><td>Process Modeler · Add a flow shape</td><td>プロセスモデラー · Shape を加える</td><td>Configure process で開くキャンバス。Decision のある Process はここで Step を加える。</td></tr>
+    <tr><td>ApprovalRejection_Flow</td><td>—</td><td>Process "Approval rejection" の Dev Studio での Flow Rule の名前。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>新しく作った Rule をブランチに入れる vs すでにある Rule を変えてブランチに入れる</h4>
+      <p>新規作成：Create のフォームの Development Branch で CustomerRecord を選べば済む（Task 2）。変更：Rule はすでに本線にあるので、ブランチに Save as してから変える（Task 3）。そのまま Save すると本線を変えてしまう。</p>
+    </div>
+    <div class="card">
+      <h4>Refer vs Copy</h4>
+      <p>Refer はポインターで、いつも最新を見て、変えた後に書き戻すことはできない。Copy は写しで、パラメーターが変わったときだけ取り直し、変えた後に Save data page で書き戻せる。savable で自動で埋めるプロパティにはかならず Copy。</p>
+    </div>
+    <div class="card">
+      <h4>Save data page の明示的 vs 暗黙的</h4>
+      <p>明示的：Data Page Name で Data Page を選び、パラメーターは Step で入れ、Data Page のものを保存する。暗黙的：Use associated property に印を入れて CustomerID を選び、パラメーターはプロパティから持ってきて、プロパティの中の写しを保存する。この問題は暗黙的。</p>
+    </div>
+    <div class="card">
+      <h4>Branch vs Workspaces</h4>
+      <p>どちらも変更を切り離すもの。Branch は従来のやり方で、手でブランチを作ってマージする。Workspaces は '25 が既定ですすめるもので、ブランチの設定の代わりになる。この問題が試すのは Branch なので、まず Workspaces をオフにする。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>8. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>ブランチ（Task 1 / 6）</h3>
+  <ul>
+    <li>☐ <b>App Studio</b> で Toggle Branch development を使ってブランチ <b>CustomerRecord</b> を作った（大文字・小文字が一致）。</li>
+    <li>☐ マージの前に CustomerID、UpdateCustomerEnrollment のどちらも <b>Check in</b> した（フォームの右上にもう Check in のボタンが表示されない）。</li>
+    <li>☐ マージのときの Target Ruleset は <b>GoGoRoad</b> で、ウィザードの結果に少なくとも 3 件の Rule がある。</li>
+    <li>☐ マージの後、App Studio の Branch development のスイッチは<b>オフ</b>。必要ならログアウトしてログインし直した。</li>
+  </ul>
+  <h3>Rule とプロパティ（Task 2 / 3）</h3>
+  <ul>
+    <li>☐ Data Transform の Identifier は <b>UpdateCustomerEnrollment</b>、Apply to は <b>Assistance Request</b> のクラスで、作るときの Development Branch = CustomerRecord。</li>
+    <li>☐ Definition：<code>Set .CustomerID.Enrollment equal to true</code>（true に引用符なし）。</li>
+    <li>☐ Definition：<code>Set .CustomerID.CoverageLevel equal to .CoverageLevelElected</code>（Source はケースのフィールド Coverage level elected で、CustomerID の下のプロパティではない）。</li>
+    <li>☐ <b>Mark as relevant record</b> をした。</li>
+    <li>☐ プロパティ <b>CustomerID</b> の Data access = <b>Copy data from a Data Page</b>、Data Page = <b>D_CustomerSavable</b>、パラメーターは入れ済み。変更はブランチに Save as した後でした。</li>
+  </ul>
+  <h3>フロー（Task 4 / 5）</h3>
+  <ul>
+    <li>☐ ApprovalRejection_Flow の順番は Collect enrollment information → <b>Run Data Transform</b>（UpdateCustomerEnrollment）→ <b>Save data page</b>（Use associated property：CustomerID）→ Change Stage：<b>Service</b>。</li>
+    <li>☐ 会員にならない側：Send rejection email → 終わりで、宙に浮いた線がない。</li>
+    <li>☐ Process Modeler と Case Designer のどちらも Save した。</li>
+    <li>☐ プレビュー：会員でない顧客が会員になった後、ケースが Service に移り、Customer のレコードの Enrollment が true、Coverage level が選んだ値になっている。</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりの落とし穴</b>
+    ブランチ名 <code>CustomerRecord</code>（R は大文字、空白なし）。Rule 名 <code>UpdateCustomerEnrollment</code>。Data Page <code>D_CustomerSavable</code>（アンダースコア、S は大文字）。プロパティのパスでは <code>CustomerID</code> の ID は 2 つとも大文字、<code>CoverageLevel</code> に空白なし。Boolean の値 <code>true</code> には引用符を付けない。SmartPrompt で選べるものは選び、手で打たないようにします。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>9. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="49.Saving-data-to-a-system-of-record.ja.html">49. Module "Saving data to a system of record"</a>。その 1.4（かならず Copy）、2.1（Step がいつ書くかを受け持つ）、2.3（明示的 vs 暗黙的）が、この問題の Task 3 と Task 5 の理論のすべてです。</li>
+    <li><b>ルートの次の項目</b>：<a href="51.Application-security.ja.html">51. Module "Application security"</a>、続いて <a href="52.Managing-application-access.ja.html">52. Module "Managing application access"</a>、<a href="53.Managing-application-access-through-Personas.ja.html">53. Challenge "Managing application access through Personas"</a>。データからセキュリティとアクセスの制御に移ります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t4-1">48 の 4.1 / 4.3</a>（Refer vs Copy で、Task 3 の理屈）、
+      <a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2 / 1.5 / 1.6</a>（点の書き方、Run Data Transform の Step、Set の行）、
+      <a href="27.Creating-a-Rule.ja.html#t2-1">27 の Topic 2 / Topic 3</a>（Ruleset、バージョン番号、stack。New Record のフォームと instance key で、ブランチと Create のフォームの土台）、
+      <a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-3">28 の 1.3</a>（Dev Studio で作った Rule には手で relevant の印を付ける）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-2">12 の表 1 / 1.6</a>（Customer の Enrollment、Coverage level のフィールドと、CustomerID という Data reference）、
+      <a href="05.Building-a-Case-Life-Cycle.ja.html#t1-7">05 の 1.7</a>（Approval Rejection という代わりの Stage の由来）、
+      <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-4">36 の 2.4</a>（Decision + Change Stage）、
+      <a href="45.Application-data-manipulation.ja.html#t1-3">45 の 1.3</a>（Run Data Transform と Pre/post-processing の 2 つのやり方）。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="23.Team-application-development.ja.html">23. Team application development</a>（この問題の裏にある原理：2.2 Workspaces で、1.2 で Workspaces がじゃまをしなかった理由を説明。2.3 Branch Ruleset。2.5 マージの前に見るべき Branch quality metrics）。</li>
+      <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="57.Application-development-management.ja.html#t2-5">57 の 2.5</a>（Deployment Manager はブランチのマージを自動化でき、この問題の Task 6 で手でしたあの手順にあたる）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて 3 つの文を言ってみましょう：<b>外側</b>は「App Studio で Workspaces をオフにしてブランチ CustomerRecord を作る → すべての変更をブランチに入れる → Dev Studio で GoGoRoad にマージする → スイッチをオフにする」。<b>準備</b>は「Dev Studio で UpdateCustomerEnrollment を作り（Assistance Request のクラス、ブランチに入れる、2 行の Set、relevant の印）、CustomerID を Copy from D_CustomerSavable に変える」。<b>フローにつなぐ</b>のは「Process Modeler で Collect enrollment information → Run Data Transform → Save data page（associated property CustomerID）→ Change Stage Service」。さらに、なぜかならず Copy なのかを 1 文加えます：変えた後に書き戻すなら、まず写しを 1 部持ってこなければならないからです。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Using Data Pages and Rules in branches」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

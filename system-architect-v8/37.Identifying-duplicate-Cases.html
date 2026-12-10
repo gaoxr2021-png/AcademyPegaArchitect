@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Identifying duplicate Cases</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Identifying duplicate Cases</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="37.Identifying-duplicate-Cases.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Duplicate search</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要查重</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Basic conditions 与 Weighted conditions</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 完整流程：六步判定</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 案例分析：保险验伤的加权计算</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 可定制的两处</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Identifying duplicate Cases</h1>
+  <div class="cn">识别重复 Case —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 10 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 模块 1.3</a>"动 Case"一组里提过 <b>Search duplicate Cases</b> 这个形状，当时只给了一句话："按设定条件自动查重"。本模块把这句话展开：系统怎么判断"像不像"，像到什么程度才值得让人看一眼，看完之后人又能做什么。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 Search duplicate Cases 的判重逻辑如何识别重复 Case。</li>
+    <li>说出 Basic conditions 和 Weighted conditions 的区别。</li>
+    <li>配置一个 Search for duplicate Cases Step。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/identifying-duplicate-cases/v6/in/96211" target="_blank">Module: Identifying duplicate Cases (v6)</a></td><td>—</td></tr>
+    <tr><td>1. Duplicate search</td><td><a href="https://academy.pega.com/topic/duplicate-search/v7/in/96211/67036" target="_blank">Topic: Duplicate search (v7)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Search duplicate Cases Step / Customizations to the search duplicate Step behavior / Duplicate Case analysis</span></td><td>5 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一个 Case 走到 <b>Search duplicate Cases</b> Step，系统先用<b>硬条件</b>筛一遍存量 Case，筛出来的再用<b>软条件打分</b>，分数够高才拿出来给人看。两道关卡分别对应 1.2 的两种条件。</p>
+  <div class="flow">
+    <div class="st"><div class="name">进入 Step</div><div class="who">新 Case</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">① Basic conditions</div><div class="who">全部满足才算候选 · AND</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">② Weighted conditions</div><div class="who">逐条累加分数 · 够阈值才算</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">显示给用户</div><div class="who">Resolve as duplicate 或 Ignore and continue</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#c2255c">红：硬性门槛，一条不满足就出局</span>
+    <span style="--c:#495057">灰：打分累加，够阈值才显示</span>
+  </div>
+
+  <div class="box tip">
+    <b>和 29 模块的衔接</b>
+    <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a> 把 Search duplicate Cases 归进"动 Case"一组的 Automation shape。但它和 Send email、Change Stage 这类"闷头执行完就走"的自动化不太一样：<b>找到潜在重复时会停下来，把结果显示给用户，等人做判断</b>。没找到才会像普通自动化形状一样悄悄走完，Case 继续往下一个 Step。这一点在 1.1 会展开讲。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    原页面用一张带数字标注的配图讲解处理顺序，但配图的文字说明本身已经把每个数字对应的动作写清楚了（1.3 引用的六步就是原文），所以本页<b>没有</b>按平台标准行为补写的紫色补充内容。1.4 的案例分析数字（权重、阈值）均为原文数据。一处在线小测（Check your knowledge）已用本页自测题替代。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Duplicate search <span class="en">重复检索</span></h2>
+  <p class="meta">对应 Topic: Duplicate search（5 min）</p>
+
+  <h3 id="t1-1">1.1 为什么要查重</h3>
+  <p>用户提交 Case 时，系统里可能已经存在一条内容几乎一样的 Case。原页面两个例子：两笔采购请求填了相同的日期和商品清单，或者同一个客户名。更典型的是保险场景：某位患者的膝关节手术，医院管理员打电话申请授权码，而<b>前一天</b>医生助理已经传真申请过<b>同一位患者、同一位医师、同一个手术日期</b>的预授权。这两份申请本质是同一件事，如果都各自处理，患者会拿到两个授权码，保险公司也会重复审核同一台手术。</p>
+  <p>Pega Platform 提供 <b>Search duplicate Cases Process</b>，在 Case Life Cycle 里以一个 <b>Search duplicate Cases Step</b> 的形式出现，帮用户在这种情况发生时及时发现、及时处理。</p>
+  <div class="box tip">
+    <b>它不是一次性判断，是"筛 + 打分"两道关卡</b>
+    系统不会简单地问"完全一样吗"，而是先用<b>硬条件</b>把明显不相关的 Case 排除掉，再对剩下的候选<b>逐条打分</b>，分数够高才认定为潜在重复。这就是 1.2 要讲的 Basic conditions 和 Weighted conditions。
+  </div>
+
+  <h3 id="t1-2">1.2 Basic conditions 与 Weighted conditions</h3>
+  <p>当一个 Case 进入 Search duplicate Cases Step，系统用两类条件把它和数据库里已有的 Case 逐一比较：</p>
+  <ul>
+    <li><b>Basic conditions（基本条件）</b>：先用它<b>缩小范围</b>。已有的 Case 必须<b>全部满足</b>所有 Basic conditions，才有资格被当成"潜在重复"进入下一关。这是一道<b>硬性门槛（AND）</b>：漏一条都不行。</li>
+    <li><b>Weighted conditions（加权条件）</b>：通过 Basic conditions 筛选后，系统继续评估这一组条件。每条条件带一个<b>权重值（1 到 100）</b>，表示这条匹配在判断"像不像"时的<b>相对重要程度</b>。</li>
+  </ul>
+  <p>对每一条<b>评估为真</b>的 Weighted condition，系统把它的权重值累加到总分；如果某个已有 Case 的总分<b>达到或超过</b>预设的<b>阈值（threshold）</b>，这个 Case 就被标记为<b>潜在重复</b>。</p>
+  <div class="box">
+    <b>理解重点：为什么要分两层</b>
+    Basic conditions 负责"排除明显不相关的"，动作快、判断死板（要么全中要么出局）。Weighted conditions 负责"在剩下的候选里挑出真正像的"，更灵活：即使某一条没匹配上，只要别的条件权重够高、加起来过了阈值，仍然会被标记。两层配合，既不会把海量数据都拿来精细打分（性能），也不会因为一条件不满足就放过真正的重复（漏检）。
+  </div>
+
+  <h3 id="t1-3">1.3 完整流程：六步判定</h3>
+  <p>原页面用一张配图配合数字标注讲解处理顺序，交互内容抓不到，按文字说明还原成六步：</p>
+  <div class="flow">
+    <div class="st alt"><div class="name">① 评估 Basic conditions</div><div class="who">已有 Case 是否全部满足</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">②a 无 Case 满足</div><div class="who">Step 结束，Case 继续下一 Step</div></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st alt"><div class="name">②b 有 Case 满足</div><div class="who">→ 评估 Weighted conditions，逐条累加分数</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③a 无 Case 达到阈值</div><div class="who">Step 结束，Case 继续下一 Step</div></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st alt"><div class="name">③b 有 Case 达到阈值</div><div class="who">→ 把这些"潜在重复 Case"显示给用户审阅</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④a Resolve current Case</div><div class="who">用户认定是重复：当前 Case 结案为 Resolved-Duplicate，处理结束</div></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st res"><div class="name">④b Ignore and continue</div><div class="who">用户认定不是重复：继续走 Process 里的下一个 Step</div></div>
+  </div>
+  <div class="box tip">
+    <b>两次"Step 结束"，含义不同</b>
+    ②a 是"连候选都没找到"（Basic conditions 就没人满足）；③a 是"有候选，但打分不够"（满足 Basic 却没过 Weighted 阈值）。两种情况的共同点是：<b>用户完全不会被打断</b>，Search duplicate Cases Step 悄悄结束，Case 照常往下走。只有 ③b 才会真正停下来等人判断，这就是概览里说的"找到才停"。
+  </div>
+
+  <h3 id="t1-4">1.4 案例分析：保险验伤的加权计算</h3>
+  <p>回到 1.1 的保险场景，原页面给出了具体数字：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">条件</th><th style="width:18%">类型</th><th style="width:16%">权重</th><th>说明</th></tr>
+    <tr><td>Patient date of birth（患者出生日期）</td><td><b>Basic</b></td><td>—</td><td>硬性门槛：必须完全一致才继续比较。</td></tr>
+    <tr><td>Surgeon name（主刀医师）</td><td>Weighted</td><td>25</td><td>四条 Weighted condition，各占 25 分。</td></tr>
+    <tr><td>Surgical type（手术类型）</td><td>Weighted</td><td>25</td><td></td></tr>
+    <tr><td>Procedure（术式）</td><td>Weighted</td><td>25</td><td></td></tr>
+    <tr><td>Procedure date（手术日期）</td><td>Weighted</td><td>25</td><td></td></tr>
+  </table>
+  </div>
+  <p>阈值设为 <b>50</b>。第二份申请（电话或传真，两者是同一件事的两次提交）在患者出生日期这条 Basic condition 上和原申请一致，进入 Weighted 评估；四条 Weighted condition 全部匹配，总分 <b>25 × 4 = 100</b>，远超阈值 50，系统把原申请标记为潜在重复显示出来。保险公司的操作员判断确实是同一台手术的重复申请，把后到的这份<b>结案为 Resolved-Duplicate</b>，在原申请上补充必要信息，并把原有的授权码告知来电的医院管理员。</p>
+  <div class="box tip">
+    <b>阈值不用凑满分</b>
+    这个例子四条全中、刚好 100 分，容易让人以为"要全部匹配才算重复"。其实阈值是 50，哪怕只匹配 <b>surgeon name</b> 和 <b>procedure date</b> 两条（25 + 25 = 50），一样会被标记为潜在重复。Weighted conditions 的设计目的就是允许"部分匹配也算像"，这正是它和 Basic conditions（必须全中）最大的不同。
+  </div>
+
+  <h3 id="t1-5">1.5 可定制的两处</h3>
+  <p>原页面提到两处可以按业务需求定制的行为：</p>
+  <ul>
+    <li><b>结案后打开原 Case</b>：用户把当前 Case 判定为重复、结案为 Resolved-Duplicate 之后，可以配置让用户<b>直接打开那条原始 Case</b> 做必要的更新（例如像案例里那样补充信息），不用另外去搜。</li>
+    <li><b>自定义审阅视图</b>：可以给 Search duplicate Case 这个自动化配置<b>专门的 View</b>，把用户做判断时需要看的信息（如两条 Case 的关键字段并排对比）加进去，而不是用默认的展示。</li>
+  </ul>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. Basic conditions 和 Weighted conditions 的组合逻辑分别是什么？</summary>
+    <div class="ans">Basic conditions 是<b>全部满足（AND）</b>才算候选；Weighted conditions 是<b>逐条累加权重分数</b>，总分达到或超过阈值才算潜在重复。</div></details>
+  <details class="quiz"><summary>Q2. 一个已有 Case 满足了全部 Basic conditions，但 Weighted conditions 的总分没到阈值，会发生什么？</summary>
+    <div class="ans">这个 Case <b>不会</b>显示给用户；如果<b>没有任何</b>已有 Case 达到阈值，Search duplicate Cases Step 直接结束，当前 Case 继续走 Process 里的下一个 Step。</div></details>
+  <details class="quiz"><summary>Q3. 用户看到潜在重复列表后，有哪两种处理方式？各自的结果是什么？</summary>
+    <div class="ans"><b>Resolve current Case</b>：认定是重复，当前 Case 结案为 <b>Resolved-Duplicate</b>，处理结束。<b>Ignore and continue</b>：认定不是重复，Case 继续走 Process 里的下一个 Step。</div></details>
+  <details class="quiz"><summary>Q4. 保险验伤案例里，阈值是 50，四条 Weighted condition 各 25 分。只匹配两条会被标记为潜在重复吗？</summary>
+    <div class="ans"><b>会</b>。两条各 25 分，总分 50，达到阈值，就会被标记并显示给用户，不需要四条全中。</div></details>
+  <details class="quiz"><summary>Q5. Search duplicate Cases 被归类为 Automation shape，但它和 Send email 这类自动化形状有什么行为上的不同？</summary>
+    <div class="ans">Send email 等形状执行完就直接走完，不需要人参与；Search duplicate Cases 在<b>没找到</b>潜在重复时也是悄悄走完，但<b>找到</b>达到阈值的潜在重复时会<b>停下来</b>，把结果显示给用户，等待人工判断（Resolve 或 Ignore）。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Search duplicate Cases Step</td><td>查重 Step</td><td>Case Life Cycle 里实现查重逻辑的 Step，进入即触发比较。</td></tr>
+    <tr><td>Basic condition</td><td>基本条件</td><td>必须全部满足的硬性门槛，用来先缩小候选范围。</td></tr>
+    <tr><td>Weighted condition</td><td>加权条件</td><td>每条带 1 到 100 的权重，满足的条件累加计分。</td></tr>
+    <tr><td>Threshold</td><td>阈值</td><td>累加分数要达到或超过这个值，才被标记为潜在重复。</td></tr>
+    <tr><td>Resolved-Duplicate</td><td>已解决-重复</td><td>用户认定当前 Case 是重复时的结案状态。</td></tr>
+    <tr><td>Ignore and continue</td><td>忽略并继续</td><td>用户认定不是重复，Case 继续走原流程。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的两组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Basic conditions vs Weighted conditions</h4>
+      <p>Basic 是"必须全中"的硬门槛，决定一个 Case 有没有资格进入打分环节；Weighted 是"累加计分"的软匹配，决定进入打分环节的 Case 里谁的分数够高。前者控制候选<b>数量</b>，后者控制候选<b>质量</b>。</p>
+    </div>
+    <div class="card">
+      <h4>"Step 结束"（未找到）vs "显示给用户"（找到）</h4>
+      <p>找不到潜在重复（无论是卡在 Basic 还是卡在阈值），Search duplicate Cases Step 都是悄悄结束，用户完全感知不到查过重；只有真正达到阈值才会打断流程、弹出结果让人判断。这也是为什么它被归为 Automation shape 而不是普通的 Assignment：默认路径是自动的，人工介入只在必要时才发生。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>网购退款申请</b>。系统配置的查重条件：Basic condition 是<b>订单号所属的客户账号</b>一致；Weighted conditions 是<b>商品 SKU</b>（30 分）、<b>退款金额</b>（30 分）、<b>申请日期在 3 天内</b>（20 分），阈值 50。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 客户 A 提交了一个退款申请。系统里已有客户 B 的一条退款 Case，商品 SKU、金额都相同。这条 Case 会进入 Weighted 评估吗？</summary>
+    <div class="ans"><b>不会</b>。Basic condition 要求账号一致，客户 A 和客户 B 是不同账号，客户 B 的 Case 在 Basic conditions 这一关就被排除，不会进入 Weighted 评估。</div></details>
+  <details class="quiz"><summary>2. 同一客户账号下，已有一条 Case 只匹配了"商品 SKU"（30 分），其余不匹配。总分是多少？会被标记为潜在重复吗？</summary>
+    <div class="ans">总分 <b>30</b>，没有达到阈值 50，<b>不会</b>被标记，也不会显示给用户。</div></details>
+  <details class="quiz"><summary>3. 同一客户账号下，已有一条 Case 匹配了"退款金额"（30 分）和"申请日期在 3 天内"（20 分），SKU 不匹配。总分是多少？结果如何？</summary>
+    <div class="ans">总分 <b>30 + 20 = 50</b>，达到阈值，会被<b>标记为潜在重复</b>，显示给用户审阅，即使 SKU 这条没有匹配上。</div></details>
+  <details class="quiz"><summary>4. 用户审阅后确认第 3 题的那条 Case 确实是重复申请，接下来应该怎么处理？</summary>
+    <div class="ans">选择 <b>Resolve current Case</b>，把当前（新提交的）Case 结案为 <b>Resolved-Duplicate</b>；如果配置了"结案后打开原 Case"，还可以顺手打开原申请补充信息。</div></details>
+  <details class="quiz"><summary>5. 用户审阅后判断这不是重复，只是巧合相似，接下来会发生什么？</summary>
+    <div class="ans">选择 <b>Ignore and continue</b>，当前 Case <b>继续走</b> Process 里的下一个 Step，正常处理下去。</div></details>
+  <details class="quiz"><summary>6. 如果把"商品 SKU"的权重从 30 改成 50，阈值不变，原本"只匹配 SKU"的 Case 会有什么变化？</summary>
+    <div class="ans">总分变成 <b>50</b>，达到阈值，会从"不被标记"变成"<b>被标记为潜在重复</b>"。权重的调整直接改变哪些历史 Case 会被拿出来给人看。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="36.Using-Conditions-and-optional-Actions.html">36. Challenge "Using Conditions and optional Actions"</a>。那个 Challenge 讲"要不要执行某段流程"，本模块讲"要不要把这个 Case 当成重复处理"，都是给自动化形状加判断逻辑，但服务的目标不同。</li>
+    <li><b>路线上的下一项</b>：<a href="38.Creating-a-child-Case.html">38. Module "Creating a child Case"</a>（1 Topic，15 min）。接着 <a href="39.Pausing-and-resuming-Case-processing.html">39. Pausing and resuming Case processing</a>、<a href="40.Configuring-and-automating-child-Cases.html">40. Challenge "Configuring and automating child Cases"</a>（2 Tasks，45 min；本模块 1.2 / 1.4 的 Basic 与 Weighted 在那页 <a href="40.Configuring-and-automating-child-Cases.html#t1-3">1.3 / 1.4</a> 实操）。这一组从"单个 Case 内部怎么走"转向"多个 Case 之间怎么关联"。</li>
+    <li><b>本模块页面推荐的 Challenge</b>：Adding a duplicate Case Type search v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>路线表里没有单独配的 Challenge</b>
+        System Architect v8 路线表在 37 之后直接是 38、39，两者共用的 Challenge 是第 40 项。想单独练"查重"这一个点，可以去 Academy 搜前一个名字，本目录不给它单独编号。
+      </div>
+    </li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a>（Search duplicate Cases 在 18 个 Automation shape 里的位置，本模块是它的详解）、
+      <a href="17.Designing-an-approval-Process.html">17. Designing an approval Process</a>（另一种"系统做完，人来判断"的模式，可以对照 1.1 提到的混合行为）。</li>
+    <li><b>后续会深入的模块</b>：<a href="38.Creating-a-child-Case.html">38. Creating a child Case</a>（同属"处理 Case 之间关系"这一组）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    记住一句判断顺序：<b>先过 Basic（全中才有资格），再算 Weighted（累加够阈值才算数）</b>。阈值不要求条件全中，这是最容易考、也最容易记反的一点。
+    <br>动手：如果手边有 App Studio 环境，找一个 Case Type 的某个 Stage，在 Process 里加一个 Search duplicate Cases Step，看看配置面板里 Basic conditions 和 Weighted conditions 分别是怎样的两块区域、阈值填在哪里。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Identifying duplicate Cases」模块 (v6) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

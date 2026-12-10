@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Insights</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Insights</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="64.Using-Insights.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Use Insights</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れを読む：2 つの Insight の 6 つの要素</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Explore Data を開き、Assistance Request を選ぶ</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 表形式：6 つの列</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 表形式：グループ分けと「最近 30 日」の絞りこみ</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Insight として保存し、公開範囲を Public にする</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 棒グラフ：メジャー 1 つ、ディメンション 2 つ</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Using Insights</h1>
+  <div class="cn">Insight を使う —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Reporting</span>
+    <span class="tag">App Studio · Explore Data</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 64 番めの項目で、<a href="63.Exploring-application-data-with-Insights.ja.html">63 Exploring application data with Insights</a> のセットの Challenge です。<b>Explore Data</b> で Assistance Request について Insight を 2 つ作ります。どちらも「最近 30 日に作られたケースがいくつあり、それぞれどのステータスか」を見るものです：1 つは<b>表</b>（6 つの列、Work Status でグループ分け、作成日時で絞りこみ）、もう 1 つは<b>棒グラフ</b>（Case ID を数え、まず Work Status で、次に作成日で分ける）。どちらも <b>Public</b> にします。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    ★ の付いた小節がいちばん大事です：<b>1.1</b>（2 つの基準をそれぞれ 6 つの要素に分け、Explore Data のどの区に当たるかを示す）、<b>1.4</b>（「相対日付」の絞りこみ：ほしいのは「最近 30 日」という動いていく期間で、決まった日付ではない）、<b>1.6</b>（Measures に何を置き、Dimensions に何を置くか、2 つのディメンションの順番と Day という Date part）。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad の関係者からの業務の要求：<b>過去 1 か月</b>に Assistance Request のケースがいくつ作られたかを数えるレポートがほしい、というものです。プロジェクトの System Architect として、あなたはこのレポートを定義します：<b>動いていく 30 日</b>のあいだに出された Assistance Request のステータスを追い、<b>表形式の Insight</b> と<b>グラフ形式の Insight</b> を 1 つずつ作り、どちらにも依頼の数とステータスを示します。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Explore Data</div><div class="who">63 の 1.1</div><ul><li>Assistance Request を選ぶ</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② 表形式の Insight</div><div class="who">63 の 1.4</div><ul><li>6 つの列 · Work Status でグループ分け</li><li>Create datetime 最近 30 日</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 棒グラフの Insight</div><div class="who">63 の 1.5</div><ul><li>Count(Case ID)</li><li>Work Status → Create date/time (Day)</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ どちらも Public</div><div class="who">63 の 2.3</div><ul><li>ほかの人が見られ、landing page に置ける</li></ul></div>
+  </div>
+
+  <h3>どの手順をどこでするか</h3>
+  <p>すべて App Studio の左のナビゲーションの <b>Explore Data</b> でします（Directions の原文は "Using the Explore Data tab"）。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">すること</th><th style="width:34%">どこで</th><th>なぜそこなのか</th></tr>
+    <tr><td>1</td><td>新しい問い合わせを始める</td><td>Explore Data › 右上の <b>Explore Data</b> › Assistance Request を選ぶ（ドキュメント Creating Insights）</td><td>Insight は 1 回の問い合わせから保存される（<a href="63.Exploring-application-data-with-Insights.ja.html#t1-1">63 の 1.1</a>）。</td></tr>
+    <tr><td>2</td><td>列、グループ分け、絞りこみ</td><td>右のカスタマイズのパネルの <b>Data</b> タブ：Fields / Groups / Filters</td><td><a href="63.Exploring-application-data-with-Insights.ja.html#t1-4">63 の 1.4</a>。</td></tr>
+    <tr><td>3</td><td>グラフのメジャーとディメンション</td><td>同じパネル：<b>Display as</b> で棒グラフを選び、Measures / Dimensions</td><td><a href="63.Exploring-application-data-with-Insights.ja.html#t1-5">63 の 1.5</a>。</td></tr>
+    <tr><td>4</td><td>保存し、公開範囲を設定する</td><td>右上の <b>Save as Insight</b> › ダイアログの <b>Visibility</b></td><td>ドキュメント Creating Insights / Managing the visibility of Insights。</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックしてインスタンスを起動します。初期化には最大 5 分かかります。新しいインスタンスでは Assistance Request のケースが少ないことがあります。「最近 30 日」で絞りこんだあと表が空なら、先にポータルでケースを 2、3 件作ってから見ましょう。受け入れ基準は Insight の名前を決めていないので、わかりやすい名前を付ければ十分です（たとえば Assistance Requests last 30 days）。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>Explore Data で、業務の要求にそってケースのデータを整理する表形式の Insight を作る。</li>
+    <li>Explore Data で、業務の要求にそってデータを示す棒グラフの Insight を作る。</li>
+    <li>ふさわしい列、グループ分け、絞りこみを使って、Insight に求められたデータを示す。</li>
+    <li>Pega GenAI でカスタムの Insight を生成する。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/using-insights/v2/in/96211" target="_blank">Challenge: Using Insights (v2)</a></td><td>15 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/using-insights" target="_blank">docs.pega.com コレクション：23. Using Insights</a>（11 本、このページでは下の 5 本を取得）</td><td>—</td></tr>
+    <tr><td>1.2 / 1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/creating-insights.html" target="_blank">Creating Insights</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/managing-insights-visibility.html" target="_blank">Managing the visibility of Insights</a></td><td>—</td></tr>
+    <tr><td>1.3 / 1.4</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/customizing-list-insights.html" target="_blank">Customizing table-based Insights</a></td><td>—</td></tr>
+    <tr><td>1.6</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/customizing-chart-insights.html" target="_blank">Customizing chart-based Insights</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/reporting/grouping-insights-data.html" target="_blank">Grouping information by dates</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:16%">Insight</th><th>基準（英語の原文のまま）</th></tr>
+    <tr><td>1</td><td>表形式</td><td>There is a <b>table-based</b> Insight that displays the number and status of Assistance Request Cases submitted over the last 30 days. The columns for the table include: <b>Label, Case ID, Create datetime, Create operator name, Service type, and Work Status</b> fields. The table should be <b>grouped by Work Status</b>. The table should be <b>filtered on the Create datetime</b> field for the <b>relative period on or after the last 30 days</b>. This Insight should be <b>visible to the public</b>.</td></tr>
+    <tr><td>2</td><td>棒グラフ</td><td>There is a <b>column chart</b>-based Insight that displays the number and status of Assistance Request Cases submitted in the past 30 days. The chart should display the <b>count of Cases based on Case ID</b>. The dimensions should be <b>Work Status</b> followed by <b>(Day) Create date/time</b>. This Insight should be <b>visible to the public</b>.</td></tr>
+  </table>
+  </div>
+
+  <h3>2 つの基準 → 12 の要素</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">要素</th><th style="width:34%">表形式</th><th style="width:30%">棒グラフ</th><th>Explore Data のどこか</th></tr>
+    <tr><td>オブジェクト</td><td colspan="2">Assistance Request</td><td>右上の Explore Data で選ぶ</td></tr>
+    <tr><td>表示形式</td><td>Table</td><td><b>Column chart</b></td><td>Display as</td></tr>
+    <tr><td>内容</td><td>6 つの列：Label、Case ID、Create datetime、Create operator name、Service type、Work Status</td><td>Measures：<b>Case ID（Count）</b></td><td>Fields / Measures</td></tr>
+    <tr><td>分類</td><td>Groups：<b>Work Status</b></td><td>Dimensions：<b>Work Status</b>、次に <b>Create date/time（Day）</b></td><td>Groups / Dimensions</td></tr>
+    <tr><td>絞りこみ</td><td><b>Create datetime</b> が最近 30 日以内（相対時間）</td><td>基準には書かれていない。場面の「過去 30 日」にそって同じく加えるのがおすすめ</td><td>Filters</td></tr>
+    <tr><td>公開範囲</td><td colspan="2"><b>Public</b></td><td>Save as Insight › Visibility</td></tr>
+  </table>
+  </div>
+
+  <h3>設定し終えた後の姿</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">Explore Data › Assistance Request</div><div class="d">Insight の一覧に 2 件増え、Visibility はどちらも Public</div></div>
+    <div class="lvl stage"><div class="t">表形式の Insight</div><div class="d">6 つの列 · Groups：Work Status · Filters：Create date/time 最近 30 日</div></div>
+    <div class="lvl process"><div class="t">棒グラフの Insight</div><div class="d">Measures：Count of Case ID · Dimensions：Work Status → Create date/time（Day）</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>63、56 とのつながり</b>
+    表形式の 4 つの区は <a href="63.Exploring-application-data-with-Insights.ja.html#t1-4">63 の 1.4</a> から、棒グラフの Measures / Dimensions は <a href="63.Exploring-application-data-with-Insights.ja.html#t1-5">1.5</a> から来ています。6 つの列のうち Case ID、Create datetime、Create operator name、Work Status の 4 つは、<a href="56.Creating-a-Constellation-Portal.ja.html#t1-5">56 の 1.5</a> で Assistance Request の List View に加えた列とまったく同じです：56 は landing page の<b>一覧のビュー</b> に列を加え、この問題は Explore Data で <b>Insight</b> に列を加えます。別々のもので、入口もちがいます。Public にする理由は <a href="63.Exploring-application-data-with-Insights.ja.html#t2-3">63 の 2.3</a> にあります：public の Insight だけがポータルの landing page に置けます。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    Explore Data の入口、各区へのドラッグ、日付の絞りこみと Date parts、保存と公開範囲は、どれも上の表の公式ドキュメントによるものです。紫の「補足」の枠はドキュメントに書かれておらず、プラットフォームの標準の動きから推測した部分で、全部で 2 か所あり、<b>どちらもスクリーンショットで確かめる予定</b>です：<b>補足 1</b>（1.4）相対日付の絞りこみのダイアログで「最近 30 日」を具体的にどう選ぶか。<b>補足 2</b>（1.5）Visibility の一覧での Public の正確な書き方（ドキュメントの例には Shared と、その下の access group / everyone / specific users しか書かれていない）。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Use Insights <span class="en">Insight を使う</span></h2>
+  <div class="meta">Task 1 に対応 · 約 15 分 · Directions：ログイン → Explore Data で表形式の Insight を作る → Explore Data で棒グラフの Insight を作る
+    <a href="https://academy.pega.com/challenge/using-insights/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 受け入れを読む：2 つの Insight の 6 つの要素</h3>
+  <p>上の「12 の要素」の表で、受け入れ基準はすでに分けてあります。ここでは読みまちがえやすいところを 2 つ説明します：</p>
+  <ul>
+    <li><b>"number and status"</b>：どちらの Insight でも「いくつあるか」と「どのステータスか」がわかる必要があります。表は <b>Work Status でグループ分け</b>することで（各グループの行の数がそのまま数になる）、グラフは <b>Case ID を数えて Work Status で分ける</b>ことで、それを示します。</li>
+    <li><b>"Work Status followed by (Day) Create date/time"</b>：2 つのディメンションには<b>順番があります</b>。1 つめのディメンションが主な分類（ステータスごとに 1 組の棒）で、2 つめのディメンションがそれぞれの組の中をさらに日ごとに分けます。順番が逆になると、グラフは「日ごとに 1 組、組の中をステータスで分ける」になり、見た目がまったくちがいます。</li>
+  </ul>
+  <p><b>関連する概念：同じデータ、2 つの見せ方。</b>表は<b>細かい中身を調べる</b>のに向いていて（あるケースをだれが作ったか、どのサービスの種類か）、グラフは<b>傾向や割合を見る</b>のに向いています（どのステータスがいちばん多いか、どの日にいちばん多く作られたか）。関係者が 2 つほしがるのは、どちらの必要もあるからです。</p>
+
+  <h3 id="t1-2">1.2 Explore Data を開き、Assistance Request を選ぶ</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Creating Insights</i>）</p>
+  <ol>
+    <li><code>author@gogoroad</code> で App Studio にログインし、左のナビゲーションで <b>Explore Data</b> をクリックします。</li>
+    <li>右上の <b>Explore Data</b> をクリックし、<b>Assistance Request</b> を選びます。</li>
+    <li>既定の表が 1 つ出て、右にカスタマイズのパネルがあります。<b>Data</b> タブには Display as、Fields、Groups、Filters、Sorting があり、いちばん右が <b>Available fields</b> です。</li>
+  </ol>
+  <div class="box">
+    <b>注意：既定の Insight は読み取り専用</b>
+    ドキュメントの原文によると、Pega Platform '25.1.1 では、<b>ケースタイプやデータタイプから自動で生成された既定の Insight は読み取り専用</b>で、開いて編集しても表示のオプションを変えたり列を消したりできず、Save Changes のボタンも効きません。変えたいときは <b>Save As</b> をクリックして編集できるコピーを保存するか、上の手順 2 のとおりにカスタムの Insight を新しく作ります。この問題では手順 2 で新しく作り、この落とし穴をさけます。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 表形式：6 つの列</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Customizing table-based Insights</i> › Add columns）</p>
+  <ol>
+    <li><b>Display as</b> は <b>Table</b> のままにします。</li>
+    <li><b>Available fields</b> から 6 つのフィールドを順に <b>Fields</b> の区にドラッグします：<b>Label</b>、<b>Case ID</b>、<b>Create date/time</b>、<b>Create operator</b>（基準では Create operator name）、<b>Service type</b>、<b>Work Status</b>。</li>
+    <li>はじめから Fields にあるが基準が求めていない列は、残しておいても（基準は "include" と書いている）、消して表をすっきりさせてもかまいません。</li>
+  </ol>
+  <p><b>関連する概念：フィールド名のいくつかの書き方。</b>基準には Create datetime、Create operator name と書かれていますが、画面では Create date/time、Create operator と表示されることがあります。うしろにあるのはプラットフォームにもともとあるケースの属性（作成日時、作成者）で、56 番ですでに 1 度見ています（<a href="56.Creating-a-Constellation-Portal.ja.html#t1-5">56 の 1.5</a> の黄色の枠）。見つからないときは Available fields の検索欄で Create と検索します。Service type は GoGoRoad 独自のフィールドです（<a href="12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8</a> で作った Picklist）。</p>
+
+  <h3 id="t1-4">1.4 ★ 表形式：グループ分けと「最近 30 日」の絞りこみ</h3>
+  <p><b>操作手順：グループ分け</b>（ドキュメント › Group data）</p>
+  <ol>
+    <li>Available fields から <b>Work Status</b> を <b>Groups</b> の区にドラッグします。</li>
+  </ol>
+  <p><b>操作手順：絞りこみ</b>（ドキュメント › Apply basic filters）</p>
+  <ol>
+    <li><b>Create date/time</b> を <b>Filters</b> の区にドラッグします。</li>
+    <li>出てきた絞りこみのダイアログで、比較の演算は「……以降、または等しい」の種類（on or after）を選び、値には<b>相対日付</b>で最近 <b>30</b> 日を使います。</li>
+    <li><b>Submit</b> をクリックします。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：相対日付をどう選ぶか（スクリーンショットで確かめる予定）</b>
+    ドキュメントの例は「Order date time に日付の部分を指定し、2021 年以降のレコードを示す」と「比較の演算と相対日付を使い、今年より前のレコードを示す」で、絞りこみのダイアログが<b>相対日付</b>に対応していることがわかります。プラットフォームの一般的な画面では、is on or after を選んだあと、値の欄で「決まった日付 / 相対日付」を切りかえられ、相対日付では Last + 30 + Days（または "30 days ago"）を選びます。基準の原文は "relative period on or after the last 30 days" です。インスタンスで見たものを正とします。
+  </div>
+  <p><b>関連する概念：相対日付 vs 決まった日付。</b>場面は「動いていく 30 日」と言っています：今日見れば 30 日前から今日まで、明日見れば自動で 1 日うしろにずれます。<b>決まった日付</b>（たとえば 9 月 25 日以降）を入れると、今日見れば正しくても、来月にはまちがいになります。だから<b>相対日付</b>を使う必要があります。</p>
+
+  <h3 id="t1-5">1.5 ★ Insight として保存し、公開範囲を Public にする</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Creating Insights</i> / <i>Managing the visibility of Insights</i>）</p>
+  <ol>
+    <li>右上の <b>Save as Insight</b> をクリックします。</li>
+    <li><b>Save as Insight</b> のダイアログで名前を入れます（たとえば <code>Assistance Requests last 30 days</code>）。</li>
+    <li><b>Visibility</b> の一覧で <b>Public</b> を選びます。</li>
+    <li><b>Submit</b> をクリックします。保存すると、Explore Data の Insight の一覧に出てきます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：Visibility の一覧の選択肢（スクリーンショットで確かめる予定）</b>
+    ドキュメントの例は「Visibility の一覧で Shared を選び、さらに Shared の一覧で access group、everyone、または特定のユーザーへの共有を選ぶ」です。基準は "visible to the public" を求めています：Visibility の一覧に <b>Public</b> が直接あればそれを選びます。Private / Shared しかなければ、Shared › <b>everyone</b> を選びます。保存したあと変えたいときは、Insight を開いて Edit › 右上の Actions › <b>Insight details</b> で Visibility を変えます。インスタンスで見たものを正とします。
+  </div>
+  <p><b>関連する概念：公開範囲がどこに置けるかを決める。</b><a href="63.Exploring-application-data-with-Insights.ja.html#t2-3">63 の 2.3</a>：ポータルの landing page に置く Insight は public でなければなりません。ドキュメントも「管理者が Insight を public にすると、landing page で使えるようになる」と書いています。既定の Private では自分しか見られません。</p>
+
+  <h3 id="t1-6">1.6 ★ 棒グラフ：メジャー 1 つ、ディメンション 2 つ</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Customizing chart-based Insights</i> / <i>Grouping information by dates</i>）</p>
+  <ol>
+    <li>Explore Data › 右上の <b>Explore Data</b> › もう 1 度 <b>Assistance Request</b> を選び、新しい問い合わせを始めます。</li>
+    <li><b>Display as</b> で <b>Column chart</b>（棒グラフ）を選びます。</li>
+    <li><b>Case ID</b> を <b>Measures</b> にドラッグし、となりの Actions で集計の方法に <b>Count</b> を選びます。</li>
+    <li><b>Work Status</b> を <b>Dimensions</b> にドラッグします（1 つめ）。</li>
+    <li>さらに <b>Create date/time</b> を <b>Dimensions</b> にドラッグし（2 つめ、Work Status の下に置く）、そのとなりの <b>More › Date parts</b> をクリックして <b>Day</b> を選びます。</li>
+    <li>同じく Create date/time を Filters にドラッグし、最近 30 日に設定するのがおすすめです（1.4 と同じ）。基準の見出しも場面も「過去 30 日」と言っています。</li>
+    <li><b>Save as Insight</b> で名前を付け（たとえば <code>Assistance Requests by status last 30 days</code>）、Visibility を <b>Public</b> にして Submit します。</li>
+  </ol>
+  <p><b>関連する概念：Day と Day of month はちがう。</b>ドキュメント <i>Grouping information by dates</i> は Month と Month of year のちがいを例に挙げています：<b>Month</b> は「月ごとに別々の 1 グループ」（2026 年 9 月、10 月……）で、<b>Month of year</b> は「ちがう年の同じ月をまとめる」ものです。Day も同じで、基準が求める "(Day) Create date/time" は<b>1 日ごとに別々の 1 グループ</b>であって、「毎月何日」でまとめるものではありません。</p>
+
+  <h3 id="t1-7">1.7 トラブルシューティング</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">現象</th><th style="width:33%">考えられる原因</th><th>対処</th></tr>
+    <tr><td>列を変えたのに、Save Changes が反応しない</td><td>編集しているのが自動で生成された<b>既定の Insight</b>（読み取り専用）</td><td><b>Save As</b> でコピーを保存するか、1.2 のとおりに新しく作る（1.2 の黄色の枠）。</td></tr>
+    <tr><td>Available fields にあるフィールドが見つからない</td><td>属性が最適化されていないか、relevant record の印がない</td><td><a href="63.Exploring-application-data-with-Insights.ja.html#t3-2">63 の 3.2</a>：最適化されていない → Show/hide columns にない。relevant の印がない → まったく見えない。</td></tr>
+    <tr><td>表が空</td><td>最近 30 日にケースがない、または絞りこみを決まった日付で書いた</td><td>先にケースをいくつか作る。絞りこみが相対日付か確かめる。</td></tr>
+    <tr><td>Object Type を変えたら設定がすべて消えた</td><td>ドキュメントの原文：オブジェクトを変えるとすべての設定がなくなる</td><td>Assistance Request を選びなおして、もう 1 度設定する。</td></tr>
+    <tr><td>Display as に Column chart がなく、Simple Value しかない</td><td>Dimensions が空</td><td>先に Work Status を Dimensions にドラッグする（<a href="63.Exploring-application-data-with-Insights.ja.html#t1-6">63 の 1.6</a>）。</td></tr>
+    <tr><td>グラフが日ごとに 1 組で、組の中がステータスで分かれている</td><td>2 つのディメンションの順番が逆</td><td>Work Status を前に、Create date/time（Day）をうしろにする。</td></tr>
+    <tr><td>新しく加えた列が表示されない</td><td>ブラウザーのキャッシュ</td><td>シークレットウィンドウで開くか、session storage を消す（<a href="63.Exploring-application-data-with-Insights.ja.html#t3-3">63 の 3.3</a>）。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 表形式の Insight で、Work Status は Groups と Fields のどちらに置きますか？ 両方に置いてもいいですか？</summary>
+    <div class="ans">基準は <b>Work Status でグループ分け</b>することを求めているので、<b>Groups</b> に入れます。基準はそれを 1 つの列としても求めているので、<b>Fields</b> にも置きます。両方に置いてかまいません。</div></details>
+  <details class="quiz"><summary>Q2. 「最近 30 日」はなぜ相対日付を使う必要があるのですか？</summary>
+    <div class="ans">要求は<b>動いていく</b> 30 日で、毎日自動でうしろにずれるからです。決まった日付は今日しか正しくなく、あとでまちがいになります。</div></details>
+  <details class="quiz"><summary>Q3. 棒グラフの Measures と Dimensions にはそれぞれ何を置きますか？</summary>
+    <div class="ans">Measures：<b>Case ID、集計は Count</b>。Dimensions：<b>Work Status</b>、次に <b>Create date/time（Date parts = Day）</b>。</div></details>
+  <details class="quiz"><summary>Q4. Assistance Request にもともとある Insight を開いて列を変え、Save Changes を押しても効きません。なぜですか？ どうしますか？</summary>
+    <div class="ans">ケースタイプから自動で生成された<b>既定の Insight は読み取り専用</b>だからです。<b>Save As</b> で編集できるコピーを保存するか、カスタムの Insight を新しく作ります。</div></details>
+  <details class="quiz"><summary>Q5. なぜ 2 つの Insight をどちらも Public にするのですか？</summary>
+    <div class="ans">基準が求めているからです。それに、public の Insight だけがポータルの landing page に置け、ほかのユーザーが使えるようになります。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Explore Data（ボタン）</td><td>データ探索</td><td>Explore Data のページの右上にあり、オブジェクトを選んで新しい問い合わせを始める。</td></tr>
+    <tr><td>Data tab</td><td>Data タブ</td><td>カスタマイズのパネル：Display as、Fields / Measures、Groups / Dimensions、Filters、Sorting。</td></tr>
+    <tr><td>Available fields</td><td>使えるフィールド</td><td>いちばん右のフィールドの一覧で、各区にドラッグする。</td></tr>
+    <tr><td>Column chart</td><td>棒グラフ</td><td>この問題の 2 つめの Insight の Display as。</td></tr>
+    <tr><td>Count</td><td>件数</td><td>Measures での Case ID の集計の方法。</td></tr>
+    <tr><td>Date parts: Day</td><td>日付の部分：日</td><td>1 日ごとに別々の 1 グループ（「毎月何日」でまとめるのではない）。</td></tr>
+    <tr><td>Relative date</td><td>相対日付</td><td>「最近 30 日」のように、今日にあわせて動いていく期間。</td></tr>
+    <tr><td>Save as Insight / Save As</td><td>Insight として保存 / 別名で保存</td><td>問い合わせを新しい Insight として保存する / 読み取り専用の既定の Insight を編集できるコピーとして保存する。</td></tr>
+    <tr><td>Visibility: Public</td><td>公開範囲：公開</td><td>すべてのユーザーが見られ、landing page に置ける。</td></tr>
+    <tr><td>Insight details</td><td>Insight の詳細</td><td>編集時の Actions メニューにあり、保存後に公開範囲を変える場所。</td></tr>
+  </table>
+  </div>
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Groups vs Filters</h4><p>Groups は行を<b>分類する</b>もので、データは減らない。Filters はいらない行を<b>取りのぞく</b>。この問題では：ステータスで分類し、30 日より前のものを取りのぞく。</p></div>
+    <div class="card"><h4>1 つめのディメンション vs 2 つめのディメンション</h4><p>1 つめは<b>主なグループ分け</b>（ステータスごとに 1 組の棒）、2 つめは組の中を<b>さらに分ける</b>（1 日ごとに 1 本）。順番が逆になるとグラフがまったくちがう。</p></div>
+    <div class="card"><h4>Day vs Day of month</h4><p>Day：<b>日付ごとに別々の 1 グループ</b>。Day of month：ちがう月の<b>同じ日付の数字をまとめる</b>（すべての 1 日で 1 グループ）。この問題は Day。</p></div>
+    <div class="card"><h4>Insight の列 vs List View の列</h4><p>この問題は Explore Data で <b>Insight</b> に列を加える。56 番はケースタイプの UX タブで <b>List View</b> に列を加える。フィールドは同じでも、別々のもの。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ 表形式の Insight のオブジェクトは Assistance Request で、Display as = Table。</li>
+    <li>☐ 6 つの列がそろっている：Label、Case ID、Create date/time、Create operator、Service type、Work Status。</li>
+    <li>☐ Groups に Work Status がある。</li>
+    <li>☐ Filters の Create date/time は<b>相対</b>の最近 30 日（on or after）。</li>
+    <li>☐ 棒グラフの Insight：Display as = Column chart、Measures = Case ID（Count）。</li>
+    <li>☐ Dimensions の順番：Work Status が前、Create date/time（Day）がうしろ。</li>
+    <li>☐ 2 つの Insight の Visibility がどちらも Public（または Shared › everyone）。</li>
+    <li>☐ どちらも Explore Data の Insight の一覧に出ている。</li>
+  </ul>
+  <div class="box">
+    <b>点を落としやすいところ</b>
+    読み取り専用の既定の Insight で変更している（保存できない）、絞りこみに決まった日付を使った、ディメンションの順番が逆、Date part で Month を選んだ、Public にし忘れた。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="63.Exploring-application-data-with-Insights.ja.html">63. Module "Exploring application data with Insights"</a>。この問題の概念の出どころ：1.4 表の 4 つの区、1.5 Measures / Dimensions、2.3 public でないと landing page に置けない、3.2 / 3.3 トラブルシューティング。</li>
+    <li><b>ルートの次の項目</b>：<a href="65.Localizing-application-content.ja.html">65. Module "Localizing application content"</a>、続いてルートの最後の項目 <a href="66.Localizing-application-content-Challenge.ja.html">66. Challenge "Localizing application content"</a>。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="56.Creating-a-Constellation-Portal.ja.html#t1-6">56 の 1.6</a>（Insight を Dashboard page に置く）、
+      <a href="56.Creating-a-Constellation-Portal.ja.html#t1-5">56 の 1.5</a>（List View の同じいくつかの列）、
+      <a href="55.Configuring-Portal-content.ja.html#t3-3">55 の 3.3</a>（Dashboard の公開範囲）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8</a>（Service type の Picklist）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて言ってみましょう：<b>Explore Data › Explore Data › Assistance Request → 表：6 つの列を Fields に、Work Status を Groups に、Create date/time の相対 30 日を Filters に → Save as Insight、Public → もう 1 度開く：Column chart、Count(Case ID) を Measures に、Work Status + Create date/time(Day) を Dimensions に → Save as Insight、Public</b>。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Using Insights」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

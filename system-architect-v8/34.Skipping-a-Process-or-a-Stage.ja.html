@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skipping a Process or a Stage</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Skipping a Process or a Stage</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="34.Skipping-a-Process-or-a-Stage.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Conditional execution of Processes and Stages</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Condition：field + comparator + value</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 プロセスを飛ばす：既定ではいつも実行</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ステージを飛ばす：既定では決して飛ばさない</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 いくつもの条件を組み合わせる</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Skipping a Process or a Stage</h1>
+  <div class="cn">プロセスやステージを飛ばす —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 10 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="27.Creating-a-Rule.ja.html#t1-3">27 モジュール</a>では Process diagram を決まった 1 本の道筋として描き、<a href="30.Automating-workflow-decisions.ja.html#t1-5">30 モジュールの 1.5</a> では Decision shape で「描いた」分岐を扱いました。このモジュールでは、フローの行き先を制御する 3 つ目の方法を扱います。しかも描く必要はありません：ケースライフサイクルのあるプロセスやステージに<b>条件（Condition）</b>を 1 つ付けておけば、実行のときにシステムがその項目を実行するかどうかを自分で判断します。<b>プロセスは既定ではいつも実行され、ステージは既定では決して飛ばされません</b>。この「既定値が逆」という組み合わせが、このモジュールでいちばん混同しやすく、いちばん出題されやすいところです。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>プロセスやステージをどうやって飛ばすかを説明できる。</li>
+    <li>あるプロセスをいつ飛ばすかを決める条件を設定できる。</li>
+    <li>あるステージをいつ飛ばすかを決める条件を設定できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/skipping-process-or-stage/v7/in/96211" target="_blank">Module: Skipping a Process or a Stage (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Conditional execution of Processes and Stages</td><td><a href="https://academy.pega.com/topic/conditional-execution-processes-and-stages/v6/in/96211/67056" target="_blank">Topic: Conditional execution of Processes and Stages (v6)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Conditional execution of Processes and Stages / Skipping a Process or Stage / Building conditions</span></td><td>5 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える</h3>
+  <p>原ページは自動車保険の例を使っています：事故が起きたら、まずけが人がいるかを判断します。<b>File auto accident claim</b> のプロセスはいつも実行され、<b>File personal injury claim</b> は Was a party injured = Yes のときだけ実行されます。これが「2 つの既定値が逆」をいちばん直感的に表した姿です。条件を付けなければ、前者は必ず実行され、後者にも飛ばすという話は出てきません（そもそも飛ばすように設定されていないから）。</p>
+  <div class="flow">
+    <div class="st" style="background:#868e96"><div class="name">Start</div><div class="who">自動車の事故</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">File auto accident claim</div><div class="who">Process · 条件なし · いつも実行</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">File personal injury claim</div><div class="who">Process · 条件：Was a party injured = Yes</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Resolve</div><div class="who">ケースを解決する</div></div>
+  </div>
+  <div class="legend">
+    <span style="--c:#495057">灰：条件のないプロセス、いつも実行される</span>
+    <span style="--c:#c2255c">赤：条件のあるプロセス、条件を満たさなければ飛ばされる</span>
+  </div>
+
+  <div class="box tip">
+    <b>30 モジュールの予告の続き</b>
+    <a href="30.Automating-workflow-decisions.ja.html#t1-5">30 モジュールの 1.5</a> では、「別のステージへ移る」のは描いた移動（Decision shape を Change Stage のシェイプにつなぐ）だと述べました。このモジュールは<b>宣言型</b>の飛ばし方です：接続線を描かず、プロセスやステージそのもののプロパティのパネルで条件を設定します。どちらも「フローの一部を迂回する」という効果は同じですが、設定する場所と考え方はまったく違います。接続線を描くのは Process diagram の話で、条件を設定するのはプロセス / ステージ自身の設定項目の話です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページは「+ アイコンをクリックする」インタラクティブな図で設定の画面を説明しており、文章の部分は業務の場面だけです。このページには最初 2 か所の紫の補足（1.2 プロセスの条件のパネル、1.3 ステージの条件のパネル）がありましたが、2026-09-22 に <a href="36.Using-Conditions-and-optional-Actions.ja.html">36 Challenge</a> を作ったときに公式ドキュメントを 2 本取得し、設定項目の本当の名前は <b>Start Process (otherwise skip)</b> と <b>Skip Stage</b> の 2 つのドロップダウンだと確かめました。2 か所は黄色の訂正の枠に改め、用語集と確認テストの答えも合わせて直しました。今このページに紫の補足の枠はありません。2 つのオンラインの小テスト（Check your knowledge）は、このページの確認テストで置き換えています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Conditional execution of Processes and Stages <span class="en">条件付きの実行</span></h2>
+  <p class="meta">Topic: Conditional execution of Processes and Stages に対応（5 min）</p>
+
+  <h3 id="t1-1">1.1 Condition：field + comparator + value</h3>
+  <p>ケースライフサイクルのプロセスやステージに<b>条件（Condition）</b>を定めて、あるケースのインスタンスでそれを実行するかどうかを制御できます。条件は 3 つの部分でできています：</p>
+  <ul>
+    <li><b>Field（フィールド）</b>：調べるプロパティ。例えば Was a party injured。</li>
+    <li><b>Comparator（比較演算子）</b>：等しい、より大きい、より小さい など。</li>
+    <li><b>Value（値）</b>：比べる相手の値。例えば Yes、USD 50。</li>
+  </ul>
+  <p>実行のとき、システムはケースの今のフィールドの値を読んで条件と比べ、その結果でそのプロセスやステージを<b>実行する</b>か<b>飛ばす</b>かが決まります。同じ条件の設定でも、プロセスに付けた場合とステージに付けた場合とでは、「条件を付けないときの既定の動き」がちょうど逆になります。これが次の 2 つの節の要点です。</p>
+
+  <h3 id="t1-2">1.2 プロセスを飛ばす：既定ではいつも実行</h3>
+  <p>ケースライフサイクルである<b>プロセス</b>を選ぶと、それを<b>始めるかどうか</b>を決める条件を設定できます。<b>既定ではプロセスはいつも始まります</b>（Always start）。条件を付けたときだけ変わります。</p>
+  <p>原ページの例：事故のケースで、<b>File auto accident claim</b> のプロセスには条件が何も付いていないので、事故のたびに実行されます。<b>File personal injury claim</b> には <b>Was a party injured が Yes に等しい</b>という条件が付いていて、人がけがをした事故のときだけこのプロセスが動きます。車が壊れただけでけが人がいなければ、このプロセスは飛ばされ、ケースはそのまま先へ進みます。</p>
+  <div class="box">
+    <b>2026-09-22 公式ドキュメントにより訂正：プロセスの条件の設定項目は Start Process (otherwise skip)</b>
+    この枠はもとは紫の補足で、インタラクティブな図から推測して「Always start / Only start if のラジオボタンの組」と書いていました。公式ドキュメント <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-conditions-starting-process.html" target="_blank">Defining Conditions for starting a Process</a> を取得して確かめたところ：Lifecycle でプロセスの名前をクリックすると、プロパティのパネルの <b>General</b> タブに <b>Start Process (otherwise skip)</b> というドロップダウンがあり、選択肢は 3 つです：<b>Always</b>（既定）、<b>Custom Condition</b>（横の Configure Conditions のアイコンをクリックし、Configure condition のウィンドウでフィールド、比較演算子、値を選ぶ。Add a row で何本も加えて AND / OR を選べる）、<b>Existing Condition</b>（アプリケーションにすでにある When の条件を参照し、true と false のどちらのときに始めるかを指定する）。かっこの中の otherwise skip が「満たさなければプロセスを丸ごと飛ばす」という意味です。実際の操作は <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 Challenge の 2.2</a> を参照してください。
+  </div>
+
+  <h3 id="t1-3">1.3 ステージを飛ばす：既定では決して飛ばさない</h3>
+  <p>ケースライフサイクルである<b>ステージ</b>を選ぶと、同じように条件を設定できますが、決めるのはそれを<b>飛ばすかどうか</b>です。<b>既定ではステージは決して飛ばされません</b>（Never skip）。飛ばす条件を付けたときだけ変わります。これはちょうどプロセスの既定値と逆です：プロセスは既定で「やる」、ステージは既定で「飛ばさない」。</p>
+  <div class="box">
+    <b>2026-09-22 公式ドキュメントにより訂正：ステージの条件の設定項目は Skip Stage</b>
+    この枠はもとは紫の補足で、「Never skip / Skip this stage if のラジオボタンの組」と書いていました。公式ドキュメント <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/defining-conditions-skipping-stage.html" target="_blank">Defining Conditions for skipping a Stage</a> の書き方：Lifecycle でステージの名前をクリックすると、プロパティのパネルの <b>General</b> タブに <b>Skip Stage</b> というドロップダウンがあり、選択肢は 3 つです：<b>Never</b>（既定）、<b>Custom Condition</b>（同じく Configure condition のウィンドウで設定し、いくつもの条件を AND / OR でつなげる）、<b>Existing Condition</b>（すでにある When の条件を参照し、true と false のどちらのときに飛ばすかを指定する）。条件を満たすと、ステージが丸ごと（その下のすべてのプロセスとステップを含めて）迂回され、ケースは次のステージに入ります。ドキュメントは、このページにもともとなかった制限も 1 つ補っています：<b>Create ステージと、並びの最後のステージは飛ばせません</b>。
+  </div>
+  <div class="box tip">
+    <b>紛らわしい点の予告</b>
+    「プロセスを飛ばす」と「ステージを飛ばす」は既定値が違い、1.2 と 1.3 はそれぞれ「始めるかどうか」と「飛ばすかどうか」という逆向きの問いに当たります。2 章の比較のカードでこの既定値の組をもう一度並べます。試験では「条件を付けていないプロセス / ステージは実行されるか」がよく出ます。
+  </div>
+
+  <h3 id="t1-4">1.4 いくつもの条件を組み合わせる</h3>
+  <p>1 つのプロセスやステージには<b>いくつもの条件</b>を付けられ、条件どうしは既定で<b>かつ（AND）</b>の関係です：すべて満たしたときだけ条件が成り立ちます。</p>
+  <p>原ページは 1.2 の例を発展させています：はじめ File personal injury claim は「Was a party injured が Yes に等しい」という 1 つの条件だけを見ていましたが、後で業務側が「Expense total が USD 50 より大きい」を加えるよう求めたので、条件は 2 本になりました：<b>Was a party injured が Yes に等しい</b> <b>かつ</b> <b>Expense total が USD50 より大きい</b>。今では「けが人がいて、かつ費用が 50 ドルを超える」ときだけこのプロセスが動きます。けが人はいても費用が少ない場合や、費用は多くてもけが人がいない場合は、どちらも動きません。</p>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Condition はどの 3 つの部分でできていますか？</summary>
+    <div class="ans">Field（フィールド）、Comparator（比較演算子）、Value（値）。</div></details>
+  <details class="quiz"><summary>Q2. 条件を何も設定していないプロセスは実行されますか？条件を何も設定していないステージはどうですか？</summary>
+    <div class="ans">プロセスは既定で<b>いつも実行され</b>（Always start）、ステージは既定で<b>決して飛ばされず</b>（Never skip）、つまりこちらもふつうに実行されます。結論は同じ（どちらも実行される）ですが、既定の設定の名前と論理の向きは逆です。</div></details>
+  <details class="quiz"><summary>Q3. あるプロセスを特定の場合だけ始めるようにするには、どう設定しますか？</summary>
+    <div class="ans">そのプロセスのプロパティのパネルの General タブで、<b>Start Process (otherwise skip)</b> を既定の <b>Always</b> から <b>Custom Condition</b>（または Existing Condition）に変え、field / comparator / value の条件を設定します。</div></details>
+  <details class="quiz"><summary>Q4. あるステージを特定の場合に迂回させるには、どう設定しますか？</summary>
+    <div class="ans">そのステージのプロパティのパネルの General タブで、<b>Skip Stage</b> を既定の <b>Never</b> から <b>Custom Condition</b>（または Existing Condition）に変え、条件を設定します。条件を満たすと、ステージが丸ごと（その下のすべてのプロセスを含めて）飛ばされます。</div></details>
+  <details class="quiz"><summary>Q5. あるプロセスに 2 つの条件が付いています。2 つはどんな関係ですか？1 つだけ満たした場合に何が起きるか、例を挙げて説明してください。</summary>
+    <div class="ans">既定では<b>かつ（AND）</b>の関係で、すべて満たさなければ条件は成り立ちません。例えば条件が「Was a party injured = Yes かつ Expense total > USD50」なら、けが人はいても費用が 50 ドルに届かなければ条件は成り立たず、このプロセスはやはり飛ばされます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Condition</td><td>条件</td><td>field + comparator + value の 3 つの部分でできていて、プロセス / ステージを実行するかどうかを判断する。</td></tr>
+    <tr><td>Comparator</td><td>比較演算子</td><td>等しい、より大きい、より小さい など。フィールドの値と与えた値を比べる。</td></tr>
+    <tr><td>Start Process (otherwise skip)</td><td>プロセスを始める（さもなければ飛ばす）</td><td>プロセスのプロパティのパネルの General タブのドロップダウン。既定は <b>Always</b> で、条件を付けなければいつも実行される。</td></tr>
+    <tr><td>Custom Condition / Existing Condition</td><td>カスタムの条件 / 既存の条件</td><td>2 つのドロップダウンに共通するほかの 2 つの選択肢：その場で条件を書くか、アプリケーションにすでにある When の条件を参照するか。</td></tr>
+    <tr><td>Skip Stage</td><td>ステージを飛ばす</td><td>ステージのプロパティのパネルの General タブのドロップダウン。既定は <b>Never</b> で、条件を付けなければいつも実行され、飛ばされない。Create ステージと最後のステージは飛ばせない。</td></tr>
+    <tr><td>Configure Conditions のアイコン / Configure condition のウィンドウ</td><td>条件を設定する</td><td>Custom Condition を選んだ後、横のアイコンをクリックして開く。1 行に 3 つのマス：フィールド、比較演算子、値。Add a row で何本も加える。</td></tr>
+    <tr><td>AND（いくつもの条件の組み合わせ）</td><td>かつ</td><td>1 つのプロセス / ステージに付けたいくつもの条件は、既定ですべて満たしたときに成り立つ。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 3 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>プロセスの既定値 vs ステージの既定値</h4>
+      <p>プロセスのドロップダウンは <b>Start Process (otherwise skip)</b> で、既定は <b>Always</b>（やる）。ステージのドロップダウンは <b>Skip Stage</b> で、既定は <b>Never</b>（飛ばさない）。問い方が違い、答えの向きは逆ですが、結果はどちらも「設定しなければふつうに実行される」です。条件を付けると、プロセスは「始めるかどうか」を、ステージは「飛ばすかどうか」を問います。</p>
+    </div>
+    <div class="card">
+      <h4>ステージを飛ばす vs ステージの中のあるプロセスを飛ばす</h4>
+      <p>ステージを飛ばすと、その下の<b>すべての</b>プロセスとステップがまとめて飛ばされます。あるプロセスを飛ばすと、そのプロセス 1 つだけに影響し、ステージのほかのプロセスはふだんどおり動きます。細かさが違い、設定する対象も違います。</p>
+    </div>
+    <div class="card">
+      <h4>このモジュールの「条件で飛ばす」vs <a href="30.Automating-workflow-decisions.ja.html#t1-5">30 モジュール</a>の「描いた移動」</h4>
+      <p>30 モジュールは Decision shape から Change Stage のシェイプへ線を 1 本つなぐもので、<b>フロー図の中に描く</b>移動です。このモジュールはプロセス / ステージのプロパティのパネルで<b>宣言型</b>に条件を設定するもので、接続線は描きません。どちらも「フローの一部を飛ばす」ことはできますが、設定の入口はまったく違います。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、新しい場面に変えています：<b>社員の経費精算のケース</b>。経費精算のケースには Submit、Manager Review、Finance Review の 3 つのステージがあり、Finance Review の下に Audit expense（経費の監査）のプロセスがあります。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 会社の決まりで、100 ドル未満の精算には Finance Review のステージは要りません。どこで、何に設定しますか？</summary>
+    <div class="ans"><b>Finance Review ステージ</b>のプロパティのパネルで、<b>Skip Stage</b> を既定の <b>Never</b> から <b>Custom Condition</b> に変え、条件を <b>Amount が USD100 より小さい</b>にします。</div></details>
+  <details class="quiz"><summary>2. Manager Review ステージには飛ばす条件が何も設定されていません。社員が精算を 1 件出した後、このステージは実行されますか？</summary>
+    <div class="ans">実行されます。ステージの Skip Stage は既定で <b>Never</b> なので、条件を設定しなければふつうに実行されます。</div></details>
+  <details class="quiz"><summary>3. Audit expense のプロセスは、金額が 500 ドルを超えるときだけ実行する必要があります。どう設定しますか？</summary>
+    <div class="ans"><b>Audit expense プロセス</b>のプロパティのパネルで、<b>Start Process (otherwise skip)</b> を既定の <b>Always</b> から <b>Custom Condition</b> に変え、条件を <b>Amount が USD500 より大きい</b>にします。</div></details>
+  <details class="quiz"><summary>4. 業務側がさらに、Audit expense は「金額が 500 ドルを超え、<b>かつ</b>精算の種類が Travel」のときだけ実行するよう求めてきました。条件をどう変えますか？</summary>
+    <div class="ans">同じプロセスに条件 <b>Expense type が Travel に等しい</b>をもう 1 本加えます。2 本の条件は既定で <b>AND</b> でつながります：Amount &gt; USD500 <b>かつ</b> Expense type = Travel で、両方を満たしたときだけ動きます。</div></details>
+  <details class="quiz"><summary>5. ○×問題：ステージに Skip Stage の条件を設定した後でも、その下のプロセスはそれぞれ自分の開始の条件を別々に設定できる。</summary>
+    <div class="ans"><b>○</b>。ステージのレベルの飛ばす条件と、その中の各プロセスの開始の条件は、2 段の独立した設定で、ぶつかりません。ステージが飛ばされればその下のプロセスも当然動きませんが、ステージがふつうに実行されるときは、各プロセスがそれぞれ自分の条件で判断します。</div></details>
+  <details class="quiz"><summary>6. Submit ステージには条件を一度も設定しておらず、Finance Review ステージには Skip Stage の条件を設定しました。2 つの既定の論理は同じですか？</summary>
+    <div class="ans">同じです。2 つのステージの Skip Stage の既定値はどちらも <b>Never</b> です。Submit は既定のまま（飛ばさない）で、Finance Review は既定から Custom Condition に変えて飛ばす条件を 1 本加えたものです。出発点は同じで、Finance Review が設定を 1 つ多くしただけです。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33. Challenge "Using Decision tables and Decision trees"</a>。その Challenge は「値を 1 つ計算する」条件のロジック（Decision table/tree）を、このモジュールは「実行するかどうか」の条件のロジックを扱います。考え方は通じていて、使い道が違います。</li>
+    <li><b>ルートの次の項目</b>：<a href="35.Adding-optional-Actions-to-a-workflow.ja.html">35. Module "Adding optional Actions to a workflow"</a>（1 Topic、15 min）。続いて <a href="36.Using-Conditions-and-optional-Actions.ja.html">36. Challenge "Using Conditions and optional Actions"</a>（2 Tasks、1 h）で、このモジュールと 35 モジュールの条件のロジックを同じ練習の場面に入れます。このページの 1.2 はそのページの 2.2 / 2.3 に当たります。</li>
+    <li><b>このモジュールのページでおすすめされている Challenge</b>：Skipping a process based on business context v8。
+      <div class="box" style="margin:8px 0 0">
+        <b>おすすめの Challenge の名前がルート表と違う</b>
+        ルートのページでこのモジュールに付いている Challenge は「Skipping a process based on business context」ですが、System Architect v8 のルート表の 36 番目の項目は「Using Conditions and optional Actions」（このモジュールと 35 モジュールの内容をまとめたもの）です。ルート表のリンクを基準にしてください。「飛ばす」点だけを練習したいなら、前者の名前で Academy を検索することもできます。
+      </div>
+    </li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="30.Automating-workflow-decisions.ja.html#t1-5">30 モジュールの 1.5</a>（フロー図の中に描く移動。このモジュールの宣言型の飛ばし方と対照）、
+      <a href="27.Creating-a-Rule.ja.html#t1-3">27 モジュールの 1.3</a>（Process diagram の基本のシェイプ）、
+      <a href="32.Decision-tables-and-trees.ja.html">32. Decision tables and trees</a> と <a href="33.Using-Decision-tables-and-Decision-trees.ja.html">33. 対になる Challenge</a>（同じ条件のロジックの仲間だが、計算するのは実行するかどうかではなく値）。</li>
+    <li><b>後でさらに深く扱うモジュール</b>：<a href="35.Adding-optional-Actions-to-a-workflow.ja.html">35. Adding optional Actions to a workflow</a>（主なフローの行き先に影響しない、もう一つの柔軟な設定）、<a href="37.Identifying-duplicate-Cases.ja.html">37. Identifying duplicate Cases</a>（ルートですぐ続く次のまとまり。ケースとケースの関係に話が移る）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    「プロセスは既定でやる、ステージは既定で飛ばさない」の一言と、「いくつもの条件は AND」を覚えましょう。
+    <br>手を動かす：<a href="05.Building-a-Case-Life-Cycle.ja.html">05 モジュール</a>で組んだケースライフサイクルで、プロセスの名前をクリックして <b>Start Process (otherwise skip)</b> を見つけ、ステージの名前をクリックして <b>Skip Stage</b> を見つけ、それぞれ Custom Condition に切り替えて Configure condition のウィンドウがどんな見た目か見てみましょう。実際に保存しなくても手が覚えます。本当に設定するときは <a href="36.Using-Conditions-and-optional-Actions.ja.html">36 Challenge</a> をやりましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Skipping a Process or a Stage」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

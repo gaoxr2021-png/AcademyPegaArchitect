@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Troubleshooting a Pega Platform application</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Troubleshooting a Pega Platform application</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="62.Troubleshooting-a-Pega-Platform-application.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Troubleshoot a Pega Platform application</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂验收：两条"用了工具"、一个真正要交的结果</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 在 Dev Studio 复现问题</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Tracer 设置：只跟踪 GoGoRoad Ruleset</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 跟踪 Select services，读事件行</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ Clipboard：看两个 Case 内存里的值</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ 修正 Rule</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 再跑一遍验证、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Troubleshooting a Pega Platform application</h1>
+  <div class="cn">排查 Pega 应用的问题 —— Challenge 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 35 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">DevOps</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 System Architect v8 路线的第 62 项，<a href="61.Debugging-application-errors.html">61 Debugging application errors</a> 的配套 Challenge。症状是：子 Case <b>Service</b> 里的 <b>Services total</b> 没有正确带回父 Case <b>Assistance Request</b> 的 <b>Service total</b>。你要用 <b>Tracer</b> 看 Service Case 里那个 <b>Run Data Transform</b> 自动化 Step 运行时到底做了什么，用 <b>Clipboard</b> 看两个 Case 在内存里的实际值，找到原因并改对 Rule。这和 <a href="47.Using-Data-Transforms.html">47</a> 做过的"Invoice total 带回父 Case"是同一个机制，只是这次它坏了。</p>
+
+  <div class="box tip">
+    <b>本页的阅读方式</b>
+    带 ★ 的小节最关键：<b>1.1</b>（两条验收都写"用了某个工具"，但 Directions 最后一步要你真正修好）、<b>1.3</b>（Rulesets to trace 只留 GoGoRoad）、<b>1.4</b>（在一堆事件行里找 Data Transform 那一行，看它在哪个 page 上、设了什么）、<b>1.5</b>（Clipboard 里 pyWorkPage 和父 Case 的 page 各看哪个属性）、<b>1.6</b>（四种常见根因怎么逐个排除）。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>和干系人、开发团队讨论后，你预期 Roadside Assistance 应用会把子 Case <b>Service</b> 里的 <b>Services total</b> 字段值复制到父 Case <b>Assistance Request</b> 的 <b>Service total</b> 字段。测试时却发现两个值对不上（原页面配了截图）。你已经报告给 LSA，现在由你排查并解决。</p>
+  <div class="flow">
+    <div class="st"><div class="name">子 Case：Service</div><div class="who">Select services View</div><ul><li>用户选服务，算出 <b>Services total</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Run Data Transform Step</div><div class="who">自动化 Step</div><ul><li>应该把值写到父 Case</li><li><b>这里出了问题</b></li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">父 Case：Assistance Request</div><div class="who">症状</div><ul><li><b>Service total</b> 和子 Case 的值不一致</li></ul></div>
+  </div>
+
+  <h3>哪一步在哪里配</h3>
+  <p>Directions 明确要求在 <b>Dev Studio</b> 里建 Case 和用工具：Tracer 和 Clipboard 都在 Dev Studio 页脚的 Developer toolbar 上。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">要做的事</th><th style="width:34%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>建 Assistance Request Case 复现问题</td><td><b>Dev Studio</b>（表头的 Create / 新建菜单，或从 Dev Studio 启动 Portal）</td><td>Directions 原话 "In Dev Studio, create an Assistance Request Case"：Tracer 跟踪的是当前会话，在同一个 Studio 里操作最直接。</td></tr>
+    <tr><td>2</td><td>Tracer 设置、录制、分析</td><td>Dev Studio 页脚 <b>Developer toolbar › Tracer</b> › 工具栏 Settings / Play / Pause</td><td><a href="61.Debugging-application-errors.html#t1-2">61 的 1.2</a> 的 Dev Studio 入口。</td></tr>
+    <tr><td>3</td><td>看内存里的值</td><td>Dev Studio 页脚 <b>Developer toolbar › Clipboard</b></td><td>Clipboard 显示当前请求者会话里的 page 和属性值。</td></tr>
+    <tr><td>4</td><td>修正 Rule</td><td>Service 或 Assistance Request Case Type 的 Rule：通常是 Run Data Transform Step 的配置（App Studio 流程画布）或它调用的 Data Transform（Dev Studio）</td><td>Directions 原话 "Modify either the Service Case Type or Assistance Request Case Type Rules"：问题可能在任一边。</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动实例，初始化最多等 5 分钟。注意两个字段名差一个字母：子 Case 的是 <b>Services total</b>（复数），父 Case 的是 <b>Service total</b>（单数）。这本身就是一个线索，见 1.6。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>找出 Pega 应用里父子 Case 之间的数据传递偏差。</li>
+    <li>用 Pega 的 Tracer 工具分析运行时行为，隔离 Rule 执行问题。</li>
+    <li>修改 Case Type 的 Rule，保证相关 Case 之间正确传递数据。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、验收标准</td><td><a href="https://academy.pega.com/challenge/troubleshooting-pega-platform-application/v2/in/96211" target="_blank">Challenge: Troubleshooting a Pega Platform application (v2)</a></td><td>35 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/troubleshooting-platform-application" target="_blank">docs.pega.com 合集：21. Troubleshooting a Pega Platform application</a>（6 篇，本页抓了下面 3 篇）</td><td>—</td></tr>
+    <tr><td>1.3 设置</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-tracer-settings.html" target="_blank">Configuring Tracer settings</a>（61 号 2.3 也用了这篇）</td><td>—</td></tr>
+    <tr><td>1.4 录制</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/tracing-capturing-events.html" target="_blank">Tracing and capturing events</a></td><td>—</td></tr>
+    <tr><td>1.5 Clipboard</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/using-clipboard-tool.html" target="_blank">Using the Clipboard tool</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:18%">工具</th><th>验收条（英文原样）</th></tr>
+    <tr><td>1</td><td>Tracer</td><td>Pega Platform's <b>Tracer</b> tool is used to evaluate the behavior of the <b>Run Data Transform</b> automation Step for a <b>Service</b> Case at run time.</td></tr>
+    <tr><td>2</td><td>Clipboard</td><td>Pega Platform's <b>Clipboard</b> tool is used to evaluate the values that are stored in memory for the <b>Service</b> and <b>Assistance Request</b> Cases at run time.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">两条验收都只说"用工具查看了"，但 Directions 最后一步是"修改 Service 或 Assistance Request Case Type 的 Rule，让值正确传递"。判分可能只看工具是否被用过（Tracer 和 Clipboard 的使用会留下记录），但做题的目的是修好。</p>
+
+  <h3>两条验收 → 其实是一条排错链</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">步</th><th style="width:30%">做什么</th><th style="width:28%">回答什么问题</th><th>背后的模块概念</th></tr>
+    <tr><td>①</td><td>复现：建一个 Case，确认两个值对不上</td><td>问题是否稳定出现？</td><td>—</td></tr>
+    <tr><td>②</td><td>Tracer 跟踪 Select services 那一步（验收 1）</td><td>Run Data Transform 有没有执行？执行的是哪个 Data Transform？在哪个 page 上？结果 Good 还是 Fail？</td><td><a href="61.Debugging-application-errors.html#t1-4">61 的 1.4</a> 找根因；<a href="61.Debugging-application-errors.html#t2-3">2.3</a> Rulesets to trace。</td></tr>
+    <tr><td>③</td><td>Clipboard 看两个 Case 的值（验收 2）</td><td>子 Case 的 Services total 是多少？父 Case 的 Service total 被写成了什么？</td><td>Clipboard 的 page 树（1.5）。</td></tr>
+    <tr><td>④</td><td>改 Rule，重跑验证</td><td>改完两个值一致了吗？</td><td><a href="47.Using-Data-Transforms.html#t1-2">47 的 1.2</a> pyWorkCover；<a href="47.Using-Data-Transforms.html#t1-6">1.6</a> Set 行。</td></tr>
+  </table>
+  </div>
+
+  <h3>修好之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">父 Case：Assistance Request</div><div class="d">字段 <b>Service total</b> = 子 Case 的 Services total</div></div>
+    <div class="lvl stage"><div class="t">子 Case：Service</div><div class="d">Select services View 录入服务 → 算出 <b>Services total</b></div></div>
+    <div class="lvl process"><div class="t">Run Data Transform Step（位置在 Services total 算出之后）</div><div class="d">调用的 Data Transform：Set <b>pyWorkCover.ServiceTotal</b> = <b>.ServicesTotal</b>（目标在左、来源在右，属性名以实例为准）</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>和 47、61 的衔接</b>
+    "子 Case 的值写回父 Case"在 <a href="47.Using-Data-Transforms.html#t1-5">47 的 1.5 / 1.6</a> 做过一次：Service 的 Perform service 里加 Run Data Transform Step，调用 Update Invoice total，一行 Set：<code>pyWorkCover.InvoiceTotal</code> = <code>.InvoiceTotal</code>。本题是同一个结构，所以 1.6 的四种根因，基本就是 47 那几步里可能做错的地方。工具用法全部来自 <a href="61.Debugging-application-errors.html">61</a>：Dev Studio 页脚入口（1.2）、读 Status（1.4）、Settings 只留自己的 Ruleset（2.3）。GoGoRoad 是 Constellation 应用，<b>Breakpoints 和 Watch 用不了</b>（<a href="61.Debugging-application-errors.html#t2-4">61 的 2.4</a>），所以要靠 Tracer 事件行加 Clipboard。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    Tracer 设置、录制、Clipboard 的界面说明来自上表的官方文档。紫色"补充"框是文档没写、按平台标准行为推断的部分，共三处，<b>都待截图核实</b>：<b>补充一</b>（1.2）在 Dev Studio 里新建 Case 的入口；<b>补充二</b>（1.4）Tracer 里 Data Transform 那一行长什么样、点开能看到什么；<b>补充三</b>（1.6）这个实例里问题的<b>具体</b>根因。原页面只给了症状截图，没说原因（那是要你自己找的），本页列出四种最常见的原因和各自在 Tracer / Clipboard 里的表现，以你在实例里看到的为准。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Troubleshoot a Pega Platform application <span class="en">排查应用问题</span></h2>
+  <div class="meta">对应 Task 1 · 约 35 分钟 · Directions：登录 → Dev Studio 建 Case 复现 → Tracer Settings 只留 GoGoRoad → 新建 Case，在 Select services 时录制 → 分析 → 改 Rule
+    <a href="https://academy.pega.com/challenge/troubleshooting-pega-platform-application/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂验收：两条"用了工具"、一个真正要交的结果</h3>
+  <p>两个工具各回答一个问题，合在一起才能定位：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">工具</th><th style="width:36%">回答的问题</th><th>本题看什么</th></tr>
+    <tr><td><b>Tracer</b></td><td><b>发生了什么</b>：哪条 Rule、按什么顺序、在哪个 page 上执行，结果如何</td><td>Run Data Transform Step 有没有跑；调用的是哪个 Data Transform；Step Page 是不是子 Case 的工作页；Status 是 Good 还是 Fail</td></tr>
+    <tr><td><b>Clipboard</b></td><td><b>现在是什么</b>：内存里各 page 上属性的当前值</td><td>子 Case 的 Services total、父 Case 的 Service total 各是多少</td></tr>
+  </table>
+  </div>
+  <p><b>涉及的概念：过程和状态。</b>Tracer 看的是<b>过程</b>（像录像），Clipboard 看的是<b>某一刻的状态</b>（像照片）。只看照片，知道"值错了"但不知道是谁写错的；只看录像，事件行太多、未必看得到属性的最终值。先用 Tracer 找到"写值的那一步"，再用 Clipboard 核对"写进去的值"，两条验收对应的就是这两个动作。</p>
+
+  <h3 id="t1-2">1.2 在 Dev Studio 复现问题</h3>
+  <p><b>操作步骤</b></p>
+  <ol>
+    <li>以 <code>author@gogoroad</code> / <code>pega123!</code> 登录，切到 <b>Dev Studio</b>。</li>
+    <li>新建一个 <b>Assistance Request</b> Case，按流程走到 Service 子 Case，在 <b>Select services</b> 里选服务，记下子 Case 的 <b>Services total</b>。</li>
+    <li>回到父 Case，看 <b>Service total</b>，确认两个值不一致。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：Dev Studio 里新建 Case 的入口（待截图核实）</b>
+    按平台一般界面，Dev Studio 表头有 <b>Create</b>（+）菜单，其中可以选应用里的 Case Type 新建 Case；也可以用表头的 Launch portal 打开 Work Portal 在里面新建。Directions 只说 "In Dev Studio, create an Assistance Request Case"，以实例为准。
+  </div>
+  <p><b>涉及的概念：先稳定复现。</b>排错的第一步永远是让问题<b>稳定出现</b>：同样的操作，每次都错。复现不了的问题，Tracer 也抓不到。记下这次的输入（选了哪些服务）和两个值，修完后用同样的输入验证。</p>
+
+  <h3 id="t1-3">1.3 ★ Tracer 设置：只跟踪 GoGoRoad Ruleset</h3>
+  <p><b>操作步骤</b>（文档 <i>Configuring Tracer settings</i>）</p>
+  <ol>
+    <li>Dev Studio 页脚 Developer toolbar，点 <b>Tracer</b> 图标，打开 Tracer 窗口。</li>
+    <li>Tracer 工具栏点 <b>Settings</b>。</li>
+    <li>在 <b>Rulesets to trace</b> 区，<b>只勾 GoGoRoad</b>，其他 Ruleset 全部取消。</li>
+    <li>其他区保持默认（Event types 里确认包含 Data Transform 类事件）。可选：General options 勾 <b>Abbreviate Events</b> 减轻性能影响。</li>
+    <li>点 <b>OK</b>。</li>
+  </ol>
+  <p><b>涉及的概念：缩小范围才看得清。</b>不过滤的话，一次表单提交会记下几百上千行平台 Rule（UI、数据库、缓存）。问题出在 GoGoRoad 自己的配置里，只跟踪 GoGoRoad Ruleset，剩下的几十行里就能直接找到那条 Data Transform。<a href="61.Debugging-application-errors.html#t2-1">61 的 2.1</a>：Tracer 很耗资源，只记需要的。</p>
+
+  <h3 id="t1-4">1.4 ★ 跟踪 Select services，读事件行</h3>
+  <p><b>操作步骤</b>（文档 <i>Tracing and capturing events</i>）</p>
+  <ol>
+    <li>新建一个 Assistance Request Case，走到 Service 子 Case 的 <b>Select services</b> 那一屏，<b>先不要提交</b>。</li>
+    <li>在 Tracer 窗口点 <b>Play</b> 开始跟踪。把 Tracer 窗口挪开或最小化，能看到 Dev Studio。</li>
+    <li>在 Select services 里选服务、提交，让流程走过 Run Data Transform Step。</li>
+    <li>回到 Tracer 窗口点 <b>Pause</b>。</li>
+    <li>在事件行里找 Event Type 为 <b>Data Transform</b> 的那一行（Constellation 应用里先按 request ID 找到你那次提交，<a href="61.Debugging-application-errors.html#t1-5">61 的 1.5</a>），看：Rule 名是什么、<b>Step Page</b> 是哪个 page、<b>Status</b> 是不是 Good。</li>
+    <li>点开这一行，看事件的属性：执行时 page 上各属性的值。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：要在 Tracer 里看的三件事（待截图核实）</b>
+    按平台一般行为：① <b>有没有这一行</b>，没有说明 Run Data Transform Step 根本没执行（Step 不在这条路径上，或在另一个 Process 里）；② <b>Name</b> 是不是你预期的那个 Data Transform（比如 Update Service total 一类的名字），调错了 Data Transform 也会表现为"值不对"；③ <b>Step Page</b> 应是子 Case 的工作页（pyWorkPage），点开后能看到执行前后的属性。Status 是 Fail 时，往前看是哪一步先出错（<a href="61.Debugging-application-errors.html#t1-4">61 的 1.4</a>）。以实例为准。
+  </div>
+  <p><b>涉及的概念：为什么在 Select services 时开始录。</b>Directions 原话："Play the Tracer tool to capture the behavior of the GoGoRoad Ruleset only for the Select services View"。先走到问题那一屏再按 Play，录下来的就只有这一次提交触发的事件，不会被前面建 Case、走 Create Stage 的几百行淹没。这是 <a href="61.Debugging-application-errors.html#t2-1">61 的 2.1</a>"在走到要排查的那一段之前先暂停"的实际用法。</p>
+
+  <h3 id="t1-5">1.5 ★ Clipboard：看两个 Case 内存里的值</h3>
+  <p><b>操作步骤</b>（文档 <i>Using the Clipboard tool</i>）</p>
+  <ol>
+    <li>Dev Studio 页脚 Developer toolbar，点 <b>Clipboard</b>。</li>
+    <li>在 Clipboard 表头选<b>线程（Thread）</b>：每个打开的标签页有自己的线程，<b>工作项的线程以它的 Case ID 命名</b>。先选 Service 子 Case 那个线程。</li>
+    <li>左侧面板展开 <b>User Pages › pyWorkPage</b>（当前 Case 的工作页），右侧面板找 <b>Services total</b> 的值。</li>
+    <li>再看父 Case：切到 Assistance Request 的线程看它的 pyWorkPage，或在子 Case 线程里找父 Case 的 page（pyWorkCover），找 <b>Service total</b> 的值。</li>
+    <li>对比：子 Case 的值是对的吗？父 Case 的值是空、旧值、还是别的数？</li>
+  </ol>
+  <p><b>涉及的概念：Clipboard 的结构。</b>文档：左侧面板是选中线程的 page 树，分 <b>User Pages</b>（正常处理创建的顶层 page，pyWorkPage 在这里）、<b>Data Pages</b>（只读）、<b>Linked Property Pages</b>、<b>System Pages</b>；右侧面板显示选中 page 上单值属性的名字和值。属性引用的写法和树结构一一对应，例如 <code>pyWorkPage.pxFlow(VacationRequest).pyConfirmationNote</code> 就是沿树一层层往下。<code>pyWorkCover</code> 是子 Case 里指向父 Case 的 page，<a href="47.Using-Data-Transforms.html#t1-2">47 的 1.2</a> 讲过。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Clipboard 里看到的</th><th>说明什么</th></tr>
+    <tr><td>子 Case 的 Services total 本身就是空或 0</td><td>值在 Select services 里就没算出来，问题在子 Case 的计算，或 Run Data Transform 跑在值算出来<b>之前</b></td></tr>
+    <tr><td>子 Case 对，父 Case 没变</td><td>Data Transform 没把值写到父 Case：目标写错了 page / 属性，或根本没执行</td></tr>
+    <tr><td>子 Case 对，父 Case 被写成了别的值</td><td>来源属性选错了（比如选成了某个单项服务的金额）</td></tr>
+    <tr><td>父 Case 的值反而写到了子 Case</td><td>Set 的方向反了</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-6">1.6 ★ 修正 Rule</h3>
+  <p>按 1.4 和 1.5 的发现，对照下面四种常见根因逐个排除：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">根因</th><th style="width:36%">Tracer / Clipboard 里的表现</th><th>怎么改</th></tr>
+    <tr><td>1</td><td>Set 的<b>方向反了</b></td><td>Data Transform 执行了（Good），父 Case 值没变，子 Case 的 Services total 被父 Case 的值覆盖</td><td>Set 是"目标 = 来源"：目标 <code>pyWorkCover.ServiceTotal</code>，来源 <code>.ServicesTotal</code>（<a href="47.Using-Data-Transforms.html#t1-2">47 的 1.2</a>）</td></tr>
+    <tr><td>2</td><td>属性<b>选错</b>（Service total / Services total 名字太像）</td><td>执行了，但写进了另一个属性，或读的是另一个属性</td><td>核对两边的属性标识：父 Case 的是 Service total，子 Case 的是 Services total</td></tr>
+    <tr><td>3</td><td>目标<b>没写 pyWorkCover</b></td><td>执行了，Step Page 是子 Case 的 pyWorkPage，值写到了子 Case 自己身上</td><td>目标前加 <code>pyWorkCover.</code>，父 Case 的 page 才是写入目标</td></tr>
+    <tr><td>4</td><td>Step <b>位置太早</b></td><td>Data Transform 执行时 Services total 还是空（Clipboard 里看事件当时的值）</td><td>把 Run Data Transform Step 挪到 Select services 之后（App Studio 流程画布，<a href="47.Using-Data-Transforms.html#t1-5">47 的 1.5</a>）</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>补充三：这个实例的具体根因（以实例为准）</b>
+    原页面只给了症状截图，原因要你自己找。上面四种是"子 Case 的值带回父 Case"最常见的出错点，在 47 号的那几步里都可能做错；实例里可能是其中之一，也可能是别的（比如 Run Data Transform Step 调用了另一个名字相似的 Data Transform）。找到后改对应的 Rule：改 Data Transform 在 Dev Studio 打开那条 Data Transform 的 Definition 标签；改 Step 位置或调用的 Data Transform 名在 Service Case Type 的流程里。做完截图给我，可以把这里改成正文。
+  </div>
+  <p><b>涉及的概念：改哪个 Case Type。</b>Directions 说"修改 Service 或 Assistance Request Case Type 的 Rule"。Run Data Transform Step 和它调用的 Data Transform 都属于 <b>Service</b>（子 Case）这边，大多数情况下改的是 Service。只有当父 Case 的 Service total 字段本身有问题（比如被别的计算覆盖了）时，才改 Assistance Request。</p>
+
+  <h3 id="t1-7">1.7 再跑一遍验证、排错</h3>
+  <ol>
+    <li>保存修改。</li>
+    <li>用 1.2 同样的输入再建一个 Assistance Request Case，走到 Select services，提交。</li>
+    <li>父 Case 的 Service total 应该等于子 Case 的 Services total。</li>
+    <li>可选：再开一次 Tracer 确认 Data Transform 那一行 Good，再用 Clipboard 核对两个值。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">现象</th><th style="width:33%">可能原因</th><th>处理</th></tr>
+    <tr><td>Tracer 窗口一片空白</td><td>没点 Play，或 Rulesets to trace 一个都没勾</td><td>Settings 里勾 GoGoRoad，再 Play。</td></tr>
+    <tr><td>行太多，找不到 Data Transform</td><td>没过滤 Ruleset，或 Play 得太早</td><td>按 1.3 只留 GoGoRoad，按 1.4 走到 Select services 再 Play。</td></tr>
+    <tr><td>Clipboard 里找不到子 Case 的 pyWorkPage</td><td>选错了线程</td><td>在 Clipboard 表头切到以子 Case ID 命名的线程。</td></tr>
+    <tr><td>想设 Breakpoint 停在 Data Transform</td><td>Constellation 应用不支持</td><td>改用 Tracer 事件行 + Clipboard（<a href="61.Debugging-application-errors.html#t2-4">61 的 2.4</a>）。</td></tr>
+    <tr><td>改完还是不对</td><td>改了旧 Case 的数据，或改的是另一个同名 Data Transform</td><td>建<b>新</b> Case 验证；Tracer 里核对 Rule 名和 Ruleset。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. Tracer 和 Clipboard 各回答什么问题？</summary>
+    <div class="ans">Tracer：<b>发生了什么</b>（哪条 Rule、顺序、在哪个 page、结果）。Clipboard：<b>现在是什么</b>（内存里各 page 上属性的当前值）。</div></details>
+  <details class="quiz"><summary>Q2. 为什么 Tracer 的 Rulesets to trace 只留 GoGoRoad？</summary>
+    <div class="ans">问题在应用自己的配置里；过滤掉平台 Ruleset，几百行事件缩到几十行，能直接找到 Data Transform 那一行，也减轻性能影响。</div></details>
+  <details class="quiz"><summary>Q3. 为什么要先走到 Select services 那一屏再点 Play？</summary>
+    <div class="ans">只录这一次提交触发的事件，不被前面建 Case、走 Create Stage 的大量事件淹没。</div></details>
+  <details class="quiz"><summary>Q4. 在 Clipboard 里，子 Case 的工作页叫什么？子 Case 里指向父 Case 的 page 叫什么？</summary>
+    <div class="ans">子 Case 的工作页是 <b>pyWorkPage</b>；指向父 Case 的是 <b>pyWorkCover</b>。</div></details>
+  <details class="quiz"><summary>Q5. Data Transform 执行了、Status 是 Good，但父 Case 的值没变，子 Case 的 Services total 反而变成了父 Case 的旧值。最可能是什么错？</summary>
+    <div class="ans">Set 的<b>方向反了</b>：应该是目标 <code>pyWorkCover.ServiceTotal</code>、来源 <code>.ServicesTotal</code>。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Services total / Service total</td><td>服务总额（子 / 父）</td><td>子 Case Service 的字段 / 父 Case Assistance Request 的字段，名字差一个 s。</td></tr>
+    <tr><td>Run Data Transform</td><td>运行数据转换 Step</td><td>自动化 Step，调用一个 Data Transform。</td></tr>
+    <tr><td>Select services</td><td>选择服务 View</td><td>子 Case 里录入服务、算出 Services total 的那一屏。</td></tr>
+    <tr><td>Developer toolbar</td><td>开发者工具栏</td><td>Dev Studio 页脚，Tracer 和 Clipboard 的入口。</td></tr>
+    <tr><td>Rulesets to trace</td><td>要跟踪的 Ruleset</td><td>本题只勾 GoGoRoad。</td></tr>
+    <tr><td>Play / Pause</td><td>开始 / 暂停跟踪</td><td>走到问题那一屏再 Play，提交后 Pause。</td></tr>
+    <tr><td>Step Page</td><td>步骤 page</td><td>事件在哪个 page 上执行。</td></tr>
+    <tr><td>Clipboard</td><td>剪贴板工具</td><td>显示当前会话内存里的 page 和属性值。</td></tr>
+    <tr><td>Thread</td><td>线程</td><td>每个标签页一个；工作项线程以 Case ID 命名。</td></tr>
+    <tr><td>User Pages / Data Pages / System Pages</td><td>—</td><td>Clipboard 左侧 page 树的分组。</td></tr>
+    <tr><td>pyWorkPage / pyWorkCover</td><td>—</td><td>当前 Case 的工作页 / 子 Case 里指向父 Case 的 page。</td></tr>
+  </table>
+  </div>
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Tracer vs Clipboard</h4><p>Tracer 是<b>录像</b>（过程、顺序）；Clipboard 是<b>照片</b>（某一刻的值）。先用 Tracer 找到写值的那一步，再用 Clipboard 核对值。</p></div>
+    <div class="card"><h4>Services total vs Service total</h4><p>子 Case 的是复数 <b>Services total</b>，父 Case 的是单数 <b>Service total</b>。名字太像是选错属性的高发区。</p></div>
+    <div class="card"><h4>pyWorkPage vs pyWorkCover</h4><p>在子 Case 里：pyWorkPage 是<b>子 Case 自己</b>，pyWorkCover 是<b>父 Case</b>。写回父 Case，目标必须以 pyWorkCover 开头。</p></div>
+    <div class="card"><h4>Step 执行了 vs 执行对了</h4><p>Tracer 里 Status Good 只说明<b>没报错</b>，不说明<b>值写对了</b>。方向反、属性错、目标没写 pyWorkCover，都会是 Good。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ 在 Dev Studio 建过 Assistance Request Case，确认过两个值不一致。</li>
+    <li>☐ Tracer 的 Settings 里 Rulesets to trace 只勾了 <b>GoGoRoad</b>。</li>
+    <li>☐ 在 Select services 那一屏开始 Play，提交后 Pause，在事件行里找到了 Run Data Transform 调用的 Data Transform。</li>
+    <li>☐ 用 Clipboard 看过 Service 子 Case 的 Services total 和 Assistance Request 父 Case 的 Service total。</li>
+    <li>☐ 找到根因，改了对应的 Rule 并保存。</li>
+    <li>☐ 用新 Case 验证：父 Case 的 Service total = 子 Case 的 Services total。</li>
+  </ul>
+  <div class="box">
+    <b>容易丢分的地方</b>
+    只看了 Tracer 没开 Clipboard（验收 2 没做）、Tracer 没设 Ruleset 过滤、在旧 Case 上验证、改了 Data Transform 却没保存或没签入。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="61.Debugging-application-errors.html">61. Module "Debugging application errors"</a>。本题的工具用法：1.2 入口、1.4 Status、2.3 Settings、2.4 为什么用不了 Breakpoint / Watch。</li>
+    <li><b>路线上的下一项</b>：<a href="63.Exploring-application-data-with-Insights.html">63. Module "Exploring application data with Insights"</a>，接着 <a href="64.Using-Insights.html">64. Challenge "Using Insights"</a>。从"排查单个 Case"转到"统计一批 Case"。</li>
+    <li><b>所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="47.Using-Data-Transforms.html#t1-2">47 的 1.2 / 1.5 / 1.6</a>（同一个机制做对时的样子）、
+      <a href="38.Creating-a-child-Case.html">38</a>（父子 Case）、
+      <a href="40.Configuring-and-automating-child-Cases.html#t1-5">40 的 1.5</a>（建 Service 子 Case 并传字段，方向是父到子）、
+      <a href="60.Testing-Pega-Platform-applications.html">60</a>（单元测试：发现问题；本题：找原因）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述排错四步：<b>复现 → Tracer（只留 GoGoRoad，走到 Select services 再 Play）找写值那一步 → Clipboard 核对子父两个值 → 对照四种根因改 Rule，用新 Case 验证</b>。再说出 pyWorkPage 和 pyWorkCover 在子 Case 里各指谁。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Troubleshooting a Pega Platform application」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

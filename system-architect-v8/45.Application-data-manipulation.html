@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application data manipulation</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application data manipulation</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="45.Application-data-manipulation.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data Transforms</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Data Transform 能做什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 转换数据类型的例子</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 两种应用方式</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 自测</a></li>
+    <li><a href="#t2">2. Default property values</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 为什么要设默认值</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Data initialization page</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 背后的两个 Data Transform</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 最佳实践与陷阱</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Application data manipulation</h1>
+  <div class="cn">操纵应用数据 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>数据模型模块讲过怎么用 <b>Data reference（数据引用）</b>指向别的对象。但引用只能"指过去"，不能"改一改再放进来"。这个模块讲 <b>Data Transform（数据转换）</b>：一种专门用来<b>复制、转换、计算、填默认值</b>的工具，App Studio 层面能做到的两件事——搬数据和填默认值——都靠它。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>识别 Data Transform 在操纵数据中扮演的角色。</li>
+    <li>配置一个 Run Data Transform Automation。</li>
+    <li>解释如何用 Data initialization page 设置 Case 的默认值。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/application-data-manipulation/v7/in/96211" target="_blank">Module: Application data manipulation (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Data Transforms</td><td><a href="https://academy.pega.com/topic/data-transforms/v6/in/96211/67116" target="_blank">Topic: Data Transforms (v6)</a></td><td>5 min</td></tr>
+    <tr><td>2. Default property values</td><td><a href="https://academy.pega.com/topic/default-property-values/v6/in/96211/67116" target="_blank">Topic: Default property values (v6)</a></td><td>5 min</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一句话主线：<b>Data Transform 是个万能搬运工——搬数据、顺手转类型、顺手填默认值。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Data Transform</div>
+      <div class="d">把数据从一个来源搬到目标字段，顺路可以转换类型、算值、改格式、填默认值。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">用法一：Run Data Transform Automation / Pre-Post-processing</div>
+      <div class="d">在 Automation Shape 或 Step 前后跑一个 Data Transform，搬运/转换数据。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">用法二：Data initialization page</div>
+      <div class="d">Case Type 的 Settings 标签页里配 Case 创建时的默认值，背后更新的正是 <b>pyDefault</b> 这个 Data Transform。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>一句话记住</b>
+    Data reference 只能"指过去"；<b>Data Transform 是真的把数据算好、放进目标字段</b>，能转类型、能算值、能设默认值。不确定"该引用还是该转换"时，先问自己：目标字段的数据需不需要加工，需要就是 Data Transform。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框标出的是原页面通过交互图片（点击 + 图标才展开）表达、正文没有逐条写出的界面细节，按 Pega 平台标准行为补充。Data initialization page、pyDefault/pySetFieldDefaults 的职责划分等有原文明确文字支持的部分，未做补充说明。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data Transforms <span class="en">数据转换</span></h2>
+  <div class="meta">对应 Topic 1 · 约 5 分钟 · 原页面小节：Data Transform configuration in App Studio
+    <a href="https://academy.pega.com/topic/data-transforms/v6/in/96211/67116" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 Data Transform 能做什么</h3>
+  <p><b>Data Transform</b>的目的是<b>操纵应用里的数据</b>。它把数据<b>复制或驱动</b>进你需要的字段。用 Data Transform 能做到：</p>
+  <ul>
+    <li>把数据从一种<b>类型转换</b>成另一种类型。</li>
+    <li>在<b>对象之间搬运</b>数据。</li>
+    <li><b>计算</b>值。</li>
+    <li><b>改变格式</b>。</li>
+    <li><b>设置默认值</b>。</li>
+  </ul>
+
+  <div class="box extra">
+    <b>补充：一个采购应用结账流程里的用法</b>
+    原页面用一张点击式交互图，展示 Pega Platform 在采购应用的<b>结账（checkout）流程</b>里怎么用 Data Transform 改善体验。按标准行为，大致包括：把购物车里的商品明细汇总进订单对象、把用户资料预填进收货地址字段、下单时把促销折扣计算进最终金额——这些都是"搬运+加工"的典型场景。
+  </div>
+
+  <div class="box tip">
+    <b>提示：父子 Case 之间，能引用就别复制</b>
+    原页面特别提醒：在<b>父子 Case 关系</b>中访问数据时，优先考虑<b>引用（reference）</b>而不是复制。复制的数据不会跟着父 Case 同步；父 Case 的数据改了，子 Case 复制的那份还是旧的。这正是 <a href="11.Creating-a-data-relationship.html#t2-5">11. Creating a data relationship 的 2.5</a>（Data reference 用例）和 <a href="38.Creating-a-child-Case.html#t1-4">38. Creating a child Case 的 1.4</a>（Data propagation：快照 vs 引用）讲过的取舍。Data Transform 适合"确实需要一份独立、可加工的数据"的场景，不是默认选项。
+  </div>
+
+  <h3 id="t1-2">1.2 转换数据类型的例子</h3>
+  <p>除了复制数据，Data Transform 还能把数据从一种类型<b>转换</b>成另一种类型。例如：从外部系统收到的订单交付日期是一个<b>字符串</b>，像 "December 4, 2021"。用 Data Transform 把这个存成字符串格式的日期，复制并转换进日期类型的属性，变成 <b>12/04/2021</b>。</p>
+
+  <div class="box">
+    <b>注意：App Studio 里配置 Data Transform 的另一种途径</b>
+    原文提示：关于在 App Studio 中配置 Data Transform 的更多方式，可参考官方文档 <b>Creating a Data Transform in App Studio</b>。本页只讲两种最常用的应用方式（见 1.3），不是全部配置入口。
+  </div>
+
+  <h3 id="t1-3">1.3 两种应用方式</h3>
+  <p>在 App Studio 中，应用 Data Transform 有两种方式：</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">方式</th><th>说明</th></tr>
+    <tr><td><b>Run Data Transform Automation</b></td><td>在运行时执行选定的 Data Transform，也可以在配置时<b>新建</b>一个 Data Transform。例：配置 Run Data Transform Automation 运行"Convert string to date"这个 Data Transform。</td></tr>
+    <tr><td><b>Pre/post-processing（前置 / 后置处理）</b></td><td>给一个 <b>Step</b> 配置：Step <b>运行之前</b>跑一个 Data Transform 叫 pre-processing，Step <b>运行之后</b>跑叫 post-processing。</td></tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>补充：Shipping information Step 的 post-processing 例子</b>
+    原页面用一张图展示：在采购应用里，<b>Shipping information Step</b> 配了一个 post-processing 动作，Step 运行完之后跑一个 Data Transform，把收货地址信息复制到 <b>Billing Address View</b>。按标准行为，这样用户填完收货地址后，账单地址表单可以直接带出同一份数据，不需要重复填写（用户仍可以修改）。
+  </div>
+
+  <h3 id="t1-q">1.4 自测</h3>
+  <details class="quiz"><summary>Q1. Data Transform 和 Data reference 最本质的区别是什么？</summary>
+    <div class="ans">Data reference 只是<b>指向</b>另一个对象，不复制、不加工数据；Data Transform 是真的把数据<b>复制/转换/计算</b>后放进目标字段，可以改类型、改格式、算值。</div></details>
+  <details class="quiz"><summary>Q2. 收到一个字符串格式的日期，要存进日期类型的属性，应该用什么？</summary>
+    <div class="ans">用 <b>Data Transform</b> 做<b>类型转换</b>，把字符串复制并转换成日期类型的值。</div></details>
+  <details class="quiz"><summary>Q3. Run Data Transform Automation 和 Pre/post-processing 的区别是什么？</summary>
+    <div class="ans">Run Data Transform Automation 是<b>独立的一步</b>，在运行时执行指定的 Data Transform；Pre/post-processing 是<b>挂在一个 Step 上</b>，在该 Step 运行<b>之前或之后</b>跑 Data Transform。</div></details>
+  <details class="quiz"><summary>Q4. 为什么父子 Case 之间访问数据时，建议优先用引用而不是复制？</summary>
+    <div class="ans">因为复制的数据<b>不会跟着父 Case 同步</b>：父 Case 的数据改了，子 Case 里复制的那份还是旧值，会产生数据不一致。</div></details>
+  <details class="quiz"><summary>Q5. Shipping information Step 后面配一个 post-processing 动作，把地址信息复制到 Billing Address View，这属于哪种应用方式？</summary>
+    <div class="ans">属于 <b>Pre/post-processing</b>：Step 运行<b>之后</b>触发的 Data Transform，即 post-processing。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Default property values <span class="en">属性默认值</span></h2>
+  <div class="meta">对应 Topic 2 · 约 5 分钟 · 原页面小节：Data initialization page / pyDefault and pySetFieldDefaults
+    <a href="https://academy.pega.com/topic/default-property-values/v6/in/96211/67116" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 为什么要设默认值</h3>
+  <p>用户创建 Case 时，把一些属性提前设成<b>已知或常用</b>的值，能减少用户填表的时间。例如：保险理赔 Case 里，把<b>出险日期（date of loss）</b>默认设成今天。</p>
+  <p>有时候默认值来自<b>操作员记录（operator record）</b>。例如旅行预订应用：把 First Name、Last Name 默认设成用户操作员记录上的姓名；把 Date of Travel 默认设成今天，Date of Return 默认设成<b>7 天后</b>。</p>
+
+  <div class="box">
+    <b>顺手提一句：开发环境也用得上</b>
+    迭代测试流程时，反复手填必填字段很浪费时间。用 Data Transform 给必填字段填好默认值，能省下这部分时间——这是一个和"面向最终用户"无关的实用技巧。
+  </div>
+
+  <h3 id="t2-2">2.2 Data initialization page</h3>
+  <p>在 Pega Platform 中，编辑默认值的地方是 <b>Data initialization page</b>，入口在 Case Type 的 <b>Settings 标签页</b>。创建 Case 时，你可以选择要设默认值的属性，给每个属性指定一个<b>确切的值</b>，也可以把属性设成<b>同一个 Case Type 内的另一个属性</b>。可选的动作和属性都以下拉菜单形式提供。</p>
+
+  <div class="box extra">
+    <b>补充：Data initialization page 上的配置界面</b>
+    原页面用两张图展示：一张是配置界面本身（按标准行为，通常是一行一条"属性 = 值/另一个属性"的规则列表，可以新增多条）；另一张是运行时效果——Case 实例创建后，界面上直接显示配置好的默认值，不需要用户手填。
+  </div>
+
+  <h3 id="t2-3">2.3 背后的两个 Data Transform</h3>
+  <p>第一次为某个 Case Type 创建 View 时，Pega Platform 会自动创建 <b>pyDefault</b> 和 <b>pySetFieldDefaults</b> 这两个 Data Transform：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Data Transform</th><th>触发时机</th><th>职责</th></tr>
+    <tr><td><b>pyDefault</b></td><td>创建<b>新 Case</b> 时</td><td>为这个 Case 设置默认值。<b>Data initialization page 更新的正是它</b>。</td></tr>
+    <tr><td><b>pySetFieldDefaults</b></td><td><b>View 加载</b>时</td><td>为展示给用户的字段设置默认值。<b>被 pyDefault 调用</b>。</td></tr>
+  </table>
+  </div>
+
+  <div class="box">
+    <b>注意：别去改 pySetFieldDefaults</b>
+    <b>pySetFieldDefaults 会被系统在配置 View 的过程中自动修改</b>。如果你手动改了它，配置 View 时系统的自动修改<b>有可能覆盖掉你的改动</b>。这是原文特别用 Caution 标出的一点。
+  </div>
+
+  <div class="box extra">
+    <b>补充：pyDefault 配置示例（OperatorID Clipboard Page）</b>
+    原页面用图片展示 pyDefault 的配置：把 First Name（.FirstName）和 Last Name（.LastName）设成来自 <b>OperatorID Clipboard Page</b> 的 <b>pyFirstName</b> 和 <b>pyLastName</b>。要在 Data Transform 里引用这个 Data Page，必须先在 <b>Pages & Classes 标签页</b>里把 <b>OperatorID</b> 这个 Data Page 添加进去，否则规则里选不到它。
+  </div>
+
+  <h3 id="t2-4">2.4 最佳实践与陷阱</h3>
+  <ul>
+    <li><b>优先用 Data initialization page</b>：简单的"属性=值"或"属性=另一个属性"的默认值，用它配就够了，不需要碰 pyDefault 的规则细节。</li>
+    <li><b>更复杂的默认值逻辑用 pyDefault</b>：比如要引用 Clipboard Page 上的值、要做计算，才需要直接编辑 pyDefault。</li>
+    <li><b>永远不要手改 pySetFieldDefaults</b>：它是系统托管的，配置 View 时会被自动改写。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 要把"出险日期"默认设为今天，最简单应该在哪里配？</summary>
+    <div class="ans">在该 Case Type 的 <b>Data initialization page</b>（Settings 标签页）里，把这个属性设成一个"今天"的默认值。</div></details>
+  <details class="quiz"><summary>Q2. pyDefault 和 pySetFieldDefaults 分别在什么时候触发？</summary>
+    <div class="ans">pyDefault 在<b>创建新 Case</b> 时触发；pySetFieldDefaults 在<b>View 加载</b>时触发，且被 pyDefault 调用。</div></details>
+  <details class="quiz"><summary>Q3. 为什么不应该手动修改 pySetFieldDefaults？</summary>
+    <div class="ans">因为它<b>会被系统在配置 View 时自动修改</b>，手动改动有被系统自动改写<b>覆盖</b>的风险。</div></details>
+  <details class="quiz"><summary>Q4. 要把默认值设成"当前操作员的名字"，需要额外做什么才能在 pyDefault 里引用到？</summary>
+    <div class="ans">先在 <b>Pages & Classes 标签页</b>里添加 <b>OperatorID</b> 这个 Data Page 的条目，之后才能在 pyDefault 的规则里选到它上面的属性（如 pyFirstName）。</div></details>
+  <details class="quiz"><summary>Q5. Data initialization page 和直接编辑 pyDefault，什么时候该选哪个？</summary>
+    <div class="ans">简单的"属性=值/另一属性"用 <b>Data initialization page</b>；需要引用 Clipboard Page、做计算等更复杂的逻辑，才直接编辑 <b>pyDefault</b>。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Data Transform</td><td>数据转换</td><td>复制/转换/计算/设默认值的工具，把数据搬进目标字段。</td></tr>
+    <tr><td>Run Data Transform Automation</td><td>—</td><td>运行时执行指定 Data Transform 的 Automation Shape。</td></tr>
+    <tr><td>Pre/post-processing</td><td>前置 / 后置处理</td><td>挂在 Step 上，运行前或运行后跑 Data Transform。</td></tr>
+    <tr><td>Data initialization page</td><td>数据初始化页</td><td>Case Type Settings 标签页里配 Case 创建默认值的地方，更新 pyDefault。</td></tr>
+    <tr><td>pyDefault</td><td>—</td><td>创建 Case 时触发，设置该 Case 的默认值。</td></tr>
+    <tr><td>pySetFieldDefaults</td><td>—</td><td>View 加载时触发，为界面字段设默认值；系统托管，不要手改。</td></tr>
+    <tr><td>OperatorID</td><td>操作员数据页</td><td>存有当前操作员信息（姓名等）的 Data Page。</td></tr>
+    <tr><td>Pages &amp; Classes</td><td>—</td><td>Data Transform 规则表单上，声明要引用哪些 Data Page 的标签页。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的两组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Data reference vs Data Transform</h4>
+      <p>Reference 只<b>指向</b>数据，不复制；Transform 真正<b>复制/加工</b>数据。父子 Case 之间优先用 reference，避免数据不同步。</p>
+    </div>
+    <div class="card">
+      <h4>pyDefault vs pySetFieldDefaults</h4>
+      <p>pyDefault 管<b>Case 级</b>默认值，创建时触发，可以手改；pySetFieldDefaults 管<b>字段级</b>默认值，View 加载时触发，系统托管，<b>不要手改</b>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，场景换成一家<b>网上书店</b>的订单系统，先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 下单时，收货地址要预填用户资料里的常用地址，还要能让用户修改。这该用 Data reference 还是 Data Transform？</summary>
+    <div class="ans">用 <b>Data Transform</b>：这是"复制一份可编辑的数据"，不是单纯指向，用户改了不能影响原资料。</div></details>
+  <details class="quiz"><summary>2. 外部仓储系统传来的库存数量是字符串 "128"，需要存进数字类型的属性。应该怎么处理？</summary>
+    <div class="ans">用 <b>Data Transform</b> 做<b>类型转换</b>，把字符串转换成数字类型再复制进目标属性。</div></details>
+  <details class="quiz"><summary>3. "订单确认"Step 跑完之后，需要把收货地址同步一份到发票地址字段。应该用哪种应用方式？</summary>
+    <div class="ans"><b>Post-processing</b>：在该 Step 运行<b>之后</b>触发一个 Data Transform 完成复制。</div></details>
+  <details class="quiz"><summary>4. 母订单和它拆分出来的子订单（子 Case）之间要共享客户联系方式，且客户改联系方式后两边都要一致。应该引用还是复制？</summary>
+    <div class="ans">应该<b>引用（Data reference）</b>，不要复制。复制的数据不会随父 Case 同步，容易出现联系方式不一致。</div></details>
+  <details class="quiz"><summary>5. 新建订单时，"下单日期"默认设为今天，"预计发货日期"默认设为7天后。最省事的配置入口是什么？</summary>
+    <div class="ans"><b>Data initialization page</b>（Case Type 的 Settings 标签页），可以直接配"今天"和按天数推算的默认值，不需要手写复杂的 Data Transform 逻辑（复杂计算才需要直接编辑 pyDefault）。</div></details>
+  <details class="quiz"><summary>6. 一位开发者直接修改了 pySetFieldDefaults，加了一条自定义逻辑。几天后这条逻辑消失了。最可能的原因是什么？</summary>
+    <div class="ans"><b>pySetFieldDefaults 被系统在配置 View 时自动修改，覆盖了手动添加的逻辑</b>。这类改动应该放在 pyDefault 或 Data initialization page 里，不要手改 pySetFieldDefaults。</div></details>
+  <details class="quiz"><summary>7. 默认值要引用"当前登录客服代表的所属部门"，配置时发现规则里选不到这个字段，为什么？</summary>
+    <div class="ans">很可能是<b>没有先在 Pages &amp; Classes 标签页添加对应的 Data Page（如 OperatorID）</b>，导致这个 Data Transform 引用不到该 Data Page 上的属性。</div></details>
+  <details class="quiz"><summary>8. 测试环境里，QA 人员想跳过手填十几个必填字段来快速验证流程。有什么低成本的做法？</summary>
+    <div class="ans">用一个<b>Data Transform</b> 给这些必填字段填好默认的测试值，反复跑流程时不用每次手填，这是原文提到的开发环境场景。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Manipulating application data v8"</b>，但本路线（System Architect v8）表上对应的是 <b>47. Challenge "Using Data Transforms"</b>。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder Extended v7、System Architect v8。</li>
+    <li><b>路线上的下一项</b>：<a href="46.Application-data-manipulation-in-Dev-Studio.html">46. Module "Application data manipulation in Dev Studio"</a>（2 Topics，25 min，本次一起生成），随后是 <a href="47.Using-Data-Transforms.html">47. Challenge "Using Data Transforms"</a>（1 Task，45 min）：本页 2.2 的 Data initialization 和 1.3 的 Run Data Transform Automation 在那道题里各是一件事。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="11.Creating-a-data-relationship.html#t2-5">11. Creating a data relationship 的 2.5</a>（Data reference 用例，本模块 1.1 的"该引用还是该转换"取舍点），
+      <a href="38.Creating-a-child-Case.html#t1-4">38. Creating a child Case 的 1.4</a>（Data propagation：快照 vs 引用，父子 Case 的同一个取舍）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    读完本页，接着看 <a href="46.Application-data-manipulation-in-Dev-Studio.html">46. Application data manipulation in Dev Studio</a>：同样是 Data Transform 和默认值，只是换到 Dev Studio 里配置，多了在 Process 流程里调用、以及跨 Class 层级复用（Superclass）两个 App Studio 做不到的能力。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Application data manipulation」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a child Case</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a child Case</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="38.Creating-a-child-Case.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Child Cases</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 层级模型：top-level Case 与 child Case</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 子 Case 适合的四种场景</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Create Case Step</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Data propagation：快照 vs 引用</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a child Case</h1>
+  <div class="cn">建立子 Case —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>到现在为止，路线上讲的都是<b>一个</b> Case 内部怎么走：Stage、Process、Step、条件、可选动作。从本模块开始，视角切换到<b>多个 Case 之间</b>怎么关联。<a href="33.Using-Decision-tables-and-Decision-trees.html#t1-2">33 模块 1.2</a>提过一句"Service 是 Assistance Request 派生出的子 Case"，本模块把这句话背后的机制讲透：什么时候该拆成两个 Case、拆出来的子 Case 怎么建、父 Case 的数据怎么传给它。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>在 Case 处理过程中创建一个子 Case。</li>
+    <li>把数据从顶层 Case 传播到子 Case。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/creating-child-case/v7/in/96211" target="_blank">Module: Creating a child Case (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Child Cases</td><td><a href="https://academy.pega.com/topic/child-cases/v6/in/96211/67016" target="_blank">Topic: Child Cases (v6)</a><br><span style="color:var(--muted);font-size:13px">原页面小节：Child Cases / Create Case step / Data propagation</span></td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>原页面的例子是车险出险：一次事故可能同时造成<b>车损</b>和<b>人伤</b>，两件事由不同的人处理、进度也不同步，所以拆成两个独立的子 Case，挂在同一个顶层 Case 下面。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Accident Claim（顶层 Case / 父 Case）</div>
+      <div class="d">没有父 Case，但可以成为别的 Case 的父 Case。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">子 Case ①：Vehicle Damage（车损）</div>
+      <div class="d">CSR、理赔员、维修厂共同处理。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">子 Case ②：Body Injury（人伤）</div>
+      <div class="d">医疗理赔专员和相关医疗机构处理。</div>
+    </div>
+  </div>
+  <p>两个子 Case 可以<b>并行</b>处理，各自的进度互不阻塞；但顶层 Case 通常要<b>等两个子 Case 都结案</b>之后才能自己结案（<a href="39.Pausing-and-resuming-Case-processing.html">39 模块</a>的 Wait Step 就是用来实现这个"等"的，读完本模块接着读那一页就完整了）。</p>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    原页面用"点击 + 图标"的交互图讲解 Accident Claim 层级和 Create Case Step 的属性面板，文字部分只给了业务场景。紫色"补充"框按 Pega Platform '25 的标准行为补写，本页共 2 处：补充一（1.3）Create Case Step 在 App Studio 和 Dev Studio 里的配置差异；补充二（1.4）Data propagation 的字段映射面板。一处在线小测（Check your knowledge）已用本页自测题替代。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Child Cases <span class="en">子 Case</span></h2>
+  <p class="meta">对应 Topic: Child Cases（10 min）</p>
+
+  <h3 id="t1-1">1.1 层级模型：top-level Case 与 child Case</h3>
+  <p>复杂的业务事务往往需要建立<b>多个</b> Case 才能完整表达。Pega Platform 用一个<b>层级（hierarchy）</b>来建模这种关系：</p>
+  <ul>
+    <li><b>Top-level Case（顶层 Case，也叫 parent Case / 父 Case）</b>：没有父 Case，但<b>可以成为</b>别的 Case 的父 Case。</li>
+    <li><b>Child Case（子 Case）</b>：代表<b>为了解决父 Case 而必须完成</b>的一部分工作。</li>
+  </ul>
+  <p>一个父 Case 可以同时创建<b>多个</b>子 Case，让工作<b>并行</b>处理，由不同专长的人分别负责——车损例子里，<b>CSR、理赔员、维修厂</b>处理 Vehicle Damage，<b>医疗理赔专员和医疗机构</b>处理 Body Injury，两条线互不干扰。原页面强调：当父 Case 用这种方式并行拆出多个子 Case 时，父 Case 需要<b>等到全部子 Case 都解决</b>之后，自己才能被解决。</p>
+  <div class="box tip">
+    <b>和 39 模块的衔接："等子 Case 都结案"具体怎么实现</b>
+    本模块只讲"父 Case 要等"，没讲"怎么等"。<a href="39.Pausing-and-resuming-Case-processing.html#t1-3">39 模块 1.3</a> 的 <b>Wait Step · Case Dependency</b> 就是专门做这件事的机制：在父 Case 的生命周期里加一个 Wait Step，配置成等待全部（或某一类）子 Case 到达指定状态。两个模块合起来才是完整的"父子并行"实现。
+  </div>
+
+  <h3 id="t1-2">1.2 子 Case 适合的四种场景</h3>
+  <p>原页面列出适合用子 Case 建模的四种情况：</p>
+  <ul>
+    <li><b>不同的人处理不同的工作</b>（Model work that different parties perform）——车损例子。</li>
+    <li><b>不同的报告方式</b>（Model work that follows different reporting options）。</li>
+    <li><b>不同的时间安排</b>（Model work that follows different time frames）——比如子 Case 可以比父 Case 晚很久才启动或完成。</li>
+    <li><b>多个 Case Type 共用的工作</b>（Model work that is common to multiple case types）。</li>
+  </ul>
+  <p>最后一条最值得展开：把某段业务流程独立建成一个 Case Type，就能在<b>不同的父 Case Type</b> 之间<b>复用</b>它。原页面的例子：车险和财产险的理赔都可能涉及"人身伤害"这一段处理逻辑，如果把 <b>Body Injury</b> 单独做成一个 Case Type，车险 Claim 和财产险 Claim 都可以把它当子 Case 使用，不用各自重复实现一遍。</p>
+  <div class="box tip">
+    <b>和 26 模块的衔接：子 Case 是"模块化重用"的另一种形式</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.html">26 模块</a>讲的是用<b>规则复用</b>（Ruleset、继承）避免重复建设；这里讲的是用<b>子 Case Type 复用</b>整段业务流程。层次不同（规则 vs 完整的 Case Type），道理相通：把"多个地方都要用"的东西独立出来，只建一次。
+  </div>
+
+  <h3 id="t1-3">1.3 Create Case Step</h3>
+  <p>要给某个 Case Type 添加子 Case，在 Case Life Cycle 里加一个 <b>Create Case</b> 自动化 Step（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 模块 1.3</a>"动 Case"一组里的第一个）。流程走到这个 Step 时，Pega Platform 会创建一个<b>指定 Case Type 的实例</b>。</p>
+  <div class="box extra">
+    <b>补充一：App Studio 与 Dev Studio 的配置差异</b>
+    原页面明确提示：<b>Dev Studio</b> 给 Create Case Step 提供了<b>额外的配置选项</b>——创建出来的 Case 可以选择是<b>顶层 Case</b> 还是<b>子 Case</b>，而且可以<b>一次创建多个子 Case</b>（更细的做法见官方文档 "Creating contextual cases"）。像 Vehicle Damage、Body Injury 这种<b>两种不同类型</b>各建一个的场景，在生命周期里放两个 Create Case Step，各建一个。（原来这里还推断"App Studio 不暴露顶层还是子的选择、一次只能建一个子 Case"，两点都已按官方文档和实例截图更正，见下框。）
+  </div>
+  <div class="box">
+    <b>2026-09-22 按官方文档、2026-09-23 按实例截图更正：App Studio 的 Create Case 面板既能选顶层还是子，也能批量建</b>
+    先是抓到 <b>Creating a child Case Type in Case Designer</b>（40 号 Challenge 的 Journey map 文档）：面板有 <b>Create the following Case</b> 下拉（选已有 Case Type 或 Create new Case Type）和可选的 <b>Create multiple Cases using a list</b>（选一个 List 字段，列表几行就建几个同类型子 Case）。随后 '25 实例截图显示面板比文档更新：顶部是 <b>Create</b> 单选组，三项 <b>Case</b>（独立顶层）/ <b>Child case</b>（挂在当前 Case 下，默认）/ <b>Remote case</b>（在另一个系统里建），下面是必填的 <b>Case type</b> 下拉，再是 <b>Create multiple cases using a list</b> 和 <b>Transfer information to new case</b> 两个勾选框，底部 <b>Audit note</b>。所以原页面说的"Dev Studio 才能选顶层还是子"在 '25 已经不成立，App Studio 就能选；"一次建多个"也能做，只是限于<b>同一种类型</b>，两种不同类型仍要两个 Step。实操见 <a href="40.Configuring-and-automating-child-Cases.html#t1-5">40 的 1.5</a>。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>它属于自动化，不需要人工触发。</b>Case 走到这个 Step，创建动作立即执行，不会像 Search duplicate Cases（<a href="37.Identifying-duplicate-Cases.html">37 模块</a>）那样停下来等人判断。</li>
+    <li><b>创建时机由它在生命周期里的位置决定。</b>放在哪个 Stage、哪个 Process 的哪个位置，子 Case 就在 Case 处理到那一步时被建出来——这一点在 39 模块会很关键：<b>Wait Step 必须放在 Create Case Step 之后</b>，否则等的时候子 Case 还不存在。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 Data propagation：快照 vs 引用</h3>
+  <p>创建子 Case 时，还可以指定要从父 Case<b>复制哪些信息</b>到子 Case，这个动作叫<b>传播（propagation）</b>：你在父 Case 上选定字段，在子 Case 上选定对应字段，把值从前者<b>拷贝</b>到后者。这项配置就做在 Create Case Step 的属性面板上。</p>
+  <div class="box extra">
+    <b>补充二：字段映射面板</b>
+    原页面配图展示了这个属性面板，交互内容抓不到，当时按标准行为推断为"一组源字段 → 目标字段的映射行，逐行添加"。结构对，名称是推断的，真实名称见下框。
+  </div>
+  <div class="box">
+    <b>2026-09-22 按官方文档更正：映射窗口叫 Transfer information</b>
+    文档 <b>Creating a child Case Type in Case Designer</b>：在 Create Case Step 面板勾 <b>Transfer information to new Case</b>，弹出 <b>Transfer information</b> 窗口，两列分别是 <b>'From' field</b>（父 Case 字段）和 <b>'To' field</b>（子 Case 字段，按向下箭头键选）；窗口下方 <b>View</b> 区还有一个勾选框 <b>Add mapped fields to [Case Type View name] View</b>，勾上会在子 Case Type 上自动生成一个装这些字段的 View（40 号里叫 Assistance Request Info）。这个勾选框是原推断里完全没有的，也是 40 号 Task 2 的前提。实操见 <a href="40.Configuring-and-automating-child-Cases.html#t1-5">40 的 1.5</a>。
+  </div>
+  <p>什么时候该用传播，取决于这份数据<b>之后还会不会变</b>：</p>
+  <ul>
+    <li><b>该用传播（快照）的情况</b>：子 Case 需要的是父 Case 数据<b>创建那一刻的一份拷贝</b>，之后父 Case 数据变不变都不影响子 Case。原页面例子：Accident Claim 里的<b>事故信息</b>（时间、地点等）一旦记录就不会再变，可以放心传播给 Vehicle Damage 和 Body Injury 两个子 Case。</li>
+    <li><b>该用引用（reference）的情况</b>：子 Case 需要的数据<b>之后可能被父 Case 修改</b>，希望子 Case 始终和父 Case 保持同步，这时更适合<b>引用</b>父 Case 里的数据，而不是拷贝一份。原页面例子：旅行应用里客户建好行程单（itinerary）并预订机票、酒店、租车，各预订各是一个子 Case；客户后续可能改行程，所以子 Case 引用行程单里的数据比较合适。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 12 模块的衔接：这里的"引用"和 Data reference 字段是同一个思路</b>
+    <a href="12.Designing-the-Data-Model.html#t1-6">12 模块 1.6</a> 建的 <b>Customer ID</b> 字段是 <b>Data reference</b> 类型：Case 上存的不是客户信息的拷贝，而是<b>指向</b>一条 Customer 记录的指针，Customer 的信息改了，Case 上看到的也跟着改。本节的"引用父 Case 数据"是同一个机制的另一种用法：子 Case 不拷贝父 Case 的字段值，而是保留一条指向父 Case 的指针，随时读取父 Case<b>当前</b>的值。两处唯一的区别是被指向的对象——一个指向 Data 对象，一个指向父 Case。
+  </div>
+  <div class="box">
+    <b>官方文档的一条提示</b>
+    原页面注明：<b>Data references 需要在 Dev Studio 里做进阶配置</b>，App Studio 层面的 Create Case Step 更容易配的是<b>传播（拷贝值）</b>。也就是说，"复制一份"是默认、好配的路径，"保持同步"是进阶、需要多花一步的路径，选型时可以把这个配置成本也纳入考虑。
+  </div>
+
+  <h3 id="t1-q">1.5 自测</h3>
+  <details class="quiz"><summary>Q1. Top-level Case 和 child Case 的定义分别是什么？</summary>
+    <div class="ans"><b>Top-level Case</b>：没有父 Case，但可以成为别的 Case 的父 Case。<b>Child Case</b>：代表为了解决父 Case 而必须完成的一部分工作。</div></details>
+  <details class="quiz"><summary>Q2. 车险出险的例子里，为什么车损和人伤要拆成两个子 Case，而不是在同一个 Case 里都做完？</summary>
+    <div class="ans">因为它们由<b>不同的人</b>处理（CSR/理赔员/维修厂 vs 医疗理赔专员/医疗机构），进度也需要<b>并行、互不阻塞</b>。这对应四种适用场景里的"不同的人处理不同的工作"。</div></details>
+  <details class="quiz"><summary>Q3. 要给 Case Life Cycle 添加一个子 Case，用哪个自动化 Step？在 App Studio 和 Dev Studio 里配置能力有什么区别？</summary>
+    <div class="ans"><b>Create Case</b> Step。原页面说只有 <b>Dev Studio</b> 能选择创建出的 Case 是顶层还是子 Case、并<b>一次创建多个</b>子 Case；但 '25 实例里 App Studio 的面板已经有 <b>Create</b> 单选组（Case / Child case / Remote case）和 <b>Create multiple cases using a list</b>，两项都能做，批量建只限同一种类型（见 1.3 的更正框）。</div></details>
+  <details class="quiz"><summary>Q4. 什么情况下该用 Data propagation（传播），什么情况下更适合用 Data reference（引用）？</summary>
+    <div class="ans">数据在创建之后<b>不会再变</b>，用<b>传播</b>（拷贝一份快照即可，如事故信息）。数据之后<b>可能在父 Case 里被修改</b>，希望子 Case 保持同步，用<b>引用</b>（如客户后续可能修改的行程单）。</div></details>
+  <details class="quiz"><summary>Q5. 把身体伤害处理流程单独建成 Body Injury Case Type，让车险和财产险理赔都能用它做子 Case，这属于四种适用场景里的哪一种？</summary>
+    <div class="ans"><b>多个 Case Type 共用的工作</b>（Model work that is common to multiple case types）。把共用逻辑独立成一个 Case Type，可以在不同的父 Case Type 之间复用。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Top-level Case / Parent Case</td><td>顶层 Case / 父 Case</td><td>没有父 Case，可以拥有子 Case。</td></tr>
+    <tr><td>Child Case</td><td>子 Case</td><td>代表解决父 Case 所需的一部分工作。</td></tr>
+    <tr><td>Case hierarchy</td><td>Case 层级</td><td>父 Case 与子 Case 组成的树状关系。</td></tr>
+    <tr><td>Create Case Step</td><td>创建 Case 步骤</td><td>自动化 Step，走到即创建指定 Case Type 的实例。</td></tr>
+    <tr><td>Data propagation</td><td>数据传播</td><td>创建子 Case 时把父 Case 的字段值拷贝一份过去，快照式。</td></tr>
+    <tr><td>Data reference</td><td>数据引用</td><td>子 Case 保留一个指向父 Case 数据的指针，随时读取当前值，需 Dev Studio 进阶配置。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的三组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Data propagation vs Data reference</h4>
+      <p>Propagation 是"拷贝一份，之后各走各的"；Reference 是"不拷贝，保留指针，随时读最新值"。数据以后会不会变、要不要跟父 Case 同步，是判断该用哪个的唯一依据。</p>
+    </div>
+    <div class="card">
+      <h4>本模块的 Data reference（子 Case 指向父 Case）vs 12 模块的 Data reference（Case 指向 Data 对象）</h4>
+      <p>机制相同（都是指针、不是拷贝），指向的对象不同：12 模块是 <b>Case → Data 对象</b>（如 Customer），本模块是<b>子 Case → 父 Case</b>。遇到"字段引用另一条记录"的场景，先分清对方是 Data 对象还是另一个 Case。</p>
+    </div>
+    <div class="card">
+      <h4>App Studio 的 Create Case Step vs Dev Studio 的 Create Case Step</h4>
+      <p>原页面说 App Studio 版本简化（建一个子 Case），Dev Studio 版本更强大（可选顶层/子，可一次建多个）。这是路线上又一次遇到"同一功能两个 Studio 能力不同"（<a href="01.Low-code-defined.html">01 模块</a>、<a href="20.Escalating-late-work.html">20 模块</a>的 passed deadline interval 也是同类情况）。但这一处已被产品追平：'25 实例里 App Studio 的面板两项都有了，记的时候以 1.3 的更正框为准。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 综合测验 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，换了一个新场景：<b>企业采购申请</b>。一份采购申请（父 Case）可能需要触发<b>法务合同审查</b>和<b>供应商入库核验</b>两段独立工作。先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. 法务合同审查由法务部处理，供应商入库核验由采购部处理，两者可以并行。应该怎么建模？</summary>
+    <div class="ans">把<b>采购申请</b>设计成顶层 Case，<b>合同审查</b>和<b>入库核验</b>各建成一个<b>子 Case</b>，分别用 Create Case Step 创建，让两者并行处理，分别由法务部和采购部负责。</div></details>
+  <details class="quiz"><summary>2. "供应商入库核验"这段业务逻辑，招标 Case 和采购申请 Case 都需要用到。应该怎么处理，对应四种场景里的哪一种？</summary>
+    <div class="ans">把"供应商入库核验"独立建成一个<b>Case Type</b>，让招标 Case 和采购申请 Case 都可以把它当子 Case 创建。对应<b>"多个 Case Type 共用的工作"</b>这一种场景。</div></details>
+  <details class="quiz"><summary>3. 采购申请上的"申请部门""申请金额"字段，在创建合同审查子 Case 时需要用到，且创建之后不会再变。应该用传播还是引用？</summary>
+    <div class="ans">用<b>传播（Data propagation）</b>。这两个字段创建之后不会变，拷贝一份快照即可，不需要保持和父 Case 实时同步。</div></details>
+  <details class="quiz"><summary>4. 采购申请的"预算余额"字段可能在父 Case 处理过程中被多次调整，子 Case 需要随时看到最新值。应该用传播还是引用？</summary>
+    <div class="ans">用<b>引用（Data reference）</b>。预算余额会变，子 Case 需要和父 Case 保持同步，拷贝一份快照会很快过期。</div></details>
+  <details class="quiz"><summary>5. 顶层采购申请 Case 要等合同审查和入库核验两个子 Case 都完成才能结案。这个"等"的机制属于哪个模块的内容？</summary>
+    <div class="ans">属于<b>下一模块</b>（Pausing and resuming Case processing）的 <b>Wait Step · Case Dependency</b>。本模块只负责建出子 Case，"父 Case 等子 Case"的暂停机制在下一模块讲。</div></details>
+  <details class="quiz"><summary>6. 原页面说在 Dev Studio 里配置 Create Case Step，比 App Studio 多出哪两项能力？到了 '25 这个说法还成立吗？</summary>
+    <div class="ans">原页面说的两项：可以指定创建出的 Case 是<b>顶层 Case 还是子 Case</b>，以及可以<b>一次创建多个子 Case</b>。'25 的 App Studio 面板两项都已经有（Create 单选组、Create multiple cases using a list），批量建限于同一种类型，所以这个区别在 '25 已不成立。考题若照原页面出，按原页面的说法答。</div></details>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="37.Identifying-duplicate-Cases.html">37. Module "Identifying duplicate Cases"</a>。37 讲的是"新 Case 会不会和已有 Case 重复"，本模块讲的是"一个 Case 会不会衍生出别的 Case"，两个方向都是 Case 与 Case 之间的关系。</li>
+    <li><b>路线上的下一项</b>：<a href="39.Pausing-and-resuming-Case-processing.html">39. Module "Pausing and resuming Case processing"</a>（1 Topic，15 min）。接着 <a href="40.Configuring-and-automating-child-Cases.html">40. Challenge "Configuring and automating child Cases"</a>（2 Tasks，45 min），把本模块和 39 模块放到同一个练习场景里：建子 Case，再让父 Case 等它；本模块 1.3 / 1.4 对应那页的 <a href="40.Configuring-and-automating-child-Cases.html#t1-5">1.5</a>。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a>（Create Case 在 18 个 Automation shape 里的位置，本模块是它的详解）、
+      <a href="33.Using-Decision-tables-and-Decision-trees.html#t1-2">33 的 1.2</a>（GoGoRoad 场景里 Service 就是 Assistance Request 的子 Case，一个真实用例）、
+      <a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6</a>（Data reference 字段，本模块 1.4"引用"的同源机制）、
+      <a href="26.Modular-architecture-and-enterprise-reuse.html">26. Modular architecture and enterprise reuse</a>（子 Case Type 复用是模块化思路在 Case 层面的体现）。</li>
+    <li><b>后续会深入的模块</b>：<a href="39.Pausing-and-resuming-Case-processing.html">39. Pausing and resuming Case processing</a>（父 Case 等子 Case 的具体机制，见上一条）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    先判断"要不要拆子 Case"（四种场景对上号了没），再判断"父子数据要拷贝还是要同步"（会不会变）。两次判断都做完，才轮到点 Create Case Step 这个操作本身。
+    <br>动手：如果手边有 App Studio 环境，回到 <a href="05.Building-a-Case-Life-Cycle.html">05 模块</a>搭的 Assistance Request，设想给它加一个"故障车辆拖车调度"子 Case，想一想它该挂在哪个 Stage 下面创建、该传播哪些字段（车牌、地点）、该引用哪些字段（如果客户信息后续可能更新）。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Creating a child Case」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

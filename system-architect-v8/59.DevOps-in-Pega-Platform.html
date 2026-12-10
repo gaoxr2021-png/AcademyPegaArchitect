@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevOps in Pega Platform</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">DevOps in Pega Platform</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="59.DevOps-in-Pega-Platform.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Unit tests</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 配置错误的代价</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 单元测试：测最小的单位 Rule</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 隔离错误</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 四种断言</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 哪些测试值得自动化</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 为覆盖而建、为维护而建</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. Creating unit test Cases</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 这一节为什么要看</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ★ 给 Rule 建测试 Case</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 给 Process / Case Type 录制测试 Case</a></li>
+    <li class="lvl2"><a href="#t2-q">2.4 自测</a></li>
+    <li><a href="#t3">3. Test coverage</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 测试金字塔</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 Test coverage 工具</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 ★ 用户级报告 vs 应用级报告</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 ★ 角色和权限要求</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">4. 术语表与易混点</a></li>
+    <li><a href="#quiz">5. 模块综合测验</a></li>
+    <li><a href="#next">6. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>DevOps in Pega Platform</h1>
+  <div class="cn">Pega 平台里的 DevOps：单元测试与测试覆盖率 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">约 40 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">DevOps</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="57.Application-development-management.html#t3-3">57 的 3.3</a> 说 CI 的第一条最佳实践是"先测、常测，测试不过就停管道"。这个模块讲 Pega 里"测"具体怎么做：最小的测试单位是<b>一条 Rule</b>，把一次手动运行转成可重复的<b>测试 Case（PegaUnit）</b>，用<b>断言（assertion）</b>写清期望结果；再用 <b>Test coverage 工具</b>量一量"应用里有多少 Rule 被测试覆盖到了"。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说出单元测试在应用开发中的作用。</li>
+    <li>说出配置单元测试的最佳实践。</li>
+    <li>用单元测试测试 Rule。</li>
+    <li>录制一个单元测试用于自动化测试。</li>
+    <li>运行 Test Coverage 工具，衡量有多少 Rule 被测试覆盖。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/devops-pega-platform/v4/in/96211" target="_blank">Module: DevOps in Pega Platform (v4)</a></td><td>—</td></tr>
+    <tr><td>1. Unit tests</td><td><a href="https://academy.pega.com/topic/unit-tests/v6/in/96211/73771" target="_blank">Topic: Unit tests (v6)</a></td><td>15 min</td></tr>
+    <tr><td>2. Creating unit test Cases</td><td><a href="https://academy.pega.com/topic/creating-unit-test-cases/v7/in/96211/73771" target="_blank">Topic: Creating unit test Cases (v7)</a></td><td>5 min</td></tr>
+    <tr><td>3. Test coverage</td><td><a href="https://academy.pega.com/topic/test-coverage/v4/in/96211/73771" target="_blank">Topic: Test coverage (v4)</a></td><td>15 min</td></tr>
+    <tr><td>5. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>从"一次手动运行"到"一份覆盖率报告"是一条线：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 运行一条 Rule</div><div class="who">Topic 1</div><ul><li>给定输入，看输出</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② 转成测试 Case</div><div class="who">Topic 2</div><ul><li>加断言：值、结果数、运行时间、页面</li><li>存进测试 Ruleset</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 反复运行</div><div class="who">Topic 1 / 2</div><ul><li>每次合并、签入都跑</li><li>失败就停</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 量覆盖率</div><div class="who">Topic 3</div><ul><li>哪些 Rule 没被测到</li><li>用户级 / 应用级报告</li></ul></div>
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    原页面配图较少，正文已把概念讲全。按平台标准行为补写的只有两处，用紫色框标出：① 1.3 那张"Decision Tree 从 Data Page 读数据、Data Page 来自 Report Definition"的示意图；② 3.1 测试金字塔中间各层的名字（原页面只点名了底层的单元测试和顶层的端到端测试）。Topic 2 是原页面"转载自官方文档"的操作步骤，并明说<b>"不在配套 Challenge 里，但认证考试可能考"</b>，本页逐条写出，算原文依据。每个 Topic 末尾的 "Check your knowledge" 交互题抓不到，本页每节用 5 道自测题代替。
+  </div>
+  <div class="box">
+    <b>注意：模块页推荐的 Challenge 和路线表不一样</b>
+    模块页写的配套练习是 "Testing your application v4"，SA v8 路线的下一项是 <a href="60.Testing-Pega-Platform-applications.html">60 Challenge "Testing Pega Platform applications"</a>，以路线页链接为准。60 号正好把本模块三个 Topic 串起来做一遍：给 Data Page 建三个单元测试、加两个断言、开一次应用级覆盖会话。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Unit tests <span class="en">单元测试</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Unit testing individual Rules / Best practices to configure unit tests
+    <a href="https://academy.pega.com/topic/unit-tests/v6/in/96211/73771" target="_blank">原页面 ↗</a></div>
+
+  <p>先讲为什么要测，再讲测什么、怎么判断对错、哪些值得写成自动化测试。</p>
+
+  <h3 id="t1-1">1.1 配置错误的代价</h3>
+  <p>一条 Rule 配错了，会拖慢 Case 处理：最终用户可能要手动转派工作，或者 Case 要管理员来修。原页面的例子：</p>
+  <div class="flow">
+    <div class="st alt"><div class="name">本该去 Fulfillment</div><div class="who">路由 Rule 配错</div><ul><li>Case 被送到了 Accounting</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">会计手动转派</div><div class="who">浪费时间</div><ul><li>Fulfillment 部门闲着</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">客户等待</div><div class="who">结果</div><ul><li>Case 处理被延误</li></ul></div>
+  </div>
+  <p>要避免这种错误，开发者就得测试应用。<b>最基本的测试形式是对单条 Rule 做单元测试</b>。</p>
+  <div class="box tip">
+    <b>和 16 的衔接</b>
+    例子里配错的就是 <a href="16.Routing-Assignments-to-users.html">16 Routing Assignments to users</a> 讲的路由。路由 Rule 输入确定、输出确定（给定条件就该去某个 Work Queue），正好是 1.5 说的"结果可预测"的高优先级测试对象。
+  </div>
+
+  <h3 id="t1-2">1.2 单元测试：测最小的单位 Rule</h3>
+  <ul>
+    <li>单元测试测的是<b>最小的功能单位</b>。在 Pega 应用里，<b>最小单位就是一条 Rule</b>。</li>
+    <li>目的：确认应用的每个元素（比如一张 Decision Table、一个 Report Definition）都按预期工作。</li>
+    <li>好处：降低"一条 Rule 的配置错误传染到其他 Rule"的风险；支持<b>持续交付</b>（每一小块功能都有质量把关）。</li>
+    <li>单独测试 Rule，结果仍然反映真实运行时的行为，因为测试时 <b>Rule Resolution</b> 照常生效，选中的是该用的那个版本。</li>
+    <li>一次测试运行可以<b>保存成可重复使用的测试 Case</b>，写好期望结果，应用不断演进时反复验证，降低回归风险。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 隔离错误</h3>
+  <p>原页面的例子：一个 Decision Tree 判断某个属性，这个属性从 Data Page 读出来，Data Page 的数据又来自 Report Definition。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Report Definition</div><div class="who">查数据库</div><ul><li>可以单独测</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Data Page</div><div class="who">装数据</div><ul><li>可以单独测：数据对不对</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Decision Tree</div><div class="who">做判断</div><ul><li>可以单独测：判断对不对</li></ul></div>
+  </div>
+  <p>如果 Decision Tree 返回错误结果，但 Data Page 里的数据是对的，就能把错误<b>锁定在 Decision Tree</b>。每一层都有单元测试，出错时一眼就知道是哪一层。</p>
+  <div class="box extra">
+    <b>补充一：原页面的示意图</b>
+    原图画的是上面这三层的依赖关系，图片抓不到，按正文那句话画出。<a href="33.Using-Decision-tables-and-Decision-trees.html#t1-3">33 的 1.3</a> 建的决策树、<a href="48.Accessing-sourced-data-in-a-Case.html#t1-2">48 的 1.2</a> 讲的 Data Page 取数过程，就是这种结构的实例。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 四种断言</h3>
+  <p>测试 Case 靠<b>断言（assertion）</b>写清期望：输出值、决策结果、性能或数据状态。原页面的四个例子：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">断言类型</th><th style="width:44%">测什么、需要填什么</th><th>例子</th></tr>
+    <tr><td><b>Property</b></td><td>指定属性的值。需要：属性所在的 page、比较运算、比较值。</td><td>pxUrgencyWork 等于 10</td></tr>
+    <tr><td><b>Decision result</b></td><td>Decision Rule 返回的值。需要：Decision Rule 用到的每个输入属性的值。</td><td>Referred by employee 为 false 时，返回 RecruitingWB</td></tr>
+    <tr><td><b>Expected run time</b></td><td>Rule 能否在允许时间内跑完。需要：比较运算、允许的秒数。</td><td>运行时间 ≤ 3 秒</td></tr>
+    <tr><td><b>Page</b></td><td>内存里有没有某个 page。需要：page 名、比较运算。</td><td>D_CoursesList 这个 page 没有错误</td></tr>
+  </table>
+  </div>
+  <p>60 号抓到的文档还有一种 <b>Result count</b>（结果数）断言：比较 page list 等列表里的条数，Data Page 一般数 <code>.pxResults</code>。60 号就要用 Expected run time 和 Result count 两种。</p>
+
+  <h3 id="t1-5">1.5 ★ 哪些测试值得自动化</h3>
+  <p>自动化单元测试给出可操作的结果，运行和维护它们花的时间比手动测试少。测试开发应该<b>和 Rule 的开发同时进行</b>。Rule 返回了期望结果时，按下表考虑要不要写成自动化测试：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:50%">高优先级（值得自动化）</th><th>低优先级（不太值得）</th></tr>
+    <tr><td>结果可预测的测试</td><td>经常变动、测试 Case 要跟着改的测试</td></tr>
+    <tr><td>需要频繁运行的测试</td><td>手动测很容易的测试</td></tr>
+    <tr><td>能减少复杂逻辑手动测试工作量的测试</td><td>太复杂、难以自动化的测试</td></tr>
+    <tr><td>涉及在应用中广泛使用的 Rule 的测试</td><td>涉及数据库数据持久化的测试</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原页面的 Tip：至少在<b>每次合并和签入</b>时运行测试，最好更频繁、定期地跑。这和 <a href="57.Application-development-management.html#t3-3">57 的 3.3</a> 的 CI 最佳实践是同一句话。</p>
+
+  <h3 id="t1-6">1.6 为覆盖而建、为维护而建</h3>
+  <div class="two">
+    <div class="card"><h4>Build for coverage（为覆盖而建）</h4><p>覆盖所有<b>正向和反向</b>场景；尽量覆盖 Rule 的不同执行路径和输入输出组合；但每个测试 Case 的逻辑要<b>短而清楚</b>。小测试能很快定位哪里坏了，也好设计、好维护。</p></div>
+    <div class="card"><h4>Build for maintenance（为维护而建）</h4><p>任何人都能读懂：名字和描述说明用途，每一步加注释。测试数据<b>模块化</b>，不要为整个应用造一大坨复杂数据；这样小改动不必重配全部测试数据。</p></div>
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 在 Pega 应用里，单元测试的"单元"指什么？</summary>
+    <div class="ans">一条 <b>Rule</b>，它是 Pega 应用里最小的功能单位。</div></details>
+  <details class="quiz"><summary>Q2. Decision Tree 返回了错误结果，但它读取的 Data Page 数据是对的。说明什么？</summary>
+    <div class="ans">错误在 <b>Decision Tree</b> 本身。分层做单元测试能把错误<b>隔离</b>到具体那一层。</div></details>
+  <details class="quiz"><summary>Q3. 想确认一个 Data Page 能在 2 秒内加载完，用哪种断言？</summary>
+    <div class="ans"><b>Expected run time</b>（填比较运算和允许的秒数）。</div></details>
+  <details class="quiz"><summary>Q4. 下面哪个最不值得写成自动化单元测试：路由规则、每周都改的表单规则、全应用都在用的计算规则？</summary>
+    <div class="ans"><b>每周都改的表单规则</b>。经常变动、测试 Case 要跟着维护的测试属于低优先级。</div></details>
+  <details class="quiz"><summary>Q5. 测试最少应该在什么时候跑？</summary>
+    <div class="ans">至少在<b>每次合并和签入</b>时跑，最好更频繁、定期地跑。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Creating unit test Cases <span class="en">创建单元测试 Case</span></h2>
+  <div class="meta">对应 Topic 2 · 约 5 分钟 · 原页面小节：Creating unit test Cases for Rules / Creating unit test Cases for Processes and Case Types · 原页面形式：转载自官方文档的 2 段操作步骤
+    <a href="https://academy.pega.com/topic/creating-unit-test-cases/v7/in/96211/73771" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 这一节为什么要看</h3>
+  <p>原页面开头声明：这里的步骤<b>不在本模块的配套 Challenge 里，但认证考试可能考</b>。两段内容都"引用自 Pega 官方文档"。考试爱考的是几个细节：测试 Case 的标识符一保存就不能改、Disable 勾选框的作用、8.5 起录制 Process 测试的限制。</p>
+
+  <h3 id="t2-2">2.2 ★ 给 Rule 建测试 Case</h3>
+  <p>大多数 Rule 都可以这样做：<b>先单元测试一次 Rule，再把这次测试运行转成测试 Case</b>，配置 Case 细节，用断言（也叫测试条件）定义期望结果。测试 Case 运行时，实际结果和断言比对，不满足就<b>失败</b>。</p>
+  <ol>
+    <li>前提：单元测试一条 Rule，并把测试运行<b>转成测试 Case</b>。</li>
+    <li>可选：要换测试用的 Rule 或类，在 <b>Definition</b> 标签右上角点<b>齿轮</b>图标选择，再 Submit。（测试的是 strategy Rule 时还会显示 componentName 和 pzRandomSeed 两个参数，改了它们测试就得不到期望结果。）</li>
+    <li>可选：不想让它在测试套件里或通过 REST 服务运行，在 Definition 标签勾 <b>Disable</b>。之后只有手动点 <b>Actions › Run</b> 才会跑。</li>
+    <li>在 <b>Expected results</b> 区加断言，定义期望结果。</li>
+    <li>在 <b>Setup &amp; Cleanup</b> 标签配置运行前后要执行的动作、要准备的对象和 Clipboard page；运行后可用 Data Transform 或 Activity 清理 Clipboard。</li>
+    <li>点 <b>Save</b>。</li>
+    <li>在 <b>Details</b> 对话框填一个标签（label）。<b>测试 Case 的标识符根据标签生成，保存后不能修改</b>。</li>
+  </ol>
+
+  <h3 id="t2-3">2.3 给 Process / Case Type 录制测试 Case</h3>
+  <p>Process 和 Case Type 不是"给输入、看输出"那么简单，而是一步步走。所以做法是<b>录制</b>：运行 Process 或 Case Type，在 Assignment 和 Decision 处输入数据，系统把你输入的数据记进一个 <b>Data Transform</b>，保存测试表单后这个 Data Transform 就建好了。</p>
+  <div class="box">
+    <b>注意：8.5 起的限制</b>
+    从 Pega Platform 8.5 起，<b>新建的 Case Type</b> 里，含 <b>Create Stage</b> 的 Process 不能再运行和录制测试 Case。从 8.5 以下迁移过来的应用，可以把 Process 放进迁移来的 Case Type 的任意 Stage 再测试。
+  </div>
+  <ol>
+    <li>前提：修改 <b>pxCapturePropertyIgnore</b> Data Transform，把 work 类里不想录进测试的属性排除掉。</li>
+    <li>打开要录制的 flow 或 Case Type。</li>
+    <li>工具栏点 <b>Actions › Record test Case</b>，系统开始运行。</li>
+    <li>一步步输入数据。</li>
+    <li>右下角点 <b>Create test Case</b> 保存录制。</li>
+    <li>点 Save，填标签，Submit。</li>
+    <li>之后同 2.2：可选换 Rule / 类、可选 Disable、在 Expected results 加断言、配 Setup &amp; Cleanup、Save。</li>
+  </ol>
+  <p>结果：保存后会生成并关联一个记录了你输入的 <b>Data Transform</b>，改它就能改测试输入；Edit test Case 表单还会显示 flow 或 Case Type 的路径。</p>
+  <div class="box tip">
+    <b>和 45 / 46 的衔接</b>
+    录制测试把你的输入存成 Data Transform，又是 Data Transform 的一种用法：<a href="45.Application-data-manipulation.html#t1-1">45 的 1.1</a> 说 Data Transform 能"设值、复制、转换"，这里它就是一份"测试输入的剧本"。
+  </div>
+
+  <h3 id="t2-q">2.4 自测</h3>
+  <details class="quiz"><summary>Q1. 给一条 Rule 建测试 Case 的前提步骤是什么？</summary>
+    <div class="ans">先<b>单元测试一次 Rule</b>，再把这次测试运行<b>转成测试 Case</b>。</div></details>
+  <details class="quiz"><summary>Q2. 勾了 Definition 标签的 Disable 后，测试 Case 什么时候还会运行？</summary>
+    <div class="ans">只有手动点 <b>Actions › Run</b> 时。它不会在测试套件里或通过 REST 服务运行。</div></details>
+  <details class="quiz"><summary>Q3. 测试 Case 保存后，能改它的标识符吗？</summary>
+    <div class="ans"><b>不能</b>。标识符根据保存时填的标签生成，保存后不可修改。</div></details>
+  <details class="quiz"><summary>Q4. 录制 Process 测试 Case 后，你在表单里输入的数据存在哪里？</summary>
+    <div class="ans">存在系统自动生成并关联的一个 <b>Data Transform</b> 里，改它就能改测试输入。</div></details>
+  <details class="quiz"><summary>Q5. 在 '25 新建的 Case Type 里，为什么不能录制 Create Stage 里那个 Process 的测试？</summary>
+    <div class="ans">从 <b>8.5</b> 起，新 Case Type 中含 <b>Create Stage</b> 的 Process 不能再运行和录制测试 Case。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Test coverage <span class="en">测试覆盖率</span></h2>
+  <div class="meta">对应 Topic 3 · 约 15 分钟 · 原页面小节：The Test coverage tool / User role requirements
+    <a href="https://academy.pega.com/topic/test-coverage/v4/in/96211/73771" target="_blank">原页面 ↗</a></div>
+
+  <p>测试写了不少，到底测到了多少？这一节的工具回答这个问题。</p>
+
+  <h3 id="t3-1">3.1 测试金字塔</h3>
+  <p>业界的测试自动化最佳实践常画成一座<b>理想测试金字塔（Ideal Test Pyramid）</b>：</p>
+  <div class="hier">
+    <div class="lvl top"><div class="t">顶层：端到端测试（end-to-end）</div><div class="d">最贵、最难维护、最慢 → 数量应该<b>最少</b></div></div>
+    <div class="lvl stage"><div class="t">中间层</div><div class="d">成本和数量介于两者之间</div></div>
+    <div class="lvl process"><div class="t">底层：单元测试（unit testing）</div><div class="d">最便宜、最好维护、最快 → 数量通常<b>最多</b></div></div>
+  </div>
+  <p>越往上，总成本越高。Pega 的内置工具帮开发者确保测试套件<b>覆盖应用里尽可能多的 Rule</b>，不论 Rule 是什么类型。</p>
+  <div class="box extra">
+    <b>补充二：金字塔中间层</b>
+    原页面配图画了整座金字塔，正文只点名了底层（单元测试）和顶层（端到端测试）。业界通常把中间层画成集成测试 / API（服务层）测试，有的再分出 UI 测试；<a href="57.Application-development-management.html#t3-4">57 的 3.4</a> 说"通过界面和服务层建回归测试"，对应的就是中上层。以 Academy 原图为准。
+  </div>
+
+  <h3 id="t3-2">3.2 Test coverage 工具</h3>
+  <ul>
+    <li><b>Test coverage 工具</b>统计应用的各个测试套件覆盖了多少 Rule。</li>
+    <li><b>未覆盖的 Rule（uncovered Rule）</b>：没有被任何 Pega 测试测到的 Rule。</li>
+    <li>工具生成一份 <b>Test Coverage Report</b>，列出有多少、哪些 Rule 被覆盖 / 没被覆盖。用它分析覆盖率的变化，确认哪些 Rule 还需要测试。</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">60 号抓到的文档给了入口：Dev Studio 表头 <b>Configure › Application › Quality › Test Coverage</b>，页面上分 <b>User level</b> 和 <b>Application level</b> 两种。</p>
+
+  <h3 id="t3-3">3.3 ★ 用户级报告 vs 应用级报告</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%"></th><th style="width:40%">User-level（用户级）</th><th>Application-level（应用级）</th></tr>
+    <tr><td>统计什么</td><td colspan="2">当前包含的应用里，哪些<b>可执行 Rule</b> 被测试覆盖、哪些没有（两者相同）</td></tr>
+    <tr><td>数据来自谁</td><td><b>你一个人</b>跑的测试</td><td><b>多个用户</b>跑的测试</td></tr>
+    <tr><td>结果在哪看</td><td><b>Coverage history</b> 区</td><td><b>Application Quality Dashboard</b>（Dev Studio）</td></tr>
+    <tr><td>合并</td><td>—</td><td>每个用户的测试单独成一份报告；可以把多份应用级报告<b>合并成一份</b>汇总报告</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-4">3.4 ★ 角色和权限要求</h3>
+  <p>覆盖率会话和具体用户绑定，所以开始前要满足这些要求：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:44%">要做的事</th><th>需要</th></tr>
+    <tr><td>运行测试套件</td><td><b>SysAdm4</b> 角色</td></tr>
+    <tr><td>为覆盖率贡献数据（你跑的测试被计入）</td><td><b>SysAdm4</b> 或 <b>User4</b> 角色。没有这两个角色的人跑测试，<b>不计入</b>覆盖率</td></tr>
+    <tr><td>发起应用级覆盖会话</td><td><b>pzStartOrStopMasterAppRuleCoverage</b> 权限（privilege）</td></tr>
+  </table>
+  </div>
+  <p>应用级会话运行期间，多个有 SysAdm4 或 User4 角色的用户都可以跑测试，为同一份报告贡献数据。</p>
+  <div class="box tip">
+    <b>和 52 的衔接</b>
+    SysAdm4、User4 是 Access Role，pzStartOrStopMasterAppRuleCoverage 是 privilege：都是 <a href="52.Managing-application-access.html#t1-4">52 的 1.4</a> 讲的 RBAC。"谁能开覆盖会话"和"谁能打开 New Vendor Case"用的是同一套机制。
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. 测试金字塔里，哪一层的测试数量应该最多？为什么？</summary>
+    <div class="ans"><b>底层的单元测试</b>。它最便宜、最好维护、跑得最快。</div></details>
+  <details class="quiz"><summary>Q2. 什么是 uncovered Rule？</summary>
+    <div class="ans">没有被任何 Pega 测试测到的 Rule。</div></details>
+  <details class="quiz"><summary>Q3. 想汇总整个团队一周的测试覆盖情况，用哪种报告？结果在哪看？</summary>
+    <div class="ans"><b>应用级（Application-level）</b>报告，结果在 Dev Studio 的 <b>Application Quality Dashboard</b>。</div></details>
+  <details class="quiz"><summary>Q4. 一位业务测试人员只有普通的 User 角色，他跑的测试会计入覆盖率吗？</summary>
+    <div class="ans"><b>不会</b>。只有 <b>SysAdm4</b> 或 <b>User4</b> 角色的用户跑的测试才计入。</div></details>
+  <details class="quiz"><summary>Q5. 发起应用级覆盖会话需要什么？</summary>
+    <div class="ans"><b>pzStartOrStopMasterAppRuleCoverage</b> 权限。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>4. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Unit testing</td><td>单元测试</td><td>测试最小功能单位；在 Pega 里是一条 Rule。</td></tr>
+    <tr><td>Test case (PegaUnit)</td><td>测试 Case</td><td>保存下来、可重复运行的测试，含期望结果。</td></tr>
+    <tr><td>Assertion</td><td>断言 / 测试条件</td><td>期望结果：Property、Decision result、Expected run time、Page、Result count……</td></tr>
+    <tr><td>Expected results</td><td>期望结果区</td><td>测试 Case 的 Definition 标签上加断言的地方。</td></tr>
+    <tr><td>Setup &amp; Cleanup</td><td>准备与清理</td><td>测试前后要执行的动作、要准备的 page。</td></tr>
+    <tr><td>Disable</td><td>停用</td><td>勾上后不随测试套件 / REST 运行，只能手动 Actions › Run。</td></tr>
+    <tr><td>Record test Case</td><td>录制测试 Case</td><td>Process / Case Type 的测试方式，输入存进 Data Transform。</td></tr>
+    <tr><td>pxCapturePropertyIgnore</td><td>—</td><td>排除不录制属性的 Data Transform。</td></tr>
+    <tr><td>Ideal Test Pyramid</td><td>理想测试金字塔</td><td>底层单元测试最多最便宜，顶层端到端最少最贵。</td></tr>
+    <tr><td>Test coverage / Uncovered Rule</td><td>测试覆盖率 / 未覆盖 Rule</td><td>多少 Rule 被测到；没被任何测试测到的 Rule。</td></tr>
+    <tr><td>User-level / Application-level report</td><td>用户级 / 应用级报告</td><td>一人的数据（Coverage history）/ 多人的数据（Application Quality Dashboard）。</td></tr>
+    <tr><td>SysAdm4 / User4</td><td>—</td><td>跑测试套件要 SysAdm4；贡献覆盖数据要两者之一。</td></tr>
+    <tr><td>pzStartOrStopMasterAppRuleCoverage</td><td>—</td><td>发起应用级覆盖会话的权限。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>单元测试 vs 测试 Case</h4><p>单元测试是<b>一次运行</b>（给输入、看输出）；测试 Case 是把这次运行<b>保存下来、加上断言</b>，以后可以反复自动跑。</p></div>
+    <div class="card"><h4>给 Rule 建 vs 给 Process 录</h4><p>Rule：运行一次 → 转成测试 Case。Process / Case Type：<b>Actions › Record test Case</b>，一步步走，输入存进 Data Transform。</p></div>
+    <div class="card"><h4>用户级 vs 应用级覆盖</h4><p>用户级只算<b>你自己</b>的测试，看 Coverage history；应用级汇总<b>多人</b>，看 Application Quality Dashboard，发起要专门权限。</p></div>
+    <div class="card"><h4>SysAdm4 vs User4</h4><p>两者都能<b>贡献</b>覆盖数据；只有 SysAdm4 能<b>运行测试套件</b>。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面用一个"保险报价"应用串起全部知识点。</p>
+  <details class="quiz"><summary>1. 报价应用里，费率 Decision Table 算错了，但它读取的客户 Data Page 数据正确。单元测试帮你得出什么结论？</summary>
+    <div class="ans">错误被<b>隔离</b>在 Decision Table 本身。最小测试单位是一条 Rule，分层测试能定位到出错的那一层。</div></details>
+  <details class="quiz"><summary>2. 要确认费率表对"年龄 30、无事故"返回 Tier A，用哪种断言？</summary>
+    <div class="ans"><b>Decision result</b>：填好 Decision Rule 需要的每个输入值，断言返回 Tier A。</div></details>
+  <details class="quiz"><summary>3. 客户列表 Data Page 至少要返回一条记录，并且 1 秒内加载完。加哪两个断言？</summary>
+    <div class="ans"><b>Result count</b>（<code>.pxResults</code> 大于 0）和 <b>Expected run time</b>（≤ 1 秒）。</div></details>
+  <details class="quiz"><summary>4. 一个测试 Case 暂时不想让它进夜间测试套件，但想保留以后手动跑。怎么做？</summary>
+    <div class="ans">在 Definition 标签勾 <b>Disable</b>。之后只有 <b>Actions › Run</b> 手动运行。</div></details>
+  <details class="quiz"><summary>5. 想给"提交报价"这个 Process 录一个测试，但它在 '25 新建 Case Type 的 Create Stage 里，录不了。为什么？</summary>
+    <div class="ans">8.5 起，新 Case Type 里含 <b>Create Stage</b> 的 Process 不能运行和录制测试 Case。</div></details>
+  <details class="quiz"><summary>6. 项目经理要一份"整个团队本周测试覆盖了多少 Rule"的报告。需要谁、做什么？</summary>
+    <div class="ans">由有 <b>pzStartOrStopMasterAppRuleCoverage</b> 权限的人发起<b>应用级</b>覆盖会话；团队里有 <b>SysAdm4 / User4</b> 角色的人在会话期间跑测试；结束后在 <b>Application Quality Dashboard</b> 看结果，必要时合并多份报告。</div></details>
+  <details class="quiz"><summary>7. 团队打算给每个界面都写端到端自动化测试，单元测试只写几个。这符合测试金字塔吗？</summary>
+    <div class="ans">不符合。金字塔要求<b>单元测试最多</b>（最便宜、最快），<b>端到端最少</b>（最贵、最慢、最难维护）。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>完成 Challenge：<a href="60.Testing-Pega-Platform-applications.html">60. Testing Pega Platform applications</a></b>（1 Task，30 min）。给 D_VehicleinformationList 建三个单元测试（1.4 的 Expected run time + Result count），再开一次应用级覆盖会话（3.3 / 3.4）。</li>
+    <li><b>模块页推荐的 Challenge</b>："Testing your application v4"，以路线页链接为准（见概览黄框）。</li>
+    <li><b>路线上的上一项</b>：<a href="58.Tracking-application-development.html">58. Challenge "Tracking application development"</a>。</li>
+    <li><b>路线上的下一项（60 之后）</b>：<a href="61.Debugging-application-errors.html">61. Module "Debugging application errors"</a>：测试发现了问题，接下来用 Tracer 找原因。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="57.Application-development-management.html#t3-3">57 的 3.3 / 3.4</a>（CI / CD 最佳实践：先测常测、回归测试）、
+      <a href="48.Accessing-sourced-data-in-a-Case.html#t2-3">48 的 2.3</a>（Data Page 参数，60 号测的就是带参数的 Data Page）、
+      <a href="33.Using-Decision-tables-and-Decision-trees.html#t1-3">33 的 1.3</a>（Decision Tree，Decision result 断言的对象）、
+      <a href="52.Managing-application-access.html#t1-4">52 的 1.4</a>（Access Role 与 privilege）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面写出四种断言各要填什么，再写出覆盖率的三条权限要求。然后做 60：那一题把"运行 Rule → 转测试 Case → 加断言 → 开覆盖会话 → 跑测试 → 看报告"完整走一遍。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「DevOps in Pega Platform」模块 (v4) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

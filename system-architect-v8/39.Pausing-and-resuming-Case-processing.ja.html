@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pausing and resuming Case processing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Pausing and resuming Case processing</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="39.Pausing-and-resuming-Case-processing.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Case workflow dependency</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ一時停止するのか：依存関係</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 2 種類の Wait type</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Case Dependency の詳しい説明</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Timer の詳しい説明</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Wait Step vs ユーザーがアサインメントを終えるのを待つ</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Pausing and resuming Case processing</h1>
+  <div class="cn">ケースの処理を一時停止して再開する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p><a href="38.Creating-a-child-Case.ja.html#t1-1">38 モジュールの 1.1</a> には「親ケースは子ケースがすべて解決されるのを待ってはじめて自分が解決される」という宿題が残っていましたが、この「待つ」をどう実現するかは扱いませんでした。このモジュールがその答えを明かします：<b>Wait Step</b>。使い道はそれだけではありません。子ケースを待つほかに、ただ「しばらく待つ」ことや「ある時点まで待つ」こともできます。2 種類の「待つ」はそれぞれ <b>Case Dependency</b> と <b>Timer</b> と呼ばれ、このモジュールの 2 本の柱です。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>ケース管理での依存関係の働きを説明できる。</li>
+    <li>2 種類の Wait Step を見分けられる。</li>
+    <li>処理の途中でケースどうしの関係と依存を守らせられる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/pausing-and-resuming-case-processing/v7/in/96211" target="_blank">Module: Pausing and resuming Case processing (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Case workflow dependency</td><td><a href="https://academy.pega.com/topic/case-workflow-dependency/v6/in/96211/67076" target="_blank">Topic: Case workflow dependency (v6)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Case workflow dependency / Wait types / Wait Step versus user action</span></td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える</h3>
+  <p>原ページの例：顧客が<b>ファンドの購入</b>の注文を出すと、処理のフローは<b>その日の取引の終わりまで一時停止し</b>、取引が終わってからファンドの基準価額を計算できるようになって、処理を続けます。これが典型的な <b>Timer</b> の種類の Wait Step です。</p>
+  <div class="flow">
+    <div class="st"><div class="name">Submit purchase order</div><div class="who">Assignment · 顧客が購入を申し込む</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Wait Step</div><div class="who">Timer · Reference date/time = その日の取引の終わりの時刻</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">Calculate fund value</div><div class="who">Automation · 取引の終わった後に基準価額を計算する</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">Confirm purchase</div><div class="who">処理を続ける</div></div>
+  </div>
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページは図 1 枚で上のファンドの購入のライフサイクルを示していますが、インタラクティブな内容（図の細部）と、2 つの「縦線をドラッグして設定項目を見る」スライドの比較の図は取得できません。紫の「補足」の枠は Pega Platform '25 の標準的な動きに沿って補ったもので、このページには 2 か所あります：補足 1（1.3）Case Dependency の設定項目。補足 2（1.4）Timer の設定項目。1 つのオンラインの小テスト（Check your knowledge）は、このページの確認テストで置き換えています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Case workflow dependency <span class="en">ケースのワークフローの依存</span></h2>
+  <p class="meta">Topic: Case workflow dependency に対応（10 min）</p>
+
+  <h3 id="t1-1">1.1 なぜ一時停止するのか：依存関係</h3>
+  <p>業務の手順の中には、もともと<b>すぐには先へ進めず</b>、ある条件が成り立つのを待たなければ続けられないものがあります。ファンドの購入はよい例です：顧客が注文した後、ファンドの約定の基準価額は<b>その日の取引が終わる</b>まで計算できず、それまでに処理を続けても意味がありません。Pega Platform は <b>Wait Step</b> で、こうした「待たなければならない」依存関係を<b>フローにはっきり描き込みます</b>：ケースはこのステップに着くと<b>自分から一時停止し</b>、あなたが定めた条件を満たしてはじめて自動で処理を<b>再開</b>します。</p>
+  <div class="box tip">
+    <b>29 モジュールとのつながり</b>
+    <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 モジュールの 1.3</a> の「データを動かす / 待つ」グループで、<b>Wait</b> というシェイプをすでに挙げました。例文は「48 時間の考え直しの期間を待つ。子ケースがすべて終わるのを待ってから続ける」で、この 2 つの文がちょうど、このモジュールでこれから扱う Timer と Case Dependency の 2 種類に当たります。
+  </div>
+
+  <h3 id="t1-2">1.2 2 種類の Wait type</h3>
+  <p>Wait Step は 2 つの種類（<b>Wait type</b>）に設定でき、一時停止の条件のよりどころがまったく違います：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Wait type</th><th style="width:38%">一時停止の条件</th><th>典型的な場面</th></tr>
+    <tr><td><b>Case Dependency</b></td><td><b>子ケース</b>が指定した状態に着くのを待つ</td><td>親ケースが Vehicle Damage、Body Injury の 2 つの子ケース（<a href="38.Creating-a-child-Case.ja.html">38 モジュール</a>の例）がどちらも解決されるのを待つ</td></tr>
+    <tr><td><b>Timer</b></td><td>決まった<b>長さ</b>を待つ、またはある<b>基準の時点</b>まで待つ</td><td>ユーザーに事故の写真を上げるための 24 時間を与える。その日の取引の終わりまで待つ</td></tr>
+  </table>
+  </div>
+  <p>2 つの種類からどちらか 1 つを選び、同じ Wait Step のプロパティのパネルで設定します。種類を切り替えると、開く設定項目が違うだけです。</p>
+
+  <h3 id="t1-3">1.3 Case Dependency の詳しい説明</h3>
+  <p><b>Case Dependency</b> というこの Wait type は、<b>子ケースの依存関係が解ける</b>まで<b>親ケース</b>の処理を一時停止させます。やり方は、<b>親ケース</b>のライフサイクルに Wait Step を 1 つ加えることです。親ケースがこのステップに着くと一時停止し、<b>すべての子ケース</b>、または<b>ある種類の子ケースのうちのどれか 1 つ</b>が、あなたが定めた状態に着くまで待ちます。この状態は標準の状態（例えば <code>Pending-Approval</code>）でも、アプリケーションでカスタマイズした状態でもかまいません。<b>To be resolved</b> をそのまま選ぶこともでき、ケースの状態が <b>Resolved で始まって</b>いれば解決とみなします（例えば <code>Resolved-Completed</code>、<code>Resolved-Duplicate</code> はどちらも含まれる）。</p>
+  <div class="box extra">
+    <b>補足 1：Case Dependency の設定項目</b>
+    原ページは「縦線をドラッグして比べる」インタラクティブな図で設定のパネルを示しており、そのときは標準的な動きに沿って 4 種類の項目に戻しました：誰を待つか（All / Any + ケースタイプ）、どの状態まで待つか、ステップの後の変化だけを見るか、ユーザーが待つのを取り消せるか。4 種類とも合っていましたが、名前は推測でした。公式ドキュメントでの本当の名前は下の枠を参照してください。
+  </div>
+  <div class="box">
+    <b>2026-09-22 公式ドキュメントにより訂正：Case Dependency のパネルの各項目の本当の名前</b>
+    <b>Pausing and resuming Processes in Cases</b>（40 番の Challenge の Journey map のドキュメント）を取得して確かめました：<b>Wait type</b> のドロップダウンで Case Dependency を選びます。次に、<b>Wait for all child Cases to be resolved</b>（すべての種類の子ケースをすべて待つ）に印を入れるか、2 つの <b>Wait for</b> のドロップダウンで <b>Any / All</b> とあるケースタイプを選び、さらに <b>To be resolved</b>（状態が Resolved- で始まればよい）か <b>To reach status</b>（状態を 1 つ指定する）をラジオボタンで選びます。任意で <b>Consider status after wait begins</b>（原文の「ステップの後の変化だけを見る」）に印を入れられます。子のケースタイプに親がいくつもあるときだけ、<b>Scope</b> のドロップダウンと <b>Evaluate wait dependency only on the current Case</b> が出ます。<b>Users can choose to continue Process</b>（原文の「ユーザーが待つのを取り消せる」）は既定で印が入っています。また、下の黄色の枠でいう「子ケースがなければ Wait を飛ばす」は既定の動きで、ドキュメントによれば、Process Modeler の Wait のシェイプのプロパティで <b>Evaluate wait conditions, even if no child Cases are created</b> に印を入れれば変えられます。実際の操作は <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-6">40 の 1.6</a> を参照してください。
+  </div>
+  <div class="box">
+    <b>公式ドキュメントの大事な注意：順番を間違えてはいけない</b>
+    Wait Step が依存を本当に「待てる」ための前提は、親子の<b>階層関係がすでにあること</b>です。つまり、<b>子ケースは Wait Step より前に作られていなければなりません</b>（<a href="38.Creating-a-child-Case.ja.html#t1-3">38 モジュールの 1.3</a> の Create Case Step で）。<b>Wait Step に着いたときに子ケースがまだなければ、フローはこの Wait Step をそのまま飛ばします</b>。待つ相手の依存がないからです。そのため、ライフサイクルは必ず<b>先に Create Case、後に Wait</b> でなければならず、順番を逆にすると「待つ」という動作はそもそも起きません。
+  </div>
+  <p>さらに細かい点が 2 つあります：<b>ケースが Wait Step に着いた後で起きた状態の変化だけを考える</b>ように設定できます（子ケースが、親ケースが Wait Step に着く<b>前</b>にすでに目標の状態になっていた場合、それも数に入れるかどうかは、この設定で決まる）。また、<b>ユーザーが待つ条件を手で取り消し</b>、処理を早めに続けられるようにもできます。</p>
+
+  <h3 id="t1-4">1.4 Timer の詳しい説明</h3>
+  <p><b>Timer</b> というこの Wait type は、ケースを<b>設定した日付/時間の間隔が終わるまで</b>、または<b>ある基準の日付/時刻に着くまで</b>一時停止させます。設定の仕方は 2 つです：</p>
+  <ul>
+    <li><b>決まった間隔</b>：どれだけ一時停止するか（時間、分など）をそのまま指定する。例えば「ユーザーに事故の写真を上げるための 24 時間を与えるので、先にケースを一時停止して待つ」。</li>
+    <li><b>基準の時刻</b>：決まった長さを書かず、ケースの<b>日付の値を入れたプロパティ</b>を参照し、その日付/時刻が来たら再開する。ファンドの購入の例の「その日の取引の終わりの時刻」が、まさにこうした基準の時点です。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：Timer の設定項目</b>
+    同じく標準的な動きに沿って戻しました：パネルには選べる 2 つの分かれ道があり、決まった間隔と基準の時点です。どちらか 1 つを設定し、ほかの論理は同じです：時間が来れば Wait Step は終わり、ケースは処理を再開します。
+  </div>
+  <div class="box">
+    <b>2026-09-22 公式ドキュメントにより訂正：Timer の 2 つの分かれ道の本当の名前</b>
+    ドキュメント <b>Pausing and resuming Processes in Cases</b>：Wait type で Timer を選ぶと、2 つのボタンは <b>Set date/time interval</b>（月 / 日 / 時間 / 分などの整数を入れる）と <b>Reference date/time</b>（Date/Time のフィールドでプロパティを 1 つ選ぶか、Build an Expression で式を書く。将来の時刻でなければならない）です。もともと書いていた "Set date/time" には interval の一語が抜けていました。
+  </div>
+
+  <h3 id="t1-5">1.5 Wait Step vs ユーザーがアサインメントを終えるのを待つ</h3>
+  <p>原ページは、混同しやすい 1 点を特に強調しています：<b>Wait Step で自分からケースを一時停止させる</b>ことと、<b>ユーザーがあるアサインメントのステップを終えるのを待つために、ケースの処理が「自然に遅れる」</b>ことは、まったく違う 2 つのことです。</p>
+  <p>原ページの 2 つの「自然な遅れ」の例：経費精算のケースが<b>財務マネージャーの Approve/Reject のステップ</b>でまだ承認されずに止まっている（<a href="17.Designing-an-approval-Process.ja.html">17 モジュール</a>の場面）。自動車保険のケースが<b>ユーザーがまだ事故の写真を出していない Collect information のステップ</b>で止まっている（<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-3">05 モジュールの 1.3</a> のステップの種類）。この 2 つの場合、ケースはどちらも「進んでいません」が、理由は<b>具体的な人が具体的なアサインメントを終えるのを待っている</b>ことで、フロー図には Wait のシェイプなどありません。これはこのモジュールで扱う仕組みではありません。</p>
+  <div class="box">
+    <b>見分け方：「誰が待っていて、何を待っているのか」を問う</b>
+    アサインメントによる遅れは、<b>システムがある人を待っている</b>ことで、その人がフォームを埋め終えたり、承認をクリックしたりするのを待っています。Wait Step による一時停止は、<b>フローの設計者が自分から用意した</b>待つ箇所で、待っているのは<b>時間</b>か<b>別のケースの状態</b>で、「今誰かがやるべきことをまだやっていない」という話は出てきません。同じケースのライフサイクルの中に、2 種類の遅れが同時にあってもかまいません：まず Approve/Reject のステップでマネージャーの承認を待って止まり、承認された後で Wait Step に着いて取引の終わりを待つ、というように。</div>
+  <div class="box tip">
+    <b>19 / 20 モジュールとのつながり：Wait は SLA ではない</b>
+    <a href="19.Completing-work-on-time.ja.html">19</a>、<a href="20.Escalating-late-work.ja.html">20</a> の 2 つのモジュールで扱った SLA（goal / deadline / passed deadline）が解決するのは「<b>アサインメントの遅れが長すぎたらどう催促するか</b>」で、ケースを自分から一時停止させることはなく、緊急度を記録し、通知を送り、エスカレーションするだけです。Wait Step が解決するのはまったく逆の問題で、「<b>今こそケースを止め、条件を満たすまで続けないようにする</b>」ことです。フローの設計者がわざと用意した一時停止で、思いがけない遅れではありません。どちらも「時間」と関係がありますが、SLA は受け身の監視で、Wait は自分から止めるものです。
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Wait Step の働きは何ですか？ふつうの Automation Step と何が違いますか？</summary>
+    <div class="ans">Wait Step はケースを<b>一時停止</b>させ、定めた条件を満たしてはじめて処理を<b>再開</b>させます。ふつうの Automation Step（例えば Send email）は実行し終えるとすぐ続き、自分からフローを一時停止させることはありません。</div></details>
+  <details class="quiz"><summary>Q2. 2 種類の Wait type は、それぞれ何の条件をよりどころに一時停止しますか？</summary>
+    <div class="ans"><b>Case Dependency</b> は<b>子ケースが指定した状態に着いたかどうか</b>を、<b>Timer</b> は<b>決まった長さを使い切ったかどうか、またはある基準の時点に着いたかどうか</b>をよりどころにします。</div></details>
+  <details class="quiz"><summary>Q3. ある親ケースのライフサイクルで、Wait Step（Case Dependency）が Create Case Step の前に置かれています。何が起きますか？</summary>
+    <div class="ans">Wait Step に着いたとき、子ケースは<b>まだなく</b>、待つ相手の依存がないので、<b>フローはこの Wait Step をそのまま飛ばし</b>、親ケースは先へ処理を続けます。「子ケースを待つ」というねらいは効きません。</div></details>
+  <details class="quiz"><summary>Q4. 経費精算のケースが財務マネージャーの Approve/Reject のステップで承認されずに止まっています。これは Wait Step による一時停止ですか？</summary>
+    <div class="ans"><b>違います</b>。これはユーザーがアサインメントのステップ（人による承認）を終えるのを待っているもので、フロー図に Wait のシェイプはなく、「アサインメントによる遅れ」に当たり、自分から用意した Wait Step の一時停止ではありません。</div></details>
+  <details class="quiz"><summary>Q5. Case Dependency の "To be resolved" の選択肢は具体的にどういう意味ですか？</summary>
+    <div class="ans">子ケースがある<b>具体的な</b>状態に着くことを求めず、子ケースの状態が <b>Resolved で始まって</b>いれば（例えば Resolved-Completed、Resolved-Duplicate）、依存の条件を満たしたとみなします。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Wait Step</td><td>待つステップ</td><td>ケースを自分から一時停止させ、条件を満たしてはじめて処理を再開させる自動化のステップ。</td></tr>
+    <tr><td>Wait type</td><td>待つ種類</td><td>Wait Step の 2 つのモード：Case Dependency か Timer。</td></tr>
+    <tr><td>Case Dependency</td><td>ケースの依存</td><td>子ケース（すべて、またはある種類のうちのどれか 1 つ）が指定した状態に着くまで一時停止する。</td></tr>
+    <tr><td>To be resolved</td><td>解決されるのを待つ状態</td><td>Case Dependency の状態の選択肢の 1 つ：状態が Resolved で始まれば満たしたとみなす。</td></tr>
+    <tr><td>Timer</td><td>タイマー</td><td>決まった間隔を使い切るまで、またはある基準の日付/時刻に着くまで一時停止する。</td></tr>
+    <tr><td>Reference date/time</td><td>基準の時刻</td><td>Timer の設定の仕方の 1 つ：日付の値を入れたプロパティを参照し、再開の時点にする。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 3 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Case Dependency vs Timer</h4>
+      <p>どちらも Wait type ですが、待つ相手が違います：Case Dependency は<b>別のケースの状態</b>を、Timer は<b>時間そのもの</b>（ある間隔か、ある時点）を待ちます。どちらを選ぶかは、一時停止の条件がもともと「状態を見る」ものか「時計を見る」ものかで決めます。</p>
+    </div>
+    <div class="card">
+      <h4>Wait Step の一時停止 vs アサインメントの遅れ</h4>
+      <p>Wait Step はフローの設計者が<b>自分から用意した</b>一時停止の箇所で、フロー図に描かれています。アサインメントの遅れは<b>システムが受け身である人を待つ</b>ことで、その人がアサインメントを終えるのを待っており、フロー図に余分なシェイプはありません。前者の「待つ」は設計のねらいで、後者の「待つ」は自然な結果です。</p>
+    </div>
+    <div class="card">
+      <h4>Wait Step vs SLA（19 / 20 モジュール）</h4>
+      <p>SLA はアサインメントの遅れがどれだけ長いか、エスカレーションするかを監視するもので、ケースを止め<b>ません</b>。Wait Step は条件を満たすまで処理を<b>自分から止めます</b>。SLA は「催促する」、Wait は「せき止める」です。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、新しい場面に変えています：<b>建築の許可の審査</b>。申請のケースは、<b>消防の検査</b>の子ケースが解決されるのを待つ必要があり、出した後で<b>3 営業日待って</b>一般の人が異議を出せるようにする必要もあります。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 「消防の検査の子ケースが解決されるのを待つ」は、どの Wait type に設定すべきですか？</summary>
+    <div class="ans"><b>Case Dependency</b> です。待つのは子ケース（消防の検査）がある状態（例えば To be resolved）に着くことで、時間を待つのではありません。</div></details>
+  <details class="quiz"><summary>2. 「出した後、3 営業日待って一般の人が異議を出せるようにする」は、どの Wait type に設定すべきですか？</summary>
+    <div class="ans"><b>Timer</b> で、<b>決まった間隔</b>を 3 営業日に設定します。</div></details>
+  <details class="quiz"><summary>3. 消防の検査の子ケースは、申請のケースが Wait Step に着く前にすでに作られています。この順番は正しいですか？</summary>
+    <div class="ans"><b>正しいです</b>。子ケースは Wait Step より前に Create Case Step で作っておかなければならず、そうしてはじめて Wait Step は待つ相手の依存を見つけて本当に待てます。順番を逆にすると Wait Step は飛ばされます。</div></details>
+  <details class="quiz"><summary>4. 申請者が書類を出した後、ケースが「審査担当者の資料の追加 Collect information のステップ」で、誰も埋めずに止まっています。これは Wait Step の一時停止ですか？</summary>
+    <div class="ans"><b>違います</b>。これはユーザーがアサインメントのステップを終えるのを待っているもので、アサインメントの遅れに当たり、フローの設計者が用意した Wait Step ではありません。</div></details>
+  <details class="quiz"><summary>5. 「消防の検査の子ケースは、解決の状態が具体的に何という名前でも、解決されれば数に入れる」ようにしたいなら、Case Dependency の Status で何を選ぶべきですか？</summary>
+    <div class="ans"><b>To be resolved</b> を選びます。状態が Resolved で始まれば（Resolved-Approved、Resolved-Rejected などはどれも含まれる）依存を満たし、具体的な状態の名前を指定する必要はありません。</div></details>
+  <details class="quiz"><summary>6. プロジェクトのチームは、「3 営業日の一般の異議の期間」を、決まった 3 日と書くのではなく、変わるかもしれない締め切りの日から数えたいと考えています。Timer をどう設定すべきですか？</summary>
+    <div class="ans"><b>Reference date/time</b> を使い、ケースで締め切りの日を入れているそのプロパティを参照します。Wait Step は、決まった間隔を書き込むのではなく、そのプロパティの値が指す時点まで一時停止します。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="38.Creating-a-child-Case.ja.html">38. Module "Creating a child Case"</a>。38 は子ケースの作り方を、このモジュールは親ケースがそれをどう待つかを扱い、2 つを合わせてはじめて完全な「親子の並行処理」になります。</li>
+    <li><b>ルートの次の項目</b>：<a href="40.Configuring-and-automating-child-Cases.ja.html">40. Challenge "Configuring and automating child Cases"</a>（2 Tasks、45 min）。このモジュールと 38 モジュールを同じ練習の場面に入れます：まず子ケースを作り、次に親ケースに Wait Step でそれが解決されるのを待たせます。このモジュールの 1.3 はそのページの <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-6">1.6</a> に当たります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="38.Creating-a-child-Case.ja.html#t1-1">38 の 1.1</a>（親子の階層のモデル。このモジュールの 1.3 の Case Dependency は「親が子を待つ」を実現するためのもの）、
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a>（18 個の Automation shape の中での Wait の位置。このモジュールはその詳しい説明）、
+      <a href="19.Completing-work-on-time.ja.html">19. Completing work on time</a> と <a href="20.Escalating-late-work.ja.html">20. Escalating late work</a>（SLA の仕組み。このモジュールの 1.5 で「催促する」と「せき止める」の違いを比べた）、
+      <a href="17.Designing-an-approval-Process.ja.html">17. Designing an approval Process</a>（Approve/Reject のステップによるアサインメントの遅れ。1.5 の比較の例）。</li>
+    <li><b>後でさらに深く扱うモジュール</b>：<a href="41.Creating-and-setting-application-variables.ja.html">41. Creating and setting application variables</a>（ルートですぐ続く次のまとまり。アプリケーションの設定のレベルに話が移る）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    判断の順番を覚えましょう：まず「待つのは<b>状態</b>か<b>時間</b>か」（Case Dependency / Timer）を問い、次にライフサイクルで<b>子ケースが Wait Step の前に作られているか</b>を確かめます（順番が間違っていれば設定していないのと同じ）。「ケースが止まって動かない」場面に出会ったら、まず自分からの Wait か受け身のアサインメントの遅れかを見分けましょう。これは原ページが繰り返し強調している点です。
+    <br>手を動かす：<a href="38.Creating-a-child-Case.ja.html">38 モジュール</a>で想定した「故障車のレッカーの手配」の子ケースに続けて、親ケースに Wait Step を 1 つ加え、Wait type で Case Dependency を、Wait for で All child Cases を、Status で To be resolved を選び、「親ケースは子ケースを作った後すぐここで止まる」という効果をつかんでみましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Pausing and resuming Case processing」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

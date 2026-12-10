@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debugging application errors</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Debugging application errors</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="61.Debugging-application-errors.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. The Tracer</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Tracer とは</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 どこから開くか</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 3 色のイベントの行</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Status の列で根本原因を探す</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Constellation のアプリケーション：request ID ごとのまとまり</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li><a href="#t2">2. Tracer settings management</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 なぜ先に設定を調整するのか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 ツールバーのボタン</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Settings のウィンドウの 5 つの区</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ★ Breakpoints と Watch</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Developer tools for examining applications</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 Dev Studio でビューのメタデータを見る</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 ブラウザーの F12 の 3 つのタブ</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 React と Redux の DevTools</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 XRay、DebugPegaAPI、クライアント側のデータページ</a></li>
+    <li class="lvl2"><a href="#t3-5">3.5 UI Inspector</a></li>
+    <li class="lvl2"><a href="#t3-q">3.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">4. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">5. モジュール総合問題</a></li>
+    <li><a href="#next">6. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Debugging application errors</h1>
+  <div class="cn">アプリケーションのエラーをデバッグする —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">3 Topics + Quiz</span>
+    <span class="tag">約 35 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Low-Code App Development</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+  </div>
+
+  <p><a href="59.DevOps-in-Pega-Platform.ja.html">59</a> のユニットテストは「どのルールの結果が正しくないか」を教えてくれますが、「なぜ正しくないのか」は言いません。このモジュールは原因を探すツールを説明します：サーバー側では <b>Tracer</b> で実行時に起きた各イベントを順に記録し（どのルールが実行されたか、成功か失敗か、属性の値がどう変わったか）、ブラウザー側では <b>DevTools</b>、<b>XRay</b>、<b>UI Inspector</b> で Constellation の画面のメタデータと DX API の呼び出しを見ます。Tracer はリソースをたくさん使うので、2 つめの Topic では Settings、Breakpoints、Watch で必要な分だけを記録する方法を専門に説明します。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>アプリケーションのふるまいのデバッグでの Tracer の役割を言う。</li>
+    <li>Tracer を起動してアプリケーションのふるまいを分析する。</li>
+    <li>Tracer の設定で、どのふるまいを記録し、どう分析するかを決める。</li>
+    <li>アプリケーションのふるまいを調べるさまざまなブラウザーの DevTools を言う。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの章</th><th>Pega Academy の原ページ</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/debugging-application-errors/v8/in/96211" target="_blank">Module: Debugging application errors (v8)</a></td><td>—</td></tr>
+    <tr><td>1. The Tracer</td><td><a href="https://academy.pega.com/topic/tracer/v7/in/96211/102761" target="_blank">Topic: The Tracer (v7)</a></td><td>10 min</td></tr>
+    <tr><td>2. Tracer settings management</td><td><a href="https://academy.pega.com/topic/tracer-settings-management/v6/in/96211/102761" target="_blank">Topic: Tracer settings management (v6)</a></td><td>15 min</td></tr>
+    <tr><td>2.3 補足のよりどころ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-tracer-settings.html" target="_blank">Configuring Tracer settings</a>（62 番のコレクションのドキュメントで、原ページの + アイコンのインタラクティブな図の 5 つの区を全部書いている）</td><td>—</td></tr>
+    <tr><td>3. Developer tools for examining applications</td><td><a href="https://academy.pega.com/topic/developer-tools-examining-applications/v2/in/96211/102761" target="_blank">Topic: Developer tools for examining applications (v2)</a></td><td>5 min</td></tr>
+    <tr><td>5. モジュール総合問題</td><td>Module Quiz（Academy でオンライン受験が必要）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">エラーが起きた：結果が正しくない、ステージが飛ばされた、ドロップダウンの中身がおかしい</div><div class="d">まず問題がサーバー側（ルールの実行）かブラウザー側（画面のメタデータ、API の呼び出し）かを見きわめる</div></div>
+    <div class="lvl stage"><div class="t">サーバー側 · Topic 1 / 2：Tracer</div><div class="d">イベントを順に記録。色で種類を分ける。Status で Fail を探す。Settings で範囲をしぼる。Breakpoints である Activity で止める。Watch である属性を見張る</div></div>
+    <div class="lvl process"><div class="t">ブラウザー側 · Topic 3：開発者ツール</div><div class="d">F12（Console / Network / Application）· React / Redux DevTools · XRay · DebugPegaAPI · PCore.getDataPageUtils() · UI Inspector</div></div>
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページには「+ アイコンをクリック」のインタラクティブな図が 4 枚あります。そのうち Settings のウィンドウの 1 枚（Events to Trace、Break Conditions、General Options、Event Types to Trace、Rulesets to Trace）の中身は、62 番のコレクションの公式ドキュメント <i>Configuring Tracer settings</i> が全部書いているので、このページの 2.3 はドキュメントにそって書き、原文のよりどころとしています。ほかの 3 枚は標準の動きから補い、紫の枠で示しています：① 1.3 Tracer のウィンドウの列。② 2.2 Pause / Clear / Save の 3 つのボタン。③ 2.2 Settings / Breakpoints / Watch / Remote Tracer の 4 つのボタン。各 Topic の最後の "Check your knowledge" のインタラクティブな問題は取得できないので、このページでは各節 5 問の確認テストで代えています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+  <div class="box">
+    <b>注意：モジュールのページがすすめる Challenge とルートの表がちがう</b>
+    モジュールのページに書かれたセットの練習は "Debugging application errors v7" ですが、SA v8 のルートの次の項目は <a href="62.Troubleshooting-a-Pega-Platform-application.ja.html">62 Challenge "Troubleshooting a Pega Platform application"</a> で、ルートのページのリンクを正とします。62 番では Tracer と Clipboard で、親子のケースのあいだの値の受けわたしのまちがいを調べます。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. The Tracer <span class="en">Tracer（トレーサー）</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Access the Tracer / Tracer events / Identify errors in Case processing / Tracer for Constellation applications
+    <a href="https://academy.pega.com/topic/tracer/v7/in/96211/102761" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 Tracer とは</h3>
+  <p>アプリケーションでエラーが起きたとき、大事なのは<b>もと</b>を見つけることです。エラーにつながった一連のイベントを調べれば、根本原因が見つかります。<b>Tracer</b> は Pega Platform に付いているトラブルシューティングのツールで、アプリケーションの<b>実行時</b>にエラーにつながったイベントを記録します。原ページの 2 つの例：</p>
+  <div class="two">
+    <div class="card"><h4>例 1：ステージが飛ばされる</h4><p>ある Declare Expression がある属性を予想外の値に計算し、ワークフローが飛ばしてはいけないステージを飛ばしてしまいます。ユーザーに見えるのはケースがおかしなステージに入ったことだけで、画面にはその属性が表示されていません。Tracer は実行の順番を記録するので、どのステップで値がまちがって計算されたかがわかります。</p></div>
+    <div class="card"><h4>例 2：ドロップダウンの中身がおかしい</h4><p>都市のドロップダウンはデータページで埋められますが、結果に州の名前がまざっています。<b>コントロール</b>の設定がまちがっているのか、<b>データソースへの接続</b>の設定がまちがっているのかを見きわめる必要があります。Tracer なら、データページが読みこまれたときに実際に何を持ち帰ったかが見えます。</p></div>
+  </div>
+  <div class="box tip">
+    <b>33、48 とのつながり</b>
+    例 1 の Declare Expression は、<a href="33.Using-Decision-tables-and-Decision-trees.ja.html#t1-4">33 の 1.4</a> で Decision Tree を Tow cost につなぐのに使ったのと同じ種類のルールです。例 2 のデータページが読みこまれる流れは <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t1-2">48 の 1.2</a> にあります。この 2 種類の「見えない自動の計算」こそ、いちばん Tracer が必要な場所です。
+  </div>
+
+  <h3 id="t1-2">1.2 どこから開くか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Studio</th><th>入口</th></tr>
+    <tr><td>App Studio</td><td><b>Runtime toolbar</b> を開く：マウスを画面の<b>右下</b>に動かすと <b>Toggle runtime toolbar</b> が出るので、クリックして開くと中に Tracer のアイコンがある。</td></tr>
+    <tr><td>Dev Studio</td><td>フッターの <b>Developer toolbar</b> にある Tracer のアイコン（62 番のドキュメント：In the footer of Dev Studio, click the Tracer icon）。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意：Tracer はリソースをたくさん使う</b>
+    Tracer は各ルールの実行について大量のデータを集めるので、<b>アプリケーションをはっきり遅く</b>します。ベストプラクティス：<b>Tracer を性能の分析のツールとして使わない</b>（それ自体がものを遅くするので、測った時間は正しくない）。また、各 operator は各ノードで <b>Tracer を 1 つしか持てません</b>。
+  </div>
+
+  <h3 id="t1-3">1.3 ★ 3 色のイベントの行</h3>
+  <p>Tracer は 1 つのイベントを 1 行にし、起きた順に並べ、各行にスレッド（thread）、イベントの種類、ステータスを示します。行の色はイベントの分類を表します：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">色</th><th>表すもの</th></tr>
+    <tr><td><b>灰色</b></td><td>Activity の処理</td></tr>
+    <tr><td><b>オレンジ</b></td><td>flow、Decision、declarative Rule からのイベント</td></tr>
+    <tr><td><b>水色</b></td><td>PegaRULES のデータベースとキャッシュの操作</td></tr>
+  </table>
+  </div>
+  <div class="box extra">
+    <b>補足 1：Tracer のウィンドウの列（原ページは + アイコンのインタラクティブな図）</b>
+    プラットフォームの一般的な画面では、Tracer のウィンドウによくある列は：<b>Line</b>（行番号）、<b>Thread</b>（スレッド）、<b>Int</b>（インタラクションの番号）、<b>Rule #</b>、<b>Step Method</b>（ステップのメソッド、Property-Set など）、<b>Step Page</b>（どの page で実行されたか）、<b>Step</b>、<b>Status</b>（Good / Fail / Warn）、<b>Event Type</b>（イベントの種類、Data Transform、Flow、Activity など）、<b>Elapsed</b>（かかった時間）、<b>Name</b>（ルールの名前）、<b>Ruleset</b>。Academy の原図とインスタンスを正とします。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ Status の列で根本原因を探す</h3>
+  <ul>
+    <li>アプリケーションが動いているあいだ、Pega はすべての処理のイベントを記録し、ケースの処理の流れのくわしいログを出します。これで実行エラーのもと（Java の例外、属性の値のまちがいなど）を探します。</li>
+    <li><b>Status</b> の列：ほとんどのステップは <b>Good</b>（成功）です。<b>Fail</b> はエラーが起き、ステップが終わらなかったことを表します。</li>
+    <li>ユーザーが見たエラーは、一連の失敗したステップの<b>最後の 1 つ</b>にすぎず、原因ではないかもしれません。<b>イベントの順番を前にさかのぼって</b>はじめて、根本原因が見つかります。</li>
+    <li>失敗した行をクリックして開くと、そのイベントのプロパティ（page の各属性の値）が表示され、そのときのデータが見られます。</li>
+  </ul>
+  <p>たとえるなら：Tracer は飛行機のブラックボックスのようなもので、時間の順にすべての動作を記録します。Status を見るのは、まず「警報が鳴った瞬間」を見つけ、それから前にさかのぼって「最初に問題が起きた動作」を見つけることです。</p>
+
+  <h3 id="t1-5">1.5 Constellation のアプリケーション：request ID ごとのまとまり</h3>
+  <p>Constellation のアプリケーションは<b>ステートレス</b>で、<b>DX API</b> にたよっています。Tracer の結果のウィンドウには、アプリケーションが 1 回のブラウザーのセッションでブラウザーとやりとりした内容が表示されます。同時に複数のリクエストが動いていることがあるので、結果のウィンドウは<b>イベントを request ID ごとにまとめます</b>。Constellation のアプリケーションの Tracer を見るときは、まず自分の操作に対応するリクエストを見つけ、それからそのイベントを開きます。</p>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. App Studio では Tracer をどう開きますか？ Dev Studio では？</summary>
+    <div class="ans">App Studio：マウスを右下に動かし、<b>Toggle runtime toolbar</b> をクリックし、続いて Tracer をクリックします。Dev Studio：フッターの <b>Developer toolbar</b> の Tracer のアイコンです。</div></details>
+  <details class="quiz"><summary>Q2. Tracer でオレンジの行はどんなイベントを表しますか？ 水色の行は？</summary>
+    <div class="ans">オレンジ：<b>flow、Decision、declarative Rule</b> のイベント。水色：<b>PegaRULES のデータベースとキャッシュ</b>の操作。（灰色は Activity の処理。）</div></details>
+  <details class="quiz"><summary>Q3. ユーザーが見たエラーが Tracer の Fail の 1 行に対応しています。この行がかならず根本原因ですか？</summary>
+    <div class="ans">かならずではありません。一連の失敗の<b>最後の 1 つ</b>にすぎないかもしれないので、<b>イベントの順番を前にさかのぼって</b>、最初に問題が起きたステップを探します。</div></details>
+  <details class="quiz"><summary>Q4. なぜ Tracer でアプリケーションの性能を測ってはいけないのですか？</summary>
+    <div class="ans">Tracer は大量のデータを集め、それ自体がアプリケーションを<b>大きく遅く</b>するので、測った時間はふだんの状態を表さないからです。</div></details>
+  <details class="quiz"><summary>Q5. Constellation のアプリケーションの Tracer の結果は、なぜ request ID ごとにまとめられるのですか？</summary>
+    <div class="ans">Constellation は<b>ステートレス</b>で、<b>DX API</b> のリクエストで動き、同時に複数のリクエストがありうるので、request ID ごとにまとめてはじめて各リクエストのイベントがはっきり見えるからです。</div></details>
+</section>
+
+<section class="topic" id="t2">
+  <h2>2. Tracer settings management <span class="en">Tracer の設定の管理</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 15 分 · 原ページの小見出し：Tracer toolbar / Refine event logging / Settings configuration / Selection options / Breakpoints and Watch Functions
+    <a href="https://academy.pega.com/topic/tracer-settings-management/v6/in/96211/102761" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 なぜ先に設定を調整するのか</h3>
+  <p>Tracer は Pega を使っているあいだに起きたイベントを記録し、リソースをとてもたくさん使い、アプリケーションを大きく遅くします。影響を軽くする方法：<b>Settings を開き、必要な情報だけを記録する</b>。調べたい部分に着く前に、<b>記録を一時停止しておく</b>。原ページの図は同じ flow をくらべています：Event types からビュー ルールを外した後は、記録されるイベントが大きく減りました。</p>
+
+  <h3 id="t2-2">2.2 ツールバーのボタン</h3>
+  <p>Tracer のツールバーはログの区の上、右上にあります。原ページは 2 つのまとまりに分けて紹介しています：</p>
+  <div class="two">
+    <div class="card"><h4>記録したイベントを管理する</h4><p><b>Pause</b>、<b>Clear</b>、<b>Save</b>（ほかに記録を始める <b>Play</b>）。</p></div>
+    <div class="card"><h4>記録を始める前に範囲をしぼる</h4><p><b>Settings</b>、<b>Breakpoints</b>、<b>Watch</b>、<b>Remote Tracer</b>：記録するイベントの種類と中断の条件を指定する。</p></div>
+  </div>
+  <div class="box extra">
+    <b>補足 2：各ボタンが何をするか（原ページは 2 枚の + アイコンのインタラクティブな図）</b>
+    プラットフォームの一般的な動きでは：<b>Play / Pause</b> は記録の開始 / 一時停止です（62 番のドキュメント Tracing and capturing events の原文：Play をクリックして始め、Pause をクリックして止める）。<b>Clear</b> はウィンドウに記録された行を消します。<b>Save</b> は今の結果をファイルに保存し、分析のために残したり、ほかの人に送ったりします。<b>Settings</b> は 2.3 を、<b>Breakpoints</b>、<b>Watch</b> は 2.4 を参照してください。<b>Remote Tracer</b> はほかのユーザーやほかのリクエスターのセッション（自分のセッションではない）を追跡するもので、ドキュメントには「ほかの requestor のセッションを追跡するときは、システムがそのセッションで実行するのを待つ」とあります。
+  </div>
+
+  <h3 id="t2-3">2.3 ★ Settings のウィンドウの 5 つの区</h3>
+  <p>Settings では、イベントの種類、ルール、表示する行数を選び、イベント、イベントの種類、ルールセット、中断の条件で絞りこめます。たとえば：ローカル変数は見たくない。どの Activity が実行されたかだけを見て、その各ステップは見ない。エラーが起きたら Tracer を止める。62 番のコレクションのドキュメント <i>Configuring Tracer settings</i> によると：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">区</th><th>何を設定できるか</th></tr>
+    <tr><td><b>Events to trace</b></td><td>記録するイベント。<b>Start</b> の列（イベントの始まりで記録）と <b>End</b> の列（終わりで記録）に分かれる。</td></tr>
+    <tr><td><b>Break conditions</b></td><td>いつ Tracer に処理を一時停止させるか：<b>Exception</b>（最初の Java の例外）、<b>Fail Status</b>、<b>Warn Status</b>。<b>Constellation のアプリケーションは中断の条件に対応していない</b>。</td></tr>
+    <tr><td><b>General options</b></td><td><b>Expand Java Pages</b>（Java の page の細かい中身を示す。はっきり遅くなる）、<b>Local Variables</b>（Activity のローカル変数を記録）、<b>Abbreviate Events</b>（各行の Clipboard の細かい中身を減らし、性能への影響を下げる）。</td></tr>
+    <tr><td><b>Event types to trace</b></td><td>見張るイベントの種類（flow、declarative、decision tree、サービス、データベースの操作……）。種類を手で加えることもできる。</td></tr>
+    <tr><td><b>Rulesets to trace</b></td><td>どのルールセットだけを追跡するか。一覧には、アクセスできるすべてのルールセットが自分のルールセットの順に並ぶ。<b>62 番では GoGoRoad だけを残す</b>。</td></tr>
+  </table>
+  </div>
+  <p>ほかに <b>Pages to trace</b>（見張る page の名前を指定）と、User interface の区の <b>Max Trace Events to Display</b>（既定は直近の 500 行を表示）もあります。原ページの注意：<b>表示するイベントの数を増やすとメモリの使用量が増え、システムの性能に影響する</b>。</p>
+
+  <h3 id="t2-4">2.4 ★ Breakpoints と Watch</h3>
+  <div class="two">
+    <div class="card"><h4>Breakpoint（ブレークポイント）</h4><p>1 つまたは一連の <b>Activity</b> を見張ります。Activity が始まると、Tracer のウィンドウがその行を強調して<b>一時停止</b>します。<b>Play</b>（ドキュメントでは Continue）をクリックするか、<b>1 時間たつ</b>と、どちらか早いほうで続きます。注意：ブレークポイントで Tracer が止まると、<b>あなたのスレッドの処理も止まります</b>。原ページの例：Work クラスの SendSimpleEmail の Activity。</p></div>
+    <div class="card"><h4>Watch（ウォッチ）</h4><p>1 つの<b>属性の値</b>を見張り、変わるかどうか、いつ変わるかを見ます。属性の値や計算が一貫しているかを確かめるのに向いています。値が変わると Tracer は<b>黄色</b>で強調し、<b>Property Inspector</b> を開いて <b>OldValue</b> と <b>CurrentValue</b> を示します。原ページの例：pyWorkPage の .BiweeklySalary が 0 から 2083.33 に変わる。</p></div>
+  </div>
+  <div class="box">
+    <b>注意：Constellation は Breakpoints と Watch に対応していない</b>
+    原ページの原文：Breakpoints と Watch は <b>Service Rule</b> の追跡にも、<b>Constellation のデザインシステム</b>を使うアプリケーションにも対応していません。GoGoRoad は Constellation のアプリケーションなので、62 番のトラブルシューティングではブレークポイントを置くのではなく、Settings で範囲をしぼる + イベントの行を読む + Clipboard にたよるしかありません。
+  </div>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜ問題の部分に着く前に Tracer を Pause しておくのですか？</summary>
+    <div class="ans">Tracer はリソースをたくさん使い、記録の量も多いからです。調べたい部分だけを記録すれば、性能への影響を軽くでき、結果も読みやすくなります。</div></details>
+  <details class="quiz"><summary>Q2. 自分のアプリケーションのルールセットのルールだけを見て、プラットフォームのルールは見たくないとき、どこで設定しますか？</summary>
+    <div class="ans">Settings のウィンドウの <b>Rulesets to trace</b> の区で、自分のルールセットだけに印を入れます。</div></details>
+  <details class="quiz"><summary>Q3. 最初に Java の例外が出たときに Tracer を止めたいとき、どこを設定しますか？ Constellation のアプリケーションで使えますか？</summary>
+    <div class="ans">Settings の <b>Break conditions › Exception</b> です。<b>Constellation のアプリケーションは</b>中断の条件に<b>対応していません</b>。</div></details>
+  <details class="quiz"><summary>Q4. Breakpoint と Watch はそれぞれ何を見張りますか？</summary>
+    <div class="ans">Breakpoint は <b>Activity</b> を見張ります（始まったときに一時停止）。Watch は<b>属性の値</b>を見張ります（変わったら黄色で強調し、Property Inspector に新旧の値を示す）。</div></details>
+  <details class="quiz"><summary>Q5. 同僚が Max Trace Events to Display を 50000 に上げました。どんな代償がありますか？</summary>
+    <div class="ans"><b>メモリの使用量が増え、システムの性能に影響します</b>。既定は直近の 500 行の表示です。</div></details>
+</section>
+
+<section class="topic" id="t3">
+  <h2>3. Developer tools for examining applications <span class="en">アプリケーションを調べる開発者ツール</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 5 分 · 原ページの小見出し：Core browser developer tools / React and Redux DevTools / Xray tool / The DebugPegaAPI dynamic system setting / Debugging of client-side Data Pages / UI Inspector
+    <a href="https://academy.pega.com/topic/developer-tools-examining-applications/v2/in/96211/102761" target="_blank">原ページ ↗</a></div>
+
+  <p>Constellation の画面はブラウザーで描かれるので、画面の問題の多くはブラウザー側で調べる必要があります。この節はツールの一覧で、「各ツールで何を見るか、どう開くか」を覚えれば十分です。</p>
+
+  <h3 id="t3-1">3.1 Dev Studio でビューのメタデータを見る</h3>
+  <ul>
+    <li>Dev Studio の<b>検索バー</b>で <code>ViewName pxObjClass: Rule-UI-View</code> を検索するか、<b>App Explorer</b> で <b>Rule-UI-View</b> を探せば、アプリケーションのビューが並びます。</li>
+    <li>ビューのルールを開くと、そのビューの<b>メタデータ</b>が見えます。</li>
+    <li>ビューのうしろの <b>JSON</b> を見るには、先に When ルール <b>pxEnableC11nDev</b> が true になっていることを確かめます。原ページの例：ResolutionMethod のビューの JSON。</li>
+  </ul>
+  <div class="box tip">
+    <b>13 とのつながり</b>
+    App Studio でドラッグして設定したビュー（<a href="13.Application-user-interface-design.ja.html#t1-1">13 の 1.1</a>）は、Dev Studio では 1 つの <b>Rule-UI-View</b> で、中身は JSON のメタデータです。ブラウザーはこの JSON を受け取ってから画面に描きます。
+  </div>
+
+  <h3 id="t3-2">3.2 ブラウザーの F12 の 3 つのタブ</h3>
+  <p>今のブラウザーにはどれも開発者ツールが付いていて、Chrome、Firefox、Edge で <span class="kbd">F12</span> を押すと開きます。おもに 3 つのタブを見ます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">タブ</th><th>何を見るか</th></tr>
+    <tr><td><b>Console</b></td><td>ページで動いているスクリプト。下の PCore のコマンドを入れる場所でもある。</td></tr>
+    <tr><td><b>Network</b></td><td><b>DX API</b> の呼び出し。<b>Fetch/XHR</b> で絞りこめ、リクエストとレスポンスの中身がどちらも見られる。</td></tr>
+    <tr><td><b>Application</b></td><td><b>Local storage</b> と <b>Session storage</b> にキャッシュされた中身。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t3-3">3.3 React と Redux の DevTools</h3>
+  <div class="two">
+    <div class="card"><h4>React DevTools</h4><p>無料のブラウザーのプラグインで、React のコンポーネントの階層を見ます。有効にすると DevTools に <b>Components</b> タブが増えます。どれかの要素を選び、Console に <code>$r.props.getPConnect()</code> と入れるとコンポーネントのメタデータが見えます。</p></div>
+    <div class="card"><h4>Redux DevTools</h4><p>無料のブラウザーのプラグインで、アプリケーションの<b>状態の変化</b>を目に見える形で追跡します。<b>Redux</b> タブが増え、ディスパッチされた各 action（種類と payload）を記録します。どの時点の状態のツリーも見られ、「タイムトラベル」の機能で状態の変化を 1 歩ずつ再生して、更新のまちがいを突きとめられます。</p></div>
+  </div>
+
+  <h3 id="t3-4">3.4 XRay、DebugPegaAPI、クライアント側のデータページ</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">ツール</th><th style="width:36%">どう開くか</th><th>何を見るか</th></tr>
+    <tr><td><b>XRay</b></td><td>Console に <code>PCore.getDebugger().toggleXRay(true)</code> と入れる。閉じるときは <code>false</code></td><td>メタデータ、フィールドのメタデータ、状態の属性を<b>画面に重ねて表示</b>する。例：HandleTicket のビューのメタデータ。</td></tr>
+    <tr><td><b>DebugPegaAPI</b></td><td>この <b>Dynamic System Setting</b> を true にする</td><td>API の呼び出しをよりくわしく記録する：リクエストの本文の入力値、DX API が何をしたか、どのフィールドでエラーになったか、エラーの理由、エラーコードと例外の番号を Pega のログに書く。</td></tr>
+    <tr><td><b>クライアント側のデータページ</b></td><td>Console に <code>PCore.getDataPageUtils();</code> と入れる</td><td>ブラウザー側にキャッシュされたデータページは Redux ではなくアプリケーションの datastore にあり、このコマンドでそれを一覧にする。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">注意：App Studio の外枠の中では PCore と PConnect の API は使えません。これらのメソッドを使うには、Dev Studio からポータルを起動します。</p>
+
+  <h3 id="t3-5">3.5 UI Inspector</h3>
+  <p><b>UI Inspector</b> は Pega に組みこまれたツールで、画面で 1 つの UI コンポーネントを選ぶと、UI の階層の中での位置と、Constellation のコンポーネントの<b>メタデータ、フィールドのプロパティ、ビューのプロパティ</b>が見られます。原ページの例：pyAddressForm のメタデータ。</p>
+  <div class="box tip">
+    <b>どのツールを選ぶか：ひとことで</b>
+    データの計算がまちがっている、流れがまちがっている → <b>Tracer</b>（サーバー側）。画面に出ない、フィールドの設定がよく見えない → <b>UI Inspector / XRay</b>。リクエストを送って何が返ってきたか → <b>F12 Network</b>、もっとくわしいサーバーのログが要るなら <b>DebugPegaAPI</b> をオンに。状態の更新がおかしい → <b>Redux DevTools</b>。
+  </div>
+
+  <h3 id="t3-q">3.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Dev Studio でアプリケーションのすべてのビューを並べるにはどうしますか？</summary>
+    <div class="ans">検索バーで <code>ViewName pxObjClass: Rule-UI-View</code> を検索するか、App Explorer で <b>Rule-UI-View</b> を探します。</div></details>
+  <details class="quiz"><summary>Q2. ビューの JSON を見たいとき、先に何を true にする必要がありますか？</summary>
+    <div class="ans">When ルール <b>pxEnableC11nDev</b> です。</div></details>
+  <details class="quiz"><summary>Q3. ある送信のときにブラウザーがどんな DX API のリクエストを送り、サーバーが何を返したかを見たいとき、F12 のどのタブを使いますか？</summary>
+    <div class="ans"><b>Network</b> タブで、Fetch/XHR で絞りこみます。</div></details>
+  <details class="quiz"><summary>Q4. XRay はどう開きますか？</summary>
+    <div class="ans">ブラウザーの Console に <code>PCore.getDebugger().toggleXRay(true)</code> と入れます。</div></details>
+  <details class="quiz"><summary>Q5. ブラウザー側にキャッシュされたデータページはどこにありますか？ どう一覧にしますか？</summary>
+    <div class="ans">Redux ではなく、アプリケーションの <b>datastore</b> にあります。Console に <code>PCore.getDataPageUtils();</code> と入れます。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>4. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Tracer</td><td>トレーサー</td><td>実行時のイベントを順に記録するトラブルシューティングのツール。</td></tr>
+    <tr><td>Runtime toolbar / Developer toolbar</td><td>ランタイムのツールバー / 開発者のツールバー</td><td>App Studio の右下 / Dev Studio のフッターで、Tracer の入口。</td></tr>
+    <tr><td>Status: Good / Fail / Warn</td><td>ステータス</td><td>イベントの行の結果。Fail を見つけてから前にさかのぼって根本原因を探す。</td></tr>
+    <tr><td>Events to trace</td><td>追跡するイベント</td><td>Start / End の 2 つの列で印を入れる。</td></tr>
+    <tr><td>Break conditions</td><td>中断の条件</td><td>Exception / Fail Status / Warn Status。Constellation は対応していない。</td></tr>
+    <tr><td>Abbreviate Events</td><td>イベントの簡略化</td><td>各行の Clipboard の細かい中身を減らし、性能への影響を下げる。</td></tr>
+    <tr><td>Rulesets to trace</td><td>追跡するルールセット</td><td>自分のアプリケーションのルールセットだけに印を入れると、結果がいちばんすっきりする。</td></tr>
+    <tr><td>Breakpoint / Watch</td><td>ブレークポイント / ウォッチ</td><td>Activity で止める / 属性の値の変化を見張る。Constellation は対応していない。</td></tr>
+    <tr><td>Property Inspector</td><td>プロパティ・インスペクター</td><td>Watch が働いたときに OldValue / CurrentValue を示す。</td></tr>
+    <tr><td>Remote Tracer</td><td>リモート・トレーサー</td><td>ほかのリクエスターのセッションを追跡する。</td></tr>
+    <tr><td>Rule-UI-View / pxEnableC11nDev</td><td>—</td><td>ビューのルールの種類 / ビューの JSON を見られるようにする When ルール。</td></tr>
+    <tr><td>DX API</td><td>—</td><td>Constellation のフロントエンドとサーバーのあいだの API。</td></tr>
+    <tr><td>XRay / UI Inspector</td><td>—</td><td>メタデータを画面に重ねる / コンポーネントを選んで UI の階層での位置を見る。</td></tr>
+    <tr><td>DebugPegaAPI</td><td>—</td><td>Dynamic System Setting で、オンにすると API の呼び出しのログがくわしくなる。</td></tr>
+  </table>
+  </div>
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Tracer vs ユニットテスト</h4><p>ユニットテストは<b>結果が正しいかどうか</b>を教える。Tracer は<b>途中で何が起きたか</b>を教える。まずテストで問題を見つけ、それから Tracer で原因を探す。</p></div>
+    <div class="card"><h4>Breakpoint vs Watch</h4><p>Breakpoint は<b>ある Activity が始まるとき</b>に止まる。Watch は<b>ある属性の値が変わるとき</b>に知らせる。どちらも Constellation のアプリケーションには対応していない。</p></div>
+    <div class="card"><h4>Settings の絞りこみ vs Break conditions</h4><p>絞りこみ（イベントの種類、ルールセット）は<b>何を記録するか</b>を決める。Break conditions は<b>いつ止めるか</b>を決める。</p></div>
+    <div class="card"><h4>XRay vs UI Inspector</h4><p>XRay は Console のコマンドで開き、メタデータを<b>画面全体に重ねて表示</b>する。UI Inspector は組みこみのツールで、<b>1 つのコンポーネントを選んで</b>その階層とプロパティを見る。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>5. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy でオンライン受験が必要です。ここでは「注文」のアプリケーションで全部の知識をつなぎます。</p>
+  <details class="quiz"><summary>1. 注文のケースがなぜか承認のステージを飛ばしました。どのツールで調べますか？ まず何を見ますか？</summary>
+    <div class="ans"><b>Tracer</b> を使います。まず <b>Status</b> の列で Fail や異常な行を探し、それから<b>前にさかのぼって</b>イベントの順番を見て、値をまちがって計算したステップ（たとえばある Declare Expression、オレンジの行）を見つけます。</div></details>
+  <details class="quiz"><summary>2. Tracer を開いたら 1 秒で数千行が記録され、ほとんどがプラットフォームのルールです。どう減らしますか？</summary>
+    <div class="ans">Settings で：<b>Rulesets to trace</b> で自分のルールセットだけに印を入れる。<b>Event types to trace</b> からいらない種類（たとえばビュー ルール）を外す。<b>Abbreviate Events</b> に印を入れる。</div></details>
+  <details class="quiz"><summary>3. 注文の合計金額の属性がどのステップで 100 から 0 に変わったのかを知りたい。従来の UI のアプリケーションでは何を使いますか？ Constellation のアプリケーションでは？</summary>
+    <div class="ans">従来の UI：この属性を <b>Watch</b> し、変わったときに Property Inspector で新旧の値を見ます。Constellation：<b>Watch に対応していない</b>ので、Settings で範囲をしぼってから Tracer を 1 行ずつ読み、Clipboard で値を見ます。</div></details>
+  <details class="quiz"><summary>4. 運用の担当者が、Tracer で測ったらデータページの読みこみに 3 秒かかるので最適化が必要だと言っています。この結論は信頼できますか？</summary>
+    <div class="ans">信頼できません。Tracer それ自体がアプリケーションを<b>大きく遅く</b>するので、性能の分析のツールとして使うべきではありません。</div></details>
+  <details class="quiz"><summary>5. 注文のフォームの割引のフィールドが表示されません。そのフィールドのメタデータとそれがあるビューを見たい。どの 2 つのツールを使いますか？</summary>
+    <div class="ans"><b>UI Inspector</b>（コンポーネントを選んで階層とプロパティを見る）または <b>XRay</b>（Console に PCore.getDebugger().toggleXRay(true) と入れ、メタデータを画面に重ねる）です。</div></details>
+  <details class="quiz"><summary>6. 注文を送信するとエラーになります。ブラウザーが送った DX API のリクエストと応答、さらにくわしいサーバー側のエラーの理由を見たい。それぞれ何を使いますか？</summary>
+    <div class="ans">ブラウザー側：<b>F12 › Network</b>（Fetch/XHR で絞りこむ）。サーバー側：<b>DebugPegaAPI</b> の Dynamic System Setting を true にして、Pega のログを見ます。</div></details>
+  <details class="quiz"><summary>7. App Studio で Console を開いて PCore のコマンドを入れたら、使えないと言われました。なぜですか？ どうしますか？</summary>
+    <div class="ans">App Studio の外枠の中では PCore / PConnect の API は使えないからです。<b>Dev Studio からポータルを起動</b>してから使います。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>6. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>Challenge をやる：<a href="62.Troubleshooting-a-Pega-Platform-application.ja.html">62. Troubleshooting a Pega Platform application</a></b>（1 Task、35 min）。Tracer（Settings で GoGoRoad のルールセットだけを残す、2.3）と Clipboard で、親子のケースのあいだで受けわたす値が一致しない問題を調べます。</li>
+    <li><b>モジュールのページがすすめる Challenge</b>："Debugging application errors v7"。ルートのページのリンクを正とします（概要の黄色の枠を参照）。</li>
+    <li><b>ルートの前の項目</b>：<a href="60.Testing-Pega-Platform-applications.ja.html">60. Challenge "Testing Pega Platform applications"</a>。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="59.DevOps-in-Pega-Platform.ja.html#t1-3">59 の 1.3</a>（ユニットテストでエラーを切り分ける。Tracer と補い合う）、
+      <a href="33.Using-Decision-tables-and-Decision-trees.ja.html#t1-4">33 の 1.4</a>（Declare Expression。Tracer の例 1 の主役）、
+      <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t1-2">48 の 1.2</a>（データページのデータの取得。Tracer の例 2）、
+      <a href="47.Using-Data-Transforms.ja.html#t1-2">47 の 1.2</a>（pyWorkCover。62 番のトラブルシューティングの核心）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて書き出しましょう：Tracer の 3 つの色、Settings の 5 つの区、Breakpoint と Watch がそれぞれ何を見張るか（そして Constellation は対応していないこと）。さらに F12 の 3 つのタブと 3 つの PCore のコマンドを並べます。それから 62 に進みましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Debugging application errors」モジュール (v8) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

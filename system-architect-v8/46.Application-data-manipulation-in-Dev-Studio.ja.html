@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application data manipulation in Dev Studio</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application data manipulation in Dev Studio</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="46.Application-data-manipulation-in-Dev-Studio.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data Transforms and default values</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 45 番とのつながり：入口が Dev Studio に移る</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Process のフローで Data Transform を呼ぶ</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 App Explorer で既定値を設定する</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Expression で既定値を計算する</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li><a href="#t2">2. Superclass feature</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 なぜ既定値をモジュール化するのか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 実行時にどう探し、どう呼ぶか</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 例：Claim → Home → Rental の 3 層の分担</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 どう設定するか：同じ名前 + Call superclass</a></li>
+    <li class="lvl2"><a href="#t2-5">2.5 組み込みの Work- pyDefault</a></li>
+    <li class="lvl2"><a href="#t2-q">2.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Application data manipulation in Dev Studio</h1>
+  <div class="cn">Dev Studio でアプリケーションのデータを操作する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">約 25 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>前のモジュールでは、App Studio で Data Transform を使ってデータを運び、既定値を入れました。このモジュールは <b>Dev Studio</b> に場所を移し、App Studio ではできない 2 つのことが加わります：<b>Process のフローで Data Transform を手で呼ぶこと</b>と、<b>既定値をクラスの階層に沿って分担させ、自動で重ねること</b>（Superclass feature）です。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>フローで Data Transform を設定し、データをあるプロパティ / ケースから別のものにコピーできる。</li>
+    <li>Data Transform でケースの既定値をどう設定するかを説明できる。</li>
+    <li>Data Transform の superclassing の利点を見分けられる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/application-data-manipulation-dev-studio/v2/in/96211" target="_blank">Module: Application data manipulation in Dev Studio (v2)</a></td><td>—</td></tr>
+    <tr><td>1. Data Transforms and default values</td><td><a href="https://academy.pega.com/topic/data-transforms-and-default-values/v2/in/96211/67516" target="_blank">Topic: Data Transforms and default values (v2)</a></td><td>10 min</td></tr>
+    <tr><td>2. Superclass feature</td><td><a href="https://academy.pega.com/topic/superclass-feature/v5/in/96211/67516" target="_blank">Topic: Superclass feature (v5)</a></td><td>10 min</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>ひとことでいう筋：<b>Dev Studio では、Data Transform をフローから手で呼べ、既定値をクラスの階層に沿って層ごとに管理することもできる。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Process で Data Transform を呼ぶ</div>
+      <div class="d">Connector のプロパティのウィンドウで Apply Data Transform を選ぶ。App Studio の Automation Shape より柔軟（繰り返しのロジックを持たせられる）。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Expression で既定値を計算する</div>
+      <div class="d">pyDefault には定数を入れるだけでなく、@CurrentDateTime()、@addCalendar() といった関数で計算することもできる。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Superclass feature：階層に沿って分担する</div>
+      <div class="d">Claim（共通の既定値）→ Home（そのクラスに特有のもの）→ Rental（さらに細かい特有の値）と、1 段ずつ下へ重ねていき、共通の部分をどの子のクラスにも繰り返し書かずに済む。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>ひとことで覚える</b>
+    45 番で扱ったのは「Data Transform で何ができるか」、この番で扱うのは「Dev Studio でそれをもっと柔軟に使うにはどうするか」です：フローのどの手順にも入れられ、関数で値を計算でき、さらにクラスの継承の鎖に沿って複数の層の既定値を自動で重ねられます。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」の枠で示しているのは、原ページがインタラクティブな画像（+ のアイコンをクリックすると開く）で示し、本文では 1 つずつ書いていない画面の細部で、Pega Platform の標準的な動きに沿って補っています。Superclass の探す順番（原文がはっきり 4 つの手順を挙げている）には文章の裏付けがありますが、<b>呼ぶ順番</b>（どの層を先に動かすか）は原文が直接結論を出していないので、このページでは「子のクラスが親のクラスを上書きする」というはっきりした決まりから逆にたどって導き、対応する節で推測であることを示しています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data Transforms and default values <span class="en">データ変換と既定値</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 10 分 · 原ページの小見出し：Calling Data Transforms in flows / Data Transforms for default property values
+    <a href="https://academy.pega.com/topic/data-transforms-and-default-values/v2/in/96211/67516" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 45 番とのつながり：入口が Dev Studio に移る</h3>
+  <p>Data Transform は、元のデータをある<b>形やクラス</b>から目的のデータの別の<b>形やクラス</b>に変え、ケースにかかわるデータを<b>初期化、操作、マッピング、変換する</b>のに使います——これは <a href="45.Application-data-manipulation.ja.html#t1-1">45. Application data manipulation の 1.1</a> で扱ったのと同じことです。このモジュールで加わるのは、App Studio にない 2 つの能力：<b>Process のフローで手で呼ぶこと</b>と、<b>クラスの階層をまたいで再利用すること</b>（次の Topic）です。</p>
+
+  <h3 id="t1-2">1.2 Process のフローで Data Transform を呼ぶ</h3>
+  <p>Dev Studio で <b>Process</b> を開くと、<b>フロー図</b>から直接 Data Transform を呼べます：<b>つなぎの線（connector）</b>をクリックして Connector properties のウィンドウを開き、<b>Set properties</b> の区で <b>Apply Data Transform</b> を選びます。</p>
+
+  <div class="box">
+    <b>例：自動車修理の親子のケースで、「数量が 0 より大きい」項目だけを運ぶ</b>
+    自動車修理の<b>親ケース</b>に、必要な修理のサービスを受け持つ<b>子ケース</b>があります。子ケースには、使うかもしれない部品とサービスの一覧が単価とともにあります。ユーザーが実際に使った部品とサービスは、請求書を作るために親ケースにコピーし戻す必要があります。Data Transform でこの一覧を<b>1 つずつたどり</b>、<b>数量が 0 より大きい</b>項目だけを親ケースにコピーします——これは「コピーするときについでに絞り込み / 計算をする」典型的な使い方で、App Studio の Run Data Transform Automation ではこうした繰り返しのロジックを持つ運び方はできず、Dev Studio で設定する必要があります。
+  </div>
+
+  <h3 id="t1-3">1.3 App Explorer で既定値を設定する</h3>
+  <p>45 番で扱ったのと同じく：<b>Data initialization page が更新するのは pyDefault</b> です。かんたんな既定値はまず Data initialization page を使い、複雑なロジックのときにはじめて pyDefault を直接編集します。ケースタイプにはじめてビューを作るとき、Pega Platform は <b>pyDefault</b> と <b>pySetFieldDefaults</b> の 2 つの Data Transform を自動で作ります。新しいケースを作るとき、<b>pyDefault が呼ばれてそのケースの既定値を設定します</b>。</p>
+
+  <div class="box extra">
+    <b>補足：App Explorer でこの 2 つの Data Transform を見つける</b>
+    原ページは画像で次のことを見せています：Dev Studio の <b>App Explorer</b> で、ケースタイプごとに展開すると、<b>pyDefault</b> と <b>pySetFieldDefaults</b> の 2 つのルールが見え、開けます——これが Dev Studio から見たそれらへの入口で、App Studio では Data initialization page を通じて間接的に編集します。
+  </div>
+
+  <div class="box tip">
+    <b>ヒント：やはりあの Caution</b>
+    <b>pySetFieldDefaults は変えないでください</b>——ビューの設定の途中でシステムが自動で変えるので、手で変えたものは上書きされるかもしれません。原文は今回、<b>System Architect</b> はそれを変えるべきではないと特に名指ししており、これが単なる「すすめ」ではなく、役割の責任のうえでの越えてはいけない線であることを示しています。
+  </div>
+
+  <h3 id="t1-4">1.4 Expression で既定値を計算する</h3>
+  <p>Data Transform で設定する既定値は、決まった定数でなくてもよく、<b>式（Expression）</b>で計算することもできます。</p>
+
+  <div class="box extra">
+    <b>補足：pyDefault で関数を使って日付を計算する</b>
+    原ページは画像で、旅行の予約のアプリケーションの pyDefault の設定を見せています：<b>Date of Travel</b>（.DateofTravel）のフィールドは <b>@CurrentDateTime()</b> 関数で今日の日付にし、<b>Date of Return</b> のフィールドは <b>@addCalendar(.DateOfTravel, "0", "0", "0", "7", "0", "0", "0")</b> で Date of Travel の <b>7 日後</b>にします。この 2 つの関数の詳しいパラメーターは、公式ドキュメント <b>Building Expressions with Expression Builder</b> を参照してください。
+  </div>
+
+  <div class="box tip">
+    <b>09 モジュールとのつながり</b>
+    <a href="09.Capturing-and-presenting-data.ja.html#t2-3">09. Capturing and presenting data の 2.3</a> では Functions を、<a href="09.Capturing-and-presenting-data.ja.html#t2-4">2.4</a> では Expressions を扱いました——@CurrentDateTime() と @addCalendar() はまさにそこでいう「システムに組み込まれた関数」で、ここではふつうの計算のフィールドではなく、Data Transform の既定値のフィールドに使っているだけです。
+  </div>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Dev Studio の Process のフロー図では、どこから Data Transform を呼べますか？</summary>
+    <div class="ans">フロー図の<b>つなぎの線（connector）</b>をクリックして Connector properties のウィンドウを開き、<b>Set properties</b> の区で <b>Apply Data Transform</b> を選びます。</div></details>
+  <details class="quiz"><summary>Q2. 自動車修理の親子のケースの例では、なぜ App Studio の Run Data Transform Automation でそのままデータを運べないのですか？</summary>
+    <div class="ans">ここでは<b>一覧を 1 つずつたどって条件で絞り込む</b>（数量が 0 より大きい項目だけをコピーする）必要があり、こうした繰り返しの判断を持つ運び方のロジックは <b>Dev Studio</b> の Data Transform で設定するもので、かんたんな 1 回きりのコピーではないからです。</div></details>
+  <details class="quiz"><summary>Q3. Dev Studio での pyDefault と pySetFieldDefaults の入口はどこですか？</summary>
+    <div class="ans"><b>App Explorer</b> でケースタイプごとに展開すれば、この 2 つのルールを見つけて開けます。</div></details>
+  <details class="quiz"><summary>Q4. 「Date of Return」を「Date of Travel の 7 日後」にするには、どう設定すべきですか？</summary>
+    <div class="ans">pyDefault で<b>式</b>を使い、<b>@addCalendar(.DateOfTravel, ..., "7", ...)</b> 関数を呼んで計算します。決まった日付を書くのではありません。</div></details>
+  <details class="quiz"><summary>Q5. 原文が特に「System Architect は pySetFieldDefaults を変えるべきではない」と言っているのは、何を強調しているのですか？</summary>
+    <div class="ans">これが<b>単なるすすめではなく、役割の責任のうえでの越えてはいけない線</b>だということです：pySetFieldDefaults はビューを設定するときにシステムが自動で保守しており、人が変えたものは上書きされやすく、「変えたのに効かない」という混乱を招きます。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Superclass feature <span class="en">スーパークラスの機能</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Data Transform superclass feature use case / Configure the superclass feature
+    <a href="https://academy.pega.com/topic/superclass-feature/v5/in/96211/67516" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 なぜ既定値をモジュール化するのか</h3>
+  <p>開発者は<b>スーパークラス（superclass）</b>を使って Data Transform をよりモジュール化できます：いくつもの Data Transform を組み合わせ、<b>クラスの階層構造のいくつもの段</b>でそれぞれ値を設定するのです。この機能をうまく使えば、Data Transform の<b>保守のしやすさ</b>が上がります。</p>
+
+  <div class="box tip">
+    <b>27 モジュールとのつながり</b>
+    ここでいう「クラスの階層構造」は、<a href="27.Creating-a-Rule.ja.html#t4-2">27. Creating a Rule の 4.2</a> で扱った<b>親のクラスと子のクラス</b>そのものです。Superclass feature は本質的に、Data Transform にも<b>クラスの継承の鎖に沿って</b>1 段ずつ効かせるもので、Rule の解決のときの「まず子のクラスを探し、次に親のクラスへ探しに行く」という考え方と同じ仕組みを広げたものです。
+  </div>
+
+  <h3 id="t2-2">2.2 実行時にどう探し、どう呼ぶか</h3>
+  <p>Data Transform で Superclass feature を有効にすると、実行時、Pega Platform は次のことをします：</p>
+  <ol>
+    <li>今のクラスの<b>親のクラス</b>を見分ける。</li>
+    <li><b>その上の親のクラス</b>を見分け、<b>いちばん上の親のクラス</b>が見つかるまで上へ探し続ける。</li>
+    <li>対応する <b>Data Transform</b> を見つける。</li>
+    <li>それらの Data Transform を<b>呼ぶ</b>。</li>
+  </ol>
+
+  <div class="box extra">
+    <b>補足：呼ぶ順番はいちばん上の親のクラスから下へか、それとも子のクラスから上へか</b>
+    原文がはっきりさせているのは<b>探す</b>順番（子のクラス → 親のクラス → さらに上の親のクラス）だけで、<b>呼ぶ</b>順番は直接書いていません。ただ、2.4 ははっきり「親のクラスと子のクラスの両方が同じプロパティを設定しているとき、<b>子のクラスの Data Transform が親のクラスのものを上書きする</b>」と言っているので、そこから逆にたどれます：<b>呼ぶ順番はいちばん上の親のクラスから始まり、下へ順に呼んでいき、最後にいちばん具体的な子のクラスを呼ぶ</b>——そうしてはじめて、子のクラスが先に動いた親のクラスの設定した値を「上書き」できます。この点は原ページが文章で直接結論を出しておらず、逆にたどった推論で補ったものなので、Academy のインタラクティブな図で確かめることをおすすめします。
+  </div>
+
+  <h3 id="t2-3">2.3 例：Claim → Home → Rental の 3 層の分担</h3>
+  <p><b>Claim</b> というクラスがあり、その下に <b>Home</b> という子のクラス、Home の下にさらに <b>Rental</b> という子のクラスがあり、どの層にも既定値を設定する自分の Data Transform があるとします。<b>共通の</b>既定値は Claim のクラスに置き、<b>特有の</b>値はそれぞれの子のクラスに置きます。</p>
+
+  <p>このケースタイプには、親のクラスから来る 2 つのフィールドが必要です：<b>Date of loss</b> と <b>Address</b>。3 つの層の <b>SetDefault</b> という Data Transform の分担は次のとおりです：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:20%">クラス</th><th>SetDefault が設定するもの</th></tr>
+    <tr><td><b>Claim</b>（いちばん上の層）</td><td>共通の既定値：<b>Date of loss</b>、<b>Prefix</b>（Case ID の接頭辞）</td></tr>
+    <tr><td><b>Home</b>（真ん中の層）</td><td><b>Address</b></td></tr>
+    <tr><td><b>Rental</b>（いちばん具体的な子のクラス）</td><td><b>Name on lease</b></td></tr>
+  </table>
+  </div>
+
+  <div class="box">
+    <b>注意：Superclass feature はいつ自動で有効になるか</b>
+    App Studio が既定のフィールドを<b>自動で作った</b>なら、Superclass feature は有効になります。つまり、多くの場合は自分で印を入れる必要はなく、App Studio が作った構造がすでにそれをオンにしてくれています。
+  </div>
+
+  <div class="box extra">
+    <b>補足：Rental のケースを作るときの Rule の実行の順番</b>
+    原ページはクリック式のインタラクティブな図で、ケースタイプ Rental を作り、しかもすべての層で Superclass feature を有効にしているときの <b>Rule execution sequence</b> を見せています。2.2 の推測と合わせると、おおよその順番は：まず <b>Claim の SetDefault</b> が動き（Date of loss、Prefix を設定）、次に <b>Home の SetDefault</b> が動き（Address を設定）、最後に <b>Rental の SetDefault</b> が動きます（Name on lease を設定）——層ごとに重ねていき、最後にはこの Rental のケースの 4 つのフィールドすべてに既定値が入ります。
+  </div>
+
+  <h3 id="t2-4">2.4 どう設定するか：同じ名前 + Call superclass</h3>
+  <p>Superclass feature を設定するには、Dev Studio で：<b>どの層のクラス</b>にも<b>同じ名前</b>の Data Transform を作り、必要な Data Transform で <b>Call superclass Data Transform</b> の選択肢に印が入っていることを確かめます。親のクラスと子のクラスの両方が同じプロパティを指定していると、<b>子のクラスの Data Transform が親のクラスのものを上書きします</b>。</p>
+
+  <div class="box tip">
+    <b>26 モジュールとのつながり</b>
+    この「共通のロジックは上の層に、特有のロジックは子のクラスに」という考え方は、まさに <a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t1-1">26. Modular architecture and enterprise reuse の 1.1</a> で扱ったモジュール化と再利用の原則の具体的な使い方の 1 つです：繰り返しを減らし、保守のしやすさを上げます。原文の Note も、そのドキュメント（Application modularization, encapsulation, and naming for better reuse and maintenance）を直接指しています。
+  </div>
+
+  <h3 id="t2-5">2.5 組み込みの Work- pyDefault</h3>
+  <p>Pega Platform には標準の <b>pyDefault</b> という Data Transform がはじめからあり、ケースタイプが継承する<b>作業のクラス（work class）</b>に置かれています。標準の <b>Work- pyDefault</b> は、<b>すべてのケースタイプに共通</b>のプロパティの値を設定しており、作業の状態（work status）、緊急度（work Urgency）、オペレーターの組織の情報が含まれます。</p>
+
+  <div class="box tip">
+    <b>ヒント：自分のケースタイプで上書きできる</b>
+    例えば <b>Work- pyDefault</b> は work Urgency の既定値を <b>10</b> にしています。自分のケースタイプのケースの優先度をもっと高くしたいなら、<b>そのケースタイプ自身の pyDefault</b> で Urgency を例えば <b>40</b> に変えればよいのです——これがまさに 2.4 で扱った「子のクラスが親のクラスを上書きする」を組み込みの Data Transform に当てはめた実際の使い方です：Pega に組み込まれた Work- pyDefault を変える必要はなく、自分の層で上書きすればよいだけです。
+  </div>
+
+  <h3 id="t2-q">2.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Superclass feature を有効にすると、Pega Platform は実行時にどの順番で Data Transform を探しますか？</summary>
+    <div class="ans">まず<b>今のクラスの親のクラス</b>を見分け、次に 1 段ずつ上へ<b>さらに上の親のクラス</b>を見分けて、<b>いちばん上の親のクラス</b>が見つかるまで続け、それから対応する Data Transform を見つけて呼びます。</div></details>
+  <details class="quiz"><summary>Q2. Claim → Home → Rental の 3 層の例で、「Address」という既定値はどの層に設定すべきですか？</summary>
+    <div class="ans"><b>Home</b> のクラスの SetDefault という Data Transform に設定します。Address は Home とその子のクラスで共通だが、Claim のすべての子のクラスに必要なわけではないフィールドだからです。</div></details>
+  <details class="quiz"><summary>Q3. Superclass feature を設定するには、Dev Studio で具体的に何をする必要がありますか？</summary>
+    <div class="ans"><b>どの層のクラス</b>にも<b>同じ名前</b>の Data Transform を作り、必要なものに <b>Call superclass Data Transform</b> の選択肢の印を入れます。</div></details>
+  <details class="quiz"><summary>Q4. 親のクラスと子のクラスの Data Transform がどちらも同じプロパティを設定しているとき、最後に効くのはどちらですか？</summary>
+    <div class="ans"><b>子のクラスの設定が親のクラスのものを上書きします</b>。</div></details>
+  <details class="quiz"><summary>Q5. 自分のケースタイプのケースの既定の優先度をもっと高くしたいとき、Pega に組み込まれた Work- pyDefault を変える必要がありますか？</summary>
+    <div class="ans"><b>ありません</b>。自分のケースタイプの pyDefault で Urgency の値を上書きすればよく（例えば既定の 10 から 40 に変える）、Pega に組み込まれた Work- pyDefault を変えてはいけません。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Connector properties</td><td>つなぎの線のプロパティのウィンドウ</td><td>フロー図でつなぎの線をクリックすると開くウィンドウで、Apply Data Transform を設定できる。</td></tr>
+    <tr><td>App Explorer</td><td>—</td><td>Dev Studio でクラスごとに眺め、pyDefault / pySetFieldDefaults を見つける場所。</td></tr>
+    <tr><td>Expression Builder</td><td>式ビルダー</td><td>@CurrentDateTime()、@addCalendar() といった関数の式を書く道具。</td></tr>
+    <tr><td>Superclass feature</td><td>スーパークラスの機能</td><td>Data Transform をクラスの継承の鎖に沿って 1 段ずつ効かせ、子のクラスが親のクラスを上書きする仕組み。</td></tr>
+    <tr><td>Call superclass Data Transform</td><td>—</td><td>Superclass feature を設定するときに印を入れる選択肢。</td></tr>
+    <tr><td>Work- pyDefault</td><td>—</td><td>Pega に組み込まれた作業のクラスの既定値の Data Transform で、work status / Urgency などの共通のプロパティを設定する。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 2 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>App Studio の Data initialization page vs Dev Studio の pyDefault</h4>
+      <p>どちらも最後には <b>pyDefault</b> を設定するもので、違うのは入口だけです：かんたんな場面は App Studio のフォームの形の入口を通り、複雑なロジック（Clipboard Page の参照、Expression、Superclass）は Dev Studio に行ってルールを直接編集する必要があります。</p>
+    </div>
+    <div class="card">
+      <h4>探す順番 vs 呼ぶ順番（Superclass）</h4>
+      <p>原文がはっきりさせているのは<b>探す</b>順番です：子のクラスから上へ、いちばん上の親のクラスまで探します。<b>呼ぶ</b>順番は、いちばん上の親のクラスが先に動き、子のクラスが最後に動きます（そうしてはじめて「上書き」できる）。この点はこのページが決まりから逆にたどって導いたもので、原文が直接出した結論ではありません。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、場面は引き続き<b>オンライン書店</b>の注文システムです。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 「分割して発送」の親ケースで、子ケースの「実際に発送した数量が 0 より大きい」商品の行を親ケースにコピーし戻して請求書を作る必要があります。このロジックはどこで設定すべきですか？</summary>
+    <div class="ans">Dev Studio の <b>Process のフロー</b>で、つなぎの線をクリックして Connector properties を開き、<b>Apply Data Transform</b> で、1 つずつたどって条件で絞り込める Data Transform を呼びます。</div></details>
+  <details class="quiz"><summary>2. 「届く予定日」を「注文日 + 3 日」にしたいです。この既定値はどう計算すべきですか？</summary>
+    <div class="ans">pyDefault で<b>式</b>を使い、<b>@addCalendar(.OrderDate, ..., "3", ...)</b> のような関数を呼び、決まった日付を書き込みません。</div></details>
+  <details class="quiz"><summary>3. 本のクラス（Book）、電子書籍の子のクラス（EBook）、オーディオブックの子のクラス（Audiobook）のどれにも「出版社」という共通の既定値が必要ですが、「朗読者」の既定値が必要なのは Audiobook だけです。どう層を分けるべきですか？</summary>
+    <div class="ans">「出版社」は<b>いちばん上の Book のクラス</b>の SetDefault に置いてすべての子のクラスで共有させ、「朗読者」は <b>Audiobook の子のクラス</b>自身の SetDefault にだけ置きます。</div></details>
+  <details class="quiz"><summary>4. Book のクラスと Audiobook の子のクラスの両方が「形式」のプロパティの既定値を設定しています。実行時に最後に効くのはどちらですか？</summary>
+    <div class="ans"><b>Audiobook（子のクラス）の設定が効きます</b>。子のクラスは親のクラスの既定値を上書きします。</div></details>
+  <details class="quiz"><summary>5. Superclass feature を有効にした後、Audiobook の SetDefault に Book のクラスの共通の既定値も一緒に持たせるには、どの選択肢に印を入れる必要がありますか？</summary>
+    <div class="ans">Audiobook の Data Transform で <b>Call superclass Data Transform</b> に印を入れます。</div></details>
+  <details class="quiz"><summary>6. 新しく作るすべての注文の既定の Urgency を、Pega に組み込まれた 10 から 30 に変えたいです。どこを変えるべきですか？</summary>
+    <div class="ans"><b>自分のケースタイプの pyDefault</b> で Urgency の値を上書きし、Pega に組み込まれた <b>Work- pyDefault</b> は<b>変えません</b>。</div></details>
+  <details class="quiz"><summary>7. ある開発者が pySetFieldDefaults にカスタムのロジックを加えましたが、数日後にビューを設定した後でロジックが消えていました。原因とどう直すべきかは？</summary>
+    <div class="ans">pySetFieldDefaults はビューを設定するときにシステムが<b>自動で保守</b>しているので、手で変えたものは上書きされます。同じロジックは <b>pyDefault</b> に入れるべきです。</div></details>
+  <details class="quiz"><summary>8. Dev Studio の App Explorer で、あるケースタイプの既定値の設定を見つけるには、どの 2 つのルールを探すべきですか？</summary>
+    <div class="ans"><b>pyDefault</b>（ケースを作るときに動く）と <b>pySetFieldDefaults</b>（ビューを読み込むときに動き、pyDefault から呼ばれる）です。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Manipulating application data in Dev Studio v3"</b> ですが、このルート（System Architect v8）の表で対応するのは <b>47. Challenge "Using Data Transforms"</b> です（おそらく 45、46 の 2 つのモジュールをまとめて試す）。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：Data and Integration Essentials v4、System Architect v8。</li>
+    <li><b>ルートの次の項目</b>：<a href="47.Using-Data-Transforms.ja.html">47. Challenge "Using Data Transforms"</a>（1 Task、45 min）。このページの 1.2 の「子ケースから親ケースにコピーし戻して請求書を作る」例が、あの問題の 2 つめのことのひな形（繰り返しはない）で、このページの 1.3 の App Explorer が、あの問題の 1.4 で pyDefault を確かめる入口です。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="45.Application-data-manipulation.ja.html">45. Application data manipulation</a>（このモジュールの前提。App Studio のレベルで何ができるか。このモジュールは Dev Studio で加わる能力を扱う）、
+      <a href="27.Creating-a-Rule.ja.html#t4-2">27. Creating a Rule の 4.2</a>（親のクラスと子のクラス。Superclass feature がよりどころにするクラスの階層構造）、
+      <a href="26.Modular-architecture-and-enterprise-reuse.ja.html#t1-1">26. Modular architecture and enterprise reuse の 1.1</a>（Superclass の裏にあるモジュール化と再利用の原則）、
+      <a href="09.Capturing-and-presenting-data.ja.html#t2-3">09. Capturing and presenting data の 2.3 / 2.4</a>（Functions と Expressions。このモジュールの 1.4 で使う @CurrentDateTime()、@addCalendar()）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    Challenge に取りかかる前に、まず 1 つのことをはっきりさせましょう：<b>受け入れの条件が求める既定値 / データの運び方は、「1 回きりで、かんたん」なもの（Data initialization page か Run Data Transform Automation を使う）か、それとも「階層をまたぎ、再利用できる」もの（Superclass を使う）か</b>。道具の選び間違いは、たいてい効果が出せないことではなく、出せても保守しにくく、後で新しいクラスを加えるときに同じ作業を繰り返すことになる、という形で表れます。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Application data manipulation in Dev Studio」モジュール (v2) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

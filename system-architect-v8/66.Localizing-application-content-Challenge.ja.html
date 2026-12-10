@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Localizing application content (Challenge)</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Localizing application content</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="66.Localizing-application-content-Challenge.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Localize application content</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れを読む：Rule Key の読み方</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ スペイン語の翻訳パックを作る</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Excel をダウンロードして展開する</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Excel で 4 行を埋める</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ zip にまとめなおして取りこむ</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Dev Studio：既定の locale を es_US にする</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Localizing application content</h1>
+  <div class="cn">アプリケーションの内容をローカライズする —— 学習ノート（日本語・Challenge、SA v8 ルートの最後の項目）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">App Studio · Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 66 番めで、しかも<b>最後の項目</b>です。<a href="65.Localizing-application-content.ja.html">65 Localizing application content</a> のセットの Challenge です（同じ名前なので、ファイル名には -Challenge を付けています）。<b>New Vendor</b> のケースタイプの <b>Collect vendor information</b> のステップが使う <b>Create</b> のビューにある 4 つのフィールドをスペイン語に訳します：App Studio でスペイン語の翻訳パックを作り、Excel をダウンロードして訳文を入れ、zip にまとめて取りこみなおし、さらに Dev Studio で <code>author@gogoroad</code> の既定の locale を <code>es_US</code> に変えると、ログインしたあとフォームがスペイン語になります。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    ★ の付いた小節がいちばん大事です：<b>1.1</b>（Excel には何百行もあり、Field Value と Rule Key の 2 つの列でその 4 行を見つける）、<b>1.2</b>（言語は Spanish ES (United States) を選び、GenAI にはチェックを入れても入れなくてもよい）、<b>1.4 / 1.5</b>（Translated string es-US の列だけを埋める。保存したら<b>親のフォルダーをもとのとおりに zip にまとめなおす</b>。形式も構造も変えてはいけない）、<b>1.6</b>（locale はオペレーターのレコードで変え、ログアウトしてログインしなおすと効く）。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad の関係者は <b>New Vendor</b> のケースタイプをスペイン語にローカライズするよう求めていて、Pega の Localization Wizard がこれに対応しています。LSA はあなたに次のことを任せました：ファイルを書き出し、1 つの UI のフォームの属性をスペイン語に訳し、ファイルを取りこみ、locale を設定し、訳したフォームをテストする。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 翻訳パックを作る</div><div class="who">App Studio › Settings › Localization</div><ul><li>Spanish ES (United States)</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② Excel をダウンロード</div><div class="who">手元で展開</div><ul><li>4 行を探す</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">③ 訳文を入れる</div><div class="who">Translated string es-US</div><ul><li>Nombre · Calle · Ciudad · Estado</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">④ zip を取りこむ</div><div class="who">Import language pack</div><ul><li>ステータスが Completed になる</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">⑤ locale = es_US</div><div class="who">Dev Studio のオペレーター</div><ul><li>ログアウトしてログインしなおし、Create のフォームを見る</li></ul></div>
+  </div>
+
+  <h3>どの手順をどこでするか</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">すること</th><th style="width:34%">どこで</th><th>なぜそこなのか</th></tr>
+    <tr><td>1</td><td>翻訳パックを作り、ダウンロードし、取りこむ</td><td><b>App Studio</b> › Settings › <b>Localization</b> › Language packs タブ（ドキュメントの原文）</td><td><a href="65.Localizing-application-content.ja.html#t1-5">65 の 1.5</a>：Localization のページは App Studio の Settings メニューにある。</td></tr>
+    <tr><td>2</td><td>訳文を入れる</td><td>手元の Excel（またはほかの表計算ソフト）</td><td>翻訳パックは翻訳者がオフラインで作業できるようにするためのもの。</td></tr>
+    <tr><td>3</td><td>既定の locale を変える</td><td><b>Dev Studio</b> › オペレーターのレコード <code>author@gogoroad</code></td><td><a href="65.Localizing-application-content.ja.html#t1-6">65 の 1.6</a>：ローカライズを確かめるときは Dev Studio でオペレーターの既定の locale を変える。Directions にも "In Dev Studio" とある。</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックしてインスタンスを起動します。初期化には最大 5 分かかります。この問題ではファイルを<b>ダウンロードし、編集し、アップロードしなおす</b>ので、手元に Excel が必要です（Directions によると、なければほかの表計算ソフトを使うか、JSON の形式でダウンロードしてもよい）。locale を変えたあとは、自分でログインして見る App Studio もスペイン語になります（Pega の共通の language pack を取りこんでいるともっとはっきりわかる）。もどしたいときは locale を元にもどします。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>ちがう地域のユーザーのために Constellation のアプリケーションをローカライズする。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/localizing-application-content/v2/in/96211" target="_blank">Challenge: Localizing application content (v2)</a>（Scenario、Acceptance criteria、Directions の中の Field Value / Rule Key の表）</td><td>30 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/localizing-application-content" target="_blank">docs.pega.com コレクション：16. Localizing application content</a>（4 本、このページでは下の 2 本を取得。残りの 2 本は GenAI の事前翻訳と、ローカライズのルールを手で作ることを扱う）</td><td>—</td></tr>
+    <tr><td>1.2 / 1.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-translation-package.html" target="_blank">Creating a language package in Constellation</a></td><td>—</td></tr>
+    <tr><td>1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/importing-translation-package-constellation.html" target="_blank">Importing a language package in Constellation</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:18%">対象</th><th>基準（英語の原文のまま）</th></tr>
+    <tr><td>1</td><td>翻訳の方法</td><td>In the GoGoRoad application, in the <b>New Vendor</b> Case Type, the Pega Platform <b>Localization Wizard</b> was used to translate into <b>Spanish</b> the fields from the <b>Create</b> View associated with the <b>Collect vendor information</b> Step in the New Vendor Case Type.</td></tr>
+    <tr><td>2</td><td>4 つのフィールド</td><td>The fields from the Create View were translated as follows（下の表を参照）.</td></tr>
+    <tr><td>3</td><td>オペレーター</td><td>The GoGoRoad operator <b>author@gogoroad</b> has a <b>Default locale</b> of <b>es_US</b>.</td></tr>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Field Value（英語）</th><th style="width:44%">Rule Key</th><th>Spanish text（Translated string es-US に入れる）</th></tr>
+    <tr><td>Name</td><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code></td><td><b>Nombre</b></td></tr>
+    <tr><td>Street</td><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code></td><td><b>Calle</b></td></tr>
+    <tr><td>City</td><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code></td><td><b>Ciudad</b></td></tr>
+    <tr><td>State</td><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code></td><td><b>Estado</b></td></tr>
+  </table>
+  </div>
+
+  <h3>3 つの基準 → 実は 3 つの別のこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">基準</th><th style="width:32%">実際にはどんなことか</th><th style="width:28%">どこでするか</th><th>うしろにあるモジュールの概念</th></tr>
+    <tr><td>1</td><td>Localization のページ（Localization Wizard）でスペイン語の翻訳パックを作り、取りこみなおす</td><td>App Studio › Settings › Localization。1.2、1.5 を参照。</td><td><a href="65.Localizing-application-content.ja.html#t1-4">65 の 1.4 / 1.5</a></td></tr>
+    <tr><td>2</td><td>Excel で 4 行を見つけ、訳文を入れる</td><td>Excel の Translated string es-US の列。1.1、1.4 を参照。</td><td><a href="65.Localizing-application-content.ja.html#t1-4">65 の 1.4</a>：翻訳パックは Excel / JSON。</td></tr>
+    <tr><td>3</td><td>オペレーターのレコードの既定の locale を es_US にする</td><td>Dev Studio。1.6 を参照。</td><td><a href="65.Localizing-application-content.ja.html#t1-3">65 の 1.3</a> locale の判断の順番。<a href="65.Localizing-application-content.ja.html#t1-6">1.6</a> 確かめる。</td></tr>
+  </table>
+  </div>
+
+  <h3>設定し終えた後の姿</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">GoGoRoad · Localization › Language packs</div><div class="d">Spanish ES (United States) の行が 1 つ、Status = Completed</div></div>
+    <div class="lvl stage"><div class="t">New Vendor › Create Stage › Collect vendor information › View：Create</div><div class="d">Name → Nombre · Street → Calle · City → Ciudad · State → Estado</div></div>
+    <div class="lvl process"><div class="t">オペレーター author@gogoroad</div><div class="d">Default locale = es_US → ログインしなおすと Create のフォームにスペイン語のラベルが出る</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>65、53 とのつながり</b>
+    3 つのことはそれぞれ <a href="65.Localizing-application-content.ja.html#t1-4">65 の 1.4</a>（翻訳パック）、<a href="65.Localizing-application-content.ja.html#t1-5">1.5</a>（Localization のページ）、<a href="65.Localizing-application-content.ja.html#t1-6">1.6</a>（オペレーターの locale を変えて確かめる）に当たります。New Vendor というケースタイプは <a href="53.Managing-application-access-through-Personas.ja.html">53</a> ではじめて出てきました（Create と Approval の 2 つのステージ）。<a href="65.Localizing-application-content.ja.html#t1-7">65 の 1.7</a> によると、この問題で訳すのは<b>フィールドのラベル</b>だけで、ローカライズできる種類です。Case Status や決定表は範囲に入りません。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    翻訳パックを作る、ダウンロードする、取りこむ手順は上の表の公式ドキュメントによるもので、Excel で探す Field Value / Rule Key と Translated string es-US の列の名前は Challenge の Directions の原文によるものです。紫の「補足」の枠はドキュメントに書かれておらず、プラットフォームの標準の動きから推測した部分で、全部で 2 か所あり、<b>どちらもスクリーンショットで確かめる予定</b>です：<b>補足 1</b>（1.3 / 1.5）ダウンロードした zip を展開したあとのフォルダーの構造と、「親のフォルダーをまとめなおす」とは具体的にどの階層か。<b>補足 2</b>（1.6）Dev Studio のオペレーターのレコードで、Default locale のフィールドがどこにあるか。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Localize application content <span class="en">アプリケーションの内容をローカライズする</span></h2>
+  <div class="meta">Task 1 に対応 · 約 30 分 · Directions：ログイン → Settings › Localization で Spanish ES (United States) の翻訳パックを作る → Excel をダウンロードして展開 → 4 行を埋める → 保存 → 親のフォルダーを zip にまとめなおす → 取りこむ → Dev Studio でオペレーターの既定の locale を変える
+    <a href="https://academy.pega.com/challenge/localizing-application-content/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 受け入れを読む：Rule Key の読み方</h3>
+  <p>翻訳パックの Excel にはアプリケーションのすべての画面の文字があり、何百行もあります。Field Value の列だけで "Name" を探すと、たくさん見つかります（ほかのビューやほかのケースタイプにも Name のフィールドがある）。だから Directions は 2 つめの列 <b>Rule Key</b> を示していて、それで 1 つに決められます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:44%">Rule Key の一部</th><th>意味</th></tr>
+    <tr><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR</code></td><td>ルールがある<b>クラス</b>：New Vendor のケースタイプのクラス（GoGoRoad のクラス名の接頭辞は GoGo-GoGoRoad-Work- で、その大文字の形）</td></tr>
+    <tr><td><code>VIEW</code></td><td>ルールの<b>種類</b>：ビュー</td></tr>
+    <tr><td><code>CREATE</code></td><td>ルールの<b>名前</b>：Create（Collect vendor information のステップが使うビュー）</td></tr>
+  </table>
+  </div>
+  <p><b>関連する概念：クラス + 種類 + 名前で 1 つのルールが決まる。</b>Pega では 1 つのルールは「どのクラスにあり、どんな種類で、何という名前か」で決まり、Rule Key はその 3 つを <code>!</code> でつないだものです。だから "Name" にこの Rule Key を合わせれば、New Vendor の Create のビューにある Name のラベルだけを指します。同じフィールドでも別のビューにあるラベルは Rule Key がちがうので、別に訳す必要があります。</p>
+
+  <h3 id="t1-2">1.2 ★ スペイン語の翻訳パックを作る</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Creating a language package in Constellation</i>）</p>
+  <ol>
+    <li><code>author@gogoroad</code> で App Studio にログインし、左のナビゲーションで <b>Settings › Localization</b> を開きます。</li>
+    <li>Localization のページの <b>Language packs</b> タブで <b>Create</b> をクリックします。</li>
+    <li><b>New language pack</b> のダイアログで <b>Add language</b> をクリックし、言語の一覧から <b>Spanish ES (United States)</b> を選びます。</li>
+    <li>任意：<b>Re-translate all layers</b>（親のアプリケーションの内容もパックに入れる）。この問題では不要です。</li>
+    <li>任意：<b>Localize with GenAI</b>（生成 AI で事前翻訳する）。インスタンスで GenAI が有効ならチェックを入れてかまいません。4 つのフィールドが自動で訳されるかもしれません。有効でない、または訳されなかったときは、1.4 で手で入れます。</li>
+    <li><b>Create</b> をクリックします。システムが元の翻訳パックを作ります。</li>
+  </ol>
+  <p><b>関連する概念：es_US とは何か。</b>locale は「言語_地域」でできています：<code>es</code> はスペイン語、<code>US</code> はアメリカです。Spanish ES (United States) を選ぶと、作られるのは es_US の翻訳です。1.6 でオペレーターに設定するのも <b>es_US</b> でなければならず、両方がそろってはじめてシステムがこの翻訳を選びます（<a href="65.Localizing-application-content.ja.html#t1-3">65 の 1.3</a>：対応する locale のルールセットがなければ英語で示す）。</p>
+
+  <h3 id="t1-3">1.3 Excel をダウンロードして展開する</h3>
+  <ol>
+    <li>翻訳パックができたら <b>Download</b> をクリックし、形式に <b>Excel</b> を選びます（Excel がなければ JSON も選べる）。</li>
+    <li><b>Done</b> をクリックします。あとからいつでも Localization のページの言語の一覧からダウンロードしなおせます。</li>
+    <li>ダウンロードされるのは <b>zip</b> で、手元で展開します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：zip の中身（スクリーンショットで確かめる予定）</b>
+    ドキュメントには、zip の中に <b>paragraph\base</b> のファイル（paragraph Rule の原文、<a href="65.Localizing-application-content.ja.html#t2-4">65 の 2.4</a>）があり、訳文は paragraph\translated に置く、としか書かれていません。プラットフォームの一般的な動きでは、展開すると language pack の名前の付いた親のフォルダーが 1 つあり、その中に Excel のファイル（画面の文字。Field Value、Rule Key、Translated string es-US などの列）と paragraph のサブフォルダーがあります。1.5 で「親のフォルダーをまとめなおす」とは、展開して出てきた<b>いちばん外側のフォルダー</b>のことで、中の構造は変えずにおきます。インスタンスで見たものを正とします。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ Excel で 4 行を埋める</h3>
+  <ol>
+    <li>Excel を開き、1.1 のとおりに <b>Field Value</b> と <b>Rule Key</b> の 2 つの列で絞りこみます（Excel のフィルター機能で、Rule Key の列を <code>NEWVENDOR!VIEW!CREATE</code> で絞る）。</li>
+    <li><b>Translated string es-US</b> の列に入れます：Name → <code>Nombre</code>、Street → <code>Calle</code>、City → <code>Ciudad</code>、State → <code>Estado</code>。</li>
+    <li>GenAI にチェックを入れていたら、まずこの 4 行にすでに訳文があり、基準と同じかを見ます。ちがっていれば基準の値に直します。</li>
+    <li><b>Translated string の列だけを変え</b>、ほかの列にはさわらず、行を消さず、見出しを変えないようにします。</li>
+    <li>.xlsx の形式のまま<b>保存</b>します（.xls や .csv で別名保存しない）。</li>
+  </ol>
+  <p><b>関連する概念：なぜ 1 つの列だけを変えるのか。</b>取りこむとき、システムは Rule Key と Field Value にそって訳文を対応するルールにもどします。Rule Key を変えたり行を消したりすると、システムが対応をつけられなくなります。形式を変えると、取りこみがそのまま失敗します。翻訳者が「訳文」の列だけにさわるからこそ、翻訳パックをオフラインで外部の翻訳者に渡せるのです。</p>
+
+  <h3 id="t1-5">1.5 ★ zip にまとめなおして取りこむ</h3>
+  <p><b>操作手順：まとめる</b></p>
+  <ol>
+    <li>展開して出てきた<b>親のフォルダー</b>を、もう 1 度 <b>.zip</b> に圧縮します（Directions の原文："repackage the parent folder as a .zip archive"）。</li>
+  </ol>
+  <p><b>操作手順：取りこむ</b>（ドキュメント <i>Importing a language package in Constellation</i>）</p>
+  <ol>
+    <li>App Studio › Settings › <b>Localization</b> › <b>Language packs</b> タブ。</li>
+    <li>スペイン語の行の <b>Status</b> の列で <b>More</b> のアイコンをクリックし、<b>Import language pack</b> を選びます。</li>
+    <li><b>Import language pack</b> のダイアログで zip をアップロードし、<b>Next</b> をクリックします。</li>
+    <li>取りこみが終わったら <b>Done</b> をクリックします。この行のステータスが <b>Completed</b> になります。</li>
+  </ol>
+  <div class="box">
+    <b>注意：取りこみでエラーが出たとき</b>
+    ドキュメントの Tip：<b>システムが取りこみのエラーを示したら、ルールセットにロックされたルールがないか確かめます</b>。取りこみは訳文を翻訳のルールセットに書きこむので、ルールセットのバージョンがロックされていると書きこめません。また、ドキュメントは翻訳パックがアプリケーションのバージョンと UI アーキテクチャに合っていることを求めています（<a href="65.Localizing-application-content.ja.html#t1-4">65 の 1.4</a>）。このアプリケーションで作ったパックをそのまま使えば、この問題は起きません。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ Dev Studio：既定の locale を es_US にする</h3>
+  <p><b>操作手順</b></p>
+  <ol>
+    <li><b>Dev Studio</b> に切りかえ、オペレーターのレコード <code>author@gogoroad</code> を開きます。</li>
+    <li><b>Default locale</b> のフィールドを見つけ、<code>es_US</code> にします。</li>
+    <li>保存します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：オペレーターのレコードはどこか、Default locale はどこか（スクリーンショットで確かめる予定）</b>
+    プラットフォームの一般的な画面では：Dev Studio の右上のオペレーターのメニューに自分のオペレーターのレコードを開く入口（Operator / Profile のようなもの）があり、Records › Organization › Operator ID で author@gogoroad を探すことも、検索欄で探すこともできます。オペレーターのレコードのフォームにはローカライズに関係する区があり（よく Profile タブにある）、その中に <b>Default locale</b> があります。Academy 65 番の原文は「Dev Studio で今のオペレーターのレコードの既定の locale を更新する」としか言っていません。インスタンスで見たものを正とします。
+  </div>
+  <p><b>関連する概念：なぜブラウザーではなくオペレーターを変えるのか。</b><a href="65.Localizing-application-content.ja.html#t1-3">65 の 1.3</a>：Pega はまずブラウザーの locale を見ますが、<b>オペレーターのプロファイルで別の locale が指定されていればオペレーターのほうが優先</b>されます。オペレーターのレコードを変えるのは、確実で採点できるやり方です。ブラウザーの言語を変えても、影響するのは自分のパソコンだけです。基準の 3 つめが見ているのもオペレーターのレコードです。</p>
+
+  <h3 id="t1-7">1.7 確かめる・トラブルシューティング</h3>
+  <ol>
+    <li><b>ログアウト</b>し、もう 1 度 <code>author@gogoroad</code> でログインします（65 の 1.6：locale を効かせるにはログインしなおす必要があるかもしれない）。</li>
+    <li><b>Portal</b> で（Dev Studio ではなく。<a href="65.Localizing-application-content.ja.html#t1-5">65 の 1.5</a>：Dev Studio はローカライズに完全には対応していない）<b>New Vendor</b> のケースを新しく作ります。</li>
+    <li>Collect vendor information の画面で、4 つのラベルが <b>Nombre / Calle / Ciudad / Estado</b> と表示されるはずです。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">現象</th><th style="width:33%">考えられる原因</th><th>対処</th></tr>
+    <tr><td>取りこみでエラーが出る</td><td>ルールセットにロックされたルールがある。zip の構造が変わった。Excel を別の形式で保存した</td><td>ルールセットのロックを確かめる。元のフォルダーの構造で圧縮しなおす。.xlsx のままにする。</td></tr>
+    <tr><td>取りこみは成功したのにフォームがまだ英語</td><td>ログアウトしてログインしなおしていない。Dev Studio で見ている。locale が es_US ではない</td><td>ログアウトしてログインしなおし、ポータルで見る。locale のつづり（アンダースコア、大文字・小文字）を確かめる。</td></tr>
+    <tr><td>1、2 個のフィールドしか変わらない</td><td>Excel で入れ漏れがある、または別の Rule Key の行に入れた</td><td>1.1 のとおりに Rule Key で絞りこみ、4 行とも NEWVENDOR!VIEW!CREATE の下にあるか確かめる。</td></tr>
+    <tr><td>フォームのほかのフィールド（Approval の中のものなど）がまだ英語</td><td>この問題では Create のビューの 4 つのフィールドしか訳していない</td><td>正常です。基準が求めるのはこの 4 つだけ。</td></tr>
+    <tr><td>locale を変えたら App Studio 全体の言語が変わり、操作しにくい</td><td>locale はあなたのセッション全体に効く</td><td>確かめ終えたら en_US にもどしてよい（採点の前にはもどさない）。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Rule Key <code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code> の 3 つの部分はそれぞれ何ですか？</summary>
+    <div class="ans"><b>クラス</b>（New Vendor のクラス）! <b>ルールの種類</b>（ビュー）! <b>ルールの名前</b>（Create）です。3 つ合わせて 1 つのルールが決まります。</div></details>
+  <details class="quiz"><summary>Q2. 翻訳パックを作るとき、言語は何を選びますか？ それは 1.6 の locale とどんな関係がありますか？</summary>
+    <div class="ans"><b>Spanish ES (United States)</b> で、locale の <b>es_US</b> に当たります。オペレーターの locale も es_US にしてはじめて、システムがこの翻訳を選びます。</div></details>
+  <details class="quiz"><summary>Q3. Excel で、ついでに Rule Key を読みやすく変えてもいいですか？</summary>
+    <div class="ans">いけません。取りこむとき Rule Key と Field Value にそって訳文をルールにもどすので、<b>Translated string es-US の列だけを変えられます</b>。</div></details>
+  <details class="quiz"><summary>Q4. 取りこみでエラーが出たとき、ドキュメントはまず何を確かめるようすすめていますか？</summary>
+    <div class="ans"><b>ルールセットにロックされたルールがないか</b>を確かめます。</div></details>
+  <details class="quiz"><summary>Q5. locale を変えたのに、Dev Studio でフォームを見るとまだ英語です。どこをまちがえましたか？</summary>
+    <div class="ans">まちがっていないかもしれません：<b>Dev Studio はローカライズに完全には対応していません</b>。<b>ログアウトしてログインしなおし</b>、<b>Portal</b> で New Vendor のケースを新しく作って見ます。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Localization Wizard / landing page</td><td>ローカライズのウィザード / ページ</td><td>App Studio › Settings › Localization。</td></tr>
+    <tr><td>Language packs tab</td><td>翻訳パックのタブ</td><td>Create でパックを作る。Status の列の More › Import language pack で取りこむ。</td></tr>
+    <tr><td>Spanish ES (United States) / es_US</td><td>アメリカのスペイン語</td><td>この問題の言語と locale。</td></tr>
+    <tr><td>Re-translate all layers</td><td>すべての層を翻訳しなおす</td><td>親のアプリケーションの内容もパックに入れる。この問題では不要。</td></tr>
+    <tr><td>Localize with GenAI</td><td>GenAI でローカライズ</td><td>機械の事前翻訳で、任意。</td></tr>
+    <tr><td>Field Value</td><td>フィールドの値</td><td>Excel の英語の原文の列。</td></tr>
+    <tr><td>Rule Key</td><td>ルールのキー</td><td>クラス!種類!名前で、文字があるルールを 1 つに決める。</td></tr>
+    <tr><td>Translated string es-US</td><td>スペイン語の訳文の列</td><td>Excel でただ 1 つ埋める列。</td></tr>
+    <tr><td>Import language pack</td><td>翻訳パックの取りこみ</td><td>zip をアップロードし、Next、Done で、ステータスが Completed になる。</td></tr>
+    <tr><td>Default locale</td><td>既定のロケール</td><td>オペレーターのレコードのフィールドで、この問題では es_US にする。</td></tr>
+    <tr><td>Create View / Collect vendor information</td><td>—</td><td>New Vendor のフォームのビュー / それを使うステップ。</td></tr>
+  </table>
+  </div>
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Field Value vs Rule Key</h4><p>Field Value は<b>訳す英語</b>。Rule Key は<b>その英語がどのルールにあるか</b>。Field Value だけでは Name がたくさん見つかり、Rule Key を合わせてはじめて 1 つになる。</p></div>
+    <div class="card"><h4>翻訳パックの言語 vs オペレーターの locale</h4><p>翻訳パックは<b>どの言語の訳文があるか</b>を決める。オペレーターの locale は<b>このユーザーがどれを使うか</b>を決める。両方が es_US でないと効かない。</p></div>
+    <div class="card"><h4>展開したあとの親のフォルダー vs 中の Excel</h4><p>取りこむのは<b>親のフォルダーをまるごと圧縮した zip</b> で、Excel 単体ではない。構造が変わると取りこみが失敗する。</p></div>
+    <div class="card"><h4>Dev Studio で見る vs ポータルで見る</h4><p>Dev Studio はローカライズに<b>完全には対応しておらず</b>、英語が見えても失敗とはかぎらない。確かめるときは <b>Portal</b> でケースを新しく作って見る。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Localization › Language packs に <b>Spanish ES (United States)</b> があり、Status = <b>Completed</b>。</li>
+    <li>☐ Excel で Rule Key = <code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code> の 4 行：Name = <b>Nombre</b>、Street = <b>Calle</b>、City = <b>Ciudad</b>、State = <b>Estado</b>。</li>
+    <li>☐ Excel は .xlsx のまま、親のフォルダーの構造を変えずに zip にまとめなおし、取りこみに成功した。</li>
+    <li>☐ オペレーター <code>author@gogoroad</code> の Default locale = <b>es_US</b> で、保存した。</li>
+    <li>☐ ログアウトしてログインしなおしたあと、ポータルで New Vendor のケースを新しく作ると、Collect vendor information の画面の 4 つのラベルがスペイン語になっている。</li>
+  </ul>
+  <div class="box">
+    <b>点を落としやすいところ</b>
+    訳文を別のビューの Name の行に入れた、Excel を別の形式で保存した、Excel だけをアップロードしてまとめなかった、locale を es-US や ES_us と書いた、採点の前に locale を英語にもどした。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="65.Localizing-application-content.ja.html">65. Module "Localizing application content"</a>。この問題の概念の出どころ：1.3 locale の判断の順番、1.4 翻訳パック、1.5 Localization のページ、1.6 確かめる、2.4 paragraph のフォルダー。</li>
+    <li><b>ルートの次の項目</b>：ありません。<b>これが System Architect v8 のルートの最後の項目です</b>。<a href="index.ja.html">このルートの進捗表</a>にもどって抜けを確かめましょう。CSA 認定試験の準備には、進捗表にそって各ページの「モジュール総合問題」をもう 1 度解くとよいでしょう。</li>
+    <li><b>この後のルート</b>：Certified Pega Senior System Architect（CSSA）。<a href="../senior-system-architect-v8/index.ja.html">SSA ルートの進捗表</a>を参照。SSA のページでは、CSA にノートがある概念はすべて、ここの具体的な小節にリンクでもどります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="53.Managing-application-access-through-Personas.ja.html">53</a>（New Vendor のケースタイプがはじめて出てくる）、
+      <a href="14.Creating-Views.ja.html#t1-4">14 の 1.4</a>（Create ステージのフォームのビュー。この問題で訳すのはこの種類のビューのラベル）、
+      <a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6</a>（オペレーターとユーザーの管理）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて言ってみましょう：<b>Settings › Localization › Create › Spanish ES (United States) › Create › Download Excel → Rule Key で 4 行に絞り、Translated string es-US を埋める → 保存 → 親のフォルダーを zip に圧縮 → Status の列の More › Import language pack → Dev Studio のオペレーターの Default locale = es_US → ログアウトしてログインしなおし、ポータルで New Vendor を新しく作ってフォームを見る</b>。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Localizing application content」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

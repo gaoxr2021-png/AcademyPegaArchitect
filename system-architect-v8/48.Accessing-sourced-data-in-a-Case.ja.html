@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accessing sourced data in a Case</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Accessing sourced data in a Case</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="48.Accessing-sourced-data-in-a-Case.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data Pages</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 なぜ Data Page があるのか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 必要なときに読み込む：6 つの手順でデータの取り方を理解する</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 定義の 4 つの要素その 1：Structure</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 定義の 4 つの要素その 2：Object Type</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 定義の 4 つの要素その 3：Edit mode</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 定義の 4 つの要素その 4：Scope</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 確認テスト</a></li>
+    <li><a href="#t2">2. Data sources</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 9 種類のデータソース</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 複数のデータソース：まとめるか、1 つを選ぶか</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 パラメーター：関係のあるものだけを取る</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Query field：Data Page からデータを参照する</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li><a href="#t3">3. Refresh strategies for Data Pages</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 stale data とは何か</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 3 つの更新の選択肢</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Reload if older than の時間の流れ</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 更新の戦略を設計するときのトレードオフ</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 確認テスト</a></li>
+    <li><a href="#t4">4. Page autopopulation</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 参照するか、コピーするか</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Refer to a Data Page</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 Copy data from a Data Page</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 確認テスト</a></li>
+    <li><a href="#t5">5. Data access in UI controls</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 一覧の値はデータソースから来る</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 選んだ値だけをコピーする</a></li>
+    <li class="lvl2"><a href="#t5-q">5.3 確認テスト</a></li>
+    <li><a href="#t6">6. Simulated external data sources</a></li>
+    <li class="lvl2"><a href="#t6-1">6.1 外部のシステムができていなくても開発できる</a></li>
+    <li class="lvl2"><a href="#t6-2">6.2 シミュレーションのデータでテストする</a></li>
+    <li class="lvl2"><a href="#t6-q">6.3 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">7. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">8. モジュール総合問題</a></li>
+    <li><a href="#next">9. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Accessing sourced data in a Case</h1>
+  <div class="cn">ケースで外部から来るデータにアクセスする —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">6 Topics + Quiz</span>
+    <span class="tag">約 1 時間 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>45 / 46 / 47 で扱ったのはどれも<b>ケースの中</b>でデータを運ぶことでした。このモジュールはもう半分に移ります：データが<b>ほかのシステム</b>（顧客のデータベース、株価の API、政府のデータベース）にあるとき、ケースはどうやってそれを手に入れ、手に入れた後どれだけ置いておき、いつ取り直し、取ってきた後は「指し示して見る」のか「1 部写して保存する」のか。答えはすべて 1 つのものに行き着きます：<b>Data Page（データページ）</b>です。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>Data Page の用途を説明できる。</li>
+    <li>Data Page で使える更新の戦略を見分けられる。</li>
+    <li>ケースタイプに外部から来るデータを保存するいくつかのやり方を区別できる。</li>
+    <li>page のモードのプロパティに、保存のしかた（参照かコピーか）を設定できる。</li>
+    <li>外部から来るデータで画面のコントロールを埋められる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/accessing-sourced-data-case/v7/in/96211" target="_blank">Module: Accessing sourced data in a Case (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Data Pages</td><td><a href="https://academy.pega.com/topic/data-pages/v6/in/96211/67581" target="_blank">Topic: Data Pages (v6)</a></td><td>20 min</td></tr>
+    <tr><td>2. Data sources</td><td><a href="https://academy.pega.com/topic/data-sources/v1/in/96211/67581" target="_blank">Topic: Data sources (v1)</a></td><td>10 min</td></tr>
+    <tr><td>3. Refresh strategies for Data Pages</td><td><a href="https://academy.pega.com/topic/refresh-strategies-data-pages/v4/in/96211/67581" target="_blank">Topic: Refresh strategies for Data Pages (v4)</a></td><td>10 min</td></tr>
+    <tr><td>4. Page autopopulation</td><td><a href="https://academy.pega.com/topic/page-autopopulation/v4/in/96211/67581" target="_blank">Topic: Page autopopulation (v4)</a></td><td>10 min</td></tr>
+    <tr><td>5. Data access in UI controls</td><td><a href="https://academy.pega.com/topic/data-access-ui-controls/v4/in/96211/67581" target="_blank">Topic: Data access in UI controls (v4)</a></td><td>5 min</td></tr>
+    <tr><td>6. Simulated external data sources</td><td><a href="https://academy.pega.com/topic/simulated-external-data-sources/v7/in/96211/67581" target="_blank">Topic: Simulated external data sources (v7)</a></td><td>5 min</td></tr>
+    <tr><td>8. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>15 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>6 つの Topic は「1 回のデータの取得」の一生に沿って進みます：<b>定義する → どこから取るか → どれくらいで取り直すか → ケースへの入れ方 → 画面で使う → ソースがまだできていなければ先にシミュレーションする</b>。</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Data Page（D_ で始まる）</div>
+      <div class="d">宣言的で、必要なときに読み込むメモリーのキャッシュ。定義の 4 つの要素：<b>Structure</b>（1 件 / 複数件）、<b>Object Type</b>（どの class か）、<b>Edit mode</b>（読み取り専用 / 編集できる / 保存できる）、<b>Scope</b>（Thread / Requestor / Node）。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Data source（Topic 2）</div>
+      <div class="d">どこから取るか：Lookup、Report definition、Connector、Data Transform など 9 種類。複数のソースをまとめたり、条件で 1 つを選んだり、パラメーターで絞り込んだりできる。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Refresh strategy（Topic 3）</div>
+      <div class="d">いつ「古くなった」とみなして取り直すか：やり取りのたびに取り直す / When の条件が真なら取り直さない / 一定の時間を過ぎたら取り直す。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">ケースに入れる：Refer か Copy か（Topic 4）</div>
+      <div class="d">Refer = いつも最新を見て、ケースには写しを残さない。Copy = ある時点のスナップショットを 1 部写してケースに保存する。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">画面で使う（Topic 5）/ ソースの準備ができていなければ先にシミュレーション（Topic 6）</div>
+      <div class="d">ドロップダウンの選択肢は Data Page から来て、選んだ値だけがケースに保存される。外部のシステムができていないときは、シミュレーションのデータソースで開発とテストを続ける。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>10 のモジュールとのつながり</b>
+    <a href="10.The-Data-Model.ja.html#t3-1">10. The Data Model の 3.1</a> は Data Page にひとことの定義を与えただけで、<a href="10.The-Data-Model.ja.html#t3-2">3.2</a> でなぜそれがあるのか（データソースとアプリケーションを切り離す）を扱い、<a href="10.The-Data-Model.ja.html#t3-4">3.4</a> と <a href="10.The-Data-Model.ja.html#t3-5">3.5</a> で既定の Data Page とシミュレーションのデータページに少しずつふれ、細かいことはこのモジュールにゆずるとはっきり言っていました。このページはその約束を果たすものです：同じ Data Page を、ここではドロップダウンの 1 つ 1 つにまで分解します。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    このモジュールの 6 つの Topic の本文はどれもとてもまとまっていて、「番号付きの対照図」の説明の文章も原ページがそのまま書いているので、補足の枠はとても少なくなっています。紫の枠は 3 か所だけです：1.3 の pxResults の図解、2.3 のパラメーターのインスタンスの数の見積もり、4.1 の App Studio の Data reference のフィールドの裏でどちらの埋め方が使われているか。3 つめは画面のパネルにかかわるので、<b>スクリーンショットで確かめる予定</b>です。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data Pages <span class="en">データページ</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 20 分 · 原ページの小見出し：On-demand data access / Data Page definition / Structure / Object Type / Edit mode / Scope
+    <a href="https://academy.pega.com/topic/data-pages/v6/in/96211/67581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 なぜ Data Page があるのか</h3>
+  <p>ケースの処理では、ほかのアプリケーションやほかのシステムにあるデータがよく必要になります。このデータが正しいかどうかが、ケースがまちがえるかどうか、結果が正しいかどうかを直接決めます。Pega では、<b>Data Page が指定したデータソースからデータを取り戻し、それをメモリーにキャッシュします</b>。</p>
+  <p>その価値は<b>統合の細かいことを業務のフローから切り離す</b>ことにあります：Data Page がデータソースとのやり取りを受け持つので、開発者はデータを使うときに、データソースがだれで、どうつなぐのかを知る必要がありません。参照のためのデータを取り戻すほかに、Data Page は<b>保存の操作とサービスの呼び出し</b>のために構造化されたデータの文脈を用意することもでき、これは次のモジュール <a href="49.Saving-data-to-a-system-of-record.ja.html">49. Saving data to a system of record</a> のテーマです。</p>
+
+  <h3 id="t1-2">1.2 必要なときに読み込む：6 つの手順でデータの取り方を理解する</h3>
+  <p>Pega の page の多くは、はっきりした操作で埋める必要があります。Data Page はちがい、<b>アクセスされたその瞬間にはじめて埋めに行きます</b>。この必要なときに動くという性質のために、Data Page は<b>宣言的な Rule（declarative Rule）</b>の一種に分類されます。</p>
+  <p>メモリーでほかの page と区別するために、Pega は Data Page の名前の前に自動で <code>D_</code> を付けます。7.1 より前のバージョンで作った Data Page の接頭辞は <code>Declare_</code> なので、古いシステムでこの名前を見ても驚かないでください。</p>
+
+  <div class="flow">
+    <div class="st"><div class="name">① 開発者が Data Page を作る</div><div class="who">種類、構造、問い合わせるデータソースを設定する</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② ユーザーがデータを求める</div><div class="who">このデータが必要な操作をした</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ キャッシュを調べる</div><div class="who">メモリーにあって古くなっていなければそのまま使う</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">④ データソースを調べる</div><div class="who">メモリーにないか古くなったときだけ問い合わせる</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">⑤ データソースが返す</div><div class="who">Data Page を埋める（必要なときだけ）</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">⑥ ユーザーに見せる</div><div class="who">アプリケーションがデータを表示する</div></div>
+  </div>
+  <p>④⑤ の手順は「起きるかもしれない」ものです：キャッシュが有効なら、流れ全体は ③ の手順で近道をして終わります。何を「古くなった」というかは、Topic 3 の更新の戦略が決めます。</p>
+
+  <h3 id="t1-3">1.3 定義の 4 つの要素その 1：Structure</h3>
+  <p>Data Page を作るときには 4 つの情報をかならず与えます：<b>Structure、Object Type、Edit mode、Scope</b>。まず Structure を見ます：これはこの Data Page が<b>1 件</b>を入れるか<b>複数件</b>を入れるかを決めるもので、<b>Structure</b> のドロップダウンで選びます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Structure</th><th>何を入れるか</th><th>例</th></tr>
+    <tr><td><b>Page</b></td><td>1 件のレコード</td><td><b>ある 1 つの</b>銘柄の株価の情報。</td></tr>
+    <tr><td><b>List</b></td><td>複数件のレコードで、順序のある配列 <code>pxResults</code> に入る</td><td>ある投資ポートフォリオの<b>すべての</b>銘柄の株価の情報。</td></tr>
+  </table>
+  </div>
+  <p>List の構造で n 件めを取るには <code>DataPageName.pxResults(n)</code> と書きます。n は配列の添え字です。</p>
+
+  <div class="box extra">
+    <b>補足：pxResults はどう見えるか</b>
+    原ページは対比の図で 2 つの構造を見せています。標準的な動きでは、Clipboard で List の構造の Data Page を見ると、おおよそ次のような木になります（名前が D_StockList だとします）：
+<pre style="background:#f6f7f9;padding:10px 12px;border-radius:6px;font-size:13px;line-height:1.6;overflow-x:auto">D_StockList
+└─ pxResults
+   ├─ (1)  Symbol = PEGA   Price = 92.10
+   ├─ (2)  Symbol = MSFT   Price = 431.50
+   └─ (3)  ...</pre>
+    だから <code>D_StockList.pxResults(1).Price</code> は 1 つめの銘柄の株価です。Page の構造には pxResults という層がなく、プロパティは Data Page の下に直接ぶら下がります。例えば <code>D_Stock.Price</code>。Pega の添え字は 1 から始まります。
+  </div>
+
+  <h3 id="t1-4">1.4 定義の 4 つの要素その 2：Object Type</h3>
+  <p><b>Object Type</b> は、この Data Page に<b>何が</b>入っているかを示します。Object Type のフィールドにオブジェクトの <b>class</b> を入れます。class があれば、Data Page はこの class に定義されたどのプロパティでも参照できます。</p>
+  <ul>
+    <li>ある保険会社の歯科保険のプランを並べる Data Page：どの件にもプランの名前、費用、免責額がある。</li>
+    <li>ある顧客の最近の注文を並べる Data Page：どの件にも注文番号、注文日、総額、届け先の住所がある。</li>
+  </ul>
+  <div class="box tip">
+    <b>27 のモジュールとのつながり</b>
+    Object Type に入れるのは class で、これは <a href="27.Creating-a-Rule.ja.html#t4-1">27. Creating a Rule の 4.1</a> で扱った Data class そのものです。Data Page 自身はフィールドを定義せず、フィールドがどうなっているかはこの class が決めます。
+  </div>
+
+  <h3 id="t1-5">1.5 定義の 4 つの要素その 3：Edit mode</h3>
+  <p><b>Edit mode</b> は、アプリケーションが Data Page の中身を変えられるか、どう変えられるかを決めるもので、<b>Mode</b> のドロップダウンで選びます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">Mode</th><th>意味</th><th>例</th></tr>
+    <tr><td><b>Read-Only</b></td><td>データソースからの読み込みと更新のほかは、アプリケーションはそれを<b>変えられない</b>。中身がいつも system of record と一致することを保証する。</td><td>自動車の登録の役所（DMV）のデータベースから自動車保険の顧客の事故の記録を取る。法律でこのデータを変えることが禁じられているかもしれない。</td></tr>
+    <tr><td><b>Editable</b></td><td>アプリケーションは中身を<b>変えられる</b>。</td><td>小売店が顧客にいくつかよく使う届け先の住所を保存させ、注文のときに一時的に 1 つ変えられるようにする。</td></tr>
+    <tr><td><b>Savable</b></td><td><b>save plan（保存の計画）</b>を設定でき、中身をデータソースに<b>押し戻せる</b>。</td><td>顧客が届け先の住所を変えた後、アプリケーションは新しい住所を、顧客のデータベースを更新するように設定した Savable の Data Page にコピーし、注文が終わるときに save plan に沿って顧客のデータベースに書き戻す。</td></tr>
+  </table>
+  </div>
+  <p>3 つは段階的に進むものです：読み取りだけ → 変えられるがメモリーの中だけで変える → 変えられ、しかも書き戻す。Savable の save plan をどう設定するかは <a href="49.Saving-data-to-a-system-of-record.ja.html#t1-2">49 の 1.2</a> を参照してください。</p>
+
+  <h3 id="t1-6">1.6 定義の 4 つの要素その 4：Scope</h3>
+  <p><b>Scope</b> は、Data Page の中身がアプリケーションの中で<b>だれに見えるか</b>、つまり 1 つのキャッシュをどれだけの範囲の人で共有するかを決めます。<b>Scope</b> のドロップダウンで Thread、Requestor、Node のどれかを選びます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">Scope</th><th>1 つのインスタンスをだれが使うか</th><th>いつ選ぶか</th><th>原ページの使い方の例</th></tr>
+    <tr><td><b>Thread</b></td><td><b>ケース</b>ごとに 1 つで、互いに分かれていて、ユーザーはほかのケースが求めたデータを見られない</td><td>中身が 1 つのケースに固有のとき</td><td>株の売買の取引で株価と出来高をキャッシュする。どの取引もその時点のデータを使う必要がある。</td></tr>
+    <tr><td><b>Requestor</b></td><td><b>ユーザーかシステムのセッション</b>ごとに 1 つで、このセッションのすべての thread が使える</td><td>中身が同じユーザーのすべてのケースで共通のとき</td><td>ある顧客のよく使う届け先の住所をキャッシュし、その顧客がどの注文をするときにも選べるようにして、毎回読み込み直さずに済ませる。</td></tr>
+    <tr><td><b>Node</b></td><td>ノード全体で<b>1 つだけ</b>で、最初に求められたときに読み込み、その後はすべてのユーザーとシステムのタスクがこの 1 つを使う</td><td>中身がだれにとっても同じとき</td><td>自動車保険の見積もりの車のメーカー / 型式の一覧で、どの見積もりでも同じ。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>どう覚えるか</b>
+    Thread / Requestor / Node は「1 ケースに 1 つ / 1 人に 1 つ / みんなで 1 つ」です。うしろに行くほど共有の範囲が広がり、読み込みの回数が減りますが、人によってちがうデータを入れるのには向かなくなります。
+  </div>
+
+  <h3 id="t1-q">1.7 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜ Data Page は宣言的な Rule に分類されるのですか？</summary>
+    <div class="ans"><b>必要なときに読み込む</b>からです：埋めるためのはっきりした操作がいらず、アクセスされたその瞬間にはじめてデータソースに取りに行きます。この「使うときに自動でできあがる」性質が宣言的ということです。</div></details>
+  <details class="quiz"><summary>Q2. Declare_CustomerList という page を見かけました。これは D_CustomerList とどういう関係ですか？</summary>
+    <div class="ans">どちらも Data Page です。<code>Declare_</code> は Pega の <b>7.1 より前</b>のバージョンで作った Data Page の接頭辞で、その後は <code>D_</code> にそろえられました。</div></details>
+  <details class="quiz"><summary>Q3. List の構造の Data Page が D_PlanList という名前です。2 件めのレコードの Cost のプロパティを取るにはどう書きますか？</summary>
+    <div class="ans"><code>D_PlanList.pxResults(2).Cost</code>。List のレコードは順序のある配列 pxResults に入っています。</div></details>
+  <details class="quiz"><summary>Q4. 政府のデータベースから取ったデータで、法律で変えてはいけないと決まっています。Edit mode は何を選びますか？</summary>
+    <div class="ans"><b>Read-Only</b>。読み込みと更新のほかはアプリケーションが変えられず、中身がいつも system of record と一致することを保証します。</div></details>
+  <details class="quiz"><summary>Q5. 全社で統一した「国 / 地域」の一覧では、Scope は何を選びますか？ Thread を選ぶとどうなりますか？</summary>
+    <div class="ans"><b>Node</b> を選び、ノード全体で 1 つだけ読み込みます。Thread を選んでも使えますが、ケースごとに 1 つずつ読み込むことになり、メモリーとデータソースへの問い合わせをむだにします。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Data sources <span class="en">データソース</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 10 分 · 原ページの小見出し：Data sourcing from multiple data sources / Conditional data sourcing / Parameters / Data Page references
+    <a href="https://academy.pega.com/topic/data-sources/v1/in/96211/67581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 9 種類のデータソース</h3>
+  <p>Data Page のフォームの <b>Data sources</b> の区は、「参照されたときにどこから埋めるか」を決めます。設定するときは 2 つのものを与えます：<b>ソースの種類</b>と<b>ソースの名前</b>。種類は 9 つあります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">種類</th><th>おおよその用途</th></tr>
+    <tr><td>Data Transform</td><td>Data Transform でデータを生み出したり組み立てたりする（<a href="45.Application-data-manipulation.ja.html#t1-1">45 の 1.1</a>）</td></tr>
+    <tr><td>Activity</td><td>手続き的なロジックでデータを取る</td></tr>
+    <tr><td>Connector</td><td>外部のシステムの API を呼ぶ</td></tr>
+    <tr><td>Report definition</td><td>レポートの定義に沿って複数のレコードを問い合わせる</td></tr>
+    <tr><td>Database lookup</td><td>キーでデータベースから問い合わせる</td></tr>
+    <tr><td>Robotic Automation</td><td>無人の RPA でデータを取る</td></tr>
+    <tr><td>Robotic desktop Automation</td><td>デスクトップの RDA でデータを取る</td></tr>
+    <tr><td>Aggregate sources</td><td>複数のソースをまとめる（2.2 を参照）</td></tr>
+    <tr><td>Lookup</td><td>キーで 1 件のレコードを取る</td></tr>
+  </table>
+  </div>
+  <p>右の列は名前から付けたわかりやすい説明で、原ページは名前だけを並べています。次の 4 つの場合は、返ってきた結果をケースタイプかデータタイプのデータモデルに対応させる Data Transform を<b>かならず</b>もう 1 つ設定する必要があります：</p>
+  <ul>
+    <li><b>Report definition</b> で <b>List</b> の構造にデータを渡すとき。</li>
+    <li><b>Lookup</b> で <b>Page</b> の構造にデータを渡すとき。</li>
+    <li><b>Robotic Automation</b> を使うとき。</li>
+    <li><b>Robotic desktop Automation</b> を使うとき。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 複数のデータソース：まとめるか、1 つを選ぶか</h3>
+  <p>1 つの Data Page に複数のソースを持たせられますが、使い方は 2 つあり、混同してはいけません：</p>
+  <div class="two">
+    <div class="card">
+      <h4>まとめる：Aggregate sources</h4>
+      <p>データがいくつかのソースから<b>つなぎ合わせて</b>はじめてそろうときは、Aggregate sources を選び、問い合わせるソースを 1 つずつ並べます。Pega は<b>並べた順番</b>に、それぞれのソースから順に埋めます。</p>
+    </div>
+    <div class="card">
+      <h4>1 つを選ぶ：条件でソースを取る</h4>
+      <p>複数のソースがあっても<b>そのうち 1 つだけを使う</b>ときは、それぞれのソースに論理の条件を 1 つずつ設定します。Pega は順に評価し、<b>最初に true になった</b>ソースを使います。最後のソースの条件は <b>Otherwise</b> に決まっていて、かならずソースが見つかるようになっています。</p>
+    </div>
+  </div>
+  <p>Data Page には少なくとも 1 つのデータソースが必要です。</p>
+
+  <h3 id="t2-3">2.3 パラメーター：関係のあるものだけを取る</h3>
+  <p>保険会社のデータベースには、引き受けているすべての保険証券が入っています。顧客が自分の自動車保険の保険金額だけを変えたいなら、このとき Data Page に入っているべきなのは<b>その 1 つの保険証券</b>だけです。<b>パラメーター（parameter）</b>は、中身を絞り込むためのものです：</p>
+  <ul>
+    <li>データソースに <b>Lookup</b> を選ぶときは、レコードを 1 つに決められる<b>キーの値</b>をかならず与える。</li>
+    <li>パラメーターはレポートの絞り込みの条件に渡せる。例えば在庫のうちある種類の製品だけを問い合わせる。</li>
+    <li>パラメーターの値は、画面の要素（ドロップダウン、ラジオボタン）、プロパティ、いくつかのほかの Rule Type から来てもよい。</li>
+  </ul>
+  <p>パラメーター付きのデータソースを使うには、まず Data Page のレコードの <b>Parameters</b> タブにパラメーターを 1 つ加えます。参照するときは、それぞれのパラメーターの名前と値を角かっこに書きます：</p>
+  <p><code>DataPageName[Parameter1_Name:Parameter1_Value,Parameter2_Name:Parameter2_Value,...]</code></p>
+  <p>パラメーターにはそれぞれ 4 つの属性があります：<b>名前</b>（用途を示し、ほかの開発者がわかるようにする）、<b>Data Type</b>（どの種類の値を受け付けるか。例えば text）、<b>必須かどうか</b>（大事なデータはかならず与える）、<b>In/Out</b>（データの流れる向き：よそから Data Page に渡すのか、Data Page からよそに渡して使うのか）。</p>
+
+  <div class="box">
+    <b>注意：パラメーターがあると Clipboard に複数のインスタンスができる</b>
+    パラメーターがちがえば、別の Data Page のインスタンスです。パラメーター付きの Data Page にアクセスするとき、Pega は同じパラメーターの値がちがうほかのインスタンスを<b>無視</b>します。「パラメーターの組み合わせごとに 1 つずつ残す」必要がないなら、<b>Load Management</b> タブで <b>Limit to a single Data Page</b> に印を入れれば、インスタンスを 1 つだけ残し、パラメーターが変わるたびにそれを上書きします。
+  </div>
+
+  <div class="box extra">
+    <b>補足：インスタンスの数をどう見積もるか</b>
+    これは上の決まりに沿った推論で、原ページは数を示していません。Requestor の範囲で、パラメーターが保険証券の番号の Data Page があるとします：カスタマーサービスの担当者が 1 回のセッションで 30 の保険証券を次々に調べると、Clipboard には <b>30 個</b>のインスタンスができ、どれもメモリーを使います。担当者が 1 度に 1 つの保険証券しか扱わず、調べ終わったら見返さないなら、Limit to a single Data Page に印を入れれば、いつも <b>1 個</b>だけです。逆に、同じ画面で 2 つの保険証券を同時に表示して比べる必要があるなら、印を入れては<b>いけません</b>。入れると、後から調べたものが先に調べたものを上書きしてしまいます。
+  </div>
+
+  <h3 id="t2-4">2.4 Query field：Data Page からデータを参照する</h3>
+  <p>Data Page からデータを参照するには、<b>Query</b> の Field Type を使います。Query のフィールドには <b>list か lookup の Data Page</b> が必要です。Integration Designer で作ったデータオブジェクトの多くにはキーがなく、参照の関係を作るのに必要なほかの Data Page もないので、Query を使うことのほうが多くなります。</p>
+  <p>Query のフィールドは<b>自分ではキーの値をまったく保存せず</b>、Data Page に与えるパラメーターはすべてフィールドの外にあります。例：飛行の教習を管理し、訓練生のために飛行計画を立てるケースタイプで、Query を使って空港のコードでその空港の天気を取ります。空港のコードはケースの外から来て、返ってきた天気は飛行計画の確認のビューに自動で表示されます。</p>
+  <p>パラメーターはかならずしもケースの外から来なくてよく、それを含むオブジェクトのあるフィールドや、ある activity のフィールドから来てもかまいません。パラメーターは Data Page かビューが定義します。例えば日付の範囲でどの取引の記録を返すかを決めます。</p>
+  <p>さらに 2 つのこともできます：Query のフィールドを、<b>はじめてアクセスしたとき</b>に Data Page の中身を<b>ケースにコピーする</b>ように設定すること。そして Savable の Data Page で、変えた値を system of record に<b>押し戻す</b>こと。</p>
+
+  <div class="box tip">
+    <b>11 のモジュールとのつながり</b>
+    <a href="11.Creating-a-data-relationship.ja.html#t2-2">11. Creating a data relationship の 2.2</a> で 4 種類の Field Type を並べたとき、Query は「読み取り専用で、パラメーター付きでケースの外の情報を問い合わせる」と言いました。ここではその裏の仕組みを補います：Query のフィールドは Data Page への入口の 1 つで、パラメーターは Data Page のパラメーターそのもので、それ自身はキーを保存しません。
+  </div>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Report definition で List の構造の Data Page にデータを渡すとき、ほかに何を設定する必要がありますか？</summary>
+    <div class="ans">レポートの結果をケースタイプかデータタイプのデータモデルに対応させる <b>Data Transform</b> を設定する必要があります。Lookup で Page に渡すとき、2 種類の Robotic Automation を使うときも同じく設定が必要です。</div></details>
+  <details class="quiz"><summary>Q2. Aggregate sources と「ソースごとに条件を 1 つ設定する」のちがいは何ですか？</summary>
+    <div class="ans">Aggregate sources は<b>全部を問い合わせ、順番につなぎ合わせる</b>もので、条件でソースを取るほうは<b>最初に条件が true になった 1 つだけを使う</b>もので、最後のソースの条件は Otherwise です。</div></details>
+  <details class="quiz"><summary>Q3. 2 つのパラメーター（CustomerID、Year）を持つ D_OrderList を参照する書き方は？</summary>
+    <div class="ans"><code>D_OrderList[CustomerID:"C-100",Year:"2026"]</code>。角かっこに「パラメーターの名前:パラメーターの値」を書き、カンマで区切ります。</div></details>
+  <details class="quiz"><summary>Q4. Limit to a single Data Page のチェックボックスはどのタブにありますか？ いつ印を入れるべきですか？</summary>
+    <div class="ans"><b>Load Management</b> タブにあります。パラメーターの組み合わせごとにインスタンスを 1 つずつ残す必要がないときに印を入れると、パラメーターが変わるたびに同じインスタンスを上書きし、メモリーを節約できます。</div></details>
+  <details class="quiz"><summary>Q5. Query のフィールドは自分でキーの値を保存しますか？ そのパラメーターはどこから来ますか？</summary>
+    <div class="ans"><b>保存しません</b>。パラメーターはフィールドの外にあり、ケースの外、それを含むオブジェクトのフィールド、activity のフィールドから来ることができ、Data Page かビューが定義します。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Refresh strategies for Data Pages <span class="en">データページの更新の戦略</span></h2>
+  <div class="meta">Topic 3 に対応 · 約 10 分 · 原ページの小見出し：Refresh strategies（Reload once per interaction / Do not reload when / Reload if older than）
+    <a href="https://academy.pega.com/topic/refresh-strategies-data-pages/v4/in/96211/67581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t3-1">3.1 stale data とは何か</h3>
+  <p>古くなったデータを <b>stale data</b> といい、まちがった判断、高くつくミス、効率の悪いプロセスを招きます。はじめて Data Page にアクセスするとき、Pega は最新のデータを入れます。その後またアクセスすると、<b>Scope とパラメーターしだい</b>で、もとのデータが変わっていても、キャッシュをそのまま使うことがあります。</p>
+  <p><b>更新の戦略（refresh strategy）</b>は、stale data を見分けて抑えるためのものです。これは<b>任意ですが、設定することを強くすすめます</b>。</p>
+  <p>更新の戦略は、中身が古くなって読み込み直す必要があるかどうかを判断するための条件を 1 つ以上定義します。ユーザーが Data Page にアクセスすると、Pega はこれらの条件を調べ、<b>そのうちどれか 1 つでも満たせば</b>、データソースから読み込み直します。</p>
+
+  <h3 id="t3-2">3.2 3 つの更新の選択肢</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">選択肢</th><th>どう判断するか</th><th>制限</th><th>原ページの例</th></tr>
+    <tr><td><b>Reload once per interaction</b></td><td>ユーザーがアクセスするたびに読み込み直す</td><td><b>Thread</b> か <b>Requestor</b> の Scope でしか使えない。<b>ほかの選択肢と組み合わせられない</b></td><td>航空券を予約するときの座席の情報で、顧客が見るたびにできるだけ新しくなければならない。</td></tr>
+    <tr><td><b>Do not reload when</b></td><td><b>When の条件</b>で判断し、条件が <b>true</b> なら中身は新しいとみなして読み込み直さ<b>ない</b></td><td>—</td><td>株価は取引の終了から翌日の開始まで変わらないので、この時間は更新しないように条件を設定する。</td></tr>
+    <tr><td><b>Reload if older than</b></td><td><b>決まった時間の長さ</b>を使い、それを過ぎたら古くなったとみなし、<b>次のアクセス</b>のときに読み込み直す</td><td>—</td><td>入社のケースで席を割り当てる：空いている席は支店ごとにパラメーター化されていて、1 分に 1 回更新すれば 2 人のマネージャーが同じ席を選ぶのを十分に防げる。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>"Do not reload when" の向きに注意</b>
+    条件が true の意味は「<b>更新しない</b>」で、「更新する」ではありません。初心者がいちばん逆に書きやすいのがここです：「取引の終了後は更新しない」を表したいなら、条件は「今の時刻が取引の終了後である」と書きます。
+  </div>
+
+  <h3 id="t3-3">3.3 Reload if older than の時間の流れ</h3>
+  <p>「時間を過ぎる」のは page に<b>古くなったという印を付ける</b>だけで、本当に読み込み直すのは<b>次にだれかがアクセスするとき</b>まで待ちます。時間の長さを 10 分とした例です：</p>
+  <div class="flow">
+    <div class="st"><div class="name">12:00</div><div class="who">はじめてのアクセスで、最新のデータを読み込む</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">12:10</div><div class="who">期限が来て stale の印が付くが、このときだれもアクセスしていないので何もしない</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">12:10 – 13:00</div><div class="who">だれもアクセスせず、page はずっと stale の状態</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">13:00</div><div class="who">だれかがアクセスし、このときはじめて読み込み直す</div></div>
+  </div>
+  <p>だから「10 分ごとに更新する」という言い方は正確ではなく、正確には「<b>10 分を過ぎた後の次のアクセスで更新する</b>」です。</p>
+
+  <h3 id="t3-4">3.4 更新の戦略を設計するときのトレードオフ</h3>
+  <ul>
+    <li><b>性能と新しさのバランスを取る</b>。とくに Scope が Thread の page（インスタンスが多く、ひんぱんに更新するととても資源を使う）。設定する前に、受け入れられる性能への影響と古さの程度について、プロジェクトの関係者と話し合っておきます。</li>
+    <li><b>データが変わる頻度を見る</b>：ネットショップの価格は 1 日のうちに何度も更新する必要がありますが、車のメーカーと型式の一覧は 30 日から 60 日に 1 回の更新で十分かもしれません。</li>
+    <li><b>1 回のやり取りで更新するのは多くても 1 回</b>：更新の選択肢をどう設定しても、Pega は 1 回のやり取りで同じ Data Page を 2 回以上更新することはありません。</li>
+  </ul>
+  <div class="box tip">
+    <b>1.6 とのつながり</b>
+    Scope は「1 つのキャッシュを何人で使うか」を決め、更新の戦略は「そのキャッシュがどれくらいで無効になるか」を決めます。Node の範囲の車の一覧に 30 日の更新を設定し、Thread の範囲の座席の情報にやり取りのたびの更新を設定するのは、この 2 つの軸を組み合わせた典型的な組み方です。
+  </div>
+
+  <h3 id="t3-q">3.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Reload once per interaction は Node の Scope の Data Page で使えますか？</summary>
+    <div class="ans"><b>使えません</b>。それは Thread か Requestor の Scope でしか使えず、しかもほかの更新の選択肢と組み合わせられません。</div></details>
+  <details class="quiz"><summary>Q2. Do not reload when の When の条件が true を返すのは、何を表しますか？</summary>
+    <div class="ans">中身が<b>まだ新しい</b>ことを表し、Pega は読み込み直し<b>ません</b>。</div></details>
+  <details class="quiz"><summary>Q3. Reload if older than を 10 分にし、9:00 にはじめてアクセスし、9:25 に 2 回めのアクセスをしました。9:25 に何が起きますか？</summary>
+    <div class="ans">page は 9:10 にすでに古くなった印が付いていて、9:25 のアクセスで<b>読み込み直し</b>が起きます。9:10 から 9:25 のあいだはだれもアクセスしていないので、そのあいだは何も起きていません。</div></details>
+  <details class="quiz"><summary>Q4. ある Data Page に 2 つの更新の条件を同時に設定し、そのうち 1 つだけを満たしたとき、読み込み直しますか？</summary>
+    <div class="ans"><b>読み込み直します</b>。<b>少なくとも 1 つ</b>の条件を満たせば、Pega は読み込み直します。</div></details>
+  <details class="quiz"><summary>Q5. 同じ 1 回のやり取りで、ある Data Page に 3 回アクセスされ、毎回更新の条件を満たしていました。何回更新されますか？</summary>
+    <div class="ans"><b>多くても 1 回</b>です。Pega は 1 回のやり取りで同じ Data Page を 2 回以上更新することはありません。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Page autopopulation <span class="en">page の自動の埋め込み</span></h2>
+  <div class="meta">Topic 4 に対応 · 約 10 分 · 原ページの小見出し：Refer to a Data Page / Copy data from a Data Page
+    <a href="https://academy.pega.com/topic/page-autopopulation/v4/in/96211/67581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t4-1">4.1 参照するか、コピーするか</h3>
+  <p>page か page list のプロパティが外部のデータを自動で受け取るとき、Pega は 2 つのやり方を用意しています：<b>参照（Refer）</b>か<b>コピー（Copy）</b>か。どちらを選ぶかが、ケースに<b>このデータを保存するかどうか</b>、<b>いつ更新するか</b>に直接影響します。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th>Refer to a Data Page</th><th>Copy data from a Data Page</th></tr>
+    <tr><td><b>いつ使うか</b></td><td>いつも最新のデータが必要なとき</td><td>ある<b>時点</b>のデータが必要なとき</td></tr>
+    <tr><td><b>ケースに保存するか</b></td><td>写しを<b>保存しない</b>。使うときにもとへ取りに行く</td><td>プロパティに<b>保存する</b></td></tr>
+    <tr><td><b>いつ更新されるか</b></td><td>Data Page の更新の戦略に沿って</td><td>パラメーターが変わったときだけ取り直し、もとの値を<b>上書きする</b></td></tr>
+    <tr><td><b>パラメーターが変わると</b></td><td>新しい Data Page のインスタンスができ、プロパティは新しいインスタンスを<b>指し直す</b></td><td>新しい Data Page のインスタンスができ、データをプロパティに<b>コピー</b>して古い値を上書きする</td></tr>
+    <tr><td><b>原ページの例</b></td><td>口座の持ち主が新しい電話番号に変えると、ケースから見えるのは新しい番号</td><td>保険金の請求を作るときに顧客の情報を請求のケースに写し、その後開くたびに変わらない</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>38 / 45 のモジュールとのつながり</b>
+    <a href="38.Creating-a-child-Case.ja.html#t1-4">38. Creating a child Case の 1.4</a> は親子のケースのあいだの「スナップショット vs 参照」を扱い、<a href="45.Application-data-manipulation.ja.html#t1-1">45 の 1.1</a> は「参照できるならコピーしない」と注意しました。ここは同じトレードオフの<b>外部のデータ</b>での版です：Refer が参照で、Copy がスナップショットです。
+  </div>
+
+  <div class="box extra">
+    <b>補足：App Studio の Data reference のフィールドはどちらを使うか（スクリーンショットで確かめる予定）</b>
+    原ページはこの 2 つの選択肢を App Studio の Field Type に対応させていません。Pega Platform の一般的な動きでは、App Studio で作った <b>Data reference</b> のフィールド（<a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6</a> で作った Customer ID）は、Dev Studio では自動で埋められる page のプロパティで、既定で使うのは <b>Refer</b>、パラメーターはそのレコードのキーです。だから 12 番で Customer の Data Record を変えると、すでにあるケースで見える顧客の情報も変わります。確かめるには、Dev Studio でこのプロパティの Rule を開き、General タブのデータアクセスの選択肢がどちらかを見ます。<br><b>2026-09-24 補記：</b>公式ドキュメント Passing parameters to Data Pages from autopopulated properties で入口が確かになりました：プロパティの Rule の <b>General</b> タブ → <b>Data access</b> の区で、2 つの選択肢の原名はまさに Refer to a Data Page と Copy data from a Data Page です。<a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html#t3-2">50 番の Task 3</a> は CustomerID を Copy（D_CustomerSavable から）に変えるよう求めていて、練習のインスタンスではもともと Copy ではなかったことがわかり、この枠の「既定は Refer」という推測と合っています。本当に Refer かどうかは、まだインスタンスのスクリーンショットで確かめる予定です。
+  </div>
+
+  <h3 id="t4-2">4.2 Refer to a Data Page</h3>
+  <p>Refer を選ぶと、ケースにはこのデータの写しが<b>なく</b>、アプリケーションは必要なときにもとへ取りに行くので、画面で見えるのはいつも最新のものになります。</p>
+  <ul>
+    <li>データは Data Page に設定した<b>更新の戦略</b>に沿って読み込み直される（Topic 3）。</li>
+    <li>プロパティ（page か page list）は<b>いつも</b>今の版の Data Page を指している。</li>
+    <li>Data Page のパラメーターが更新されると<b>新しい</b> Data Page ができ、プロパティはそれに合わせてこの新しい page を指す。</li>
+  </ul>
+
+  <h3 id="t4-3">4.3 Copy data from a Data Page</h3>
+  <p>Copy を選ぶと、データは<b>プロパティに保存されます</b>。その後、パラメーターが変わらないかぎり Data Page には<b>もうアクセスしません</b>。パラメーターが変わると新しい Data Page ができ、影響を受けるデータがプロパティにコピーされ、もとのデータを<b>上書き</b>します。</p>
+  <p>Copy で埋めた page には、更新の道が 2 つあります：</p>
+  <ol>
+    <li><b>パラメーターが変わった</b>ときに自動で更新する。</li>
+    <li>この page を <b>Clipboard から取り除く</b>と、次に参照したときに最新のデータを読み込む。</li>
+  </ol>
+  <div class="box">
+    <b>2 つめの道がなぜ大事か：savable の Data Page の stale page error</b>
+    page をはじめて埋めた後に、もとのデータがほかの人に変えられていると、savable の Data Page で変更を保存するときに <b>stale page error</b>（page が古いというエラー）が出ることがあります。そのときは page を Clipboard から取り除き、アプリケーションに今の版のデータを強制的に読み込み直させ、最新の情報で保存をやり直します。これが次のモジュール <a href="49.Saving-data-to-a-system-of-record.ja.html#t1-4">49 の 1.4</a> の「savable にはかならず Copy を設定する」の伏線です。
+  </div>
+
+  <h3 id="t4-q">4.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 保険金の請求のケースに「届け出のとき」の顧客の住所を記録する必要があり、後で顧客が引っ越しても変わってはいけません。Refer と Copy のどちらを選びますか？</summary>
+    <div class="ans"><b>Copy</b> です。必要なのはある時点のスナップショットで、ケースに保存した後はもとから取りません。</div></details>
+  <details class="quiz"><summary>Q2. Refer を使うプロパティで、Data Page のパラメーターが変わるとどうなりますか？</summary>
+    <div class="ans"><b>新しい</b> Data Page のインスタンスができ、プロパティはこの新しいインスタンスを<b>指すように変わります</b>。</div></details>
+  <details class="quiz"><summary>Q3. Copy で埋めたプロパティに、パラメーターが変わるほかに最新のデータを受け取らせる方法はありますか？</summary>
+    <div class="ans">この page を <b>Clipboard から取り除く</b>と、次に参照したときに最新のデータを読み込み直します。</div></details>
+  <details class="quiz"><summary>Q4. Refer を使うプロパティは、いつデータを読み込み直しますか？</summary>
+    <div class="ans">Data Page に設定した<b>更新の戦略</b>（Topic 3）に沿って読み込み直します。</div></details>
+  <details class="quiz"><summary>Q5. savable の Data Page を保存するときに stale page error が出ました。どういう意味で、どう対処しますか？</summary>
+    <div class="ans">page をはじめて埋めた後にもとのデータが変えられていて、手もとのものがもう古いという意味です。対処：page を Clipboard から取り除き、アプリケーションに今の版を読み込み直させてから、保存をやり直します。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Data access in UI controls <span class="en">画面のコントロールでのデータアクセス</span></h2>
+  <div class="meta">Topic 5 に対応 · 約 5 分 · 原ページの形式：本文 1 段 + 例の図 2 枚
+    <a href="https://academy.pega.com/topic/data-access-ui-controls/v4/in/96211/67581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t5-1">5.1 一覧の値はデータソースから来る</h3>
+  <p>アプリケーションはユーザーの入力を集めるのによく一覧を使います。一覧の値は、プロパティの定義に書き込んでおくのではなく、<b>データソースから埋めます</b>。その利点は、一覧の値が変わっても<b>アプリケーションをリリースし直す必要がない</b>ことです。</p>
+  <p>例：金融サービスの会社が、ユーザーが資産運用のアドバイザーを予約するときに「支店のある都市」の一覧から選ばせます。支店が開いたり閉じたりしてデータソースが変われば、一覧もそれに合わせて変わります。</p>
+  <div class="box tip">
+    <b>13 / 10 のモジュールとのつながり</b>
+    <a href="13.Application-user-interface-design.ja.html#t5-2">13. Application user interface design の 5.2</a> で Picklist の 3 つの表示のしかたを扱いました。選択肢のもとをプロパティに書き込む（ローカルの選択肢）か、Data Page から来るかで、「選択肢を変えるのにリリースが要るか」が決まります。<a href="10.The-Data-Model.ja.html#t2-2">10 の 2.2</a> の「Data Record で選べる値を制限する」で扱ったのが後のほうです。
+  </div>
+
+  <h3 id="t5-2">5.2 選んだ値だけをコピーする</h3>
+  <p>Data Page で一覧を埋めるとき、ケースのデータモデルにコピーされるのは<b>選ばれたその 1 つの値だけ</b>で、一覧全体はケースに入りません。しかも<b>保存する値は表示する値と同じでなくてよい</b>のです：ドロップダウンが国の名前を表示し、ユーザーが 1 つ選ぶと、アプリケーションは国の名前ではなく<b>国のコード</b>をケースに保存できます。</p>
+  <p>一覧の項目は Data Page の<b>更新の戦略</b>に沿って更新されます。Data Page にパラメーターがあれば、パラメーターが変わるたびに Pega は Data Page のインスタンスを 1 つ作り、一覧の中身もそれに合わせて更新されます。</p>
+  <div class="box">
+    <b>これは Topic 4 とは別のこと</b>
+    Topic 4 は page のプロパティ全体がどうデータを受け取るか（Refer / Copy）で、ここはドロップダウンの<b>選択肢の一覧</b>が Data Page から来て、ケースにはスカラーの値が 1 つ入るだけ、というものです。一覧そのものは決してケースに入りません。
+  </div>
+
+  <h3 id="t5-q">5.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 一覧の値をプロパティに書き込まず Data Page から取る、いちばん大きな利点は何ですか？</summary>
+    <div class="ans">一覧の値が変わっても<b>アプリケーションをリリースし直す必要がない</b>ことです。データソースを変えれば、一覧は自動でそれに合わせて変わります。</div></details>
+  <details class="quiz"><summary>Q2. ユーザーが Data Page で埋めたドロップダウンから 1 つ選びました。ケースには何が保存されますか？</summary>
+    <div class="ans"><b>選ばれたその 1 つの値</b>だけが保存され、一覧全体はケースに入りません。</div></details>
+  <details class="quiz"><summary>Q3. ドロップダウンが「Japan」と表示しているとき、ケースに「JP」を保存できますか？</summary>
+    <div class="ans"><b>できます</b>。ケースに保存する値は表示する値と同じでなくてかまいません。</div></details>
+  <details class="quiz"><summary>Q4. ドロップダウンの選択肢はいつ更新されますか？</summary>
+    <div class="ans">Data Page の<b>更新の戦略</b>に沿って更新されます。パラメーター付きの Data Page では、パラメーターが変わると新しいインスタンスができ、選択肢もそれに合わせて変わります。</div></details>
+  <details class="quiz"><summary>Q5. 連動するドロップダウン（まず州を選び、次に都市を選ぶ）で、都市の一覧が州の選択に合わせて変わるのはなぜですか？</summary>
+    <div class="ans">都市の一覧が<b>州をパラメーターにする</b> Data Page から来ているからです。州が変わるとパラメーターが変わり、Pega が新しい Data Page のインスタンスを作るので、都市の一覧が更新されます（連動するドロップダウンの設定のしかたは 13 の 5.3 で扱いました）。</div></details>
+</section>
+
+<!-- ================= Topic 6 ================= -->
+<section class="topic" id="t6">
+  <h2>6. Simulated external data sources <span class="en">外部のデータソースのシミュレーション</span></h2>
+  <div class="meta">Topic 6 に対応 · 約 5 分 · 原ページの小見出し：Testing with simulated data
+    <a href="https://academy.pega.com/topic/simulated-external-data-sources/v7/in/96211/67581" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t6-1">6.1 外部のシステムができていなくても開発できる</h3>
+  <p>Pega は外部のデータソースを<b>シミュレーション</b>できます。外部のシステムが使えないときにとても役に立ちます。そのソースが<b>何を受け取ることを期待し、何を返すか</b>さえわかっていれば、どんな外部のデータソースでもシミュレーションできます。サンプルのデータでシミュレーションすれば、ソースのシステムの本物のデータが準備できるまで、開発とテストが止まりません。</p>
+  <p>ソースのシステムにまだデータがないときや、API がまだ開発中のときにもシミュレーションできます（公式ドキュメント Simulating data にくわしい説明があります）。</p>
+  <p>例：チームが天気のウィジェットを作っています。画面を作る人は、コネクターができあがる前に、まずサンプルの天気のデータでデザインの出来を見たいと思っています。あるいは外部のデータソースがそもそもまだ動いていません。シミュレーションのデータソースを使えば、外部のシステムと統合する前にケースの処理を実装できます。</p>
+  <div class="box tip">
+    <b>10 のモジュールとのつながり</b>
+    <a href="10.The-Data-Model.ja.html#t3-5">10. The Data Model の 3.5</a> で、Data Page は production-ready にも simulated にもできると扱いました。ここで扱うのは同じことの「なぜ」です：本物のソースもシミュレーションのソースも Data Page の Data sources につながっているので、ソースを取りかえるときにビューとケースは動かす必要がありません。これがまさに 10 の 3.2 で扱った切り離しです。
+  </div>
+
+  <h3 id="t6-2">6.2 シミュレーションのデータでテストする</h3>
+  <p>外部のデータソースのシミュレーションは<b>単体テスト</b>にもとても役に立ちます：何を返すかを自分で決められるからです。ソースのシステムの開発や、Pega からソースのシステムへの API の開発を待っているあいだに、境界の値や例外の場合も含めたさまざまなサンプルのデータで、アプリケーションを開発し、テストできます。</p>
+
+  <h3 id="t6-q">6.3 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 外部のデータソースをシミュレーションするには、少なくとも何を知っている必要がありますか？</summary>
+    <div class="ans">そのソースが<b>何を受け取ることを期待するか</b>、<b>何を返すか</b>です。</div></details>
+  <details class="quiz"><summary>Q2. 外部の API がまだ開発中で、フロントエンドのチームが先に画面の出来を見たいとき、どうしますか？</summary>
+    <div class="ans"><b>シミュレーションのデータソース</b>でサンプルのデータを返し、ビューとケースの処理を先に作っておき、API ができたら本物のソースに取りかえます。</div></details>
+  <details class="quiz"><summary>Q3. なぜシミュレーションのデータソースは単体テストに役に立つのですか？</summary>
+    <div class="ans"><b>何を返すかを自分で決められる</b>ので、さまざまなサンプル（境界の場合も含む）を作ってアプリケーションの振る舞いをテストできるからです。</div></details>
+  <details class="quiz"><summary>Q4. シミュレーションのソースから本物のソースに切り替えるとき、ビューを変える必要はありますか？</summary>
+    <div class="ans"><b>ありません</b>。ソースは Data Page につながっていて、ビューは Data Page しか見ないので、ソースを取りかえても画面に影響しません。</div></details>
+  <details class="quiz"><summary>Q5. ソースのシステムはもう動いているが、中にまだデータがないとき、シミュレーションを使えますか？</summary>
+    <div class="ans"><b>使えます</b>。原ページは、ソースのシステムにデータがないときも、API がまだ開発中のときもシミュレーションできるとはっきり言っています。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>7. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Data Page</td><td>データページ</td><td>データソースからデータを取ってメモリーにキャッシュする宣言的な Rule で、名前は D_ で始まる。</td></tr>
+    <tr><td>Declarative Rule</td><td>宣言的なルール</td><td>使うときにはじめて自動で評価される Rule で、Data Page はその一種。</td></tr>
+    <tr><td>Structure（Page / List）</td><td>構造</td><td>1 件を入れるか複数件を入れるか。List のレコードは pxResults に入る。</td></tr>
+    <tr><td>pxResults</td><td>—</td><td>List の構造の Data Page でレコードを入れる、順序のある配列。</td></tr>
+    <tr><td>Object Type</td><td>オブジェクトの種類</td><td>Data Page の中身の class で、どのプロパティを参照できるかを決める。</td></tr>
+    <tr><td>Edit mode（Read-Only / Editable / Savable）</td><td>編集のモード</td><td>変えられるか、データソースに書き戻せるか。</td></tr>
+    <tr><td>Scope（Thread / Requestor / Node）</td><td>範囲</td><td>1 ケースに 1 つ / 1 セッションに 1 つ / ノード全体で 1 つ。</td></tr>
+    <tr><td>Data source</td><td>データソース</td><td>Data Page がどこからデータを取るかで、9 種類。</td></tr>
+    <tr><td>Aggregate sources</td><td>まとめたデータソース</td><td>複数のソースを順につなぎ合わせて 1 つの Data Page にする。</td></tr>
+    <tr><td>Parameter</td><td>パラメーター</td><td>Data Page の中身を絞り込む。名前、Data Type、必須、In/Out を持つ。</td></tr>
+    <tr><td>Limit to a single Data Page</td><td>—</td><td>Load Management タブのチェックボックスで、パラメーター化されたインスタンスを 1 つだけ残す。</td></tr>
+    <tr><td>Query field</td><td>問い合わせのフィールド</td><td>list か lookup の Data Page からデータを参照する Field Type で、それ自身はキーを保存しない。</td></tr>
+    <tr><td>Stale data</td><td>古くなったデータ</td><td>もとが変わったのにキャッシュが更新されていないデータ。</td></tr>
+    <tr><td>Refresh strategy</td><td>更新の戦略</td><td>いつ読み込み直すかを判断する条件。どれか 1 つを満たせば読み込み直す。</td></tr>
+    <tr><td>Refer / Copy data from a Data Page</td><td>参照 / コピー</td><td>プロパティを自動で埋める 2 つのやり方：写しを保存せず最新を見る / ある時点のスナップショットを 1 部保存する。</td></tr>
+    <tr><td>Simulated data source</td><td>シミュレーションのデータソース</td><td>外部のソースの準備ができていないときにサンプルのデータを渡す一時的なソース。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Scope vs 更新の戦略</h4>
+      <p>Scope は「<b>1 つのキャッシュを何人で共有するか</b>」を、更新の戦略は「<b>そのキャッシュがどれくらいで無効になるか</b>」を受け持ちます。2 つの軸は別々に設定しますが、Reload once per interaction は Node には設定できません。</p>
+    </div>
+    <div class="card">
+      <h4>Aggregate sources vs 条件でソースを取る</h4>
+      <p>前者は<b>全部を問い合わせてつなぎ合わせる</b>もの、後者は<b>最初に true になった 1 つだけを使う</b>もので、最後は Otherwise です。</p>
+    </div>
+    <div class="card">
+      <h4>Refer vs Copy</h4>
+      <p>Refer：ケースに保存せず、いつも最新で、更新の戦略に沿って更新される。Copy：プロパティに保存し、パラメーターが変わるか page が Clipboard から取り除かれたときだけ更新される。</p>
+    </div>
+    <div class="card">
+      <h4>Page autopopulation vs ドロップダウンのデータの取り方</h4>
+      <p>前者は <b>page のプロパティ</b>全体のデータがどう来るか、後者はドロップダウンの<b>選択肢の一覧</b>が Data Page から来て、ケースには<b>選んだ値が 1 つ</b>入るだけ、というものです。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>8. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた問題で、場面は<b>チェーンの薬局</b>の処方の調剤のアプリケーションに変えています：薬の目録は本部のシステムに、在庫は各店舗のシステムに、患者の資料は医療保険のシステムにあります。</p>
+
+  <details class="quiz"><summary>1. 薬の目録（全社で統一し、月に 1 回更新）を Data Page でキャッシュします。Structure、Scope、更新の戦略をどう設定しますか？</summary>
+    <div class="ans">Structure = <b>List</b>。Scope = <b>Node</b>（だれにとっても同じ）。更新の戦略は <b>Reload if older than</b> を使い、時間の長さは「月に 1 回の更新」に合わせて例えば 1 日から 30 日のあいだにし、関係者が古さをどれだけ許せるかを見て決めます。</div></details>
+  <details class="quiz"><summary>2. ある店舗のある薬のリアルタイムの在庫で、調剤の担当者は注文の前に最新の数を見る必要があります。更新の戦略は何を選びますか？ Scope に Node は選べますか？</summary>
+    <div class="ans"><b>Reload once per interaction</b> を選びます。この選択肢は Thread か Requestor でしか使えないので、Scope を Node には<b>できません</b>。Thread を選ぶのが適しています（処方のケースごとにそれぞれのものを見る）。</div></details>
+  <details class="quiz"><summary>3. 在庫の Data Page は「店舗の番号 + 薬の番号」をパラメーターにしています。調剤の担当者が 1 日に 200 種類の薬を調べると、Clipboard はどうなりますか？ どう抑えますか？</summary>
+    <div class="ans"><b>パラメーター化されたインスタンスが複数</b>できます（パラメーターの組み合わせごとに 1 つ）。同時に複数を残す必要がないなら、<b>Load Management</b> タブで <b>Limit to a single Data Page</b> に印を入れて 1 つだけ残し、パラメーターが変わるたびに上書きします。</div></details>
+  <details class="quiz"><summary>4. 処方のケースに「処方したとき」の患者の医療保険の種類を記録する必要があり、後で患者が医療保険を変えても変わってはいけません。page のプロパティはどちらの埋め方を使いますか？</summary>
+    <div class="ans"><b>Copy data from a Data Page</b> です。必要なのはある時点のスナップショットで、ケースに保存した後はもとから取りません。</div></details>
+  <details class="quiz"><summary>5. 患者のアレルギーの履歴はいつも最新を表示する必要があります（医師がいつ更新するかわからない）。page のプロパティはどちらの埋め方を使いますか？</summary>
+    <div class="ans"><b>Refer to a Data Page</b> です。ケースには写しを保存せず、Data Page の更新の戦略に沿ってもとから最新を取ります。</div></details>
+  <details class="quiz"><summary>6. 患者の資料は、まず医療保険のシステムを調べ、見つからなければ自社の会員のデータベースを調べます。データソースをどう設定しますか？</summary>
+    <div class="ans">2 つのソースを設定し、<b>条件で 1 つを選ぶ</b>ようにします：1 つめのソース（医療保険のシステム）に条件を 1 つ設定し、2 つめのソース（会員のデータベース）の条件は <b>Otherwise</b> にします。Pega は条件が最初に true になったソースを使います。両方のデータが<b>どちらも必要で、つなぎ合わせる</b>場合にはじめて Aggregate sources を使います。</div></details>
+  <details class="quiz"><summary>7. Report definition で薬の目録の List にデータを渡した後、画面の薬の名前が全部空でした。いちばんありそうな見落としは何ですか？</summary>
+    <div class="ans">レポートの結果をデータモデルに対応させる <b>Data Transform</b> を見落としています。Report definition で List の構造にデータを渡すときにはかならず設定が必要です。</div></details>
+  <details class="quiz"><summary>8. 薬の剤形のドロップダウン（錠剤 / カプセル / 注射剤）は日本語の名前を表示しますが、ケースには剤形のコードを保存する必要があります。できますか？ ケースには何が保存されますか？</summary>
+    <div class="ans"><b>できます</b>。ケースに保存する値は表示する値と同じでなくてよく、ケースには<b>選ばれたその 1 つのコード</b>だけが保存され、一覧はケースに入りません。</div></details>
+  <details class="quiz"><summary>9. 医療保険のシステムの API はまだ開発中で、開発チームは先に処方のフローを作り終えたいと考えています。どうしますか？ 後で本物の API につなぐとき、ビューを変える必要はありますか？</summary>
+    <div class="ans"><b>シミュレーションのデータソース</b>でサンプルの患者の資料を渡して開発を続けます。本物の API につなぐときは Data Page のデータソースだけを変え、<b>ビューは変える必要がありません</b>。</div></details>
+  <details class="quiz"><summary>10. 薬の価格の Data Page に Do not reload when を設定し、条件を「今の時刻が営業時間の中である」と書きました。その結果、営業時間のあいだ価格がずっと更新されません。どこがまちがっていますか？</summary>
+    <div class="ans">向きを逆に書いています。Do not reload when の条件が <b>true なら更新しない</b>という意味です。「営業時間の外は更新しない」にしたいなら、条件は「今の時刻が<b>営業時間の外</b>である」と書くべきです。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>9. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Simulating an external data source v8"</b> ですが、このルート（System Architect v8）の表で 48、49 の後にある Challenge は <b><a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. "Using Data Pages and Rules in branches"</a></b>（6 Tasks、1 h 20 min）です。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：Data and Integration Essentials v4、System Architect v8。</li>
+    <li><b>ルートの前の項目</b>：<a href="47.Using-Data-Transforms.ja.html">47. Challenge "Using Data Transforms"</a>。47 で運んだのはケースの中のデータで、このモジュールから外部のデータを取りはじめます。</li>
+    <li><b>ルートの次の項目</b>：<a href="49.Saving-data-to-a-system-of-record.ja.html">49. Module "Saving data to a system of record"</a>（今回いっしょに作成）で、このページの 1.5 の Savable のモードを掘り下げます。その後は <a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html">50. Challenge "Using Data Pages and Rules in branches"</a> です：その Task 3 がまさに、CustomerID をこのページの 4.2 の Refer から 4.3 の Copy に変えるものです。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="10.The-Data-Model.ja.html#t3-1">10. The Data Model の 3.1 から 3.5</a>（Data Page がはじめて出てきたところで、このページはその掘り下げ）、
+      <a href="11.Creating-a-data-relationship.ja.html#t2-2">11. Creating a data relationship の 2.2</a>（Query の Field Type で、このページの 2.4 でその裏の Data Page を扱う）、
+      <a href="38.Creating-a-child-Case.ja.html#t1-4">38. Creating a child Case の 1.4</a>（スナップショット vs 参照で、このページの 4.1 と同じトレードオフ）、
+      <a href="13.Application-user-interface-design.ja.html#t5-2">13. Application user interface design の 5.2 / 5.3</a>（Picklist と連動するドロップダウンで、このページの Topic 5 の画面の側）、
+      <a href="45.Application-data-manipulation.ja.html">45. Application data manipulation</a>（データソースとしての Data Transform、そして結果の対応付け）。</li>
+      <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="60.Testing-Pega-Platform-applications.ja.html#t1-3">60 の 1.3 / 1.4</a>（パラメーター付きの D_VehicleinformationList に単体テストを作る）、<a href="65.Localizing-application-content.ja.html#t2-5">65 の 2.5</a>（必要なときに読み込むために、Data Page から来るドロップダウンが翻訳のパッケージに入らない）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    6 つの Topic のうちいちばん繰り返し見る価値があるのは、<b>1.6 Scope</b>、<b>3.2 3 つの更新の選択肢</b>、<b>4.1 Refer vs Copy</b> の 3 つの表で、Module Quiz の大半はここから出ます。やり方：ページを閉じ、総合問題の 1、2、4 問めについてそれぞれ 3 つの設定の項目を書き出してから、開いて答え合わせをします。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Accessing sourced data in a Case」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

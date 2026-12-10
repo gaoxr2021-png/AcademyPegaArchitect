@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application data manipulation</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Application data manipulation</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="45.Application-data-manipulation.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data Transforms</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Data Transform で何ができるか</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 データの型を変える例</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 2 つの使い方</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 確認テスト</a></li>
+    <li><a href="#t2">2. Default property values</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 なぜ既定値を設定するのか</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Data initialization page</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 裏にある 2 つの Data Transform</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 ベストプラクティスとわな</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">3. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">4. モジュール総合問題</a></li>
+    <li><a href="#next">5. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Application data manipulation</h1>
+  <div class="cn">アプリケーションのデータを操作する —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>データモデルのモジュールでは、<b>Data reference（データ参照）</b>で別のオブジェクトを指す方法を扱いました。ただし参照は「指す」ことしかできず、「少し手を加えてから入れる」ことはできません。このモジュールで扱うのは <b>Data Transform（データ変換）</b>です。<b>コピー、変換、計算、既定値の設定</b>のための専用の道具で、App Studio のレベルでできる 2 つのこと——データを運ぶことと既定値を入れること——は、どちらもこれに頼っています。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>データを操作するうえで Data Transform が果たす役割を見分けられる。</li>
+    <li>Run Data Transform Automation を設定できる。</li>
+    <li>Data initialization page でケースの既定値をどう設定するかを説明できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/application-data-manipulation/v7/in/96211" target="_blank">Module: Application data manipulation (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Data Transforms</td><td><a href="https://academy.pega.com/topic/data-transforms/v6/in/96211/67116" target="_blank">Topic: Data Transforms (v6)</a></td><td>5 min</td></tr>
+    <tr><td>2. Default property values</td><td><a href="https://academy.pega.com/topic/default-property-values/v6/in/96211/67116" target="_blank">Topic: Default property values (v6)</a></td><td>5 min</td></tr>
+    <tr><td>4. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学習ルート：まずこの 1 枚を覚える</h3>
+  <p>ひとことでいう筋：<b>Data Transform は何でも運ぶ運び屋——データを運び、ついでに型を変え、ついでに既定値を入れる。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Data Transform</div>
+      <div class="d">データをある出どころから目的のフィールドに運び、途中で型の変換、値の計算、形の変更、既定値の設定ができる。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">使い方 その 1：Run Data Transform Automation / Pre-Post-processing</div>
+      <div class="d">Automation Shape や Step の前後で Data Transform を動かし、データを運ぶ / 変える。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">使い方 その 2：Data initialization page</div>
+      <div class="d">ケースタイプの Settings タブで、ケースを作るときの既定値を設定する。裏で更新しているのは <b>pyDefault</b> という Data Transform そのもの。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>ひとことで覚える</b>
+    Data reference は「指す」ことしかできません。<b>Data Transform は本当にデータを計算して、目的のフィールドに入れます</b>。型を変えることも、値を計算することも、既定値を設定することもできます。「参照すべきか変換すべきか」に迷ったら、まず自分に問いましょう：目的のフィールドのデータに手を加える必要があるか。必要なら Data Transform です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    紫の「補足」の枠で示しているのは、原ページがインタラクティブな画像（+ のアイコンをクリックすると開く）で示し、本文では 1 つずつ書いていない画面の細部で、Pega Platform の標準的な動きに沿って補っています。Data initialization page、pyDefault / pySetFieldDefaults の役割分担など、原文にはっきりした文章の裏付けがある部分には補足を付けていません。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data Transforms <span class="en">データ変換</span></h2>
+  <div class="meta">Topic 1 に対応 · 約 5 分 · 原ページの小見出し：Data Transform configuration in App Studio
+    <a href="https://academy.pega.com/topic/data-transforms/v6/in/96211/67116" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 Data Transform で何ができるか</h3>
+  <p><b>Data Transform</b> のねらいは<b>アプリケーションのデータを操作すること</b>です。データを必要なフィールドに<b>コピーしたり流し込んだり</b>します。Data Transform でできること：</p>
+  <ul>
+    <li>データをある<b>型から別の型に変える</b>。</li>
+    <li><b>オブジェクトの間で</b>データを運ぶ。</li>
+    <li>値を<b>計算する</b>。</li>
+    <li><b>形を変える</b>。</li>
+    <li><b>既定値を設定する</b>。</li>
+  </ul>
+
+  <div class="box extra">
+    <b>補足：購買のアプリケーションの会計のフローでの使い方</b>
+    原ページはクリック式のインタラクティブな図で、Pega Platform が購買のアプリケーションの<b>会計（checkout）のフロー</b>で Data Transform をどう使って体験をよくするかを見せています。標準的な動きでは、おおよそ次のものを含みます：買い物かごの商品の明細を注文のオブジェクトにまとめる、ユーザーの情報を届け先の住所のフィールドに前もって入れる、注文のときに販促の割引を最終の金額に計算して入れる——どれも「運ぶ + 手を加える」の典型的な場面です。
+  </div>
+
+  <div class="box tip">
+    <b>ヒント：親子のケースの間では、参照できるならコピーしない</b>
+    原ページは特に次のことを注意しています：<b>親子のケースの関係</b>でデータを使うときは、コピーではなく<b>参照（reference）</b>をまず考えましょう。コピーしたデータは親ケースと同期しません。親ケースのデータが変わっても、子ケースがコピーしたものは古いままです。これはまさに、<a href="11.Creating-a-data-relationship.ja.html#t2-5">11. Creating a data relationship の 2.5</a>（Data reference の使い方の例）と <a href="38.Creating-a-child-Case.ja.html#t1-4">38. Creating a child Case の 1.4</a>（Data propagation：スナップショット vs 参照）で扱った取捨選択です。Data Transform が向いているのは「独立した、手を加えられるデータが本当に必要」な場面で、いつもの選択肢ではありません。
+  </div>
+
+  <h3 id="t1-2">1.2 データの型を変える例</h3>
+  <p>データをコピーするほかに、Data Transform はデータをある型から別の型に<b>変える</b>こともできます。例えば：外部のシステムから受け取った注文の配達日が、"December 4, 2021" のような<b>文字列</b>だとします。Data Transform を使えば、この文字列の形の日付を日付型のプロパティにコピーしながら変換し、<b>12/04/2021</b> にできます。</p>
+
+  <div class="box">
+    <b>注意：App Studio で Data Transform を設定する別の道</b>
+    原文のヒント：App Studio で Data Transform を設定するほかのやり方は、公式ドキュメント <b>Creating a Data Transform in App Studio</b> を参照してください。このページでは、いちばんよく使う 2 つの使い方（1.3 を参照）だけを扱い、設定の入口のすべてではありません。
+  </div>
+
+  <h3 id="t1-3">1.3 2 つの使い方</h3>
+  <p>App Studio では、Data Transform を使う方法が 2 つあります：</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">方法</th><th>説明</th></tr>
+    <tr><td><b>Run Data Transform Automation</b></td><td>実行時に選んだ Data Transform を動かします。設定のときに Data Transform を<b>新しく作る</b>こともできます。例：Run Data Transform Automation を設定して「Convert string to date」という Data Transform を動かす。</td></tr>
+    <tr><td><b>Pre/post-processing（前処理 / 後処理）</b></td><td><b>Step</b> に設定します：Step が<b>動く前</b>に Data Transform を動かすのが pre-processing、Step が<b>動いた後</b>に動かすのが post-processing です。</td></tr>
+  </table>
+  </div>
+
+  <div class="box extra">
+    <b>補足：Shipping information Step の post-processing の例</b>
+    原ページは図で次のことを見せています：購買のアプリケーションで、<b>Shipping information Step</b> に post-processing の動作を設定し、Step が動き終わった後に Data Transform を動かして、届け先の住所の情報を <b>Billing Address View</b> にコピーします。標準的な動きでは、こうするとユーザーが届け先の住所を入れ終えた後、請求先の住所のフォームに同じデータがそのまま出て、もう一度入れる必要がありません（ユーザーは変えることもできる）。
+  </div>
+
+  <h3 id="t1-q">1.4 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Data Transform と Data reference のいちばん本質的な違いは何ですか？</summary>
+    <div class="ans">Data reference は別のオブジェクトを<b>指す</b>だけで、データをコピーも加工もしません。Data Transform は本当にデータを<b>コピー / 変換 / 計算</b>してから目的のフィールドに入れ、型や形を変えたり値を計算したりできます。</div></details>
+  <details class="quiz"><summary>Q2. 文字列の形の日付を受け取り、日付型のプロパティに保存する必要があります。何を使うべきですか？</summary>
+    <div class="ans"><b>Data Transform</b> で<b>型の変換</b>をし、文字列を日付型の値にコピーしながら変換します。</div></details>
+  <details class="quiz"><summary>Q3. Run Data Transform Automation と Pre/post-processing の違いは何ですか？</summary>
+    <div class="ans">Run Data Transform Automation は<b>独立した 1 つの手順</b>で、実行時に指定した Data Transform を動かします。Pre/post-processing は<b>1 つの Step に掛け</b>、その Step が動く<b>前か後</b>に Data Transform を動かします。</div></details>
+  <details class="quiz"><summary>Q4. 親子のケースの間でデータを使うとき、コピーではなく参照をまず使うようすすめられるのはなぜですか？</summary>
+    <div class="ans">コピーしたデータは<b>親ケースと同期しない</b>からです：親ケースのデータが変わっても子ケースにコピーしたものは古い値のままで、データの食い違いが起きます。</div></details>
+  <details class="quiz"><summary>Q5. Shipping information Step の後ろに post-processing の動作を設定し、住所の情報を Billing Address View にコピーします。これはどの使い方に当たりますか？</summary>
+    <div class="ans"><b>Pre/post-processing</b> に当たります：Step が動いた<b>後</b>に動く Data Transform、つまり post-processing です。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Default property values <span class="en">プロパティの既定値</span></h2>
+  <div class="meta">Topic 2 に対応 · 約 5 分 · 原ページの小見出し：Data initialization page / pyDefault and pySetFieldDefaults
+    <a href="https://academy.pega.com/topic/default-property-values/v6/in/96211/67116" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t2-1">2.1 なぜ既定値を設定するのか</h3>
+  <p>ユーザーがケースを作るとき、いくつかのプロパティを<b>わかっている、またはよく使う</b>値に前もって設定しておくと、ユーザーがフォームを埋める時間を減らせます。例えば：保険の請求のケースで、<b>事故の日（date of loss）</b>の既定値を今日にします。</p>
+  <p>既定値が<b>オペレーターのレコード（operator record）</b>から来ることもあります。例えば旅行の予約のアプリケーション：First Name、Last Name の既定値を、ユーザーのオペレーターのレコードの名前にします。Date of Travel の既定値を今日に、Date of Return の既定値を<b>7 日後</b>にします。</p>
+
+  <div class="box">
+    <b>ついでにひとこと：開発の環境でも役に立つ</b>
+    フローをイテレーションでテストするとき、必須のフィールドを何度も手で入れるのは時間のむだです。Data Transform で必須のフィールドに既定値を入れておけば、その時間を省けます——これは「エンドユーザー向け」とは関係のない、実用的なこつです。
+  </div>
+
+  <h3 id="t2-2">2.2 Data initialization page</h3>
+  <p>Pega Platform で既定値を編集する場所は <b>Data initialization page</b> で、入口はケースタイプの <b>Settings タブ</b>にあります。ケースを作るときに、既定値を設定したいプロパティを選び、それぞれに<b>決まった値</b>を指定することも、プロパティを<b>同じケースタイプの中の別のプロパティ</b>にすることもできます。選べる動作とプロパティは、ドロップダウンのメニューで用意されています。</p>
+
+  <div class="box extra">
+    <b>補足：Data initialization page の設定の画面</b>
+    原ページは 2 枚の図で見せています：1 枚は設定の画面そのもの（標準的な動きでは、ふつう「プロパティ = 値 / 別のプロパティ」の決まりが 1 行に 1 つ並ぶ一覧で、いくつも加えられる）。もう 1 枚は実行時の効果です——ケースのインスタンスが作られると、画面には設定した既定値がそのまま表示され、ユーザーが手で入れる必要がありません。
+  </div>
+
+  <h3 id="t2-3">2.3 裏にある 2 つの Data Transform</h3>
+  <p>あるケースタイプにはじめてビューを作るとき、Pega Platform は <b>pyDefault</b> と <b>pySetFieldDefaults</b> の 2 つの Data Transform を自動で作ります：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Data Transform</th><th>動くとき</th><th>役割</th></tr>
+    <tr><td><b>pyDefault</b></td><td><b>新しいケース</b>を作るとき</td><td>そのケースに既定値を設定する。<b>Data initialization page が更新しているのはまさにこれ</b>。</td></tr>
+    <tr><td><b>pySetFieldDefaults</b></td><td><b>ビューを読み込む</b>とき</td><td>ユーザーに見せるフィールドに既定値を設定する。<b>pyDefault から呼ばれる</b>。</td></tr>
+  </table>
+  </div>
+
+  <div class="box">
+    <b>注意：pySetFieldDefaults は変えない</b>
+    <b>pySetFieldDefaults は、ビューを設定する途中でシステムが自動で変えます</b>。手で変えると、ビューを設定するときのシステムの自動の変更が、<b>あなたの変更を上書きしてしまうかもしれません</b>。これは原文が Caution で特に示している点です。
+  </div>
+
+  <div class="box extra">
+    <b>補足：pyDefault の設定の例（OperatorID Clipboard Page）</b>
+    原ページは画像で pyDefault の設定を見せています：First Name（.FirstName）と Last Name（.LastName）を、<b>OperatorID Clipboard Page</b> の <b>pyFirstName</b> と <b>pyLastName</b> にします。Data Transform でこの Data Page を参照するには、まず <b>Pages & Classes タブ</b>で <b>OperatorID</b> という Data Page を加えておく必要があり、そうしないとルールの中でそれを選べません。
+  </div>
+
+  <h3 id="t2-4">2.4 ベストプラクティスとわな</h3>
+  <ul>
+    <li><b>まず Data initialization page を使う</b>：「プロパティ = 値」や「プロパティ = 別のプロパティ」のかんたんな既定値なら、これで設定すれば十分で、pyDefault のルールの細部に触れる必要はありません。</li>
+    <li><b>もっと複雑な既定値のロジックには pyDefault を使う</b>：例えば Clipboard Page の値を参照する、計算をする、といったときにはじめて、pyDefault を直接編集する必要があります。</li>
+    <li><b>pySetFieldDefaults は決して手で変えない</b>：これはシステムが管理しているもので、ビューを設定するときに自動で書き換えられます。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 「事故の日」の既定値を今日にしたいとき、いちばんかんたんにはどこで設定すべきですか？</summary>
+    <div class="ans">そのケースタイプの <b>Data initialization page</b>（Settings タブ）で、このプロパティに「今日」という既定値を設定します。</div></details>
+  <details class="quiz"><summary>Q2. pyDefault と pySetFieldDefaults は、それぞれいつ動きますか？</summary>
+    <div class="ans">pyDefault は<b>新しいケースを作る</b>ときに動きます。pySetFieldDefaults は<b>ビューを読み込む</b>ときに動き、pyDefault から呼ばれます。</div></details>
+  <details class="quiz"><summary>Q3. pySetFieldDefaults を手で変えるべきでないのはなぜですか？</summary>
+    <div class="ans"><b>ビューを設定するときにシステムが自動で変える</b>ので、手で変えたものがシステムの自動の書き換えで<b>上書き</b>されるおそれがあるからです。</div></details>
+  <details class="quiz"><summary>Q4. 既定値を「今のオペレーターの名前」にしたいとき、pyDefault で参照できるようにするには、さらに何をする必要がありますか？</summary>
+    <div class="ans">まず <b>Pages & Classes タブ</b>で <b>OperatorID</b> という Data Page の項目を加えます。その後ではじめて、pyDefault のルールでその上のプロパティ（pyFirstName など）を選べます。</div></details>
+  <details class="quiz"><summary>Q5. Data initialization page と pyDefault の直接の編集は、それぞれどんなときに選ぶべきですか？</summary>
+    <div class="ans">かんたんな「プロパティ = 値 / 別のプロパティ」なら <b>Data initialization page</b> を使います。Clipboard Page を参照する、計算をするといった、より複雑なロジックが必要なときにはじめて <b>pyDefault</b> を直接編集します。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>3. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Data Transform</td><td>データ変換</td><td>コピー / 変換 / 計算 / 既定値の設定のための道具で、データを目的のフィールドに運ぶ。</td></tr>
+    <tr><td>Run Data Transform Automation</td><td>—</td><td>実行時に指定した Data Transform を動かす Automation Shape。</td></tr>
+    <tr><td>Pre/post-processing</td><td>前処理 / 後処理</td><td>Step に掛け、動く前か動いた後に Data Transform を動かす。</td></tr>
+    <tr><td>Data initialization page</td><td>データ初期化のページ</td><td>ケースタイプの Settings タブで、ケースを作るときの既定値を設定する場所。pyDefault を更新する。</td></tr>
+    <tr><td>pyDefault</td><td>—</td><td>ケースを作るときに動き、そのケースの既定値を設定する。</td></tr>
+    <tr><td>pySetFieldDefaults</td><td>—</td><td>ビューを読み込むときに動き、画面のフィールドに既定値を設定する。システムが管理しているので、手で変えない。</td></tr>
+    <tr><td>OperatorID</td><td>オペレーターのデータページ</td><td>今のオペレーターの情報（名前など）を持つ Data Page。</td></tr>
+    <tr><td>Pages &amp; Classes</td><td>—</td><td>Data Transform のルールのフォームで、どの Data Page を参照するかを宣言するタブ。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 2 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Data reference vs Data Transform</h4>
+      <p>Reference はデータを<b>指す</b>だけで、コピーしません。Transform は本当にデータを<b>コピー / 加工</b>します。親子のケースの間では、データが同期しなくなるのを避けるため、まず reference を使います。</p>
+    </div>
+    <div class="card">
+      <h4>pyDefault vs pySetFieldDefaults</h4>
+      <p>pyDefault は<b>ケースのレベル</b>の既定値を受け持ち、作るときに動き、手で変えてもかまいません。pySetFieldDefaults は<b>フィールドのレベル</b>の既定値を受け持ち、ビューを読み込むときに動き、システムが管理しているので<b>手で変えません</b>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、場面を<b>オンライン書店</b>の注文システムに変えています。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 注文のとき、届け先の住所にユーザーの情報のいつもの住所を前もって入れ、しかもユーザーが変えられるようにしたいです。これは Data reference と Data Transform のどちらを使うべきですか？</summary>
+    <div class="ans"><b>Data Transform</b> を使います：これは「編集できるデータを 1 部コピーする」ことで、ただ指すのではなく、ユーザーが変えても元の情報に影響してはいけません。</div></details>
+  <details class="quiz"><summary>2. 外部の倉庫のシステムから送られてくる在庫の数が文字列の "128" で、数値型のプロパティに保存する必要があります。どう扱うべきですか？</summary>
+    <div class="ans"><b>Data Transform</b> で<b>型の変換</b>をし、文字列を数値型に変えてから目的のプロパティにコピーします。</div></details>
+  <details class="quiz"><summary>3. 「注文の確認」Step が動き終わった後、届け先の住所を 1 部、請求書の住所のフィールドに写す必要があります。どの使い方を使うべきですか？</summary>
+    <div class="ans"><b>Post-processing</b> です：その Step が動いた<b>後</b>に Data Transform を動かしてコピーします。</div></details>
+  <details class="quiz"><summary>4. 親の注文と、そこから分けた子の注文（子ケース）の間で顧客の連絡先を共有し、顧客が連絡先を変えた後も両方が一致している必要があります。参照すべきですか、コピーすべきですか？</summary>
+    <div class="ans"><b>参照（Data reference）</b>すべきで、コピーしてはいけません。コピーしたデータは親ケースと同期せず、連絡先の食い違いが起きやすくなります。</div></details>
+  <details class="quiz"><summary>5. 注文を新しく作るとき、「注文日」の既定値を今日に、「発送の予定日」の既定値を 7 日後にしたいです。いちばん手間のかからない設定の入口はどこですか？</summary>
+    <div class="ans"><b>Data initialization page</b>（ケースタイプの Settings タブ）で、「今日」と日数で数えた既定値を直接設定でき、複雑な Data Transform のロジックを手で書く必要はありません（複雑な計算のときにはじめて pyDefault を直接編集します）。</div></details>
+  <details class="quiz"><summary>6. ある開発者が pySetFieldDefaults を直接変えて、カスタムのロジックを 1 つ加えました。数日後、このロジックが消えていました。いちばん考えられる原因は何ですか？</summary>
+    <div class="ans"><b>ビューを設定するときに pySetFieldDefaults がシステムによって自動で変えられ、手で加えたロジックが上書きされた</b>のです。こうした変更は pyDefault か Data initialization page に置くべきで、pySetFieldDefaults を手で変えてはいけません。</div></details>
+  <details class="quiz"><summary>7. 既定値で「今ログインしているサポート担当者の所属部署」を参照したいのですが、設定のときにルールでそのフィールドを選べません。なぜですか？</summary>
+    <div class="ans">おそらく<b>先に Pages &amp; Classes タブで対応する Data Page（OperatorID など）を加えていない</b>ため、この Data Transform がその Data Page のプロパティを参照できないのです。</div></details>
+  <details class="quiz"><summary>8. テストの環境で、QA の担当者が十数個の必須のフィールドを手で入れずに、すばやくフローを確かめたいと考えています。手間のかからないやり方はありますか？</summary>
+    <div class="ans"><b>Data Transform</b> でこれらの必須のフィールドに既定のテストの値を入れておけば、フローを何度動かしても毎回手で入れる必要はありません。これは原文が挙げている開発の環境の場面です。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 次のステップ <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>おすすめの Challenge の名前について</b>
+    モジュールのページに表示されているおすすめの Challenge は <b>"Manipulating application data v8"</b> ですが、このルート（System Architect v8）の表で対応するのは <b>47. Challenge "Using Data Transforms"</b> です。ルートのページのリンクを正としてください。
+  </div>
+  <ul>
+    <li><b>このモジュールが属する Mission</b>：Low-Code App Builder Extended v7、System Architect v8。</li>
+    <li><b>ルートの次の項目</b>：<a href="46.Application-data-manipulation-in-Dev-Studio.ja.html">46. Module "Application data manipulation in Dev Studio"</a>（2 Topics、25 min、今回まとめて作成）、続いて <a href="47.Using-Data-Transforms.ja.html">47. Challenge "Using Data Transforms"</a>（1 Task、45 min）：このページの 2.2 の Data initialization と 1.3 の Run Data Transform Automation が、あの問題でそれぞれ 1 つのことになります。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="11.Creating-a-data-relationship.ja.html#t2-5">11. Creating a data relationship の 2.5</a>（Data reference の使い方の例。このモジュールの 1.1 の「参照すべきか変換すべきか」の取捨選択のポイント）、
+      <a href="38.Creating-a-child-Case.ja.html#t1-4">38. Creating a child Case の 1.4</a>（Data propagation：スナップショット vs 参照。親子のケースでの同じ取捨選択）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    このページを読み終えたら、続けて <a href="46.Application-data-manipulation-in-Dev-Studio.ja.html">46. Application data manipulation in Dev Studio</a> を見ましょう：同じく Data Transform と既定値ですが、Dev Studio に場所を移して設定し、Process のフローの中で呼ぶことと、クラスの階層をまたいで再利用すること（Superclass）という、App Studio ではできない 2 つの能力が加わります。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Application data manipulation」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

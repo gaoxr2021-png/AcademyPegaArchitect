@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="44.Validating-data.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Validate data</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れ表を読む：2 つの基準は 2 つの別のこと</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ログインして Collect payment information ビューを開く</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 3 つのフィールドを Required = Always にする</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ Expiration date の検証の条件</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 保存・プレビュー・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Validating data</h1>
+  <div class="cn">データを検証する —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 44 番めの項目で、<a href="42.Validating-data-against-business-logic.ja.html">42</a> / <a href="43.Validating-data-in-Dev-Studio.ja.html">43</a> の 2 つの検証のモジュールの練習の Challenge です。問題はとても小さく、Assistance Request の <b>Collect payment information</b> のフォームで 2 つのことをします：<b>クレジットカードの 3 つのフィールドを必須にする</b>、<b>有効期限を今日より前にできないようにする</b>。15 分で終わりますが、42 モジュールで扱った「コントロールは形を受け持ち、業務ロジックは筋道を受け持つ」の 2 つの層をそれぞれ 1 つずつ試しており、2 つのモジュールの概念を画面の上に落とすいちばんよい機会です。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    41 / 42 / 43 はざっと目を通しただけ、とのことだったので、このページはリンクを示すだけでなく、各操作の節の「関連する概念」で<b>この手順をするために必ずわかっていなければならないその 1 つの概念</b>をしっかり説明しています。★ の付いた 3 つの節が、採点と理解のうえでいちばん大事なところです：<b>1.1（2 つの基準は 2 つの別のことで、それぞれどの層の検証に属するか、条件はなぜ「有効」ではなく「無効」と書くのか）、1.3（Required はどのダイアログのどの区にあるか、それはなぜ UI の層しか受け持たないのか）、1.4（検証の条件の 3 つの欄をどう埋めるか、Today をどう選ぶか、どの層に掛けるか）</b>。1.2 と 1.5 は書いてあるとおりにクリックすれば十分です。41 モジュールの Configuration settings はこの問題では使いませんが、1.4 でついでに Condition builder との関係をひとこと触れます。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad の Project Manager は、Assistance Request のケースタイプにデータの検証を加えたいと考えています。Coverage level が <b>Standard</b> の顧客はクレジットカードでサービスの料金を払う必要があり、カードの有効期限は未来でなければなりません。期限切れのカードは画面でエラーにし、<b>Collect payment information</b> という Process は、ユーザーが有効な日付に直すまで続けられないようにします。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① Standard の顧客はカードで払う</div><div class="who">36 番で設定した Start Process の条件</div><ul><li>Coverage level が Gold でないときだけ支払いのフォームが出る</li><li>Gold の顧客にはこの画面がそもそも見えない</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Collect payment information のフォーム</div><div class="who">Create Stage の Process と Step</div><ul><li>ビューには Payment information の 3 つのフィールド</li><li>Card type、Card number、Expiration date</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ 3 つのフィールドを必須にする</div><div class="who">基準 1 · フィールドの動き</div><ul><li>Required = <b>Always</b></li><li>空のまま送信すると「空にできない」と出る</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 期限切れのカードをエラーにして止める</div><div class="who">基準 2 · 業務ロジックの検証</div><ul><li>Expiration date が<b>今日より前</b>なら無効とみなす</li><li>エラーのメッセージを出し、正しく直してはじめて送信できる</li></ul></div>
+  </div>
+  <p>③ と ④ はどちらも同じビューに設定し、どちらも <b>App Studio</b> の中で行います。Dev Studio に切り替える必要も、Validate Rule を作る必要もありません。</p>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。インスタンスの GoGoRoad は<b>あらかじめ組み立てられて</b>います：<a href="12.Designing-the-Data-Model.ja.html#t1-5">12 の 1.5 / 1.7</a> で作った Payment information のオブジェクト（Card type、Card number、Expiration date）とケースタイプの Embedded data のフィールドがすでにあり、支払いのフォームにもフィールドが並べてあります。あなたが変えるのはこのビューの 2 か所の設定だけです。<b>Process とビューの名前は '25 のインスタンスでは Collect payment information です</b>。<a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2</a> と <a href="14.Creating-Views.ja.html">14</a> ではまだ Enter payment information という名前ですが、同じものなので、自分のインスタンスで見える名前を正としてください。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>App Studio で、すぐに使える UI のコントロールの設定を使ってユーザーのデータが有効であることを保証できる（この問題では Required）。</li>
+    <li>業務ロジックで、フォームでユーザーが入れたデータを検証できる（この問題では日付が今日より前にできない）。</li>
+  </ol>
+
+  <h3>どの手順をどこで設定するか</h3>
+  <p>この問題はすべて App Studio の中で、しかもすべて<b>同じダイアログ</b>の中です。この表を挙げるのは、「43 であれほど Dev Studio の Validate Rule を扱ったのに、ここではなぜ 1 つも使わないのか」に答えるためです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">すること</th><th style="width:34%">どこで</th><th>なぜそこなのか</th></tr>
+    <tr><td>1</td><td>Card type、Card number、Expiration date を必須にする</td><td>App Studio → Step の <span class="kbd">Configure view</span> → Edit View パネル → 各フィールドの行の Configure（歯車）→ <b>Conditions</b> 区 → <b>Required</b></td><td>「必須」は<b>フィールドの動き</b>（field behavior）で、Visibility や Disable と同じく、ビューのその行の表示の設定であり、業務ロジックではありません。<a href="42.Validating-data-against-business-logic.ja.html#t1-1">42 の 1.1</a> はこれを「まずコントロール / Field Type で受け止める」の層に入れています。</td></tr>
+    <tr><td>2</td><td>Expiration date が今日より前ならエラーにする</td><td>同じ Configure User Action ダイアログ → <b>Conditions</b> タブ → <span class="kbd">Add Condition</span></td><td>「フィールドを定数（今日）と大小で比べる」は、まさに <a href="42.Validating-data-against-business-logic.ja.html#t1-2">42 の 1.2</a> のいう App Studio でできるかんたんな業務ロジックの検証です。<a href="43.Validating-data-in-Dev-Studio.ja.html#t1-1">43 の 1.1</a> が挙げる「App Studio では足りない」3 つの場合（形の検証、条件による検証のまとまりの切り替え、関数による複雑な比較）には、この問題は 1 つも当てはまりません。</td></tr>
+  </table>
+  </div>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">このページの節</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/validating-data/v2/in/96211" target="_blank">Challenge: Validating data (v2)</a>（Scenario、ログインの表、Acceptance criteria、Directions）</td><td>15 min</td></tr>
+    <tr><td>1. すべての操作手順のよりどころ</td><td><a href="https://docs.pega.com/category/validating-data" target="_blank">docs.pega.com のドキュメント集：12. Validating data</a>（Journey map の technical documentation、5 本）</td><td>—</td></tr>
+    <tr><td>1.4 検証の条件（中心）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-field-values-form.html" target="_blank">Validating input values on a form</a>：Configure User Action → Conditions タブ → Add Condition → Message → フィールド / 比較演算子 / 値。例はまさに「生年月日 is after Today」</td><td>—</td></tr>
+    <tr><td>1.3 Required があるダイアログ</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/common-field-settings-const.html" target="_blank">Configuring common field settings</a>（Configuring field behavior の段：Conditions 区の Required / Disable / Visibility の 3 つのドロップダウン）——<b>ドキュメント集にはなく、40 番の経験に沿ってそのまま補って取得した</b></td><td>—</td></tr>
+    <tr><td>1.3 Required の 4 つの選択肢</td><td><a href="https://docs.pega.com/bundle/customer-service/page/customer-service/constellation-implementation/interactions/configure-required-input-fields.html" target="_blank">Configuring required input fields</a>——このページは <b>Pega Customer Service</b> という製品のドキュメントで、ドキュメント集に紛れ込んでいることに注意。ダイアログの名前とメニューのパスはプラットフォームと違うので、そこに並ぶ Never / Always / Custom Condition / When Rule の 4 段階だけを借りている</td><td>—</td></tr>
+    <tr><td>1.3 関連する概念（UI の検証の限界）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-case-data.html" target="_blank">Configuring Case-wide validation for correct data entry in fields</a>：Case Type → Settings → Validation と、「UI の層でしか検証しないので、API の経路ではすり抜けられる」というベストプラクティス。この問題では使わない</td><td>—</td></tr>
+    <tr><td>背景（43 モジュールの内容）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-field-input-complex-scenarios.html" target="_blank">Validating field input in complex scenarios</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-validation-rule-flow-action.html" target="_blank">Adding a Validate Rule to a Flow Action</a>。この問題では使わず、1.1 でその理由を説明する</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:22%">対象</th><th>基準（英語のまま）</th></tr>
+    <tr><td>1</td><td>Assistance Request → <code>Collect payment information</code> ビュー</td><td>All fields in the Collect payment information View are configured to be <b>always required</b>.</td></tr>
+    <tr><td>2</td><td>同じビューの <code>Expiration date</code> のフィールド</td><td>Validated to ensure the date entered is <b>in the future</b>. When the expiration date entered is <b>before the time period of the current day</b>, the validation fails and the system displays a message indicating the error.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">1 つめは "all fields" と書いており、Directions は Card type、Card number、Expiration date の 3 つを名指ししています。2 つめは前半で「未来である」と書き、後半の採点の基準は「今日より前のときだけ失敗」なので、<b>今日という日付は通ります</b>。1.1 で詳しく説明します。</p>
+
+  <h3>2 つの基準 → 実は 2 つの別のこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:22%">実はどんなことか</th><th style="width:36%">どこで設定するか</th><th>裏にあるモジュールの概念</th></tr>
+    <tr><td>1</td><td>3 つのフィールドの行の<b>フィールドの動き</b>を変える</td><td>Edit View パネル → フィールドの行の Configure（歯車）→ Conditions 区 → Required = <b>Always</b>。3 回する。1.3 を参照。</td><td><a href="42.Validating-data-against-business-logic.ja.html#t1-1">42 の 1.1</a>：コントロール / フィールドの設定が「形が正しい、空にできない」を受け持つ。<a href="40.Configuring-and-automating-child-Cases.ja.html#t2-2">40 の 2.2</a>：同じ Conditions 区の Visibility を先週設定したばかり。</td></tr>
+    <tr><td>2</td><td>このフォームに<b>業務ロジックの検証</b>（Validation on a form）を 1 つ加える</td><td>Configure User Action ダイアログ → Conditions タブ → Add Condition：Message + "Payment information › Expiration date <b>is before</b> Today"。1.4 を参照。</td><td><a href="42.Validating-data-against-business-logic.ja.html#t1-2">42 の 1.2</a>：条件に書くのは「どんな値を無効とするか」。<a href="42.Validating-data-against-business-logic.ja.html#t1-4">42 の 1.4</a>：フォームを送信したときに動き、ユーザーがすぐに値を 1 つ直して解決できる。</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ表の 's：このデータのパスはどこから来るか</h3>
+  <p>Directions には "the <b>Payment information's</b> Expiration date field" とあります。この所有格はヒントです：Expiration date は Assistance Request の上に直接あるフィールドではなく、<b>まず入れ物のフィールドを選んでから展開する</b>必要があります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:32%">パス</th><th>どのオブジェクトの上にあるか</th><th style="width:22%">この問題でどう使うか</th></tr>
+    <tr><td><code>Payment information › Card type / Card number / Expiration date</code></td><td>ケースタイプのフィールド Payment information は <b>Embedded data · Single record</b> で、アプリケーションのレベルの data object Payment information を指します（<a href="12.Designing-the-Data-Model.ja.html#t1-7">12 の 1.7</a>）。3 つのフィールドの定義はオブジェクトの上にあり、Expiration date の Field Type は <b>Date only</b> です（<a href="12.Designing-the-Data-Model.ja.html#t1-5">12 の 1.5</a> の表 3）。</td><td>1.3 では Edit View パネルでこの 3 行を探す。1.4 では条件のフィールドのドロップダウンでまず Payment information を、次に Expiration date をクリックする。</td></tr>
+  </table>
+  </div>
+
+  <h3>設定し終えた後の姿</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Case Type：Assistance Request</div>
+      <div class="d">フィールド Payment information（Embedded data）→ オブジェクト Payment information（Card type · Card number · Expiration date）</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Stage：Create</div>
+      <div class="d">Process <b>Collect payment information</b>、Start Process の条件：Customer ID › Coverage level is not equal to Gold（36 番で設定した。この問題では変えない）</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Step：Collect payment information（Collect information）→ View：Collect payment information</div>
+      <div class="d">3 つのフィールドの行：Required = <b>Always</b>　｜　ビューのレベルの Conditions：<b>Expiration date is before Today → "Expiration date must be in the future."</b></div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>42 / 43 / 14 / 36 モジュールとのつながり</b>
+    1 つめの基準は <a href="42.Validating-data-against-business-logic.ja.html#t1-1">42 の 1.1</a>（3 種類のデータの要件のうち、はじめの 2 つはコントロールとフィールドの設定で解決する）と <a href="14.Creating-Views.ja.html#t1-5">14 の 1.5</a>（フィールドの行の Configure ダイアログ）に当たります。2 つめは <a href="42.Validating-data-against-business-logic.ja.html#t1-2">42 の 1.2</a>（App Studio での「フィールド vs 定数」のかんたんな検証）、<a href="42.Validating-data-against-business-logic.ja.html#t1-3">1.3</a>（検証はこのフォームに掛け、フィールドの定義は変わらない）、<a href="42.Validating-data-against-business-logic.ja.html#t1-4">1.4</a>（Validation on a form）に当たります。<a href="43.Validating-data-in-Dev-Studio.ja.html">43</a> はページ全体が「この問題では要らない」背景で、1.1 の最後でその理由を説明します。支払いのフォームが Standard の顧客にだけ出るのは <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2</a> で設定した Start Process の条件のためで、1.5 でプレビューするときは正しい顧客を選ぶ必要があります。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は上の表に挙げた公式ドキュメントをよりどころにしています。紫の「補足」の枠は、ドキュメントに書いておらず、Pega Platform '25 の App Studio の標準的な動きから推測した部分で、全部で 3 か所です：<b>補足 1</b>（1.2）Edit View パネルで Embedded data のフィールドの 3 つの子のフィールドがどう表示されるか、歯車がどの行にあるか。<b>補足 2</b>（1.4）Configure User Action ダイアログの Conditions タブの位置、そして日付のフィールドの比較演算子と Today の値の選び方。<b>補足 3</b>（1.5）プレビューのときにどの顧客で支払いのフォームまで進めるか。そのうち補足 1、補足 2 はパネルの項目の名前にかかわるので、<b>スクリーンショットで確かめる予定</b>です：問題を解くときにタブの名前が違っていたら、スクリーンショットを送ってください。40 番と同じやり方で訂正します。また：42 の 1.2 の紫の枠は当時「そのフィールドがあるビューのプロパティのパネルを開き、Validate の設定に入る」と書いていましたが、Validating input values on a form を取得して、本当の入口は <b>Step の Configure view → Conditions タブ → Add Condition</b> で、しかも条件にはかならず Message が要ることがわかりました。42 のその箇所はすでに黄色の訂正の枠にしています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Validate data <span class="en">データを検証する</span></h2>
+  <div class="meta">Task 1 に対応 · 約 15 分 · 原ページの小見出し：Acceptance criteria / Directions · 関連モジュール：42（中心）、43（背景）、14、12、36
+    <a href="https://academy.pega.com/challenge/validating-data/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 2 文しかありません（3 つのフィールドを必須にする。Expiration date に検証を加える）。このページは 5 つの手順に分けます：まず 2 つの基準がそれぞれどの層に属するかを読み解き（1.1）、次にそのビューを開き（1.2）、3 行の Required を変え（1.3）、検証を 1 つ加え（1.4）、保存してプレビューします（1.5）。本当に手を動かすのは 1.3 と 1.4 だけで、しかも同じダイアログの中です。</p>
+
+  <h3 id="t1-1">1.1 ★ 受け入れ表を読む：2 つの基準は 2 つの別のこと</h3>
+  <p>2 つの基準はどちらも「ユーザーに間違えさせない」ように見えますが、Pega では<b>2 つの別の層の仕組み</b>に属し、2 つの別の場所に設定し、エラーの見え方も違います。まずこの表を理解しておけば、後の 2 つの節で間違ったパネルを探すことはなくなります。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%"></th><th style="width:43%">基準 1：3 つのフィールドを必須にする</th><th>基準 2：有効期限を今日より前にできない</th></tr>
+    <tr><td><b>仕組み</b></td><td><b>フィールドの動き（field behavior）</b>：Required はビューのその行の表示の設定で、Visibility、Disable と並ぶ。</td><td><b>業務ロジックの検証（validation condition）</b>：「どんな値を無効とするか」の条件 1 つ + エラーのメッセージ 1 文で、ビュー全体に設定する。</td></tr>
+    <tr><td><b>答える問い</b></td><td>「入れたか？」</td><td>「入れた値は<b>筋が通っているか</b>？」</td></tr>
+    <tr><td><b>42 モジュールのどの層か</b></td><td><a href="42.Validating-data-against-business-logic.ja.html#t1-1">1.1</a> の「まずコントロール / Field Type で受け止める」：カレンダーのコントロールは日付であることを保証し、Required は空でないことを保証する。</td><td><a href="42.Validating-data-against-business-logic.ja.html#t1-2">1.2</a>：コントロールでは「この日付は未来でなければならない」は扱えず、業務ロジックに頼る。</td></tr>
+    <tr><td><b>どこに設定するか</b></td><td>フィールドの行の Configure（歯車）→ Conditions 区 → Required のドロップダウン。<b>3 つのフィールドでそれぞれ 1 回</b>。</td><td>Configure User Action ダイアログ → Conditions タブ → Add Condition。<b>条件 1 つでフィールド 1 つ</b>を受け持つ。</td></tr>
+    <tr><td><b>実行時</b></td><td>空のまま送信をクリックすると、フィールドの下に「空にできない」といったシステムのメッセージが出る。</td><td>2024-01-01 を入れて送信をクリックすると、フィールドの下に<b>あなたが書いた</b> Message が出る。</td></tr>
+    <tr><td><b>きっかけ</b></td><td>フォームを送信したとき。</td><td>フォームを送信したとき（<a href="42.Validating-data-against-business-logic.ja.html#t1-4">42 の 1.4</a> Validation on a form）。</td></tr>
+  </table>
+  </div>
+
+  <h4>条件に書くのは「有効」ではなく「無効」</h4>
+  <p><a href="42.Validating-data-against-business-logic.ja.html#t1-2">42 の 1.2</a> には、いちばん見落としやすい 1 文があります：あなたが定めるのは「<b>どんな値を無効とするか</b>」の条件で、条件が成り立つとエラーになります。公式ドキュメント Validating input values on a form の例は「生年月日は未来であってはならない」で、設定は <b>birth date <u>is after</u> Today</b> です：条件が成り立つ（生年月日が未来）→ エラー。この問題は向きが逆で、「有効期限は未来でなければならない」なので、条件は次のように書きます：</p>
+  <div class="box">
+    <b>Payment information › Expiration date　<u>is before</u>　Today　→　エラー</b><br>
+    読み方：ユーザーが入れた有効期限が<b>今日より前</b>のとき、その値は無効で、エラーのメッセージを表示する。is after Today と書くと逆になります：正しい日付がすべてエラーになり、期限切れのものはかえって通ってしまいます。これがこの問題でいちばんよくある間違い方で、1.5 の対照表の 1 行めがそれです。
+  </div>
+
+  <h4>「未来である」と「今日より前」の境目</h4>
+  <p>基準 2 の前半は date entered is <b>in the future</b> と書き、後半は <b>before the time period of the current day</b> のときだけ失敗と書いています。2 文を合わせると、採点の基準は：<b>今日より前 → 失敗、今日かそれ以降 → 通る</b>です。そのため比較演算子は <b>is before</b>（厳密に前）を選び、"is on or before" のように今日も含めてしまう段階は選ばないでください。そうしないと今日が期限のカードが拒まれます。実際のクレジットカードは<b>月</b>で期限が切れますが、12 で作った Expiration date は Date only の型なので、この問題では「日」で比べ、自分で話を広げないでください。</p>
+
+  <h4>43 で扱った Validate Rule をなぜ 1 つも使わないのか</h4>
+  <ul>
+    <li><b>形の問題ではありません。</b><a href="43.Validating-data-in-Dev-Studio.ja.html#t1-3">43 の 1.3</a> の Edit Validate Rule が受け持つのは「ZIP は 5 けたの数字でなければならない」といった<b>形</b>です。Expiration date は Date only のフィールドで、カレンダーのコントロールが日付であることをすでに保証しています。</li>
+    <li><b>条件で検証のまとまりを切り替えません。</b><a href="43.Validating-data-in-Dev-Studio.ja.html#t1-5">43 の 1.5</a> の Input による限定は「リスクの高い顧客には 1 つ、低い顧客には別の 1 つ」です。この問題のルールは 1 つだけで、だれにも同じです。</li>
+    <li><b>比べる相手は定数 1 つです。</b>「フィールド vs Today」は、42 の 1.2 のいう App Studio でできる「定数の値と比べる」そのものです。<a href="43.Validating-data-in-Dev-Studio.ja.html#t1-6">43 の 1.6</a> の Validation Function は、App Studio では比べられない複雑な比較のためのものです。</li>
+    <li><b>採点は App Studio のこの条件しか見ません。</b>たとえ Dev Studio で Validate Rule を作って Flow Action に掛け、同じ効果を出したとしても、基準 2 は "In the Collect payment information View … the Expiration date field is validated" と書いており、採点のポイントはビューの Conditions の中です。</li>
+  </ul>
+
+  <div class="box tip">
+    <b>★ ひとこと</b>
+    1 つめは<b>フィールドの行の Required のドロップダウン</b>、2 つめは<b>ビューの Conditions タブの「is before Today」の無効の条件 1 つと Message 1 文</b>です。2 つのこと、1 つのダイアログ、どちらも App Studio です。
+  </div>
+
+  <h3 id="t1-2">1.2 ログインして Collect payment information ビューを開く</h3>
+  <h4>操作手順（公式ドキュメント Validating input values on a form の手順 1 から 3）</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、<code>author@gogoroad</code> / <code>pega123!</code> でログインして App Studio に入ります。</li>
+    <li>左のナビゲーションの <b>Case Types</b> → <b>Assistance Request</b>。</li>
+    <li><b>Workflow</b> タブの Life cycle のビューで、<b>Create</b> Stage の Process <b>Collect payment information</b>（古いノートでは Enter payment information）を見つけ、その下の Step <b>Collect payment information</b> をクリックします。<b>Process の名前ではなく Step をクリックします</b>：36 番で Start Process の条件を設定したときは Process をクリックしましたが、この問題の 2 か所の設定はどちらも Step のビューの中にあります。</li>
+    <li>右の Step のプロパティのパネルの <b>General</b> タブで <span class="kbd">Configure view</span> をクリックします（ドキュメントでは Configure User Action と呼んでいますが、同じボタンです）。<b>Configure User Action</b> ダイアログが開き、既定で <b>View</b> タブにいて、右の <b>Edit View</b> パネルにこのフォームのフィールドが並びます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：Edit View パネルで 3 つのフィールドはどう見えるか</b>
+    <a href="14.Creating-Views.ja.html">14</a> でフォームを組み立てたときに入れたのは、ケースタイプのフィールド <b>Payment information</b>（Embedded data）で、3 つの別々のフィールドではありません。'25 の App Studio の動きでは、Edit View パネルでこれは展開できるグループとして表示され、見出しは Payment information で、開くと Card type、Card number、Expiration date の 3 行があり、<b>どの行の右にもそれぞれの Configure（歯車）アイコンがあります</b>。Required はこの 3 行に設定し、Payment information のグループの行には設定しません。インスタンスで 3 つのフィールドがビューにそのまま平らに並んでいるなら、もっとかんたんで、その 3 行を直接探せばよいだけです。スクリーンショットで確かめる予定です。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>ビューは Step に属します。</b><a href="13.Application-user-interface-design.ja.html#t3-1">13 の 3.1</a>：Collect information Step のフォームのビューは、Life cycle の Step から入ります。UX タブの Forms の一覧からも同じビューに入れますが、この問題の 2 か所の設定のうち「検証の条件」は Step の Configure User Action ダイアログにしかないので、Life cycle から入るのがいちばん確かです。</li>
+    <li><b>このフォームはどのケースにも出るわけではありません。</b><a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2</a> でこの Process に Start Process の条件を設定しました：Coverage level が Gold でないときだけ始まります。この問題では変えませんが、1.5 でプレビューするときは Standard の顧客を使わないと、この画面まで進めません。</li>
+    <li><b>Process の名前と Step の名前は同じです。</b>2 つの層の別のもので、同じ名前でかまいません（<a href="05.Building-a-Case-Life-Cycle.ja.html#t1-3">05 の 1.3</a> で作ったときからそうでした）。重複して作ってしまったと思わないでください。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ 3 つのフィールドを Required = Always にする</h3>
+  <h4>操作手順（公式ドキュメント Configuring common field settings の Configuring field behavior の段）</h4>
+  <ol>
+    <li>Edit View パネルで <b>Card type</b> の行を見つけ、右の <b>Configure</b>（歯車）アイコンをクリックして <b>Configure field</b> ダイアログを開きます。</li>
+    <li><b>Conditions</b> 区を見つけます。3 つのドロップダウンは上から <b>Required</b>、<b>Disable</b>、<b>Visibility</b> です。<b>Required</b> を既定の値から <b>Always</b> に変えます。ほかの 2 つは変えません。</li>
+    <li>ダイアログの <span class="kbd">Save</span>（バージョンによっては Submit）をクリックします。フィールドの行には、ふつう「必須」の印が増えます。</li>
+    <li><b>Card number</b>、<b>Expiration date</b> でもそれぞれ繰り返します。3 行とも変え終えてから 1.4 に進み、ダイアログは閉じないでください。</li>
+  </ol>
+  <div class="box">
+    <b>注意：同じフィールドの行に入口が 2 つあるので、クリックを間違えない</b>
+    <a href="14.Creating-Views.ja.html#t1-5">14 の 1.5</a> でつまずいたところです：Constellation のフィールドの行では、<b>歯車のアイコン</b>で開くのは共通の設定（Field label、Edit mode、Helper text、Conditions の Required / Disable / Visibility）で、<b>フィールドの名前のリンク</b>で開くのは型ごとの設定（Picklist の Display as、Data reference の Data page など）です。Required は<b>歯車</b>の中にあります。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Required の 4 つの段階。</b>プラットフォームのドキュメントは「Required の一覧で指定する」とだけ言っており、ドキュメント集にあるあの Customer Service のドキュメントが選択肢をすべて並べています：<b>Never</b>（既定、必須でない）、<b>Always</b>（いつも必須）、<b>Custom Condition</b>（条件を満たしたときだけ必須。Condition builder が開く）、<b>When Rule</b>（既存の When の条件を使う）。基準は "always required" と書いているので <b>Always</b> を選び、Custom Condition でいつも真の条件を書くことはしないでください。</li>
+    <li><b>これは Visibility と同じ区の兄弟です。</b><a href="40.Configuring-and-automating-child-Cases.ja.html#t2-2">40 の 2.2</a> で、埋め込んだビューの行に Visibility = Custom condition を設定したとき使ったのが、この Conditions 区の 3 つめのドロップダウンです。3 つのドロップダウンの段階の構造は同じで、受け持つことが違うだけです：Required は「空にしてよいか」、Disable は「編集できるか」、Visibility は「表示するか」を受け持ちます。</li>
+    <li><b>Required はこのビューのこの行に設定し、フィールドの定義は変わりません。</b><a href="42.Validating-data-against-business-logic.ja.html#t1-3">42 の 1.3</a> で扱ったように、検証はフィールドと別になっており、Required も同じです：12 で作った Expiration date のフィールドそのものには「必須」のプロパティはなく、「Collect payment information というビューの中の Expiration date の行」が必須なのです。同じフィールドがほかのビュー（例えば読み取り専用の要約のページ）にも出てくるなら、そこは影響を受けません。</li>
+    <li><b>Required は UI の層でしか効きません。</b>公式ドキュメント Configuring Case-wide validation ははっきり言っています：フィールドを必須にするといったビューの設定は UI しか縛らず、ケースが API や別の経路で作られ、このフォームを通らなければ、これらの検証は動きません。これがまさに <a href="43.Validating-data-in-Dev-Studio.ja.html#t1-1">43 の 1.1</a> の「どんなときに App Studio では足りないか」のもう 1 つの答えです：経路をまたいで効かせたいなら、Case Type → Settings → Validation でケースのレベルの Validate Rule を設定する必要があります。この問題では求められていませんが、この層があることは知っておきましょう。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ Expiration date の検証の条件</h3>
+  <h4>操作手順（公式ドキュメント Validating input values on a form の手順 5 から 10）</h4>
+  <ol>
+    <li>同じ <b>Configure User Action</b> ダイアログのまま、<b>Conditions</b> タブに切り替えます（従来の UI のアプリケーションではこのタブは Validations という名前ですが、'25 の GoGoRoad は Constellation なので Conditions です）。</li>
+    <li><span class="kbd">Add Condition</span> をクリックすると、新しい検証の条件が 1 つ出てきます。</li>
+    <li><b>Message</b> の欄に、検証が失敗したときに表示する文を入れます。例えば <code>Expiration date must be in the future.</code>。文の内容は自由で、基準は「エラーを示すメッセージを 1 つ表示する」ことしか求めていませんが、<b>空にしてはいけません</b>。</li>
+    <li>条件の行の 3 つの欄：
+      <ul>
+        <li>1 つめの欄：一覧で <b>Fields</b> を選び、まず <b>Payment information</b>（Embedded data のフィールドの右に展開の矢印がある）をクリックし、次に <b>Expiration date</b> を選びます。</li>
+        <li>2 つめの欄（比較演算子）：<b>is before</b> を選びます。</li>
+        <li>3 つめの欄（値）：日付のフィールドの値の選択はカレンダーのコントロールなので、その中で <b>Today</b> を選び、具体的な日付は選ばないでください。</li>
+      </ul>
+    </li>
+    <li><span class="kbd">Submit</span> をクリックしてダイアログを閉じます。</li>
+    <li>ケースタイプの右上の <span class="kbd">Save</span>。<b>この手順がいちばん忘れやすいところです</b>：ダイアログの Submit はダイアログをしまうだけで、ケースタイプを Save しなければ何も保存されていません。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：Conditions タブ、日付の比較演算子と Today の選び方</b>
+    ドキュメントには「Constellation のアプリケーションでは Conditions タブをクリックする」とだけあり、それがダイアログのどこにあるかは書いていません。'25 の App Studio の動きでは、Configure User Action ダイアログの上にタブが 1 列並び、View の次が Conditions です。日付のフィールドの比較演算子の一覧は、標準的な動きではおおよそ is equal to、is not equal to、<b>is before</b>、<b>is after</b>、is on or before、is on or after、is null、is not null です。値の欄は Date のフィールドではカレンダーが開き、カレンダーには <b>Today</b> のショートカットがあります。ドキュメントの生年月日の例も "select Today from the calendar control" です。インスタンスで比較演算子が "is less than" などの名前なら、意味は同じなので、「より前」に当たるものを選びます。この 2 か所はスクリーンショットで確かめる予定です。
+  </div>
+  <div class="box">
+    <b>よくある間違い方：「有効」を条件に書いてしまう</b>
+    条件は「満たすとエラー」です。<b>is after Today</b> と書くと、結果は：来年が期限 → エラー、去年が期限 → 通る、となり、基準とまったく逆です。入れ終えたら、まず心の中で「Expiration date が今日より前のとき、この Message を表示する」と読んでみて、意味が通ってから Submit しましょう。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>検証 1 つ = Message 1 文 + 無効の条件 1 つ。</b>Message は任意の項目ではなく、検証の条件の一部です：条件が成り立ったときにユーザーが見るのがそれです。検証が複数あればそれぞれ自分の Message を持ち、実行時、システムはすべての条件を評価し、成り立ったものの Message を表示します。</li>
+    <li><b>検証はこのビューに掛け、フィールドには掛けません。</b><a href="42.Validating-data-against-business-logic.ja.html#t1-3">42 の 1.3</a> の HR App の例（同じ開始日のフィールドで、2 つのフォームでの検証の向きが逆）がここで実感できます：設定したのは「Collect payment information というビューで、送信のときに Expiration date を確かめる」で、Expiration date のフィールドの定義そのものは変わっていません。ほかのフォームでまたそれを使っても、この検証が自動で付くことはありません。</li>
+    <li><b>Today は実行時に値が決まる相対的な値です。</b>日付の定数を保存しているのではなく、「そのときの今日」を保存しています。来年このケースを動かせば、Today は来年のその日です。これも、<a href="42.Validating-data-against-business-logic.ja.html#t1-2">42 の 1.2</a> のいう「定数 1 つと比べる」でいちばんよく使う定数の 1 つです。</li>
+    <li><b>3 つの欄の構造は、34 / 36 / 40 と同じ Condition builder です。</b>フィールド、比較演算子、値です。36 番ではこれで Process の開始条件を、40 番ではビューの Visibility を書き、この問題では「どんな値が無効か」を書きます。掛ける対象も用途も違いますが、書き方は同じです。条件が複数のときは Add a row で、行の間は and / or です（ドキュメントの例では From の日付と To の日付を and でつないでいる）。この問題では 1 行で十分です。</li>
+    <li><b>41 モジュールのここでの位置づけ。</b><a href="41.Creating-and-setting-application-variables.ja.html#t1-7">41 の 1.7</a> では、Configuration setting を Condition builder で値として参照できると説明しました。この問題の値は Today なので使いませんが、いつか要件が「有効期限が少なくとも N か月残っていること。N は運用側が設定する」に変われば、値の欄で Configuration setting を参照するのが 41 の使い方です。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 保存・プレビュー・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ケースタイプの右上ですでに <span class="kbd">Save</span> したことを確かめます。</li>
+    <li><span class="kbd">Preview</span> をクリックしてケースを 1 つ動かします。公式ドキュメントは特に<b>Save and run を使わないように</b>と注意しています：これはケースタイプを何度も保存し、ほかの人の変更を上書きするかもしれません。練習のインスタンスにはほかの人はいませんが、習慣にしておきましょう。</li>
+    <li>Create Stage で Customer ID に <b>Standard</b> の顧客を選び、Next を押し続けて <b>Collect payment information</b> のフォームまで進みます。</li>
+    <li>3 つのフィールドをすべて空にして Submit をクリックします：3 つのフィールドの下にどれも必須の知らせが出て、フォームは通らないはずです。これが基準 1 です。</li>
+    <li>Card type、Card number を適当に入れ、Expiration date に<b>過去</b>の日付（例えば去年のどれかの日）を入れて Submit します：Expiration date の下にあなたが書いた Message が出て、フォームは通らないはずです。これが基準 2 です。</li>
+    <li>Expiration date を<b>今日</b>かそれ以降に変えて Submit します：通って、次の手順に進みます。今日で通ることは、比較演算子で is before を正しく選んだことを示しています。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：プレビューのときにどの顧客を選ぶか</b>
+    <a href="12.Designing-the-Data-Model.ja.html">12</a> で入れ、<a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2</a> で確かめたデータでは：Jane Mitchell は Gold で、彼女を選ぶと支払いのフォームはそのまま飛ばされ、設定を壊したと思ってしまいます。Francis James、Howard Thomas は Standard で、この 2 人を選んではじめて Collect payment information が見えます。練習のインスタンスの顧客のデータは、自分で組み立てたインスタンスと違うかもしれません。支払いのフォームが見えなければ、ビューを急いで変える前に、まず Customer のデータで Coverage level を確かめましょう。
+  </div>
+  <div class="box extra">
+    <b>補足：よくある間違いの対照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">現象</th><th>原因と対処</th></tr>
+      <tr><td>未来の日付を入れるとかえってエラーになり、過去の日付は通る</td><td>条件を is after Today と書いた。条件は「無効の条件」なので、<b>is before</b> Today に変えます。</td></tr>
+      <tr><td>今日の日付を入れるとエラーになる</td><td>比較演算子で is on or before などを選んだ。採点の基準は「今日より前のときだけ失敗」なので、<b>is before</b> に変えます。</td></tr>
+      <tr><td>Add Condition の後で Submit のボタンが灰色 / 項目の不足と出る</td><td>Message が空。検証にはかならずメッセージを 1 文付ける必要があります。</td></tr>
+      <tr><td>フィールドのドロップダウンに Expiration date が見つからない</td><td>それは <b>Payment information</b> の下にあり、まず入れ物をクリックしてから展開します（概要の「's のデータのパス」）。</td></tr>
+      <tr><td>Required を設定したのに、プレビューで空のまま送信できる</td><td>3 つの子のフィールドの行ではなく、Payment information のグループの行に設定した。またはダイアログは Save したがケースタイプを <b>Save</b> していない。または別のビュー（UX タブにある同じ名前の別の Form）を変えた。</td></tr>
+      <tr><td>プレビューで支払いのフォームがまったく見えない</td><td>選んだ顧客の Coverage level が Gold で、36 番の Start Process の条件がその Process を飛ばした。Standard の顧客に替えます。</td></tr>
+      <tr><td>Life cycle で Enter payment information が見つからない</td><td>'25 のインスタンスでは <b>Collect payment information</b> という名前で、古いノートの名前と違うだけで、同じ Process です。</td></tr>
+      <tr><td>Dev Studio でこの検証に当たる Validate Rule を探したい</td><td>App Studio のビューのレベルの検証の条件は、独立した Validate Rule のレコードではなく、採点はビューの設定を見ます。Dev Studio でもう一度作り直さないでください。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 基準 1（3 つのフィールドを必須にする）と基準 2（有効期限が今日より前でない）は、それぞれ Pega のどの仕組みに属しますか？それぞれダイアログのどの位置に設定しますか？</summary>
+    <div class="ans">1 つめは<b>フィールドの動き</b>（field behavior）で、フィールドの行の Configure（歯車）ダイアログの <b>Conditions 区 → Required = Always</b> に設定し、3 つのフィールドでそれぞれ 1 回設定します。2 つめは<b>業務ロジックの検証</b>（validation condition）で、Configure User Action ダイアログの <b>Conditions タブ → Add Condition</b> に、Message 1 文 + 無効の条件 1 つを設定します。</div></details>
+  <details class="quiz"><summary>Q2. 検証の条件は "Expiration date is before Today" と書くべきですか、それとも "is after Today" ですか？なぜですか？</summary>
+    <div class="ans"><b>is before Today</b> です。App Studio の検証の条件が定めるのは「<b>どんな値を無効とするか</b>」で、条件が成り立つとエラーになります。有効期限が今日より前なのが無効の場合なので、条件は is before と書きます。is after と書くと、正しい日付がすべて無効と判断されます。</div></details>
+  <details class="quiz"><summary>Q3. 今日が期限のカードは通るべきですか、拒まれるべきですか？これは比較演算子の選び方をどう決めますか？</summary>
+    <div class="ans"><b>通る</b>べきです。基準の原文は "before the time period of the current day" のときだけ失敗なので、厳密な <b>is before</b> を使い、今日も含めてしまう is on or before は使いません。</div></details>
+  <details class="quiz"><summary>Q4. この Challenge では、なぜ 43 モジュールで扱った Validate Rule がまったく要らないのですか？</summary>
+    <div class="ans">することが「<b>フィールドを定数（Today）1 つと比べる</b>」で、これは 42 の 1.2 のいう App Studio だけで設定できるかんたんな業務ロジックの検証だからです。43 の Validate Rule が使われるのは App Studio ではできない 3 つの場面：形の検証（Edit Validate）、条件による検証のまとまりの切り替え（Input による限定）、関数による複雑な比較（Validation Function）です。この問題は 1 つも当てはまらず、しかも採点のポイントははっきりビューの設定にあります。</div></details>
+  <details class="quiz"><summary>Q5. Expiration date を Required にした後、同じフィールドがほかのビューにも出てくるなら、そこも必須になりますか？</summary>
+    <div class="ans"><b>なりません</b>。Required は検証の条件と同じく、どちらも「このビューのこの行」に設定するもので、フィールドの定義そのものは変わっていません（42 の 1.3：検証とフィールドは別）。しかも Required は UI の層でしか効かず、API で作られたケースはそれに縛られません。経路をまたいで効かせるには、Case Type → Settings → Validation のケースのレベルの Validate Rule を使う必要があります。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Required · Always / Never / Custom Condition / When Rule</td><td>必須 · 4 つの段階</td><td>フィールドの行の Configure ダイアログの Conditions 区の 1 つめのドロップダウン。この問題は Always を選ぶ。</td></tr>
+    <tr><td>Field behavior（Required / Disable / Visibility）</td><td>フィールドの動き</td><td>ビューのフィールド 1 行の 3 つの表示の設定で、業務ロジックの検証とは別の層。</td></tr>
+    <tr><td>Validation condition</td><td>検証の条件</td><td>Configure User Action ダイアログの Conditions タブの 1 つ：Message + 無効の条件。</td></tr>
+    <tr><td>Message</td><td>エラーのメッセージ</td><td>検証の条件が成り立ったときにフィールドの下に表示する文。どの条件にもかならず付ける。</td></tr>
+    <tr><td>Validation on a form</td><td>フォーム送信時の検証</td><td>この問題で使うきっかけ。もう 1 つは Stage の入口の検証（42 の 1.5）。</td></tr>
+    <tr><td>is before / is after · Today</td><td>より前 / より後 · 今日</td><td>日付のフィールドの比較演算子。Today は実行時に値が決まる相対的な値で、カレンダーのコントロールから選ぶ。</td></tr>
+    <tr><td>Configure view → Configure User Action</td><td>ビューの設定 → ユーザーの操作の設定ダイアログ</td><td>Step のパネルのボタンと、それが開くダイアログ。View タブにフィールドを、Conditions タブに検証を置く。</td></tr>
+    <tr><td>Configure（歯車）vs フィールドの名前のリンク</td><td>共通の設定 vs 型ごとの設定</td><td>同じフィールドの行の 2 つの入口で、Required は歯車の中にある。</td></tr>
+    <tr><td>Embedded data · Payment information</td><td>埋め込みデータ</td><td>クレジットカードの 3 つのフィールドの入れ物。フィールドを選ぶときはまずこれをクリックしてから展開する。</td></tr>
+    <tr><td>Validate Rule / Case-wide validation</td><td>検証ルール / ケースのレベルの検証</td><td>43 の Dev Studio の内容と、Case Type → Settings → Validation。この問題では使わないが、経路をまたぐ検証はこれに頼る。</td></tr>
+    <tr><td>Constellation vs traditional UI</td><td>新しい UI の仕組み vs 従来の UI</td><td>公式ドキュメントの 2 つの枝：検証のタブは Constellation では Conditions、従来の UI では Validations。'25 の GoGoRoad は Constellation。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Required vs 検証の条件</h4>
+      <p>Required は「入れたか」に答え、フィールドの行の表示の設定で、メッセージはシステムが出します。検証の条件は「入れた値は筋が通っているか」に答え、ビューのレベルの業務ロジックで、メッセージはあなたが書きます。この問題の 2 つの基準はそれぞれ 1 つずつを使い、同じダイアログの違う位置に設定します。</p>
+    </div>
+    <div class="card">
+      <h4>無効の条件 vs 有効の条件</h4>
+      <p>App Studio の検証の条件に書くのは<b>成り立つとエラーになる</b>側です。「有効期限は未来でなければならない」は is before Today と書き、is after Today ではありません。ドキュメントの生年月日の例はちょうど向きが逆なので、そのまま写さないでください。</p>
+    </div>
+    <div class="card">
+      <h4>ビューのレベルの検証 vs Stage の検証 vs ケースのレベルの検証</h4>
+      <p>ビューのレベル（この問題）：フォームを送信したときに動き、Step の Configure User Action に設定する。Stage の検証（42 の 1.5）：Stage に入る前に動く。ケースのレベル（Settings → Validation）：ケースを作る / 保存するときに動き、経路をまたいで効き、Dev Studio に入って Validate Rule を書く必要がある。</p>
+    </div>
+    <div class="card">
+      <h4>Today の定数 vs 具体的な日付</h4>
+      <p>値の欄で Today を選ぶと、保存されるのは「実行時の今日」です。2026-09-23 を手で入れると保存されるのは動かない日付で、明日にはもう間違いになります。「今日より前にできない / 今日より後にできない」という要件なら、値はいつも Today を選びます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>Required の確認</h3>
+  <ul>
+    <li>☐ 開いたのは Create Stage → Process <b>Collect payment information</b> → Step <b>Collect payment information</b> のビューで、Life cycle から入った。</li>
+    <li>☐ <b>Card type</b> の行：Configure（歯車）→ Conditions → Required = <b>Always</b>。</li>
+    <li>☐ <b>Card number</b> の行：同じ。</li>
+    <li>☐ <b>Expiration date</b> の行：同じ。</li>
+    <li>☐ 3 か所ともダイアログの Save をクリックし、Required を Payment information のグループの行に設定していない。</li>
+  </ul>
+  <h3>検証の条件の確認</h3>
+  <ul>
+    <li>☐ Configure User Action ダイアログ → <b>Conditions</b> タブに条件が 1 つある。</li>
+    <li>☐ <b>Message</b> が空でなく、内容から有効期限の問題だとユーザーにわかる。</li>
+    <li>☐ フィールドは <b>Payment information › Expiration date</b> で、別の日付のフィールドではない。</li>
+    <li>☐ 比較演算子は <b>is before</b>、値は <b>Today</b>。</li>
+  </ul>
+  <h3>保存とプレビュー</h3>
+  <ul>
+    <li>☐ ケースタイプの右上で <b>Save</b> した。</li>
+    <li>☐ Preview で Standard の顧客を使って支払いのフォームまで進めた：3 つとも空で送信すると止められる。過去の日付で止められ、あなたの Message が表示される。今日かそれ以降なら通る。</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりのわな</b>
+    この問題では、採点される名前を入力する必要は 1 つもなく、フィールド、ビュー、Process はすべてすでにあるものです。自分で書くのは Message だけで、内容は自由です。本当の「わな」は向きです：<b>is before</b> であって is after ではない。<b>Today</b> であって具体的な日付ではない。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="43.Validating-data-in-Dev-Studio.ja.html">43. Module "Validating data in Dev Studio"</a>。このページの 1.1 の最後の「なぜ Validate Rule を使わないのか」の 4 つは、その 1.3 / 1.5 / 1.6 に向けて 1 つずつ外していったものです。</li>
+    <li><b>ルートの次の項目</b>：<a href="45.Application-data-manipulation.ja.html">45. Module "Application data manipulation"</a>、続いて <a href="46.Application-data-manipulation-in-Dev-Studio.ja.html">46. Module "Application data manipulation in Dev Studio"</a>、<a href="47.Using-Data-Transforms.ja.html">47. Challenge "Using Data Transforms"</a>。検証からデータの操作（Data Transform）に移ります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="42.Validating-data-against-business-logic.ja.html">42. Validating data against business logic</a>（この問題のすべての概念のもと：1.1 の 2 つの層、1.2 の無効の条件、1.3 のフォームに掛ける、1.4 の Validation on a form。その 1.2 の紫の枠は、今回取得したドキュメントに沿って黄色の訂正の枠にした）、
+      <a href="43.Validating-data-in-Dev-Studio.ja.html">43. Validating data in Dev Studio</a>（この問題では使わない層だが、「UI の検証は API ですり抜けられる」という点が 43 のある理由をよく表している）、
+      <a href="41.Creating-and-setting-application-variables.ja.html#t1-7">41 の 1.7</a>（Condition builder で Configuration setting を参照する。この問題の値は Today で使わないが、1.4 の最後に使うことになる変形の要件を 1 つ挙げた）、
+      <a href="14.Creating-Views.ja.html#t1-5">14 の 1.5</a>（フィールドの行の歯車 vs フィールドの名前のリンクの 2 つの入口）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-5">12 の 1.5 / 1.7</a>（Payment information のオブジェクトと Embedded data のフィールド。このページの 's のパスのもと）、
+      <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-2">36 の 2.2</a>（この Process の Start Process の条件。プレビューのときに顧客を選ぶよりどころ）、
+      <a href="40.Configuring-and-automating-child-Cases.ja.html#t2-2">40 の 2.2</a>（同じ Conditions 区の Visibility で、この問題の Required と兄弟）。</li>
+      <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="54.Configuring-UI-elements.ja.html#t2-5">54. Configuring UI elements の 2.5 / 2.6</a>（Required の 4 つの選択肢と 3 つのプロパティの既定値の対照。この問題の 1.3 の Required = Always はその 1 行）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて 2 つの文を言ってみましょう：<b>必須 → 3 つのフィールドの行それぞれの歯車で、Conditions 区の Required = Always。有効期限 → 同じダイアログの Conditions タブで Add Condition、Message を 1 文、Payment information › Expiration date is before Today</b>。さらに、なぜ Dev Studio に行かないのかを 1 文加えます：フィールドと定数を大小で比べるなら App Studio で十分で、形、条件による切り替え、経路をまたぐことが必要になってはじめて 43 の出番です。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Validating data」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

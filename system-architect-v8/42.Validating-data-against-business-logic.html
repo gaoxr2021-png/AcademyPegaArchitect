@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validating data against business logic</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Validating data against business logic</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="42.Validating-data-against-business-logic.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data validation</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 控件够不够：三种数据要求</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 App Studio 里配置校验条件</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 校验挂在 Process 上，不是挂在字段上</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 触发方式一：Validation on a form</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 触发方式二：Validation on a Stage</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#quiz">3. 模块综合测验</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Validating data against business logic</h1>
+  <div class="cn">用业务逻辑校验数据 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">约 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">Constellation</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>字段配了正确的控件，不代表数据就一定<b>合理</b>。日历控件能保证用户填的是一个日期，但保证不了那个日期<b>必须在过去</b>。这个模块讲的就是控件管不到的那部分：<b>用业务逻辑（business logic）去校验数据</b>，不合理就报错，不让 Case 继续往下走。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>识别业务逻辑校验在 Case 处理中扮演的角色。</li>
+    <li>在 App Studio 中用业务逻辑配置数据校验。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/validating-data-against-business-logic/v7/in/96211" target="_blank">Module: Validating data against business logic (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Data validation</td><td><a href="https://academy.pega.com/topic/data-validation/v6/in/96211/67096" target="_blank">Topic: Data validation (v6)</a></td><td>10 min</td></tr>
+    <tr><td>3. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一句话主线：<b>控件管格式，业务逻辑管道理；业务逻辑校验挂在 Process 上，两种触发时机二选一。</b></p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">控件 / Field Type 先兜底</div>
+      <div class="d">保证类型对（数字、日期），保证值在有限选项里。管不到"这个日期必须在过去"这类道理。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">业务逻辑校验条件（App Studio）</div>
+      <div class="d">用 Condition Builder 定义"什么值算无效"，配在某个 <b>Process</b> 上，不是配在字段定义本身上。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">触发时机一：Validation on a form</div>
+      <div class="d">用户提交表单时触发，适合"用户能立刻改一个新值来解决问题"的场景。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">触发时机二：Validation on a Stage</div>
+      <div class="d">Case 进入某个 Stage 前触发，用来把关"进入下一阶段前数据必须齐全、正确"。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>一句话记住</b>
+    控件解决"能不能填对格式"，业务逻辑校验解决"填的值合不合理"。同一个字段在不同 Process、不同表单里可以配不同的校验条件，因为校验是挂在 Process 上的，不是焊死在字段定义里。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    紫色"补充"框标出的是原页面通过交互图片（点击 + 图标、拖动分隔线才展开）表达、正文没有逐条写出的内容，按 Pega 平台标准行为补充。HR App 的例子、数据要求表等有原文明确文字支持的部分，未做补充说明。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data validation <span class="en">数据校验</span></h2>
+  <div class="meta">对应 Topic 1 · 约 10 分钟 · 原页面小节：Business logic data validation / Validation on a form / Validation on a Stage
+    <a href="https://academy.pega.com/topic/data-validation/v6/in/96211/67096" target="_blank">原页面 ↗</a></div>
+
+  <p>设计 View 时加了字段和控件，接下来要回答的问题是：用户填的值<b>有效</b>吗？无效数据会让系统在处理时出错，所以需要在数据进入系统之前把关。</p>
+
+  <h3 id="t1-1">1.1 控件够不够：三种数据要求</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">数据要求</th><th>例子</th></tr>
+    <tr><td><b>类型要对</b></td><td>Total purchase units 字段必须填数字。</td></tr>
+    <tr><td><b>要限制在合法取值范围内</b></td><td>贷款类型只能从一个选项列表里选，不能自由输入。</td></tr>
+    <tr><td><b>要符合业务逻辑</b></td><td>Date of birth 字段必须是一个<b>过去</b>的日期。</td></tr>
+  </table>
+  </div>
+  <p>Pega Platform 提供 <b>Field Type 和控件</b>来满足前两种要求。日历控件能保证用户输入的是一个日期（不管格式是 dd/mm/yyyy 还是 mm/dd/yyyy），但<b>不能</b>保证这个日期在过去——控件和 Field Type 处理不了的地方，就要靠<b>用业务逻辑做数据校验</b>：用条件去测试字段的值。</p>
+
+  <div class="box tip">
+    <b>和 09 模块的衔接</b>
+    <a href="09.Capturing-and-presenting-data.html#t1-2">09. Capturing and presenting data 的 1.2</a> 讲过 Field Type 决定字段接受什么样的值。这里是它的下一层：Field Type 保证"形状对"，业务逻辑校验保证"内容对"。
+  </div>
+
+  <h3 id="t1-2">1.2 App Studio 里配置校验条件</h3>
+  <p>在 App Studio 中，你可以做<b>简单的业务逻辑校验</b>：在用户提交表单时，把某个字段的值和一个<b>常量值</b>做比较。你定义的是"<b>什么值算无效</b>"的条件——条件成立就判定为无效值，弹出错误信息，阻止用户继续，直到问题解决。</p>
+
+  <div class="box">
+    <b>2026-09-23 按官方文档更正：校验条件的入口</b>
+    原页面用一张点击式交互图演示给 <b>Enter digit greater than 100</b> 字段配校验，本页当时按交互图推断写成"打开该字段所在 View 的属性面板，进入 Validate 配置"。做 44 号 Challenge 时抓到官方文档 <a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/validating-field-values-form.html" target="_blank">Validating input values on a form</a>，真实入口是：Life cycle 里点 <b>Step</b> → 面板 <span class="kbd">Configure view</span>（文档叫 Configure User Action）→ 对话框的 <b>Conditions</b> 标签（传统 UI 应用叫 Validations）→ <span class="kbd">Add Condition</span> → 填 <b>Message</b> → 条件三格"字段 / 比较符 / 值"。所以校验条件配在 <b>Step 的 View 上</b>，不在字段自己的属性面板里，而且每条条件必须带一句 Message。这个例子的条件应写成"字段 <b>is less than or equal to</b> 100"（无效条件）。完整步骤见 <a href="44.Validating-data.html#t1-4">44 的 1.4</a>。
+  </div>
+
+  <h3 id="t1-3">1.3 校验挂在 Process 上，不是挂在字段上</h3>
+  <p>业务逻辑校验通常和 Case 生命周期里的 <b>Process</b> 关联，这样你就能对同一个字段的<b>每一次出现</b>，配不同的业务逻辑校验。定义"什么是合法值"的校验条件，和承载数据的字段本身是<b>分开</b>的——比如 Date of birth 字段是在用户填写它的<b>那个表单</b>上被校验，Case 后续处理再用到这个字段时，校验不会重新执行。</p>
+
+  <div class="box">
+    <b>例子：HR App 里同一个字段、两套校验</b>
+    HR 代表在 <b>Job History 表单</b>和 <b>New Hire 表单</b>里都会用到"起始日期"这个字段，但业务逻辑完全相反：
+    <ul style="margin:6px 0 0">
+      <li>Job History 表单：登记一个<b>已经在职</b>的员工，起始日期必须是<b>现在之前</b>的日期。</li>
+      <li>New Hire 表单：登记一个<b>还没入职</b>的新员工，起始日期必须是<b>现在之后</b>的日期。</li>
+    </ul>
+    用两条业务逻辑校验（各配在各自的表单/Process 上），就能保证两个场景各自要求正确的日期。
+  </div>
+
+  <p>在 App Studio 中，你可以在<b>提交表单时</b>校验字段值，也可以在 <b>Case 进入某个 Stage 时</b>校验。</p>
+
+  <h3 id="t1-4">1.4 触发方式一：Validation on a form</h3>
+  <p>当你<b>无法预测或控制</b>用户会输入什么值时，就在表单上配业务逻辑校验：用户<b>提交表单</b>时触发校验。如果提交的值满足"无效"的条件，表单显示错误，用户必须改成通过校验的值才能继续 Case。适合用在<b>用户能立刻采取行动解决问题</b>的场景，比如重新填一个值。</p>
+
+  <div class="box extra">
+    <b>补充：Date of birth 校验的 Step 配置与报错</b>
+    原页面用一张可拖动的左右对比图：左边是校验 Date of birth 字段的 Step 配置，右边是表单上显示的错误信息。控件本身（日历）拦不住用户选未来的日期，但业务逻辑校验会在提交时判定"日期在未来"为无效，阻止提交并给出报错，直到用户改成一个过去的日期。
+  </div>
+
+  <h3 id="t1-5">1.5 触发方式二：Validation on a Stage</h3>
+  <p>也可以把业务逻辑校验配在一个 <b>Stage</b> 上：在 Case Type 的 <b>Data Model</b> 里配置，触发时机是<b>Case 进入指定 Stage 之前</b>。目的是确保应用已经生成了正确的数据、用户已经填好正确的信息或完成了该做的动作，Case 才能进入这个 Stage。如果数据值满足"无效"的条件，Case 就<b>不能进入</b>该 Stage，并显示错误信息。</p>
+
+  <div class="box">
+    <b>注意：出错之后用户要有出路</b>
+    Stage 校验报错后，最终用户需要有办法<b>修正数据或执行某个动作</b>，比如退回上一个 Stage，或者关闭这个 Case。<b>怎样让用户能解决这个错误，是开发者要负责配置的</b>，不是系统自动给的。
+  </div>
+
+  <p>例子：房贷申请里，Case 进入 <b>underwriting（核保）Stage</b> 之前，必须有一个有效的信用分数。如果信用分数无效，应用会告知用户，并允许用户核实存档的信用记录或取消流程。</p>
+
+  <div class="box extra">
+    <b>补充：在 Case Type Data Model 里怎么配 Stage 校验</b>
+    原页面用一张点击式交互图展开说明。按标准行为，大致是在 Case Type 的 Data Model 视图里选中目标 Stage，进入它的进入条件（entry criteria）配置区，用 Condition Builder 定义使数据"无效"的条件，并配置对应的错误提示。
+  </div>
+
+  <div class="box tip">
+    <b>和 34 模块的衔接</b>
+    这里 Condition Builder 拼的条件，结构和 <a href="34.Skipping-a-Process-or-a-Stage.html#t1-1">34. Skipping a Process or a Stage 的 1.1</a> 是同一套"字段 + 比较符 + 值"。区别是用途不同：34 讲的条件用来决定<b>要不要跳过</b>某个 Process/Stage，这里的条件用来判断<b>数据是否无效</b>，从而决定<b>能不能继续/进入</b>。
+  </div>
+
+  <h3 id="t1-q">1.6 自测</h3>
+  <details class="quiz"><summary>Q1. 日历控件能保证用户输入的日期在过去吗？为什么？</summary>
+    <div class="ans"><b>不能</b>。控件和 Field Type 只能保证输入的<b>类型对</b>（确实是个日期），保证不了这个值是否<b>符合业务逻辑</b>（比如必须在过去），这部分需要用业务逻辑校验来做。</div></details>
+  <details class="quiz"><summary>Q2. HR App 里同一个"起始日期"字段，在 Job History 和 New Hire 两个表单上的校验方向完全相反。这是怎么做到的？</summary>
+    <div class="ans">因为业务逻辑校验<b>挂在 Process/表单上，不是焊死在字段定义里</b>。可以为同一个字段的每次出现配不同的校验条件：一个要求日期在过去，一个要求日期在未来。</div></details>
+  <details class="quiz"><summary>Q3. Validation on a form 和 Validation on a Stage 分别在什么时机触发？</summary>
+    <div class="ans">Validation on a form 在<b>用户提交表单</b>时触发；Validation on a Stage 在 <b>Case 进入指定 Stage 之前</b>触发。</div></details>
+  <details class="quiz"><summary>Q4. 什么情况下应该选择 Validation on a form 而不是 Validation on a Stage？</summary>
+    <div class="ans">当<b>用户可以立刻采取行动解决问题</b>时（比如重新输入一个有效值），适合用 Validation on a form；Stage 校验更适合"进入下一阶段前必须齐全/正确"这类把关场景。</div></details>
+  <details class="quiz"><summary>Q5. Stage 校验报错后，系统会自动帮用户退回上一个 Stage 或关闭 Case 吗？</summary>
+    <div class="ans"><b>不会</b>。报错后<b>让用户有办法修正数据或采取行动（如退回、关闭）是开发者需要自己配置的</b>，系统不会自动提供。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Data validation</td><td>数据校验</td><td>确保用户填入的值有效，避免系统处理时出错。</td></tr>
+    <tr><td>Field Type / Control</td><td>字段类型 / 控件</td><td>保证数据类型对、取值在合法范围内，但管不到业务道理。</td></tr>
+    <tr><td>Business logic validation</td><td>业务逻辑校验</td><td>用条件测试字段值是否符合业务道理，App Studio 里可配。</td></tr>
+    <tr><td>Condition Builder</td><td>条件生成器</td><td>用菜单方式拼出"什么值算无效"的判断条件。</td></tr>
+    <tr><td>Validation on a form</td><td>表单提交时校验</td><td>用户提交表单时触发，适合用户可立刻改值解决的场景。</td></tr>
+    <tr><td>Validation on a Stage</td><td>Stage 入口校验</td><td>Case 进入指定 Stage 前触发，把关阶段准入条件。</td></tr>
+    <tr><td>Case Type Data Model</td><td>Case 类型数据模型</td><td>配置 Stage 校验的地方。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的两组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>控件校验 vs 业务逻辑校验</h4>
+      <p>控件（如日历）管<b>格式和范围</b>；业务逻辑校验管<b>道理是否成立</b>（比如日期必须在过去）。控件够用就不需要业务逻辑校验，控件管不到才需要。</p>
+    </div>
+    <div class="card">
+      <h4>Validation on a form vs Validation on a Stage</h4>
+      <p>Form 校验盯着<b>单次提交动作</b>，用户能马上改；Stage 校验盯着<b>阶段准入</b>，报错后必须由开发者提供解决路径（退回或关闭），不是简单改个值就能过。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>3. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面是按同样知识点整理的练习题，场景换成一家<b>酒店预订系统</b>，先自己作答再展开答案。</p>
+
+  <details class="quiz"><summary>1. "入住日期"字段用了日历控件，但用户仍然可以选一个昨天的日期提交预订。问题出在哪，应该怎么补？</summary>
+    <div class="ans">日历控件只保证输入的是<b>日期类型</b>，不保证<b>业务上合理</b>（入住日期不能是过去）。需要额外配一条<b>业务逻辑校验</b>，条件为"入住日期早于今天则无效"。</div></details>
+  <details class="quiz"><summary>2. "退房日期"字段在"预订"表单和"入住登记后修改行程"表单上，要求的合理范围不一样。要分别校验，应该怎么设计？</summary>
+    <div class="ans">为每个表单/Process 各配一条<b>独立的业务逻辑校验</b>，因为校验挂在 Process 上而不是字段定义本身，同一个字段的不同出现可以有不同的校验条件。</div></details>
+  <details class="quiz"><summary>3. 用户填错了"入住人数"（超过房间上限），希望用户提交时立刻看到报错并能重填。应该用哪种触发方式？</summary>
+    <div class="ans"><b>Validation on a form</b>：用户提交表单时触发，适合用户能立刻修改值解决问题的场景。</div></details>
+  <details class="quiz"><summary>4. Case 要进入"入住"Stage 前，必须已经完成支付且证件信息齐全，否则不允许进入。应该用哪种触发方式，配在哪里？</summary>
+    <div class="ans"><b>Validation on a Stage</b>，在该 Case Type 的 <b>Data Model</b> 里，针对"入住"Stage 配置进入条件。</div></details>
+  <details class="quiz"><summary>5. Stage 校验报错，提示"证件信息不完整"，但用户点不到任何按钮可以修正。这是配置齐全了吗？</summary>
+    <div class="ans"><b>没有齐全</b>。Stage 校验报错后，必须由开发者配置让用户能<b>修正数据或采取动作</b>（如退回上一 Stage 补录信息，或关闭 Case），系统不会自动提供这条路径。</div></details>
+  <details class="quiz"><summary>6. "会员折扣码"字段限定只能从下拉列表选择合法的码。这个需求应该用控件解决还是业务逻辑校验解决？</summary>
+    <div class="ans">用<b>控件（下拉列表）</b>解决即可，这属于"限制在合法取值范围内"，控件能满足，不需要额外的业务逻辑校验。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Validating data against business logic v8"</b>，但本路线（System Architect v8）表上对应的是 <b>44. Challenge "Validating data"</b>（把 42、43 两个模块合在一起考）。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：Low-Code App Builder Extended v7、System Architect v8。</li>
+    <li><b>路线上的下一项</b>：<a href="43.Validating-data-in-Dev-Studio.html">43. Module "Validating data in Dev Studio"</a>（1 Topic，20 min，本次一起生成），随后是 <a href="44.Validating-data.html">44. Challenge "Validating data"</a>（1 Task，15 min）：本页 1.1 / 1.2 / 1.4 三节在那道题里各对应一条操作，它的 1.1 把"必填"和"校验条件"两层拆开讲了。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="09.Capturing-and-presenting-data.html#t1-2">09. Capturing and presenting data 的 1.2</a>（Field Type 是本模块"控件够不够"的基础），
+      <a href="34.Skipping-a-Process-or-a-Stage.html">34. Skipping a Process or a Stage</a>（Condition Builder 的"字段+比较符+值"结构，本模块的校验条件用的是同一套），
+      <a href="41.Creating-and-setting-application-variables.html">41. Creating and setting application variables</a>（同样用 Condition Builder，比较的对象换成 Configuration setting）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    读完本页，去看下一个模块 <a href="43.Validating-data-in-Dev-Studio.html">43. Validating data in Dev Studio</a>：App Studio 里能配的业务逻辑校验只能做"字段和一个常量比较"这类简单判断，遇到更复杂的场景（格式匹配、按条件切换校验规则等），就要去 Dev Studio 用 Validate Rule，那是这两个模块的自然分工。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Validating data against business logic」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accessing sourced data in a Case</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Accessing sourced data in a Case</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="48.Accessing-sourced-data-in-a-Case.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Data Pages</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 为什么要有 Data Page</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 按需加载：六步看懂取数过程</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 定义四要素之一：Structure</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 定义四要素之二：Object Type</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 定义四要素之三：Edit mode</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 定义四要素之四：Scope</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. Data sources</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 九种数据源类型</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 多个数据源：合并与择一</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 参数：只取相关的那几条</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Query field：从 Data Page 引用数据</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. Refresh strategies for Data Pages</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 什么是 stale data</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 三个刷新选项</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 Reload if older than 的时间线</a></li>
+    <li class="lvl2"><a href="#t3-4">3.4 设计刷新策略的取舍</a></li>
+    <li class="lvl2"><a href="#t3-q">3.5 自测</a></li>
+    <li><a href="#t4">4. Page autopopulation</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 引用还是复制</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 Refer to a Data Page</a></li>
+    <li class="lvl2"><a href="#t4-3">4.3 Copy data from a Data Page</a></li>
+    <li class="lvl2"><a href="#t4-q">4.4 自测</a></li>
+    <li><a href="#t5">5. Data access in UI controls</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 列表值从数据源来</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 只复制选中的那个值</a></li>
+    <li class="lvl2"><a href="#t5-q">5.3 自测</a></li>
+    <li><a href="#t6">6. Simulated external data sources</a></li>
+    <li class="lvl2"><a href="#t6-1">6.1 外部系统没好也能开发</a></li>
+    <li class="lvl2"><a href="#t6-2">6.2 用模拟数据做测试</a></li>
+    <li class="lvl2"><a href="#t6-q">6.3 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">7. 术语表与易混点</a></li>
+    <li><a href="#quiz">8. 模块综合测验</a></li>
+    <li><a href="#next">9. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Accessing sourced data in a Case</h1>
+  <div class="cn">在 Case 中访问外部来源的数据 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">6 Topics + Quiz</span>
+    <span class="tag">约 1 小时 15 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>45 / 46 / 47 讲的都是 <b>Case 内部</b>搬数据。这一模块转向另一半：数据在<b>别的系统</b>里（客户库、股价接口、政府数据库），Case 怎么拿到它、拿到之后放多久、什么时候重新拿、拿来之后是"指着看"还是"抄一份存下"。答案全部落在一个东西上：<b>Data Page（数据页）</b>。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>说明 Data Page 的用途。</li>
+    <li>识别 Data Page 可用的刷新策略。</li>
+    <li>区分在 Case Type 里保存外部来源数据的几种方式。</li>
+    <li>为一个 page 模式的属性配置持久化方式（引用或复制）。</li>
+    <li>用外部来源的数据填充界面控件。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/accessing-sourced-data-case/v7/in/96211" target="_blank">Module: Accessing sourced data in a Case (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Data Pages</td><td><a href="https://academy.pega.com/topic/data-pages/v6/in/96211/67581" target="_blank">Topic: Data Pages (v6)</a></td><td>20 min</td></tr>
+    <tr><td>2. Data sources</td><td><a href="https://academy.pega.com/topic/data-sources/v1/in/96211/67581" target="_blank">Topic: Data sources (v1)</a></td><td>10 min</td></tr>
+    <tr><td>3. Refresh strategies for Data Pages</td><td><a href="https://academy.pega.com/topic/refresh-strategies-data-pages/v4/in/96211/67581" target="_blank">Topic: Refresh strategies for Data Pages (v4)</a></td><td>10 min</td></tr>
+    <tr><td>4. Page autopopulation</td><td><a href="https://academy.pega.com/topic/page-autopopulation/v4/in/96211/67581" target="_blank">Topic: Page autopopulation (v4)</a></td><td>10 min</td></tr>
+    <tr><td>5. Data access in UI controls</td><td><a href="https://academy.pega.com/topic/data-access-ui-controls/v4/in/96211/67581" target="_blank">Topic: Data access in UI controls (v4)</a></td><td>5 min</td></tr>
+    <tr><td>6. Simulated external data sources</td><td><a href="https://academy.pega.com/topic/simulated-external-data-sources/v7/in/96211/67581" target="_blank">Topic: Simulated external data sources (v7)</a></td><td>5 min</td></tr>
+    <tr><td>8. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>15 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>六个 Topic 沿着"一次取数"的生命走：<b>定义 → 从哪取 → 多久重取 → 放进 Case 的方式 → 给界面用 → 源还没好时先模拟</b>。</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Data Page（D_ 开头）</div>
+      <div class="d">声明式、按需加载的内存缓存。定义四要素：<b>Structure</b>（一条 / 多条）、<b>Object Type</b>（哪个 class）、<b>Edit mode</b>（只读 / 可编辑 / 可保存）、<b>Scope</b>（Thread / Requestor / Node）。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Data source（Topic 2）</div>
+      <div class="d">从哪取：Lookup、Report definition、Connector、Data Transform 等九种；可以多源合并、按条件择一、用参数筛选。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">Refresh strategy（Topic 3）</div>
+      <div class="d">什么时候算"过期"要重取：每次交互重取 / When 条件为真时不重取 / 超过时长就重取。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">进入 Case：Refer 或 Copy（Topic 4）</div>
+      <div class="d">Refer = 永远看最新，Case 里不留副本；Copy = 抄一份某个时刻的快照存进 Case。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">给界面用（Topic 5）/ 源未就绪先模拟（Topic 6）</div>
+      <div class="d">下拉框的选项来自 Data Page，只把选中的值存进 Case；外部系统没好时用模拟数据源继续开发和测试。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 10 模块的衔接</b>
+    <a href="10.The-Data-Model.html#t3-1">10. The Data Model 的 3.1</a> 只给了 Data Page 一句话定义，<a href="10.The-Data-Model.html#t3-2">3.2</a> 讲了它为什么存在（把数据源和应用解耦），<a href="10.The-Data-Model.html#t3-4">3.4</a> 和 <a href="10.The-Data-Model.html#t3-5">3.5</a> 各点到一下默认 Data Page 和模拟数据页，并明说细节留给本模块。本页就是那张欠条的兑现：同一个 Data Page，这里拆到每一个下拉框。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    本模块六个 Topic 的正文都很完整，"数字对照图"的说明文字原页面也直接写了出来，所以补充框很少。紫色框只有三处：1.3 的 pxResults 示意、2.3 参数实例数量的推演、4.1 App Studio 的 Data reference 字段背后用的是哪种填充方式。第三处涉及界面面板，<b>待截图核实</b>。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Data Pages <span class="en">数据页</span></h2>
+  <div class="meta">对应 Topic 1 · 约 20 分钟 · 原页面小节：On-demand data access / Data Page definition / Structure / Object Type / Edit mode / Scope
+    <a href="https://academy.pega.com/topic/data-pages/v6/in/96211/67581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 为什么要有 Data Page</h3>
+  <p>Case 处理经常要用到别的应用、别的系统里的数据。这份数据准不准，直接决定 Case 会不会出错、结果对不对。在 Pega 里，<b>Data Page 从指定的数据源取回数据，并把它缓存在内存里</b>。</p>
+  <p>它的价值在于<b>把集成细节和业务流程隔开</b>：Data Page 负责和数据源打交道，开发者用数据时不需要知道数据源是谁、怎么连。除了取回参考数据，Data Page 还能为<b>保存操作和服务调用</b>提供结构化的数据上下文，这一点是下一个模块 <a href="49.Saving-data-to-a-system-of-record.html">49. Saving data to a system of record</a> 的主题。</p>
+
+  <h3 id="t1-2">1.2 按需加载：六步看懂取数过程</h3>
+  <p>Pega 里大多数 page 要靠一个明确的动作去填；Data Page 不一样，<b>只有在被访问的那一刻才去填</b>。正因为这种按需的特性，Data Page 被归为一种<b>声明式 Rule（declarative Rule）</b>。</p>
+  <p>为了在内存里和其他 page 区分开，Pega 会自动在 Data Page 名字前面加上 <code>D_</code>。7.1 之前版本建的 Data Page 前缀是 <code>Declare_</code>，看到老系统里的这种名字不要奇怪。</p>
+
+  <div class="flow">
+    <div class="st"><div class="name">① 开发者建 Data Page</div><div class="who">配好类型、结构、要请求的数据源</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② 用户请求数据</div><div class="who">做了某个需要这份数据的动作</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 查缓存</div><div class="who">内存里有且没过期就直接用</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">④ 查数据源</div><div class="who">内存里没有或已过期才去问</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">⑤ 数据源返回</div><div class="who">把 Data Page 填满（仅在需要时）</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">⑥ 展示给用户</div><div class="who">应用把数据呈现出来</div></div>
+  </div>
+  <p>第 ④⑤ 步是"可能发生"的：缓存有效时整条链路在第 ③ 步就短路了。什么叫"过期"，由 Topic 3 的刷新策略决定。</p>
+
+  <h3 id="t1-3">1.3 定义四要素之一：Structure</h3>
+  <p>建 Data Page 时必须给出四样信息：<b>Structure、Object Type、Edit mode、Scope</b>。先看 Structure：它决定这个 Data Page 装<b>一条</b>还是<b>多条</b>，在 <b>Structure</b> 下拉框里选。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">Structure</th><th>装什么</th><th>例子</th></tr>
+    <tr><td><b>Page</b></td><td>一条记录</td><td><b>某一只</b>股票的报价信息。</td></tr>
+    <tr><td><b>List</b></td><td>多条记录，放在一个有序数组 <code>pxResults</code> 里</td><td>一个投资组合里<b>所有</b>股票的报价信息。</td></tr>
+  </table>
+  </div>
+  <p>List 结构下，要取第 n 条，写 <code>DataPageName.pxResults(n)</code>，n 是数组下标。</p>
+
+  <div class="box extra">
+    <b>补充：pxResults 长什么样</b>
+    原页面用一张对比图展示两种结构。按标准行为，在 Clipboard 上看一个 List 结构的 Data Page，大致是这样一棵树（假设名字叫 D_StockList）：
+<pre style="background:#f6f7f9;padding:10px 12px;border-radius:6px;font-size:13px;line-height:1.6;overflow-x:auto">D_StockList
+└─ pxResults
+   ├─ (1)  Symbol = PEGA   Price = 92.10
+   ├─ (2)  Symbol = MSFT   Price = 431.50
+   └─ (3)  ...</pre>
+    所以 <code>D_StockList.pxResults(1).Price</code> 就是第一只股票的价格。Page 结构则没有 pxResults 这一层，属性直接挂在 Data Page 下面，例如 <code>D_Stock.Price</code>。Pega 的下标从 1 开始。
+  </div>
+
+  <h3 id="t1-4">1.4 定义四要素之二：Object Type</h3>
+  <p><b>Object Type</b> 说明这个 Data Page 里装的是<b>什么东西</b>。在 Object Type 字段里填对象的 <b>class</b>；有了 class，Data Page 就能引用这个 class 上定义的任何属性。</p>
+  <ul>
+    <li>列出某保险公司牙科保险计划的 Data Page：每条有计划名、费用、免赔额。</li>
+    <li>列出某客户近期订单的 Data Page：每条有订单号、下单日期、总金额、收货地址。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 27 模块的衔接</b>
+    Object Type 填的是 class，这就是 <a href="27.Creating-a-Rule.html#t4-1">27. Creating a Rule 的 4.1</a> 讲的 Data class。Data Page 本身不定义字段，字段长什么样由这个 class 决定。
+  </div>
+
+  <h3 id="t1-5">1.5 定义四要素之三：Edit mode</h3>
+  <p><b>Edit mode</b> 决定应用能不能改、怎么改 Data Page 里的内容，在 <b>Mode</b> 下拉框里选。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">Mode</th><th>含义</th><th>例子</th></tr>
+    <tr><td><b>Read-Only</b></td><td>除了从数据源加载和刷新，应用<b>不能改</b>它。保证内容始终和 system of record 一致。</td><td>从车管局（DMV）数据库取车险客户的事故记录，法律可能禁止改动这份数据。</td></tr>
+    <tr><td><b>Editable</b></td><td>应用<b>可以改</b>内容。</td><td>零售商允许客户保存几个常用收货地址，下单时可以临时改一个。</td></tr>
+    <tr><td><b>Savable</b></td><td>可以配一个 <b>save plan（保存计划）</b>，把内容<b>推回</b>数据源。</td><td>客户改完收货地址后，应用把新地址复制到一个配好更新客户库的 Savable Data Page，下单完成时按 save plan 写回客户库。</td></tr>
+  </table>
+  </div>
+  <p>三者是层层递进的：只读 → 能改但只在内存里改 → 能改并且写回去。Savable 的 save plan 怎么配，见 <a href="49.Saving-data-to-a-system-of-record.html#t1-2">49 的 1.2</a>。</p>
+
+  <h3 id="t1-6">1.6 定义四要素之四：Scope</h3>
+  <p><b>Scope</b> 决定 Data Page 的内容在应用里<b>对谁可见</b>，也就是一份缓存被多大范围的人共用。在 <b>Scope</b> 下拉框里选 Thread、Requestor 或 Node。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">Scope</th><th>一份实例给谁用</th><th>什么时候选</th><th>原页面用例</th></tr>
+    <tr><td><b>Thread</b></td><td>每个 <b>Case</b> 一份，互相隔离，用户看不到别的 Case 请求来的数据</td><td>内容对单个 Case 独有</td><td>买卖股票交易时缓存股价和成交量，每笔交易都要用当下的数据。</td></tr>
+    <tr><td><b>Requestor</b></td><td>每个<b>用户或系统会话</b>一份，这个会话里的所有 thread 都能用</td><td>内容对同一个用户的所有 Case 通用</td><td>缓存某客户的常用收货地址，他下每一单都能选，不用每次重新加载。</td></tr>
+    <tr><td><b>Node</b></td><td>全节点<b>只有一份</b>，第一次请求时加载，之后所有用户和系统任务都用这一份</td><td>内容对所有人都一样</td><td>车险报价的车辆品牌 / 型号清单，所有报价都一样。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>怎么记</b>
+    Thread / Requestor / Node 是"一 Case 一份 / 一人一份 / 大家一份"。越往后共享范围越大、加载次数越少，但越不适合放因人而异的数据。
+  </div>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么 Data Page 被归为声明式 Rule？</summary>
+    <div class="ans">因为它<b>按需加载</b>：不需要一个显式的动作去填，只有在被访问的那一刻才去数据源取。这种"用到时自动算好"的性质就是声明式。</div></details>
+  <details class="quiz"><summary>Q2. 看到一个叫 Declare_CustomerList 的 page，它和 D_CustomerList 有什么关系？</summary>
+    <div class="ans">都是 Data Page。<code>Declare_</code> 是 Pega <b>7.1 之前</b>版本建的 Data Page 的前缀，之后统一用 <code>D_</code>。</div></details>
+  <details class="quiz"><summary>Q3. 一个 List 结构的 Data Page 叫 D_PlanList，要取第 2 条记录的 Cost 属性，怎么写？</summary>
+    <div class="ans"><code>D_PlanList.pxResults(2).Cost</code>。List 的记录放在有序数组 pxResults 里。</div></details>
+  <details class="quiz"><summary>Q4. 从政府数据库取来的数据，法律规定不能被修改。Edit mode 选什么？</summary>
+    <div class="ans"><b>Read-Only</b>。除了加载和刷新，应用不能改它，保证内容始终和 system of record 一致。</div></details>
+  <details class="quiz"><summary>Q5. 全公司统一的"国家 / 地区"清单，Scope 选什么？如果选 Thread 会怎样？</summary>
+    <div class="ans">选 <b>Node</b>，全节点只加载一份。选 Thread 也能用，但每个 Case 各加载一份，白白浪费内存和数据源请求。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Data sources <span class="en">数据源</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Data sourcing from multiple data sources / Conditional data sourcing / Parameters / Data Page references
+    <a href="https://academy.pega.com/topic/data-sources/v1/in/96211/67581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 九种数据源类型</h3>
+  <p>Data Page 表单上的 <b>Data sources</b> 区域规定"被引用时从哪儿填"。配置时给两样：<b>源的类型</b>和<b>源的名字</b>。类型有九种：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">类型</th><th>大致用途</th></tr>
+    <tr><td>Data Transform</td><td>用 Data Transform 生成或组装数据（<a href="45.Application-data-manipulation.html#t1-1">45 的 1.1</a>）</td></tr>
+    <tr><td>Activity</td><td>用一段过程式逻辑取数</td></tr>
+    <tr><td>Connector</td><td>调用外部系统接口</td></tr>
+    <tr><td>Report definition</td><td>按报表定义查一批记录</td></tr>
+    <tr><td>Database lookup</td><td>按键从数据库查</td></tr>
+    <tr><td>Robotic Automation</td><td>无人值守 RPA 取数</td></tr>
+    <tr><td>Robotic desktop Automation</td><td>桌面 RDA 取数</td></tr>
+    <tr><td>Aggregate sources</td><td>把多个源合并（见 2.2）</td></tr>
+    <tr><td>Lookup</td><td>按键取一条记录</td></tr>
+  </table>
+  </div>
+  <p>右列是按名字给的通俗说明，原页面只列了名字。下面四种情况<b>必须</b>再配一个 Data Transform，把返回结果映射到 Case Type 或 Data Type 的数据模型上：</p>
+  <ul>
+    <li>用 <b>Report definition</b> 给 <b>List</b> 结构供数。</li>
+    <li>用 <b>Lookup</b> 给 <b>Page</b> 结构供数。</li>
+    <li>用 <b>Robotic Automation</b>。</li>
+    <li>用 <b>Robotic desktop Automation</b>。</li>
+  </ul>
+
+  <h3 id="t2-2">2.2 多个数据源：合并与择一</h3>
+  <p>一个 Data Page 可以有多个源，但用法有两种，不要混：</p>
+  <div class="two">
+    <div class="card">
+      <h4>合并：Aggregate sources</h4>
+      <p>数据要从几个源<b>拼起来</b>才完整时，选 Aggregate sources，逐个列出要查的源。Pega 按<b>列出的顺序</b>依次从各源填充。</p>
+    </div>
+    <div class="card">
+      <h4>择一：条件取源</h4>
+      <p>有多个源但<b>只用其中一个</b>时，给每个源配一个逻辑条件。Pega 按顺序求值，用<b>第一个为 true</b> 的那个源。最后一个源的条件固定为 <b>Otherwise</b>，保证总能找到源。</p>
+    </div>
+  </div>
+  <p>Data Page 至少要有一个数据源。</p>
+
+  <h3 id="t2-3">2.3 参数：只取相关的那几条</h3>
+  <p>保险公司数据库里存着它承保的全部保单。客户只想调整自己那张车险的保额，这时 Data Page 里只应该有<b>那一张保单</b>。<b>参数（parameter）</b>就是用来限定内容的：</p>
+  <ul>
+    <li>数据源选 <b>Lookup</b> 时，必须给一个能唯一确定记录的<b>键值</b>。</li>
+    <li>参数可以传给报表的过滤条件，比如只查库存里某一类产品。</li>
+    <li>参数值可以来自界面元素（下拉框、单选按钮）、属性，以及某些其他 Rule Type。</li>
+  </ul>
+  <p>要用带参数的数据源，先在 Data Page 记录的 <b>Parameters</b> 标签页加一条参数。引用时把每个参数的名字和值都写进方括号：</p>
+  <p><code>DataPageName[Parameter1_Name:Parameter1_Value,Parameter2_Name:Parameter2_Value,...]</code></p>
+  <p>每个参数有四个属性：<b>名字</b>（说明用途，方便别的开发者看懂）、<b>Data Type</b>（接受什么类型的值，如 text）、<b>是否必填</b>（关键数据必须给）、<b>In/Out</b>（数据流向：从别处传进 Data Page，还是从 Data Page 传出去给别处用）。</p>
+
+  <div class="box">
+    <b>注意：参数会让 Clipboard 上出现多个实例</b>
+    参数不同，就是不同的 Data Page 实例。访问带参数的 Data Page 时，Pega <b>忽略</b>同一参数值不同的其他实例。如果你不需要"每种参数组合各留一份"，在 <b>Load Management</b> 标签页勾选 <b>Limit to a single Data Page</b>，只保留一个实例，参数一变就覆盖它。
+  </div>
+
+  <div class="box extra">
+    <b>补充：实例数量怎么估</b>
+    这是按上面这条规则做的推演，原页面没有给数字。一个 Requestor 范围、参数是保单号的 Data Page：客服在一次会话里先后查了 30 张保单，Clipboard 上就会有 <b>30 个</b>实例，每个都占内存。如果客服一次只处理一张保单、查完就不再回看，勾 Limit to a single Data Page 后始终只有 <b>1 个</b>。反过来，如果同一屏上要同时显示两张保单做对比，就<b>不能</b>勾，否则后查的会覆盖先查的。
+  </div>
+
+  <h3 id="t2-4">2.4 Query field：从 Data Page 引用数据</h3>
+  <p>要从 Data Page 引用数据时，用 <b>Query</b> Field Type。Query 字段需要一个 <b>list 或 lookup Data Page</b>；Integration Designer 建出来的数据对象大多没有键，也没有建引用关系所需的其他 Data Page，所以更常见的是用 Query。</p>
+  <p>Query 字段<b>自己不存任何键值</b>，给 Data Page 的参数都在字段外部。例子：一个管理飞行教学、为学员制订飞行计划的 Case Type，用 Query 按机场代码取该机场的天气，机场代码来自 Case 之外，返回的天气自动显示在飞行计划确认 View 上。</p>
+  <p>参数不一定要来自 Case 之外，也可以来自包含它的对象里的某个字段，或者某个 activity 里的字段。参数由 Data Page 或 View 定义，例如用一个日期范围决定返回哪些交易记录。</p>
+  <p>还可以做两件事：把 Query 字段配成<b>首次访问时</b>把 Data Page 的内容<b>复制进 Case</b>；再用一个 Savable Data Page 把改过的值<b>推回</b> system of record。</p>
+
+  <div class="box tip">
+    <b>和 11 模块的衔接</b>
+    <a href="11.Creating-a-data-relationship.html#t2-2">11. Creating a data relationship 的 2.2</a> 列四种 Field Type 时说 Query 是"只读、带参数查询 Case 之外的信息"。这里补上它背后的机制：Query 字段是 Data Page 的一个入口，参数就是 Data Page 的参数，本身不存键。
+  </div>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 用 Report definition 给一个 List 结构的 Data Page 供数，还需要额外配什么？</summary>
+    <div class="ans">需要配一个 <b>Data Transform</b>，把报表结果映射到 Case Type 或 Data Type 的数据模型。Lookup 供 Page、两种 Robotic Automation 也一样要配。</div></details>
+  <details class="quiz"><summary>Q2. Aggregate sources 和"每个源配一个条件"有什么区别？</summary>
+    <div class="ans">Aggregate sources 是<b>全部都查、按顺序拼起来</b>；条件取源是<b>只用第一个条件为 true 的那一个</b>，最后一个源的条件是 Otherwise。</div></details>
+  <details class="quiz"><summary>Q3. 引用一个带两个参数（CustomerID、Year）的 D_OrderList，写法是什么？</summary>
+    <div class="ans"><code>D_OrderList[CustomerID:"C-100",Year:"2026"]</code>，方括号里写"参数名:参数值"，逗号分隔。</div></details>
+  <details class="quiz"><summary>Q4. Limit to a single Data Page 这个勾选框在哪个标签页？什么时候该勾？</summary>
+    <div class="ans">在 <b>Load Management</b> 标签页。不需要为每种参数组合各留一份实例时勾它，参数一变就覆盖同一个实例，省内存。</div></details>
+  <details class="quiz"><summary>Q5. Query 字段自己存键值吗？它的参数从哪来？</summary>
+    <div class="ans"><b>不存</b>。参数在字段外部，可以来自 Case 之外、包含它的对象里的字段或 activity 里的字段，由 Data Page 或 View 定义。</div></details>
+</section>
+
+<!-- ================= Topic 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Refresh strategies for Data Pages <span class="en">数据页刷新策略</span></h2>
+  <div class="meta">对应 Topic 3 · 约 10 分钟 · 原页面小节：Refresh strategies（Reload once per interaction / Do not reload when / Reload if older than）
+    <a href="https://academy.pega.com/topic/refresh-strategies-data-pages/v4/in/96211/67581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t3-1">3.1 什么是 stale data</h3>
+  <p>过时的数据叫 <b>stale data</b>，它会导致错误决策、代价高昂的差错和低效的流程。第一次访问 Data Page 时，Pega 会填入最新数据；之后再访问，<b>取决于 Scope 和参数</b>，可能直接用缓存，哪怕源数据已经变了。</p>
+  <p><b>刷新策略（refresh strategy）</b>就是为了识别并限制 stale data。它是<b>可选的，但强烈建议配置</b>。</p>
+  <p>刷新策略定义一个或多个条件，用来判断内容是否过期、需要重新加载。用户访问 Data Page 时，Pega 检查这些条件，<b>只要满足其中一个</b>，就从数据源重新加载。</p>
+
+  <h3 id="t3-2">3.2 三个刷新选项</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">选项</th><th>怎么判断</th><th>限制</th><th>原页面例子</th></tr>
+    <tr><td><b>Reload once per interaction</b></td><td>用户每次访问都重新加载</td><td>只能用于 <b>Thread</b> 或 <b>Requestor</b> Scope；<b>不能和其他选项组合</b></td><td>订机票时的座位信息，每次客户看都要尽可能新。</td></tr>
+    <tr><td><b>Do not reload when</b></td><td>用一个 <b>When 条件</b>判断；条件为 <b>true</b> 时认为内容是新的，<b>不</b>重新加载</td><td>—</td><td>股票收盘后到次日开盘前价格不变，配条件让这段时间不刷新。</td></tr>
+    <tr><td><b>Reload if older than</b></td><td>用一个<b>固定时长</b>；超过就算过期，<b>下一次访问</b>时重新加载</td><td>—</td><td>入职 Case 里分配工位：可用工位按分支机构参数化，每分钟刷一次足以避免两个经理选中同一个。</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意 "Do not reload when" 的方向</b>
+    条件为 true 的意思是"<b>别刷</b>"，不是"要刷"。初学者最容易在这里写反：想表达"收盘后不刷新"，条件就写"当前时间在收盘后"。
+  </div>
+
+  <h3 id="t3-3">3.3 Reload if older than 的时间线</h3>
+  <p>"超过时长"只是把页面<b>标记为过期</b>，真正重新加载要等<b>下一次有人访问</b>。以时长 10 分钟为例：</p>
+  <div class="flow">
+    <div class="st"><div class="name">12:00</div><div class="who">第一次访问，加载最新数据</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">12:10</div><div class="who">到期，标记为 stale，但此时没人访问，不动</div></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">12:10 – 13:00</div><div class="who">无人访问，页面一直是 stale 状态</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">13:00</div><div class="who">有人访问，这时才重新加载</div></div>
+  </div>
+  <p>所以"每 10 分钟刷新"这句话不准确，准确说法是"<b>超过 10 分钟后的下一次访问会刷新</b>"。</p>
+
+  <h3 id="t3-4">3.4 设计刷新策略的取舍</h3>
+  <ul>
+    <li><b>性能和新鲜度要平衡</b>，尤其是 Scope 为 Thread 的页面（实例多，刷得勤就很耗资源）。配置之前要和项目干系人商量好可接受的性能影响和过期程度。</li>
+    <li><b>看数据变化的频率</b>：网店的价格一天里要刷很多次；车辆品牌型号清单可能 30 到 60 天刷一次就够。</li>
+    <li><b>一次交互最多刷一次</b>：不管刷新选项怎么配，Pega 在一次交互里从不刷新同一个 Data Page 超过一次。</li>
+  </ul>
+  <div class="box tip">
+    <b>和 1.6 的联系</b>
+    Scope 决定"一份缓存给多少人用"，刷新策略决定"这份缓存多久作废"。Node 范围的车辆清单配 30 天刷新、Thread 范围的座位信息配每次交互刷新，是这两个维度组合出来的典型搭配。
+  </div>
+
+  <h3 id="t3-q">3.5 自测</h3>
+  <details class="quiz"><summary>Q1. Reload once per interaction 能用在 Node Scope 的 Data Page 上吗？</summary>
+    <div class="ans"><b>不能</b>。它只能用于 Thread 或 Requestor Scope，而且不能和其他刷新选项组合。</div></details>
+  <details class="quiz"><summary>Q2. Do not reload when 的 When 条件返回 true，表示什么？</summary>
+    <div class="ans">表示内容<b>仍是新的</b>，Pega <b>不</b>重新加载。</div></details>
+  <details class="quiz"><summary>Q3. Reload if older than 设为 10 分钟，9:00 第一次访问，9:25 第二次访问，9:25 时会发生什么？</summary>
+    <div class="ans">页面在 9:10 已被标记为过期，9:25 的访问会触发<b>重新加载</b>。9:10 到 9:25 之间没有人访问，所以这段时间里什么都没发生。</div></details>
+  <details class="quiz"><summary>Q4. 一个 Data Page 同时配了两个刷新条件，只满足其中一个，会重新加载吗？</summary>
+    <div class="ans"><b>会</b>。只要满足<b>至少一个</b>条件，Pega 就重新加载。</div></details>
+  <details class="quiz"><summary>Q5. 同一次交互里，一个 Data Page 被访问了三次，而且每次都满足刷新条件，会刷新几次？</summary>
+    <div class="ans"><b>最多一次</b>。Pega 在一次交互里从不刷新同一个 Data Page 超过一次。</div></details>
+</section>
+
+<!-- ================= Topic 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Page autopopulation <span class="en">page 自动填充</span></h2>
+  <div class="meta">对应 Topic 4 · 约 10 分钟 · 原页面小节：Refer to a Data Page / Copy data from a Data Page
+    <a href="https://academy.pega.com/topic/page-autopopulation/v4/in/96211/67581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t4-1">4.1 引用还是复制</h3>
+  <p>一个 page 或 page list 属性要自动拿到外部数据时，Pega 给两种方式：<b>引用（Refer）</b>或<b>复制（Copy）</b>。选哪个，直接影响 Case 里<b>存不存这份数据</b>、<b>什么时候刷新</b>。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th>Refer to a Data Page</th><th>Copy data from a Data Page</th></tr>
+    <tr><td><b>何时用</b></td><td>永远要最新数据</td><td>要某个<b>时间点</b>的数据</td></tr>
+    <tr><td><b>Case 里存不存</b></td><td><b>不存</b>副本，用时去源头拿</td><td><b>存</b>进属性</td></tr>
+    <tr><td><b>什么时候更新</b></td><td>按 Data Page 的刷新策略</td><td>只有参数变了才重新取，并<b>覆盖</b>原值</td></tr>
+    <tr><td><b>参数变了</b></td><td>生成新的 Data Page 实例，属性<b>改指</b>新实例</td><td>生成新的 Data Page 实例，把数据<b>复制</b>进属性覆盖旧值</td></tr>
+    <tr><td><b>原页面例子</b></td><td>账户持有人换了新电话号码，从 Case 里看到的是新号码</td><td>创建理赔时把客户信息抄进理赔 Case，以后每次打开都不变</td></tr>
+  </table>
+  </div>
+
+  <div class="box tip">
+    <b>和 38 / 45 模块的衔接</b>
+    <a href="38.Creating-a-child-Case.html#t1-4">38. Creating a child Case 的 1.4</a> 讲父子 Case 之间的"快照 vs 引用"，<a href="45.Application-data-manipulation.html#t1-1">45 的 1.1</a> 提醒"能引用就别复制"。这里是同一个取舍在<b>外部数据</b>上的版本：Refer 就是引用，Copy 就是快照。
+  </div>
+
+  <div class="box extra">
+    <b>补充：App Studio 里的 Data reference 字段用的是哪一种（待截图核实）</b>
+    原页面没有把这两个选项和 App Studio 的 Field Type 对应起来。按 Pega 平台的一般行为，App Studio 里建的 <b>Data reference</b> 字段（<a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6</a> 建过的 Customer ID）在 Dev Studio 里是一个自动填充的 page 属性，默认用的是 <b>Refer</b>，参数是那条记录的键。所以 12 号里改了 Customer 的 Data Record，已有 Case 上看到的客户信息会跟着变。要确认，可以在 Dev Studio 打开这个属性的 Rule，看 General 标签页上的数据访问选项是哪一个。<br><b>2026-09-24 补记：</b>官方文档 Passing parameters to Data Pages from autopopulated properties 坐实了入口：属性 Rule 的 <b>General</b> 标签 → <b>Data access</b> 区，两个选项的原名就是 Refer to a Data Page 和 Copy data from a Data Page。<a href="50.Using-Data-Pages-and-Rules-in-branches.html#t3-2">50 号的 Task 3</a> 要求把 CustomerID 改成 Copy（从 D_CustomerSavable），说明练习实例里它原先不是 Copy，和本框"默认 Refer"的推断一致；是否确为 Refer 仍待实例截图。
+  </div>
+
+  <h3 id="t4-2">4.2 Refer to a Data Page</h3>
+  <p>选 Refer 时，Case 里<b>没有</b>这份数据的副本，应用在需要时去源头拿，保证界面上看到的总是最新的。</p>
+  <ul>
+    <li>数据按 Data Page 上配置的<b>刷新策略</b>重新加载（Topic 3）。</li>
+    <li>属性（page 或 page list）<b>始终指向</b>当前版本的 Data Page。</li>
+    <li>Data Page 的参数一更新，就生成一个<b>新的</b> Data Page，属性随之指向这个新页。</li>
+  </ul>
+
+  <h3 id="t4-3">4.3 Copy data from a Data Page</h3>
+  <p>选 Copy 时，数据被<b>存进属性</b>里。之后 Data Page <b>不会再被访问</b>，除非它的参数变了；参数变了就生成新的 Data Page，受影响的数据被复制进属性，<b>覆盖</b>原有数据。</p>
+  <p>用 Copy 填充的 page 有两种刷新途径：</p>
+  <ol>
+    <li><b>参数变化</b>时自动刷新。</li>
+    <li>把这个 page <b>从 Clipboard 上移除</b>，下次引用时就会加载最新数据。</li>
+  </ol>
+  <div class="box">
+    <b>第二种途径为什么重要：savable Data Page 的 stale page error</b>
+    如果底层数据在 page 首次填充之后被别人改过，你用 savable Data Page 保存修改时，可能会得到一个 <b>stale page error</b>（页面过期错误）。这时把 page 从 Clipboard 上移除，强制应用重新加载当前版本的数据，再用最新信息重试保存。这是下一个模块 <a href="49.Saving-data-to-a-system-of-record.html#t1-4">49 的 1.4</a> "savable 必须配 Copy"的伏笔。
+  </div>
+
+  <h3 id="t4-q">4.4 自测</h3>
+  <details class="quiz"><summary>Q1. 理赔 Case 要记录"报案当时"的客户地址，以后客户搬家也不能变。选 Refer 还是 Copy？</summary>
+    <div class="ans"><b>Copy</b>。要的是某个时间点的快照，存进 Case 后不再从源头取。</div></details>
+  <details class="quiz"><summary>Q2. 用 Refer 的属性，Data Page 参数变了会怎样？</summary>
+    <div class="ans">生成一个<b>新的</b> Data Page 实例，属性<b>改为指向</b>这个新实例。</div></details>
+  <details class="quiz"><summary>Q3. 用 Copy 填充的属性，除了参数变化，还有什么办法让它拿到最新数据？</summary>
+    <div class="ans">把这个 page <b>从 Clipboard 上移除</b>，下次引用时会重新加载最新数据。</div></details>
+  <details class="quiz"><summary>Q4. 用 Refer 的属性什么时候重新加载数据？</summary>
+    <div class="ans">按 Data Page 上配置的<b>刷新策略</b>（Topic 3）。</div></details>
+  <details class="quiz"><summary>Q5. 保存 savable Data Page 时报 stale page error，是什么意思，怎么处理？</summary>
+    <div class="ans">意思是底层数据在 page 首次填充之后被改过，手里这份已经过期。处理：把 page 从 Clipboard 上移除，让应用重新加载当前版本，再重试保存。</div></details>
+</section>
+
+<!-- ================= Topic 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Data access in UI controls <span class="en">界面控件中的数据访问</span></h2>
+  <div class="meta">对应 Topic 5 · 约 5 分钟 · 原页面形式：一段正文 + 两张示例图
+    <a href="https://academy.pega.com/topic/data-access-ui-controls/v4/in/96211/67581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t5-1">5.1 列表值从数据源来</h3>
+  <p>应用常用列表收集用户输入。列表值<b>从数据源填充</b>，而不是写死在属性定义里，好处是列表值变了<b>不用重新发布应用</b>。</p>
+  <p>例子：金融服务公司让用户预约理财顾问时，从一个"有分支机构的城市"列表里选。分支机构开了或关了，数据源一变，列表就跟着变。</p>
+  <div class="box tip">
+    <b>和 13 / 10 模块的衔接</b>
+    <a href="13.Application-user-interface-design.html#t5-2">13. Application user interface design 的 5.2</a> 讲过 Picklist 的三种显示方式。选项来源写死在属性里（本地选项），还是来自 Data Page，决定了"改选项要不要发版"。<a href="10.The-Data-Model.html#t2-2">10 的 2.2</a> "用 Data Record 约束可选值"讲的就是后一种。
+  </div>
+
+  <h3 id="t5-2">5.2 只复制选中的那个值</h3>
+  <p>用 Data Page 填充列表时，<b>只有选中的那个值</b>被复制进 Case 的数据模型，整个列表不会进 Case。而且<b>存进去的值不必和显示的值相同</b>：下拉框显示国家名，用户选了一个，应用可以把<b>国家代码</b>而不是国家名存进 Case。</p>
+  <p>列表项按 Data Page 的<b>刷新策略</b>更新。如果 Data Page 带参数，参数每变一次，Pega 就生成一个 Data Page 实例，列表内容随之更新。</p>
+  <div class="box">
+    <b>这和 Topic 4 不是一回事</b>
+    Topic 4 是整个 page 属性怎么拿数据（Refer / Copy）；这里是下拉框的<b>选项列表</b>来自 Data Page，Case 里只落一个标量值。列表本身永远不进 Case。
+  </div>
+
+  <h3 id="t5-q">5.3 自测</h3>
+  <details class="quiz"><summary>Q1. 列表值从 Data Page 取而不是写死在属性里，最大的好处是什么？</summary>
+    <div class="ans">列表值变了<b>不用重新发布应用</b>，数据源一改，列表自动跟着变。</div></details>
+  <details class="quiz"><summary>Q2. 用户从一个 Data Page 填充的下拉框里选了一项，Case 里存了什么？</summary>
+    <div class="ans">只存<b>选中的那一个值</b>，整个列表不进 Case。</div></details>
+  <details class="quiz"><summary>Q3. 下拉框显示"Japan"，Case 里能存"JP"吗？</summary>
+    <div class="ans"><b>能</b>。存进 Case 的值不必和显示的值一样。</div></details>
+  <details class="quiz"><summary>Q4. 下拉框的选项什么时候更新？</summary>
+    <div class="ans">按 Data Page 的<b>刷新策略</b>更新；带参数的 Data Page 在参数变化时生成新实例，选项也随之变。</div></details>
+  <details class="quiz"><summary>Q5. 级联下拉（先选州再选城市）里，城市列表为什么会随州的选择变化？</summary>
+    <div class="ans">城市列表来自一个<b>以州为参数</b>的 Data Page。州一变，参数变，Pega 生成新的 Data Page 实例，城市列表就更新了（13 的 5.3 讲过级联下拉的配法）。</div></details>
+</section>
+
+<!-- ================= Topic 6 ================= -->
+<section class="topic" id="t6">
+  <h2>6. Simulated external data sources <span class="en">模拟外部数据源</span></h2>
+  <div class="meta">对应 Topic 6 · 约 5 分钟 · 原页面小节：Testing with simulated data
+    <a href="https://academy.pega.com/topic/simulated-external-data-sources/v7/in/96211/67581" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t6-1">6.1 外部系统没好也能开发</h3>
+  <p>Pega 可以<b>模拟</b>外部数据源。外部系统不可用时很有用。只要你知道这个源<b>期望收到什么、会返回什么</b>，任何外部数据源都能模拟。用样例数据模拟，开发和测试就不会被打断，直到源系统的真实数据准备好。</p>
+  <p>源系统里还没有数据、或者 API 还在开发中，也可以模拟（官方文档 Simulating data 有更多说明）。</p>
+  <p>例子：团队在做一个天气小部件。做界面的人想在连接器完成之前，先用样例天气数据看看设计效果；或者外部数据源根本还没上线。模拟数据源让你在外部系统集成之前就能实现 Case 处理。</p>
+  <div class="box tip">
+    <b>和 10 模块的衔接</b>
+    <a href="10.The-Data-Model.html#t3-5">10. The Data Model 的 3.5</a> 讲过 Data Page 可以是 production-ready 或 simulated。这里讲的是同一件事的"为什么"：真实源和模拟源都挂在 Data Page 的 Data sources 上，换源时 View 和 Case 不用动，这正是 10 的 3.2 讲的解耦。
+  </div>
+
+  <h3 id="t6-2">6.2 用模拟数据做测试</h3>
+  <p>模拟外部数据源对<b>单元测试</b>也很有用：返回什么由你决定。等源系统开发、或者等 Pega 到源系统的接口开发的这段时间，可以用各种不同的样例数据开发和测试应用，包括边界值和异常情况。</p>
+
+  <h3 id="t6-q">6.3 自测</h3>
+  <details class="quiz"><summary>Q1. 模拟一个外部数据源，最少需要知道什么？</summary>
+    <div class="ans">这个源<b>期望收到什么</b>、<b>会返回什么</b>。</div></details>
+  <details class="quiz"><summary>Q2. 外部 API 还在开发中，前端团队想先看界面效果，怎么办？</summary>
+    <div class="ans">用<b>模拟数据源</b>返回样例数据，先把 View 和 Case 处理做起来，接口好了再换真实源。</div></details>
+  <details class="quiz"><summary>Q3. 为什么模拟数据源对单元测试有用？</summary>
+    <div class="ans">因为<b>返回什么由你决定</b>，可以构造各种样例（包括边界情况）来测试应用的行为。</div></details>
+  <details class="quiz"><summary>Q4. 从模拟源切换到真实源时，需要改 View 吗？</summary>
+    <div class="ans"><b>不需要</b>。源挂在 Data Page 上，View 只认 Data Page，换源不影响界面。</div></details>
+  <details class="quiz"><summary>Q5. 源系统已经上线但里面还没有数据，能用模拟吗？</summary>
+    <div class="ans"><b>能</b>。原页面明确说源系统没数据、或 API 还在开发中时都可以模拟。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>7. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Data Page</td><td>数据页</td><td>从数据源取数并缓存在内存里的声明式 Rule，名字以 D_ 开头。</td></tr>
+    <tr><td>Declarative Rule</td><td>声明式规则</td><td>用到时才自动求值的 Rule，Data Page 是其中一种。</td></tr>
+    <tr><td>Structure（Page / List）</td><td>结构</td><td>装一条还是多条；List 的记录在 pxResults 里。</td></tr>
+    <tr><td>pxResults</td><td>—</td><td>List 结构 Data Page 里存记录的有序数组。</td></tr>
+    <tr><td>Object Type</td><td>对象类型</td><td>Data Page 里内容的 class，决定能引用哪些属性。</td></tr>
+    <tr><td>Edit mode（Read-Only / Editable / Savable）</td><td>编辑模式</td><td>能不能改、能不能写回数据源。</td></tr>
+    <tr><td>Scope（Thread / Requestor / Node）</td><td>作用范围</td><td>一 Case 一份 / 一会话一份 / 全节点一份。</td></tr>
+    <tr><td>Data source</td><td>数据源</td><td>Data Page 从哪取数，九种类型。</td></tr>
+    <tr><td>Aggregate sources</td><td>聚合数据源</td><td>把多个源按顺序拼成一个 Data Page。</td></tr>
+    <tr><td>Parameter</td><td>参数</td><td>限定 Data Page 内容；有名字、Data Type、必填、In/Out。</td></tr>
+    <tr><td>Limit to a single Data Page</td><td>—</td><td>Load Management 标签页上的勾选框，只保留一个参数化实例。</td></tr>
+    <tr><td>Query field</td><td>查询字段</td><td>从 list 或 lookup Data Page 引用数据的 Field Type，本身不存键。</td></tr>
+    <tr><td>Stale data</td><td>过时数据</td><td>源已变而缓存未更新的数据。</td></tr>
+    <tr><td>Refresh strategy</td><td>刷新策略</td><td>判断何时重新加载的条件；满足任一即重载。</td></tr>
+    <tr><td>Refer / Copy data from a Data Page</td><td>引用 / 复制</td><td>自动填充属性的两种方式：不存副本看最新 / 存一份时间点快照。</td></tr>
+    <tr><td>Simulated data source</td><td>模拟数据源</td><td>外部源未就绪时提供样例数据的临时源。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Scope vs 刷新策略</h4>
+      <p>Scope 管"<b>一份缓存几个人共用</b>"，刷新策略管"<b>这份缓存多久作废</b>"。两个维度独立配置，但 Reload once per interaction 不能配在 Node 上。</p>
+    </div>
+    <div class="card">
+      <h4>Aggregate sources vs 条件取源</h4>
+      <p>前者<b>全都查、拼起来</b>；后者<b>只用第一个为 true 的</b>，最后一个是 Otherwise。</p>
+    </div>
+    <div class="card">
+      <h4>Refer vs Copy</h4>
+      <p>Refer：Case 里不存，永远最新，按刷新策略更新。Copy：存进属性，只有参数变或页被移出 Clipboard 才更新。</p>
+    </div>
+    <div class="card">
+      <h4>Page autopopulation vs 下拉框取数</h4>
+      <p>前者是整个 <b>page 属性</b>的数据怎么来；后者是下拉框的<b>选项列表</b>来自 Data Page，Case 里只落<b>选中的一个值</b>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>8. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样的知识点出题，场景换成一家<b>连锁药房</b>的处方配药应用：药品目录在总部系统里，库存在各门店系统里，患者资料在医保系统里。</p>
+
+  <details class="quiz"><summary>1. 药品目录（全公司统一、每月更新一次）用 Data Page 缓存。Structure、Scope、刷新策略怎么配？</summary>
+    <div class="ans">Structure = <b>List</b>；Scope = <b>Node</b>（所有人一样）；刷新策略用 <b>Reload if older than</b>，时长按"每月更新"设成比如 1 天到 30 天之间，看干系人对过期的容忍度。</div></details>
+  <details class="quiz"><summary>2. 某门店某药品的实时库存，配药员下单前要看最新数。刷新策略选什么？Scope 能选 Node 吗？</summary>
+    <div class="ans">选 <b>Reload once per interaction</b>。这个选项只能用于 Thread 或 Requestor，所以 Scope <b>不能</b>是 Node，选 Thread 比较合适（每个处方 Case 各看各的）。</div></details>
+  <details class="quiz"><summary>3. 库存 Data Page 以"门店编号 + 药品编号"为参数。配药员一天查了 200 种药，Clipboard 上会怎样？怎么控制？</summary>
+    <div class="ans">会有<b>多个参数化实例</b>（每种参数组合一个）。如果不需要同时保留多个，在 <b>Load Management</b> 标签页勾 <b>Limit to a single Data Page</b>，只保留一个，参数一变就覆盖。</div></details>
+  <details class="quiz"><summary>4. 处方 Case 要记录"开方当时"患者的医保类型，以后患者换了医保也不能变。page 属性用哪种填充方式？</summary>
+    <div class="ans"><b>Copy data from a Data Page</b>。要的是时间点快照，存进 Case 后不再从源头取。</div></details>
+  <details class="quiz"><summary>5. 患者的过敏史要永远显示最新（医生随时可能更新）。page 属性用哪种填充方式？</summary>
+    <div class="ans"><b>Refer to a Data Page</b>。Case 里不存副本，按 Data Page 的刷新策略从源头取最新。</div></details>
+  <details class="quiz"><summary>6. 患者资料先查医保系统，查不到再查公司自己的会员库。数据源怎么配？</summary>
+    <div class="ans">配两个源，<b>按条件择一</b>：第一个源（医保系统）配一个条件，第二个源（会员库）的条件是 <b>Otherwise</b>。Pega 用第一个条件为 true 的源。如果是两边数据<b>都要、拼起来</b>，才用 Aggregate sources。</div></details>
+  <details class="quiz"><summary>7. 用 Report definition 给药品目录 List 供数后，界面上的药品名全是空的。最可能漏了什么？</summary>
+    <div class="ans">漏了一个把报表结果映射到数据模型的 <b>Data Transform</b>。Report definition 给 List 结构供数时必须配。</div></details>
+  <details class="quiz"><summary>8. 药品剂型下拉框（片剂 / 胶囊 / 注射剂）显示中文名，但 Case 里要存剂型代码。能做到吗？Case 里存了什么？</summary>
+    <div class="ans"><b>能</b>。存进 Case 的值不必和显示值一样；Case 里只存<b>选中的那一个代码</b>，列表不进 Case。</div></details>
+  <details class="quiz"><summary>9. 医保系统的接口还在开发，开发组想先把处方流程做完。怎么办？以后接上真实接口要改 View 吗？</summary>
+    <div class="ans">用<b>模拟数据源</b>提供样例患者资料继续开发。接真实接口时只改 Data Page 的数据源，<b>不用改 View</b>。</div></details>
+  <details class="quiz"><summary>10. 药品价格 Data Page 配了 Do not reload when，条件写成"当前时间在营业时间内"。结果营业时间里价格一直不更新。错在哪？</summary>
+    <div class="ans">方向写反了。Do not reload when 的条件为 <b>true 表示不刷新</b>。想要"营业时间外不刷新"，条件应写成"当前时间<b>在营业时间外</b>"。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>9. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Simulating an external data source v8"</b>，但本路线（System Architect v8）表上 48、49 之后的 Challenge 是 <b><a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. "Using Data Pages and Rules in branches"</a></b>（6 Tasks，1 h 20 min）。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：Data and Integration Essentials v4、System Architect v8。</li>
+    <li><b>路线上的上一项</b>：<a href="47.Using-Data-Transforms.html">47. Challenge "Using Data Transforms"</a>。47 搬的是 Case 内部的数据，本模块开始从外部取数据。</li>
+    <li><b>路线上的下一项</b>：<a href="49.Saving-data-to-a-system-of-record.html">49. Module "Saving data to a system of record"</a>（本次一起生成），把本页 1.5 的 Savable 模式展开讲；之后是 <a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Challenge "Using Data Pages and Rules in branches"</a>：它的 Task 3 就是把 CustomerID 从本页 4.2 的 Refer 改成 4.3 的 Copy。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="10.The-Data-Model.html#t3-1">10. The Data Model 的 3.1 到 3.5</a>（Data Page 的第一次登场，本页是它的展开），
+      <a href="11.Creating-a-data-relationship.html#t2-2">11. Creating a data relationship 的 2.2</a>（Query Field Type，本页 2.4 讲它背后的 Data Page），
+      <a href="38.Creating-a-child-Case.html#t1-4">38. Creating a child Case 的 1.4</a>（快照 vs 引用，本页 4.1 的同一个取舍），
+      <a href="13.Application-user-interface-design.html#t5-2">13. Application user interface design 的 5.2 / 5.3</a>（Picklist 与级联下拉，本页 Topic 5 的界面一端），
+      <a href="45.Application-data-manipulation.html">45. Application data manipulation</a>（Data Transform 作为数据源、以及做结果映射）。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="60.Testing-Pega-Platform-applications.html#t1-3">60 的 1.3 / 1.4</a>（给带参数的 D_VehicleinformationList 建单元测试）、<a href="65.Localizing-application-content.html#t2-5">65 的 2.5</a>（按需加载导致 Data Page 来源的下拉不进翻译包）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    六个 Topic 里最值得反复看的是 <b>1.6 Scope</b>、<b>3.2 三个刷新选项</b>、<b>4.1 Refer vs Copy</b> 三张表，Module Quiz 大半出自这里。做法：合上页面，给综合测验第 1、2、4 题各写出三个配置项，再展开对答案。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Accessing sourced data in a Case」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating a child Case</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Creating a child Case</div>
+  <div class="sub">System Architect · Module · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="38.Creating-a-child-Case.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. モジュール概要と学習ルート</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Child Cases</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 階層のモデル：top-level Case と child Case</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 子ケースが向いている 4 つの場面</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 Create Case Step</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 Data propagation：スナップショット vs 参照</a></li>
+    <li class="lvl2"><a href="#t1-q">1.5 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#quiz">3. モジュール総合問題</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Creating a child Case</h1>
+  <div class="cn">子ケースを作る —— 学習ノート（日本語）</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">1 Topic + Quiz</span>
+    <span class="tag">約 15 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Pega Platform '24.2 / '25</span>
+  </div>
+
+  <p>ここまでルートで扱ってきたのは、どれも<b>1 つの</b>ケースの中をどう進むかでした：ステージ、プロセス、ステップ、条件、任意のアクション。このモジュールから、視点は<b>いくつものケースの間</b>をどう関係付けるかに切り替わります。<a href="33.Using-Decision-tables-and-Decision-trees.ja.html#t1-2">33 モジュールの 1.2</a> で「Service は Assistance Request から生まれる子ケース」と一言触れましたが、このモジュールではその一言の裏にある仕組みをしっかり説明します：いつ 2 つのケースに分けるべきか、分けた子ケースをどう作るか、親ケースのデータをどうそれに渡すか。</p>
+
+  <h3 style="margin-top:18px">学習後にできるようになること</h3>
+  <ol>
+    <li>ケースの処理の途中で子ケースを 1 つ作れる。</li>
+    <li>トップレベルのケースから子ケースへデータを伝播できる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">このページの節</th><th>Pega Academy 原ページ</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. モジュール概要</td><td><a href="https://academy.pega.com/module/creating-child-case/v7/in/96211" target="_blank">Module: Creating a child Case (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Child Cases</td><td><a href="https://academy.pega.com/topic/child-cases/v6/in/96211/67016" target="_blank">Topic: Child Cases (v6)</a><br><span style="color:var(--muted);font-size:13px">原ページの小見出し：Child Cases / Create Case step / Data propagation</span></td><td>10 min</td></tr>
+    <tr><td>3. モジュール総合問題</td><td>Module Quiz（Academy 上で受験）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>まずこの 1 枚を覚える</h3>
+  <p>原ページの例は自動車保険の事故です：1 回の事故で<b>車の損害</b>と<b>人のけが</b>が同時に起きることがあり、2 つのことは違う人が処理し、進み具合もそろわないので、2 つの独立した子ケースに分け、同じトップレベルのケースの下に付けます。</p>
+  <div class="hier">
+    <div class="lvl" style="background:#495057">
+      <div class="t">Accident Claim（トップレベルのケース / 親ケース）</div>
+      <div class="d">親ケースはないが、ほかのケースの親ケースになれる。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">子ケース ①：Vehicle Damage（車の損害）</div>
+      <div class="d">CSR、損害査定の担当者、修理工場が一緒に処理する。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">子ケース ②：Body Injury（人のけが）</div>
+      <div class="d">医療の請求の専門担当者と関係する医療機関が処理する。</div>
+    </div>
+  </div>
+  <p>2 つの子ケースは<b>並行して</b>処理でき、それぞれの進み具合はお互いを止めません。しかしトップレベルのケースは、ふつう<b>2 つの子ケースがどちらも解決されるのを待って</b>から自分が解決されます（<a href="39.Pausing-and-resuming-Case-processing.ja.html">39 モジュール</a>の Wait Step がこの「待つ」を実現するためのもので、このモジュールを読み終えたら続けてそのページを読むと全体がそろいます）。</p>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    原ページは「+ アイコンをクリックする」インタラクティブな図で Accident Claim の階層と Create Case Step のプロパティのパネルを説明しており、文章の部分は業務の場面だけです。紫の「補足」の枠は Pega Platform '25 の標準的な動きに沿って補ったもので、このページには 2 か所あります：補足 1（1.3）App Studio と Dev Studio での Create Case Step の設定の違い。補足 2（1.4）Data propagation のフィールドの対応付けのパネル。1 つのオンラインの小テスト（Check your knowledge）は、このページの確認テストで置き換えています。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Child Cases <span class="en">子ケース</span></h2>
+  <p class="meta">Topic: Child Cases に対応（10 min）</p>
+
+  <h3 id="t1-1">1.1 階層のモデル：top-level Case と child Case</h3>
+  <p>複雑な業務の取引は、<b>いくつもの</b>ケースを作ってはじめて全体を表せることがよくあります。Pega Platform はこうした関係を<b>階層（hierarchy）</b>でモデル化します：</p>
+  <ul>
+    <li><b>Top-level Case（トップレベルのケース。parent Case / 親ケースとも呼ぶ）</b>：親ケースはないが、ほかのケースの親ケースに<b>なれる</b>。</li>
+    <li><b>Child Case（子ケース）</b>：<b>親ケースを解決するために終えなければならない</b>仕事の一部を表す。</li>
+  </ul>
+  <p>1 つの親ケースは<b>いくつもの</b>子ケースを同時に作り、仕事を<b>並行して</b>処理させ、得意分野の違う人にそれぞれ担当させられます。車の損害の例では、<b>CSR、損害査定の担当者、修理工場</b>が Vehicle Damage を、<b>医療の請求の専門担当者と医療機関</b>が Body Injury を処理し、2 本の流れはお互いに邪魔しません。原ページは強調しています：親ケースがこのように並行していくつもの子ケースに分けるとき、親ケースは<b>すべての子ケースが解決されるまで待って</b>から、自分が解決されます。</p>
+  <div class="box tip">
+    <b>39 モジュールとのつながり：「子ケースがすべて解決されるのを待つ」を具体的にどう実現するか</b>
+    このモジュールでは「親ケースは待つ」とだけ述べ、「どう待つか」は扱っていません。<a href="39.Pausing-and-resuming-Case-processing.ja.html#t1-3">39 モジュールの 1.3</a> の <b>Wait Step · Case Dependency</b> がまさにこれを行う仕組みです：親ケースのライフサイクルに Wait Step を 1 つ加え、すべての（またはある種類の）子ケースが決めた状態に着くのを待つよう設定します。2 つのモジュールを合わせてはじめて、「親子の並行」の完全な実現になります。
+  </div>
+
+  <h3 id="t1-2">1.2 子ケースが向いている 4 つの場面</h3>
+  <p>原ページは、子ケースでモデル化するのに向いている 4 つの場合を挙げています：</p>
+  <ul>
+    <li><b>違う人が違う仕事を処理する</b>（Model work that different parties perform）—— 車の損害の例。</li>
+    <li><b>報告の仕方が違う</b>（Model work that follows different reporting options）。</li>
+    <li><b>時間の段取りが違う</b>（Model work that follows different time frames）—— 例えば子ケースは親ケースよりずっと後に始まったり終わったりしてよい。</li>
+    <li><b>いくつものケースタイプで共通する仕事</b>（Model work that is common to multiple case types）。</li>
+  </ul>
+  <p>最後の 1 つがいちばん広げる価値があります：ある業務のフローの部分を独立したケースタイプとして作れば、それを<b>違う親のケースタイプ</b>の間で<b>再利用</b>できます。原ページの例：自動車保険と財産保険の請求はどちらも「人身のけが」という部分の処理のロジックを含むことがあり、<b>Body Injury</b> を独立したケースタイプにすれば、自動車保険の Claim と財産保険の Claim のどちらもそれを子ケースとして使え、それぞれで同じものを二重に作る必要がありません。</p>
+  <div class="box tip">
+    <b>26 モジュールとのつながり：子ケースは「モジュール化による再利用」のもう一つの形</b>
+    <a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26 モジュール</a>で扱ったのは、<b>ルールの再利用</b>（ルールセット、継承）で二重の作り込みを避けることでした。ここで扱うのは、<b>子のケースタイプの再利用</b>で業務のフローの部分を丸ごと再利用することです。レベルは違いますが（ルール vs ケースタイプ全体）、考え方は通じています：「いくつもの場所で使う」ものを独立させ、一度だけ作る。
+  </div>
+
+  <h3 id="t1-3">1.3 Create Case Step</h3>
+  <p>あるケースタイプに子ケースを加えるには、ケースライフサイクルに <b>Create Case</b> の自動化のステップ（<a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 モジュールの 1.3</a> の「ケースを動かす」グループの最初のもの）を 1 つ加えます。フローがこのステップに着くと、Pega Platform は<b>指定したケースタイプのインスタンス</b>を 1 つ作ります。</p>
+  <div class="box extra">
+    <b>補足 1：App Studio と Dev Studio の設定の違い</b>
+    原ページははっきり示しています：<b>Dev Studio</b> は Create Case Step に<b>追加の設定の選択肢</b>を用意しており、作られたケースを<b>トップレベルのケース</b>にするか<b>子ケース</b>にするかを選べ、しかも<b>一度にいくつもの子ケースを作れます</b>（もっと細かいやり方は公式ドキュメント "Creating contextual cases" を参照）。Vehicle Damage、Body Injury のような<b>2 つの違う種類</b>をそれぞれ 1 つずつ作る場面では、ライフサイクルに Create Case Step を 2 つ置き、それぞれ 1 つずつ作ります。（ここにはもともと「App Studio はトップレベルか子かの選択を見せず、一度に子ケースを 1 つしか作れない」という推測もありましたが、2 点とも公式ドキュメントとインスタンスの画面で訂正しました。下の枠を参照。）
+  </div>
+  <div class="box">
+    <b>2026-09-22 公式ドキュメントにより、2026-09-23 インスタンスの画面により訂正：App Studio の Create Case のパネルは、トップレベルか子かも選べ、まとめて作ることもできる</b>
+    まず <b>Creating a child Case Type in Case Designer</b>（40 番の Challenge の Journey map のドキュメント）を取得しました：パネルには <b>Create the following Case</b> のドロップダウン（すでにあるケースタイプか Create new Case Type を選ぶ）と、任意の <b>Create multiple Cases using a list</b>（List のフィールドを 1 つ選び、一覧の行の数だけ同じ種類の子ケースを作る）があります。続いて '25 のインスタンスの画面では、パネルがドキュメントより新しくなっていました：上に <b>Create</b> のラジオボタンの組があり、3 つの項目 <b>Case</b>（独立したトップレベル）/ <b>Child case</b>（今のケースの下に付ける。既定）/ <b>Remote case</b>（別のシステムで作る）、その下に必須の <b>Case type</b> のドロップダウン、さらに <b>Create multiple cases using a list</b> と <b>Transfer information to new case</b> の 2 つのチェックボックス、いちばん下に <b>Audit note</b> があります。そのため、原ページの「Dev Studio でないとトップレベルか子かを選べない」は '25 ではもう成り立たず、App Studio で選べます。「一度にいくつも作る」もできますが、<b>同じ 1 つの種類</b>に限られ、2 つの違う種類はやはりステップが 2 つ必要です。実際の操作は <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-5">40 の 1.5</a> を参照してください。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>自動化に属し、人が引き金を引く必要はない。</b>ケースがこのステップに着くと、作る動作はすぐに実行され、Search duplicate Cases（<a href="37.Identifying-duplicate-Cases.ja.html">37 モジュール</a>）のように止まって人の判断を待つことはありません。</li>
+    <li><b>作るタイミングは、ライフサイクルの中での位置で決まる。</b>どのステージの、どのプロセスのどの位置に置くかで、子ケースはケースの処理がその一歩に来たときに作られます。この点は 39 モジュールで大事になります：<b>Wait Step は Create Case Step の後に置かなければならず</b>、そうしないと待つときに子ケースがまだありません。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 Data propagation：スナップショット vs 参照</h3>
+  <p>子ケースを作るときは、親ケースから<b>どの情報を子ケースに写すか</b>も指定でき、この動作を<b>伝播（propagation）</b>と呼びます：親ケースでフィールドを選び、子ケースで対応するフィールドを選んで、値を前者から後者へ<b>コピー</b>します。この設定は Create Case Step のプロパティのパネルで行います。</p>
+  <div class="box extra">
+    <b>補足 2：フィールドの対応付けのパネル</b>
+    原ページの図がこのプロパティのパネルを示していますが、インタラクティブな内容は取得できないので、そのときは標準的な動きに沿って「もとのフィールド → 行き先のフィールドの対応付けの行の組で、1 行ずつ加える」と推測しました。構造は合っていて、名前が推測でした。本当の名前は下の枠を参照してください。
+  </div>
+  <div class="box">
+    <b>2026-09-22 公式ドキュメントにより訂正：対応付けのウィンドウは Transfer information という</b>
+    ドキュメント <b>Creating a child Case Type in Case Designer</b>：Create Case Step のパネルで <b>Transfer information to new Case</b> に印を入れると、<b>Transfer information</b> のウィンドウが出て、2 つの列はそれぞれ <b>'From' field</b>（親ケースのフィールド）と <b>'To' field</b>（子ケースのフィールド。下矢印のキーで選ぶ）です。ウィンドウの下の <b>View</b> の区画にはチェックボックス <b>Add mapped fields to [Case Type View name] View</b> もあり、印を入れると、子のケースタイプにこれらのフィールドを入れたビューが自動で 1 つできます（40 番では Assistance Request Info という名前）。このチェックボックスはもとの推測にはまったくなかったもので、40 番の Task 2 の前提でもあります。実際の操作は <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-5">40 の 1.5</a> を参照してください。
+  </div>
+  <p>いつ伝播を使うべきかは、そのデータが<b>後で変わるかどうか</b>で決まります：</p>
+  <ul>
+    <li><b>伝播（スナップショット）を使うべき場合</b>：子ケースが必要とするのが、親ケースのデータの<b>作ったその瞬間のコピー</b>で、その後で親ケースのデータが変わっても変わらなくても子ケースには影響しない。原ページの例：Accident Claim の<b>事故の情報</b>（時刻、場所など）は一度記録したらもう変わらないので、Vehicle Damage と Body Injury の 2 つの子ケースに安心して伝播できます。</li>
+    <li><b>参照（reference）を使うべき場合</b>：子ケースが必要とするデータが<b>後で親ケースで変えられるかもしれず</b>、子ケースをいつも親ケースとそろえておきたいときは、コピーを 1 つ作るより、親ケースの中のデータを<b>参照する</b>ほうが向いています。原ページの例：旅行のアプリケーションで、顧客が旅程表（itinerary）を作って航空券、ホテル、レンタカーを予約し、予約のそれぞれが子ケースになる。顧客は後で旅程を変えるかもしれないので、子ケースは旅程表の中のデータを参照するのが向いています。</li>
+  </ul>
+  <div class="box tip">
+    <b>12 モジュールとのつながり：ここでいう「参照」は Data reference のフィールドと同じ考え方</b>
+    <a href="12.Designing-the-Data-Model.ja.html#t1-6">12 モジュールの 1.6</a> で作った <b>Customer ID</b> のフィールドは <b>Data reference</b> の型です：ケースに保存されているのは顧客の情報のコピーではなく、1 件の Customer の記録を<b>指す</b>ポインターで、Customer の情報が変われば、ケースで見えるものもそれに合わせて変わります。この節の「親ケースのデータを参照する」は同じ仕組みの別の使い方です：子ケースは親ケースのフィールドの値をコピーせず、親ケースを指すポインターを 1 本持ち、いつでも親ケースの<b>今の</b>値を読みます。2 か所のただ 1 つの違いは指される相手で、一方は Data オブジェクトを、もう一方は親ケースを指します。
+  </div>
+  <div class="box">
+    <b>公式ドキュメントの 1 つのヒント</b>
+    原ページは注記しています：<b>Data references には Dev Studio での発展的な設定が必要</b>で、App Studio のレベルの Create Case Step で設定しやすいのは<b>伝播（値のコピー）</b>のほうです。つまり、「1 つコピーする」は既定で設定しやすい道筋で、「そろえておく」は発展的で一手間多くかかる道筋なので、どちらを選ぶかを考えるときはこの設定の手間も考えに入れられます。
+  </div>
+
+  <h3 id="t1-q">1.5 確認テスト</h3>
+  <details class="quiz"><summary>Q1. Top-level Case と child Case の定義はそれぞれ何ですか？</summary>
+    <div class="ans"><b>Top-level Case</b>：親ケースはないが、ほかのケースの親ケースになれる。<b>Child Case</b>：親ケースを解決するために終えなければならない仕事の一部を表す。</div></details>
+  <details class="quiz"><summary>Q2. 自動車保険の事故の例で、なぜ車の損害と人のけがを 2 つの子ケースに分け、同じ 1 つのケースの中で全部やってしまわないのですか？</summary>
+    <div class="ans">それらは<b>違う人</b>が処理し（CSR/損害査定の担当者/修理工場 vs 医療の請求の専門担当者/医療機関）、進み具合も<b>並行で、お互いを止めない</b>必要があるからです。これは 4 つの向いている場面のうち「違う人が違う仕事を処理する」に当たります。</div></details>
+  <details class="quiz"><summary>Q3. ケースライフサイクルに子ケースを加えるには、どの自動化のステップを使いますか？App Studio と Dev Studio とで設定の力にどんな違いがありますか？</summary>
+    <div class="ans"><b>Create Case</b> Step です。原ページは、作られたケースをトップレベルにするか子ケースにするかを選んだり、<b>一度にいくつもの</b>子ケースを作ったりできるのは <b>Dev Studio</b> だけだと言っています。しかし '25 のインスタンスでは、App Studio のパネルにすでに <b>Create</b> のラジオボタンの組（Case / Child case / Remote case）と <b>Create multiple cases using a list</b> があり、どちらもでき、まとめて作るのは同じ 1 つの種類に限られます（1.3 の訂正の枠を参照）。</div></details>
+  <details class="quiz"><summary>Q4. どんな場合に Data propagation（伝播）を使い、どんな場合に Data reference（参照）のほうが向いていますか？</summary>
+    <div class="ans">データが作った後で<b>もう変わらない</b>なら、<b>伝播</b>を使います（スナップショットを 1 つコピーすれば済む。例えば事故の情報）。データが後で<b>親ケースで変えられるかもしれず</b>、子ケースをそろえておきたいなら、<b>参照</b>を使います（例えば顧客が後で変えるかもしれない旅程表）。</div></details>
+  <details class="quiz"><summary>Q5. 身体のけがの処理のフローを独立した Body Injury ケースタイプとして作り、自動車保険と財産保険の請求のどちらもそれを子ケースとして使えるようにするのは、4 つの向いている場面のどれに当たりますか？</summary>
+    <div class="ans"><b>いくつものケースタイプで共通する仕事</b>（Model work that is common to multiple case types）です。共通のロジックを独立したケースタイプにすれば、違う親のケースタイプの間で再利用できます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>Top-level Case / Parent Case</td><td>トップレベルのケース / 親ケース</td><td>親ケースはなく、子ケースを持てる。</td></tr>
+    <tr><td>Child Case</td><td>子ケース</td><td>親ケースを解決するのに要る仕事の一部を表す。</td></tr>
+    <tr><td>Case hierarchy</td><td>ケースの階層</td><td>親ケースと子ケースでできる木の形の関係。</td></tr>
+    <tr><td>Create Case Step</td><td>ケースを作るステップ</td><td>自動化のステップで、着くとすぐ指定したケースタイプのインスタンスを作る。</td></tr>
+    <tr><td>Data propagation</td><td>データの伝播</td><td>子ケースを作るときに、親ケースのフィールドの値を 1 つコピーして渡す。スナップショット型。</td></tr>
+    <tr><td>Data reference</td><td>データの参照</td><td>子ケースが親ケースのデータを指すポインターを 1 本持ち、いつでも今の値を読む。Dev Studio での発展的な設定が要る。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 3 組の概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Data propagation vs Data reference</h4>
+      <p>Propagation は「1 つコピーし、その後はそれぞれ別の道を行く」。Reference は「コピーせず、ポインターを持ち、いつでも最新の値を読む」。データが後で変わるかどうか、親ケースとそろえる必要があるかどうかが、どちらを使うかを判断するただ 1 つの手がかりです。</p>
+    </div>
+    <div class="card">
+      <h4>このモジュールの Data reference（子ケースが親ケースを指す）vs 12 モジュールの Data reference（ケースが Data オブジェクトを指す）</h4>
+      <p>仕組みは同じ（どちらもポインターで、コピーではない）で、指す相手が違います：12 モジュールは <b>ケース → Data オブジェクト</b>（例えば Customer）、このモジュールは<b>子ケース → 親ケース</b>です。「フィールドが別の記録を参照する」場面に出会ったら、まず相手が Data オブジェクトか別のケースかを見分けましょう。</p>
+    </div>
+    <div class="card">
+      <h4>App Studio の Create Case Step vs Dev Studio の Create Case Step</h4>
+      <p>原ページは、App Studio 版は簡単（子ケースを 1 つ作る）、Dev Studio 版はもっと強い（トップレベル/子を選べ、一度にいくつも作れる）と言っています。これはルートで、「同じ機能でも 2 つの Studio で力が違う」にまた出会う場面です（<a href="01.Low-code-defined.ja.html">01 モジュール</a>、<a href="20.Escalating-late-work.ja.html">20 モジュール</a>の passed deadline interval も同じ種類）。ただしこの 1 か所は製品が追いついており、'25 のインスタンスでは App Studio のパネルに 2 つともあるので、覚えるときは 1.3 の訂正の枠を基準にしてください。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 総合問題 ================= -->
+<section class="topic" id="quiz">
+  <h2>3. モジュール総合問題 <span class="en">Module Quiz 練習</span></h2>
+  <p>正式な Module Quiz は Pega Academy 上で受験します。以下は同じ知識の範囲でまとめた練習問題で、新しい場面に変えています：<b>企業の購買の申請</b>。1 件の購買の申請（親ケース）は、<b>法務の契約の審査</b>と<b>仕入れ先の登録の確認</b>の 2 つの独立した仕事を起こす必要があるかもしれません。まず自分で答えてから答えを開きましょう。</p>
+
+  <details class="quiz"><summary>1. 法務の契約の審査は法務部が、仕入れ先の登録の確認は購買部が処理し、2 つは並行してよいものです。どうモデル化すべきですか？</summary>
+    <div class="ans"><b>購買の申請</b>をトップレベルのケースとして設計し、<b>契約の審査</b>と<b>登録の確認</b>をそれぞれ 1 つの<b>子ケース</b>として作ります。それぞれ Create Case Step で作り、2 つを並行して処理させ、法務部と購買部がそれぞれ担当します。</div></details>
+  <details class="quiz"><summary>2. 「仕入れ先の登録の確認」という業務のロジックは、入札のケースと購買の申請のケースのどちらでも使います。どう扱うべきで、4 つの場面のどれに当たりますか？</summary>
+    <div class="ans">「仕入れ先の登録の確認」を独立した<b>ケースタイプ</b>として作り、入札のケースと購買の申請のケースのどちらもそれを子ケースとして作れるようにします。<b>「いくつものケースタイプで共通する仕事」</b>という場面に当たります。</div></details>
+  <details class="quiz"><summary>3. 購買の申請の「申請部署」「申請金額」のフィールドは、契約の審査の子ケースを作るときに使い、作った後はもう変わりません。伝播と参照のどちらを使うべきですか？</summary>
+    <div class="ans"><b>伝播（Data propagation）</b>を使います。この 2 つのフィールドは作った後に変わらないので、スナップショットを 1 つコピーすれば済み、親ケースと常にそろえておく必要はありません。</div></details>
+  <details class="quiz"><summary>4. 購買の申請の「予算の残り」のフィールドは、親ケースの処理の途中で何度も調整されるかもしれず、子ケースはいつでも最新の値を見る必要があります。伝播と参照のどちらを使うべきですか？</summary>
+    <div class="ans"><b>参照（Data reference）</b>を使います。予算の残りは変わるので、子ケースは親ケースとそろえておく必要があり、スナップショットを 1 つコピーするとすぐに古くなります。</div></details>
+  <details class="quiz"><summary>5. トップレベルの購買の申請のケースは、契約の審査と登録の確認の 2 つの子ケースがどちらも終わるのを待って解決する必要があります。この「待つ」仕組みはどのモジュールの内容ですか？</summary>
+    <div class="ans"><b>次のモジュール</b>（Pausing and resuming Case processing）の <b>Wait Step · Case Dependency</b> の内容です。このモジュールは子ケースを作るところまでを担当し、「親ケースが子ケースを待つ」一時停止の仕組みは次のモジュールで扱います。</div></details>
+  <details class="quiz"><summary>6. 原ページは、Dev Studio で Create Case Step を設定すると、App Studio より 2 つの力が多いと言っています。何ですか？'25 でもこの言い方は成り立ちますか？</summary>
+    <div class="ans">原ページのいう 2 つ：作られたケースを<b>トップレベルのケースにするか子ケースにするか</b>を指定できること、<b>一度にいくつもの子ケースを作れる</b>こと。'25 の App Studio のパネルには 2 つともすでにあり（Create のラジオボタンの組、Create multiple cases using a list）、まとめて作るのは同じ 1 つの種類に限られるので、この違いは '25 ではもう成り立ちません。試験の問題が原ページのとおりに出るなら、原ページの言い方で答えましょう。</div></details>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="37.Identifying-duplicate-Cases.ja.html">37. Module "Identifying duplicate Cases"</a>。37 は「新しいケースがすでにあるケースと重複するか」を、このモジュールは「1 つのケースが別のケースを生み出すか」を扱います。どちらの向きも、ケースとケースの間の関係です。</li>
+    <li><b>ルートの次の項目</b>：<a href="39.Pausing-and-resuming-Case-processing.ja.html">39. Module "Pausing and resuming Case processing"</a>（1 Topic、15 min）。続いて <a href="40.Configuring-and-automating-child-Cases.ja.html">40. Challenge "Configuring and automating child Cases"</a>（2 Tasks、45 min）で、このモジュールと 39 モジュールを同じ練習の場面に入れます：子ケースを作り、さらに親ケースにそれを待たせます。このモジュールの 1.3 / 1.4 はそのページの <a href="40.Configuring-and-automating-child-Cases.ja.html#t1-5">1.5</a> に当たります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.ja.html#t1-3">29 の 1.3</a>（18 個の Automation shape の中での Create Case の位置。このモジュールはその詳しい説明）、
+      <a href="33.Using-Decision-tables-and-Decision-trees.ja.html#t1-2">33 の 1.2</a>（GoGoRoad の場面では Service が Assistance Request の子ケースで、本物の使用例の 1 つ）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-6">12 の 1.6</a>（Data reference のフィールド。このモジュールの 1.4 の「参照」と同じ根の仕組み）、
+      <a href="26.Modular-architecture-and-enterprise-reuse.ja.html">26. Modular architecture and enterprise reuse</a>（子のケースタイプの再利用は、モジュール化の考え方がケースのレベルで現れたもの）。</li>
+    <li><b>後でさらに深く扱うモジュール</b>：<a href="39.Pausing-and-resuming-Case-processing.ja.html">39. Pausing and resuming Case processing</a>（親ケースが子ケースを待つ具体的な仕組み。前の項目を参照）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    まず「子ケースに分けるべきか」（4 つの場面に当てはまるか）を判断し、次に「親子のデータはコピーするのか、そろえるのか」（変わるかどうか）を判断します。2 つの判断を終えてはじめて、Create Case Step を設定するという操作そのものの番になります。
+    <br>手を動かす：手元に App Studio の環境があれば、<a href="05.Building-a-Case-Life-Cycle.ja.html">05 モジュール</a>で組んだ Assistance Request に戻り、「故障車のレッカーの手配」の子ケースを 1 つ加えると想定して、それをどのステージの下で作るべきか、どのフィールドを伝播すべきか（ナンバー、場所）、どのフィールドを参照すべきか（顧客の情報が後で更新されるかもしれないなら）を考えてみましょう。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Creating a child Case」モジュール (v7) をもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '24.2 / '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

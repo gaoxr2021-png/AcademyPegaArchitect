@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Testing Pega Platform applications</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Testing Pega Platform applications</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="60.Testing-Pega-Platform-applications.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Test Pega Platform applications</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れの表を読む：3 つのテスト、2 つのアサーション、1 回のセッション、1 つの設定</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Dev Studio にログインし、D_VehicleinformationList を見つける</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Tesla / 2017 で実行し、テストケースに変える</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 2 つのアサーションを加え、GoGoRoadTesting に保存する</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Ford、Saturn でさらに 2 つ作る</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Application Quality の設定：GoGoRoad を含める</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ カバレッジのセッションを開き、3 つのテストを実行し、レポートを見る</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Testing Pega Platform applications</h1>
+  <div class="cn">Pega のアプリケーションをテストする —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">DevOps</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 60 番めの項目で、<a href="59.DevOps-in-Pega-Platform.ja.html">59 DevOps in Pega Platform</a> のセットの Challenge です。最初から最後まで <b>Dev Studio</b> で作業します：車種の一覧のデータページ <code>D_VehicleinformationList</code> に 3 つのユニットテスト（Tesla / Ford / Saturn、どれも 2017 年モデル）を作り、各テストで「0.2 秒以内に終わる」と「少なくとも 1 つの車種を返す」をアサートします。さらに GoGoRoad を Application Quality の集計の範囲に加え、アプリケーションレベルのテストカバレッジのセッションを 1 回開き、そのセッションの中でこの 3 つのテストを実行してレポートを見ます。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    ★ の付いた小節がいちばん大事です：<b>1.1</b>（4 つの基準がそれぞれどのページで済むか）、<b>1.3 / 1.4</b>（データページのテストの作り方、2 つのアサーションの入れ方、0.2 秒と 200 ミリ秒は同じ数）、<b>1.6 / 1.7</b>（Application Quality の設定、Test Coverage、Automated Testing は 3 つの別々のページで、順番を乱してはいけない：先に設定、次にセッションを開く、それからテストを実行、最後にセッションを止める）。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>Assistance Request のケースで、ユーザーが車のメーカー（make）を選ぶと、Model のドロップダウンにはそのメーカーの車種が 1 つ以上並ぶはずです。ユーザーからは、ときどき一部のメーカーに対応する車種がないという報告があります。関係者は性能も心配していて、システムが <b>200 ミリ秒以内</b>に車種の一覧を作ることを求めています。Deployment Manager はあなたに次のことを求めています：① ユニットテストを作って車の情報の一覧をテストし、一覧が時間内に作られることを確かめる。② そのユニットテストで Test Coverage のセッションを 1 回実行し、結果を報告する。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 3 つのユニットテスト</div><div class="who">59 の Topic 1 / 2</div><ul><li>D_VehicleinformationList</li><li>Tesla / Ford / Saturn × 2017</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② 2 つのアサーション</div><div class="who">59 の 1.4</div><ul><li>Expected run time &lt; 0.2 秒</li><li>.pxResults の件数 &gt; 0</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 品質の設定</div><div class="who">Application Quality</div><ul><li>built-on の GoGoRoad を含める</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ カバレッジのセッション</div><div class="who">59 の Topic 3</div><ul><li>セッションを開く → テストを実行 → 止める → レポートを見る</li></ul></div>
+  </div>
+
+  <h3>どの手順をどの Studio でするか</h3>
+  <p>すべて Dev Studio です。App Studio にはユニットテストと Application Quality の入口がありません。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">すること</th><th style="width:36%">どこで</th><th>なぜそこなのか</th></tr>
+    <tr><td>1</td><td>データページを実行し、テストケースを作り、アサーションを加える</td><td><b>Dev Studio</b> › Data types › Vehicle information › Data Pages › <b>D_VehicleinformationList</b> のフォーム › Actions › Run（Directions の原文）</td><td>ユニットテストの対象は 1 つのルールなので（<a href="59.DevOps-in-Pega-Platform.ja.html#t1-2">59 の 1.2</a>）、ルールのフォームから始める。</td></tr>
+    <tr><td>2</td><td>GoGoRoad を品質の集計に入れる</td><td>Dev Studio の見出しの行の <b>Configure › Application › Quality › Settings</b></td><td>カバレッジがどのアプリケーションのルールを数えるかは、Application Quality の全体の設定だから。</td></tr>
+    <tr><td>3</td><td>カバレッジのセッションを開く / 止める、レポートを見る</td><td>Dev Studio の見出しの行の <b>Configure › Application › Quality › Test Coverage</b> › Application level（ドキュメントの原文）</td><td><a href="59.DevOps-in-Pega-Platform.ja.html#t3-3">59 の 3.3</a>：アプリケーションレベルのレポート。</td></tr>
+    <tr><td>4</td><td>セッションの中で 3 つのテストを実行する</td><td>Dev Studio の見出しの行の <b>Configure › Application › Quality › Automated Testing › Unit Testing</b> › Test Cases</td><td>テストケースをまとめて選んで実行する場所（ドキュメント Running a unit test Case：選んでから Run selected）。</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>tester@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意：今回のアカウントは tester で、author ではない</b>
+    この問題のアカウントは <code>tester@gogoroad</code> です。<a href="59.DevOps-in-Pega-Platform.ja.html#t3-4">59 の 3.4</a> によると、テストスイートの実行には SysAdm4、アプリケーションレベルのカバレッジを始めるには pzStartOrStopMasterAppRuleCoverage の権限が必要で、練習のインスタンスはこのアカウントにそれらの役割を設定してあります。まず Challenge のページで <span class="kbd">Log In</span> をクリックしてインスタンスを起動します。初期化には最大 5 分かかります。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>Pega unit のフレームワークでユニットテストのケースを作り、1 つのルールの機能を検証して、設定ミスをできるだけ早く見つける。</li>
+    <li>自動テストに使うユニットテストを記録する。</li>
+    <li>Application Quality dashboard でアプリケーションの品質の指標を分析し、改善すべきところを見つけ、アプリケーションが健全であることを確かめる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/testing-pega-platform-applications/v2/in/96211" target="_blank">Challenge: Testing Pega Platform applications (v2)</a></td><td>30 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/testing-platform-applications" target="_blank">docs.pega.com のコレクション：20. Testing Pega Platform applications</a>（11 本。このページでは下の 5 本を取得）</td><td>—</td></tr>
+    <tr><td>1.3 テストケースを作る</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/creating-unit-test-cases-for-rules.html" target="_blank">Creating unit test Cases for Rules</a>（59 番の Topic 2 が転載したのと同じもの）</td><td>—</td></tr>
+    <tr><td>1.4 アサーション</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/configuring-result-count-assertions.html" target="_blank">Configuring result count assertions</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/configuring-expected-run-time-assertions.html" target="_blank">Configuring expected run-time assertions</a>（コレクションにはなく、URL の規則から補って取得）</td><td>—</td></tr>
+    <tr><td>1.7 カバレッジのセッション</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/generating-application-coverage-report.html" target="_blank">Generating an application-level test coverage report</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/running-unit-test-case.html" target="_blank">Running a unit test Case</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:18%">対象</th><th>受け入れの条文（英語の原文のまま）</th></tr>
+    <tr><td>1</td><td>3 つのユニットテスト</td><td>Three Unit tests exist for the <b>D_VehicleinformationList</b> Data Page. Each Unit test uses the <b>make</b> and <b>modelyear</b> as the parameter values. For the Unit test make = <b>Tesla</b> and modelyear = <b>2017</b>, the test should return a result of <b>3 models</b>.</td></tr>
+    <tr><td>2</td><td>アサーションとルールセット</td><td>Each Unit test asserts that the <b>expected run time</b> of the test is <b>less than 200 miliseconds (0.2 seconds)</b> and that the <b>result count (.pxResults)</b>, or number of models returned for each make and modelyear, is <b>greater than 0</b>. The Unit tests are saved to <b>GoGoRoadTesting</b>.</td></tr>
+    <tr><td>3</td><td>カバレッジのセッション</td><td>A <b>Test Coverage session</b> has been run using the Unit tests and the results have been reported.</td></tr>
+    <tr><td>4</td><td>品質の設定</td><td>The application quality settings <b>include the built-on GoGoRoad application</b>.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">3 つのテストのパラメーター：Tesla / 2017、Ford / 2017、Saturn / 2017（Directions の原文）。パラメーターの名前は <code>make</code> と <code>modelyear</code>（すべて小文字）、ルールセットの名前は <code>GoGoRoadTesting</code> です。</p>
+
+  <h3>4 つの基準 → 実は 4 つの別のこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">基準</th><th style="width:30%">実際には何をするのか</th><th style="width:28%">どこでするか</th><th>うしろにあるモジュールの概念</th></tr>
+    <tr><td>1、2</td><td>データページを 3 回実行 → 3 つのテストケースに変え、それぞれに 2 つのアサーションを加え、GoGoRoadTesting に保存</td><td>データページのフォーム › Run › テストに変える。1.3 から 1.5 を参照。</td><td><a href="59.DevOps-in-Pega-Platform.ja.html#t2-2">59 の 2.2</a> のテストケースの作成。<a href="59.DevOps-in-Pega-Platform.ja.html#t1-4">1.4</a> のアサーション。</td></tr>
+    <tr><td>4</td><td>Application Quality の設定で GoGoRoad に印を入れる</td><td>Configure › Application › Quality › Settings。1.6 を参照。</td><td><a href="59.DevOps-in-Pega-Platform.ja.html#t3-2">59 の 3.2</a>：カバレッジは「今含まれるアプリケーション」を数える。</td></tr>
+    <tr><td>3</td><td>アプリケーションレベルのセッションを開く → 3 つのテストを実行 → 止める → レポートを見る</td><td>Test Coverage + Automated Testing。1.7 を参照。</td><td><a href="59.DevOps-in-Pega-Platform.ja.html#t3-3">59 の 3.3 / 3.4</a>。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">順番：基準 4 の設定はセッションを開く<b>前</b>にしておく必要があります。そうしないと GoGoRoad のルールが集計の範囲に入らず、レポートで D_VehicleinformationList がカバーされたことが見えません。Directions の順番も、先に設定、後でセッションです。</p>
+
+  <h3>設定し終えた後の姿</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">データページ：D_VehicleinformationList（パラメーター make、modelyear）</div><div class="d">Data type：Vehicle information</div></div>
+    <div class="lvl stage"><div class="t">3 つのテストケース、どれもルールセット GoGoRoadTesting にある</div><div class="d">Tesla / 2017（3 つの車種を返す）· Ford / 2017 · Saturn / 2017</div></div>
+    <div class="lvl process"><div class="t">各テストの 2 つのアサーション</div><div class="d">Expected run time 0.2 秒 · Result count：.pxResults &gt; 0</div></div>
+    <div class="lvl step"><div class="t">Application Quality</div><div class="d">Settings が GoGoRoad を含む　｜　アプリケーションレベルの Test Coverage のセッションが 1 回あり、3 つのテストの実行結果を含み、レポートが作られている</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>59、48 とのつながり</b>
+    基準 1、2 は <a href="59.DevOps-in-Pega-Platform.ja.html#t2-2">59 の 2.2</a>（ルールのテストケース）と <a href="59.DevOps-in-Pega-Platform.ja.html#t1-4">1.4</a>（アサーション）に、基準 3、4 は <a href="59.DevOps-in-Pega-Platform.ja.html#t3-3">3.3 / 3.4</a> に対応します。テストするデータページは 2 つのパラメーターを持ち、これは <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t2-3">48 の 2.3</a> で説明した「パラメーターでデータページに関係する数件だけを取らせる」ことです。Model のドロップダウンが Make によって変わるのは、<a href="13.Application-user-interface-design.ja.html#t5-3">13 の 5.3</a> の連動するドロップダウンです。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    アサーション、テストケースの作成、カバレッジのセッションの開始と停止、テストのまとめての実行の手順は、上の表の公式ドキュメントによるものです。紫の「補足」の枠はドキュメントに書かれておらず、Pega Platform '25 の標準の動きから推測した部分で、全部で 3 か所あり、<b>どれもスクリーンショットで確かめる予定</b>です：<b>補足 1</b>（1.3）データページのフォームで実行し「テストに変える」ボタンの名前（コレクションの最初のもの "Creating a PegaUnit / Unit testing individual Rules" の URL は推測が当たらず、docs の検索でも出てこなかった）。<b>補足 2</b>（1.6）Application Quality Settings のページの姿（docs の検索で対応するドキュメントが見つからなかった）。<b>補足 3</b>（1.7）Automated Testing › Unit Testing のページで自分の 3 つのテストをどう絞りこむか。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Test Pega Platform applications <span class="en">Pega のアプリケーションをテストする</span></h2>
+  <div class="meta">Task 1 に対応 · 約 30 分 · Directions：ログイン → データページを Tesla / 2017 で実行してテストを作る → Ford、Saturn でさらに作る → 品質の設定に GoGoRoad を含める → カバレッジのセッションを開く → セッションの中でテストを実行し、結果を見る
+    <a href="https://academy.pega.com/challenge/testing-pega-platform-applications/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 受け入れの表を読む：3 つのテスト、2 つのアサーション、1 回のセッション、1 つの設定</h3>
+  <p>場面の 2 つの要求を受け入れのアサーションに対応させます：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">場面の要求</th><th style="width:30%">受け入れのアサーション</th><th>なぜこう対応するのか</th></tr>
+    <tr><td>「一部のメーカーに対応する車種がない」</td><td><b>Result count</b>：<code>.pxResults</code> の件数 &gt; 0</td><td>一覧型のデータページの結果は <code>.pxResults</code> という page list に入り、件数が 0 なら「このメーカーには車種がない」ということ。ドキュメントの原文：データページの of object はふつう .pxResults。</td></tr>
+    <tr><td>「200 ミリ秒以内に車種の一覧を作る」</td><td><b>Expected run time</b> &lt; 0.2 秒</td><td>ドキュメント：Expected run time の値の単位は<b>秒</b>で、200 ミリ秒 = <b>0.2</b>。200 と入れると 200 秒になる。</td></tr>
+  </table>
+  </div>
+  <p><b>関連する概念：なぜ 3 つのメーカーを選ぶのか。</b>1 つのテストがカバーするのは 1 組の入力だけです。Tesla は「3 つの車種があるとわかっている」正常系の見本で、Ford、Saturn は別の 2 組の入力で、「一部のメーカーが 0 件を返す」ことを見つけるためのものです。これがまさに <a href="59.DevOps-in-Pega-Platform.ja.html#t1-6">59 の 1.6</a> の「カバレッジのために作る：さまざまな入力の組み合わせをカバーし、各テストは短くはっきり」です。受け入れの「Tesla は 3 つの車種を返すべき」はデータについての説明で、採点で求められるアサーションはあくまで「件数 &gt; 0」です。もっと厳しくしたければ Tesla のテストに「件数 = 3」をもう 1 つ加えてもよく、減点はされません。</p>
+
+  <h3 id="t1-2">1.2 Dev Studio にログインし、D_VehicleinformationList を見つける</h3>
+  <p><b>操作手順</b></p>
+  <ol>
+    <li><code>tester@gogoroad</code> / <code>pega123!</code> でログインし、<b>Dev Studio</b> に切りかえます。</li>
+    <li>左のナビゲーションで <b>Data types</b> のブラウザーに入り、<b>Vehicle information</b> を見つけ、その <b>Data Pages</b> タブを開きます。</li>
+    <li><b>List Vehicle information</b>（<code>D_VehicleinformationList</code>）をクリックしてデータページのフォームを開きます。</li>
+    <li>Definition または Parameters タブで、<code>make</code>、<code>modelyear</code> の 2 つのパラメーターがあることを確かめます。</li>
+  </ol>
+  <p><b>関連する概念：名前の 2 つの書き方。</b>Directions は "List Vehicle information (D_VehicleinformationList)" と書いています：前がデータページの<b>表示名</b>（短い説明）で、かっこの中が<b>識別子</b>です。Constellation が各 Data type に自動で作る一覧のデータページはどれも <code>D_&lt;オブジェクト名&gt;List</code> という名前で、56 番で見た Assistance Request List も同じ種類です（<a href="56.Creating-a-Constellation-Portal.ja.html#t1-5">56 の 1.5</a>）。</p>
+
+  <h3 id="t1-3">1.3 ★ Tesla / 2017 で実行し、テストケースに変える</h3>
+  <p><b>操作手順</b>（ドキュメント <i>Creating unit test Cases for Rules</i> の前提：「まずルールを 1 回ユニットテストし、そのテストの実行をテストケースに変える」）</p>
+  <ol>
+    <li>D_VehicleinformationList のフォームで <b>Actions › Run</b> をクリックします。</li>
+    <li>実行のウィンドウでパラメーターを入れます：<code>make</code> = <code>Tesla</code>、<code>modelyear</code> = <code>2017</code>。実行します。</li>
+    <li>結果を見ます：<code>.pxResults</code> の下に 3 件の車種のレコードがあり、実行にかかった時間が表示されるはずです。</li>
+    <li>実行のウィンドウの <b>Convert to test</b>（テストに変える）をクリックし、新しいテストケースのフォームに入ります。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：実行のウィンドウと「テストに変える」ボタン（スクリーンショットで確かめる予定）</b>
+    コレクションの最初の「1 つのルールをユニットテストする」ドキュメントは取得できませんでした。プラットフォームの一般的な動きでは：ルールのフォームの Actions メニューに <b>Run</b> があり、開いた実行のウィンドウの上半分でパラメーターを入れて Run Again / Run をクリックし、下半分に結果の page が表示されます。ウィンドウの上に <b>Convert to test</b>（バージョンによっては Create test case）があります。59 番で取得したドキュメントによると、<b>データページにテストケースを作ると、システムが Expected run time のアサーションを 1 つ自動で生成し</b>、既定値は最初の実行に実際にかかった時間なので、1.4 でそれを 0.2 に変えます。インスタンスを正とします。
+  </div>
+  <p><b>関連する概念：テストケースは何を覚えているか。</b>テストケースに変えるとき、今回入れたパラメーター（Tesla、2017）がテストケースに保存されます。この後このテストを実行するたびに、同じ入力でデータページを呼び、結果をアサーションと比べます。これが <a href="59.DevOps-in-Pega-Platform.ja.html#t1-2">59 の 1.2</a> の「1 回のテストの実行を、くり返し使えるテストケースとして保存する」です。</p>
+
+  <h3 id="t1-4">1.4 ★ 2 つのアサーションを加え、GoGoRoadTesting に保存する</h3>
+  <p><b>操作手順：Expected run time</b>（ドキュメント <i>Configuring expected run-time assertions</i>）</p>
+  <ol>
+    <li>テストケースの <b>Definition</b> タブで、システムが自動で生成した Expected run time のアサーションを見つけます。なければ下の <b>Add expected result</b> をクリックし、<b>Assertion type</b> で <b>Expected run time</b> を選びます。</li>
+    <li><b>Value</b> に <code>0.2</code> を入れます（単位は秒）。</li>
+    <li>任意：<b>Fail the test Case when this validation fails</b> に印を入れると、時間を超えたらテスト全体が失敗します。受け入れが求めるのは「実行時間が 0.2 秒より短いとアサートする」ことなので、印を入れたほうが趣旨に合います。</li>
+  </ol>
+  <p><b>操作手順：Result count</b>（ドキュメント <i>Configuring result count assertions</i>）</p>
+  <ol>
+    <li>Definition タブの下で <b>Add expected result</b> をクリックし、Result count の種類を選びます。</li>
+    <li><b>of object</b> に <code>.pxResults</code> を入れます（ドキュメントの原文：データページならふつう .pxResults）。</li>
+    <li><b>Comparator</b> で <b>is greater than</b>（より大きい）を選び、<b>Value</b> に <code>0</code> を入れます。</li>
+  </ol>
+  <p><b>操作手順：保存</b></p>
+  <ol>
+    <li><b>Save</b> をクリックします。</li>
+    <li>Details / 保存のダイアログで：ラベル（label）に用途をはっきり書きます。たとえば <code>Tesla 2017 vehicle models</code>。<b>Ruleset</b> で <code>GoGoRoadTesting</code> を選びます。</li>
+    <li>保存します。<b>識別子はラベルから生成され、保存した後は変えられない</b>ので（<a href="59.DevOps-in-Pega-Platform.ja.html#t2-2">59 の 2.2</a>）、ラベルは一度で正しく書きます。</li>
+  </ol>
+  <p><b>関連する概念：なぜ別のテストのルールセットにするのか。</b>テストケースもルールなので、どこかのルールセットに保存しなければなりません。アプリケーションのメインラインの GoGoRoad ではなく、専用の <code>GoGoRoadTesting</code> に入れると、リリースのパッケージにテストのルールを含めずに済み、テストと業務のルールのバージョンがおたがいに干渉しません。練習のインスタンスにはこのルールセットがあらかじめ作られていて、保存のときにドロップダウンで見えるはずです。比較の向きにも注意してください：Expected run time のドキュメントは指定した秒数「以下」と書き、Result count は「0 より大きい」を使います。「0 に等しい」を選ばないでください。</p>
+
+  <h3 id="t1-5">1.5 Ford、Saturn でさらに 2 つ作る</h3>
+  <ol>
+    <li>D_VehicleinformationList に戻り、<b>Actions › Run</b>、パラメーター <code>make</code> = <code>Ford</code>、<code>modelyear</code> = <code>2017</code> で実行し、テストに変えます。</li>
+    <li>1.4 と同じく：Expected run time = 0.2、Result count .pxResults &gt; 0、ルールセット GoGoRoadTesting、Save。</li>
+    <li>さらに <code>Saturn</code> / <code>2017</code> でもう一度やります。</li>
+  </ol>
+  <p><b>関連する概念：テストの失敗も結果である。</b>場面は「一部のメーカーに車種がない」と言っています。Saturn 2017 を実行して <code>.pxResults</code> が 0 件なら、Result count のアサーションは<b>失敗</b>しますが、これはまさにテストが働いている証拠です：ユーザーが報告した問題を、くり返し再現できる赤信号に変えたのです。受け入れが求めるのは「テストがあり、アサーションが正しい」ことで、3 つすべてが通ることは求めていません。インスタンスを正とし、テストを通すためにアサーションを変えないでください。</p>
+
+  <h3 id="t1-6">1.6 ★ Application Quality の設定：GoGoRoad を含める</h3>
+  <p><b>操作手順</b></p>
+  <ol>
+    <li>Dev Studio の見出しの行の <b>Configure › Application › Quality › Settings</b>。</li>
+    <li>built-on のアプリケーションの一覧で <b>GoGoRoad</b> に印を入れます（"Include built-on applications" のような選択肢）。</li>
+    <li>保存します。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 2：Settings のページの姿（スクリーンショットで確かめる予定）</b>
+    コレクションにも docs の検索にも、このページのドキュメントはありませんでした。プラットフォームの一般的な動きでは、Application Quality の Settings のページには今のアプリケーションとその built-on のアプリケーションが並び、それぞれの前にチェックボックスがあって、印を入れたアプリケーションのルールだけが品質の指標とテストカバレッジに数えられます。練習のインスタンスでログインしたアプリケーションは、おそらく GoGoRoad の上に作られた 1 層（テスト用のアプリケーションなど）なので、built-on の GoGoRoad をはっきり印を入れて含める必要があります。インスタンスを正とします。
+  </div>
+  <p><b>関連する概念：集計の範囲がレポートの中身を決める。</b><a href="59.DevOps-in-Pega-Platform.ja.html#t3-2">59 の 3.2</a>：カバレッジのレポートが数えるのは「<b>今含まれるアプリケーション</b>の実行可能なルール」です。D_VehicleinformationList は GoGoRoad に属するので、GoGoRoad が集計の範囲に入っていなければ、いくらテストを実行しても、レポートではそれがカバーされたことが見えません。</p>
+
+  <h3 id="t1-7">1.7 ★ カバレッジのセッションを開き、3 つのテストを実行し、レポートを見る</h3>
+  <p><b>操作手順：セッションを開く</b>（ドキュメント <i>Generating an application-level test coverage report</i>）</p>
+  <ol>
+    <li>Dev Studio の見出しの行の <b>Configure › Application › Quality › Test Coverage</b>。</li>
+    <li><b>Application level</b> をクリックし、続いて <b>Start new session</b> をクリックします。</li>
+    <li>レポートのタイトル（たとえば <code>Vehicle information list coverage</code>）を入れ、OK をクリックします。</li>
+  </ol>
+  <p><b>操作手順：セッションの中でテストを実行する</b>（ドキュメント <i>Running a unit test Case</i>）</p>
+  <ol>
+    <li>セッションを動かしたまま、<b>Configure › Application › Quality › Automated Testing › Unit Testing</b> を開き、<b>Test Cases</b> に入ります。</li>
+    <li>作った 3 つのテストが一覧に出るようにします（ルールの名前 D_VehicleinformationList またはルールセット GoGoRoadTesting で絞りこむ）。</li>
+    <li>3 つのテストに印を入れ、<b>Run selected</b> をクリックします。各テストの結果（成功 / 失敗、どのアサーションが通らなかったか）を見ます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：Test Cases の一覧の絞りこみ方（スクリーンショットで確かめる予定）</b>
+    ドキュメントは「実行したいテストケースを選び、Run selected をクリックする」とだけ言っています。一般的な画面では、一覧の上に絞りこみの条件（アプリケーション、ルールセット、ルールの種類）があり、既定では今のアプリケーション自身のテストしか表示されないかもしれません。3 つのテストが一覧になければ、まず 1.6 で GoGoRoad を含めたことを確かめ、それから絞りこみを調整します。Directions の原文 "configure … Unit Test Cases to display the Unit tests you created" が指しているのはこの手順です。
+  </div>
+  <p><b>操作手順：セッションを止め、レポートを見る</b></p>
+  <ol>
+    <li>Test Coverage のページに戻り、<b>Stop coverage</b> をクリックし、続いて Yes をクリックします。</li>
+    <li><b>Coverage history</b> の区で <b>Show Report</b> をクリックし、どのルールがカバーされたかを見ます。アプリケーションレベルの結果は <b>Application Quality Dashboard</b> にも出てきます。</li>
+  </ol>
+  <p><b>関連する概念：セッションは「録音の時間」。</b>カバレッジのセッションが開いているあいだ、システムはそのあいだに実行されたルールを記録し、止めたときにはじめてレポートにまとめます。だから順番はかならず<b>セッションを開く → テストを実行 → セッションを止める</b>です。ドキュメントはさらに注意しています：あるユーザーがログアウトする前にセッションを止めると、そのユーザーのデータはレポートに数えられません。この問題ではあなた 1 人なので、テストを実行し終えてから止めれば大丈夫です。</p>
+
+  <h3 id="t1-8">1.8 トラブルシューティング</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">現象</th><th style="width:33%">考えられる原因</th><th>対処</th></tr>
+    <tr><td>Expected run time のアサーションがいつも失敗する</td><td>値に 200 を入れた（200 秒とみなされると失敗はしない）、または自動で生成された最初の実行の時間のまま</td><td><code>0.2</code> に変えます。本当に 0.2 秒を超えるなら、それは性能の問題で、テストはそのまま報告すれば大丈夫です。</td></tr>
+    <tr><td>Result count のアサーションが対象を見つけられない</td><td>of object を <code>.pxResults</code> と書いていない</td><td>1.4 にそって <code>.pxResults</code> を入れ、Comparator はより大きい、Value は 0 にします。</td></tr>
+    <tr><td>保存のときにルールセットのドロップダウンに GoGoRoadTesting がない</td><td>そのルールセットが今のアプリケーションのスタックにない、またはテストのルールセットとして印が付いていない</td><td>インスタンスを正とします。アプリケーションのルールのルールセットの一覧を確かめます。</td></tr>
+    <tr><td>Start new session をクリックできない</td><td>pzStartOrStopMasterAppRuleCoverage の権限がない</td><td><code>tester@gogoroad</code> を使っているか確かめます（<a href="59.DevOps-in-Pega-Platform.ja.html#t3-4">59 の 3.4</a>）。</td></tr>
+    <tr><td>レポートに D_VehicleinformationList がない</td><td>先に 1.6 をしていない。またはテストをセッションを開く前に実行した</td><td>先に設定、次にセッションを開く、それからテストを実行、最後に止める。</td></tr>
+    <tr><td>Saturn のテストが失敗する</td><td>このメーカーには 2017 年の車種のデータがない</td><td>これがまさに場面でユーザーが報告した問題で、テストはそのまま報告すれば大丈夫です。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.9 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 「200 ミリ秒以内に一覧を作る」は、Expected run time のアサーションに何と入れますか？</summary>
+    <div class="ans"><code>0.2</code> です。このアサーションの単位は<b>秒</b>です。</div></details>
+  <details class="quiz"><summary>Q2. Result count のアサーションの of object には何を入れますか？ なぜですか？</summary>
+    <div class="ans"><code>.pxResults</code> です。一覧型のデータページの結果はどれも .pxResults という page list に入るので、その件数を数えれば何個の車種を返したかがわかります。</div></details>
+  <details class="quiz"><summary>Q3. なぜ 3 つのテストを GoGoRoad ではなく GoGoRoadTesting に保存するのですか？</summary>
+    <div class="ans">受け入れの要件だからです。さらに、テストのルールを専用の<b>テストのルールセット</b> に置けば、リリースのパッケージに含めずに済み、バージョンも業務のルールとまざりません。</div></details>
+  <details class="quiz"><summary>Q4. なぜ先に GoGoRoad を Application Quality の設定に加えてから、カバレッジのセッションを開かなければならないのですか？</summary>
+    <div class="ans">カバレッジは<b>今含まれるアプリケーション</b>のルールしか数えないからです。D_VehicleinformationList は GoGoRoad に属し、含めなければレポートでそれがカバーされたことが見えません。</div></details>
+  <details class="quiz"><summary>Q5. カバレッジのセッション、テストの実行、セッションの停止の正しい順番は何ですか？</summary>
+    <div class="ans"><b>セッションを開く → 3 つのテストを実行 → セッションを止める → Show Report</b> です。セッションが開いているあいだだけ、実行されたルールが記録されます。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英語</th><th style="width:20%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>D_VehicleinformationList</td><td>車の情報の一覧のデータページ</td><td>パラメーターは make、modelyear。結果は .pxResults に入る。</td></tr>
+    <tr><td>Convert to test</td><td>テストに変える</td><td>1 回の実行をテストケースとして保存する（ボタンの名前は確かめる予定）。</td></tr>
+    <tr><td>Add expected result</td><td>期待する結果を加える</td><td>Definition タブの下で、アサーションを加える。</td></tr>
+    <tr><td>Expected run time</td><td>期待する実行時間のアサーション</td><td>単位は秒。データページのテストでは 1 つ自動で生成される。</td></tr>
+    <tr><td>Result count</td><td>結果の数のアサーション</td><td>of object = .pxResults、Comparator + Value。</td></tr>
+    <tr><td>.pxResults</td><td>—</td><td>一覧型のデータページが結果を入れる page list。</td></tr>
+    <tr><td>GoGoRoadTesting</td><td>テストのルールセット</td><td>この問題のテストケースの保存先。</td></tr>
+    <tr><td>Application Quality</td><td>アプリケーションの品質</td><td>Configure › Application › Quality の下の Settings / Test Coverage / Automated Testing / Dashboard。</td></tr>
+    <tr><td>Start new session / Stop coverage</td><td>カバレッジのセッションの開始 / 停止</td><td>Test Coverage のページの 2 つのボタン。</td></tr>
+    <tr><td>Run selected</td><td>選んだものを実行</td><td>テストケースをまとめて実行する。</td></tr>
+    <tr><td>Coverage history / Show Report</td><td>カバレッジの履歴 / レポートを表示</td><td>セッションを止めた後に結果を見る場所。</td></tr>
+  </table>
+  </div>
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>Expected run time vs Result count</h4><p>前者は<b>速いかどうか</b>（秒）、後者は<b>あるかどうか</b>（件数）を受け持つ。この問題では両方必要で、それぞれ場面の性能の要求と「一部のメーカーに車種がない」に対応する。</p></div>
+    <div class="card"><h4>Settings vs Test Coverage vs Automated Testing</h4><p>Settings：<b>どのアプリケーションを数えるか</b>。Test Coverage：<b>セッションの開始と停止、レポートを見る</b>。Automated Testing：<b>テストをまとめて実行</b>。3 つのページはどれも Configure › Application › Quality の下にある。</p></div>
+    <div class="card"><h4>テストの失敗 vs テストの設定ミス</h4><p>Saturn が 0 件を返してアサーションが失敗するのは<b>テストが働いた</b>ということ。0.2 を 200 と入れた、対象をまちがえたのは<b>テストの設定ミス</b>。前者はそのまま報告し、後者は直す。</p></div>
+    <div class="card"><h4>Tesla が 3 つを返す vs アサーション &gt; 0</h4><p>「3 つ」は Tesla のデータについての説明で、採点で求められるアサーションは「<b>0 より大きい</b>」。「3 に等しい」を加えてもよいが、「0 より大きい」の代わりにはできない。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ <code>tester@gogoroad</code> で Dev Studio で作業した。</li>
+    <li>☐ D_VehicleinformationList に 3 つのテストケースがある：Tesla / 2017、Ford / 2017、Saturn / 2017。</li>
+    <li>☐ どのテストにも Expected run time = <b>0.2</b> 秒のアサーションがある。</li>
+    <li>☐ どのテストにも Result count：<code>.pxResults</code> が <b>0 より大きい</b>のアサーションがある。</li>
+    <li>☐ 3 つのテストはどれも <b>GoGoRoadTesting</b> に保存されている。</li>
+    <li>☐ Application Quality Settings で <b>GoGoRoad</b> に印を入れた。</li>
+    <li>☐ アプリケーションレベルの Test Coverage のセッションを 1 回開き、セッションのあいだに 3 つのテストを実行し、止めた後に Show Report で結果を見た。</li>
+  </ul>
+  <div class="box">
+    <b>点を落としやすいところ</b>
+    0.2 を 200 と入れた、ルールセットをまちがえて保存した、Tesla の 1 つしか作っていない、テストを先に実行してからセッションを開いた、セッションを止め忘れてレポートがない、Settings で GoGoRoad に印を入れていない。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="59.DevOps-in-Pega-Platform.ja.html">59. Module "DevOps in Pega Platform"</a>。この問題の概念のすべての出どころ：1.4 のアサーション、2.2 のテストケースの作成、3.3 / 3.4 のカバレッジのレポートと権限。</li>
+    <li><b>ルートの次の項目</b>：<a href="61.Debugging-application-errors.ja.html">61. Module "Debugging application errors"</a>、続いて <a href="62.Troubleshooting-a-Pega-Platform-application.ja.html">62. Challenge "Troubleshooting a Pega Platform application"</a>。テストは「どこがまちがっているか」を教え、Tracer は「なぜまちがっているか」を教えます。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="48.Accessing-sourced-data-in-a-Case.ja.html#t2-3">48 の 2.3</a>（データページのパラメーター）、
+      <a href="13.Application-user-interface-design.ja.html#t5-3">13 の 5.3</a>（連動するドロップダウン：Make が Model を決める）、
+      <a href="57.Application-development-management.ja.html#t3-3">57 の 3.3</a>（CI のベストプラクティス：テストが失敗したらパイプラインを止める）、
+      <a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html#t1-1">50 の 1.1</a>（ブランチでの開発。マージの前にテストを実行する場面）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて言ってみましょう：<b>Data Page › Run（Tesla / 2017）› テストに変える › Expected run time 0.2 + .pxResults &gt; 0 › GoGoRoadTesting に保存。Ford、Saturn でそれぞれもう一度 → Quality › Settings で GoGoRoad に印 → Test Coverage › Application level › Start new session → Automated Testing › Unit Testing › 3 つを選んで Run selected → Stop coverage › Show Report</b>。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Testing Pega Platform applications」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

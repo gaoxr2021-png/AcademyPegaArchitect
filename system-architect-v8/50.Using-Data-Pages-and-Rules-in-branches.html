@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Data Pages and Rules in branches</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Data Pages and Rules in branches</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="50.Using-Data-Pages-and-Rules-in-branches.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Create a Branch</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 为什么要开分支</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 打开 Branch development，选中 CustomerRecord</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 在 Dev Studio 里确认分支</a></li>
+    <li class="lvl2"><a href="#t1-q">1.4 自测</a></li>
+    <li><a href="#t2">2. Create and edit a Rule</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 ★ 读懂验收：五条是四个动作</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 Create 表单：名字、分支、类、Ruleset</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 ★ Definition 里的两行 Set</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 标成 relevant record</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li><a href="#t3">3. Use Data Pages</a></li>
+    <li class="lvl2"><a href="#t3-1">3.1 ★ 为什么非改成 Copy 不可</a></li>
+    <li class="lvl2"><a href="#t3-2">3.2 CustomerID 属性的 Data access</a></li>
+    <li class="lvl2"><a href="#t3-3">3.3 改已有 Rule：怎么让改动进分支</a></li>
+    <li class="lvl2"><a href="#t3-q">3.4 自测</a></li>
+    <li><a href="#t4">4. Add a Run Data Transform Step</a></li>
+    <li class="lvl2"><a href="#t4-1">4.1 ★ 读懂 LSA 的流程图</a></li>
+    <li class="lvl2"><a href="#t4-2">4.2 在 Collect enrollment information 之后加 Step</a></li>
+    <li class="lvl2"><a href="#t4-q">4.3 自测</a></li>
+    <li><a href="#t5">5. Adding a Save Data Page Step</a></li>
+    <li class="lvl2"><a href="#t5-1">5.1 ★ 隐式指定：Use associated property</a></li>
+    <li class="lvl2"><a href="#t5-2">5.2 加 Save data page 形状</a></li>
+    <li class="lvl2"><a href="#t5-3">5.3 按图补完流程并保存</a></li>
+    <li class="lvl2"><a href="#t5-q">5.4 自测</a></li>
+    <li><a href="#t6">6. Merge a Branch</a></li>
+    <li class="lvl2"><a href="#t6-1">6.1 ★ 合并到底做了什么</a></li>
+    <li class="lvl2"><a href="#t6-2">6.2 合并 CustomerRecord</a></li>
+    <li class="lvl2"><a href="#t6-3">6.3 关掉分支开发、预览、排错</a></li>
+    <li class="lvl2"><a href="#t6-q">6.4 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">7. 术语表与易混点</a></li>
+    <li><a href="#checklist">8. 完成后自查清单</a></li>
+    <li><a href="#next">9. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Using Data Pages and Rules in branches</h1>
+  <div class="cn">在分支里使用 Data Page 与 Rule —— Challenge 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">6 Tasks</span>
+    <span class="tag">约 1 小时 20 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">App Studio + Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 System Architect v8 路线的第 50 项，也是数据这一段的收官题。它把 <a href="48.Accessing-sourced-data-in-a-Case.html">48</a>（读外部数据）、<a href="49.Saving-data-to-a-system-of-record.html">49</a>（写回外部数据）、<a href="47.Using-Data-Transforms.html">47</a>（Data Transform）三页的概念串成一条真实的业务流程：客户被拒之后当场入会，入会信息写回 Customer 记录。另外它第一次要求你<b>在分支（Branch）里开发</b>，做完再<b>合并（Merge）</b>回主 Ruleset，这部分是 <a href="27.Creating-a-Rule.html#t2-1">27 的 Topic 2</a> 讲 Ruleset 时埋下的线。六个 Task、四个文档合集，是到目前为止最长的一道题。</p>
+
+  <div class="box tip">
+    <b>本页的阅读方式</b>
+    每个操作小节的"涉及的概念"都把做这一步必须懂的那一个概念讲透，不点链接也能做完。带 ★ 的是判分和理解上最关键的：<b>1.1 / 1.2（分支是什么；开关在顶部工具栏、对话框三块各管什么，已按实例截图核实）</b>、<b>2.1 / 2.3（五条验收是四个动作；两行 Set 写的是 CustomerID 这个 page 下面的属性）</b>、<b>3.1（CustomerID 为什么必须改成 Copy，否则 Save Data Page 保存的不是你改过的数据）</b>、<b>4.1（LSA 的流程图有分叉，所以 Step 要在 Process Modeler 里加）</b>、<b>5.1（隐式指定 Data Page：勾 Use associated property 填 CustomerID）</b>、<b>6.1（合并是把分支 Ruleset 里的 Rule 搬进 GoGoRoad Ruleset）</b>。先读完概览区的两张表再动手：它们把六个 Task 压成三件事。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>原来的 GoGoRoad 流程里，没入会的客户申请救援，经理在 Validation 那一步点 Reject，Case 进入 <b>Approval Rejection</b> 备选 Stage（<a href="05.Building-a-Case-Life-Cycle.html#t1-7">05 的 1.7</a>），发一封拒绝邮件就结束了。干系人觉得这样白白丢客户：<b>被拒的时候应该给一个当场入会的机会</b>。LSA 给了一张 <b>Approval rejection</b> Process 的流程图，大意如下：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 进入 Approval rejection</div><div class="who">经理 Reject 之后</div><ul><li>询问客户是否愿意入会</li><li>一个 Decision 分叉</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② 愿意：Collect enrollment information</div><div class="who">实例预置的人工 Step</div><ul><li>收集客户选定的 Coverage level</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">③ Run Data Transform</div><div class="who">Task 2 建、Task 4 挂</div><ul><li><b>UpdateCustomerEnrollment</b></li><li>Enrollment = true，Coverage level = 选定值</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">④ Save data page</div><div class="who">Task 3 铺路、Task 5 挂</div><ul><li>Use associated property：<b>CustomerID</b></li><li>写回 Customer 记录</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">⑤ Change Stage → Service</div><div class="who">回到主线</div><ul><li>已经是会员了，照常派服务商</li></ul></div>
+  </div>
+  <div class="flow" style="margin-top:6px">
+    <div class="st alt"><div class="name">② 不愿意：Send rejection email</div><div class="who">原有路径</div><ul><li>发拒绝邮件</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">③ Resolve the case</div><div class="who">结案</div><ul><li>和改造前一样</li></ul></div>
+  </div>
+  <div class="legend"><span style="--c:#1c7ed6">分叉前</span><span style="--c:#2b8a3e">本题要加 / 要接的 Step</span><span style="--c:#c2255c">不入会分支</span><span style="--c:#495057">结束 / 回主线</span></div>
+  <p>LSA 还要求：改动量大，<b>必须在开发分支 CustomerRecord 上做</b>，审过之后再合并进 GoGoRoad 应用的主 Ruleset。所以整道题的外壳是"开分支 → 在分支里改 → 合并分支"，里面装的是"读 → 改 → 写"。</p>
+
+  <div class="box extra">
+    <b>补充一：LSA 流程图（原页面是一张图，待截图核实）</b>
+    Academy 原页面的 LSA 流程图是图片，正文只用一句话描述："不入会就发拒绝邮件并结案；入会就收集客户信息、保存 Data Page、然后转到 Service Stage"。上面两条流程条是按这句话画的，Run Data Transform 放在 Collect enrollment information 和 Save data page 之间是 Task 4 / Task 5 的验收原文给的顺序。Decision 的具体问法（是一个 Boolean 字段，还是一个 Flow Action 里的两个按钮）、"不入会"那一支有没有预置好，以你实例里 ApprovalRejection_Flow 的现状为准。做题时建议先把流程图截一张发我。
+  </div>
+
+  <h3>六个 Task → 其实是三件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">三件事</th><th style="width:10%">Task</th><th style="width:32%">做什么</th><th>背后的模块概念</th></tr>
+    <tr><td rowspan="2"><b>A. 开关分支</b></td><td>1</td><td>App Studio 打开 Branch development，建分支 <code>CustomerRecord</code></td><td><a href="27.Creating-a-Rule.html#t2-1">27 的 2.1</a> Ruleset 是 Rule 的容器；分支就是一个临时的、私有的 Ruleset。</td></tr>
+    <tr><td>6</td><td>把 CustomerRecord 合并进 <code>GoGoRoad</code> Ruleset，关掉 Branch development</td><td><a href="27.Creating-a-Rule.html#t2-2">27 的 2.2</a> Ruleset 版本号；合并时要选目标版本。</td></tr>
+    <tr><td rowspan="2"><b>B. 准备数据</b></td><td>2</td><td>Dev Studio 建 Data Transform <code>UpdateCustomerEnrollment</code>（存进分支），两行 Set，标 relevant</td><td><a href="47.Using-Data-Transforms.html#t1-6">47 的 1.6</a> Set 行四格；<a href="27.Creating-a-Rule.html#t3-2">27 的 3.2</a> New Record 表单；<a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-3">28 的 1.3</a> 手动标 relevant。</td></tr>
+    <tr><td>3</td><td>把属性 <code>CustomerID</code> 改成 <b>Copy data from a Data Page</b>：<code>D_CustomerSavable</code></td><td><a href="48.Accessing-sourced-data-in-a-Case.html#t4-3">48 的 4.3</a> Copy；<a href="49.Saving-data-to-a-system-of-record.html#t1-4">49 的 1.4</a> savable 配自动填充属性必须 Copy。</td></tr>
+    <tr><td rowspan="2"><b>C. 挂进流程</b></td><td>4</td><td>ApprovalRejection_Flow 里 Collect enrollment information 之后加 <b>Run Data Transform</b></td><td><a href="47.Using-Data-Transforms.html#t1-5">47 的 1.5</a> Run Data Transform Step；<a href="45.Application-data-manipulation.html#t1-3">45 的 1.3</a>。</td></tr>
+    <tr><td>5</td><td>其后加 <b>Save data page</b>（隐式：CustomerID），按图接完流程</td><td><a href="49.Saving-data-to-a-system-of-record.html#t2-1">49 的 2.1</a> Step 管"什么时候写"；<a href="49.Saving-data-to-a-system-of-record.html#t2-3">2.3</a> 显式 vs 隐式。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">B 的两个 Task 可以对调顺序，C 必须在 B 之后（下拉里要能选到 UpdateCustomerEnrollment，Save 要能认出 CustomerID 是 savable 的来源）。A 的两个 Task 一头一尾，中间所有 Rule 改动都要落在分支里。</p>
+
+  <h3>哪一步在哪个 Studio</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">要做的事</th><th style="width:32%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>建分支 CustomerRecord</td><td><b>App Studio</b> 顶部工具栏右侧的分支图标（Toggle Branch development，DEVELOPMENT 标记左边）</td><td>验收原文要求 "In App Studio"。这个开关同时决定 App Studio 之后的改动存到哪。</td></tr>
+    <tr><td>2</td><td>建 UpdateCustomerEnrollment</td><td><b>Dev Studio</b> 顶部 <b>Create › Data Model › Data Transform</b></td><td>App Studio 只能在 Run Data Transform Step 里 Define new，而那样建不能指定 Apply to 类和开发分支（<a href="47.Using-Data-Transforms.html#t1-2">47 的 1.2</a> 讲过四格窗口的局限）。验收原文要求在 Dev Studio 建。</td></tr>
+    <tr><td>3</td><td>改 CustomerID 属性</td><td><b>Dev Studio</b> App Explorer → Assistance Request → Data Model › Property → <b>CustomerID</b> → 先点 <b>Convert to advance configuration</b> → General 标签 → Data access</td><td>App Studio 的 Data reference 字段不暴露 Refer / Copy 这个选项（<a href="48.Accessing-sourced-data-in-a-Case.html#t4-1">48 的 4.1</a> 补充框）。</td></tr>
+    <tr><td>4</td><td>加 Run Data Transform</td><td><b>App Studio</b> Assistance Request → Life cycle → Approval Rejection 里的 Process → <b>Configure process</b>（Process Modeler）</td><td>这个 Process 有 Decision 分叉，属于"含高级形状"的 Process，文档说要进 Configure process 加形状并连线。</td></tr>
+    <tr><td>5</td><td>加 Save data page</td><td><b>Dev Studio</b>：App Studio 画布右上角 <b>Open process in Dev Studio</b>，或 Dev Studio 左侧 Case Types → Assistance Request → Approval rejection → Configure process</td><td>App Studio 画布的 Automations 菜单里<b>没有</b> Save data page（2026-09-29 实例截图）；文档写的入口本来就是 Dev Studio。</td></tr>
+    <tr><td>6</td><td>合并分支</td><td><b>Dev Studio</b> 应用名 → <b>Definition</b>（Application Definition）或 App Explorer 的 <b>Branches</b> 标签</td><td>合并是 Ruleset 层面的操作，App Studio 没有入口。</td></tr>
+    <tr><td>6</td><td>关 Branch development</td><td><b>App Studio</b> 顶部工具栏同一个分支图标</td><td>分支内容已并入主线；开关还开着的话，之后在 App Studio 的保存仍会进 CustomerRecord 分支而不是主线。</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动自己的实例，初始化最多等 5 分钟。实例里<b>预置</b>了：Assistance Request 上的 <b>CustomerID</b> 字段（<a href="12.Designing-the-Data-Model.html#t1-6">12 的 1.6</a> 建过的那个 Data reference，指向 Customer 对象）、Customer 对象的 <b>Enrollment</b>（Boolean）和 <b>Coverage level</b>（Picklist：Gold / Standard）字段（<a href="12.Designing-the-Data-Model.html#t1-2">12 的表一</a>）、savable 的 Data Page <b>D_CustomerSavable</b>（save plan 已配好）、Approval Rejection 里的 <b>ApprovalRejection_Flow</b> 及其 <b>Collect enrollment information</b> Step。你要新建的只有分支和 UpdateCustomerEnrollment。六个 Task 做到一半出错时，最干净的办法是重开实例从 Task 1 重来，因为分支里的半成品不好清理。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>创建开发分支，把功能开发隔离开，避免和队友的改动冲突。</li>
+    <li>把一个属性配置成从 Data Page 复制数据。</li>
+    <li>更新一个 Data Transform。</li>
+    <li>把分支合并进应用。</li>
+    <li>把一个 Rule 标成 relevant record。</li>
+    <li>创建并编辑一个 Rule。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">本页章节</th><th>原页面 / 官方文档</th><th style="width:10%">时长</th></tr>
+    <tr><td>0. 概览、验收标准</td><td><a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">Challenge: Using Data Pages and Rules in branches (v2)</a>（Scenario、登录表、六个 Task 的 Acceptance criteria / Directions）</td><td>1 h 20 min</td></tr>
+    <tr><td>全部 Task 的依据</td><td>Journey map 给了四个合集：<a href="https://docs.pega.com/category/developing-applications-in-branches" target="_blank">22. Developing applications in Branches</a>（9 篇）、<a href="https://docs.pega.com/category/creating-and-editing-rules" target="_blank">7. Creating and editing rules</a>（8 篇）、<a href="https://docs.pega.com/category/creating-data-pages" target="_blank">14. Creating Data Pages</a>（16 篇）、<a href="https://docs.pega.com/category/using-data-transforms" target="_blank">13. Using Data Transforms</a>（47 号抓过）。抓了其中 9 篇</td><td>—</td></tr>
+    <tr><td>1.2 建分支</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/setting-branch-development-preferences.html" target="_blank">Setting Branch development preferences</a>：Toggle Branch development 图标 → 打开开关 → Create a new Branch；<b>Workspaces 默认替代它，要先关 Workspaces</b></td><td>—</td></tr>
+    <tr><td>1.3 / 6.2 Application Definition</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/adding-development-branches.html" target="_blank">Adding development Branches to your application</a>：Dev Studio → 应用名 → Definition → Development Branches 区；分支名以字母开头；Branch Ruleset 自动创建</td><td>—</td></tr>
+    <tr><td>2.2 Create 表单</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-rules.html" target="_blank">Creating Rules</a>：Create › Data Model › Data Transform；Label / Identifier；Context 区的 <b>Development Branch</b> 列表；Apply to；Add to Ruleset</td><td>—</td></tr>
+    <tr><td>2.2 Data Transform 的键</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-data-transform.html" target="_blank">Creating a Data Transform</a>：两个键 Apply to + Name（Java 标识符）；pyDefault 只是惯用名</td><td>—</td></tr>
+    <tr><td>2.3 Set 行</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/data-transform-set-action.html" target="_blank">Data Transform form - Set action</a>（47 号抓过）</td><td>—</td></tr>
+    <tr><td>2.4 relevant record</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/marking-record-relevant.html" target="_blank">Marking a record as relevant</a>：Rule 表单头部 Actions › Mark as relevant record → Submit</td><td>—</td></tr>
+    <tr><td>3.2 属性的 Data access</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/passing-parameters-data-pages-autogenerated-properties.html" target="_blank">Passing parameters to Data Pages from autopopulated properties</a>：属性 General 标签 → Data access 区 → Refer / Copy → Data Page → Parameters</td><td>—</td></tr>
+    <tr><td>4.2 Run Data Transform</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/adding-data-transform-case-life-cycle.html" target="_blank">Populating Case data with a Data Transform</a>（47 号抓过）：含 Decision 的 Process 要走 Configure Process</td><td>—</td></tr>
+    <tr><td>5.2 Save data page</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/adding-save-data-page-setup.html" target="_blank">Adding a Save Data Page step</a>：Configure process → Add a flow shape › Automations › Save data page；Data Page Name；Use associated property → Autopopulate Property Name</td><td>—</td></tr>
+    <tr><td>6.2 合并</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/merging-branches-target-rulesets.html" target="_blank">Merging Branches into target Rulesets</a>：App Explorer › Branches 标签 → 右键 Merge → Target Ruleset 版本 → Merge</td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:5%">Task</th><th style="width:20%">对象</th><th>验收条（英文名称原样保留）</th></tr>
+    <tr><td>1</td><td>分支 <code>CustomerRecord</code></td><td>In App Studio, a branch is created for the GoGoRoad application, used for the updates to the <code>Approval rejection</code> Process.</td></tr>
+    <tr><td>2</td><td>Data Transform <code>UpdateCustomerEnrollment</code></td><td>① Assistance Request Case Type 上有这个 Data Transform；② 开发期间改动存在 <code>CustomerRecord</code> 分支；③ 把 CustomerID 的 <b>Enrollment</b> 设为 <code>true</code>；④ 把 CustomerID 的 <b>Coverage Level</b> 设为入会时选定的等级；⑤ 标为 <b>relevant record</b>。</td></tr>
+    <tr><td>3</td><td>属性 <code>CustomerID</code></td><td>In the Assistance Request Data Model, CustomerID is configured to <b>copy data from</b> the <code>D_CustomerSavable</code> Data Page.</td></tr>
+    <tr><td>4</td><td><code>ApprovalRejection_Flow</code></td><td>A <b>Run Data Transform</b> automation Step <b>after</b> the <code>Collect enrollment information</code> Step, updating the Customer's enrollment status and elected coverage level.</td></tr>
+    <tr><td>5</td><td><code>ApprovalRejection_Flow</code></td><td>A <b>Save Data Page</b> automation Step <b>after</b> the Run data transform Step, saving to the Data Page <b>associated with the CustomerID Property name</b>；流程按 LSA 的图更新。</td></tr>
+    <tr><td>6</td><td>GoGoRoad 应用</td><td>CustomerRecord 分支<b>合并进 GoGoRoad Ruleset</b>；App Studio 里 <b>Branch development preferences 关闭</b>。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">两个名字要分清：<code>Approval rejection</code> 是 Process 在 Case Designer 里的显示名，<code>ApprovalRejection_Flow</code> 是它在 Dev Studio 里的 Flow Rule 名（去空格加 _Flow 后缀，同 <a href="27.Creating-a-Rule.html#t3-1">27 的 3.1</a> "App Studio 每一步背后生成什么"）。是同一个东西。</p>
+
+  <h3>验收表里的名字：各指谁</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">写法</th><th>指的是谁</th><th style="width:22%">本题怎么用</th></tr>
+    <tr><td><code>CustomerID</code>（显示名 Customer ID）</td><td>Assistance Request 上的一个 <b>page 属性</b>，class 是 Customer 对象。App Studio 叫它 Data reference 字段，Dev Studio 叫它<b>自动填充属性</b>（autopopulated property），因为它的内容由一个 Data Page 填。</td><td>Task 3 改它的 Data access；Task 5 作为 associated property。</td></tr>
+    <tr><td><code>.CustomerID.Enrollment</code></td><td>点开头 = 当前 Case（<a href="47.Using-Data-Transforms.html#t1-2">47 的 1.2</a>）；中间 CustomerID 是那个 page；最后 Enrollment 是 Customer 对象上的 Boolean 字段。验收写成 "the CustomerID's Enrollment status"，所有格 's 就是这一层点号。</td><td>Task 2 第一行 Set 的 Target。</td></tr>
+    <tr><td><code>.CustomerID.CoverageLevel</code></td><td>同上，Customer 对象的 Coverage level（Picklist），属性标识去空格。</td><td>Task 2 第二行 Set 的 Target。</td></tr>
+    <tr><td>"the coverage level that was elected during the enrollment process"</td><td>Collect enrollment information 表单里的 Picklist 字段 <b>Coverage level elected</b>，属性标识 <code>.CoverageLevelElected</code>。它是 Assistance Request 自己的字段，不在 CustomerID 下面（2026-09-29 按实例截图核实）。</td><td>Task 2 第二行 Set 的 Source（见 2.3 黄框）。</td></tr>
+    <tr><td><code>D_CustomerSavable</code></td><td>Customer 对象的 <b>savable</b> Data Page（<a href="49.Saving-data-to-a-system-of-record.html#t1-1">49 的 1.1</a>），D_ 前缀是 Data Page 的命名惯例，Savable 后缀说明它配了 save plan。</td><td>Task 3 CustomerID 从它复制；Task 5 通过 CustomerID 间接用它保存。</td></tr>
+    <tr><td><code>CustomerRecord</code> / <code>GoGoRoad</code></td><td>前者是分支名，后者是应用的主 Ruleset。分支建好后系统自动生成一个分支 Ruleset，名字形如 <code>GoGoRoad_Branch_CustomerRecord</code>。</td><td>Task 2 / 3 存进前者；Task 6 合并进后者。</td></tr>
+  </table>
+  </div>
+
+  <h3>做完之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">应用 GoGoRoad · Ruleset GoGoRoad（Task 6 合并后，下面三样都在这里）</div>
+      <div class="d">开发期间先存在分支 Ruleset GoGoRoad_Branch_CustomerRecord 里</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Data Transform <b>UpdateCustomerEnrollment</b>（Apply to：Assistance Request · relevant record）</div>
+      <div class="d">Set .CustomerID.Enrollment equal to true　｜　Set .CustomerID.CoverageLevel equal to .CoverageLevelElected</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">属性 <b>CustomerID</b>（Assistance Request）· Data access = <b>Copy data from a Data Page</b> · D_CustomerSavable</div>
+      <div class="d">参数：pyGUID = .CustomerID.pyGUID（客户记录的全局唯一键）· 存在 GoGoRoad [Branch: CustomerRecord]，Save 后 Check in</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Stage Approval Rejection · Process Approval rejection（ApprovalRejection_Flow）</div>
+      <div class="d">Decision → 入会：Collect enrollment information → <b>Run Data Transform</b>（UpdateCustomerEnrollment）→ <b>Save data page</b>（Use associated property：CustomerID）→ Change Stage：Service　｜　不入会：Send rejection email → Resolve</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 27 / 28 / 47 / 48 / 49 模块的衔接</b>
+    Task 1 / 6 对应 <a href="27.Creating-a-Rule.html#t2-1">27 的 2.1 到 2.3</a>（Ruleset、版本号、Ruleset stack：分支 Ruleset 在 stack 里排在主 Ruleset 上面，所以你的改动会覆盖主线同名 Rule）。Task 2 对应 <a href="27.Creating-a-Rule.html#t3-2">27 的 3.2 / 3.3</a>（New Record 表单、instance key）、<a href="47.Using-Data-Transforms.html#t1-6">47 的 1.6</a>（Set 行）和 <a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-3">28 的 1.3</a>（Dev Studio 建的 Rule 要手动标 relevant）。Task 3 对应 <a href="48.Accessing-sourced-data-in-a-Case.html#t4-1">48 的 4.1 / 4.3</a> 和 <a href="49.Saving-data-to-a-system-of-record.html#t1-4">49 的 1.4</a>。Task 4 对应 <a href="47.Using-Data-Transforms.html#t1-5">47 的 1.5</a>。Task 5 对应 <a href="49.Saving-data-to-a-system-of-record.html#t2-1">49 的 2.1 / 2.3</a>。流程里的 Decision + Change Stage 结构和 <a href="36.Using-Conditions-and-optional-Actions.html#t2-4">36 的 2.4</a> 是同一套。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    操作步骤以上表列出的 11 篇官方文档为依据（其中 2 篇是 47 号抓过的）。紫色"补充"框是文档没写、按 Pega Platform '25 标准行为推断的部分，原有六处，<b>都涉及面板项或实例现状</b>。<b>补充二</b>（1.2 Workspaces 开关在哪）和 <b>补充三</b>（2.3"选定等级"那个 Case 字段叫什么）已于 2026-09-29 按实例截图核实并改为正文和黄框：开关在顶部工具栏，练习实例里 Workspaces 不挡路；选定等级是 Case 字段 Coverage level elected。其余四处仍待截图核实（补充七已于同日按截图核实并删除）：<b>补充一</b>（概览）LSA 流程图的原样；<b>补充四</b>（3.3）改已有属性时怎样把改动存进分支（Save as 到分支）；<b>补充五</b>（5.3）Process Modeler 里 Decision 和 Change Stage 形状怎么接；<b>补充六</b>（6.2）Application Definition 里 Merge 按钮的位置。3.2 的"简化表单要先转换"和转换后的完整表单（参数是 pyGUID）、3.3 的"放进分支后要 Check in"已按 2026-09-29 截图写进黄框。另：抓到的 Adding a Save Data Page step 文档写明 Save data page 的入口是 <b>Dev Studio</b> 的 <b>Configure process › Add a flow shape › Automations</b>（2026-09-29 实例截图证实 App Studio 画布里没有这个形状，5.2 已加黄框更正），49 页 2.1 那个"从 + Step › More › Automations 进去"的紫色框已加黄色补正框；48 页 4.1 紫色框里"Data reference 字段默认是 Refer"的推断和本题 Task 3 的要求一致，已在原框补记一句。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Create a Branch <span class="en">建开发分支</span></h2>
+  <div class="meta">对应 Task 1 · 原页面小节：Acceptance criteria / Directions · 涉及模块：27（Topic 2） · 文档合集 22
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>Directions 只有一句"在 App Studio 建一个叫 CustomerRecord 的开发分支"。本节先讲分支到底是什么、为什么 LSA 要求这么做，再给操作；'25 有一个默认开着的 Workspaces 会把分支开关藏起来，这是本 Task 唯一的坑。</p>
+
+  <h3 id="t1-1">1.1 ★ 为什么要开分支</h3>
+  <p><a href="27.Creating-a-Rule.html#t2-1">27 的 2.1</a> 讲过：Rule 存在 <b>Ruleset</b> 里，Ruleset 像一张专辑。一个应用所有人都往同一个 GoGoRoad Ruleset 里存 Rule 时，问题很明显：你改了一半的 ApprovalRejection_Flow，别人一跑 Case 就撞上你的半成品；两个人同时改同一条 Rule，后保存的人覆盖前一个人。</p>
+  <p><b>分支（Branch）</b>就是给一项功能开一张<b>临时的私有专辑</b>。官方文档的说法是：团队成员可以同时开发多个功能，不会因为改同一批 Rule 而互相冲突。</p>
+  <div class="flow">
+    <div class="st"><div class="name">建分支 CustomerRecord</div><div class="who">Task 1</div><ul><li>系统自动建一个分支 Ruleset</li><li>形如 GoGoRoad_Branch_CustomerRecord</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">在分支里建 / 改 Rule</div><div class="who">Task 2 到 5</div><ul><li>新 Rule 直接存进分支</li><li>改旧 Rule 就在分支里放一份副本</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">评审（可选）</div><div class="who">Branch review</div><ul><li>LSA 看过再放行</li><li>本题不要求</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">合并进 GoGoRoad</div><div class="who">Task 6</div><ul><li>分支 Ruleset 的 Rule 搬进主 Ruleset</li><li>之后所有人都看得到</li></ul></div>
+  </div>
+  <div class="box tip">
+    <b>日语版图解</b>
+    Academy 原页面 Task 1 的 Journey map（建分支 → 评审 → 合并 → 移除，四段九步）已画成日语版，并按 9 篇官方文档逐步写了日语说明、日英中术语对照：<a href="figures/50-branch-journey-ja.html">figures/50-branch-journey-ja.html</a>（单独的 SVG 可直接贴进 PowerPoint / Teams：<a href="figures/50-branch-journey-ja.svg">50-branch-journey-ja.svg</a>）。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>分支 Ruleset 在 stack 顶上。</b><a href="27.Creating-a-Rule.html#t2-3">27 的 2.3</a> 的 Ruleset stack：运行时从上往下找 Rule，找到就用。分支 Ruleset 排在 GoGoRoad 之上，所以你在分支里放的 ApprovalRejection_Flow 副本会盖过主线那一份，<b>但只对把这个分支加进应用、并且在分支里工作的人生效</b>。</li>
+    <li><b>分支属于应用。</b>文档 Adding development Branches 说分支加在 Application Definition 的 <b>Development Branches</b> 区里，只能包含当前应用的 Ruleset。验收写 "a branch is created for the GoGoRoad application" 就是这个意思。</li>
+    <li><b>分支名的规则。</b>以字母开头；名字要能看出用途，队友才知道往哪个分支存。<code>CustomerRecord</code> 就是"改 Customer 记录那项功能"。大小写照抄，判分按名字认。</li>
+    <li><b>'25 推荐 Workspaces，但本题考分支。</b>文档写：作为最佳实践，用 Workspaces 做私有编辑；默认情况下 Workspaces 替代 Branch development preferences。两者都是"隔离改动"，Workspaces 更新、更自动。Academy 这道题考的是传统分支，所以要先把 Workspaces 关掉（1.2）。</li>
+  </ul>
+
+  <h3 id="t1-2">1.2 ★ 打开 Branch development，选中 CustomerRecord</h3>
+  <h4>操作步骤（官方文档 Setting Branch development preferences；界面按 2026-09-29 实例截图核实）</h4>
+  <ol>
+    <li>在 Challenge 页面点 <span class="kbd">Log In</span>，用 <code>author@gogoroad</code> / <code>pega123!</code> 登录，进入 App Studio。</li>
+    <li>点 App Studio <b>顶部工具栏右侧</b>的<b>分支形图标</b>（在右上角 <b>DEVELOPMENT</b> 标记的左边；开关打开后图标右上角会有一个绿点）。</li>
+    <li>弹出 <b>Branch development preferences</b> 对话框，从上到下三块：
+      <ul>
+        <li><b>开关</b>：打开后右侧显示 <b>Branch development is on</b>，下一行 "You can change the branch you are working below."</li>
+        <li><b>Application</b>：显示 <b>GoGoRoad</b>，旁边一个 <b>Change</b> 链接。不用动。下面的灰字说它决定"资产可以保存到哪个范围"，也就是文档里说的 Application Layer。</li>
+        <li><b>Branch</b>：一个下拉框。第一次做时在这里新建分支（文档叫 Create a new Branch），名字填 <code>CustomerRecord</code>；建好后下拉里直接选 <b>CustomerRecord</b>。</li>
+      </ul>
+    </li>
+    <li>下拉下方有一行灰字 "Changes you make will be moved to this branch, even if they already reside in another branch"，再下面是 <b>Open application in dev studio</b> 链接（Task 2 / 3 可以从这里进 Dev Studio）。</li>
+    <li>右下角点 <span class="kbd">Submit</span>。</li>
+  </ol>
+  <div class="box">
+    <b>实际界面与官方文档的不同（2026-09-29 按实例截图核实，Pega Infinity '25.1.3）</b>
+    <ul style="margin:6px 0 0">
+      <li><b>图标位置</b>：文档写 "In the navigation pane of App Studio"，实例里它在<b>顶部工具栏右侧</b>，不在左侧导航栏（左侧是 Overview、Case Types、Data、Channels、Explore Data、Library、Users、AI Designer、Settings）。</li>
+      <li><b>Workspaces 没有挡路</b>：文档说 '25 默认用 Workspaces 替代分支偏好、要先关 Workspaces；练习实例里直接就能打开这个对话框，不用做这一步。原先这里的"补充二：Workspaces 开关在哪"已删除。</li>
+      <li><b>2026-10-07 补记：为什么没挡路</b>：<a href="23.Team-application-development.html#t2-2">23 号</a>补抓的官方文档 Developing applications in Workspaces 原话是 Workspaces <b>默认关闭</b>，要先打开 EnableWorkspace 功能开关才启用。另一篇 Setting Branch development preferences 说的"默认用 Workspaces 替代"，指的是开了 Workspaces 之后的情形。练习实例没开，所以分支开关直接可用。</li>
+      <li><b>Application Layer</b>：文档说"从列表里选一个 Application Layer"，实例里是一行只读的 <b>GoGoRoad</b> 加 <b>Change</b> 链接，不是下拉。</li>
+    </ul>
+    如果你的实例里顶部工具栏没有这个分支图标，才按文档的说法去找 Workspaces 并把它关掉。另外文档提醒：分支总数超过 10 个会弹清理警告，练习实例不会碰到。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>这个开关的作用不止"建分支"。</b>文档一开头就说它是"定义你在 App Studio 做的改动存到哪个分支"。实例对话框底部那行灰字说得更直白：<b>你做的改动会被搬进这个分支，即使它们原本在另一个分支里</b>。所以开着并选中 CustomerRecord 之后，Task 4 / 5 在 App Studio 里改 ApprovalRejection_Flow 并保存时，改动自动进 CustomerRecord，不用另外选分支。这也是 Task 6 最后要把它关掉的原因。</li>
+    <li><b>Dev Studio 也跟着变。</b>文档最后一句：默认情况下，Dev Studio 会把新建和更新的 Rule 的上下文设成应用里<b>最高的那个分支</b>。所以 Task 2 在 Dev Studio 建 Rule 时，Development Branch 列表会预选 CustomerRecord（2.2）。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 在 Dev Studio 里确认分支</h3>
+  <p>这一步不判分，但能让你看到分支真的"挂在应用上"，也是 Task 6 合并的入口，先认个路。</p>
+  <h4>操作步骤（官方文档 Adding development Branches to your application）</h4>
+  <ol>
+    <li><b>切到 Dev Studio</b>（右上角 Studio 下拉选 Dev Studio）。</li>
+    <li>顶部点应用名 <b>GoGoRoad</b> → <b>Definition</b>，打开 Application Definition。</li>
+    <li>找到 <b>Development Branches</b> 区：里面应该有一行 <b>CustomerRecord</b>。</li>
+    <li>只看不改。<b>不要</b>在这里再点 Add Branch 建一个同名的：那是 Dev Studio 这边建分支的入口，Task 1 已经在 App Studio 建过了，验收要的是 App Studio 建的。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>两个入口，同一个分支。</b>App Studio 的 Toggle Branch development 里 Create a new Branch，和 Dev Studio Application Definition 里 Add Branch，最终都在 Development Branches 区加一行。文档说 Add Branch 时也可以按向下键选一个系统里已有的分支复用。</li>
+    <li><b>多个分支的顺序。</b>文档说分支不止一个时可以调整列表顺序，Rule 解析先取上面的分支。本题只有一个。</li>
+  </ul>
+
+  <h3 id="t1-q">1.4 自测</h3>
+  <details class="quiz"><summary>Q1. 用一句话说清"分支"和"Ruleset"的关系。</summary>
+    <div class="ans">分支就是给一项功能开的<b>临时私有 Ruleset</b>：建分支时系统自动建一个分支 Ruleset（形如 GoGoRoad_Branch_CustomerRecord），开发期间的 Rule 存在它里面，做完再合并进主 Ruleset GoGoRoad。</div></details>
+  <details class="quiz"><summary>Q2. '25 实例里 App Studio 左侧找不到分支图标，最可能的原因是什么？</summary>
+    <div class="ans"><b>Workspaces 开着</b>。官方文档说 Workspaces 默认替代 Branch development preferences，要设置分支偏好得先把 Workspaces 关掉。</div></details>
+  <details class="quiz"><summary>Q3. 分支 Ruleset 为什么能让你的改动"盖过"主线同名 Rule？这个覆盖对谁生效？</summary>
+    <div class="ans">分支 Ruleset 在 Ruleset stack 里排在主 Ruleset 之上，Rule 解析从上往下找（27 的 2.3）。它只对在这个分支里工作的开发者生效；其他人没开这个分支，看到的仍是主线版本。合并之后才对所有人生效。</div></details>
+  <details class="quiz"><summary>Q4. Branch development 开关打开并选中 CustomerRecord 之后，App Studio 和 Dev Studio 各自会有什么变化？</summary>
+    <div class="ans">App Studio 里保存的改动（比如改 Case Type 的流程）自动存进 CustomerRecord；Dev Studio 新建或更新 Rule 时，上下文默认设成应用里最高的分支，Create 表单的 Development Branch 会预选它。</div></details>
+  <details class="quiz"><summary>Q5. 在 Dev Studio 的 Application Definition 里又 Add Branch 建了一个 CustomerRecord，会有什么问题？</summary>
+    <div class="ans">Task 1 已经在 App Studio 建过同名分支，再建要么报重名、要么按"复用已有分支"处理，徒增混乱。验收要求的是 <b>In App Studio</b> 建分支，Definition 那里只看不改。</div></details>
+</section>
+
+<!-- ================= Task 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Create and edit a Rule <span class="en">建并编辑一条 Rule</span></h2>
+  <div class="meta">对应 Task 2 · 原页面小节：Acceptance criteria（5 条） / Directions · 涉及模块：27（Topic 3）、28、47 · 文档合集 7、13
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>这是 <a href="27.Creating-a-Rule.html">27 模块</a>之后第一次正式在 Dev Studio 用 Create 表单建一条 Rule。47 号里 Update Invoice total 是 LSA 替你建的，这回全部自己来：起名、选分支、选类、填内容、标 relevant。</p>
+
+  <h3 id="t2-1">2.1 ★ 读懂验收：五条是四个动作</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:36%">验收条</th><th style="width:22%">其实是哪个动作</th><th>在哪做</th></tr>
+    <tr><td>①</td><td>Assistance Request 上有 Data Transform <code>UpdateCustomerEnrollment</code></td><td rowspan="2">建 Rule（2.2）</td><td>Create 表单：Identifier = UpdateCustomerEnrollment，Apply to = Assistance Request 类</td></tr>
+    <tr><td>②</td><td>开发期间改动存在 <code>CustomerRecord</code> 分支</td><td>Create 表单 Context 区：Development Branch = CustomerRecord</td></tr>
+    <tr><td>③</td><td>CustomerID 的 Enrollment 设为 true</td><td rowspan="2">填内容（2.3）</td><td>Definition 第一行 Set</td></tr>
+    <tr><td>④</td><td>CustomerID 的 Coverage Level 设为选定等级</td><td>Definition 第二行 Set</td></tr>
+    <tr><td>⑤</td><td>标为 relevant record</td><td>标记（2.4）</td><td>Rule 表单头部 Actions › Mark as relevant record</td></tr>
+  </table>
+  </div>
+  <p>①② 在点 Create and open 之前就定死了：Apply to 和分支建完不好改，选错只能删了重建。所以 2.2 要慢一点。</p>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    Create 表单定"它是谁、放哪"（名字 + 类 + 分支 + Ruleset），Definition 标签定"它做什么"（两行 Set），Actions 菜单定"App Studio 能不能看见它"（relevant）。
+  </div>
+
+  <h3 id="t2-2">2.2 Create 表单：名字、分支、类、Ruleset</h3>
+  <h4>操作步骤（官方文档 Creating Rules、Creating a Data Transform）</h4>
+  <ol>
+    <li>确认在 <b>Dev Studio</b>。顶部 <b>Create</b> → <b>Data Model</b> → <b>Data Transform</b>。</li>
+    <li><b>Label</b>：填 <code>Update customer enrollment</code>（文档建议用一句简短描述，30 字符以内）。</li>
+    <li><b>Identifier</b>：系统按 Label 自动生成，忽略空格和特殊字符，应显示 <code>UpdateCustomerEnrollment</code>。核对一下；不对就点 Edit 手改成这个。</li>
+    <li><b>Context</b> 区：
+      <ul>
+        <li><b>Development Branch</b>：选 <b>CustomerRecord</b>（1.2 之后通常已预选）。这个列表只在应用定义了分支时才出现。</li>
+        <li><b>Application Layer</b>：GoGoRoad。</li>
+        <li><b>Apply to</b>：选 Assistance Request 的类（显示为 Assistance Request，类名是 <code>GoGo-GoGoRoad-Work-AssistanceRequest</code>，2026-09-29 截图核实）。不要选 Service，也不要选更高层的 GoGoRoad-Work-。</li>
+        <li><b>Add to Ruleset</b>：GoGoRoad。选了分支时不用填版本，分支 Ruleset 不存在的话系统会自动建。</li>
+      </ul>
+    </li>
+    <li>点 <span class="kbd">Create and open</span>。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Label vs Identifier。</b><a href="27.Creating-a-Rule.html#t3-2">27 的 3.2</a> 讲的 New Record 表单四要素就是这张表。Label 是给人看的描述，Identifier 是 Rule 的名字键，判分按 Identifier 认。直接在 Label 里填 UpdateCustomerEnrollment 也会得到同样的 Identifier，但按文档最佳实践写一句话更规范。</li>
+    <li><b>Data Transform 只有两个键：Apply to + Name。</b>文档 Creating a Data Transform 这样写。同名不同类就是两条 Rule（<a href="46.Application-data-manipulation-in-Dev-Studio.html#t2-2">46 的 2.2</a> 的 pyDefault 就是例子），所以 Apply to 选错了，验收①的"For the Assistance Request Case Type"就不成立。这也是 <a href="27.Creating-a-Rule.html#t3-3">27 的 3.3</a> 的 instance key。</li>
+    <li><b>"选最低的那个类"。</b>文档原话是选能满足需要的类层次里最低的一个。这个 Data Transform 只给 Assistance Request 用，就选 Assistance Request 类。</li>
+    <li><b>选了分支就不填版本。</b>文档说：Development Branch 是 [No Branch] 时才要给 Ruleset 指定一个版本。分支 Ruleset 没有版本概念，合并时才落到 GoGoRoad 的某个版本上（6.1）。</li>
+  </ul>
+
+  <h3 id="t2-3">2.3 ★ Definition 里的两行 Set</h3>
+  <h4>操作步骤（官方文档 Data Transform form - Set action）</h4>
+  <ol>
+    <li>打开的 Data Transform 表单停在 <b>Definition</b> 标签。第一行：
+      <ul>
+        <li><b>Action</b>：<b>Set</b></li>
+        <li><b>Target</b>：<code>.CustomerID.Enrollment</code></li>
+        <li><b>Relation</b>：equal to（Set 固定）</li>
+        <li><b>Source</b>：<code>true</code></li>
+      </ul>
+    </li>
+    <li>点加行图标加第二行：
+      <ul>
+        <li><b>Action</b>：<b>Set</b></li>
+        <li><b>Target</b>：<code>.CustomerID.CoverageLevel</code></li>
+        <li><b>Relation</b>：equal to</li>
+        <li><b>Source</b>：<code>.CoverageLevelElected</code>（Collect enrollment information 表单里的 Picklist 字段 <b>Coverage level elected</b>，见下方黄框）</li>
+      </ul>
+    </li>
+    <li>点 <span class="kbd">Save</span>。表单头部应显示保存在 CustomerRecord 分支的 Ruleset 里。</li>
+  </ol>
+  <div class="box">
+    <b>按实例截图核实："选定的等级"是 Case 字段 Coverage level elected（2026-09-29）</b>
+    原先这里是"补充三"，推测字段名要去实例里看。截图显示：在 ApprovalRejection_Flow 里点 Collect enrollment information → <span class="kbd">Configure view</span>，<b>Configure User Action</b> 对话框的 View 标签右侧是 <b>Edit View: Collect enrollment information</b>，Template 为 Default form，Layout 为 1 column，Instructions 为 Override case step instructions（Instruction text 是 CollectEnrollmentInformation_Instructions）。<b>Fields</b> 区只有两行：
+    <ul style="margin:6px 0 0">
+      <li><b>Coverage level elected</b>，右侧标注 <b>Picklist</b>。这就是验收说的"入会时选定的等级"。它是 Assistance Request 自己的字段，<b>不是</b> CustomerID › Coverage level，所以原先猜的"自己赋给自己"那种情况不存在。</li>
+      <li><b>Collect payment information</b>，右侧标注 <b>View</b>：嵌入的是 <a href="44.Validating-data.html">44 号</a>那个付款 View。预览里 Card type、Card number、Expiration date 三个字段都带红星，说明 44 号配的 Required 跟着 View 一起嵌进来了。</li>
+    </ul>
+    所以第二行 Set 的 Source 是 <code>.CoverageLevelElected</code>（显示名 Coverage level elected 去空格）。Source 格里按向下键从 SmartPrompt 选，以列表里显示的标识为准。
+  </div>
+  <div class="box">
+    <b>常见错法：true 加了引号</b>
+    Enrollment 是 Boolean（<a href="12.Designing-the-Data-Model.html#t1-2">12 的表一</a>），Source 填 <code>true</code>，不要写成 <code>"true"</code>（那是一个文本常量）或 <code>True</code>。47 号那行 pyDefault 的 <code>"Flat tire"</code> 带引号，是因为 Service type 是文本。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>两级点号就是验收里的 's。</b><code>.CustomerID.Enrollment</code> 读作"当前 Case 的 CustomerID 这个 page 上的 Enrollment"。和 <a href="40.Configuring-and-automating-child-Cases.html">40 号</a> App Studio 里"先选容器再展开"是同一件事，只是 Dev Studio 用点号写出来。</li>
+    <li><b>这两行只改了 Case 里的那份副本。</b>Data Transform 在 Case 的内存（Clipboard）里跑，改的是 Case 上 CustomerID 这个 page 的值，<b>数据库里的 Customer 记录一个字节都没动</b>。写回数据库是 Task 5 的 Save data page 干的。这就是 <a href="49.Saving-data-to-a-system-of-record.html#t2-1">49 的 2.1</a> 说的分工：先把要存的值准备好，再由 Step 标出何时写。</li>
+    <li><b>为什么要先做 Task 3。</b>这两行能不能被 Task 5 存下来，取决于 CustomerID 是不是 Copy（3.1）。Task 2 和 Task 3 可以对调顺序，但两个都要在 Task 4 / 5 之前做完。</li>
+  </ul>
+
+  <h3 id="t2-4">2.4 标成 relevant record</h3>
+  <h4>操作步骤（官方文档 Marking a record as relevant）</h4>
+  <ol>
+    <li>还在 UpdateCustomerEnrollment 的 Rule 表单里（已 Save）。</li>
+    <li>表单头部点 <b>Actions</b> → <b>Mark as relevant record</b>。</li>
+    <li>点 <span class="kbd">Submit</span>。</li>
+    <li>可选：确认消息里点 <b>View</b>，在 relevant records 页面看到它出现在 Assistance Request 名下。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>为什么这回要手动标。</b>文档：App Studio 里建的记录（如属性）会<b>自动</b>标成 relevant；Dev Studio 建的不会。<a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-3">28 的 1.3</a> 讲的就是这条分界。47 号不用你标，是因为 LSA 替你标过了。</li>
+    <li><b>不标会怎样。</b>Task 4 在 App Studio 加 Run Data Transform 时，下拉里只列 relevant 的 Data Transform，找不到 UpdateCustomerEnrollment。这是 <a href="47.Using-Data-Transforms.html#t1-2">47 的 1.2</a> 末尾那个绿框的反面。</li>
+    <li><b>relevant 是按 Apply to 类记的。</b>文档说标记后，它对这个 Rule 的 Applies To 类是 relevant 的。所以 2.2 的 Apply to 选错，这里标了也没用：Assistance Request 的下拉里依然看不到。</li>
+  </ul>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. Create 表单里哪两项点了 Create and open 之后就很难改？为什么要特别小心？</summary>
+    <div class="ans"><b>Apply to（类）</b>和 <b>Development Branch</b>。Data Transform 的键是 Apply to + Name，类选错就是另一条 Rule；分支选错 Rule 就存在别处。改起来只能 Save as 到正确位置再删旧的，不如一开始选对。</div></details>
+  <details class="quiz"><summary>Q2. <code>.CustomerID.Enrollment</code> 这个写法里三段各是什么？</summary>
+    <div class="ans">开头的点 = 当前 Case（Assistance Request）；<b>CustomerID</b> = Case 上那个指向 Customer 对象的 page 属性；<b>Enrollment</b> = Customer 对象上的 Boolean 字段。整体读作"这个 Case 的客户的入会状态"。</div></details>
+  <details class="quiz"><summary>Q3. 这个 Data Transform 跑完之后，数据库里 Customer 记录的 Enrollment 变成 true 了吗？</summary>
+    <div class="ans"><b>没有</b>。Data Transform 只改 Case 内存里 CustomerID 这个 page 的值。写回数据库要靠 Task 5 的 Save data page，它按 D_CustomerSavable 的 save plan 把 page 写进去。</div></details>
+  <details class="quiz"><summary>Q4. 为什么 47 号里 Update Invoice total 不用你标 relevant，这回却要？</summary>
+    <div class="ans">App Studio 建的记录自动标 relevant，Dev Studio 建的不会。47 号的 Data Transform 是 LSA 在 Dev Studio 建好并替你标过的；这回你自己在 Dev Studio 建，就得自己在 Actions 菜单里标，否则 Task 4 的下拉里看不到它。</div></details>
+  <details class="quiz"><summary>Q5. Source 填 <code>"true"</code> 和 <code>true</code> 有什么区别？</summary>
+    <div class="ans">带引号是<b>文本常量</b>，不带引号才是 <b>Boolean 值</b>。Enrollment 是 Boolean 字段，要填 <code>true</code>。</div></details>
+</section>
+
+<!-- ================= Task 3 ================= -->
+<section class="topic" id="t3">
+  <h2>3. Use Data Pages <span class="en">让 CustomerID 从 Data Page 复制数据</span></h2>
+  <div class="meta">对应 Task 3 · 原页面小节：Acceptance criteria / Directions · 涉及模块：48（Topic 4）、49（1.4） · 文档合集 14
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>整道题里操作最少、道理最深的一个 Task：只改一个下拉和一个名字，但不懂为什么改，就不会明白 Task 5 为什么能存下来。</p>
+
+  <h3 id="t3-1">3.1 ★ 为什么非改成 Copy 不可</h3>
+  <p><a href="48.Accessing-sourced-data-in-a-Case.html#t4-1">48 的 4.1</a> 讲过，自动填充属性从 Data Page 拿数据有两种方式：</p>
+  <div class="two">
+    <div class="card">
+      <h4>Refer to a Data Page（引用）</h4>
+      <p>CustomerID 只是一个指针，指向 Data Page。Case 里不存副本，每次用时去 Data Page 读，Data Page 一刷新就看到新值。适合"永远要最新"的只读场景。</p>
+    </div>
+    <div class="card">
+      <h4>Copy data from a Data Page（复制）</h4>
+      <p>把 Data Page 的内容复制进 CustomerID，之后 CustomerID 自己持有这份数据，只有参数变了才重新复制。Case 里可以<b>改这份副本</b>，改完再存回去。</p>
+    </div>
+  </div>
+  <p>本题要做的恰恰是"改完再存回去"：Task 2 的两行 Set 改 CustomerID 里的值，Task 5 把 CustomerID 存回数据库。<a href="49.Saving-data-to-a-system-of-record.html#t1-4">49 的 1.4</a> 的原话是：用 savable Data Page 给自动填充属性供数时要选 Copy；选 Refer 可能在你触发保存之前数据就被覆盖了。</p>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    Refer 是"看"，Copy 是"拿回来改"。要改完再写回去，就得先拿回来。数据源也要换成 <b>D_CustomerSavable</b>，因为只有 savable 的 Data Page 带着"怎么写回"的 save plan（<a href="49.Saving-data-to-a-system-of-record.html#t1-2">49 的 1.2</a>）。
+  </div>
+
+  <h3 id="t3-2">3.2 CustomerID 属性的 Data access</h3>
+  <h4>操作步骤（官方文档 Passing parameters to Data Pages from autopopulated properties；表单样子按 2026-09-29 实例截图）</h4>
+  <ol>
+    <li>在 <b>Dev Studio</b> 左侧 <b>App</b> → App Explorer 的 <b>Classes</b> 标签，展开 <b>AssistanceRequest</b> → <b>Data Model</b> → <b>Property</b>，点 <b>CustomerID</b>（它下面能展开出 AccountID、CoverageLevel、Enrollment 等 Customer 字段）。</li>
+    <li>打开的是 <b>Edit Property: Customer ID [Available]</b>，表头一行 <b>CL</b> <code>GoGo-GoGoRoad-Work-AssistanceRequest</code>、<b>ID</b> <code>CustomerID</code>、<b>RS</b> <code>GoGoRoad:01-01-01</code>。RS 是主线 Ruleset，说明这条 Rule 还不在分支里，<b>先按 3.3 放进分支</b>，再做下面几步。</li>
+    <li>分支副本里，General 标签起初是<b>简化表单</b>：只有 Type = <b>Data Reference</b>、Data object = <b>Customer</b>、Options = <b>Single record</b> 和一个折叠的 <b>Advanced</b>，<b>没有 Data access 区</b>。点表单顶部蓝条 <b>Convert to advance configuration</b>，切成完整的属性表单。</li>
+    <li>转换后表单有 <b>General / Advanced / Specifications / History</b> 四个标签。General 标签上半是 <b>Property type</b>：<b>Single Page</b>，Page definition = <code>GoGo-GoGoRoad-Data-Customer</code>（Customer 对象的类），不用动。</li>
+    <li>下半 <b>Data access</b> 区是三个单选：<b>Manual</b> / <b>Refer to a data page</b> / <b>Copy data from a data page</b>。选 <b>Copy data from a data page</b>，右边会出现一段说明：参数值变化且引用了非参数值时，会加载新的 Data Page 并复制进这个属性，之后对属性的操作都作用在复制的数据上。</li>
+    <li><b>Data Page</b> 栏：按向下键选 <code>D_CustomerSavable</code>。选中后右侧显示它的类 <code>GoGo-GoGoRoad-Data-Customer</code>，和上面的 Page definition 一致，说明选对了。</li>
+    <li><b>Parameters</b> 区：D_CustomerSavable 只有一个必填参数 <b>pyGUID</b>，值填 <code>.CustomerID.pyGUID</code>（实例里已自动带出，确认即可）。</li>
+    <li><b>Optional Data Mapping</b>（只复制部分结果用的 Data Transform）：留空，下面显示 "No parameters to set"。</li>
+    <li>点 <span class="kbd">Save</span>，然后点右上角 <span class="kbd">Check in</span> 签入（见 3.3 末尾的黄框）。</li>
+  </ol>
+  <div class="box">
+    <b>实际界面与官方文档的不同（2026-09-29 按实例截图核实）</b>
+    文档直接说"在属性的 General 标签的 Data access 区选 Refer / Copy"。但 App Studio 建的 Data reference 字段，在 Dev Studio 里打开时是<b>简化表单</b>，看不到 Data access 区，只有 Type / Data object / Options / Advanced 四项，顶部有一条蓝色的 <b>Convert to advance configuration</b>。点了它才会出现文档说的完整表单。表头黄条里的 "1 info warning" 是这个属性原来就有的提示，和本题无关。
+  </div>
+  <div class="box">
+    <b>转换后的完整表单（2026-09-29 按实例截图核实）</b>
+    上面第 4 到 7 步都是照截图写的，原先这里的"补充七"已删除。两点值得记住：
+    <ul style="margin:6px 0 0">
+      <li><b>键是 pyGUID，不是 AccountID。</b>本页之前推测 D_CustomerSavable 按客户的 AccountID 取数，截图显示它唯一的参数是 <b>pyGUID</b>（Pega 给每条 Data 记录自动生成的全局唯一标识），值是 <code>.CustomerID.pyGUID</code>：用 CustomerID 这条客户自己的 pyGUID 去取同一条客户。<a href="48.Accessing-sourced-data-in-a-Case.html#t2-3">48 的 2.3</a> 说的"参数就是要哪一条"，在这里就是这个唯一键。</li>
+      <li><b>Data access 其实有三个选项。</b>文档和 48 页只讲了 Refer 和 Copy；完整表单里还有第三个 <b>Manual</b>，意思是属性不从 Data Page 自动填，由流程或 Data Transform 手动赋值。本题选 Copy。</li>
+    </ul>
+    Convert to advance configuration 是否单向，截图里看不出来，按一般行为推测是单向的，所以在分支副本上做是对的。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>单 page 属性要配 page 结构的 Data Page。</b>文档注明：single page 属性必须选 page 结构的 Data Page。CustomerID 是一条客户，D_CustomerSavable 也是一条客户，对得上（<a href="48.Accessing-sourced-data-in-a-Case.html#t1-3">48 的 1.3</a> 的 Structure）。</li>
+    <li><b>参数就是"要哪一条"。</b><a href="48.Accessing-sourced-data-in-a-Case.html#t2-3">48 的 2.3</a>：参数值不同就是不同的 Data Page 实例。这里的参数是客户的键，CSR 在 Create 屏选了哪个客户，CustomerID 就从那个客户的实例复制。</li>
+    <li><b>Copy 下什么时候会重新取数。</b><a href="48.Accessing-sourced-data-in-a-Case.html#t4-3">48 的 4.3</a>：参数变了才重新复制并覆盖；否则 CustomerID 一直持有第一次复制的数据，Task 2 改的值不会被冲掉。这正是 Refer 做不到的。</li>
+    <li><b>App Studio 里看不到这个选项。</b>App Studio 的 Data reference 字段背后就是这个属性，但 Refer / Copy 的选择只在 Dev Studio 的属性 Rule 上。这就是验收写 "In Dev Studio's App Explorer" 的原因。</li>
+  </ul>
+
+  <h3 id="t3-3">3.3 改已有 Rule：怎么让改动进分支</h3>
+  <p>Task 2 是新建 Rule，建的时候选分支就行。Task 3 是改一条<b>已经在 GoGoRoad Ruleset 里</b>的 Rule，直接点 Save 会改到主线上，绕开了分支，违反 Task 1 的"分支用来放这次改动"。</p>
+  <div class="box extra">
+    <b>补充四：把已有属性存进分支（待截图核实）</b>
+    文档合集里这一步没有单独的文章。按 Pega Platform 的标准做法：打开 CustomerID 后，表单右上角 <b>Save</b> 按钮旁的下拉里选 <b>Save as</b>；在 Save as 表单的 Context 区，<b>Development Branch</b> 选 <b>CustomerRecord</b>，其余键（Apply to、名字）不动，点 <span class="kbd">Create and open</span>。这样分支 Ruleset 里多了一份 CustomerID 副本，你在副本上改 Data access 再 Save。<br>
+    如果表单右上角显示的是 <b>Check out</b> 按钮，说明 GoGoRoad Ruleset 开了签出，先别签出，同样用 Save as 放进分支。如果打开时系统已经提示"这条 Rule 在分支里有副本"，就直接在分支副本上改。<br><b>2026-09-29 补记：</b>实例的 Branch development preferences 对话框写着 "Changes you make will be moved to this branch, even if they already reside in another branch"。这说的是 <b>App Studio</b> 里的改动会自动搬进分支，所以 Task 4 / 5 不用操心。Task 3 是在 <b>Dev Studio</b> 里改属性。2026-09-29 的截图显示：在 Branch development 开着的情况下打开 CustomerID，表头 RS 仍是 <code>GoGoRoad:01-01-01</code>，也就是说<b>打开时不会自动落进分支</b>，要自己放进去。右上角的 <b>Save</b> 是一个带下拉箭头的分体按钮，Save as 应在那个箭头里（待截图核实）。放进分支后表头 RS 会变成分支 Ruleset 的名字，那时再点 Convert to advance configuration（3.2）。
+  </div>
+  <div class="box">
+    <b>放进分支之后的样子，以及为什么要 Check in（2026-09-29 按实例截图核实）</b>
+    放进分支后，表头 RS 显示为 <code>GoGoRoad [Branch: CustomerRecord]</code>，右上角的按钮变成 <b>Check in / Discard / Actions / Save</b>。出现 Check in 说明这条 Rule 现在是<b>签出</b>状态：Save 只保存到你的签出副本，<b>点 Check in 才算真正落进分支 Ruleset</b>。官方文档 Merging Branches into target Rulesets 的前提写明"合并前把所有 Rule 签入"，所以 Save 之后一定要 Check in，否则 Task 6 合并时这条改动可能不在里面。Discard 是放弃这次签出、回到签出前的状态，别点错。Task 2 建的 UpdateCustomerEnrollment 若也显示 Check in，同样要签入。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Save as 到分支是"复制一份再改"。</b>主线那份原封不动，分支里那份覆盖它（Ruleset stack，1.1）。合并时（Task 6）分支里的副本替换主线的版本。</li>
+    <li><b>判分看的是合并后的结果。</b>Task 3 的验收只说 CustomerID 配成了 Copy，没说在哪个 Ruleset；但 Task 1 要求分支用于这次改动，Task 6 要求合并。按规矩走分支，合并后主线的 CustomerID 就是 Copy，两边都满足。</li>
+  </ul>
+
+  <h3 id="t3-q">3.4 自测</h3>
+  <details class="quiz"><summary>Q1. CustomerID 用 Refer 时，Task 2 的 Data Transform 改了它的 Enrollment，会出什么问题？</summary>
+    <div class="ans">Refer 下 CustomerID 只是指向 Data Page，Data Page 一刷新，改过的值就被源头数据盖掉，Save data page 存回去的可能是旧值。49 的 1.4 说的"保存之前数据被意外覆盖"就是这个。</div></details>
+  <details class="quiz"><summary>Q2. 为什么 Data Page 要从普通的 Customer Data Page 换成 D_CustomerSavable？</summary>
+    <div class="ans">只有 <b>savable</b> 的 Data Page 配了 save plan，知道怎么把数据写回数据库。Task 5 的 Save data page 通过 CustomerID 找到它的 Data Page 并执行 save plan，来源不是 savable 就没法写。</div></details>
+  <details class="quiz"><summary>Q3. Refer / Copy 这个选项在哪里配？App Studio 能不能配？</summary>
+    <div class="ans">Dev Studio 里属性 Rule 的 <b>General 标签 → Data access 区</b>。App Studio 建的 Data reference 字段在 Dev Studio 里先显示为简化表单，要点 <b>Convert to advance configuration</b> 才看得到这个区。App Studio 本身不暴露这个选项，所以验收要求在 Dev Studio 的 App Explorer 里改。</div></details>
+  <details class="quiz"><summary>Q4. CustomerID 已经在 GoGoRoad Ruleset 里，直接打开改完点 Save 有什么不妥？</summary>
+    <div class="ans">改动会直接落到主线，绕开了 CustomerRecord 分支，别人立刻就能看到你的半成品，违背 Task 1 的要求。应该先 Save as 到 CustomerRecord 分支，再在分支副本上改。</div></details>
+  <details class="quiz"><summary>Q5. Copy 模式下，CustomerID 什么时候会重新从 D_CustomerSavable 复制数据？</summary>
+    <div class="ans">只有<b>参数变了</b>（比如 CSR 换选了另一个客户）才会生成新实例并重新复制、覆盖原值；否则 CustomerID 一直持有第一次复制的数据（48 的 4.3）。</div></details>
+</section>
+
+<!-- ================= Task 4 ================= -->
+<section class="topic" id="t4">
+  <h2>4. Add a Run Data Transform Step <span class="en">把 Data Transform 挂进流程</span></h2>
+  <div class="meta">对应 Task 4 · 原页面小节：Acceptance criteria / Directions · 涉及模块：47（1.5）、45（1.3）、36（2.4） · 文档合集 13
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>操作本身和 <a href="47.Using-Data-Transforms.html#t1-5">47 的 1.5</a> 几乎一样。不同的是这回的 Process 有分叉，Life cycle 里的 <span class="kbd">+ Step</span> 可能用不了，要进 Process Modeler。</p>
+
+  <h3 id="t4-1">4.1 ★ 读懂 LSA 的流程图</h3>
+  <p>回到概览区那两条流程条：Approval rejection 这个 Process 里有一个 <b>Decision</b>（入不入会），两个分支各走各的。<a href="36.Using-Conditions-and-optional-Actions.html#t2-4">36 的 2.4</a> 用 Decision + Change Stage 替换过 Approve/Reject，就是这种形状。</p>
+  <p>官方文档 Populating Case data with a Data Transform（47 号抓过）有一句提醒：如果要加 Step 的 Process 含有 Decision 这类高级形状，要点 <b>Configure Process</b>，在里面加形状并连线。Save data page 的文档更直接，入口只写了 Configure process，而且第一句是 "In the navigation pane of <b>Dev Studio</b>, click Case Types"。所以 Task 4 和 Task 5 都在 Process Modeler 里做：Task 4 在 App Studio 的画布里就行，Task 5 要到 <b>Dev Studio</b> 的画布里（5.2）。</p>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Life cycle 视图只能画直线。</b>Case Designer 的 Life cycle 把一个 Process 画成一列 Step，表达不了"这里分两条路"。一旦 Process 里有 Decision，Life cycle 通常只显示一个 Configure process 的入口，真正的结构在 Process Modeler（Flow Rule 的画布）里。</li>
+    <li><b>ApprovalRejection_Flow 就是这张画布。</b>在 Process Modeler 里你看到的是一张有形状、有连线的图：Assignment（人工 Step）、Decision、Automation 形状、Change Stage、End。验收里的 "after the Collect enrollment information Step" 指的是连线上的先后。</li>
+    <li><b>顺序为什么不能换。</b>Collect enrollment information 先收到客户选的等级 → Run Data Transform 才能把它抄进 CustomerID → Save data page 才有东西可存。任何一步挪到前面，存下去的都是空值或旧值。</li>
+  </ul>
+
+  <h3 id="t4-2">4.2 在 Collect enrollment information 之后加 Step</h3>
+  <h4>操作步骤（官方文档 Populating Case data with a Data Transform、Adding a Save Data Page step 的入口部分）</h4>
+  <ol>
+    <li>切回 <b>App Studio</b>。确认 Branch development 仍开着、选中 CustomerRecord。</li>
+    <li><b>Case Types</b> → <b>Assistance Request</b> → Workflow 标签的 Life cycle，找到备选 Stage <b>Approval Rejection</b> 里的 Process <b>Approval rejection</b>。</li>
+    <li>点这个 Process，面板上点 <b>Configure process</b>，打开 Process Modeler。</li>
+    <li>找到 <b>Collect enrollment information</b> 这个形状，以及它后面原来连到哪里。</li>
+    <li>点 <b>Add a flow shape</b> → <b>Automations</b> → <b>Run Data Transform</b> → <span class="kbd">Select</span>，把新形状放在 Collect enrollment information 之后，连线改成 Collect enrollment information → Run Data Transform。</li>
+    <li>右侧 Step 属性面板，<b>Run Data Transform</b> 下拉选 <b>UpdateCustomerEnrollment</b>。不要选 Define new Data Transform。</li>
+    <li>可选：Audit note 填 <code>Customer enrollment updated</code>。</li>
+    <li>先不急着保存，接着做 Task 5，一起接线一起存。</li>
+  </ol>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>下拉里能看到它，靠的是 2.4。</b>下拉只列 Assistance Request 类上的 relevant Data Transform。看不到时先回 Dev Studio 检查 Apply to 和 relevant 标记，别在这里 Define new。</li>
+    <li><b>Run Data Transform 是 Automation。</b><a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-3">29 的 1.3</a> 的自动化形状之一，没有界面，流程走到就执行。它和 <a href="45.Application-data-manipulation.html#t1-3">45 的 1.3</a> 的第二种方式 Post-processing（挂在 Collect enrollment information 的 Flow Action 后面）效果类似，但验收要求的是一个单独的 <b>automation Step</b>。</li>
+    <li><b>形状名就是 Step 名。</b>新形状默认叫 Run Data Transform，验收 Task 5 里写 "after the Run data transform Step" 用的正是这个默认名，<b>建议不改名</b>。</li>
+  </ul>
+
+  <h3 id="t4-q">4.3 自测</h3>
+  <details class="quiz"><summary>Q1. 为什么 Task 4 不能像 47 号那样直接在 Life cycle 里点 + Step？</summary>
+    <div class="ans">ApprovalRejection_Flow 里有 <b>Decision</b> 分叉，属于含高级形状的 Process。官方文档说这种 Process 要点 Configure Process，在 Process Modeler 里加形状并连线。</div></details>
+  <details class="quiz"><summary>Q2. Collect enrollment information → Run Data Transform → Save data page 这个顺序，挪动任何一步会怎样？</summary>
+    <div class="ans">Run Data Transform 放到 Collect 之前，客户还没选等级，抄进 CustomerID 的是空值；Save 放到 Run Data Transform 之前，存下去的是没改过的旧值。三步是"收集 → 准备 → 写回"，不能换。</div></details>
+  <details class="quiz"><summary>Q3. Run Data Transform 下拉里找不到 UpdateCustomerEnrollment，应该先查哪两处？</summary>
+    <div class="ans">回 Dev Studio 查它的 <b>Apply to</b> 是不是 Assistance Request 类，以及有没有 <b>Mark as relevant record</b>。不要在下拉里 Define new 一个同名的。</div></details>
+  <details class="quiz"><summary>Q4. 在 Collect enrollment information 的 Flow Action 上配 Post-processing 跑这个 Data Transform，效果一样吗？判分能过吗？</summary>
+    <div class="ans">运行效果类似，都是在那一步提交后跑 Data Transform；但验收明确要求一个 <b>Run Data Transform automation Step</b>，Post-processing 不是 Step，判分过不了。</div></details>
+  <details class="quiz"><summary>Q5. 新加的 Run Data Transform 形状为什么建议保留默认名？</summary>
+    <div class="ans">Task 5 的验收原文写的是 "after the <b>Run data transform</b> Step"，用的就是默认名。改了名虽然不一定影响判分，但保留默认名最稳，也最容易和验收对上。</div></details>
+</section>
+
+<!-- ================= Task 5 ================= -->
+<section class="topic" id="t5">
+  <h2>5. Adding a Save Data Page Step <span class="en">把改过的客户写回数据库</span></h2>
+  <div class="meta">对应 Task 5 · 原页面小节：Acceptance criteria（2 条） / Directions · 涉及模块：49（Topic 2）、36（2.4）、05（1.7） · 文档合集 14
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>两条验收：一是加 Save data page 并指向 CustomerID；二是"流程按 LSA 的图更新"，也就是把入会这一支接完，最后 Change Stage 到 Service。</p>
+
+  <h3 id="t5-1">5.1 ★ 隐式指定：Use associated property</h3>
+  <p><a href="49.Saving-data-to-a-system-of-record.html#t2-3">49 的 2.3</a> 讲过，Save data page 有两种方式告诉它存哪个 Data Page：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">显式（explicit）</th><th>隐式（implicit）· 本题</th></tr>
+    <tr><td><b>怎么配</b></td><td>Data Page Name 栏选 D_CustomerSavable</td><td>勾 <b>Use associated property</b>，Autopopulate Property Name 选 <b>CustomerID</b></td></tr>
+    <tr><td><b>参数从哪来</b></td><td>在 Step 面板的 Parameters 区现填</td><td>从 CustomerID 属性上已配好的参数带过来（3.2）</td></tr>
+    <tr><td><b>存的是什么</b></td><td>Data Page 自己的那份数据</td><td><b>CustomerID 里的那份副本</b>，也就是 Task 2 改过的</td></tr>
+  </table>
+  </div>
+  <p>验收原文 "saves the enrollment updates to the Data Page <b>associated with the CustomerID Property name</b>" 就是在点名隐式。而且只有隐式才说得通：Task 2 改的是 CustomerID 这份副本，要存的也是这份副本。</p>
+  <div class="box tip">
+    <b>★ 一句话</b>
+    Task 3 让 CustomerID "拿回来一份可以改的副本并记住它来自 D_CustomerSavable"，Task 2 改这份副本，Task 5 说"把 CustomerID 存回它的来源"。三个 Task 是一条链，缺一环 Save 就存不对。
+  </div>
+
+  <h3 id="t5-2">5.2 加 Save data page 形状</h3>
+  <h4>操作步骤（官方文档 Adding a Save Data Page step）</h4>
+  <ol>
+    <li><b>切到 Dev Studio 的流程画布</b>。两条路任选：App Studio 画布右上角点 <b>Open process in Dev Studio</b>；或按文档，Dev Studio 左侧 <b>Case Types</b> → Assistance Request → 在 Approval rejection 上点 <b>Configure process</b>。</li>
+    <li>先看表头 RS 是不是 <code>GoGoRoad [Branch: CustomerRecord]</code>。Task 4 在 App Studio 保存时已经把 ApprovalRejection_Flow 搬进分支，通常就是它；不是的话按 3.3 放进分支。</li>
+    <li>点 <b>Add a flow shape</b> → <b>Automations</b> → <b>Save data page</b>，右侧点 <span class="kbd">Select</span>。放在 <b>Run data transform</b> 和 <b>Change to Service stage</b> 之间，连线改成 Run data transform → Save data page → Change to Service stage。</li>
+    <li>Step 属性面板：勾选 <b>Use associated property</b>。</li>
+    <li><b>Autopopulate Property Name</b> 栏选 <b>CustomerID</b>。</li>
+    <li>Data Page Name 栏：勾了 associated property 后不需要再填（系统按 CustomerID 的配置找到 D_CustomerSavable）。</li>
+    <li>可选：Audit note 填 <code>Customer record saved</code>，方便以后在 Case 历史里查这次写回（<a href="49.Saving-data-to-a-system-of-record.html#t2-4">49 的 2.4</a>）。</li>
+    <li>Save。右上角出现 <b>Check in</b> 的话再签入（3.3 末尾黄框）。</li>
+  </ol>
+  <div class="box">
+    <b>2026-09-29 按实例截图更正：App Studio 的画布里没有 Save data page</b>
+    本节原先写"还在 ApprovalRejection_Flow 的 Process Modeler 里"，意思是接着 Task 4 在 App Studio 的画布上加。实例截图显示，App Studio 画布的 Add a flow shape › <b>Automations</b> 子菜单共 20 项：Attach content、Change to a stage、Change to next stage、Change to previous stage、GenAI Connect、Agent、Create case、Create PDF、Generate document、Persist case、Post to pulse、Push notification、<b>Run data transform</b>、Send email、Send notification、Update a case、Approval、Search duplicate cases、Wait、Questionnaire，<b>没有 Save data page</b>。回头核对文档 Adding a Save Data Page step，第一步写的是 "In the navigation pane of <b>Dev Studio</b>, click Case Types"，入口本来就在 Dev Studio，是我当时漏看了。同一张截图还确认了 Task 4 的结果：Enroll → Collect enrollment information → Run data transform → Change to Service stage 已经连好，Save data page 就插在后两者之间。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>Step 管"何时写"，Data Page 管"怎么写"。</b><a href="49.Saving-data-to-a-system-of-record.html#t2-1">49 的 2.1</a>。这个形状里没有任何数据库细节，写回的方式在 D_CustomerSavable 的 save plan 里（练习实例预置，Customer 是本地 Data Record，按 <a href="49.Saving-data-to-a-system-of-record.html#t1-2">49 的 1.2</a> 应是 Database save）。</li>
+    <li><b>Autopopulate Property Name 列不出 CustomerID 时。</b>文档说这一栏要选"引用 savable 数据类型的自动填充属性"。CustomerID 没按 Task 3 改成 D_CustomerSavable，这一栏就选不到它，回头查 3.2。</li>
+    <li><b>文档对 49 页的补正。</b>49 页 2.1 当时推断这个 Step 从 App Studio 的 + Step › More › Automations 加；抓到的文档写的入口是 <b>Dev Studio</b> 的 Case Types › Configure process › Add a flow shape › Automations，实例截图也证实 App Studio 的 Automations 菜单里没有它。名称 Save data page 被坐实。49 页已加黄框。</li>
+  </ul>
+
+  <h3 id="t5-3">5.3 按图补完流程并保存</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>Save data page 之后接一个 <b>Change Stage</b> 形状，目标 Stage 选 <b>Service</b>。入会成功就回主线派服务商。</li>
+    <li>核对"不入会"那一支：Decision → <b>Send rejection email</b> → 结束（Resolve）。实例里若已经有，就不动。</li>
+    <li>核对 Decision 的两个出口分别连到 Collect enrollment information 和 Send rejection email，没有悬空的连线。</li>
+    <li>Process Modeler 右上角 <span class="kbd">Save</span>，回 Case Designer 再 <span class="kbd">Save</span>。Directions 最后一句 "Save all changes to the Approval rejection Process flow" 就是这一步。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充五：Change Stage 和 Decision 形状怎么接（待截图核实）</b>
+    文档合集没有这两个形状的文章。按 '25 Process Modeler 的一般行为：Add a flow shape 菜单里 <b>Change Stage</b> 在 Automations 或 Flow 类别下，放上后在属性面板选目标 Stage；Decision 形状的每个出口是一条带条件的连线，点连线在面板里设条件（比如入会字段 is true）。<a href="36.Using-Conditions-and-optional-Actions.html#t2-4">36 的 2.4</a> 在 Life cycle 里配过 Decision + Change Stage，概念相同，只是这里在画布上。实例里 Decision 很可能已经预置好了，只需要在入会那一支插入两个 Automation 并接上 Change Stage。2026-09-29 的 App Explorer 截图里，Assistance Request 下有一个属性 <b>DoYouWantToEnroll</b>，很可能就是这个 Decision 判断用的字段（入会 = true）。截图给我，我按实例改写这一节。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>为什么入会后要 Change Stage 到 Service。</b>Approval Rejection 是备选 Stage（<a href="05.Building-a-Case-Life-Cycle.html#t1-7">05 的 1.7</a>），它的默认结局是结案。入会成功意味着拒绝理由不存在了，Case 要回主线继续派服务。Change Stage 就是从备选 Stage 跳回主线的那扇门。</li>
+    <li><b>保存落在分支里。</b>Branch development 开着，这次 Case Type 的保存（ApprovalRejection_Flow 这条 Flow Rule）自动存进 CustomerRecord。可以在 Dev Studio 的 App Explorer › Branches 标签里看到分支下多了这几条 Rule。</li>
+  </ul>
+
+  <h3 id="t5-q">5.4 自测</h3>
+  <details class="quiz"><summary>Q1. 验收里哪几个字告诉你要用隐式而不是显式？</summary>
+    <div class="ans">"the Data Page <b>associated with the CustomerID Property name</b>"。associated property 就是隐式：勾 Use associated property，填 CustomerID。</div></details>
+  <details class="quiz"><summary>Q2. 用显式（Data Page Name 选 D_CustomerSavable）为什么可能存不对？</summary>
+    <div class="ans">显式存的是 Data Page 自己的那份数据，参数要在 Step 上现填；Task 2 改的是 <b>CustomerID 里的副本</b>，Data Page 那份没被改过。隐式才是"把 CustomerID 这份副本存回它的来源"。</div></details>
+  <details class="quiz"><summary>Q3. Autopopulate Property Name 下拉里没有 CustomerID，原因多半是什么？</summary>
+    <div class="ans">CustomerID 的 Data access 还没改成 Copy data from <b>D_CustomerSavable</b>。这一栏只列引用 savable 数据类型的自动填充属性，回头按 3.2 改。</div></details>
+  <details class="quiz"><summary>Q4. Save data page 形状本身配了哪些"怎么写数据库"的信息？</summary>
+    <div class="ans"><b>一个都没有</b>。它只标出"在这里写"。怎么写（Database save 等）在 D_CustomerSavable 的 save plan 里，这是 49 的 2.1 说的分工。</div></details>
+  <details class="quiz"><summary>Q5. 入会这一支为什么以 Change Stage → Service 结束，而不是结案？</summary>
+    <div class="ans">客户入会后拒绝的理由（未入会）就不存在了，Case 应该回到主线的 Service Stage 继续派服务商。Approval Rejection 是备选 Stage，Change Stage 把 Case 从备选路径送回主线。</div></details>
+</section>
+
+<!-- ================= Task 6 ================= -->
+<section class="topic" id="t6">
+  <h2>6. Merge a Branch <span class="en">合并分支</span></h2>
+  <div class="meta">对应 Task 6 · 原页面小节：Acceptance criteria（2 条） / Directions / Tip · 涉及模块：27（2.1 到 2.3） · 文档合集 22
+    <a href="https://academy.pega.com/challenge/using-data-pages-and-rules-branches/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <p>最后一步把分支里的四样东西（UpdateCustomerEnrollment、CustomerID 副本、ApprovalRejection_Flow 副本，以及 App Studio 保存时带进来的其他 Rule）一次性搬回主线，然后把分支开关关掉。</p>
+
+  <h3 id="t6-1">6.1 ★ 合并到底做了什么</h3>
+  <p>文档 Merging Branches into target Rulesets 的开头一句：分支里的开发完成后，把分支合并进开发应用的<b>目标 Ruleset</b>，让改动对大家可用。落到本题：</p>
+  <div class="flow">
+    <div class="st"><div class="name">分支 Ruleset</div><div class="who">GoGoRoad_Branch_CustomerRecord</div><ul><li>UpdateCustomerEnrollment（新）</li><li>CustomerID（改）</li><li>ApprovalRejection_Flow（改）</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Merge Branches 向导</div><div class="who">检查冲突、选目标版本</div><ul><li>有冲突先解决</li><li>选 GoGoRoad 的某个版本或新建版本</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">目标 Ruleset GoGoRoad</div><div class="who">Task 6 验收</div><ul><li>新 Rule 加进去</li><li>改过的 Rule 替换旧版本</li></ul></div>
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>目标版本。</b><a href="27.Creating-a-Rule.html#t2-2">27 的 2.2</a> 讲过 Ruleset 版本号 01-01-01。合并时要选并入 GoGoRoad 的哪个版本：选已有的解锁版本，或 Create new version。文档的最佳实践是管理员事先建好新版本，团队合并进去。练习实例里选现有的解锁版本即可。</li>
+    <li><b>冲突。</b>如果别人在你开分支后也改了主线的 ApprovalRejection_Flow，向导会列出冲突，必须先解决才能合并。练习实例只有你一个人，不会有冲突。</li>
+    <li><b>先锁分支是最佳实践。</b>文档提醒：向导中途出错时，出错前的 Rule 已经合并、之后的被跳过，目标 Ruleset 会处于"合了一半"的状态；合并前锁住分支可以避免这种情况。本题不要求，但知道为什么。</li>
+    <li><b>合并后分支还在吗。</b><b>还在。</b>合并只把 Rule 搬进 GoGoRoad；把分支从应用里拿掉是另一个动作 Remove from application，彻底删掉是 Delete from system（见下方黄框）。Branch development 开关要关，是为了让之后的改动直接进主线，不再落进这个已经合并过的分支。</li>
+  </ul>
+  <div class="box">
+    <b>2026-09-29 按官方文档更正：合并不会自动移除分支</b>
+    本节原先写"Rule 被搬走后，分支通常从应用里移除"，开关不关就"指向一个已经不在应用里的分支"。补抓了合集里的 <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/removing-branch-from-application.html" target="_blank">Removing a Branch from an application</a> 和 <a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/deleting-branch-from-system.html" target="_blank">Deleting a Branch from the system</a>：Journey map 把"移除分支"画成合并之后单独的第四段；移除是 App › Branches 标签右键 <b>Remove from application</b>，只断开和应用的关联、内容仍留在系统里；删除是打开分支后 <b>Actions › Delete from system</b>，可先打包 ZIP 下载。所以合并后分支默认还挂在应用上。关开关的理由改为"之后的改动不再进这个分支"。本题两步都不要求。四段九步的日语图解见 <a href="figures/50-branch-journey-ja.html">figures/50-branch-journey-ja.html</a>。
+  </div>
+
+  <h3 id="t6-2">6.2 合并 CustomerRecord</h3>
+  <h4>操作步骤（官方文档 Merging Branches into target Rulesets；Directions 要求从 Application Definition 进）</h4>
+  <ol>
+    <li>切到 <b>Dev Studio</b>。</li>
+    <li><b>入口一（Directions 指定）</b>：顶部应用名 <b>GoGoRoad</b> → <b>Definition</b> → <b>Development Branches</b> 区，找到 CustomerRecord 那一行，从这里进入 review 和 merge（见补充六）。<br>
+      <b>入口二（文档写明）</b>：左侧 <b>App</b> → App Explorer 的 <b>Branches</b> 标签 → 右键 <b>CustomerRecord</b> → <b>Merge</b> → Merge Branch 对话框点 <span class="kbd">Proceed</span>。两个入口打开的是同一个 Merge Branches 向导。</li>
+    <li>向导里如果显示冲突或警告，先看一遍；练习实例应为 0。</li>
+    <li><b>Target Ruleset</b> 区：确认 Ruleset 是 <b>GoGoRoad</b>，版本列表里选一个现有的解锁版本（或 Create new version）。</li>
+    <li>点 <span class="kbd">Merge</span>。完成后向导显示结果：合并了几条 Rule、从哪个 Ruleset 到哪个 Ruleset。数一下应至少有 UpdateCustomerEnrollment、CustomerID、ApprovalRejection_Flow 三条。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充六：Application Definition 里 Merge 在哪（待截图核实）</b>
+    抓到的合并文档只写了 App Explorer › Branches 标签这条路。Directions 说 "From the GoGoRoad Application Definition record, review and merge"。按 '25 的一般行为，Definition 的 Development Branches 区每行分支右侧有操作菜单（或点分支名打开 Branch 记录），里面有 Review、Merge 之类的动作，点 Merge 进入同一个向导。找不到就用入口二，结果一样。文档还有一个前提：合并前要把分支里签出的 Rule 都签入；按本页的做法（Save as 到分支）不会有签出的 Rule。
+  </div>
+  <h4>涉及的概念</h4>
+  <ul>
+    <li><b>"review" 是什么。</b>合集里有 Creating a Branch review / Reviewing Branches / Closing a Branch review 三篇：正式项目里合并前要发起评审，LSA 看过、关闭评审再合并。Scenario 里那句"After your Process has been approved"说的就是它。本题验收不要求评审，Directions 里的 review 理解为"合并前看一眼向导列出的内容"即可。</li>
+  </ul>
+
+  <h3 id="t6-3">6.3 关掉分支开发、预览、排错</h3>
+  <h4>操作步骤</h4>
+  <ol>
+    <li>切回 <b>App Studio</b>，点顶部工具栏右侧的分支图标，在 Branch development preferences 对话框里把顶部开关关掉，<span class="kbd">Submit</span>。关掉后图标上的绿点消失。这是 Task 6 的第二条验收。</li>
+    <li>按原页面 Tip：开关状态不对或者改动不生效时，<b>注销再登录</b>一次。</li>
+    <li>预览：新建一个 Assistance Request，选一个 <b>未入会</b> 的客户（<a href="12.Designing-the-Data-Model.html#t1-3">12 的表二</a> 里 Enrollment 为 false 的那条），一路走到 Validation 让经理 Reject，进入 Approval Rejection。</li>
+    <li>选择入会，在 Collect enrollment information 里选一个等级，提交。Case 应自动跳到 <b>Service</b> Stage。</li>
+    <li>去 App Studio 的 <b>Data</b> → Customer → Records（或 Dev Studio 的 Data Type 记录）看这个客户：Enrollment 应为 true，Coverage level 为你刚选的等级。这一步证明写回成功。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充：常见错误对照</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:38%">现象</th><th>原因与处理</th></tr>
+      <tr><td>App Studio 找不到 Toggle Branch development 图标</td><td>它在<b>顶部工具栏右侧</b>、DEVELOPMENT 标记左边，不在左侧导航栏（1.2）。工具栏里真的没有，才可能是 Workspaces 开着，按文档先关掉。</td></tr>
+      <tr><td>Create 表单里没有 Development Branch 列表</td><td>分支没建成或没加进应用。回 Application Definition 的 Development Branches 区确认（1.3）。</td></tr>
+      <tr><td>UpdateCustomerEnrollment 存进了 GoGoRoad 而不是分支</td><td>Create 时 Development Branch 选成了 [No Branch]。Save as 到 CustomerRecord 再删掉主线那份，或重开实例。</td></tr>
+      <tr><td>Run Data Transform 下拉里没有 UpdateCustomerEnrollment</td><td>Apply to 不是 Assistance Request 类，或没 Mark as relevant record（2.2 / 2.4）。</td></tr>
+      <tr><td>Life cycle 里 Approval rejection 只有 Configure process，没有 + Step</td><td>正常，Process 有 Decision，进 Process Modeler 加（4.1）。</td></tr>
+      <tr><td>CustomerID 属性里找不到 Data access 区</td><td>打开的是简化表单（只有 Type / Data object / Options / Advanced）。点顶部蓝条 Convert to advance configuration（3.2）。</td></tr>
+      <tr><td>App Studio 画布的 Automations 菜单里找不到 Save data page</td><td>正常，这个形状只在 Dev Studio 的画布里有。点 Open process in Dev Studio（5.2）。</td></tr>
+      <tr><td>Autopopulate Property Name 选不到 CustomerID</td><td>CustomerID 还是 Refer 或来源不是 D_CustomerSavable（3.2）。</td></tr>
+      <tr><td>流程跑完了，Customer 记录没变</td><td>Save data page 用了显式且参数没填；或放在 Run Data Transform 之前；或 CustomerID 仍是 Refer，保存前被刷新覆盖（3.1 / 5.1）。</td></tr>
+      <tr><td>Customer 记录的 Enrollment 变成了文本 "true" 或报类型错误</td><td>Source 写成了带引号的 "true"（2.3）。</td></tr>
+      <tr><td>入会后 Case 结案了而不是去 Service</td><td>Save data page 后面没接 Change Stage，或 Change Stage 目标选错（5.3）。</td></tr>
+      <tr><td>合并结果里少了 CustomerID 或 UpdateCustomerEnrollment</td><td>那条 Rule 还是签出状态，只 Save 没 Check in。打开它，右上角点 Check in 后再合并（3.3）。</td></tr>
+      <tr><td>合并后别人（或重新登录的你）看不到改动</td><td>合并到了错误的 Ruleset / 版本，或 Branch development 还开着指向旧分支。关开关、注销重登（6.3）。</td></tr>
+      <tr><td>CustomerID 的改动直接在主线生效了</td><td>改已有属性时直接 Save，没有 Save as 到分支（3.3）。结果上能过判分，但违背了分支开发的本意。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t6-q">6.4 自测</h3>
+  <details class="quiz"><summary>Q1. 合并前分支里有哪些 Rule？合并后它们去了哪里？</summary>
+    <div class="ans">分支 Ruleset（GoGoRoad_Branch_CustomerRecord）里有新建的 UpdateCustomerEnrollment、Save as 进来的 CustomerID 副本、App Studio 保存进来的 ApprovalRejection_Flow 副本。合并后它们进入目标 Ruleset <b>GoGoRoad</b> 的某个版本：新的加进去，改过的替换旧版本。</div></details>
+  <details class="quiz"><summary>Q2. Merge Branches 向导里的 Target Ruleset 版本有哪两种选法？文档推荐哪种做法？</summary>
+    <div class="ans">选一个<b>现有的解锁版本</b>，或 <b>Create new version</b>。文档的最佳实践是由管理员事先为基础 Ruleset 建好新版本，各团队把分支合并进这个版本，便于控制版本。</div></details>
+  <details class="quiz"><summary>Q3. 为什么合并之前最好先锁住分支？</summary>
+    <div class="ans">向导中途出错时，出错前的 Rule 已经合并、之后的被跳过，目标 Ruleset 会处于只合并了一半的状态。先锁住分支可以避免合并过程中分支内容还在变，也是文档推荐的最佳实践。</div></details>
+  <details class="quiz"><summary>Q4. 合并完为什么还要在 App Studio 关掉 Branch development？</summary>
+    <div class="ans">合并只把 Rule 搬进主线，分支本身<b>仍挂在应用上</b>（移除是另一个动作 Remove from application）。开关还开着，之后在 App Studio 的保存会继续进 CustomerRecord 而不是主线。这也是 Task 6 的第二条验收；状态不对时按 Tip 注销重登。</div></details>
+  <details class="quiz"><summary>Q5. 怎样在运行时证明整条"读 → 改 → 写"链路生效了？</summary>
+    <div class="ans">选一个未入会的客户走到 Approval Rejection，选择入会并选等级，看 Case 是否跳到 Service；再去 Customer 的数据记录里看这个客户的 Enrollment 是否为 true、Coverage level 是否为所选等级。两者都对，说明 Copy、Data Transform、Save data page 三环都通了。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>7. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Branch / Development branch</td><td>（开发）分支</td><td>给一项功能开的临时私有 Ruleset，做完合并回主线。</td></tr>
+    <tr><td>Branch Ruleset</td><td>分支 Ruleset</td><td>建分支时自动生成，形如 GoGoRoad_Branch_CustomerRecord，在 stack 里排在主 Ruleset 之上。</td></tr>
+    <tr><td>Branch development preferences</td><td>分支开发偏好</td><td>App Studio 的开关，决定改动存到哪个分支；Task 6 要关掉。</td></tr>
+    <tr><td>Workspaces</td><td>工作区</td><td>'25 推荐的私有编辑方式，默认替代分支偏好；本题要先关掉。</td></tr>
+    <tr><td>Application Definition · Development Branches</td><td>应用定义 · 开发分支区</td><td>Dev Studio 里分支挂在应用上的地方，也是 Directions 指定的合并入口。</td></tr>
+    <tr><td>Merge Branches wizard · Target Ruleset</td><td>合并向导 · 目标 Ruleset</td><td>把分支 Rule 搬进 GoGoRoad 的某个版本；有冲突要先解决。</td></tr>
+    <tr><td>Label · Identifier</td><td>标签 · 标识</td><td>Create 表单里给人看的描述和 Rule 的名字键；判分认 Identifier。</td></tr>
+    <tr><td>Development Branch（Create 表单）</td><td>开发分支</td><td>Context 区的列表，选 CustomerRecord 让新 Rule 进分支。</td></tr>
+    <tr><td>Save as</td><td>另存为</td><td>把已有 Rule 复制一份到分支里再改，主线原件不动。</td></tr>
+    <tr><td>Mark as relevant record</td><td>标为相关记录</td><td>Rule 表单 Actions 菜单；Dev Studio 建的 Rule 要手动标才进 App Studio 下拉。</td></tr>
+    <tr><td>pyGUID</td><td>全局唯一标识</td><td>Pega 给每条 Data 记录自动生成的唯一键；D_CustomerSavable 按它取客户。</td></tr>
+    <tr><td>Check in / Discard</td><td>签入 / 放弃签出</td><td>签出状态下 Save 只存到私有副本，Check in 才落进 Ruleset；合并前必须签入。</td></tr>
+    <tr><td>Autopopulated property</td><td>自动填充属性</td><td>内容由 Data Page 填的 page 属性，CustomerID 就是。</td></tr>
+    <tr><td>Data access：Refer / Copy data from a Data Page</td><td>引用 / 复制</td><td>属性 General 标签的两个选项；要改完写回就选 Copy。</td></tr>
+    <tr><td>Savable Data Page · D_CustomerSavable</td><td>可保存的 Data Page</td><td>带 save plan、知道怎么写回数据源的 Data Page。</td></tr>
+    <tr><td>Save data page · Use associated property</td><td>保存 Data Page 步骤 · 使用关联属性</td><td>Automation 形状；勾关联属性就是隐式，存那个属性里的副本。</td></tr>
+    <tr><td>Process Modeler · Add a flow shape</td><td>流程建模器 · 添加形状</td><td>Configure process 打开的画布；有 Decision 的 Process 在这里加 Step。</td></tr>
+    <tr><td>ApprovalRejection_Flow</td><td>—</td><td>Process "Approval rejection" 在 Dev Studio 的 Flow Rule 名。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>新建 Rule 进分支 vs 修改已有 Rule 进分支</h4>
+      <p>新建：Create 表单的 Development Branch 选 CustomerRecord 就行（Task 2）。修改：Rule 已在主线，要 Save as 到分支再改（Task 3），直接 Save 会改到主线。</p>
+    </div>
+    <div class="card">
+      <h4>Refer vs Copy</h4>
+      <p>Refer 是指针，永远看最新，不能改完写回；Copy 是副本，参数变了才重取，可以改完用 Save data page 写回。savable 配自动填充属性必须 Copy。</p>
+    </div>
+    <div class="card">
+      <h4>Save data page 显式 vs 隐式</h4>
+      <p>显式：Data Page Name 选 Data Page，参数在 Step 上填，存 Data Page 那份。隐式：勾 Use associated property 选 CustomerID，参数从属性带，存属性里那份副本。本题是隐式。</p>
+    </div>
+    <div class="card">
+      <h4>Branch vs Workspaces</h4>
+      <p>都是隔离改动。Branch 是传统做法，要手动建分支、合并；Workspaces 是 '25 默认推荐，替代分支偏好。本题考 Branch，所以先关 Workspaces。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 自查清单 ================= -->
+<section class="topic" id="checklist">
+  <h2>8. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <h3>分支（Task 1 / 6）</h3>
+  <ul>
+    <li>☐ 在 <b>App Studio</b> 用 Toggle Branch development 建了分支 <b>CustomerRecord</b>（大小写一致）。</li>
+    <li>☐ 合并前 CustomerID、UpdateCustomerEnrollment 都已 <b>Check in</b>（表单右上角不再显示 Check in 按钮）。</li>
+    <li>☐ 合并时 Target Ruleset 是 <b>GoGoRoad</b>，向导结果里至少有三条 Rule。</li>
+    <li>☐ 合并后 App Studio 的 Branch development 开关是<b>关</b>的；必要时注销重登过。</li>
+  </ul>
+  <h3>Rule 与属性（Task 2 / 3）</h3>
+  <ul>
+    <li>☐ Data Transform 的 Identifier 是 <b>UpdateCustomerEnrollment</b>，Apply to 是 <b>Assistance Request</b> 类，建时 Development Branch = CustomerRecord。</li>
+    <li>☐ Definition：<code>Set .CustomerID.Enrollment equal to true</code>（true 无引号）。</li>
+    <li>☐ Definition：<code>Set .CustomerID.CoverageLevel equal to .CoverageLevelElected</code>（Source 是 Case 字段 Coverage level elected，不是 CustomerID 下的属性）。</li>
+    <li>☐ 已 <b>Mark as relevant record</b>。</li>
+    <li>☐ 属性 <b>CustomerID</b> 的 Data access = <b>Copy data from a Data Page</b>，Data Page = <b>D_CustomerSavable</b>，参数已填；改动是 Save as 到分支后做的。</li>
+  </ul>
+  <h3>流程（Task 4 / 5）</h3>
+  <ul>
+    <li>☐ ApprovalRejection_Flow 里顺序是 Collect enrollment information → <b>Run Data Transform</b>（UpdateCustomerEnrollment）→ <b>Save data page</b>（Use associated property：CustomerID）→ Change Stage：<b>Service</b>。</li>
+    <li>☐ 不入会一支：Send rejection email → 结束，没有悬空连线。</li>
+    <li>☐ Process Modeler 和 Case Designer 都 Save 过。</li>
+    <li>☐ 预览：未入会客户入会后 Case 跳到 Service，Customer 记录的 Enrollment 为 true、Coverage level 为所选值。</li>
+  </ul>
+  <div class="box tip">
+    <b>拼写陷阱</b>
+    分支名 <code>CustomerRecord</code>（R 大写、无空格）；Rule 名 <code>UpdateCustomerEnrollment</code>；Data Page <code>D_CustomerSavable</code>（下划线、S 大写）；属性路径里 <code>CustomerID</code> 的 ID 两个都大写、<code>CoverageLevel</code> 无空格。Boolean 值 <code>true</code> 不加引号。SmartPrompt 能选就选，别手打。
+  </div>
+</section>
+
+<!-- ================= 下一步 ================= -->
+<section class="topic" id="next">
+  <h2>9. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="49.Saving-data-to-a-system-of-record.html">49. Module "Saving data to a system of record"</a>。它的 1.4（必须 Copy）、2.1（Step 管何时写）、2.3（显式 vs 隐式）是本题 Task 3 和 Task 5 的全部理论。</li>
+    <li><b>路线上的下一项</b>：<a href="51.Application-security.html">51. Module "Application security"</a>，接着 <a href="52.Managing-application-access.html">52. Module "Managing application access"</a>、<a href="53.Managing-application-access-through-Personas.html">53. Challenge "Managing application access through Personas"</a>。从数据转向安全与访问控制。</li>
+    <li><b>本模块所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="48.Accessing-sourced-data-in-a-Case.html#t4-1">48 的 4.1 / 4.3</a>（Refer vs Copy，Task 3 的道理）、
+      <a href="47.Using-Data-Transforms.html#t1-2">47 的 1.2 / 1.5 / 1.6</a>（点号写法、Run Data Transform Step、Set 行）、
+      <a href="27.Creating-a-Rule.html#t2-1">27 的 Topic 2 / Topic 3</a>（Ruleset、版本号、stack；New Record 表单与 instance key，分支和 Create 表单的底层）、
+      <a href="28.Promoting-rule-reuse-with-relevant-records.html#t1-3">28 的 1.3</a>（Dev Studio 建的 Rule 要手动标 relevant）、
+      <a href="12.Designing-the-Data-Model.html#t1-2">12 的表一 / 1.6</a>（Customer 的 Enrollment、Coverage level 字段和 CustomerID 这个 Data reference）、
+      <a href="05.Building-a-Case-Life-Cycle.html#t1-7">05 的 1.7</a>（Approval Rejection 备选 Stage 的来历）、
+      <a href="36.Using-Conditions-and-optional-Actions.html#t2-4">36 的 2.4</a>（Decision + Change Stage）、
+      <a href="45.Application-data-manipulation.html#t1-3">45 的 1.3</a>（Run Data Transform 与 Pre/post-processing 两种方式）。</li>
+    <li><b>本目录后来生成的相关笔记</b>：<a href="23.Team-application-development.html">23. Team application development</a>（本题背后的原理：2.2 Workspaces，解释了 1.2 里 Workspaces 为什么没挡路；2.3 Branch Ruleset；2.5 合并前该看的 Branch quality metrics）。</li>
+      <li><b>本目录后来生成的相关笔记</b>：<a href="57.Application-development-management.html#t2-5">57 的 2.5</a>（Deployment Manager 能自动化分支合并，本题 Task 6 手动做的那一步）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述三句话：<b>外壳</b>是"App Studio 关 Workspaces 开分支 CustomerRecord → 所有改动进分支 → Dev Studio 合并进 GoGoRoad → 关开关"；<b>准备</b>是"Dev Studio 建 UpdateCustomerEnrollment（Assistance Request 类、进分支、两行 Set、标 relevant），CustomerID 改成 Copy from D_CustomerSavable"；<b>挂流程</b>是"Process Modeler 里 Collect enrollment information → Run Data Transform → Save data page（associated property CustomerID）→ Change Stage Service"。再补一句为什么必须 Copy：要改完写回，就得先拿一份副本回来。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Using Data Pages and Rules in branches」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

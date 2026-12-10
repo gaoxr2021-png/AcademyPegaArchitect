@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Managing application access through Personas</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Managing application access through Personas</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="53.Managing-application-access-through-Personas.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Persona-based Access Control</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 受け入れを読む：4 つのチェックボックスを 4 つの動詞にあてる</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 まず確かめる：user@gogoroad はいるか、どのペルソナか</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ Users ペルソナの New Vendor への 4 つの権限を外す</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 切りかえたスイッチはどのレコードに書かれるか</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 user@gogoroad でログインして確かめる・トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.6 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Managing application access through Personas</h1>
+  <div class="cn">ペルソナでアプリケーションへのアクセスを管理する —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 30 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Security</span>
+    <span class="tag">App Studio · Constellation</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは System Architect v8 のルートの 53 番めの項目で、<a href="51.Application-security.ja.html">51</a> / <a href="52.Managing-application-access.ja.html">52</a> の 2 つのセキュリティのモジュールに対応する Challenge です。操作は 1 か所だけ：App Studio の Persona access の画面で、<b>Users</b> ペルソナの <b>New Vendor</b> ケースタイプへの 4 つのチェックボックスをすべて外します。それから 2 つめのアカウント <code>user@gogoroad</code> でログインし、その人が入れる（認証）のに New Vendor には触れられない（認可）ことを確かめます。30 分の所要時間の大半は、「なぜこの 4 つで足りるのか」「変えたのになぜ効かないことがあるのか」の 2 つの問いのためにあります。</p>
+
+  <div class="box tip">
+    <b>このページの読み方</b>
+    操作の各節の「関連する概念」では、その手順に必要な 1 つの概念をしっかり説明します。★ の付いた 3 つの節がいちばん大事です：<b>1.1（場面の「作成 / 更新 / 編集 / 削除」と受け入れの「open / modify / run reports / audit history」がどう対応するか、なぜ Create と Delete のチェックボックスがないのか）、1.3（Configure access のウィンドウでどうクリックするか、Modify は Open なしでは成り立たない、View audit history は workpool 全体に影響する）、1.4（印を外すとどの ARO が変わるのか、いちばんゆるいものを取る決まりのせいでなぜむだになることがあるのか）</b>。1.2 と 1.5 はそのとおりにクリックすれば大丈夫です。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad の Product Manager は <b>New Vendor</b> ケースタイプをしぼりたいと考えています：承認されたロールだけが New Vendor のケースに何かをできるようにします。あなたのタスクは New Vendor の権限を設定し、<b>User Persona</b> の人が New Vendor のケースを<b>作成、更新、編集、削除できない</b>ようにすることです。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① user@gogoroad がログイン</div><div class="who">認証（51 の 3.2）</div><ul><li>Operator ID + パスワードで、いつもどおり入れる</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② Users ペルソナに属する</div><div class="who">= 1 つのアクセスグループ（52 の 1.4）</div><ul><li>受け入れの 2 つめ：これを確かめる</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">③ New Vendor への 4 つをすべてオフ</div><div class="who">認可（52 の 2.3）</div><ul><li>Open · Modify · Run reports · View audit history</li><li>受け入れの 1 つめ：この問題で手を動かす唯一の場所</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 結果</div><div class="who">認証は通り、認可で止まる</div><ul><li>作れない、開けない、変えられない、一覧に New Vendor が見えない</li><li>Assistance Request などほかのケースタイプはいつもどおり</li></ul></div>
+  </div>
+
+  <h3>どの手順をどの Studio でするか</h3>
+  <p>すべて App Studio です。この表は「52 で Access Manager を扱ったのに、なぜここでは使わないのか」に答えるためのものです。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">やること</th><th style="width:34%">どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>user@gogoroad がアプリケーションにいて、ペルソナが User であることを確かめる</td><td><b>App Studio</b> › Users › User management › <b>People</b> タブ</td><td><a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6</a> でユーザーを招待したのがここです。受け入れの 2 つめはインスタンスですでに満たされているかもしれず、確かめるだけで済みます。</td></tr>
+    <tr><td>2</td><td>Users ペルソナの New Vendor への 4 つの権限を外す</td><td><b>App Studio</b> › Users › User management › <b>Personas</b> タブ › Users › <b>Access</b> タブ › Case types › New Vendor の行 › <b>Configure access</b></td><td><a href="52.Managing-application-access.ja.html#t2-1">52 の 2.1</a>：Persona access の画面が使えるならそちらを優先します。4 つの動作はどれもここで設定でき、Access Manager にしかない「ケースの削除」は必要ありません。Directions もはっきり "In App Studio" と書いています。</td></tr>
+    <tr><td>3</td><td>確かめる</td><td>ログアウトし、<code>user@gogoroad</code> でログインし直す</td><td>1.4 のいちばんゆるいものを取る決まり：実際にログインしてはじめて、ほかの Role が権限を開けていないことを確かめられます。</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+    <tr><td>Application User</td><td><code>user@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックして自分のインスタンスを起動します。初期化には最大 5 分かかります。この問題ではじめて<b>2 つのアカウント</b>が渡されます：<code>author@gogoroad</code> は設定に、<code>user@gogoroad</code> は確かめるのに使います。インスタンスには <b>New Vendor</b> ケースタイプ（Create、Approval の 2 つのステージ）といくつかのペルソナ（50 番のスクリーンショットでは Auditor、users など全部で 4 つ見える）があらかじめ入っています。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>アクセスグループを使って、Pega アプリケーションのオペレーターの権限を制御できる。</li>
+    <li>ロールにもとづくアクセス制御（RBAC）の認可のモデルを使って、ユーザーが制限された内容にアクセスするのを防げる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">このページの章</th><th>原ページ / 公式ドキュメント</th><th style="width:12%">所要時間</th></tr>
+    <tr><td>0. 概要、受け入れ基準</td><td><a href="https://academy.pega.com/challenge/managing-application-access-through-personas/v2/in/96211" target="_blank">Challenge: Managing application access through Personas (v2)</a>（Scenario、2 つのアカウント、Acceptance Criteria、Directions）</td><td>30 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/using-role-based-access-control" target="_blank">docs.pega.com の合集：18. Using Role-based Access Control</a>（Journey map の technical documentation、20 編で、ほとんどが Dev Studio の層：オペレーター、アクセスグループ、ARO、アクセスロール、Access Deny）</td><td>—</td></tr>
+    <tr><td>1.3 操作手順（中心）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/configuring-access-options-persona.html" target="_blank">Configuring access options for a Persona</a>：Users › User management › Personas タブ › Access タブ › Case types › Configure access › 4 つのチェックボックス——<b>合集になく、検索で補って取得</b></td><td>—</td></tr>
+    <tr><td>1.4 裏にあるレコード</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/define-permissions-using-access-of-role-to-object-rules.html" target="_blank">Defining permissions by using Access of Role to Object rules</a>：Open / Modify / Delete instances、Run reports、Execute activities などのスイッチの定義</td><td>—</td></tr>
+    <tr><td>1.5 確認（任意）</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/security/view-authorizations-case-type-items-all-access-groups.html" target="_blank">Viewing authorizations for Case Type items in all Access Groups</a>：Access Manager › Work &amp; Process › All Access Groups。<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/viewing-access-groups-operators.html" target="_blank">Viewing Access Groups and operators</a>：あるグループにどのオペレーターがいるかを見る</td><td>—</td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意：合集の中の「それらしく見える」記事がなぜちがうのか</b>
+    合集 18 のタイトルはどれも RBAC の話で、いちばん近そうなのは Creating an Access of Role to Object rule と Defining permissions by using ARO rules です。これらは <b>Dev Studio</b> で ARO のレコードを直接作る・変える話ですが、Directions ははっきり "In App Studio, configure the Users Persona" と書いていて、<a href="52.Managing-application-access.ja.html#t2-2">52 の 2.2</a> も Persona access の画面が使えるなら ARO のフォームを直接変えないようにと言っています。本当に対応するのは App Studio の記事 Configuring access options for a Persona で、合集には入っておらず、docs の検索で補って取得しました。ARO の記事は 1.4 で仕組みを説明するのに使います。
+  </div>
+
+  <h3>受け入れ基準：まずこの 1 つの表を覚える</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">対象</th><th>受け入れの条件（英語の原文のまま）</th></tr>
+    <tr><td>1</td><td><code>Users</code> ペルソナ × <code>New Vendor</code> ケースタイプ</td><td>In the GoGoRoad application, the Users Persona is configured to <b>not</b> have access to <b>open</b>, <b>modify</b>, <b>run reports</b>, or <b>view the audit history</b> for the New Vendor Case Type.</td></tr>
+    <tr><td>2</td><td><code>user@gogoroad</code></td><td>The "user" (i.e. user@gogoroad) is <b>included in the GoGoRoad application</b>, and they are assigned the <b>Persona of User</b>.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">受け入れの表の上に "Note that based on the scenario you develop, not all of these tasks need to be done" という 1 文があります：2 つのうち 1 つはインスタンスですでに満たされているかもしれません。Directions がやるように言っているのは 1 つめだけで、2 つめはおそらく確かめるだけで済みます（1.2）。また同じペルソナを、1 つめでは Users、2 つめでは User と呼んでいて、インスタンスでは小文字の users と表示されるかもしれませんが、どれも同じものです。</p>
+
+  <h3>2 つの基準 → 実は 2 つの別のこと</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">実は何をすることか</th><th style="width:34%">どこで設定するか</th><th>裏にあるモジュールの概念</th></tr>
+    <tr><td>1</td><td>Users ペルソナの後ろにある Role の、New Vendor のクラスへの ARO の 4 つのスイッチをオフにする</td><td>Persona access の画面 › Access › Case types › New Vendor › Configure access で、4 つとも印を入れない。1.3 を参照。</td><td><a href="52.Managing-application-access.ja.html#t2-3">52 の 2.3</a> の 4 つのチェックボックス。<a href="52.Managing-application-access.ja.html#t2-2">2.2</a> の ARO。<a href="52.Managing-application-access.ja.html#t1-5">1.5</a> のいちばんゆるいものを取る決まり。</td></tr>
+    <tr><td>2</td><td>オペレーターの user@gogoroad が Users というアクセスグループにいることを確かめる</td><td>User management › People タブ。1.2 を参照。</td><td><a href="52.Managing-application-access.ja.html#t1-3">52 の 1.3 / 1.4</a>：Operator ID は認証を、アクセスグループは認可を受け持つ。<a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6</a> のユーザーの招待。</td></tr>
+  </table>
+  </div>
+
+  <h3>設定し終えた後の姿</h3>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">アプリケーション GoGoRoad</div>
+      <div class="d">Case Types：Assistance Request · <b>New Vendor</b> · Service　｜　Personas：Auditor · <b>users</b> · …（全部で 4 つ）</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">オペレーター <code>user@gogoroad</code> → ペルソナ <b>Users</b>（Dev Studio では 1 つのアクセスグループ）</div>
+      <div class="d">認証はいつもどおり通る</div>
+    </div>
+    <div class="lvl alt">
+      <div class="t">Users × New Vendor：Open ☐　Modify ☐　Run reports ☐　View audit history ☐</div>
+      <div class="d">裏では：Users のアクセスロールの New Vendor のクラスへの ARO が 0（No Access）になる</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">Users × Assistance Request / Service：変えない</div>
+      <div class="d">注意：View audit history は workpool 単位で効く（1.3 の黄色の枠）</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>51 / 52 / 03 のモジュールとのつながり</b>
+    問題全体は <a href="51.Application-security.ja.html#t2-1">51 の 2.1</a> の feature security（中の人を管理する）と <a href="51.Application-security.ja.html#t3-3">3.3</a> の RBAC にあたります。受け入れの 1 つめは <a href="52.Managing-application-access.ja.html#t2-3">52 の 2.3</a>（Persona access の画面の 4 つのチェックボックス）、<a href="52.Managing-application-access.ja.html#t2-2">2.2</a>（それが ARO になる）、<a href="52.Managing-application-access.ja.html#t1-5">1.5</a>（いちばんゆるいものを取る決まり）にあたります。2 つめは <a href="52.Managing-application-access.ja.html#t1-3">52 の 1.3</a> と <a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6</a> にあたります。2 つめのアカウントでログインして確かめるのは、<a href="51.Application-security.ja.html#t3-1">51 の 3.1</a> の「認証は通り、認可で止められる」の実演です。
+  </div>
+
+  <div class="box extra">
+    <b>このページの表記について</b>
+    操作手順は上の表に挙げた公式ドキュメントにもとづき、Persona access の画面の入口、タブの名前、4 つのチェックボックスはどれも Configuring access options for a Persona の原文から取っています。紫の「補足」の枠は、ドキュメントに書かれておらず Pega Platform '25 の標準の動きから推測した部分で、全部で 3 か所あり、どれも今の画面にかかわるので<b>スクリーンショットで確かめる予定</b>です：<b>補足 1</b>（1.2）People タブのユーザーの一覧の見た目、ペルソナの表示名が Users か users か。<b>補足 2</b>（1.3）Access タブの表と Configure access のウィンドウの見た目、New Vendor が一覧にないときどうするか。<b>補足 3</b>（1.5）user@gogoroad がログインした後に止められるときの具体的な見え方。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= Task 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Persona-based Access Control <span class="en">ペルソナにもとづくアクセス制御</span></h2>
+  <div class="meta">Task 1 に対応 · 約 30 分 · 原ページの小見出し：Acceptance Criteria / Directions · 関係するモジュール：52（中心）、51、03
+    <a href="https://academy.pega.com/challenge/managing-application-access-through-personas/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は「App Studio で Users ペルソナを設定し、New Vendor に関係する動作をできないようにする」という 1 文だけです。このページでは 5 つの手順に分けます：まず場面と受け入れの言葉をあてる（1.1）、ユーザーを確かめる（1.2）、スイッチを切りかえる（1.3）、スイッチがどこに書かれるかを理解する（1.4）、ログインして確かめる（1.5）。</p>
+
+  <h3 id="t1-1">1.1 ★ 受け入れを読む：4 つのチェックボックスを 4 つの動詞にあてる</h3>
+  <p>場面は「<b>creating, updating, editing, or deleting</b> できない」と言い、受け入れは「<b>open, modify, run reports, view audit history</b> できない」と言っています。2 組の言葉はちがいますが、Configure access のウィンドウでケースタイプにあるチェックボックスはちょうど 4 つだけで（<a href="52.Managing-application-access.ja.html#t2-3">52 の 2.3</a>）、受け入れはこの 4 つのとおりに書かれています。対照してみましょう：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">場面の動詞</th><th style="width:22%">どのチェックボックスにあたるか</th><th>なぜか</th></tr>
+    <tr><td><b>creating</b> 作成</td><td><b>Modify</b></td><td>ARO のドキュメントは Modify instances を「<b>新しい、または変更した</b>インスタンスを保存する」と定めています。ケースを新しく作るのも新しいインスタンスを 1 つ保存することなので、Create のチェックボックスは別にはなく、Modify をオフにすれば作れません。</td></tr>
+    <tr><td><b>updating / editing</b> 更新 / 編集</td><td><b>Modify</b>（<b>Open</b> も一緒に）</td><td>ケースを変えるにはまず開ける必要があり、ドキュメントには「ケースを変えるには Open にも印が必要」と書いてあります。両方をオフにすれば、見ることさえできません。</td></tr>
+    <tr><td><b>deleting</b> 削除</td><td>（ここにはない）</td><td>Persona access の画面の Delete のチェックボックスは data object にしかありません。<b>ケースのインスタンスを削除する権限は Access Manager でしか渡せません</b>（<a href="52.Managing-application-access.ja.html#t2-1">52 の 2.1</a>）。ふつうのユーザーは既定で持っていないので、この問題では気にしなくてよいです。</td></tr>
+    <tr><td>（場面にはなく、受け入れが加えた）</td><td><b>Run reports</b></td><td>レポートを実行できれば、一覧ですべての New Vendor のケースのまとめが見え、「開けない」を迂回したことになります。だから一緒にオフにします。</td></tr>
+    <tr><td>（場面にはなく、受け入れが加えた）</td><td><b>View audit history</b></td><td>監査の履歴が見られれば、ケースの値がどう変わったかが見え、やはり情報がもれます。一緒にオフにしますが、副作用があります。1.3 の黄色の枠を参照してください。</td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    場面は「作成・削除・変更できない」と言い、受け入れは「4 つのチェックボックスをどれも入れない」と言います。<b>4 つとも入れない ＝ 見えない、作れない、変えられない、一覧に出ない、履歴を調べられない</b>。削除はもともと Access Manager でしか渡せず、ふつうのペルソナは既定で持っていません。
+  </div>
+
+  <h3 id="t1-2">1.2 まず確かめる：user@gogoroad はいるか、どのペルソナか</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、<code>author@gogoroad</code> / <code>pega123!</code> でログインして App Studio に入ります。</li>
+    <li>左のナビゲーションのバーで <b>Users</b> をクリックし、続いて <b>User management</b> をクリックします。</li>
+    <li><b>People</b> タブに切りかえ、<code>user@gogoroad</code> を見つけて、そのペルソナが <b>User / Users</b> かを見ます。</li>
+    <li>そうなら → 受け入れの 2 つめはもう満たされていて、何も変える必要はありません。ちがう、または一覧にいないなら → <a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6</a> のとおりにユーザーを加え、メールアドレスに <code>user@gogoroad</code> を入れ、ペルソナに Users を選びます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 1：People タブとペルソナの表示名（スクリーンショットで確かめる予定）</b>
+    一般的な動きでは、People タブはユーザーの表で、各行に名前、メールアドレス（Operator ID）、ペルソナか開発者のロールがあります。受け入れは 1 か所で "Users Persona"、もう 1 か所で "Persona of User" と呼んでいて、50 番のインスタンスのスクリーンショットでは Overview の画面に小文字の <b>users</b> と表示されていました。3 つの書き方は同じペルソナを指しているので、あなたのインスタンスに表示されているとおりに選んでください。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>「アプリケーションにいる」と「あるペルソナである」は 1 つのことの両面。</b><a href="52.Managing-application-access.ja.html#t1-3">52 の 1.3</a>：Operator ID は認証を、アクセスグループは認可を受け持つ。<a href="52.Managing-application-access.ja.html#t1-4">1.4</a>：App Studio のペルソナは Dev Studio のアクセスグループで、アクセスグループはあるアプリケーションを指す。だから user@gogoroad を Users ペルソナに割り当てると、その人は「GoGoRoad のアプリケーションに入り」、同時に「Users の権限の組を受け取る」ことになります。</li>
+    <li><b>なぜ別のテスト用のアカウントが必要か。</b>author@gogoroad は開発者で、そのアクセスグループの権限はとても広い（52 の 1.5 のいちばんゆるいものを取る決まりで、何でもできる Role を持っている）。これで確かめても何の制限も見えないので、問題はわざわざふつうのユーザーのアカウントを用意しています。</li>
+  </ul>
+
+  <h3 id="t1-3">1.3 ★ Users ペルソナの New Vendor への 4 つの権限を外す</h3>
+  <h4>操作手順（公式ドキュメント Configuring access options for a Persona）</h4>
+  <ol>
+    <li>そのまま <b>Users › User management</b> で、<b>Personas</b> タブに切りかえ、<b>Users</b> をクリックします。</li>
+    <li><b>Access</b> タブに切りかえ、左で <b>Case types</b> を選びます。</li>
+    <li><b>New Vendor</b> の行で <b>Configure access</b> をクリックします。</li>
+    <li><b>Configure access to</b>（New Vendor）のウィンドウで、4 つのチェックボックスをすべて<b>外し</b>ます：<b>Open</b>、<b>Run reports</b>、<b>Modify</b>、<b>View audit history</b>。</li>
+    <li><span class="kbd">Save</span> をクリックします。Access タブに戻ると、New Vendor の行には使える動作が 1 つもないと表示されるはずです。</li>
+  </ol>
+  <div class="box">
+    <b>注意：View audit history は workpool 全体に影響する</b>
+    公式ドキュメントはこのチェックボックスの下にとくに書いています：これを選ぶか選ばないかは、<b>今の workpool のすべてのケースタイプに影響する</b>。GoGoRoad のいくつかのケースタイプはおそらく同じ workpool にあるので、New Vendor の行でこれを外すと、Users は Assistance Request の監査の履歴まで見られなくなるかもしれません。受け入れが外すよう求めているので、そのとおりにします。ただし、これは「ケースタイプごとではなく workpool ごと」のスイッチだと知っておき、実際のプロジェクトでは変える前に業務の側と確かめましょう。
+  </div>
+  <div class="box extra">
+    <b>補足 2：Access タブと Configure access のウィンドウの見た目（スクリーンショットで確かめる予定）</b>
+    一般的な動きでは、Access タブの左は対象の種類（Case types / Data objects / Configuration sets）、右は表で、1 行に 1 つのケースタイプがあり、このペルソナが今許されている動作（たとえば Open, Modify）を示し、行の最後が Configure access のリンクです。Configure access のウィンドウはチェックボックスの列と Save です。<b>New Vendor が一覧にない</b>ときは、ドキュメントの Before you begin のとおり、先にペルソナにこのケースタイプへのアクセスを開けておく（ドキュメント Granting Personas access to Channels and pages）必要がありますが、練習のインスタンスではすでに一覧にあるはずです。
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Modify は Open なしでは成り立たない。</b>ドキュメントの言葉：ケースを変えるには、それを開けるように Open にも印が必要。逆に、この問題では両方とも入れないので、Users は New Vendor を見ることさえできません。Modify だけを外して Open を残せば「読み取り専用」で、これは実際のプロジェクトでよくある設定ですが、この問題の受け入れには合いません。</li>
+    <li><b>Access Control Policy はここより優先される。</b>ドキュメントによると、Access Control Policy（ABAC の実現のしかたの 1 つ、<a href="51.Application-security.ja.html#t3-3">51 の 3.3</a>）を定めていると、それが Access タブの選択より優先されます。練習のインスタンスにはないので、この層があると知っておけば十分です。</li>
+    <li><b>人ごとではなくペルソナごとに設定する。</b>ドキュメントの冒頭のとおり：ペルソナごとにアクセスを設定すると、1 回でユーザーのまとまり全体を決められるので、開発が速くなります。この先ふつうのユーザーが 10 人 Users に割り当てられても、その人たちは自動でこの制限を受けつぎます。</li>
+    <li><b>36 番の「ステージからペルソナを外す」と混ぜない。</b><a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-5">36 の 2.5</a> で外したのはステージのペルソナの印で、「このステージを誰が処理するか」を表す設計の意図です。この問題でオフにするのは ARO で、「この種類のケースを開けるか」を決める本当の権限です。前者は人を止めず、後者は止めます。</li>
+  </ul>
+
+  <h3 id="t1-4">1.4 ★ 切りかえたスイッチはどのレコードに書かれるか</h3>
+  <p>App Studio の 4 つのチェックボックスは、わかりやすい入口にすぎません。<a href="52.Managing-application-access.ja.html#t2-2">52 の 2.2</a> で触れたように、ケースタイプのアクセス制御の裏にあるのは <b>Access of Role to Object（ARO）</b>のレコードです。つながりを最初から最後までたどってみましょう：</p>
+  <div class="flow">
+    <div class="st"><div class="name">オペレーター user@gogoroad</div><div class="who">認証</div><ul><li>アクセスグループに属する</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">アクセスグループ（= Users ペルソナ）</div><div class="who">1 つ以上の Role を参照する</div><ul><li>52 の 1.4</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">アクセスロール</div><div class="who">クラスごとに 1 つの ARO を持つ</div><ul><li>52 の 1.4</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">ARO：Role × New Vendor のクラス</div><div class="who">あなたが変えるのはここ</div><ul><li>Open / Modify instances、Run reports… を 0 にする</li></ul></div>
+  </div>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>ARO にはどんなスイッチがあるか。</b>公式ドキュメント Defining permissions by using ARO rules が並べているのは：<b>Open instances</b>（このクラスのインスタンスを開けるか）、<b>Modify instances</b>（新しい、または変更したインスタンスを保存できるか）、<b>Delete instances</b>、<b>Run reports</b>（このクラスのインスタンスでレポートを実行できるか）、<b>Execute activities</b>、そして開発者向けの Open / Modify / Delete rules。App Studio の Open、Modify、Run reports の 3 つのチェックボックスは、前にある同じ名前の 3 つのスイッチにあたります。</li>
+    <li><b>値は 0 から 5 か、Access When。</b><a href="52.Managing-application-access.ja.html#t2-5">52 の 2.5</a>：値 ≥ システムの production level のときだけ許され、0 は拒否です。App Studio と Access Manager で印を外すと書かれるのは <b>0</b> なので、どの環境でも拒否されます。</li>
+    <li><b>いちばんゆるいものを取る決まりで、変更がむだになることがある。</b><a href="52.Managing-application-access.ja.html#t1-5">52 の 1.5</a>：1 つのアクセスグループが参照する複数の Role がぶつかるときは、いちばんゆるいものを取ります。もし Users のアクセスグループが、あなたが変えた Role のほかに、New Vendor の Open を許す別の Role も参照していたら、user@gogoroad はやはり開けます。これが、1.5 で実際にログインして確かめなければならない理由です。</li>
+    <li><b>「どうあっても許さない」なら Access Deny を使う。</b><a href="52.Managing-application-access.ja.html#t2-2">52 の 2.2</a>：Access Deny は ARO より優先され、いちばんゆるいものを取る決まりの影響を受けません。この問題の受け入れはペルソナの 4 つのチェックボックスを外すことだけを求めていて、Access Deny は求めていません。実際のプロジェクトで「監督官庁がはっきり拒否を求める」場面に出会ったら、これを使うと知っておきましょう。</li>
+    <li><b>Dev Studio で結果を見たいとき。</b>ドキュメント Viewing authorizations for Case Type items in all Access Groups：Dev Studio › Configure › Org &amp; Security › Access Manager › <b>Work &amp; Process</b> で、アクセスグループに <b>All Access Groups</b> を選び、New Vendor を広げると、各グループが各動作に対して Full / No / Conditional のどれかを横に並べて見られます。ここは見るだけで変えられません。ケースタイプを管理するには、ログインしている人のアクセスグループが SecurityAdministrator のようなロールを持っている必要があります。</li>
+  </ul>
+
+  <h3 id="t1-5">1.5 user@gogoroad でログインして確かめる・トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>author@gogoroad を右上（か左下のアバター）から<b>ログアウト</b>します。</li>
+    <li><code>user@gogoroad</code> / <code>pega123!</code> でログインします。ふつうに入れるはずで、これで認証に問題がないとわかります。</li>
+    <li>ケースを新しく作ってみます：新規作成のメニューに <b>New Vendor が出ない</b>か、クリックすると拒否されるはずです。Assistance Request はいつもどおり作れるはずです。</li>
+    <li>すでにある New Vendor のケースの ID を覚えていれば、検索するか開いてみます：開けないはずです。</li>
+    <li>確かめ終えたらログアウトし、author@gogoroad に戻ります。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 3：止められるときに何が見えるか（スクリーンショットで確かめる予定）</b>
+    Pega Platform の一般的な動きでは：Open をオフにすると、ポータルの新規作成のメニューやケースの一覧にふつうそのケースタイプがそもそも表示されません。リンクや検索で無理に開こうとすると、「この項目を開く権限がありません」のようなメッセージが出ます。具体的な画面はインスタンスで確かめてください。
+  </div>
+  <div class="box extra">
+    <b>補足：よくあるまちがいの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">現象</th><th>原因と対処</th></tr>
+      <tr><td>変えた後も user@gogoroad が New Vendor を開ける</td><td>① Save をクリックしていない。② 別のペルソナを変えた。③ いちばんゆるいものを取る決まり：Users のアクセスグループが Open を許す別の Role も参照している（1.4）。まず前の 2 つを確かめ、3 つめは Access Manager › Work &amp; Process で見ます。</td></tr>
+      <tr><td>Modify だけ外したら、user がまだ開いて見られる</td><td>正常で、それは「読み取り専用」です。受け入れは Open も外すよう求めています。</td></tr>
+      <tr><td>Create / Delete のチェックボックスが見つからない</td><td>正常です。Create は Modify が受け持ちます。ケースの Delete は Access Manager でしか渡せず、ふつうのペルソナは既定で持っていません（1.1）。</td></tr>
+      <tr><td>Access タブに New Vendor の行がない</td><td>ペルソナにまだこのケースタイプへのアクセスが開けられていません。ドキュメントのとおり、先に Granting Personas access to Channels and pages をします（補足 2）。</td></tr>
+      <tr><td>変えた後、Users が Assistance Request の監査の履歴まで見られなくなった</td><td>View audit history は workpool 単位で効きます（1.3 の黄色の枠）。受け入れの要件から来る副作用で、採点には影響しません。</td></tr>
+      <tr><td>author@gogoroad で試すと、何の制限も見えない</td><td>author は開発者で、権限がいちばん広いです。user@gogoroad で試します。</td></tr>
+      <tr><td>People タブで user@gogoroad のペルソナが Users ではない</td><td>Users に変えます（受け入れの 2 つめ）。表示名は小文字の users かもしれないことに注意します。</td></tr>
+      <tr><td>Dev Studio で ARO のレコードを直接変えたら、採点を通らなかった</td><td>Directions は App Studio でペルソナを設定するよう求めています。2 つは同じ種類のレコードを変えますが、問題の意図どおり Persona access の画面を使います。</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <h3 id="t1-q">1.6 確認テスト</h3>
+  <details class="quiz"><summary>Q1. 場面は「作成できない」ことを求めていますが、Configure access のウィンドウに Create のチェックボックスはありません。どのチェックボックスで作成を止めますか？ なぜですか？</summary>
+    <div class="ans"><b>Modify</b> です。ARO は Modify instances を「<b>新しい</b>、または変更したインスタンスを保存する」と定めていて、ケースを新しく作るのは新しいインスタンスを 1 つ保存することなので、Modify をオフにすれば作れません。</div></details>
+  <details class="quiz"><summary>Q2. この問題で「削除」を気にしなくてよいのはなぜですか？</summary>
+    <div class="ans">Persona access の画面の Delete のチェックボックスは data object にしかなく、<b>ケースのインスタンスを削除する権限は Access Manager でしか渡せない</b>ので、ふつうのペルソナは既定で持っていないからです。</div></details>
+  <details class="quiz"><summary>Q3. View audit history を外すとき、とくに注意すべき副作用は何ですか？</summary>
+    <div class="ans">公式ドキュメントによると、これは<b>今の workpool のすべてのケースタイプに影響</b>します。New Vendor の行で外すと、Users は同じ workpool の Assistance Request などの監査の履歴まで見られなくなるかもしれません。</div></details>
+  <details class="quiz"><summary>Q4. 4 つのチェックボックスをすべて外して保存したのに、user@gogoroad はまだ New Vendor を開けます。いちばん考えられる原因は何ですか？ どう調べますか？</summary>
+    <div class="ans"><b>いちばんゆるいものを取る決まり</b>です：Users のアクセスグループが、あなたが変えた Role のほかに New Vendor の Open を許す別の Role も参照していて、ぶつかるときはいちばんゆるいものを取ります。Dev Studio › Access Manager › Work &amp; Process で All Access Groups を選び、New Vendor を広げて見ます。本当に強制的に拒否するなら Access Deny を使います。</div></details>
+  <details class="quiz"><summary>Q5. 36 番で Validation ステージからペルソナを外すことと、この問題でペルソナの 4 つのチェックボックスをオフにすることには、本質的にどんなちがいがありますか？</summary>
+    <div class="ans">36 番で外したのはステージのペルソナの印で、「このステージを誰が処理するか」という<b>設計の意図</b>を表し、人を止めません。この問題でオフにするのは、ペルソナの後ろにある Role の New Vendor のクラスへの <b>ARO</b> で、本当の<b>権限</b>であり、開ける、変える、レポートを実行する、履歴を見るができるかを決めます。</div></details>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:18%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td>User management · People / Personas</td><td>ユーザー管理 · People / Personas タブ</td><td>App Studio › Users の下の画面。People で誰がどのペルソナかを見て、Personas で各ペルソナの権限を設定する。</td></tr>
+    <tr><td>Access tab · Case types · Configure access</td><td>Access タブ · ケースの種類 · アクセスの設定</td><td>ペルソナを選んだ後に権限を設定する場所で、この問題の唯一の操作の場所。</td></tr>
+    <tr><td>Open</td><td>開く</td><td>ケースを見られるか。Modify はこれなしでは成り立たない。</td></tr>
+    <tr><td>Modify</td><td>変える</td><td>新しい、または変更したインスタンスを保存できるか。作成、更新、編集を受け持つ。</td></tr>
+    <tr><td>Run reports</td><td>レポートを実行する</td><td>この種類のケースのまとめの一覧を作れるか。</td></tr>
+    <tr><td>View audit history</td><td>監査の履歴を見る</td><td>ケースの値の変化を見られるか。workpool 単位で効く。</td></tr>
+    <tr><td>Workpool</td><td>ワークプール</td><td>ケースタイプのまとまりで、View audit history が効く範囲。</td></tr>
+    <tr><td>Access Control Policy</td><td>アクセス制御のポリシー</td><td>ペルソナの Access タブの選択より優先される。</td></tr>
+    <tr><td>Access of Role to Object（ARO）</td><td>オブジェクトへのロールのアクセス</td><td>4 つのチェックボックスの裏で実際に書きかえられるレコードで、印を外すと 0 になる。</td></tr>
+    <tr><td>Most permissive</td><td>いちばんゆるいものを取る決まり</td><td>同じグループの複数の Role がぶつかるといちばんゆるいものを取り、オフにしたことが効かないことがある。</td></tr>
+    <tr><td>Access Deny</td><td>アクセスの拒否</td><td>ARO より優先される明示的な拒否。この問題では求められていない。</td></tr>
+    <tr><td>Access Manager › Work &amp; Process</td><td>アクセスマネージャー · Work &amp; Process タブ</td><td>Dev Studio で、あるケースタイプへのすべてのアクセスグループの認可を横に並べて見る。</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい 4 組の概念</h3>
+  <div class="two">
+    <div class="card"><h4>場面の 4 つの動詞 vs 受け入れの 4 つのチェックボックス</h4><p>creating / updating / editing はどれも Modify にあたる（変えるには Open も一緒に）。deleting は App Studio にチェックボックスがなく、既定で権限がない。Run reports と View audit history は受け入れが加えたもので、「開けない」を迂回されないようにする。</p></div>
+    <div class="card"><h4>Modify をオフ vs Open をオフ</h4><p>Modify だけをオフにすると読み取り専用で、まだ見られる。Open もオフにしてはじめて見えなくなる。この問題では両方ともオフにする。</p></div>
+    <div class="card"><h4>ARO の 0 vs Access Deny</h4><p>4 つのチェックボックスが書くのは ARO の 0 で、同じグループのもう 1 つの Role のゆるい ARO に上書きされることがある。Access Deny は ARO より優先され、影響を受けない。この問題で必要なのは前者だけ。</p></div>
+    <div class="card"><h4>ステージのペルソナ vs ペルソナの Access</h4><p>36 番でステージにペルソナを加える・外すのは「この区間を誰が処理するか」の印で、人を止めない。この問題のペルソナの Access タブは本当の権限で、人を止める。</p></div>
+  </div>
+</section>
+
+<!-- ================= セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+  <h3>ユーザーとペルソナ（受け入れの 2 つめ）</h3>
+  <ul>
+    <li>☐ User management › <b>People</b> に <code>user@gogoroad</code> がいて、ペルソナは <b>Users</b>（users と表示されることもある）。</li>
+  </ul>
+  <h3>権限（受け入れの 1 つめ）</h3>
+  <ul>
+    <li>☐ 変えたのは <b>Personas</b> タブの <b>Users</b> で、Auditor やほかのペルソナではない。</li>
+    <li>☐ Access タブ › <b>Case types</b> › <b>New Vendor</b> の行 › Configure access。</li>
+    <li>☐ <b>Open</b>、<b>Modify</b>、<b>Run reports</b>、<b>View audit history</b> の 4 つのチェックボックスは<b>すべて印なし</b>。</li>
+    <li>☐ Save をクリックし、New Vendor の行には使える動作がないと表示されている。</li>
+    <li>☐ Assistance Request、Service の 2 つの行はまちがって変えていない。</li>
+  </ul>
+  <h3>確かめる</h3>
+  <ul>
+    <li>☐ <code>user@gogoroad</code> / <code>pega123!</code> でログインできる（認証は通る）。</li>
+    <li>☐ ログインした後、新規作成のメニューに New Vendor がないか、クリックすると拒否される。Assistance Request はいつもどおり新しく作れる。</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりの落とし穴</b>
+    この問題では採点される名前を何も入力する必要がなく、すべてチェックボックスです。まちがいやすいのは<b>対象の選びまちがい</b>です：ペルソナを Auditor にしてしまう、ケースタイプを Assistance Request にしてしまう、author のアカウントで確かめて効いていないと思いこむ。ペルソナの名前は受け入れで Users / User の 2 つの書き方があり、インスタンスでは users かもしれませんが、どれも同じものです。
+  </div>
+</section>
+
+<!-- ================= 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="52.Managing-application-access.ja.html">52. Module "Managing application access"</a>。この問題の概念のすべての出どころ：1.3 / 1.4 のオペレーター、アクセスグループ、アクセスロール、1.5 のいちばんゆるいものを取る決まり、2.2 の ARO と Access Deny、2.3 の Persona access の画面の 4 つのチェックボックス。</li>
+    <li><b>ルートの次の項目</b>：<a href="54.Configuring-UI-elements.ja.html">54. Module "Configuring UI elements"</a>、続いて <a href="55.Configuring-Portal-content.ja.html">55. Module "Configuring Portal content"</a>、<a href="56.Creating-a-Constellation-Portal.ja.html">56. Challenge "Creating a Constellation Portal"</a>（その 1.2 でもこの問題の Configure access のウィンドウを使う：Auditor は Open / Modify をオフ、Run reports / View audit history をオン）。「誰が見られるか」から「見える画面がどんな姿か」に移ります。</li>
+    <li><b>このモジュールが属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリにある関連ノート</b>：
+      <a href="51.Application-security.ja.html#t3-1">51 の 3.1 / 3.3</a>（認証 vs 認可、RBAC。この問題の理論の枠組み）、
+      <a href="03.Inviting-users-to-an-application.ja.html#t1-6">03 の 1.6 / 1.7</a>（ユーザーの招待、ペルソナと Role。1.2 の操作のよりどころ）、
+      <a href="36.Using-Conditions-and-optional-Actions.ja.html#t2-5">36 の 2.5</a>（ステージからペルソナを外す。この問題の本当の権限との比較）、
+      <a href="41.Creating-and-setting-application-variables.ja.html#t1-5">41 の 1.5</a>（そのまま使えるもう 1 つの RBAC の権限の表）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学習のアドバイス</b>
+    ページを閉じて 2 つの文を言ってみましょう：<b>Users › User management › Personas › Users › Access › Case types › New Vendor › Configure access で、4 つのチェックボックスをどれも入れずに Save。それから user@gogoroad でログインし、作れない・開けないことを確かめる</b>。さらに理由を 2 つ加えます：Create は Modify が受け持ち、Delete は Access Manager でしか渡せない。4 つのチェックボックスの裏は ARO の 0 で、いちばんゆるいものを取る決まりに上書きされることがあり、本当に強制するなら Access Deny を使う。
+  </div>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Managing application access through Personas」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

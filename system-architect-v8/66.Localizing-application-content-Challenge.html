@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Localizing application content (Challenge)</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Localizing application content</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="66.Localizing-application-content-Challenge.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Localize application content</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂验收：Rule Key 怎么读</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 ★ 建西班牙语翻译包</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 下载 Excel、解压</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 在 Excel 里填四行</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 ★ 重新打包成 zip 并导入</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Dev Studio：默认 locale 改成 es_US</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 验证、排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.8 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Localizing application content</h1>
+  <div class="cn">本地化应用内容 —— Challenge 中文学习页（SA v8 路线最后一项）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">User Experience</span>
+    <span class="tag">App Studio · Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 System Architect v8 路线的第 66 项、也是<b>最后一项</b>，<a href="65.Localizing-application-content.html">65 Localizing application content</a> 的配套 Challenge（同名，所以文件名加 -Challenge）。把 <b>New Vendor</b> Case Type 里 <b>Collect vendor information</b> Step 用的 <b>Create</b> View 上四个字段翻成西班牙语：在 App Studio 建西班牙语翻译包、下载 Excel 填译文、打包成 zip 导回去，再在 Dev Studio 把 <code>author@gogoroad</code> 的默认 locale 改成 <code>es_US</code>，登录后表单就是西班牙语。</p>
+
+  <div class="box tip">
+    <b>本页的阅读方式</b>
+    带 ★ 的小节最关键：<b>1.1</b>（Excel 里有几百行，靠 Field Value + Rule Key 两列定位那四行）、<b>1.2</b>（语言选 Spanish ES (United States)，GenAI 勾不勾都行）、<b>1.4 / 1.5</b>（只填 Translated string es-US 列；保存后<b>按原样把父文件夹重新压成 zip</b>，格式和结构都不能变）、<b>1.6</b>（locale 改在 operator 记录上，要注销重登才生效）。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>GoGoRoad 干系人要求把 <b>New Vendor</b> Case Type 本地化成西班牙语，Pega 的 Localization Wizard 支持这件事。LSA 让你负责：导出文件、把一张 UI 表单上的属性翻成西班牙语、导入文件、设置 locale，再测试翻译后的表单。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 建翻译包</div><div class="who">App Studio › Settings › Localization</div><ul><li>Spanish ES (United States)</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">② 下载 Excel</div><div class="who">解压到本机</div><ul><li>找四行</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">③ 填译文</div><div class="who">Translated string es-US</div><ul><li>Nombre · Calle · Ciudad · Estado</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">④ zip 导入</div><div class="who">Import language pack</div><ul><li>状态变 Completed</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">⑤ locale = es_US</div><div class="who">Dev Studio operator</div><ul><li>注销重登，看 Create 表单</li></ul></div>
+  </div>
+
+  <h3>哪一步在哪里配</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">要做的事</th><th style="width:34%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>建、下载、导入翻译包</td><td><b>App Studio</b> › Settings › <b>Localization</b> › Language packs 标签（文档原文）</td><td><a href="65.Localizing-application-content.html#t1-5">65 的 1.5</a>：Localization 页面在 App Studio 的 Settings 菜单里。</td></tr>
+    <tr><td>2</td><td>填译文</td><td>本机的 Excel（或其他电子表格软件）</td><td>翻译包就是为了让译者离线处理。</td></tr>
+    <tr><td>3</td><td>改默认 locale</td><td><b>Dev Studio</b> › operator 记录 <code>author@gogoroad</code></td><td><a href="65.Localizing-application-content.html#t1-6">65 的 1.6</a>：验证本地化在 Dev Studio 里改 operator 的默认 locale。Directions 也写 "In Dev Studio"。</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    先在 Challenge 页面点 <span class="kbd">Log In</span> 启动实例，初始化最多等 5 分钟。本题要<b>下载、编辑、重新上传</b>文件，需要本机有 Excel（Directions 说没有可以用其他电子表格软件，或下载 JSON 格式）。改完 locale 后，你自己登录看到的 App Studio 也会变成西班牙语（导入了 Pega 的通用 language pack 时更明显），想切回来就把 locale 改回去。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>为不同地区的用户本地化 Constellation 应用。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、验收标准</td><td><a href="https://academy.pega.com/challenge/localizing-application-content/v2/in/96211" target="_blank">Challenge: Localizing application content (v2)</a>（Scenario、Acceptance criteria、Directions 里的 Field Value / Rule Key 表）</td><td>30 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/localizing-application-content" target="_blank">docs.pega.com 合集：16. Localizing application content</a>（4 篇，本页抓了下面 2 篇；另两篇讲 GenAI 预翻译和手动建本地化 Rule）</td><td>—</td></tr>
+    <tr><td>1.2 / 1.3</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/creating-translation-package.html" target="_blank">Creating a language package in Constellation</a></td><td>—</td></tr>
+    <tr><td>1.5</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/user-experience/importing-translation-package-constellation.html" target="_blank">Importing a language package in Constellation</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:18%">对象</th><th>验收条（英文原样）</th></tr>
+    <tr><td>1</td><td>翻译方式</td><td>In the GoGoRoad application, in the <b>New Vendor</b> Case Type, the Pega Platform <b>Localization Wizard</b> was used to translate into <b>Spanish</b> the fields from the <b>Create</b> View associated with the <b>Collect vendor information</b> Step in the New Vendor Case Type.</td></tr>
+    <tr><td>2</td><td>四个字段</td><td>The fields from the Create View were translated as follows（见下表）.</td></tr>
+    <tr><td>3</td><td>operator</td><td>The GoGoRoad operator <b>author@gogoroad</b> has a <b>Default locale</b> of <b>es_US</b>.</td></tr>
+  </table>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">Field Value（英文）</th><th style="width:44%">Rule Key</th><th>Spanish text（填进 Translated string es-US）</th></tr>
+    <tr><td>Name</td><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code></td><td><b>Nombre</b></td></tr>
+    <tr><td>Street</td><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code></td><td><b>Calle</b></td></tr>
+    <tr><td>City</td><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code></td><td><b>Ciudad</b></td></tr>
+    <tr><td>State</td><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code></td><td><b>Estado</b></td></tr>
+  </table>
+  </div>
+
+  <h3>三条验收 → 其实是三件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:8%">验收</th><th style="width:32%">其实是一件什么事</th><th style="width:28%">在哪做</th><th>背后的模块概念</th></tr>
+    <tr><td>1</td><td>用 Localization 页面（Localization Wizard）建西班牙语翻译包、导回</td><td>App Studio › Settings › Localization。见 1.2、1.5。</td><td><a href="65.Localizing-application-content.html#t1-4">65 的 1.4 / 1.5</a></td></tr>
+    <tr><td>2</td><td>在 Excel 里找到四行，填译文</td><td>Excel 的 Translated string es-US 列。见 1.1、1.4。</td><td><a href="65.Localizing-application-content.html#t1-4">65 的 1.4</a>：翻译包是 Excel / JSON。</td></tr>
+    <tr><td>3</td><td>operator 记录的默认 locale 设成 es_US</td><td>Dev Studio。见 1.6。</td><td><a href="65.Localizing-application-content.html#t1-3">65 的 1.3</a> locale 判断顺序；<a href="65.Localizing-application-content.html#t1-6">1.6</a> 验证。</td></tr>
+  </table>
+  </div>
+
+  <h3>配完之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">GoGoRoad · Localization › Language packs</div><div class="d">Spanish ES (United States) 一行，Status = Completed</div></div>
+    <div class="lvl stage"><div class="t">New Vendor › Create Stage › Collect vendor information › View：Create</div><div class="d">Name → Nombre · Street → Calle · City → Ciudad · State → Estado</div></div>
+    <div class="lvl process"><div class="t">operator author@gogoroad</div><div class="d">Default locale = es_US → 重新登录后 Create 表单显示西班牙语标签</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>和 65、53 的衔接</b>
+    三件事分别对应 <a href="65.Localizing-application-content.html#t1-4">65 的 1.4</a>（翻译包）、<a href="65.Localizing-application-content.html#t1-5">1.5</a>（Localization 页面）、<a href="65.Localizing-application-content.html#t1-6">1.6</a>（改 operator locale 验证）。New Vendor 这个 Case Type 在 <a href="53.Managing-application-access-through-Personas.html">53</a> 第一次出现（Create、Approval 两个 Stage）。按 <a href="65.Localizing-application-content.html#t1-7">65 的 1.7</a>，本题只翻<b>字段标签</b>，是能本地化的那一类；Case Status、决策表都不在范围内。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    建翻译包、下载、导入的步骤来自上表的官方文档；Excel 里要找的 Field Value / Rule Key 和 Translated string es-US 列名来自 Challenge 的 Directions 原文。紫色"补充"框是文档没写、按平台标准行为推断的部分，共两处，<b>都待截图核实</b>：<b>补充一</b>（1.3 / 1.5）下载的 zip 解压后的文件夹结构，以及"重新打包父文件夹"具体是哪一层；<b>补充二</b>（1.6）Dev Studio 里 operator 记录上 Default locale 字段的位置。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Localize application content <span class="en">本地化应用内容</span></h2>
+  <div class="meta">对应 Task 1 · 约 30 分钟 · Directions：登录 → Settings › Localization 建 Spanish ES (United States) 翻译包 → 下载 Excel 解压 → 填四行 → 保存 → 父文件夹重新打包 zip → 导入 → Dev Studio 改 operator 默认 locale
+    <a href="https://academy.pega.com/challenge/localizing-application-content/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂验收：Rule Key 怎么读</h3>
+  <p>翻译包的 Excel 里有应用所有界面文字，几百行。光看 Field Value 列找 "Name"，会找到很多个（别的 View、别的 Case Type 也有 Name 字段）。所以 Directions 给了第二列 <b>Rule Key</b>，用来唯一定位：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:44%">Rule Key 的一段</th><th>意思</th></tr>
+    <tr><td><code>GOGO-GOGOROAD-WORK-NEWVENDOR</code></td><td>Rule 所在的<b>类</b>：New Vendor Case Type 的类（GoGoRoad 的类名前缀是 GoGo-GoGoRoad-Work-，大写形式）</td></tr>
+    <tr><td><code>VIEW</code></td><td>Rule 的<b>类型</b>：View</td></tr>
+    <tr><td><code>CREATE</code></td><td>Rule 的<b>名字</b>：Create（Collect vendor information Step 用的那个 View）</td></tr>
+  </table>
+  </div>
+  <p><b>涉及的概念：类 + 类型 + 名字唯一确定一条 Rule。</b>Pega 里一条 Rule 由"在哪个类、什么类型、叫什么名字"确定，Rule Key 就是把三者用 <code>!</code> 连起来。所以 "Name" 加上这个 Rule Key，就只指 New Vendor 的 Create View 上的那个 Name 标签。同一个字段在另一个 View 上的标签，Rule Key 不同，要单独翻。</p>
+
+  <h3 id="t1-2">1.2 ★ 建西班牙语翻译包</h3>
+  <p><b>操作步骤</b>（文档 <i>Creating a language package in Constellation</i>）</p>
+  <ol>
+    <li>以 <code>author@gogoroad</code> 登录 App Studio，左侧导航 <b>Settings › Localization</b>。</li>
+    <li>在 Localization 页面的 <b>Language packs</b> 标签，点 <b>Create</b>。</li>
+    <li>在 <b>New language pack</b> 对话框点 <b>Add language</b>，在语言列表里选 <b>Spanish ES (United States)</b>。</li>
+    <li>可选：<b>Re-translate all layers</b>（把父应用的内容也包进来），本题不需要。</li>
+    <li>可选：<b>Localize with GenAI</b>（用生成式 AI 预翻译）。实例开了 GenAI 就可以勾，四个字段可能会被自动翻好；没开或没翻到，1.4 手动填。</li>
+    <li>点 <b>Create</b>。系统生成一个原始翻译包。</li>
+  </ol>
+  <p><b>涉及的概念：es_US 是什么。</b>locale 由"语言_地区"组成：<code>es</code> 是西班牙语，<code>US</code> 是美国。选 Spanish ES (United States)，生成的就是 es_US 的翻译；1.6 给 operator 设的也要是 <b>es_US</b>，两边一致，系统才会选用这份翻译（<a href="65.Localizing-application-content.html#t1-3">65 的 1.3</a>：没有对应 locale 的 Ruleset 就显示英语）。</p>
+
+  <h3 id="t1-3">1.3 下载 Excel、解压</h3>
+  <ol>
+    <li>翻译包生成后点 <b>Download</b>，格式选 <b>Excel</b>（没有 Excel 可选 JSON）。</li>
+    <li>点 <b>Done</b>。之后也可以随时在 Localization 页面的语言列表里再下载。</li>
+    <li>下载的是一个 <b>zip</b>，解压到本机。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：zip 里有什么（待截图核实）</b>
+    文档只说 zip 里有 <b>paragraph\base</b> 文件（paragraph Rule 原文，<a href="65.Localizing-application-content.html#t2-4">65 的 2.4</a>），译文放 paragraph\translated。按平台一般行为，解压后是一个以语言包命名的父文件夹，里面有一个 Excel 文件（界面文字，Field Value、Rule Key、Translated string es-US 等列）和 paragraph 子文件夹。1.5 要"重新打包父文件夹"，指的就是解压出来的<b>最外层那个文件夹</b>，保持里面的结构不变。以实例为准。
+  </div>
+
+  <h3 id="t1-4">1.4 ★ 在 Excel 里填四行</h3>
+  <ol>
+    <li>打开 Excel，按 1.1 用 <b>Field Value</b> 和 <b>Rule Key</b> 两列筛选（Excel 的筛选功能，Rule Key 列筛 <code>NEWVENDOR!VIEW!CREATE</code>）。</li>
+    <li>在 <b>Translated string es-US</b> 列填：Name → <code>Nombre</code>，Street → <code>Calle</code>，City → <code>Ciudad</code>，State → <code>Estado</code>。</li>
+    <li>如果勾了 GenAI，先看这四行是不是已经有译文、和验收一致；不一致就改成验收的值。</li>
+    <li><b>只改 Translated string 列</b>，不要动其他列、不要删行、不要改表头。</li>
+    <li><b>保存</b>，保持 .xlsx 格式（不要另存为 .xls 或 .csv）。</li>
+  </ol>
+  <p><b>涉及的概念：为什么只改一列。</b>导入时系统按 Rule Key 和 Field Value 把译文放回对应的 Rule。改了 Rule Key 或删了行，系统就对不上；改了格式，导入直接失败。译者只碰"译文"那一列，是翻译包能离线交给外部译者的前提。</p>
+
+  <h3 id="t1-5">1.5 ★ 重新打包成 zip 并导入</h3>
+  <p><b>操作步骤：打包</b></p>
+  <ol>
+    <li>把解压出来的<b>父文件夹</b>重新压成 <b>.zip</b>（Directions 原话："repackage the parent folder as a .zip archive"）。</li>
+  </ol>
+  <p><b>操作步骤：导入</b>（文档 <i>Importing a language package in Constellation</i>）</p>
+  <ol>
+    <li>App Studio › Settings › <b>Localization</b> › <b>Language packs</b> 标签。</li>
+    <li>在西班牙语那一行的 <b>Status</b> 列点 <b>More</b> 图标，选 <b>Import language pack</b>。</li>
+    <li>在 <b>Import language pack</b> 对话框上传 zip，点 <b>Next</b>。</li>
+    <li>导入完成后点 <b>Done</b>。这一行的状态变成 <b>Completed</b>。</li>
+  </ol>
+  <div class="box">
+    <b>注意：导入报错时</b>
+    文档的 Tip：<b>系统显示导入错误时，检查 Ruleset 里有没有被锁定的 Rule</b>。导入要把译文写进翻译 Ruleset，Ruleset 版本锁着就写不进去。另外，文档要求翻译包和应用的版本、UI 架构一致（<a href="65.Localizing-application-content.html#t1-4">65 的 1.4</a>）；直接用本应用生成的包就不会有这个问题。
+  </div>
+
+  <h3 id="t1-6">1.6 ★ Dev Studio：默认 locale 改成 es_US</h3>
+  <p><b>操作步骤</b></p>
+  <ol>
+    <li>切到 <b>Dev Studio</b>，打开 operator 记录 <code>author@gogoroad</code>。</li>
+    <li>找到 <b>Default locale</b> 字段，设为 <code>es_US</code>。</li>
+    <li>保存。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：operator 记录在哪、Default locale 在哪（待截图核实）</b>
+    按平台一般界面：Dev Studio 右上角的 operator 菜单里有打开自己 operator 记录的入口（Operator / Profile 一类），也可以在 Records › Organization › Operator ID 里找 author@gogoroad，或在搜索栏搜。operator 记录表单上有一个本地化相关的区（常在 Profile 标签），里面有 <b>Default locale</b>。Academy 65 号原话只说"在 Dev Studio 里更新当前 operator 记录的默认 locale"。以实例为准。
+  </div>
+  <p><b>涉及的概念：为什么改 operator 而不是浏览器。</b><a href="65.Localizing-application-content.html#t1-3">65 的 1.3</a>：Pega 先看浏览器的 locale，但 <b>operator 资料里指定了别的 locale 时以 operator 为准</b>。改 operator 记录是确定、可判分的做法；改浏览器语言只影响你这台电脑。验收第三条看的就是 operator 记录。</p>
+
+  <h3 id="t1-7">1.7 验证、排错</h3>
+  <ol>
+    <li><b>注销</b>，再以 <code>author@gogoroad</code> 登录（65 的 1.6：可能要重新登录 locale 才生效）。</li>
+    <li>在 <b>Portal</b>（不是 Dev Studio，<a href="65.Localizing-application-content.html#t1-5">65 的 1.5</a>：Dev Studio 不完全支持本地化）新建一个 <b>New Vendor</b> Case。</li>
+    <li>Collect vendor information 那一屏，四个标签应显示 <b>Nombre / Calle / Ciudad / Estado</b>。</li>
+  </ol>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">现象</th><th style="width:33%">可能原因</th><th>处理</th></tr>
+    <tr><td>导入报错</td><td>Ruleset 有锁定的 Rule；zip 结构被改了；Excel 另存成了别的格式</td><td>检查 Ruleset 锁定；用原文件夹结构重新压缩；保持 .xlsx。</td></tr>
+    <tr><td>导入成功但表单还是英文</td><td>没注销重登；在 Dev Studio 里看的；locale 不是 es_US</td><td>注销重登，在 Portal 里看；核对 locale 拼写（下划线、大小写）。</td></tr>
+    <tr><td>只有一两个字段变了</td><td>Excel 里漏填，或填到了另一个 Rule Key 的行</td><td>按 1.1 用 Rule Key 筛选，确认四行都在 NEWVENDOR!VIEW!CREATE 下。</td></tr>
+    <tr><td>表单上别的字段（如 Approval 里的）还是英文</td><td>本题只翻了 Create View 的四个字段</td><td>正常现象，验收只要这四个。</td></tr>
+    <tr><td>改完 locale，整个 App Studio 都变了语言，不好操作</td><td>locale 对你整个会话生效</td><td>做完验证后可改回 en_US（判分前别改回去）。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.8 自测</h3>
+  <details class="quiz"><summary>Q1. Rule Key <code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code> 三段各是什么？</summary>
+    <div class="ans"><b>类</b>（New Vendor 的类）! <b>Rule 类型</b>（View）! <b>Rule 名</b>（Create）。三者合起来唯一确定一条 Rule。</div></details>
+  <details class="quiz"><summary>Q2. 建翻译包时语言选什么？它和 1.6 的 locale 是什么关系？</summary>
+    <div class="ans"><b>Spanish ES (United States)</b>，对应 locale <b>es_US</b>。operator 的 locale 也设 es_US，系统才选用这份翻译。</div></details>
+  <details class="quiz"><summary>Q3. 在 Excel 里可以顺手把 Rule Key 改得好读一点吗？</summary>
+    <div class="ans">不行。导入时按 Rule Key 和 Field Value 把译文放回 Rule，<b>只能改 Translated string es-US 列</b>。</div></details>
+  <details class="quiz"><summary>Q4. 导入时报错，文档建议先查什么？</summary>
+    <div class="ans">查 <b>Ruleset 里有没有被锁定的 Rule</b>。</div></details>
+  <details class="quiz"><summary>Q5. 改了 locale，在 Dev Studio 里看表单还是英文。哪里做错了？</summary>
+    <div class="ans">可能没错：<b>Dev Studio 不完全支持本地化</b>。<b>注销重登</b>后在 <b>Portal</b> 里新建 New Vendor Case 再看。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>Localization Wizard / landing page</td><td>本地化向导 / 页面</td><td>App Studio › Settings › Localization。</td></tr>
+    <tr><td>Language packs tab</td><td>翻译包标签</td><td>Create 建包；Status 列 More › Import language pack 导入。</td></tr>
+    <tr><td>Spanish ES (United States) / es_US</td><td>美国西班牙语</td><td>本题的语言和 locale。</td></tr>
+    <tr><td>Re-translate all layers</td><td>重新翻译所有层</td><td>把父应用的内容也打进包；本题不需要。</td></tr>
+    <tr><td>Localize with GenAI</td><td>用 GenAI 本地化</td><td>机器预翻译，可选。</td></tr>
+    <tr><td>Field Value</td><td>字段值</td><td>Excel 里的英文原文列。</td></tr>
+    <tr><td>Rule Key</td><td>Rule 键</td><td>类!类型!名字，唯一定位文字所在的 Rule。</td></tr>
+    <tr><td>Translated string es-US</td><td>西班牙语译文列</td><td>Excel 里唯一要填的列。</td></tr>
+    <tr><td>Import language pack</td><td>导入翻译包</td><td>上传 zip，Next，Done，状态变 Completed。</td></tr>
+    <tr><td>Default locale</td><td>默认区域设置</td><td>operator 记录上的字段，本题设 es_US。</td></tr>
+    <tr><td>Create View / Collect vendor information</td><td>—</td><td>New Vendor 的表单 View / 用它的 Step。</td></tr>
+  </table>
+  </div>
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Field Value vs Rule Key</h4><p>Field Value 是<b>要翻的英文</b>；Rule Key 是<b>这句英文在哪条 Rule 上</b>。只靠 Field Value 会找到很多个 Name，加上 Rule Key 才唯一。</p></div>
+    <div class="card"><h4>翻译包的语言 vs operator 的 locale</h4><p>翻译包决定<b>有哪种语言的译文</b>；operator 的 locale 决定<b>这个用户用哪种</b>。两边都是 es_US 才生效。</p></div>
+    <div class="card"><h4>解压后的父文件夹 vs 里面的 Excel</h4><p>导入的是<b>整个父文件夹压成的 zip</b>，不是单独的 Excel。结构变了导入会失败。</p></div>
+    <div class="card"><h4>在 Dev Studio 看 vs 在 Portal 看</h4><p>Dev Studio <b>不完全支持本地化</b>，看到英文不代表失败；验证在 <b>Portal</b> 里新建 Case 看。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ Localization › Language packs 里有 <b>Spanish ES (United States)</b>，Status = <b>Completed</b>。</li>
+    <li>☐ Excel 里 Rule Key = <code>GOGO-GOGOROAD-WORK-NEWVENDOR!VIEW!CREATE</code> 的四行：Name = <b>Nombre</b>、Street = <b>Calle</b>、City = <b>Ciudad</b>、State = <b>Estado</b>。</li>
+    <li>☐ Excel 保持 .xlsx，父文件夹结构不变地重新压成 zip 并导入成功。</li>
+    <li>☐ operator <code>author@gogoroad</code> 的 Default locale = <b>es_US</b>，已保存。</li>
+    <li>☐ 注销重登后，在 Portal 里新建 New Vendor Case，Collect vendor information 那一屏四个标签是西班牙语。</li>
+  </ul>
+  <div class="box">
+    <b>容易丢分的地方</b>
+    译文填到了别的 View 的 Name 行、Excel 另存成别的格式、只上传了 Excel 没打包、locale 写成 es-US 或 ES_us、验收前又把 locale 改回了英语。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="65.Localizing-application-content.html">65. Module "Localizing application content"</a>。本题的概念来源：1.3 locale 判断顺序、1.4 翻译包、1.5 Localization 页面、1.6 验证、2.4 paragraph 文件夹。</li>
+    <li><b>路线上的下一项</b>：没有了，<b>这是 System Architect v8 路线的最后一项</b>。回到 <a href="index.html">本路线进度表</a> 查漏补缺；准备考 CSA 认证时，可以按进度表把每页的"模块综合测验"再过一遍。</li>
+    <li><b>之后的路线</b>：Certified Pega Senior System Architect（CSSA），见 <a href="../senior-system-architect-v8/index.html">SSA 路线进度表</a>。SSA 页面里凡是 CSA 已有笔记的概念，都会回链到这里的具体小节。</li>
+    <li><b>所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="53.Managing-application-access-through-Personas.html">53</a>（New Vendor Case Type 第一次出现）、
+      <a href="14.Creating-Views.html#t1-4">14 的 1.4</a>（Create Stage 的表单 View，本题翻的就是这类 View 上的标签）、
+      <a href="03.Inviting-users-to-an-application.html#t1-6">03 的 1.6</a>（operator 与用户管理）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述：<b>Settings › Localization › Create › Spanish ES (United States) › Create › Download Excel → 按 Rule Key 筛出四行，填 Translated string es-US → 保存 → 父文件夹压 zip → Status 列 More › Import language pack → Dev Studio operator Default locale = es_US → 注销重登，在 Portal 新建 New Vendor 看表单</b>。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Localizing application content」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

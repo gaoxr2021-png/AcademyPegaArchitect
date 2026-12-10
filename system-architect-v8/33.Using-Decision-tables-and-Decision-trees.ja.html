@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Decision tables and Decision trees</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Using Decision tables and Decision trees</div>
+  <div class="sub">System Architect · Challenge · 学習ノート（日本語）</div>
+  <div class="lang-switch"><a href="33.Using-Decision-tables-and-Decision-trees.html" data-lang-switch>中文</a><span class="cur">日本語</span></div>
+  <ol>
+    <li><a href="#overview">0. Challenge の概要と受け入れ基準</a></li>
+    <li class="group">Task</li>
+    <li><a href="#t1">1. Use Decision tables and Decision trees</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ログインして Service ケースタイプの今の状態を確かめる</a></li>
+    <li class="lvl2"><a href="#t1-2">★ 1.2 2 つの受け入れ表を読み解く：平らな表をツリーに直す</a></li>
+    <li class="lvl2"><a href="#t1-3">★ 1.3 Dev Studio：デシジョンツリーを作る</a></li>
+    <li class="lvl2"><a href="#t1-4">★ 1.4 Dev Studio：Declare Expression でツリーを Tow cost につなぐ</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 App Studio：On-time performance のドロップダウンのフィールド</a></li>
+    <li class="lvl2"><a href="#t1-6">★ 1.6 App Studio：Service credit のカスタムのデシジョンテーブル</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 App Studio：Invoice total の式</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 App Studio：ビューと Field Group の表示条件を更新する</a></li>
+    <li class="lvl2"><a href="#t1-9">1.9 保存、プレビュー、トラブルシューティング</a></li>
+    <li class="lvl2"><a href="#t1-q">1.10 確認テスト</a></li>
+    <li class="group">まとめ</li>
+    <li><a href="#review">2. 用語集と紛らわしい点</a></li>
+    <li><a href="#checklist">3. 完了後のセルフチェック</a></li>
+    <li><a href="#next">4. 次のステップ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概要 ================= -->
+<header class="hero" id="overview">
+  <h1>Using Decision tables and Decision trees</h1>
+  <div class="cn">デシジョンツリーでレッカー料金を、デシジョンテーブルで時間どおりの割引を計算する —— 学習ノート（日本語・Challenge）</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">約 45 分</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Case Management</span>
+    <span class="tag">Dev Studio + App Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">場面：GoGoRoad</span>
+  </div>
+
+  <p>これは 26 から 32 までのまとまりで<b>ただ 1 つの手を動かす課題</b>で、ルート全体で<b>はじめて Dev Studio で Rule を作ることを求められる</b>課題でもあります。6 つの手順のうち最初の 2 つは Dev Studio（デシジョンツリーを作る、Declare Expression を作る）、残りの 4 つは App Studio（新しいフィールドを 3 つ作る、ビューを 1 つ変える）です。終えると、GoGoRoad の Service ケースタイプに自動で動く計算のつながりが 1 本できます：<b>距離 + 車種 → レッカー料金 → 時間どおりの割引 → 請求の合計</b>。ユーザーがどの入力を変えても、3 つの金額が同時に計算し直されます。</p>
+
+  <div class="box tip">
+    <b>このページの書き方：26 から 32 をざっと読んだだけの読者のために</b>
+    操作の各小節の「関連する概念」では、その手順を行うのに<b>どうしても理解しておくべき 1 つの概念</b>をしっかり説明し、リンクを示すだけにはしていません。★ の付いた 4 つの節が、採点と理解の上でいちばん大事です：<b>1.2（受け入れ表はツリーを平らな表で書いているので、自分で入れ子の構造に直す必要があり、行の順番も間違えられない）、1.3（デシジョンツリーのフォームの 3 つの列をどう埋めるか）、1.4（なぜこの手順は Dev Studio でなければならないのか、Declare Expression とは何か）、1.6（デシジョンテーブルの Return のマスには式を書ける）</b>。ほかの手順は 12 / 14 でやったフィールドとビューの操作なので、そのとおりにクリックすれば済みます。
+  </div>
+
+  <h3 style="margin-top:18px">場面の背景</h3>
+  <p>GoGoRoad の関係者は<b>レッカーのサービスの料金</b>を見直したいと考えています。サービスプロバイダーのレッカーの費用が上がっているので、プロバイダーにも顧客にも配慮するために、GoGoRoad は 2 つのものを取り入れます：</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 段階別のレッカー料金</div><div class="who">距離 + 車種で値段を決める</div><ul><li>距離は 3 段階（> 20 / > 10 / > 0 miles）</li><li>車種は 3 つ（Sedan / Crossover / Truck）</li><li>9 つの組み合わせに 9 つの値段で、<b>デシジョンツリー</b>を使う</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">② 時間どおりの割引</div><div class="who">プロバイダーが遅れたら値引きする</div><ul><li>遅れた分数で 3 段階に分ける</li><li>割引 = レッカー料金 × 5% / 10% / 25%</li><li><b>デシジョンテーブル</b>を使う</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">③ 請求の合計</div><div class="who">1 本の式でまとめる</div><ul><li>サービス料 + レッカー料金 − 割引</li><li><b>式</b>を使う</li></ul></div>
+  </div>
+  <p>あなたの課題：<b>Service ケースタイプ</b>の <b>Identify services performed</b> のステップでレッカー料金の計算を自動化し、さらに割引と合計も計算して、<b>Calculate invoice total</b> のステップのビューに表示します。</p>
+
+  <h3>どの手順をどの Studio で行うか</h3>
+  <p>この Challenge がこれまでのどの Challenge とも違う最大の点は、<b>Studio を切り替える必要がある</b>ことです。App Studio でデシジョンツリーを長々と探さずに済むよう、先にはっきりさせておきます。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:44%">やること</th><th style="width:18%">どこで</th><th>なぜそこか</th></tr>
+    <tr><td>1</td><td>デシジョンツリー <code>Towing cost calculation tree</code> を作る</td><td><b>Dev Studio</b></td><td>App Studio ではデシジョンツリーを作れない</td></tr>
+    <tr><td>2</td><td>Declare Expression を作り、<code>Tow cost</code> = ツリーの結果 にする</td><td><b>Dev Studio</b></td><td>App Studio の計算フィールドが参照できるのはデシジョンテーブル、式、関数だけで、デシジョンツリーにはつなげない</td></tr>
+    <tr><td>3</td><td>Picklist のフィールド <code>On-time performance</code> を作る</td><td>App Studio</td><td>12 でやった</td></tr>
+    <tr><td>4</td><td>Currency の計算フィールド <code>Service credit</code> を作り、カスタムのデシジョンテーブルを使う</td><td>App Studio</td><td>31 で扱った App Studio でのデシジョンテーブルの作成</td></tr>
+    <tr><td>5</td><td>Currency の計算フィールド <code>Invoice total</code> を作り、式を使う</td><td>App Studio</td><td>12 でやった</td></tr>
+    <tr><td>6</td><td><code>Calculate invoice total</code> のビューを変え、3 つのフィールドを加え、Field Group の表示条件を設定する</td><td>App Studio</td><td>14 でやった</td></tr>
+  </table>
+  </div>
+
+  <h3>ログイン情報</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">役割</th><th style="width:35%">ユーザー名</th><th>パスワード</th></tr>
+    <tr><td>Application Developer</td><td><code>author@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意</b>
+    まず Challenge のページで <span class="kbd">Log In</span> をクリックしてインスタンスを起動します。初期化には最大 5 分かかります。インスタンスには GoGoRoad の <b>Service ケースタイプ</b>がすでにあり、Identify services performed と Calculate invoice total の 2 つのステップを持っています。<b>Miles、Vehicle type、Tow vehicle、Tow cost、Services total といったフィールドもすでにあり</b>、作るのは受け入れ表で名前の挙がった新しいフィールド 3 つだけです。ログインすると既定では App Studio に入ります。Dev Studio へは右上の Studio の切り替えメニューで移ります（<a href="01.Low-code-defined.ja.html#t4-5">01 の 4.5</a>）。
+  </div>
+
+  <h3>終えた後にできるようになること</h3>
+  <ol>
+    <li>デシジョンテーブルとデシジョンツリーで、複雑な判断のロジックを実現できる。</li>
+    <li>Declare Expression を設計し、デシジョンツリーの結果を計算されるプロパティにつなげられる。</li>
+  </ol>
+
+  <h3>原ページとの対応</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">このページの節</th><th>Pega Academy 原ページ / 公式ドキュメント</th></tr>
+    <tr><td>0. 概要と受け入れ基準</td><td><a href="https://academy.pega.com/challenge/using-decision-tables-and-decision-trees/v2/in/96211" target="_blank">Challenge: Using Decision tables and Decision trees (v2)</a> の Scenario、Acceptance criteria、Directions</td></tr>
+    <tr><td>1. すべての操作</td><td>Journey map のリンク <a href="https://docs.pega.com/category/using-decision-tables-and-decision-trees" target="_blank">公式ドキュメント集「Using decision tables and decision trees」</a>（10 本）</td></tr>
+    <tr><td>1.3 デシジョンツリー</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-decision-trees.html" target="_blank">Creating decision trees</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/decision-tree-decision-tab-basic.html" target="_blank">Completing the Decision tab (Basic format)</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/decision-tree-configuration-tab.html" target="_blank">Controlling output and actions for decision trees</a></td></tr>
+    <tr><td>1.4 Declare Expression</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/app-dev/creating-declare-expression-rules.html" target="_blank">Creating Declare Expression Rules</a></td></tr>
+    <tr><td>1.6 App Studio のデシジョンテーブル</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/case-management/calculating-values-decision-tables.html" target="_blank">Calculating values with decision tables in App Studio</a></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">ドキュメント集のほかの 5 本（Using Declare Expressions、Authoring decision tables in App Studio、Creating decision tables、Configuring additional options for a decision table、Completing the Table tab）は Dev Studio でデシジョンテーブルを作る内容で、この Challenge のデシジョンテーブルは App Studio で作るため、取得していません。</p>
+
+  <h3>受け入れ基準：まずこの 2 つの表と 4 つのフィールドの要件を覚える</h3>
+  <p>Academy は<b>Rule の名前、フィールド名、フィールドの型、表の中の値、式の文字列</b>で採点します。英語はすべてそのまま残しています。</p>
+
+  <h4>表 1：デシジョンツリー <code>Towing cost calculation tree</code>（Service ケースタイプに関連付ける）</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">Miles &gt;</th><th style="width:30%">Vehicle type =</th><th>Return</th></tr>
+    <tr><td rowspan="3"><code>20</code></td><td><code>Sedan</code></td><td><code>200</code></td></tr>
+    <tr><td><code>Crossover</code></td><td><code>225</code></td></tr>
+    <tr><td><code>Truck</code></td><td><code>250</code></td></tr>
+    <tr><td rowspan="3"><code>10</code></td><td><code>Sedan</code></td><td><code>150</code></td></tr>
+    <tr><td><code>Crossover</code></td><td><code>160</code></td></tr>
+    <tr><td><code>Truck</code></td><td><code>170</code></td></tr>
+    <tr><td rowspan="3"><code>0</code></td><td><code>Sedan</code></td><td><code>120</code></td></tr>
+    <tr><td><code>Crossover</code></td><td><code>130</code></td></tr>
+    <tr><td><code>Truck</code></td><td><code>140</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">原ページは 9 行の平らな表です。このページでは rowspan で距離をまとめ、「3 段階の距離にそれぞれ 3 つの車種がある」という入れ子の構造が見えるようにしました。見出しの <b>&gt;</b> と <b>=</b> は演算子で、1.2 で詳しく説明します。</p>
+
+  <h4>表 2：<code>Service credit</code> フィールドのカスタムのデシジョンテーブル</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:44%">On-time performance</th><th>Return</th></tr>
+    <tr><td><code>Up to 15 minutes late</code></td><td><code>.TowCost * .05</code></td></tr>
+    <tr><td><code>Up to 30 minutes late</code></td><td><code>.TowCost * .1</code></td></tr>
+    <tr><td><code>More than 30 minutes late</code></td><td><code>.TowCost * .25</code></td></tr>
+    <tr><td style="color:var(--muted)">Otherwise</td><td><code>0</code></td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Return の列は定数ではなく<b>式</b>で、<code>.TowCost</code> は Tow cost フィールドのプロパティの識別子です。Picklist の 4 つ目の選択肢 On time には専用の行がなく、Otherwise に入ります。</p>
+
+  <h4>4 つのフィールドとビューの要件</h4>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">対象</th><th style="width:22%">型</th><th>要件</th></tr>
+    <tr><td>フィールド <code>Tow cost</code>（すでにある）</td><td>Currency</td><td>1 つの <b>Declare Expression の Target property</b> で、値は <code>Towing cost calculation tree</code> の結果から来る</td></tr>
+    <tr><td>フィールド <code>On-time performance</code></td><td><b>Picklist</b></td><td>4 つの選択肢：<code>On time</code>、<code>Up to 15 minutes late</code>、<code>Up to 30 minutes late</code>、<code>More than 30 minutes late</code></td></tr>
+    <tr><td>フィールド <code>Service credit</code></td><td><b>Currency</b>、計算フィールド</td><td><b>カスタムのデシジョンテーブル</b>（表 2）で Tow cost に対する割引を計算する</td></tr>
+    <tr><td>フィールド <code>Invoice total</code></td><td><b>Currency</b>、計算フィールド</td><td>式 <code>.ServicesTotal + .TowCost - .ServiceCredit</code></td></tr>
+    <tr><td>ステップ <code>Calculate invoice total</code> のビュー</td><td>—</td><td>On-time performance、Service credit、Invoice total の 3 つのフィールドを加える。<b><code>Cost of towing</code> の Field Group は <code>Tow vehicle</code> が true のときだけ表示する</b></td></tr>
+  </table>
+  </div>
+
+  <h3>終えた後の計算のつながり</h3>
+  <div class="flow">
+    <div class="st"><div class="name">Miles · Vehicle type</div><div class="who">ユーザーが Identify services performed で入力する</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">デシジョンツリー</div><div class="who">Towing cost calculation tree</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Tow cost</div><div class="who">Declare Expression の Target</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#e67700"><div class="name">デシジョンテーブル</div><div class="who">On-time performance で段階を引く × TowCost</div></div>
+    <div class="arrow">→</div>
+    <div class="st alt"><div class="name">Service credit</div><div class="who">計算フィールド</div></div>
+    <div class="arrow">→</div>
+    <div class="st" style="background:#2b8a3e"><div class="name">Invoice total</div><div class="who">ServicesTotal + TowCost − ServiceCredit</div></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">オレンジは判断の Rule、青はそれに動かされるフィールドです。つながりのどこかの入力が変わると、その先がすべて自動で計算し直されます。これが 1.4 で説明する<b>宣言型（declarative）</b>です。</p>
+
+  <div class="box tip">
+    <b>31 / 32 とのつながり</b>
+    表 1 は <a href="32.Decision-tables-and-trees.ja.html#t3-1">32 の 3.1</a> でいう「違うプロパティで、依存がある」ものです：まず距離を見てから車種を見るので、ツリーを使います。表 2 は <a href="31.Calculating-fields-using-Decision-tables.ja.html#t1-1">31 の 1.1</a> でいう「同じ 1 つのプロパティに、いくつもの値がある」ものです：On-time performance の 1 列だけを見るので、表を使います。この課題は 2 つのモジュールの選び方の基準をそれぞれ一度ずつ使っています。作業しながら「なぜこれはツリーで、あれは表なのか」を考えると、ただそのとおりに埋めるより得るものが多くなります。
+  </div>
+
+  <div class="box">
+    <b>このページの表記について</b>
+    操作手順は上の 5 本の公式ドキュメントをもとにしています。ドキュメントに書かれておらず、Pega Platform '25 の標準的な動きに沿って補った内容は紫の補足の枠に入れました：1.1 インスタンスにすでにあるフィールドのプロパティ名（あなたのインスタンスの Data Model を正としてください）、1.3 Apply to でどのクラスを選ぶか、1.4 Declare Expression のフォームでの「Result of decision tree」の選択肢の場所、1.8 Field Group の表示条件を設定する入口（公式のドキュメント集にこのドキュメントはなく、<a href="13.Application-user-interface-design.ja.html#t4-3">13 の 4.3</a> と App Studio の実際の動きに沿って書いた）。1.2 の「平らな表をツリーに直す」はこのページでまとめたもので、原ページでは扱っていません。
+    <br>画面上のボタン名・メニュー・ルール名は Pega の英語表記のまま残しています。リンクの右肩に <span class="zh-mark"></span> が付いているものは、リンク先がまだ中国語版のみです。
+  </div>
+</header>
+
+<!-- ================= 1. Task ================= -->
+<section class="topic" id="t1">
+  <h2>1. Use Decision tables and Decision trees <span class="en">デシジョンテーブルとデシジョンツリーを使う</span></h2>
+  <div class="meta">Task 1 に対応 · 約 45 分 · 原ページの小見出し：Acceptance criteria / Directions（6 項目）· 関係するモジュール 27 / 28 / 31 / 32、フィールドとビューの操作は 12 / 14
+    <a href="https://academy.pega.com/challenge/using-decision-tables-and-decision-trees/v2/in/96211" target="_blank">原ページ ↗</a></div>
+
+  <p>Directions は 6 項目で、このページでは 9 つの節に分けました：まず今の状態を見る（1.1）、まず表を読み解く（1.2）、Directions の順番で 6 つの手順を行う（1.3 から 1.8）、最後にトラブルシューティング（1.9）。<b>順番どおりに進めることを強くおすすめします</b>：1.4 は 1.3 で作ったツリーに、1.6 は 1.5 で作ったドロップダウンに、1.7 は 1.6 で作ったフィールドに頼っており、1.8 は前の 3 つのフィールドがそろっている必要があります。</p>
+
+  <h3 id="t1-1">1.1 ログインして Service ケースタイプの今の状態を確かめる</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Challenge のページで <span class="kbd">Log In</span> をクリックし、インスタンスの初期化を待ちます。<code>author@gogoroad</code> / <code>pega123!</code> でログインし、App Studio に入ります。</li>
+    <li>左の <span class="kbd">Case Types</span> › <b>Service</b> で Lifecycle を見ます：<b>Identify services performed</b> と <b>Calculate invoice total</b> の 2 つのステップがどのステージにあるかを見つけます。</li>
+    <li><span class="kbd">Data model</span> タブに切り替え、すでにあるフィールドを書き留めます：少なくとも <b>Miles</b>、<b>Vehicle type</b>、<b>Tow vehicle</b>（Boolean）、<b>Tow cost</b>（Currency）、<b>Services total</b>（Currency）があります。<b>Tow cost はすでにある</b>ので、新しく作るのではなく、Declare Expression を 1 つつなぎます。</li>
+    <li><b>Vehicle type</b> のフィールドを開き、選択肢の値が <code>Sedan</code> / <code>Crossover</code> / <code>Truck</code> であることを確かめます。つづりは表 1 と同じでなければなりません。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>フィールド名 vs プロパティの識別子</b>：Data Model に表示されるのは空白の入ったフィールド名（Tow cost）で、Rule や式で使うのは空白を取って単語の頭を大文字にしたプロパティの識別子（<code>.TowCost</code>）で、前に点が 1 つ付きます。受け入れ表の式 <code>.ServicesTotal + .TowCost - .ServiceCredit</code> の 3 つはどれもプロパティの識別子です。<a href="12.Designing-the-Data-Model.ja.html#t1-3">12 の 1.3</a> ではじめてこの話が出てきました。</li>
+    <li><b>Service は子ケースタイプ</b>：GoGoRoad では Assistance Request が親ケースで、Service はそこから生まれる子ケースです（<a href="02.Defining-a-Case-Lifecycle.ja.html#t1-3">02</a> の Create Case ステップ）。この課題のものはすべて Service の上に作り、Assistance Request の上には作らないでください。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 1：インスタンスにすでにあるフィールドのプロパティ名</b>
+    GoGoRoad の練習用インスタンスのならわしでは、Miles のプロパティの識別子は <code>.Miles</code>、Vehicle type は <code>.VehicleType</code>、Tow vehicle は <code>.TowVehicle</code>、Services total は <code>.ServicesTotal</code>（これは受け入れ表で確かめられる）です。<b>あなたのインスタンスの Data Model を正としてください</b>：Dev Studio で条件を入れるときは、手で打たずにドロップダウンでプロパティを選べば、選んだものが正しいものです。
+  </div>
+
+  <h3 id="t1-2">★ 1.2 2 つの受け入れ表を読み解く：平らな表をツリーに直す</h3>
+  <p>この節では手を動かしませんが、1.3 を一度で正しくできるかはここで決まります。</p>
+  <h4>表 1 はなぜ「ツリー」なのか、描かれているのは「表」なのに</h4>
+  <p>原ページはデシジョンツリーの中身を<b>9 行 3 列の平らな表</b>で書いており、見出しの <code>Miles &gt;</code>、<code>Vehicle type =</code> の <b>&gt;</b> と <b>=</b> は<b>演算子</b>で、見出しの一部ではありません。読み方：各行 =「もし Miles &gt; ある値 <b>かつ</b> Vehicle type = ある値 なら、ある値段を返す」。9 行は 3 × 3 のすべての組み合わせです。</p>
+  <p>しかし作るのは<b>デシジョンツリー</b>で、ツリーは 9 行を平らに並べたものではなく<b>入れ子</b>です：まず距離で 3 本の枝に分け、それぞれの枝の下で車種で 3 枚の葉に分けます。直すとこうなります：</p>
+  <p style="font-family:monospace;font-size:13px;line-height:1.8;background:#f8f9fa;padding:12px 16px;border-radius:8px">if .Miles &gt; 20 → <b>continue</b><br>&nbsp;&nbsp;if .VehicleType = "Sedan" → return 200<br>&nbsp;&nbsp;if .VehicleType = "Crossover" → return 225<br>&nbsp;&nbsp;if .VehicleType = "Truck" → return 250<br>if .Miles &gt; 10 → <b>continue</b><br>&nbsp;&nbsp;if .VehicleType = "Sedan" → return 150<br>&nbsp;&nbsp;if .VehicleType = "Crossover" → return 160<br>&nbsp;&nbsp;if .VehicleType = "Truck" → return 170<br>if .Miles &gt; 0 → <b>continue</b><br>&nbsp;&nbsp;if .VehicleType = "Sedan" → return 120<br>&nbsp;&nbsp;if .VehicleType = "Crossover" → return 130<br>&nbsp;&nbsp;if .VehicleType = "Truck" → return 140<br>otherwise → return 0</p>
+  <h4>行の順番はなぜ 20 → 10 → 0 でなければならないのか</h4>
+  <p>受け入れ表が 20 から下へ書いているのは、<b>適当に並べたのではありません</b>。デシジョンツリーは上から下へ評価し、最初に真になった枝に入ります。もし <code>.Miles &gt; 0</code> をいちばん上に置くと、<b>正の距離はすべてそれに当たり</b>、25 miles の Sedan は 200 ではなく 120 を返し、下の 2 本の枝にはいつまでもたどり着けません。これがちょうど <a href="32.Decision-tables-and-trees.ja.html#t4-2">32 の 4.2</a> で扱った矛盾です：広い条件が厳しい条件を「のみこむ」。そのため<b>厳しいもの（&gt; 20）を上に、広いもの（&gt; 0）を下に</b>置きます。受け入れ表の順番どおりに写せば正しくなります。
+  </p>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    受け入れ表の 1 行 = ツリーの 1 本の道筋。見出しの演算子はそれぞれの条件に移す。行の順番がそのまま枝の順番で、厳しいものから広いものへ。
+  </div>
+  <h4>表 2 はどう読むか</h4>
+  <p>表 2 は On-time performance という<b>1 つのプロパティ</b>だけを見て、3 つの値に 3 段階の割引があるので、デシジョンテーブルを使います（31 の境目）。細かい点が 2 つあります：</p>
+  <ul>
+    <li><b>Return は式</b>：<code>.TowCost * .05</code> は「レッカー料金の 5%」という意味です。App Studio のデシジョンテーブルの Return のマスは、定数だけでなく式も受け付けます（1.6 で確かめます）。</li>
+    <li><b>On time には行がない</b>：Picklist は 4 つの値で、表には遅れの 3 段階しかありません。時間どおりのものは <b>Otherwise → 0</b> に入り、割引はありません。自分で「On time → 0」の行を足さないでください。結果は変わりませんが、受け入れ表にはありません。</li>
+  </ul>
+  <div class="box">
+    <b>なぜ表 1 もデシジョンテーブルにできないのか</b>
+    表 1 は実は 2 列 9 行のデシジョンテーブルとしても書け、働きとしては同じです。しかし課題は Decision tree を使うことを<b>はっきり求めており</b>、採点は Rule の種類で確かめます。理解の上での理由は <a href="32.Decision-tables-and-trees.ja.html#t3-1">32 の 3.1</a> のとおりで、車種の判断は距離の判断が先に成り立つことに<b>依存しています</b>。こうした「まずこれを見て、次にあれを見る」構造は、ツリーのほうが自然に表せます。逆に表 2 は 1 つのプロパティしかないので、ツリーを使うと 32 でいう「繰り返しの条件」が出ます。
+  </div>
+
+  <h3 id="t1-3">★ 1.3 Dev Studio：デシジョンツリーを作る</h3>
+  <h4>操作手順（公式ドキュメント Creating decision trees + Completing the Decision tab）</h4>
+  <ol>
+    <li>右上の Studio の切り替えメニューで <b>Dev Studio</b> を選びます。</li>
+    <li>上のバーの <span class="kbd">Create</span> › <span class="kbd">Decision</span> › <span class="kbd">Decision Tree</span>。</li>
+    <li><b>Label</b> に <code>Towing cost calculation tree</code> を入れます（受け入れ表のとおり、空白を含む）。Identifier は自動で <code>TowingCostCalculationTree</code> になるので、変える必要はありません。</li>
+    <li><b>Apply to</b> で Service ケースタイプのクラスを選びます（補足 2 を参照）。Add to ruleset は既定のままにします。</li>
+    <li><span class="kbd">Create and open</span> をクリックし、Rule のフォームの <b>Decision</b> タブに入ります。</li>
+    <li>既定の行をクリックして入力を始めます。1 行目：左のマスでプロパティ <code>.Miles</code> を選び、演算子 <code>&gt;</code>、右のマスに <code>20</code> を入れます。<b>then</b> のドロップダウンで <b>continue</b> を選びます。</li>
+    <li>次の行は自動で<b>字下げ</b>され、1 行目の子の行になります。<code>.VehicleType</code> <code>=</code> <code>Sedan</code> を入れ、then で <b>return</b> を選び、最後のマスに <code>200</code> を入れます。</li>
+    <li>同じ字下げの段で<b>行を加え</b>（行を選んでから Add のアイコンをクリック）、Crossover → 225、Truck → 250 を入れます。</li>
+    <li><b>いちばん上の段</b>に戻って行を加え（Add のアイコンで加わった行がどの段にあるかは字下げで見る。違っていたら行の頭の矢印で調整する）、<code>.Miles &gt; 10</code> → continue、その下に車種の 3 行 150 / 160 / 170 を入れます。</li>
+    <li>さらにいちばん上の段に 1 本の枝 <code>.Miles &gt; 0</code> → continue、その下に 120 / 130 / 140。</li>
+    <li><b>otherwise</b> の行で <b>Return</b> を選び、Default return value に <code>0</code> を入れます。</li>
+    <li>ツールバーの <span class="kbd">Show conflicts</span> をクリックして警告のアイコンがないことを確かめ、<span class="kbd">Save</span> をクリックします。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Decision タブの 3 つの列</b>：公式ドキュメントはこれを<b>比較（comparison）、動作（action）、次の値（next value）</b>と呼んでいます。比較の列には「プロパティ 演算子 値」を書き、演算子は <code>&lt; &gt; = != &gt;= &lt;=</code> の 6 種類です。動作の列では <b>Return</b>（この枝はここで終わり、右のマスの値が結果）、<b>Continue</b>（次の行をこの枝の中に入れ子にする。フォームでは字下げになり、矢印が下向きになる）、または Call Decision Tree / Table / Map Value（別の Rule を呼ぶ。この課題では使わない）を選びます。次の値の列は Return のときに結果を入れ、Continue のときは表示されません。</li>
+    <li><b>Return に着いたらすぐ止まる</b>：ドキュメントの原文は "When a decision tree reaches the return value, the tree stops processing"。そのため 25 miles の Sedan は、1 本目の枝の 1 枚目の葉で 200 を返し、その後はまったく見ません。</li>
+    <li><b>Otherwise は必ず入れる</b>：すべての枝が偽のときにこれを返します。ドキュメントは、Otherwise が空で、ほかに返す値もないと、システムは <b>null</b> を返し、その先の Declare Expression は空の値を受け取ると注意しています。この課題では 0 を入れます。</li>
+    <li><b>Show conflicts は保存を止めない</b>：ドキュメントによると、たどり着けない行があっても保存はでき、警告のアイコンと Guardrails のページの記録が残るだけです。そのため、保存できたからロジックが正しいとは考えず、自分で一度チェックをクリックしましょう。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 2：Apply to でどのクラスを選ぶか</b>
+    公式ドキュメントは「デシジョンツリーを作るクラスを選ぶ」とだけ書いています。GoGoRoad のインスタンスでは、Service ケースタイプのクラス名は <code>GoGoRoad-…-Work-Service</code> のような形です（間の部分はアプリケーション名の略で、インスタンスによって違うかもしれない）。Apply to のドロップダウンに <code>Service</code> と入れて検索し、<b><code>-Work-Service</code> で終わる</b>ものを選び、<code>-Work-AssistanceRequest</code> は選ばないでください。これが <a href="27.Creating-a-Rule.ja.html#t4-3">27 の 4.3</a> で扱った「クラス名は場所そのもの」です：Work の下にケースタイプごとに 1 つずつ子のクラスがあります。受け入れ表の「ツリーを Service ケースタイプに関連付ける」は、この Apply to を採点しています。
+  </div>
+  <div class="box extra">
+    <b>補足 3：Vehicle type の値のマスに引用符を付けるか</b>
+    Dev Studio のデシジョンツリーで文字の値を比べるとき、定数はふつう<b>引用符を付けずにそのまま Sedan と入れ</b>、フォームはプロパティの型に沿って扱います。プロパティが文字で、手で打った値に空白が入るときだけ引用符が必要です。公式ドキュメントの例 "return Reporting Manager" も引用符なしです。入れて保存してエラーが出なければ正しいです。Show conflicts がある行を「空」と示したら、たいていは値のマスが空か、プロパティが選ばれていません。
+  </div>
+  <div class="box tip">
+    <b>27 とのつながり</b>
+    これは <a href="27.Creating-a-Rule.ja.html#t3-2">27 の 3.2</a> のあの New Record のフォームを、はじめて自分で埋める場面です：Rule Type は Create › Decision › Decision Tree で決まり、Label はあなたが入れ、Apply to はあなたが選び、Ruleset は既定のまま。作った後のこの Rule の instance key はおおよそ <code>RULE-DECLARE-DECISIONTREE GOGOROAD-…-WORK-SERVICE TOWINGCOSTCALCULATIONTREE #タイムスタンプ</code> になります。
+  </div>
+
+  <h3 id="t1-4">★ 1.4 Dev Studio：Declare Expression でツリーを Tow cost につなぐ</h3>
+  <h4>操作手順（公式ドキュメント Creating Declare Expression Rules）</h4>
+  <ol>
+    <li>Dev Studio のままで、上のバーの <span class="kbd">Create</span> › <span class="kbd">Decision</span> › <span class="kbd">Declare Expression</span>。</li>
+    <li>まず <b>Apply to</b> で Service のクラスを選びます（1.3 の補足 2 と同じ）。ドキュメントの Note：先にクラスを選ぶと、Target Property のドロップダウンにはそのクラスのプロパティだけが並ぶので、見つけやすくなります。</li>
+    <li><b>Target Property</b> に <code>.TowCost</code> を入れます（点付き。これはすでにある Tow cost のフィールド）。Page Context は空のままにします。</li>
+    <li>Add to ruleset は既定のままで、<span class="kbd">Create and open</span> をクリックします。</li>
+    <li>Expressions タブに入ります。<b>Set .TowCost =</b> の後ろのドロップダウンを、既定の "Value of" から <b>Result of decision tree</b> に変えます。</li>
+    <li>その横の入力欄で <code>TowingCostCalculationTree</code> を選びます（または入れます）。下矢印のキーを押すと、使えるツリーが一覧に出ます。</li>
+    <li><span class="kbd">Save</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Declare Expression とは</b>：<b>宣言型（declarative）</b>の Rule で、「<b>目標のプロパティ</b>（Target Property）の値はいつもある計算の結果に等しい」と宣言するものです。公式ドキュメントの例：税額 = 商品の値段 × 税率で、顧客が注文を変えるたびに税額が自動で計算し直されます。フローの中に「計算する」ステップを置く必要はなく、プラットフォームが入力のプロパティを見張っていて、変わればすぐ目標を計算し直します。これを<b>前向き連鎖（forward chaining）</b>と呼びます。</li>
+    <li><b>なぜこの手順は Dev Studio でなければならないのか</b>：App Studio の「計算フィールド」は、実は裏で Declare Expression を作っています（<a href="27.Creating-a-Rule.ja.html#t3-1">27 の 3.1</a> の対照表の考え方）。しかし App Studio の計算方法は Functions、Expressions、<b>Decision table</b> の 3 つしかなく（<a href="09.Capturing-and-presenting-data.ja.html#t2-2">09 の 2.2</a>）、<b>Decision tree という選択肢はありません</b>。そのため、ツリーの結果をフィールドにつなぐには、Dev Studio で Declare Expression を手で作り、"Result of decision tree" を選ぶしかありません。これが、この課題の学習目標の 2 つ目「Declare Expression を設計し、デシジョンツリーの結果を計算されるプロパティにつなげる」の意味のすべてです。</li>
+    <li><b>Target Property と Apply to の関係</b>：Declare Expression は<b>目標のプロパティを持つクラス</b>の上に作ります。Tow cost は Service のフィールドなので、Apply to は Service のクラスです。</li>
+    <li><b>実行のときに何が見えるか</b>：Identify services performed で Miles と Vehicle type を入れると、Tow cost のフィールドに対応する金額が<b>すぐに</b>表示され、ボタンを押す必要はありません。Miles を 15 から 25 に変えると、Sedan の Tow cost は 150 から 200 に変わります。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 4：Expressions タブの見た目</b>
+    公式ドキュメントは Create and open までしか書いておらず、その先は別のドキュメント Defining Expressions（ドキュメント集にはない）を指しています。Dev Studio '25 の実際のフォームに沿うと：Expressions タブの上に <b>Set .TowCost =</b> の行があり、後ろに 1 つのドロップダウンがあります。選択肢には <b>Value of</b>（式を書く）、<b>Result of decision table</b>、<b>Result of decision tree</b>、<b>Result of map value</b>、<b>Sum of</b> / <b>Count of</b> / <b>Max of</b> などの集計、そして <b>Value returned by</b>（関数を呼ぶ）があります。Result of decision tree を選ぶと、右に Rule 名の入力欄が出ます。下には Change tracking の区画もあり、既定の "Whenever inputs change"（これが前向き連鎖）のままにします。この段落は画面の推測で、選択肢の名前はあなたのインスタンスで確かめてください。
+  </div>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    App Studio の計算フィールド = 裏で自動で作られる Declare Expression。表も式も関数も選べるが、<b>ツリーだけは選べない</b>。ツリーを使うなら、Dev Studio に入ってその Declare Expression を自分で作るしかない。
+  </div>
+  <div class="box tip">
+    <b>28 とのつながり</b>
+    あなたが作ったこのツリーとこの Declare Expression はどちらも Dev Studio にあり、relevant record の印を付ける<b>必要はありません</b>。App Studio でそれらを「選ぶ」人はおらず、Declare Expression から直接参照されるからです。<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html#t1-4">28 の 1.4</a> の一覧で Decision trees は印を付けられますが、それはほかの人が App Studio のドロップダウンで見られるようにするためで、この課題では使いません。
+  </div>
+
+  <h3 id="t1-5">1.5 App Studio：On-time performance のドロップダウンのフィールド</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li><b>App Studio</b> に戻ります。Case Types › Service › <span class="kbd">Data model</span> タブ。</li>
+    <li><span class="kbd">+ Add field</span>。Name に <code>On-time performance</code> を入れ、Type で <b>Picklist</b> を選びます。</li>
+    <li>Picklist の選択肢の出どころでローカルの一覧（Constellation では <b>Local list</b>）を選び、4 つの値を<b>受け入れ表の原文のとおりに</b>順に加えます：<code>On time</code>、<code>Up to 15 minutes late</code>、<code>Up to 30 minutes late</code>、<code>More than 30 minutes late</code>。</li>
+    <li>Display as は既定（Dropdown）のままにします。<span class="kbd">Submit</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Picklist の値がそのまま 1.6 のデシジョンテーブルの条件の値になる</b>：デシジョンテーブルの On-time performance の列が比べるのはこのフィールドの<b>値の文字列</b>なので、4 つの値のつづり、大文字小文字、空白は表 2 とまったく同じでなければなりません。先にこのフィールドを作ってから表を作れば、1.6 で手で打たずにドロップダウンから値を選べます。</li>
+    <li>Picklist の 3 種類の表示とデータの出どころは <a href="13.Application-user-interface-design.ja.html#t5-2">13 の 5.2</a>、<a href="12.Designing-the-Data-Model.ja.html#t1-8">12 の 1.8</a> にあります。</li>
+  </ul>
+
+  <h3 id="t1-6">★ 1.6 App Studio：Service credit のカスタムのデシジョンテーブル</h3>
+  <h4>操作手順（公式ドキュメント Calculating values with decision tables in App Studio）</h4>
+  <ol>
+    <li>Data model タブで <span class="kbd">+ Add field</span>。Name は <code>Service credit</code>、Type は <b>Currency</b>。</li>
+    <li>詳細の設定を開き、フィールドを<b>計算フィールド</b>（Calculated）にし、計算方法で <b>Decision table</b> を選び、さらに<b>新規 / カスタム</b>を選びます（ライブラリからすでにあるものを選ぶのではない）。</li>
+    <li>出てきた <b>Evaluate</b> のダイアログで <span class="kbd">Add column</span> をクリックします：Column で <b>On-time performance</b> を選び、Comparator で <b>=</b> を選びます（文字のフィールドでは既定で等しい）。<span class="kbd">Submit</span>。</li>
+    <li>表に条件の列 1 つと Return の列 1 つが出ます。1 行目の条件のマスで <code>Up to 15 minutes late</code> を選び、Return のマスに <code>.TowCost * .05</code> を入れます。</li>
+    <li>Add のアイコンをクリックして 2 行目を加えます：<code>Up to 30 minutes late</code> → <code>.TowCost * .1</code>。3 行目：<code>More than 30 minutes late</code> → <code>.TowCost * .25</code>。</li>
+    <li><b>Otherwise</b> の行の Return に <code>0</code> を入れます。</li>
+    <li>ダイアログで <span class="kbd">Submit</span>、フィールドで <span class="kbd">Submit</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Return のマスは式を受け付ける</b>：公式ドキュメントの例では Return に定数 4.25% を入れていますが、マスはもともと式の入力欄で、<code>.TowCost * .05</code> のような「プロパティ × 定数」は正しい書き方です。ここがこの課題と 31 の YPlus の例のいちばん大きな違いで、<b>返す値そのものが別のフィールドに依存しています</b>。</li>
+    <li><b>計算のつながりの 2 つ目の輪</b>：Service credit は Tow cost に依存し、Tow cost はツリーに依存します。ユーザーが Vehicle type を変えると Tow cost が変わり、Service credit もそれに続いて変わります。この依存の順番はプラットフォームが自動で管理するので、どれを先に計算するかを指定する必要はありません。</li>
+    <li><b>App Studio のデシジョンテーブル = Dev Studio の Work- の上の Decision Table Rule 1 つ</b>（<a href="32.Decision-tables-and-trees.ja.html#t1-1">32 の 1.1</a>）。既定の名前は "Evaluate Service credit" で、ドキュメントによると More options › Add to library for reuse で名前を変えてライブラリに入れられますが、この課題では求められていません。</li>
+    <li><b>Otherwise が On time を受け止める</b>：Picklist の 4 つの値に対して 3 行しか書かず、4 つ目の値は Otherwise を通って 0 を返します。これは <a href="31.Calculating-fields-using-Decision-tables.ja.html#t1-3">31 の 1.3</a> の「otherwise で必ず返す値があるようにする」の実際の使い方です。</li>
+  </ul>
+  <div class="box tip">
+    <b>★ ひとことで</b>
+    デシジョンテーブルの Return は決まった数字とは限らず、別のフィールドから計算する式でもよい。条件の列が 1 つのフィールドの値だけを比べるなら、ツリーではなくデシジョンテーブルの出番。
+  </div>
+  <div class="box">
+    <b>よくある間違い</b>
+    Return のマスに <code>0.05</code> や <code>5%</code> を入れてしまうこと。それでは返るのは 0.05 ドルで、レッカー料金の 5% ではありません。受け入れ表が求めているのは <code>.TowCost * .05</code> です。
+  </div>
+
+  <h3 id="t1-7">1.7 App Studio：Invoice total の式</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Data model タブで <span class="kbd">+ Add field</span>。Name は <code>Invoice total</code>、Type は <b>Currency</b>。</li>
+    <li>計算フィールドにし、計算方法で <b>Expression</b> を選びます。</li>
+    <li>式の欄に <code>.ServicesTotal + .TowCost - .ServiceCredit</code> を入れます。エディターにはプロパティの候補が出るので、<code>.</code> を入れると選べるプロパティが並びます。そこから選ぶのがいちばん確実です。</li>
+    <li><span class="kbd">Submit</span>。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>3 つのプロパティの識別子</b>：<code>.ServicesTotal</code>（すでにあるフィールド Services total）、<code>.TowCost</code>（1.4 でツリーをつないだもの）、<code>.ServiceCredit</code>（1.6 で作ったばかりのもので、フィールド名 Service credit から空白を取ったもの）。受け入れ表が示しているのは<b>空白を取った識別子</b>なので、そのまま写し、<code>.Service credit</code> とは書かないでください。</li>
+    <li><b>計算のつながりの 3 つ目の輪</b>：これがつながりのまとめで、3 つの入力のうち 2 つはそれ自体が計算で出たものです。<a href="09.Capturing-and-presenting-data.ja.html#t2-6">09 の 2.6</a> では、こうした何段もの依存を Calculation network と呼んでいます。</li>
+  </ul>
+
+  <h3 id="t1-8">1.8 App Studio：ビューと Field Group の表示条件を更新する</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>Case Types › Service › <span class="kbd">Workflow</span> タブで、Lifecycle の <b>Calculate invoice total</b> ステップをクリックします。</li>
+    <li>右のパネルで <span class="kbd">Configure view</span>（または View の欄の編集の入口）をクリックし、このステップのビューを開きます。</li>
+    <li>すでにある <b>Cost of towing</b> の Field Group を見つけます（中には Tow cost などのフィールドがすでにあるはず）。</li>
+    <li>ビューで <span class="kbd">+ Add</span> › <b>Fields</b> をクリックし、<b>On-time performance</b>、<b>Service credit</b>、<b>Invoice total</b> を順に加えます。On-time performance と Service credit は Cost of towing のグループの中に入れるのが自然です（レッカーのときにしか意味がない）。Invoice total はグループの外、フォームの最後に置きます。受け入れ表が求めているのは「ビューにこの 3 つのフィールドが含まれる」ことだけで、位置は採点されません。</li>
+    <li><b>Cost of towing</b> の Field Group を選んでその設定を開き、<b>Visibility</b> を Always から <b>Condition</b>（カスタムの条件）に変え、条件を <b>Tow vehicle</b> <b>is true</b> にします。</li>
+    <li><span class="kbd">Submit</span> でビューを閉じ、ケースタイプを <span class="kbd">Save</span> します。</li>
+  </ol>
+  <h4>関連する概念</h4>
+  <ul>
+    <li><b>Field Group の表示条件</b>：<a href="13.Application-user-interface-design.ja.html#t4-3">13 の 4.3</a> では Field Group はビューの中の見た目のまとまりだと述べ、<a href="13.Application-user-interface-design.ja.html#t5-4">13 の 5.4</a> ではフィールドやグループの<b>表示、必須、読み取り専用</b>はどれも「条件しだい」にでき、条件の裏には When Rule が 1 つあると触れています。ここでの業務上の意味：レッカーを呼ばなかったサービスでは、レッカー料金の区画が丸ごと<b>表示されず</b>、ユーザーは関係のないフィールドに煩わされません。</li>
+    <li><b>計算フィールドはビューでは読み取り専用</b>：Service credit と Invoice total は計算で出るものなので、ビューに加えてもユーザーは見られるだけで変えられません。ユーザーが選ぶのは On-time performance だけです。</li>
+  </ul>
+  <div class="box extra">
+    <b>補足 5：表示条件を設定する入口</b>
+    公式のドキュメント集に Field Group の表示のドキュメントはないので、App Studio '25 のビューエディターに沿って書きます：Field Group を選ぶと、右のプロパティのパネルに <b>Visibility</b>（または Show when）の欄があり、ドロップダウンには <b>Always</b> / <b>Condition (when rule)</b> / <b>Condition (expression)</b> のような選択肢があります。カスタムの条件を選ぶと条件のエディターが出ます：左でフィールド <b>Tow vehicle</b> を選び、まん中で比較 <b>is true</b> を選びます（Boolean のフィールドではふつう is true / is false）。式で書くなら <code>.TowVehicle = true</code> です。Visibility が見つからなければ、グループそのものではなくグループの中のどれかのフィールドを選んでいないか確かめてください。両者のパネルは違います。この段落は画面の推測です。
+  </div>
+
+  <h3 id="t1-9">1.9 保存、プレビュー、トラブルシューティング</h3>
+  <h4>操作手順</h4>
+  <ol>
+    <li>ケースタイプのページの右上の <span class="kbd">Save and run</span> で、Service ケースの Identify services performed まで進みます。</li>
+    <li>Tow vehicle に印を入れ、Miles に <code>25</code>、Vehicle type で <code>Sedan</code> を選びます。Tow cost にすぐ <b>200</b> が出るはずです。Miles を <code>15</code> に変えると <b>150</b>、<code>5</code> に変えると <b>120</b>、Vehicle type を Truck に変えると <b>140</b> になるはずです。</li>
+    <li>Calculate invoice total まで進みます。Cost of towing のグループが見えるはずです。On-time performance で <code>Up to 30 minutes late</code> を選ぶと、Service credit に Tow cost の 10%（140 → 14）が出るはずです。Invoice total は Services total + 140 − 14 になるはずです。</li>
+    <li>Service ケースをもう 1 つ開き、Tow vehicle に印を<b>入れず</b>に Calculate invoice total まで進みます：Cost of towing のグループは<b>出ない</b>はずです。</li>
+    <li>Challenge のページに戻って提出し、採点を受けます。</li>
+  </ol>
+  <div class="box extra">
+    <b>補足 6：よくあるエラーの対照表</b>
+    <div class="table-wrap">
+    <table>
+      <tr><th style="width:40%">起きること</th><th>原因と対処</th></tr>
+      <tr><td>Tow cost がずっと 0 か空</td><td>Declare Expression ができていない、Target Property を選び間違えた、または Apply to が Service のクラスではない。Dev Studio の Records › Decision › Declare Expression で <code>.TowCost</code> のものを見つけ、Apply to と Result of decision tree のツリー名を確かめる。</td></tr>
+      <tr><td>距離がいくつでも Sedan は 120</td><td>ツリーの枝の順番が間違っていて、<code>&gt; 0</code> をいちばん上に置いた。1.2 のとおり 20 → 10 → 0 に直す。Show conflicts は下の 2 本の枝をたどり着けないものとして示す。</td></tr>
+      <tr><td>Show conflicts に警告がある、またはある葉が「空」と出る</td><td>値のマスが空か、プロパティがドロップダウンで選ばれていない。行ごとに 3 つの列すべてに中身があるか確かめる。</td></tr>
+      <tr><td>デシジョンツリーが App Studio で見つからない</td><td>正常です。App Studio はデシジョンツリーを表示せず、ツリーは Declare Expression から参照されるだけ。採点は Dev Studio の Rule を見る。</td></tr>
+      <tr><td>Service credit が 0.05 や 0.1 になる</td><td>Return に定数を入れた。<code>.TowCost * .05</code> などの式に変える。</td></tr>
+      <tr><td>On time を選ぶと Service credit がエラーか空になる</td><td>Otherwise に 0 を入れていない。デシジョンテーブルに戻って入れる。</td></tr>
+      <tr><td>デシジョンテーブルの条件のマスで 4 つの選択肢を選べない</td><td>表を先に作ってから Picklist を作った、または Picklist の値のつづりが表 2 と違う。まず 1.5 を確かめ、表に戻って選び直す。</td></tr>
+      <tr><td>Invoice total が「プロパティがない」と出る</td><td>式に空白の入ったフィールド名を書いた、または Service credit がまだできていない。<code>.ServicesTotal + .TowCost - .ServiceCredit</code> を使う。</td></tr>
+      <tr><td>Cost of towing がいつも出る / いつも出ない</td><td>表示条件をグループではなくグループの中のフィールドに設定した、または条件が逆。グループそのものを選び、条件を Tow vehicle is true にする。</td></tr>
+      <tr><td>ツリーの Label のつづりが違う（例えば Towing Cost Calculation Tree と大文字にした）</td><td>採点は名前で行う。Label は受け入れ表の <code>Towing cost calculation tree</code> のとおりで、最初の文字だけが大文字。Label はフォームの上の部分で直接直せる。</td></tr>
+    </table>
+    </div>
+  </div>
+  <div class="box tip">
+    <b>32 とのつながり：ついでに Show completeness を一度やってみる</b>
+    デシジョンツリーのフォームで Show completeness をクリックすると、システムは「Miles ≤ 0」と、それぞれの枝の下の「Vehicle type がほかの値」の行を加えるよう提案します。この課題ではそれらはすべて Otherwise が受け止めるので、提案された行は残さずに消して構いません。それでも、これで <a href="32.Decision-tables-and-trees.ja.html#t4-3">32 の 4.3</a> の「システムが行を加え、あなたが判断する」を自分の目で見られます。
+  </div>
+
+  <h3 id="t1-q">1.10 確認テスト</h3>
+  <details class="quiz"><summary>Q1. なぜレッカー料金はデシジョンツリーで、時間どおりの割引はデシジョンテーブルなのですか？それぞれどのモジュールの判断の基準に当たりますか？</summary>
+    <div class="ans">レッカー料金は<b>2 つのプロパティを見て、しかも依存がある</b>（まず距離、次に車種）ので、ツリーを使います（32 の 3.1）。割引は<b>1 つのプロパティ</b>の 3 つの値だけを見るので、表を使います（31 の 1.1）。逆にすると、空のマスや繰り返しの条件が出ます。</div></details>
+  <details class="quiz"><summary>Q2. 受け入れ表 1 は 9 行の平らな表ですが、あなたが作るツリーはなぜいちばん上の枝が 3 本だけなのですか？「Miles > 0」の枝はなぜ最後に置かなければならないのですか？</summary>
+    <div class="ans">ツリーは距離で 3 本の枝に分け、それぞれの枝の下に車種の葉を 3 枚入れ子にし、3 × 3 = 9 本の道筋になります。<code>&gt; 0</code> はいちばん広い条件で、前に置くと正の距離をすべて受け取ってしまい、下の 2 本の枝にいつまでもたどり着けません（32 の矛盾）。厳しいものを上に、広いものを下に置きます。</div></details>
+  <details class="quiz"><summary>Q3. Tow cost はすでにフィールドなのに、なぜ App Studio でそれを計算フィールドに変えるのではなく、Dev Studio に行って Declare Expression を作るのですか？</summary>
+    <div class="ans">App Studio の計算フィールドで選べるのは Functions、Expressions、<b>Decision table</b> だけで、<b>Decision tree</b> の選択肢がないからです。フィールドの値 = ツリーの結果 にするには、Dev Studio で Declare Expression を手で作り、Result of decision tree を選ぶしかありません。</div></details>
+  <details class="quiz"><summary>Q4. 表 2 の Return のマスに <code>.TowCost * .05</code> と入れるのと <code>0.05</code> と入れるのでは何が違いますか？On time にはなぜ専用の行がないのですか？</summary>
+    <div class="ans">前者はレッカー料金の 5% を返し（Tow cost に合わせて変わる）、後者は決まった 0.05 ドルを返します。On time は <b>Otherwise → 0</b> に入り、割引はありません。受け入れ表がそう書いています。</div></details>
+  <details class="quiz"><summary>Q5. デシジョンツリーを作った後、App Studio の Data model や Library でそれが見つかりません。作るのに失敗したのですか？採点で不合格になりますか？</summary>
+    <div class="ans">いいえ。App Studio はデシジョンツリーを表示せず、ツリーは Declare Expression から参照されるだけです。採点が確かめるのは Dev Studio のその Rule の名前と Apply to です。relevant record の印が要るのは、ほかの人が App Studio のドロップダウンでそれを選べるようにしたいときだけで（28）、この課題では要りません。</div></details>
+</section>
+
+<!-- ================= 2. まとめ ================= -->
+<section class="topic" id="review">
+  <h2>2. 用語集と紛らわしい点 <span class="en">Review</span></h2>
+
+  <h3>用語集（英語・日本語）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英語</th><th style="width:22%">日本語</th><th>ひとこと説明</th></tr>
+    <tr><td><b>Decision tree</b></td><td>デシジョンツリー</td><td>入れ子の枝の判断。この課題ではレッカー料金を計算する。Dev Studio でしか作れない</td></tr>
+    <tr><td><b>Decision table</b></td><td>デシジョンテーブル</td><td>1 つのプロパティのいくつもの値で段階を引く。この課題では割引を計算する。App Studio で作れる</td></tr>
+    <tr><td><b>Declare Expression</b></td><td>宣言式</td><td>「目標のプロパティ = ある計算」と宣言し、入力が変われば計算し直す</td></tr>
+    <tr><td><b>Target Property</b></td><td>目標のプロパティ</td><td>Declare Expression が値を設定するプロパティ。この課題では .TowCost</td></tr>
+    <tr><td><b>Result of decision tree</b></td><td>デシジョンツリーの結果</td><td>Declare Expression でツリーをつなぐ選択肢。App Studio にはない</td></tr>
+    <tr><td><b>Forward chaining</b></td><td>前向き連鎖</td><td>入力の変化で目標の再計算が自動で起きる</td></tr>
+    <tr><td><b>Calculated field</b></td><td>計算フィールド</td><td>App Studio での Declare Expression の簡単な入口</td></tr>
+    <tr><td><b>Comparison / Action / Next value</b></td><td>比較 / 動作 / 次の値</td><td>デシジョンツリーの Decision タブの 3 つの列</td></tr>
+    <tr><td><b>Return / Continue / Otherwise</b></td><td>返す / 続ける / それ以外</td><td>動作の列でよく使う 3 つのキーワード</td></tr>
+    <tr><td><b>Show conflicts / Show completeness</b></td><td>矛盾を表示 / 網羅性を表示</td><td>判断の Rule のツールバーにある 2 つのチェック</td></tr>
+    <tr><td><b>Picklist · Local list</b></td><td>ドロップダウン · ローカルの一覧</td><td>On-time performance の型と値の出どころ</td></tr>
+    <tr><td><b>Field Group · Visibility condition</b></td><td>フィールドのグループ · 表示条件</td><td>Cost of towing は Tow vehicle が真のときだけ表示する</td></tr>
+    <tr><td><b>Property identifier</b></td><td>プロパティの識別子</td><td>.TowCost のような空白を取って点を付けた書き方</td></tr>
+  </table>
+  </div>
+
+  <h3>紛らわしい点</h3>
+  <div class="two">
+    <div class="card">
+      <h4>受け入れ表の「表」vs 作る「ツリー」</h4>
+      <p>受け入れ表は並べ方の都合でツリーを 9 行の平らな表で書いています。作るときは<b>距離で 3 本の枝、それぞれに 3 枚の葉</b>で、いちばん上の段に 9 行並べるのではありません。見出しの演算子はそれぞれの条件に移します。</p>
+    </div>
+    <div class="card">
+      <h4>App Studio の計算フィールド vs Dev Studio の Declare Expression</h4>
+      <p>中身は同じ種類の Rule です。App Studio が見せるのは<b>表、式、関数</b>の 3 つの出どころだけで、<b>ツリー</b>は Dev Studio でしか選べません。Service credit / Invoice total は前者を、Tow cost は後者を使います。</p>
+    </div>
+    <div class="card">
+      <h4>Return に定数 vs Return に式</h4>
+      <p>31 の例は決まった数字（50、100）を返しました。この課題の表 2 は <code>.TowCost * .05</code> を返します。マスは同じで、違うのは書く中身です。割引のような要件は、ほとんどが式です。</p>
+    </div>
+    <div class="card">
+      <h4>Otherwise で受け止める vs 行を明示する</h4>
+      <p>On time は行を書かず、Otherwise を通って 0 を返します。Miles ≤ 0 は枝を書かず、Otherwise を通って 0 を返します。受け入れ表のとおりに作ります。「明示の行」を足しても動きは変わりませんが、受け入れ表の形ではありません。</p>
+    </div>
+    <div class="card">
+      <h4>グループの表示 vs フィールドの表示</h4>
+      <p>条件は <b>Cost of towing という Field Group そのもの</b>に設定し、区画を丸ごと隠します。グループの中のどれかのフィールドに設定すると、ほかのフィールドは表示されたままになります。</p>
+    </div>
+    <div class="card">
+      <h4>relevant record が要る vs 要らない</h4>
+      <p>この課題のツリーは Declare Expression から<b>直接参照される</b>ので、印は要りません。業務の開発者が App Studio のドロップダウンで Dev Studio のある Rule を選べるようにしたいときだけ印を付けます（28）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. セルフチェック ================= -->
+<section class="topic" id="checklist">
+  <h2>3. 完了後のセルフチェック <span class="en">Checklist</span></h2>
+
+  <h3>Dev Studio の確認</h3>
+  <ul style="list-style:none;padding-left:0">
+    <li>☐ デシジョンツリーの Label は <b><code>Towing cost calculation tree</code></b> で、Apply to は Service のクラス（-Work-Service で終わる）</li>
+    <li>☐ いちばん上の 3 本の枝の順番は <b>&gt; 20 → &gt; 10 → &gt; 0</b> で、動作はどれも continue</li>
+    <li>☐ それぞれの枝の下に Sedan / Crossover / Truck の 3 枚の葉があり、返す値は表 1 とマスごとに同じ（200/225/250、150/160/170、120/130/140）</li>
+    <li>☐ Otherwise は <b>0</b> を返す。Show conflicts に警告がない</li>
+    <li>☐ Declare Expression の Target Property は <b><code>.TowCost</code></b>、Apply to は Service のクラス、出どころは <b>Result of decision tree</b> で、ツリー名が正しい</li>
+  </ul>
+
+  <h3>App Studio のフィールドの確認</h3>
+  <ul style="list-style:none;padding-left:0">
+    <li>☐ <b><code>On-time performance</code></b> は Picklist で、4 つの値のつづりが受け入れ表と同じ（On time を含む）</li>
+    <li>☐ <b><code>Service credit</code></b> は Currency の計算フィールドで、カスタムのデシジョンテーブルを使い、3 行の Return は <code>.TowCost * .05</code> / <code>* .1</code> / <code>* .25</code>、Otherwise は 0</li>
+    <li>☐ <b><code>Invoice total</code></b> は Currency の計算フィールドで、式は <code>.ServicesTotal + .TowCost - .ServiceCredit</code></li>
+  </ul>
+
+  <h3>ビューと実行の確認</h3>
+  <ul style="list-style:none;padding-left:0">
+    <li>☐ Calculate invoice total のビューに On-time performance、Service credit、Invoice total が含まれる</li>
+    <li>☐ <b>Cost of towing</b> の Field Group の表示条件は Tow vehicle is true（グループに設定）</li>
+    <li>☐ プレビュー：25 / Sedan → 200。15 / Truck → 170。5 / Crossover → 130</li>
+    <li>☐ プレビュー：Up to 30 minutes late のとき Service credit = Tow cost × 0.1。On time のとき = 0</li>
+    <li>☐ プレビュー：Tow vehicle に印を入れないと Cost of towing のグループが丸ごと表示されない</li>
+    <li>☐ ケースタイプを Save した</li>
+  </ul>
+  <div class="box tip">
+    <b>つづりの落とし穴</b>
+    <code>Towing cost calculation tree</code> は最初の文字だけが大文字。<code>On-time performance</code> は間がハイフン。4 つの Picklist の値の <code>Up to 15 minutes late</code> では minutes は複数形で、late は小文字。式は <code>.ServiceCredit</code> で、<code>.Servicecredit</code> ではない。<code>.1</code> と <code>0.1</code> は同じだが、<code>10%</code> は使えない。
+  </div>
+</section>
+
+<!-- ================= 4. 次のステップ ================= -->
+<section class="topic" id="next">
+  <h2>4. 次のステップ <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>ルートの前の項目</b>：<a href="32.Decision-tables-and-trees.ja.html">32. Module "Decision tables and trees"</a>。この課題のツリーは 32 の Topic 2 に、ツリーか表かの選択は Topic 3 に、Show conflicts は Topic 4 に当たります。32 の 1.5 / 1.6 の「ツリーと表で Decision shape とルーティングを動かす」はこの課題では使っておらず、次のまとまりの Challenge の内容です。</li>
+    <li><b>ルートの次の項目</b>：<a href="34.Skipping-a-Process-or-a-Stage.ja.html">34. Module "Skipping a Process or a Stage"</a>（1 Topic、10 min）。続いて <a href="35.Adding-optional-Actions-to-a-workflow.ja.html">35. Adding optional Actions to a workflow</a>、<a href="36.Using-Conditions-and-optional-Actions.ja.html">36. Challenge "Using Conditions and optional Actions"</a>（2 Tasks、1 h）。このまとまりは条件のロジックのもう一つの面を扱います：値を計算するのではなく、フローがある部分を通るかどうかを決めることです。</li>
+    <li><b>このページで使ったこれまでのノート</b>：
+      <a href="31.Calculating-fields-using-Decision-tables.ja.html#t1-6">31 の 1.6「YPlus の送料」</a>（App Studio でデシジョンテーブルを作る手順。この課題の 1.6 では「Return が式」が加わった）、
+      <a href="27.Creating-a-Rule.ja.html#t3-2">27 の 3.2「New Record のフォームの 4 つの要素」</a>（この課題の 1.3 / 1.4 ではじめて自分で埋めた）、
+      <a href="27.Creating-a-Rule.ja.html#t4-3">27 の 4.3</a>（Apply to で -Work-Service を選ぶ根拠）、
+      <a href="12.Designing-the-Data-Model.ja.html#t1-3">12 の 1.3「計算フィールド Full name」</a>と<a href="12.Designing-the-Data-Model.ja.html#t1-8">1.8「Picklist」</a>（フィールドの操作）、
+      <a href="14.Creating-Views.ja.html#t1-4">14 の 1.4</a>（ビューにフィールドを加える）、
+      <a href="13.Application-user-interface-design.ja.html#t4-3">13 の 4.3「Field Groups」</a>（表示条件はグループに設定する）、
+      <a href="09.Capturing-and-presenting-data.ja.html#t2-6">09 の 2.6「Calculation networks」</a>（この課題の 3 段の計算のつながりは 1 つの calculation network）。</li>
+    <li><b>使っていないが関連するもの</b>：<a href="28.Promoting-rule-reuse-with-relevant-records.ja.html">28</a>（この課題では relevant record の印は要らないが、業務の同僚にほかのケースタイプでこのツリーを再利用してもらいたいなら、印を付ける必要がある）。</li>
+    <li><b>この Challenge が属する Mission</b>：System Architect v8。</li>
+    <li><b>このディレクトリに後から作られた関連ノート</b>：<a href="59.DevOps-in-Pega-Platform.ja.html#t1-4">59 の 1.4</a>（Decision result のアサーション：デシジョンツリーにユニットテストを書く）、<a href="61.Debugging-application-errors.ja.html#t1-1">61 の 1.1</a>（Declare Expression が間違った値を計算したら Tracer で調べる）。</li>
+  </ul>
+</section>
+
+<footer>
+  非公式の学習ノートです · Pega Academy「Using Decision tables and Decision trees」Challenge (v2) と参照先の公式ドキュメントをもとに整理 · 内容は Pega Academy の原ページを正としてください · 社内共有用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>

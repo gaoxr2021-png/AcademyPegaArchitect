@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saving data to a system of record</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Saving data to a system of record</div>
+  <div class="sub">System Architect · Module · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="49.Saving-data-to-a-system-of-record.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 模块概览与学习路线</a></li>
+    <li class="group">Topics</li>
+    <li><a href="#t1">1. Savable Data Pages</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 Savable Data Page 是什么</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 Save plan：七种保存方式</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 事务处理与三种触发方式</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 配合自动填充属性：必须用 Copy</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 更新还是新建：Lookup vs Data Transform</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 Update Details Action</a></li>
+    <li class="lvl2"><a href="#t1-q">1.7 自测</a></li>
+    <li><a href="#t2">2. Save Data Page Automation</a></li>
+    <li class="lvl2"><a href="#t2-1">2.1 在流程里标出"何时写回"</a></li>
+    <li class="lvl2"><a href="#t2-2">2.2 PartsRUs 例子</a></li>
+    <li class="lvl2"><a href="#t2-3">2.3 显式 vs 隐式指定 Data Page</a></li>
+    <li class="lvl2"><a href="#t2-4">2.4 Audit note</a></li>
+    <li class="lvl2"><a href="#t2-q">2.5 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">3. 术语表与易混点</a></li>
+    <li><a href="#quiz">4. 模块综合测验</a></li>
+    <li><a href="#next">5. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================= 0. 概览 ================= -->
+<header class="hero" id="overview">
+  <h1>Saving data to a system of record</h1>
+  <div class="cn">把数据保存回记录系统 —— 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Module</span>
+    <span class="tag">2 Topics + Quiz</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">Data Integration</span>
+    <span class="tag">English</span>
+    <span class="tag">Pega Platform '24.2 / '25 / '26</span>
+  </div>
+
+  <p>上一模块 48 讲的是"<b>读</b>"：Data Page 从外部取数据给 Case 用。这一模块讲"<b>写</b>"：Case 里改好的数据，怎么推回它原本的家——<b>system of record（SOR，记录系统）</b>。答案还是 Data Page，只是 Edit mode 换成 <b>Savable</b>，再在流程里放一个 <b>Save Data Page</b> Step 决定什么时候写。</p>
+
+  <h3 style="margin-top:18px">学完后你应该能够</h3>
+  <ol>
+    <li>识别 savable Data Page 在更新 system of record 中的作用。</li>
+    <li>在 savable Data Page 上定义 save plan 来更新 system of record。</li>
+    <li>用 Save Data Page Step 定义一个更新 system of record 的 Process。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">本页章节</th><th>Pega Academy 原页面</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 模块概览</td><td><a href="https://academy.pega.com/module/saving-data-system-record/v7/in/96211" target="_blank">Module: Saving data to a system of record (v7)</a></td><td>—</td></tr>
+    <tr><td>1. Savable Data Pages</td><td><a href="https://academy.pega.com/topic/savable-data-pages/v5/in/96211/67621" target="_blank">Topic: Savable Data Pages (v5)</a></td><td>15 min</td></tr>
+    <tr><td>2. Save Data Page Automation</td><td><a href="https://academy.pega.com/topic/save-data-page-automation/v5/in/96211/67621" target="_blank">Topic: Save Data Page Automation (v5)</a></td><td>10 min</td></tr>
+    <tr><td>4. 模块综合测验</td><td>Module Quiz（需在 Academy 在线完成）</td><td>5 min</td></tr>
+  </table>
+  </div>
+
+  <h3>学习路线：先记住这一张图</h3>
+  <p>一条写回的链路分三层：<b>Data Page 定义"怎么写"，Step 决定"什么时候写"，事务保证"要么全成要么全不成"</b>。</p>
+  <div class="hier">
+    <div class="lvl top">
+      <div class="t">Savable Data Page</div>
+      <div class="d">Edit mode = Savable 的 Data Page。上半部 Data source 管"读"，下半部 <b>Data save options（save plan）</b>管"写"。</div>
+    </div>
+    <div class="lvl stage">
+      <div class="t">Save plan（Topic 1）</div>
+      <div class="d">七种保存方式：Database save / update / delete、Connector（只支持 REST）、Robotic automation、Robotic desktop automation、Activity。可以配多条，每条挂一个 When 条件。</div>
+    </div>
+    <div class="lvl process">
+      <div class="t">触发时机（Topic 2 为主）</div>
+      <div class="d">Save Data Page Automation Step（流程里）、Flow Action 后处理、activity 里的 Save-DataPage 方法三选一。</div>
+    </div>
+    <div class="lvl step">
+      <div class="t">事务处理</div>
+      <div class="d">从 flow / Flow Action 触发时 Pega 自动管事务；从 activity 触发可选随整体事务还是单独事务。</div>
+    </div>
+  </div>
+
+  <div class="box tip">
+    <b>和 48 模块的衔接</b>
+    <a href="48.Accessing-sourced-data-in-a-Case.html#t1-5">48 的 1.5</a> 讲 Edit mode 时第一次出现 Savable；<a href="48.Accessing-sourced-data-in-a-Case.html#t4-3">48 的 4.3</a> 讲 Copy 方式时埋了"stale page error"的伏笔；<a href="48.Accessing-sourced-data-in-a-Case.html#t3-2">48 的 3.2</a> 里"工位每分钟刷新一次"的例子，在本页 1.1 里接着讲"选完工位写回去"。三处伏笔本页全部兑现。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    两个 Topic 正文完整，"数字对照图"的四条说明原页面也写全了，所以补充框只有两处：1.2 七种保存方式的选择口诀（按原文规则整理），2.1 在 App Studio 生命周期里加这个 Step 的菜单路径。第二处是按平台一般行为推断的界面入口，<b>待截图核实</b>。
+  </div>
+</header>
+
+<!-- ================= Topic 1 ================= -->
+<section class="topic" id="t1">
+  <h2>1. Savable Data Pages <span class="en">可保存数据页</span></h2>
+  <div class="meta">对应 Topic 1 · 约 15 分钟 · 原页面小节：Data save options / Transaction handling / Data instance update and data instance creation
+    <a href="https://academy.pega.com/topic/savable-data-pages/v5/in/96211/67621" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 Savable Data Page 是什么</h3>
+  <p><b>Savable Data Page</b> 能把 Data Page 里的一个 page 或 page list 数据<b>保存回它的 system of record</b>，不管这个 SOR 是 Pega 自己还是外部数据库。用它可以让应用把 Case 数据<b>实时</b>更新到 SOR；它还能管理事务，即使中途出错（比如网络中断），两个系统也保持同步。</p>
+
+  <div class="box">
+    <b>例子：TGB 的员工工位分配</b>
+    TGB 公司用一个外部数据库作为 HR 数据的 SOR，其中一张表存着员工工位。入职流程里，HR 代表给新员工分一个空着的办公室或工位；提交之后，应用把这条工位记录<b>更新</b>成"已分配给某员工 ID"，这样别的 HR 代表给下一位新员工分工位时就选不到它了。
+  </div>
+  <p>这个例子正好接着 <a href="48.Accessing-sourced-data-in-a-Case.html#t3-2">48 的 3.2</a>：那边用"每分钟刷新"尽量避免两个人选到同一个工位，这边在提交时把结果<b>写回</b> SOR，从根上堵住重复分配。读和写合在一起，才是完整的方案。</p>
+
+  <h3 id="t1-2">1.2 Save plan：七种保存方式</h3>
+  <p>Savable Data Page 的 <b>data save plan（保存计划）</b>规定保存怎么执行，配在 Data Page 的 <b>Data save options</b> 区域。可以配<b>多条</b>保存方式，每条关联一个 <b>When Rule</b> 决定什么时候用它。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:24%">保存方式</th><th>做什么</th><th>要点</th></tr>
+    <tr><td><b>Database save</b></td><td>把<b>一个 page</b> 存成 SOR 里的<b>一行</b></td><td>可以先用 Data Transform 映射、准备数据（Data Page 结构和目标 class 不一致时）；<b>保证事务完整性</b>，整体成功或整体失败；<b>只支持 Page 结构</b>。</td></tr>
+    <tr><td><b>Database update</b></td><td>在同一个事务范围内<b>更新</b>内部 SOR 里已有的记录</td><td>—</td></tr>
+    <tr><td><b>Database delete</b></td><td>作为事务操作的一部分，从内部 SOR <b>删除</b>记录</td><td>—</td></tr>
+    <tr><td><b>Connector</b></td><td>通过 <b>REST</b> 集成写到外部 SOR</td><td><b>只支持 REST</b>，SOAP 等其他连接器在 save plan 里不支持。</td></tr>
+    <tr><td><b>Robotic automation</b></td><td>用无人值守 RPA 写外部 SOR</td><td>没有 API 或不方便直连时用。</td></tr>
+    <tr><td><b>Robotic desktop automation</b></td><td>用桌面 RDA 操作外部系统的界面来更新数据</td><td>系统无法通过服务或 API 集成时用。</td></tr>
+    <tr><td><b>Activity</b></td><td>调用一个 activity 执行自定义保存逻辑</td><td>最灵活，可做本地库操作或调任何连接器（含 REST、SOAP）；但<b>不天然保证事务</b>，一致性和错误处理要自己负责。<b>尽量少用</b>。</td></tr>
+  </table>
+  </div>
+  <p>要同时提交到<b>多张表</b>时，在 save plan 里用 When 条件：条件为 true 的那条就执行；所有条件都为 false 时，执行 <b>Otherwise</b> 那条。</p>
+
+  <div class="box extra">
+    <b>补充：怎么选（按上表规则整理的口诀）</b>
+    原页面只逐条列了七种方式。按它给的规则可以整理出一条选择顺序：
+    <ol style="margin:6px 0 0">
+      <li>SOR 在 Pega 内部、结构是 Page → <b>Database save</b>（带事务，首选）。</li>
+      <li>SOR 是外部系统、有 REST 接口 → <b>Connector</b>。</li>
+      <li>外部系统只有 SOAP 或别的接口 → 只能用 <b>Activity</b> 去调，自己保证一致性。</li>
+      <li>外部系统完全没有接口 → <b>Robotic automation</b> 或 <b>Robotic desktop automation</b>。</li>
+    </ol>
+    这是整理，不是原文里的一张表；Module Quiz 可能换个说法考同样的规则。
+  </div>
+
+  <div class="box tip">
+    <b>和 48 模块的对照</b>
+    48 的 <a href="48.Accessing-sourced-data-in-a-Case.html#t2-1">2.1</a> 列了 Data source 的九种类型，这里列了 save option 的七种类型。两边都有 Connector、Activity、两种 Robotic automation；读的一边有 Lookup、Report definition、Aggregate，写的一边有 Database save / update / delete。条件择一 + Otherwise 的机制两边也完全一样（<a href="48.Accessing-sourced-data-in-a-Case.html#t2-2">48 的 2.2</a>）。
+  </div>
+
+  <h3 id="t1-3">1.3 事务处理与三种触发方式</h3>
+  <p>用 savable Data Page 写 SOR，可以借用 Pega <b>内置的事务处理（transaction handling）</b>。</p>
+  <div class="box">
+    <b>没有事务会怎样：网购付款的例子</b>
+    你在网上买东西用信用卡付款。银行扣款成功了，但因为网络问题，网店一直没收到付款通知。有了事务处理，扣款和付款通知在<b>同一个事务</b>里：任何一部分失败，两个系统的改动都<b>回滚</b>到更新之前的状态——卡没被扣，订单也没被处理。
+  </div>
+
+  <p>触发 save plan 有三种方式：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:36%">触发方式</th><th>事务由谁管</th></tr>
+    <tr><td>在 flow Rule 里加一个 <b>Save Data Page Automation Step</b>（Topic 2）</td><td>Pega <b>自动</b>管理</td></tr>
+    <tr><td>给 <b>Flow Action</b> Rule 加<b>后处理（post-processing）</b></td><td>Pega <b>自动</b>管理</td></tr>
+    <tr><td>在 activity Rule 里调用 <b>Save-DataPage</b> 方法</td><td>你来选：<b>随其余部分一起提交</b>，或者<b>单独成一个事务</b></td></tr>
+  </table>
+  </div>
+  <div class="box tip">
+    <b>和 45 模块的衔接</b>
+    第二种方式里的"后处理"，就是 <a href="45.Application-data-manipulation.html#t1-3">45 的 1.3</a> 讲的 Pre/post-processing，只不过那边后处理跑的是 Data Transform，这边跑的是保存。
+  </div>
+
+  <h3 id="t1-4">1.4 配合自动填充属性：必须用 Copy</h3>
+  <p><b>自动填充属性（auto-populated property）</b>是直接从指定 Data Page 取数据的 page 或 page list 属性（<a href="48.Accessing-sourced-data-in-a-Case.html#t4-1">48 的 Topic 4</a>）。它让应用不必时刻盯着关键参数的变化，更好维护，性能也更好。填充方式有 Refer 和 Copy 两种。</p>
+  <p>Savable Data Page 可以作为自动填充属性的来源：Pega 用 Data Page 的 <b>Data source</b> 区域填充属性，用 <b>Data save options</b> 区域更新数据源。</p>
+  <div class="box">
+    <b>注意：这时要用 Copy，不要用 Refer</b>
+    用 savable Data Page 给自动填充属性供数时，属性要选 <b>Copy data from a Data Page</b>。选 Refer 可能在你触发保存<b>之前</b>，数据就被意外覆盖了。原因可以这样理解：Refer 下属性只是指向 Data Page，Data Page 一刷新，用户还没保存的修改就跟着没了；Copy 下修改存在属性里，等 Save Data Page Step 来写。
+  </div>
+
+  <h3 id="t1-5">1.5 更新还是新建：Lookup vs Data Transform</h3>
+  <p>Savable Data Page 更新<b>已有</b>记录时，一般用唯一键 + <b>Lookup</b> 作为数据源；<b>新建</b>记录时，键常常是自动生成的，用 <b>Data Transform</b> 作为数据源：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Data Page 要做的事</th><th>有没有键值</th><th>数据源</th></tr>
+    <tr><td>更新数据实例</td><td><b>有</b></td><td><b>Lookup</b></td></tr>
+    <tr><td>新建数据实例</td><td><b>没有</b></td><td><b>Data Transform</b></td></tr>
+  </table>
+  </div>
+
+  <p>一个 savable Data Page 可以<b>同时配多个数据源和多条 save plan</b>，一个页面既管新建又管更新。例子：自动填充属性里放着用户的账户信息，用户可能是老客户（SOR 里有记录），也可能是要注册的新客户：</p>
+  <div class="two">
+    <div class="card">
+      <h4>老客户：SOR 里有记录</h4>
+      <p>数据源用 <b>Lookup</b>，把记录的键值作为参数传进去；写回时用 <b>Database save</b>，同样传键值。</p>
+    </div>
+    <div class="card">
+      <h4>新客户：SOR 里没有记录</h4>
+      <p>数据源用 <b>Data Transform</b>，不传参数；Database save 时也不传参数。</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <b>注意：同时支持新建和更新时，键参数要设成可选</b>
+    如果键参数是<b>必填</b>，新建时没有键就会报错，Data Page 记录存不进去。所以一个页面兼管新建和更新时，指定键值的参数应当设为<b>可选（optional）</b>，而不是必填。
+  </div>
+  <div class="box tip">
+    <b>最佳实践：新建用的 savable Data Page 加一个 Index 参数</b>
+    用来新建记录的 savable Data Page，建议加一个 <b>Index</b> 参数（除非你打算用 Copy 方式的自动填充属性）。这样可以避免 guardrail 警告，同一屏上也能多次使用这个 Data Page。道理和 <a href="48.Accessing-sourced-data-in-a-Case.html#t2-3">48 的 2.3</a> 一样：参数值不同就是不同实例，Index 让同屏的几条新记录各有各的实例。
+  </div>
+
+  <h3 id="t1-6">1.6 Update Details Action</h3>
+  <p>对数据对象，可以用 <b>Update Details Action</b> 只更新需要改的那部分信息，而不是整个数据对象重写一遍。这个 Action 还支持额外的校验，以及数据的前处理和后处理。具体配法见官方文档 Configuring the Update Details Action for data objects。</p>
+
+  <h3 id="t1-q">1.7 自测</h3>
+  <details class="quiz"><summary>Q1. Database save 支持 List 结构的 Data Page 吗？它和 Activity 方式在事务上有什么区别？</summary>
+    <div class="ans"><b>不支持</b>，只支持 Page 结构。Database save <b>保证事务完整性</b>；Activity 方式不天然保证事务，一致性要自己处理。</div></details>
+  <details class="quiz"><summary>Q2. 外部系统只提供 SOAP 接口，save plan 里能直接选 Connector 吗？</summary>
+    <div class="ans"><b>不能</b>。save plan 里的 Connector 只支持 <b>REST</b>。SOAP 只能通过 <b>Activity</b> 方式去调。</div></details>
+  <details class="quiz"><summary>Q3. 触发 save plan 的三种方式是什么？哪一种可以自己选择事务范围？</summary>
+    <div class="ans">① flow 里的 Save Data Page Automation Step；② Flow Action 的后处理；③ activity 里调用 Save-DataPage 方法。前两种由 Pega 自动管事务，<b>只有 activity</b> 可以选择随整体事务还是单独事务。</div></details>
+  <details class="quiz"><summary>Q4. 用 savable Data Page 给一个自动填充属性供数，属性应该选 Refer 还是 Copy？为什么？</summary>
+    <div class="ans"><b>Copy</b>。选 Refer 可能在触发保存之前数据就被意外覆盖。</div></details>
+  <details class="quiz"><summary>Q5. 一个 savable Data Page 既要新建记录又要更新记录，键参数应该设成必填还是可选？</summary>
+    <div class="ans"><b>可选</b>。新建时没有键值，必填会导致报错、存不进去。</div></details>
+</section>
+
+<!-- ================= Topic 2 ================= -->
+<section class="topic" id="t2">
+  <h2>2. Save Data Page Automation <span class="en">保存数据页自动化</span></h2>
+  <div class="meta">对应 Topic 2 · 约 10 分钟 · 原页面小节：Save Data Page Automation configuration（含四条数字对照说明）
+    <a href="https://academy.pega.com/topic/save-data-page-automation/v5/in/96211/67621" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t2-1">2.1 在流程里标出"何时写回"</h3>
+  <p>给 Data Page 配好 save plan 之后，还要在 Case 生命周期里放一个 <b>Save Data Page Automation Step</b>，标出 Case 处理到哪一步时更新 SOR。这个 Step 按 savable Data Page 上配的 save plan 自动完成更新事务。</p>
+  <p>分工很清楚：<b>Data Page 管"怎么写"，Step 管"什么时候写"</b>。</p>
+  <div class="box extra">
+    <b>补充：App Studio 里从哪加这个 Step（待截图核实）</b>
+    原页面只展示了 Dev Studio 的 flow Rule。按 Pega 平台的一般行为，在 App Studio 的 Case 生命周期里，它和 <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-2">29 的 1.2</a> 讲的其他 Automation 一样，从 Process 里的 <span class="kbd">+ Step</span> › More › Automations 进去，名字叫 Save data page。面板上的选项名和位置以实例为准，实际操作时请截图对照。
+  </div>
+  <div class="box">
+    <b>2026-09-24 按官方文档补正：Save data page 的入口</b>
+    做 50 号 Challenge 时抓到官方文档 <a href="https://docs.pega.com/bundle/platform-25/page/platform/data-integration/adding-save-data-page-setup.html" target="_blank">Adding a Save Data Page step</a>。上面紫色框推断入口是 Life cycle 里的 + Step › More › Automations；文档写的入口是 <b>Dev Studio</b> 左侧 Case Types → Process 的 <b>Configure process</b> → <b>Add a flow shape</b> › <b>Automations</b> › <b>Save data page</b> → Select，也就是在 Dev Studio 的 Process Modeler 里加。<b>2026-09-29 实例截图补记：</b>App Studio 画布的 Automations 菜单里没有 Save data page，从 App Studio 要点 Open process in Dev Studio 过去。形状名 <b>Save data page</b> 被坐实。Step 面板的字段名也写清了：<b>Data Page Name</b>（显式）、<b>Use associated property</b> 勾选框 + <b>Autopopulate Property Name</b>（隐式，对应本页 2.3）。完整步骤见 <a href="50.Using-Data-Pages-and-Rules-in-branches.html#t5-2">50 的 5.2</a>。
+  </div>
+
+  <h3 id="t2-2">2.2 PartsRUs 例子</h3>
+  <p>在 flow Rule 里，<b>Save Data Page Automation 放在 Assignment 之后</b>，把数据存回 SOR。</p>
+  <div class="flow">
+    <div class="st"><div class="name">填供应商信息</div><div class="who">Assignment</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">填零件合同信息</div><div class="who">Assignment</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">填退货中心信息</div><div class="who">Assignment</div></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">提交注册</div><div class="who">Assignment</div></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">Save Data Page</div><div class="who">传入 Data Page 和键，把数据提交到数据库</div></div>
+  </div>
+  <p>PartsRUs Auto 的所有零件供应商都要注册成为授权供应商。供应商填完所有信息并提交后，流程里的 Save Data Page Automation 把数据写进数据库，开发者必须给这个 Step 传入 <b>Data Page 和键</b>。</p>
+  <div class="box tip">
+    <b>提示：要写多个数据源，就放多个 Step</b>
+    要提交到多个数据源时，在 flow 里加<b>多个</b> Save Data Page Automation Step。
+  </div>
+
+  <h3 id="t2-3">2.3 显式 vs 隐式指定 Data Page</h3>
+  <p>Save Data Page Automation 有两种方式告诉它要保存哪个 savable Data Page：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%"></th><th>显式（explicit）</th><th>隐式（implicit）</th></tr>
+    <tr><td><b>怎么配</b></td><td>在 <b>Data Page Name</b> 字段里输入或选择 Data Page</td><td>勾选 <b>Use associated property</b>，输入或选择一个由 savable Data Page 自动填充的 page / page list 属性</td></tr>
+    <tr><td><b>参数从哪来</b></td><td>Data Page 的参数列在 Step 配置面板的 <b>Parameters</b> 区域，在那里填值</td><td>参数从<b>属性 Rule</b> 上传入，而不是在 Step 上填</td></tr>
+    <tr><td><b>适合什么时候</b></td><td>数据就在 Data Page 上，Step 这里知道参数值</td><td>数据在 Case 的自动填充属性里（1.4 说的 Copy 属性），参数已经配在属性上</td></tr>
+  </table>
+  </div>
+  <p>"适合什么时候"一行是按前两行推出的用法说明，原页面没有这一行。</p>
+  <p>原页面的数字对照图第 1 条还提到：这种配置能<b>提升性能、降低内存需求</b>，尤其是应用里多个 requestor 需要访问同一份信息的时候。</p>
+
+  <h3 id="t2-4">2.4 Audit note</h3>
+  <p>不管显式还是隐式，都可以填 <b>Audit note</b>：保存动作完成后，在 Case（work object）的审计记录里写一条说明。这方便以后查"这条 SOR 记录是哪个 Case、在哪一步写回的"。</p>
+
+  <h3 id="t2-q">2.5 自测</h3>
+  <details class="quiz"><summary>Q1. 配好了 save plan，但数据从来没写进 SOR。最可能漏了什么？</summary>
+    <div class="ans">漏了<b>触发</b>：流程里没放 Save Data Page Automation Step（或 Flow Action 后处理、activity 调用）。save plan 只定义怎么写，不会自己执行。</div></details>
+  <details class="quiz"><summary>Q2. Save Data Page Automation 一般放在 flow 里的什么位置？</summary>
+    <div class="ans">放在收集数据的 <b>Assignment 之后</b>，用户填完、提交后再写回 SOR。</div></details>
+  <details class="quiz"><summary>Q3. 要同时写客户库和订单库两个数据源，flow 里怎么配？</summary>
+    <div class="ans">加<b>两个</b> Save Data Page Automation Step，各自保存对应的 savable Data Page。</div></details>
+  <details class="quiz"><summary>Q4. 勾选 Use associated property 之后，Data Page 的参数在哪里填？</summary>
+    <div class="ans">不在 Step 上填，参数从<b>属性 Rule</b> 上传入。</div></details>
+  <details class="quiz"><summary>Q5. Audit note 只在显式指定 Data Page 时才能填吗？</summary>
+    <div class="ans"><b>不是</b>。显式和隐式两种方式都能填 Audit note。</div></details>
+</section>
+
+<!-- ================= 总复习 ================= -->
+<section class="topic" id="review">
+  <h2>3. 术语表与易混点 <span class="en">Review</span></h2>
+
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">英文</th><th style="width:18%">中文</th><th>一句话解释</th></tr>
+    <tr><td>System of record（SOR）</td><td>记录系统</td><td>某类数据权威存放的地方，可以是 Pega 或外部数据库。</td></tr>
+    <tr><td>Savable Data Page</td><td>可保存数据页</td><td>Edit mode 为 Savable 的 Data Page，能把数据写回 SOR。</td></tr>
+    <tr><td>Data save plan / Data save options</td><td>保存计划</td><td>Data Page 上规定怎么写回的区域，可多条、每条挂 When 条件。</td></tr>
+    <tr><td>Database save / update / delete</td><td>—</td><td>写一行（带事务，仅 Page 结构）/ 更新内部记录 / 删除内部记录。</td></tr>
+    <tr><td>Connector（save plan 中）</td><td>连接器</td><td>写外部 SOR，只支持 REST。</td></tr>
+    <tr><td>Transaction handling</td><td>事务处理</td><td>多方更新要么全成要么全回滚。</td></tr>
+    <tr><td>Save-DataPage</td><td>—</td><td>activity 里触发 save plan 的方法，可选事务范围。</td></tr>
+    <tr><td>Auto-populated property</td><td>自动填充属性</td><td>直接从 Data Page 取数的 page / page list 属性。</td></tr>
+    <tr><td>Save Data Page Automation</td><td>保存数据页自动化</td><td>流程里决定何时执行 save plan 的 Step。</td></tr>
+    <tr><td>Use associated property</td><td>—</td><td>隐式指定 Data Page：通过一个自动填充属性找到它。</td></tr>
+    <tr><td>Audit note</td><td>审计备注</td><td>保存后写进 Case 审计记录的一条说明。</td></tr>
+    <tr><td>Update Details Action</td><td>—</td><td>只更新数据对象需要改的部分，支持校验和前后处理。</td></tr>
+  </table>
+  </div>
+
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card">
+      <h4>Save plan vs Save Data Page Step</h4>
+      <p>Save plan 在 <b>Data Page 上</b>，定义<b>怎么写</b>；Step 在<b>流程里</b>，决定<b>什么时候写</b>。缺了 Step，save plan 不会自己跑。</p>
+    </div>
+    <div class="card">
+      <h4>Database save vs Activity</h4>
+      <p>Database save <b>保证事务</b>、只支持 Page 结构；Activity <b>最灵活</b>（能调 SOAP），但事务和一致性要自己保证，尽量少用。</p>
+    </div>
+    <div class="card">
+      <h4>更新 vs 新建的数据源</h4>
+      <p>有键 → <b>Lookup</b>（更新）；没键 → <b>Data Transform</b>（新建）。两者并存时键参数设为<b>可选</b>。</p>
+    </div>
+    <div class="card">
+      <h4>显式 vs 隐式指定</h4>
+      <p>显式：填 Data Page Name，参数<b>在 Step 上填</b>。隐式：Use associated property，参数<b>从属性 Rule 来</b>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="topic" id="quiz">
+  <h2>4. 模块综合测验 <span class="en">Module Quiz 练习</span></h2>
+  <p>正式的 Module Quiz 需要在 Pega Academy 在线完成。下面按同样的知识点出题，场景接着 48 号的<b>连锁药房</b>：配药完成后要扣减门店库存、更新患者的配药记录。</p>
+
+  <details class="quiz"><summary>1. 配药完成后要把门店库存减掉。门店库存在外部系统里，提供 REST 接口。save plan 选哪种方式？</summary>
+    <div class="ans"><b>Connector</b>（REST）。save plan 里的 Connector 只支持 REST，正好适用。</div></details>
+  <details class="quiz"><summary>2. 医保系统只有 SOAP 接口，要把配药记录写回去。save plan 怎么办？有什么风险？</summary>
+    <div class="ans">只能用 <b>Activity</b> 方式去调 SOAP 连接器。风险是 Activity <b>不天然保证事务</b>，一致性和错误处理要自己实现。</div></details>
+  <details class="quiz"><summary>3. 扣库存和写配药记录必须同时成功，否则都不算。靠什么保证？从哪里触发最省事？</summary>
+    <div class="ans">靠 Pega 的<b>事务处理</b>。从 flow 里的 <b>Save Data Page Automation Step</b>（或 Flow Action 后处理）触发时，Pega <b>自动</b>管理事务，最省事。</div></details>
+  <details class="quiz"><summary>4. 患者资料 page 属性用一个 savable Data Page 自动填充，药剂师在界面上改了患者电话，还没提交就发现改动没了。最可能的原因？</summary>
+    <div class="ans">属性用了 <b>Refer</b> 而不是 <b>Copy</b>。Refer 下 Data Page 一刷新，未保存的修改就被覆盖。savable Data Page 供数的属性应该用 Copy。</div></details>
+  <details class="quiz"><summary>5. 同一个患者 Data Page 要支持"老患者更新资料"和"新患者建档"。数据源和键参数怎么配？</summary>
+    <div class="ans">两个数据源：有键时用 <b>Lookup</b>，没键时用 <b>Data Transform</b>。键参数设为<b>可选</b>，否则新建时缺键会报错。</div></details>
+  <details class="quiz"><summary>6. 流程里配了 Save Data Page Step，想让以后审计时能看出"是哪一步写了库存"。怎么做？</summary>
+    <div class="ans">在 Step 上填 <b>Audit note</b>，保存后会写进 Case 的审计记录。</div></details>
+  <details class="quiz"><summary>7. 保存患者资料时报 stale page error。怎么处理？</summary>
+    <div class="ans">底层数据在 page 首次填充后被别人改过。把 page <b>从 Clipboard 上移除</b>，让应用重新加载当前版本，再重试保存（48 的 4.3）。</div></details>
+  <details class="quiz"><summary>8. Save Data Page Step 用了 Use associated property，但面板上找不到填参数的地方。是配置坏了吗？</summary>
+    <div class="ans">不是。隐式指定时，Data Page 的参数<b>从属性 Rule 传入</b>，Step 上本来就不填参数。</div></details>
+</section>
+
+<section class="topic" id="next">
+  <h2>5. 下一步 <span class="en">What's next</span></h2>
+  <div class="box">
+    <b>关于推荐 Challenge 的名字</b>
+    模块页面上显示的推荐 Challenge 是 <b>"Saving data to a system of record v8"</b>，但本路线（System Architect v8）表上紧接着的是 <b><a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Challenge "Using Data Pages and Rules in branches"</a></b>（6 Tasks，1 h 20 min），很可能把 48、49 合在一起考。以路线页链接为准。
+  </div>
+  <ul>
+    <li><b>本模块所属 Mission</b>：Data and Integration Essentials v4、System Architect v8、Solution Builder Intermediate v1。</li>
+    <li><b>路线上的上一项</b>：<a href="48.Accessing-sourced-data-in-a-Case.html">48. Module "Accessing sourced data in a Case"</a>。48 讲读，本页讲写。</li>
+    <li><b>路线上的下一项</b>：<a href="50.Using-Data-Pages-and-Rules-in-branches.html">50. Challenge "Using Data Pages and Rules in branches"</a>（6 Tasks，1 h 20 min）。本页 1.4（必须 Copy）是它的 Task 3，2.1 / 2.3（Step 管何时写、隐式指定）是它的 Task 5。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="10.The-Data-Model.html#t3-4">10. The Data Model 的 3.4</a>（三个默认 Data Page 里"负责写"的那一个，就是本页的 savable Data Page），
+      <a href="45.Application-data-manipulation.html#t1-3">45 的 1.3</a>（Pre/post-processing，本页 1.3 第二种触发方式），
+      <a href="29.Automation-shapes-in-the-Case-Life-Cycle.html#t1-2">29. Automation shapes in the Case Life Cycle 的 1.2</a>（加 Automation Step 的入口）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    把 48 和 49 合起来画一张图：左边是 Data source 九种（读），右边是 save option 七种（写），中间是 Data Page 的四要素，下面是 Refer / Copy 两种进 Case 的方式和 Save Data Page Step。画得出来，50 号 Challenge 的六个 Task 基本都能对上。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Saving data to a system of record」模块 (v7) 整理 · 仅供个人学习使用 · Pega Platform '24.2 / '25 / '26
+</footer>
+
+</main>
+</div>
+</body>
+</html>

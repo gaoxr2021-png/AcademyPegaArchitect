@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Testing Pega Platform applications</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/lang-switch.js" defer></script>
+</head>
+<body>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Testing Pega Platform applications</div>
+  <div class="sub">System Architect · Challenge · 中文学习笔记</div>
+  <div class="lang-switch"><span class="cur">中文</span><a href="60.Testing-Pega-Platform-applications.ja.html" data-lang-switch>日本語</a></div>
+  <ol>
+    <li><a href="#overview">0. 挑战概览与验收标准</a></li>
+    <li class="group">Tasks</li>
+    <li><a href="#t1">1. Test Pega Platform applications</a></li>
+    <li class="lvl2"><a href="#t1-1">1.1 ★ 读懂验收表：三个测试、两个断言、一次会话、一个设置</a></li>
+    <li class="lvl2"><a href="#t1-2">1.2 登录 Dev Studio，找到 D_VehicleinformationList</a></li>
+    <li class="lvl2"><a href="#t1-3">1.3 ★ 用 Tesla / 2017 运行，转成测试 Case</a></li>
+    <li class="lvl2"><a href="#t1-4">1.4 ★ 两个断言，存进 GoGoRoadTesting</a></li>
+    <li class="lvl2"><a href="#t1-5">1.5 Ford、Saturn 再建两个</a></li>
+    <li class="lvl2"><a href="#t1-6">1.6 ★ Application Quality 设置：包含 GoGoRoad</a></li>
+    <li class="lvl2"><a href="#t1-7">1.7 ★ 开覆盖会话、跑三个测试、看报告</a></li>
+    <li class="lvl2"><a href="#t1-8">1.8 排错</a></li>
+    <li class="lvl2"><a href="#t1-q">1.9 自测</a></li>
+    <li class="group">总复习</li>
+    <li><a href="#review">2. 术语表与易混点</a></li>
+    <li><a href="#checklist">3. 完成后自查清单</a></li>
+    <li><a href="#next">4. 下一步</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero" id="overview">
+  <h1>Testing Pega Platform applications</h1>
+  <div class="cn">测试 Pega 应用 —— Challenge 中文学习页</div>
+  <div class="tags">
+    <span class="tag">Challenge</span>
+    <span class="tag">1 Task</span>
+    <span class="tag">约 30 分钟</span>
+    <span class="tag">Beginner</span>
+    <span class="tag">DevOps</span>
+    <span class="tag">Dev Studio</span>
+    <span class="tag">Pega Platform '25</span>
+    <span class="tag">场景：GoGoRoad</span>
+  </div>
+
+  <p>这是 System Architect v8 路线的第 60 项，<a href="59.DevOps-in-Pega-Platform.html">59 DevOps in Pega Platform</a> 的配套 Challenge。全程在 <b>Dev Studio</b>：给车型列表 Data Page <code>D_VehicleinformationList</code> 建三个单元测试（Tesla / Ford / Saturn，都是 2017 年款），每个测试断言"0.2 秒内跑完"和"至少返回一个车型"；再把 GoGoRoad 加进 Application Quality 的统计范围，开一次应用级测试覆盖会话，在会话里跑这三个测试并看报告。</p>
+
+  <div class="box tip">
+    <b>本页的阅读方式</b>
+    带 ★ 的小节最关键：<b>1.1</b>（四条验收各自落在哪个页面）、<b>1.3 / 1.4</b>（Data Page 的测试怎么建、两个断言怎么填、0.2 秒和 200 毫秒是同一个数）、<b>1.6 / 1.7</b>（Application Quality 的设置、Test Coverage、Automated Testing 是三个不同的页面，顺序不能乱：先设置、再开会话、再跑测试、最后停会话）。
+  </div>
+
+  <h3 style="margin-top:18px">场景背景</h3>
+  <p>在 Assistance Request Case 里，用户选了车辆品牌（make），Model 下拉框应该列出该品牌的一个或多个车型。用户间歇性地反映：有些品牌没有对应的车型。干系人还担心性能，要求系统在 <b>200 毫秒内</b>生成车型列表。Deployment Manager 让你：① 建单元测试，测车辆信息列表，并确认列表在时限内生成；② 用这些单元测试跑一次 Test Coverage 会话并报告结果。</p>
+  <div class="flow">
+    <div class="st"><div class="name">① 三个单元测试</div><div class="who">59 的 Topic 1 / 2</div><ul><li>D_VehicleinformationList</li><li>Tesla / Ford / Saturn × 2017</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st process"><div class="name">② 两个断言</div><div class="who">59 的 1.4</div><ul><li>Expected run time &lt; 0.2 秒</li><li>.pxResults 条数 &gt; 0</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st"><div class="name">③ 质量设置</div><div class="who">Application Quality</div><ul><li>包含 built-on 的 GoGoRoad</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="st res"><div class="name">④ 覆盖会话</div><div class="who">59 的 Topic 3</div><ul><li>开会话 → 跑测试 → 停 → 看报告</li></ul></div>
+  </div>
+
+  <h3>哪一步在哪里配</h3>
+  <p>全部在 Dev Studio。App Studio 没有单元测试和 Application Quality 的入口。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:24%">要做的事</th><th style="width:36%">在哪</th><th>为什么在那</th></tr>
+    <tr><td>1</td><td>运行 Data Page、建测试 Case、加断言</td><td><b>Dev Studio</b> › Data types › Vehicle information › Data Pages › <b>D_VehicleinformationList</b> 表单 › Actions › Run（Directions 原话）</td><td>单元测试的对象是一条 Rule（<a href="59.DevOps-in-Pega-Platform.html#t1-2">59 的 1.2</a>），从 Rule 表单出发。</td></tr>
+    <tr><td>2</td><td>把 GoGoRoad 纳入质量统计</td><td>Dev Studio 表头 <b>Configure › Application › Quality › Settings</b></td><td>覆盖率统计哪些应用的 Rule，是 Application Quality 的全局设置。</td></tr>
+    <tr><td>3</td><td>开 / 停覆盖会话、看报告</td><td>Dev Studio 表头 <b>Configure › Application › Quality › Test Coverage</b> › Application level（文档原文）</td><td><a href="59.DevOps-in-Pega-Platform.html#t3-3">59 的 3.3</a>：应用级报告。</td></tr>
+    <tr><td>4</td><td>在会话中跑三个测试</td><td>Dev Studio 表头 <b>Configure › Application › Quality › Automated Testing › Unit Testing</b> › Test Cases</td><td>批量选中测试 Case 运行的地方（文档 Running a unit test Case：选中后 Run selected）。</td></tr>
+  </table>
+  </div>
+
+  <h3>登录信息</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">角色</th><th style="width:35%">用户名</th><th>密码</th></tr>
+    <tr><td>Application Developer</td><td><code>tester@gogoroad</code></td><td><code>pega123!</code></td></tr>
+  </table>
+  </div>
+  <div class="box">
+    <b>注意：这次的账号是 tester，不是 author</b>
+    本题的账号是 <code>tester@gogoroad</code>。按 <a href="59.DevOps-in-Pega-Platform.html#t3-4">59 的 3.4</a>，跑测试套件要 SysAdm4、发起应用级覆盖要 pzStartOrStopMasterAppRuleCoverage 权限，练习实例给这个账号配好了这些角色。先在 Challenge 页面点 <span class="kbd">Log In</span> 启动实例，初始化最多等 5 分钟。
+  </div>
+
+  <h3>做完后你应该能够</h3>
+  <ol>
+    <li>用 Pega unit 框架建单元测试 Case，验证单条 Rule 的功能，尽早发现配置错误。</li>
+    <li>录制单元测试用于自动化测试。</li>
+    <li>用 Application Quality dashboard 分析应用质量指标，找出要改进的地方、确认应用健康。</li>
+  </ol>
+
+  <h3>与原始页面对号入座</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:28%">本页章节</th><th>原页面 / 官方文档</th><th style="width:12%">时长</th></tr>
+    <tr><td>0. 概览、验收标准</td><td><a href="https://academy.pega.com/challenge/testing-pega-platform-applications/v2/in/96211" target="_blank">Challenge: Testing Pega Platform applications (v2)</a></td><td>30 min</td></tr>
+    <tr><td>背景</td><td><a href="https://docs.pega.com/category/testing-platform-applications" target="_blank">docs.pega.com 合集：20. Testing Pega Platform applications</a>（11 篇，本页抓了下面 5 篇）</td><td>—</td></tr>
+    <tr><td>1.3 建测试 Case</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/creating-unit-test-cases-for-rules.html" target="_blank">Creating unit test Cases for Rules</a>（59 号 Topic 2 转载的同一篇）</td><td>—</td></tr>
+    <tr><td>1.4 断言</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/configuring-result-count-assertions.html" target="_blank">Configuring result count assertions</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/configuring-expected-run-time-assertions.html" target="_blank">Configuring expected run-time assertions</a>（合集里没有，按 URL 规律补抓）</td><td>—</td></tr>
+    <tr><td>1.7 覆盖会话</td><td><a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/generating-application-coverage-report.html" target="_blank">Generating an application-level test coverage report</a>、<a href="https://docs.pega.com/bundle/platform-25/page/platform/devops/running-unit-test-case.html" target="_blank">Running a unit test Case</a></td><td>—</td></tr>
+  </table>
+  </div>
+
+  <h3>验收标准：先记住这一张表</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:18%">对象</th><th>验收条（英文原样）</th></tr>
+    <tr><td>1</td><td>三个单元测试</td><td>Three Unit tests exist for the <b>D_VehicleinformationList</b> Data Page. Each Unit test uses the <b>make</b> and <b>modelyear</b> as the parameter values. For the Unit test make = <b>Tesla</b> and modelyear = <b>2017</b>, the test should return a result of <b>3 models</b>.</td></tr>
+    <tr><td>2</td><td>断言与 Ruleset</td><td>Each Unit test asserts that the <b>expected run time</b> of the test is <b>less than 200 miliseconds (0.2 seconds)</b> and that the <b>result count (.pxResults)</b>, or number of models returned for each make and modelyear, is <b>greater than 0</b>. The Unit tests are saved to <b>GoGoRoadTesting</b>.</td></tr>
+    <tr><td>3</td><td>覆盖会话</td><td>A <b>Test Coverage session</b> has been run using the Unit tests and the results have been reported.</td></tr>
+    <tr><td>4</td><td>质量设置</td><td>The application quality settings <b>include the built-on GoGoRoad application</b>.</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">三个测试的参数：Tesla / 2017、Ford / 2017、Saturn / 2017（Directions 原话）。参数名是 <code>make</code> 和 <code>modelyear</code>（全小写），Ruleset 名 <code>GoGoRoadTesting</code>。</p>
+
+  <h3>四条验收 → 其实是四件事</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">验收</th><th style="width:30%">其实是一件什么事</th><th style="width:28%">在哪做</th><th>背后的模块概念</th></tr>
+    <tr><td>1、2</td><td>Data Page 运行 3 次 → 转成 3 个测试 Case，每个加 2 个断言，存进 GoGoRoadTesting</td><td>Data Page 表单 › Run › 转测试。见 1.3 到 1.5。</td><td><a href="59.DevOps-in-Pega-Platform.html#t2-2">59 的 2.2</a> 建测试 Case；<a href="59.DevOps-in-Pega-Platform.html#t1-4">1.4</a> 断言。</td></tr>
+    <tr><td>4</td><td>Application Quality 设置里勾上 GoGoRoad</td><td>Configure › Application › Quality › Settings。见 1.6。</td><td><a href="59.DevOps-in-Pega-Platform.html#t3-2">59 的 3.2</a>：覆盖率统计"当前包含的应用"。</td></tr>
+    <tr><td>3</td><td>开应用级会话 → 跑 3 个测试 → 停 → 看报告</td><td>Test Coverage + Automated Testing。见 1.7。</td><td><a href="59.DevOps-in-Pega-Platform.html#t3-3">59 的 3.3 / 3.4</a>。</td></tr>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:14px">顺序：验收 4 的设置要在开会话<b>之前</b>做，否则 GoGoRoad 的 Rule 不在统计范围里，报告里看不到 D_VehicleinformationList 被覆盖。Directions 的顺序也是先设置后会话。</p>
+
+  <h3>配完之后的样子</h3>
+  <div class="hier">
+    <div class="lvl top"><div class="t">Data Page：D_VehicleinformationList（参数 make、modelyear）</div><div class="d">Data type：Vehicle information</div></div>
+    <div class="lvl stage"><div class="t">三个测试 Case，都在 Ruleset GoGoRoadTesting</div><div class="d">Tesla / 2017（返回 3 个车型）· Ford / 2017 · Saturn / 2017</div></div>
+    <div class="lvl process"><div class="t">每个测试的两个断言</div><div class="d">Expected run time 0.2 秒 · Result count：.pxResults &gt; 0</div></div>
+    <div class="lvl step"><div class="t">Application Quality</div><div class="d">Settings 包含 GoGoRoad　｜　一次应用级 Test Coverage 会话，含三个测试的运行结果，已生成报告</div></div>
+  </div>
+
+  <div class="box tip">
+    <b>和 59、48 的衔接</b>
+    第 1、2 条对应 <a href="59.DevOps-in-Pega-Platform.html#t2-2">59 的 2.2</a>（Rule 的测试 Case）和 <a href="59.DevOps-in-Pega-Platform.html#t1-4">1.4</a>（断言），第 3、4 条对应 <a href="59.DevOps-in-Pega-Platform.html#t3-3">3.3 / 3.4</a>。被测的 Data Page 带两个参数，就是 <a href="48.Accessing-sourced-data-in-a-Case.html#t2-3">48 的 2.3</a> 讲的"参数让 Data Page 只取相关的那几条"；Model 下拉按 Make 变化，是 <a href="13.Application-user-interface-design.html#t5-3">13 的 5.3</a> 的级联下拉。
+  </div>
+
+  <div class="box extra">
+    <b>关于本页标注</b>
+    断言、建测试 Case、开停覆盖会话、批量运行测试的步骤来自上表的官方文档。紫色"补充"框是文档没写、按 Pega Platform '25 标准行为推断的部分，共三处，<b>都待截图核实</b>：<b>补充一</b>（1.3）Data Page 表单上运行和"转成测试"的按钮名（合集第一篇 "Creating a PegaUnit / Unit testing individual Rules" 的 URL 猜不中，docs 搜索也没搜出来）；<b>补充二</b>（1.6）Application Quality Settings 页的样子（docs 搜索没找到对应文档）；<b>补充三</b>（1.7）Automated Testing › Unit Testing 页面怎么筛出你的三个测试。
+  </div>
+</header>
+
+<section class="topic" id="t1">
+  <h2>1. Test Pega Platform applications <span class="en">测试 Pega 应用</span></h2>
+  <div class="meta">对应 Task 1 · 约 30 分钟 · Directions：登录 → Data Page 用 Tesla / 2017 运行并建测试 → Ford、Saturn 再建 → 质量设置包含 GoGoRoad → 开覆盖会话 → 在会话中跑测试、看结果
+    <a href="https://academy.pega.com/challenge/testing-pega-platform-applications/v2/in/96211" target="_blank">原页面 ↗</a></div>
+
+  <h3 id="t1-1">1.1 ★ 读懂验收表：三个测试、两个断言、一次会话、一个设置</h3>
+  <p>把场景里的两句需求对上验收里的断言：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">场景里的需求</th><th style="width:30%">验收里的断言</th><th>为什么这样对应</th></tr>
+    <tr><td>"有些品牌没有对应的车型"</td><td><b>Result count</b>：<code>.pxResults</code> 条数 &gt; 0</td><td>列表型 Data Page 的结果放在 <code>.pxResults</code> 这个 page list 里，条数为 0 就是"这个品牌没车型"。文档原话：Data Page 的 of object 一般就是 .pxResults。</td></tr>
+    <tr><td>"200 毫秒内生成车型列表"</td><td><b>Expected run time</b> &lt; 0.2 秒</td><td>文档：Expected run time 的值以<b>秒</b>为单位，200 毫秒 = <b>0.2</b>。填成 200 就成了 200 秒。</td></tr>
+  </table>
+  </div>
+  <p><b>涉及的概念：为什么挑三个品牌。</b>一个测试只覆盖一组输入。Tesla 是"已知有 3 个车型"的正向样本；Ford、Saturn 是另外两组输入，用来发现"某些品牌返回 0 条"。这正是 <a href="59.DevOps-in-Pega-Platform.html#t1-6">59 的 1.6</a>"为覆盖而建：覆盖不同输入组合，每个测试短而清楚"。验收里 "Tesla 应返回 3 个车型" 是对数据的说明，判分要的断言仍是"条数 &gt; 0"；想更严格可以给 Tesla 那个测试再加一条"条数 = 3"，不扣分。</p>
+
+  <h3 id="t1-2">1.2 登录 Dev Studio，找到 D_VehicleinformationList</h3>
+  <p><b>操作步骤</b></p>
+  <ol>
+    <li>以 <code>tester@gogoroad</code> / <code>pega123!</code> 登录，切到 <b>Dev Studio</b>。</li>
+    <li>左侧导航进 <b>Data types</b> 浏览器，找到 <b>Vehicle information</b>，打开它的 <b>Data Pages</b> 标签。</li>
+    <li>点 <b>List Vehicle information</b>（<code>D_VehicleinformationList</code>）打开 Data Page 表单。</li>
+    <li>在 Definition 或 Parameters 标签确认它有两个参数 <code>make</code>、<code>modelyear</code>。</li>
+  </ol>
+  <p><b>涉及的概念：名字的两种写法。</b>Directions 写作 "List Vehicle information (D_VehicleinformationList)"：前面是 Data Page 的<b>显示名</b>（短描述），括号里是<b>标识</b>。Constellation 给每个 Data type 自动生成的列表 Data Page 都叫 <code>D_&lt;对象名&gt;List</code>，56 号见过的 Assistance Request List 是同一种（<a href="56.Creating-a-Constellation-Portal.html#t1-5">56 的 1.5</a>）。</p>
+
+  <h3 id="t1-3">1.3 ★ 用 Tesla / 2017 运行，转成测试 Case</h3>
+  <p><b>操作步骤</b>（文档 <i>Creating unit test Cases for Rules</i> 的前提："先单元测试一次 Rule，再把测试运行转成测试 Case"）</p>
+  <ol>
+    <li>在 D_VehicleinformationList 表单点 <b>Actions › Run</b>。</li>
+    <li>在运行窗口填参数：<code>make</code> = <code>Tesla</code>，<code>modelyear</code> = <code>2017</code>，运行。</li>
+    <li>看结果：<code>.pxResults</code> 下应有 3 条车型记录，并显示运行耗时。</li>
+    <li>点运行窗口里的 <b>Convert to test</b>（转成测试），进入新测试 Case 的表单。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充一：运行窗口和"转成测试"按钮（待截图核实）</b>
+    合集第一篇讲"单元测试一条 Rule"的文档没抓到。按平台一般行为：Rule 表单的 Actions 菜单里有 <b>Run</b>，弹出的运行窗口上半部分填参数、点 Run Again / Run，下半部分显示结果 page；窗口顶部有 <b>Convert to test</b>（有的版本叫 Create test case）。59 号抓到的文档说：<b>给 Data Page 建测试 Case 时，系统会自动生成一条 Expected run time 断言</b>，默认值是第一次运行实际花的时间，1.4 要把它改成 0.2。以实例为准。
+  </div>
+  <p><b>涉及的概念：测试 Case 记住了什么。</b>转成测试 Case 时，你这次填的参数（Tesla、2017）被存进测试 Case；以后每次运行这个测试，都用同样的输入调用 Data Page，再拿结果和断言比。这就是 <a href="59.DevOps-in-Pega-Platform.html#t1-2">59 的 1.2</a>"把一次测试运行保存成可重复使用的测试 Case"。</p>
+
+  <h3 id="t1-4">1.4 ★ 两个断言，存进 GoGoRoadTesting</h3>
+  <p><b>操作步骤：Expected run time</b>（文档 <i>Configuring expected run-time assertions</i>）</p>
+  <ol>
+    <li>在测试 Case 的 <b>Definition</b> 标签，找到系统自动生成的 Expected run time 断言；没有的话在底部点 <b>Add expected result</b>，<b>Assertion type</b> 选 <b>Expected run time</b>。</li>
+    <li><b>Value</b> 填 <code>0.2</code>（单位是秒）。</li>
+    <li>可选：勾 <b>Fail the test Case when this validation fails</b>，超时就让整个测试失败。验收要的是"断言运行时间小于 0.2 秒"，勾上更符合本意。</li>
+  </ol>
+  <p><b>操作步骤：Result count</b>（文档 <i>Configuring result count assertions</i>）</p>
+  <ol>
+    <li>Definition 标签底部点 <b>Add expected result</b>，选 Result count 类型。</li>
+    <li><b>of object</b> 填 <code>.pxResults</code>（文档原话：Data Page 一般就是 .pxResults）。</li>
+    <li><b>Comparator</b> 选 <b>is greater than</b>（大于），<b>Value</b> 填 <code>0</code>。</li>
+  </ol>
+  <p><b>操作步骤：保存</b></p>
+  <ol>
+    <li>点 <b>Save</b>。</li>
+    <li>在 Details / 保存对话框里：标签（label）写清用途，例如 <code>Tesla 2017 vehicle models</code>；<b>Ruleset</b> 选 <code>GoGoRoadTesting</code>。</li>
+    <li>保存。<b>标识符由标签生成，保存后不能改</b>（<a href="59.DevOps-in-Pega-Platform.html#t2-2">59 的 2.2</a>），所以标签一次写好。</li>
+  </ol>
+  <p><b>涉及的概念：为什么要单独的测试 Ruleset。</b>测试 Case 也是 Rule，要存在某个 Ruleset 里。把它们放进专门的 <code>GoGoRoadTesting</code>，而不是应用主线的 GoGoRoad，好处是：上线打包时可以不带测试 Rule；测试和业务 Rule 的版本互不干扰。练习实例预建了这个 Ruleset，保存时下拉里应该能看到。比较运算的方向也要注意：Expected run time 文档写的是"小于等于"给定秒数，Result count 用"大于 0"，别选成"等于 0"。</p>
+
+  <h3 id="t1-5">1.5 Ford、Saturn 再建两个</h3>
+  <ol>
+    <li>回到 D_VehicleinformationList，<b>Actions › Run</b>，参数 <code>make</code> = <code>Ford</code>、<code>modelyear</code> = <code>2017</code>，运行，转成测试。</li>
+    <li>同 1.4：Expected run time = 0.2，Result count .pxResults &gt; 0，Ruleset GoGoRoadTesting，Save。</li>
+    <li>再用 <code>Saturn</code> / <code>2017</code> 做一遍。</li>
+  </ol>
+  <p><b>涉及的概念：测试失败也是结果。</b>场景说"有些品牌没有车型"。如果 Saturn 2017 运行后 <code>.pxResults</code> 是 0 条，Result count 断言会<b>失败</b>，这恰恰说明测试起作用了：它把用户反映的问题变成了一个可以反复复现的红灯。验收要的是"测试存在、断言正确"，不要求三个都通过；以实例为准，别为了让测试通过去改断言。</p>
+
+  <h3 id="t1-6">1.6 ★ Application Quality 设置：包含 GoGoRoad</h3>
+  <p><b>操作步骤</b></p>
+  <ol>
+    <li>Dev Studio 表头 <b>Configure › Application › Quality › Settings</b>。</li>
+    <li>在 built-on 应用的列表里勾上 <b>GoGoRoad</b>（"Include built-on applications" 一类的选项）。</li>
+    <li>保存。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充二：Settings 页的样子（待截图核实）</b>
+    合集和 docs 搜索都没给出这一页的文档。按平台一般行为，Application Quality 的 Settings 页列出当前应用和它的 built-on 应用，每个前面一个勾选框，勾上的应用的 Rule 才计入质量指标和测试覆盖率。练习实例里你登录进的应用很可能是建在 GoGoRoad 之上的一层（比如测试用的应用），所以要显式把 built-on 的 GoGoRoad 勾进来。以实例为准。
+  </div>
+  <p><b>涉及的概念：统计范围决定报告里有什么。</b><a href="59.DevOps-in-Pega-Platform.html#t3-2">59 的 3.2</a>：覆盖率报告统计的是"<b>当前包含的应用</b>里的可执行 Rule"。D_VehicleinformationList 属于 GoGoRoad，GoGoRoad 不在统计范围内，测试跑得再多，报告里也看不到它被覆盖。</p>
+
+  <h3 id="t1-7">1.7 ★ 开覆盖会话、跑三个测试、看报告</h3>
+  <p><b>操作步骤：开会话</b>（文档 <i>Generating an application-level test coverage report</i>）</p>
+  <ol>
+    <li>Dev Studio 表头 <b>Configure › Application › Quality › Test Coverage</b>。</li>
+    <li>点 <b>Application level</b>，再点 <b>Start new session</b>。</li>
+    <li>填报告标题（例如 <code>Vehicle information list coverage</code>），点 OK。</li>
+  </ol>
+  <p><b>操作步骤：在会话中跑测试</b>（文档 <i>Running a unit test Case</i>）</p>
+  <ol>
+    <li>会话保持运行，打开 <b>Configure › Application › Quality › Automated Testing › Unit Testing</b>，进 <b>Test Cases</b>。</li>
+    <li>让列表显示你建的三个测试（按 Rule 名 D_VehicleinformationList 或 Ruleset GoGoRoadTesting 筛选）。</li>
+    <li>勾选三个测试，点 <b>Run selected</b>。看每个测试的结果（通过 / 失败，以及哪条断言没过）。</li>
+  </ol>
+  <div class="box extra">
+    <b>补充三：Test Cases 列表怎么筛（待截图核实）</b>
+    文档只说"选中要运行的测试 Case，点 Run selected"。按一般界面，列表上方有筛选条件（应用、Ruleset、Rule 类型），默认可能只显示当前应用自己的测试；如果三个测试不在列表里，先确认 1.6 已经把 GoGoRoad 包含进来，再调筛选。Directions 原话 "configure … Unit Test Cases to display the Unit tests you created" 指的就是这一步。
+  </div>
+  <p><b>操作步骤：停会话、看报告</b></p>
+  <ol>
+    <li>回到 Test Coverage 页，点 <b>Stop coverage</b>，再点 Yes。</li>
+    <li>在 <b>Coverage history</b> 区点 <b>Show Report</b>，查看哪些 Rule 被覆盖。应用级结果也会出现在 <b>Application Quality Dashboard</b>。</li>
+  </ol>
+  <p><b>涉及的概念：会话是"录音期"。</b>覆盖会话开着的时候，系统记录期间被执行到的 Rule；停掉时才汇总成报告。所以顺序必须是<b>开会话 → 跑测试 → 停会话</b>。文档还提醒：会话在某个用户退出前就停掉，那个用户的数据不计入报告。本题只有你一个人，跑完测试再停即可。</p>
+
+  <h3 id="t1-8">1.8 排错</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">现象</th><th style="width:33%">可能原因</th><th>处理</th></tr>
+    <tr><td>Expected run time 断言总是失败</td><td>值填成了 200（被当成 200 秒是不会失败的），或保留了自动生成的首次运行耗时</td><td>改成 <code>0.2</code>。若真的超过 0.2 秒，那是性能问题，测试如实报告即可。</td></tr>
+    <tr><td>Result count 断言找不到对象</td><td>of object 没写成 <code>.pxResults</code></td><td>按 1.4 填 <code>.pxResults</code>，Comparator 大于、Value 0。</td></tr>
+    <tr><td>保存时 Ruleset 下拉里没有 GoGoRoadTesting</td><td>该 Ruleset 不在当前应用栈，或没被标为测试 Ruleset</td><td>以实例为准；查 Application 规则的 Ruleset 列表。</td></tr>
+    <tr><td>Start new session 不可点</td><td>缺 pzStartOrStopMasterAppRuleCoverage 权限</td><td>确认用的是 <code>tester@gogoroad</code>（<a href="59.DevOps-in-Pega-Platform.html#t3-4">59 的 3.4</a>）。</td></tr>
+    <tr><td>报告里没有 D_VehicleinformationList</td><td>没先做 1.6；或测试是在开会话之前跑的</td><td>先设置，再开会话，再跑测试，再停。</td></tr>
+    <tr><td>Saturn 的测试失败</td><td>这个品牌 2017 年没有车型数据</td><td>这正是场景里用户反映的问题，测试如实报告即可。</td></tr>
+  </table>
+  </div>
+
+  <h3 id="t1-q">1.9 自测</h3>
+  <details class="quiz"><summary>Q1. "200 毫秒内生成列表"在 Expected run time 断言里填多少？</summary>
+    <div class="ans"><code>0.2</code>。这个断言的单位是<b>秒</b>。</div></details>
+  <details class="quiz"><summary>Q2. Result count 断言的 of object 填什么？为什么？</summary>
+    <div class="ans"><code>.pxResults</code>。列表型 Data Page 的结果都放在 .pxResults 这个 page list 里，数它的条数就是返回了几个车型。</div></details>
+  <details class="quiz"><summary>Q3. 为什么三个测试要存进 GoGoRoadTesting，而不是 GoGoRoad？</summary>
+    <div class="ans">验收要求；而且测试 Rule 放在专门的<b>测试 Ruleset</b>，上线打包时可以不带、版本也不和业务 Rule 混在一起。</div></details>
+  <details class="quiz"><summary>Q4. 为什么必须先把 GoGoRoad 加进 Application Quality 设置，再开覆盖会话？</summary>
+    <div class="ans">覆盖率只统计<b>当前包含的应用</b>的 Rule。D_VehicleinformationList 属于 GoGoRoad，不包含进来，报告里就看不到它被覆盖。</div></details>
+  <details class="quiz"><summary>Q5. 覆盖会话、跑测试、停会话，正确的顺序是什么？</summary>
+    <div class="ans"><b>开会话 → 跑三个测试 → 停会话 → Show Report</b>。会话开着时才记录被执行的 Rule。</div></details>
+</section>
+
+<section class="topic" id="review">
+  <h2>2. 术语表与易混点 <span class="en">Review</span></h2>
+  <h3>中英术语对照</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">英文</th><th style="width:20%">中文</th><th>一句话解释</th></tr>
+    <tr><td>D_VehicleinformationList</td><td>车辆信息列表 Data Page</td><td>参数 make、modelyear；结果在 .pxResults。</td></tr>
+    <tr><td>Convert to test</td><td>转成测试</td><td>把一次运行保存为测试 Case（按钮名待核实）。</td></tr>
+    <tr><td>Add expected result</td><td>添加期望结果</td><td>Definition 标签底部，加断言。</td></tr>
+    <tr><td>Expected run time</td><td>期望运行时间断言</td><td>单位秒；Data Page 的测试会自动生成一条。</td></tr>
+    <tr><td>Result count</td><td>结果数断言</td><td>of object = .pxResults，Comparator + Value。</td></tr>
+    <tr><td>.pxResults</td><td>—</td><td>列表型 Data Page 存结果的 page list。</td></tr>
+    <tr><td>GoGoRoadTesting</td><td>测试 Ruleset</td><td>本题测试 Case 的存放处。</td></tr>
+    <tr><td>Application Quality</td><td>应用质量</td><td>Configure › Application › Quality 下的 Settings / Test Coverage / Automated Testing / Dashboard。</td></tr>
+    <tr><td>Start new session / Stop coverage</td><td>开始 / 停止覆盖会话</td><td>Test Coverage 页的两个按钮。</td></tr>
+    <tr><td>Run selected</td><td>运行所选</td><td>批量运行测试 Case。</td></tr>
+    <tr><td>Coverage history / Show Report</td><td>覆盖历史 / 显示报告</td><td>停会话后看结果的地方。</td></tr>
+  </table>
+  </div>
+  <h3>容易混淆的四组概念</h3>
+  <div class="two">
+    <div class="card"><h4>Expected run time vs Result count</h4><p>前者管<b>快不快</b>（秒），后者管<b>有没有</b>（条数）。本题两个都要，分别对应场景的性能要求和"有的品牌没车型"。</p></div>
+    <div class="card"><h4>Settings vs Test Coverage vs Automated Testing</h4><p>Settings：<b>统计哪些应用</b>。Test Coverage：<b>开停会话、看报告</b>。Automated Testing：<b>批量跑测试</b>。三个页面都在 Configure › Application › Quality 下。</p></div>
+    <div class="card"><h4>测试失败 vs 测试配错</h4><p>Saturn 返回 0 条导致断言失败，是<b>测试起作用了</b>；把 0.2 填成 200、对象写错，是<b>测试配错了</b>。前者如实报告，后者要改。</p></div>
+    <div class="card"><h4>Tesla 返回 3 个 vs 断言 &gt; 0</h4><p>"3 个"是对 Tesla 数据的说明，判分要的断言是"<b>大于 0</b>"。可以额外加"等于 3"，但不能用它替代"大于 0"。</p></div>
+  </div>
+</section>
+
+<section class="topic" id="checklist">
+  <h2>3. 完成后自查清单 <span class="en">Checklist</span></h2>
+  <ul>
+    <li>☐ 用 <code>tester@gogoroad</code> 在 Dev Studio 操作。</li>
+    <li>☐ D_VehicleinformationList 有三个测试 Case：Tesla / 2017、Ford / 2017、Saturn / 2017。</li>
+    <li>☐ 每个测试都有 Expected run time = <b>0.2</b> 秒的断言。</li>
+    <li>☐ 每个测试都有 Result count：<code>.pxResults</code> <b>大于 0</b> 的断言。</li>
+    <li>☐ 三个测试都保存在 <b>GoGoRoadTesting</b>。</li>
+    <li>☐ Application Quality Settings 里勾上了 <b>GoGoRoad</b>。</li>
+    <li>☐ 开过一次应用级 Test Coverage 会话，会话期间跑了三个测试，停止后 Show Report 看过结果。</li>
+  </ul>
+  <div class="box">
+    <b>容易丢分的地方</b>
+    0.2 填成 200、Ruleset 存错、只建了 Tesla 一个、先跑测试后开会话、忘了停会话所以没有报告、Settings 没勾 GoGoRoad。
+  </div>
+</section>
+
+<section class="topic" id="next">
+  <h2>4. 下一步 <span class="en">What's next</span></h2>
+  <ul>
+    <li><b>路线上的上一项</b>：<a href="59.DevOps-in-Pega-Platform.html">59. Module "DevOps in Pega Platform"</a>。本题的全部概念来源：1.4 断言、2.2 建测试 Case、3.3 / 3.4 覆盖报告和权限。</li>
+    <li><b>路线上的下一项</b>：<a href="61.Debugging-application-errors.html">61. Module "Debugging application errors"</a>，接着 <a href="62.Troubleshooting-a-Pega-Platform-application.html">62. Challenge "Troubleshooting a Pega Platform application"</a>。测试告诉你"哪里错了"，Tracer 告诉你"为什么错"。</li>
+    <li><b>所属 Mission</b>：System Architect v8。</li>
+    <li><b>本目录已有的相关笔记</b>：
+      <a href="48.Accessing-sourced-data-in-a-Case.html#t2-3">48 的 2.3</a>（Data Page 参数）、
+      <a href="13.Application-user-interface-design.html#t5-3">13 的 5.3</a>（级联下拉：Make 决定 Model）、
+      <a href="57.Application-development-management.html#t3-3">57 的 3.3</a>（CI 最佳实践：测试失败就停管道）、
+      <a href="50.Using-Data-Pages-and-Rules-in-branches.html#t1-1">50 的 1.1</a>（分支开发，合并前跑测试的场景）。</li>
+  </ul>
+  <div class="box tip">
+    <b>学习建议</b>
+    合上页面复述：<b>Data Page › Run（Tesla / 2017）› 转测试 › Expected run time 0.2 + .pxResults &gt; 0 › 存 GoGoRoadTesting；Ford、Saturn 各一遍 → Quality › Settings 勾 GoGoRoad → Test Coverage › Application level › Start new session → Automated Testing › Unit Testing › 选三个 Run selected → Stop coverage › Show Report</b>。
+  </div>
+</section>
+
+<footer>
+  中文学习笔记 · 基于 Pega Academy「Testing Pega Platform applications」Challenge (v2) 及其引用的官方文档整理 · 仅供个人学习使用 · Pega Platform '25
+</footer>
+
+</main>
+</div>
+</body>
+</html>
